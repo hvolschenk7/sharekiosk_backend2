@@ -338,3 +338,6 @@ MailHog
 atrade_backend/media/
 
 .pytest_cache/
+
+#12Factor environment variables
+/.env
