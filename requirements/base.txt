@@ -16,6 +16,8 @@ django-allauth==0.36.0  # https://github.com/pennersr/django-allauth
 django-crispy-forms==1.7.2  # https://github.com/django-crispy-forms/django-crispy-forms
 django-compressor==2.2  # https://github.com/django-compressor/django-compressor
 django-redis==4.9.0  # https://github.com/niwinz/django-redis
+django-countries==5.3.1  # https://github.com/SmileyChris/django-countries
+django-phonenumber-field==2.0.0  # https://github.com/stefanfoulis/django-phonenumber-field
 
 # Django REST Framework
 djangorestframework==3.8.2  # https://github.com/encode/django-rest-framework

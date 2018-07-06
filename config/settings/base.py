@@ -68,9 +68,12 @@ THIRD_PARTY_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     'rest_framework',
+    'django_countries',
+    'phonenumber_field'
 ]
 LOCAL_APPS = [
     'atrade_backend.users.apps.UsersAppConfig',
+    'atrade_backend.clients.apps.ClientsAppConfig',
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
