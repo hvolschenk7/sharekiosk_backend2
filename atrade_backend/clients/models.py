@@ -151,8 +151,8 @@ class ZanibalClient(TimeStampedModel):
     def __str__(self):
         str = f"{self.id} {self.label}"
         if self.last_synced_at:
-            str += f"(synced {self.last_synced_at})"
+            str += f" (synced {self.last_synced_at})"
         else:
-            str += "(never synced)"
+            str += " (never synced)"
 
         return str

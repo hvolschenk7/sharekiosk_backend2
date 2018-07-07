@@ -18,7 +18,7 @@ admin.site.register(models.NextOfKin)
 
 class ZanibalAgentReportAdmin(admin.ModelAdmin):
     fieldsets = [
-        (None,               {'fields': ['file', 'notes']}),
+        (None, {'fields': ['file', 'notes']}),
         # ('Date information', {'fields': ['uploaded_at'], 'classes': ['collapse']}),
     ]
     list_display = ('pk', 'file', 'notes', 'uploaded_at', 'last_processed')
@@ -74,7 +74,7 @@ class ZanibalClientAdmin(admin.ModelAdmin):
     search_fields = ['zanibal_id', 'label']
     readonly_fields = ['from_report', 'id', 'last_synced_at']
 
-    actions = ['sync_selected_clients']
+    actions = ['sync_selected_clients_from_zanibal']
 
     def sync_selected_clients(self, request, queryset):
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
