@@ -69,7 +69,7 @@ THIRD_PARTY_APPS = [
     'allauth.socialaccount',
     'rest_framework',
     'django_countries',
-    'phonenumber_field'
+    'phonenumber_field',
 ]
 LOCAL_APPS = [
     'atrade_backend.users.apps.UsersAppConfig',

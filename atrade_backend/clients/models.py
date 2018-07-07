@@ -1,3 +1,4 @@
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
 from django_countries.fields import CountryField
@@ -126,3 +127,32 @@ class BankAccount(TimeFramedModel, TimeStampedModel):
     holder = models.ForeignKey(Client, on_delete=models.CASCADE)
     number = models.BigIntegerField()
     branch_code = models.IntegerField()
+
+
+class ZanibalAgentReport(models.Model):
+
+    file = models.FileField(upload_to='zanibal_agent_reports/', validators=[FileExtensionValidator(['csv'])])
+    notes = models.CharField(blank=True, max_length=255)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    last_processed = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.file} {self.notes}"
+
+
+class ZanibalClient(TimeStampedModel):
+
+    from_report = models.ForeignKey(ZanibalAgentReport, null=True, on_delete=models.SET_NULL)
+    id = models.IntegerField(primary_key=True)
+    zanibal_id = models.IntegerField(unique=True)
+    label = models.CharField(max_length=255)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        str = f"{self.id} {self.label}"
+        if self.last_synced_at:
+            str += f"(synced {self.last_synced_at})"
+        else:
+            str += "(never synced)"
+
+        return str
