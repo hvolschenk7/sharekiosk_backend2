@@ -5,6 +5,7 @@ from django.template.response import TemplateResponse
 from django.urls import reverse, path
 
 from atrade_backend.clients.forms import ZanibalClientForm
+from atrade_backend.clients.models import ZanibalAgentReport
 from . import models
 
 admin.site.register(models.Bank)
@@ -36,14 +37,20 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
         return report_urls + urls
 
     def upload_results_view(self, request, ct):
-        stats, process_log = ZanibalClientForm.sync_clients(request.GET.get('ids').split(','))
+        ids = request.GET.get('ids').split(',')
+        total_stats = {'reports': 0}
+        total_process_log = []
+        for report in ZanibalAgentReport.objects.filter(pk__in=[int(pk) for pk in ids]):
+            total_stats['reports'] += 1
+            stats, process_log = ZanibalClientForm.sync_clients(report)
+            total_stats = {key: total_stats.get(key, 0) + stats.get(key, 0) for key in set(total_stats) | set(stats)}
+            total_process_log += process_log
         context = dict(
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
-            # Anything else you want in the context...
-            stats=stats,
-            process_log=process_log,
-            title="Upload Results"
+            stats=total_stats,
+            process_log=total_process_log,
+            title="Upload results"
         )
         return TemplateResponse(request, "zanibal_agent_report_upload.html", context)
 
@@ -60,7 +67,7 @@ admin.site.register(models.ZanibalAgentReport, ZanibalAgentReportAdmin)
 
 class ZanibalClientAdmin(admin.ModelAdmin):
     fieldsets = [
-        (None,               {'fields': ['from_report', 'id', 'zanibal_id', 'label', 'last_synced_at']}),
+        (None, {'fields': ['from_report', 'id', 'zanibal_id', 'label', 'last_synced_at']}),
     ]
     list_display = ('zanibal_id', 'label', 'created', 'last_synced_at')
     list_filter = ['last_synced_at']

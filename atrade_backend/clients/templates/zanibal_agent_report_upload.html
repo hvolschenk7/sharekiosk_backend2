@@ -1,14 +1,29 @@
 {% extends "admin/base_site.html" %}
-{% load i18n static %}
+{% load i18n admin_urls bootstrap4 static %}
+
 {% block breadcrumbs %}
   <div class="breadcrumbs">
     <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
     {% if title %} &rsaquo; {{ title }}{% endif %}
   </div>
 {% endblock %}
+
 {% block content %}
-  {% for line in process_log %}
-    {{ line }}
+{% bootstrap_css %}
+  <p>Processed {{ stats.processed }} records from {{ stats.reports }} report(s).</p>
+  <h2>{% trans "Summary" %}</h2>
+  <ul>
+    <li>Added: {{ stats.added|capfirst }}</li>
+    <li>Updated: {{ stats.updated|capfirst }}</li>
+    <li>Skipped: {{ stats.skipped|capfirst }}</li>
+    <li>Errors: {{ stats.errors|capfirst }}</li>
+    <li><strong>Total processed: {{ stats.processed|capfirst }}</strong></li>
+  </ul>
+
+  <h2>{% trans "Objects" %}</h2>
+  <ul>
+  {% for level, message in process_log %}
+    <li class="text-{{ level }}">{{ message }}</li>
   {% endfor %}
-  {{ stats }}
+  </ul>
 {% endblock %}

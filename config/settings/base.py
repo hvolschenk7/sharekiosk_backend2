@@ -70,6 +70,7 @@ THIRD_PARTY_APPS = [
     'rest_framework',
     'django_countries',
     'phonenumber_field',
+    'bootstrap4',
 ]
 LOCAL_APPS = [
     'atrade_backend.users.apps.UsersAppConfig',
