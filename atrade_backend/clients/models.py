@@ -10,6 +10,7 @@ from atrade_backend.users.models import User
 
 
 class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
+
     RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
 
     PROVINCE_CHOICES = Choices(
@@ -17,11 +18,11 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
         "Northern Cape", "Western Cape", "Other"
     )
 
-    CLIENT_GROUP_CHOICES = Choices (
+    CLIENT_GROUP_CHOICES = Choices(
         ("R", "Retail"), ("P", "Private"), ("I", "Institutional")
     )
 
-    CLIENT_TYPE_CHOICES = Choices (
+    CLIENT_TYPE_CHOICES = Choices(
         ("INDIVIDUAL", "Individual"), ("ORGANIZATION", "Organization"), ("OTHER", "Other")
     )
 
@@ -50,6 +51,7 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
     terms_accepted = models.BooleanField(default=False)
 
     def get_absolute_url(self):
+
         return reverse("client:detail", kwargs={"username": self.id})
 
     def get_full_name(self):
@@ -71,6 +73,7 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
 
 
 class CompanyClient(Client):
+
     registration_number = models.CharField(primary_key=True, max_length=255)
 
     company_name = models.CharField(max_length=255)
@@ -84,6 +87,7 @@ class CompanyClient(Client):
 
 
 class ClientContact(models.Model):
+
     IDENTIFIER_TYPE_CHOICES = Choices(
         ("R", "Drivers license"),
         ("P", "International passport"),
@@ -115,6 +119,7 @@ class NextOfKin(ClientContact):
 
 
 class Bank(TimeFramedModel, TimeStampedModel):
+
     name = models.CharField(unique=True, max_length=255)
 
     def __str__(self):
