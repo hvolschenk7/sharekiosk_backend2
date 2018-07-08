@@ -4,6 +4,7 @@ import io
 from django import forms
 
 from atrade_backend.clients.models import ZanibalClient, ZanibalAgentReport
+from atrade_backend.clients.utils import SyncStatisticsCollector, ProcessLog, DefaultSyncStatistics
 
 
 class ZanibalAgentReportForm(forms.ModelForm):
@@ -20,53 +21,64 @@ class ZanibalClientForm(forms.ModelForm):
         fields = ('id', 'zanibal_id', 'label')
 
     @staticmethod
-    def sync_clients(report):
+    def sync_clients(report, stats=None, process_log=None):
 
         report_file = report.file.open(mode="r")
         rows = io.StringIO(report_file.read())
 
-        stats = {'added': 0, 'updated': 0, 'skipped': 0, 'processed': 0, 'errors': 0}
-        process_log = []
-
         # Generate a dict per row, with the first CSV row being the keys.
-        for row in csv.DictReader(rows, fieldnames=['zanibal_id', 'id', 'label'], delimiter=';'):
+        for client_row in csv.DictReader(rows, fieldnames=['zanibal_id', 'id', 'label'], delimiter=';'):
 
-            stats['processed'] += 1
-            # Bind the row data to the ZanibalClientForm.
-            try:
-                client = ZanibalClient.objects.get(pk=row['id'])
-                form = ZanibalClientForm(row, instance=client)
-                action = 'updated'
-            except ValueError as e:
+            ZanibalClientForm.sync_client(client_row, report, stats=stats, process_log=process_log)
 
-                if not str.isdigit(row['id']):
-                    # Skip header / footer line
-                    process_log.append(('warning', f"Skipped '{' '.join(row.values())}'"))
-                    stats['skipped'] += 1
-                    continue
-                else:
-                    # Something unexpected happened, re-raise
-                    stats['errors'] += 1
-                    raise e
+    @staticmethod
+    def sync_client(client_data, report, stats=None, process_log=None):
 
-            except ZanibalClient.DoesNotExist:
-                # Client does not exist in database yet - add it.
-                form = ZanibalClientForm(row)
-                action = 'added'
+        if stats is None:
+            stats = SyncStatisticsCollector()
 
-            # Check to see if the row data is valid.
-            if form.is_valid():
+        if process_log is None:
+            process_log = ProcessLog()
 
-                # Row data is valid so save the record.
-                # Update read-only fields
-                form.instance.from_report = report
-                form.save()
-                stats[action] += 1
+        stats.increment(DefaultSyncStatistics.PROCESSED)
+        # Bind the client data to the ZanibalClientForm.
+        try:
+            client = ZanibalClient.objects.get(pk=client_data['id'])
+            form = ZanibalClientForm(client_data, instance=client)
+            action = DefaultSyncStatistics.UPDATED
+        except ValueError as e:
 
-                process_log.append(('info', f"{action.capitalize()} {row['id']} - {row['label']}"))
+            if not str.isdigit(client_data['id']):
+                # Skip header / footer line
+                process_log.append_message(ProcessLog.WARNING, f"Skipped '{' '.join(client_data.values())}'")
+                stats.increment(DefaultSyncStatistics.SKIPPED)
+                return stats, process_log
             else:
-                stats['errors'] += 1
+                # Something unexpected happened, re-raise
+                stats.increment(DefaultSyncStatistics.ERRORS)
+                raise e
 
-                process_log.append(('danger', f"Error loading {row['id']} - {row['label']}: {form.errors.as_json()}"))
+        except ZanibalClient.DoesNotExist:
+            # Client does not exist in database yet - add it.
+            form = ZanibalClientForm(client_data)
+            action = DefaultSyncStatistics.ADDED
 
-        return stats, process_log
+        # Check to see if the client data is valid.
+        if form.is_valid():
+
+            # Client data is valid so save the record.
+            # Update read-only fields
+            form.instance.from_report = report
+            form.save()
+            stats.increment(action)
+
+            process_log.append_message(
+                ProcessLog.INFO, f"{action.capitalize()} {client_data['id']} - {client_data['label']}"
+            )
+        else:
+            stats.increment(DefaultSyncStatistics.ERRORS)
+
+            process_log.append_message(
+                ProcessLog.ERROR,
+                f"Error loading {client_data['id']} - {client_data['label']}: {form.errors.as_json()}"
+            )

@@ -13,11 +13,9 @@
   <p>Processed {{ stats.processed }} records from {{ stats.reports }} report(s).</p>
   <h2>{% trans "Summary" %}</h2>
   <ul>
-    <li>Added: {{ stats.added|capfirst }}</li>
-    <li>Updated: {{ stats.updated|capfirst }}</li>
-    <li>Skipped: {{ stats.skipped|capfirst }}</li>
-    <li>Errors: {{ stats.errors|capfirst }}</li>
-    <li><strong>Total processed: {{ stats.processed|capfirst }}</strong></li>
+    {% for point, value in stats.items %}
+      <li>{{ point|capfirst }}: {{ value }}</li>
+     {% endfor %}
   </ul>
 
   <h2>{% trans "Objects" %}</h2>

@@ -6,6 +6,7 @@ from django.urls import reverse, path
 
 from atrade_backend.clients.forms import ZanibalClientForm
 from atrade_backend.clients.models import ZanibalAgentReport
+from atrade_backend.clients.utils import SyncStatisticsCollector, ProcessLog
 from . import models
 
 admin.site.register(models.Bank)
@@ -43,21 +44,21 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
     def upload_results_view(self, request, ct):
 
         ids = request.GET.get('ids').split(',')
-        total_stats = {'reports': 0}
-        total_process_log = []
+
+        reports_key = 'reports'
+        stats = SyncStatisticsCollector()
+        process_log = ProcessLog()
 
         for report in ZanibalAgentReport.objects.filter(pk__in=[int(pk) for pk in ids]):
 
-            total_stats['reports'] += 1
-            stats, process_log = ZanibalClientForm.sync_clients(report)
-            total_stats = {key: total_stats.get(key, 0) + stats.get(key, 0) for key in set(total_stats) | set(stats)}
-            total_process_log += process_log
+            stats.increment(reports_key)
+            ZanibalClientForm.sync_clients(report, stats=stats, process_log=process_log)
 
         context = dict(
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
-            stats=total_stats,
-            process_log=total_process_log,
+            stats=stats,
+            process_log=process_log,
             title="Upload results"
         )
         return TemplateResponse(request, "zanibal_agent_report_upload.html", context)
