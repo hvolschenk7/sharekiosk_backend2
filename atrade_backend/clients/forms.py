@@ -4,21 +4,23 @@ import io
 from django import forms
 
 from atrade_backend.clients.models import ZanibalClient, ZanibalAgentReport
-from atrade_backend.clients.utils import SyncStatisticsCollector, ProcessLog, DefaultSyncStatistics
+from atrade_backend.clients.utils import (
+    SyncStatisticsCollector,
+    ProcessLog,
+    DefaultSyncStatistics,
+)
 
 
 class ZanibalAgentReportForm(forms.ModelForm):
-
     class Meta:
         model = ZanibalAgentReport
-        fields = ('file', 'notes')
+        fields = ("file", "notes")
 
 
 class ZanibalClientForm(forms.ModelForm):
-
     class Meta:
         model = ZanibalClient
-        fields = ('id', 'zanibal_id', 'label')
+        fields = ("id", "zanibal_id", "label")
 
     @staticmethod
     def sync_clients(report, stats=None, process_log=None):
@@ -27,9 +29,13 @@ class ZanibalClientForm(forms.ModelForm):
         rows = io.StringIO(report_file.read())
 
         # Generate a dict per row, with the first CSV row being the keys.
-        for client_row in csv.DictReader(rows, fieldnames=['zanibal_id', 'id', 'label'], delimiter=';'):
+        for client_row in csv.DictReader(
+            rows, fieldnames=["zanibal_id", "id", "label"], delimiter=";"
+        ):
 
-            ZanibalClientForm.sync_client(client_row, report, stats=stats, process_log=process_log)
+            ZanibalClientForm.sync_client(
+                client_row, report, stats=stats, process_log=process_log
+            )
 
     @staticmethod
     def sync_client(client_data, report, stats=None, process_log=None):
@@ -43,14 +49,16 @@ class ZanibalClientForm(forms.ModelForm):
         stats.increment(DefaultSyncStatistics.PROCESSED)
         # Bind the client data to the ZanibalClientForm.
         try:
-            client = ZanibalClient.objects.get(pk=client_data['id'])
+            client = ZanibalClient.objects.get(pk=client_data["id"])
             form = ZanibalClientForm(client_data, instance=client)
             action = DefaultSyncStatistics.UPDATED
         except ValueError as e:
 
-            if not str.isdigit(client_data['id']):
+            if not str.isdigit(client_data["id"]):
                 # Skip header / footer line
-                process_log.append_message(ProcessLog.WARNING, f"Skipped '{' '.join(client_data.values())}'")
+                process_log.append_message(
+                    ProcessLog.WARNING, f"Skipped '{' '.join(client_data.values())}'"
+                )
                 stats.increment(DefaultSyncStatistics.SKIPPED)
                 return stats, process_log
             else:
@@ -73,12 +81,13 @@ class ZanibalClientForm(forms.ModelForm):
             stats.increment(action)
 
             process_log.append_message(
-                ProcessLog.INFO, f"{action.capitalize()} {client_data['id']} - {client_data['label']}"
+                ProcessLog.INFO,
+                f"{action.capitalize()} {client_data['id']} - {client_data['label']}",
             )
         else:
             stats.increment(DefaultSyncStatistics.ERRORS)
 
             process_log.append_message(
                 ProcessLog.ERROR,
-                f"Error loading {client_data['id']} - {client_data['label']}: {form.errors.as_json()}"
+                f"Error loading {client_data['id']} - {client_data['label']}: {form.errors.as_json()}",
             )

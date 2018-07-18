@@ -20,22 +20,22 @@ admin.site.register(models.NextOfKin)
 class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
     fieldsets = [
-        (None, {'fields': ['file', 'notes']}),
+        (None, {"fields": ["file", "notes"]}),
         # ('Date information', {'fields': ['uploaded_at'], 'classes': ['collapse']}),
     ]
 
-    list_display = ('pk', 'file', 'notes', 'uploaded_at', 'last_processed')
-    list_filter = ['uploaded_at', 'last_processed']
-    actions = ['upload_client_list_from_selected_reports']
+    list_display = ("pk", "file", "notes", "uploaded_at", "last_processed")
+    list_filter = ["uploaded_at", "last_processed"]
+    actions = ["upload_client_list_from_selected_reports"]
 
     def get_urls(self):
 
         urls = super().get_urls()
         report_urls = [
             path(
-                'upload/<int:ct>/',
+                "upload/<int:ct>/",
                 self.admin_site.admin_view(self.upload_results_view),
-                name='upload'
+                name="upload",
             )
         ]
 
@@ -43,9 +43,9 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
     def upload_results_view(self, request, ct):
 
-        ids = request.GET.get('ids').split(',')
+        ids = request.GET.get("ids").split(",")
 
-        reports_key = 'reports'
+        reports_key = "reports"
         stats = SyncStatisticsCollector()
         process_log = ProcessLog()
 
@@ -59,7 +59,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             self.admin_site.each_context(request),
             stats=stats,
             process_log=process_log,
-            title="Upload results"
+            title="Upload results",
         )
         return TemplateResponse(request, "zanibal_agent_report_upload.html", context)
 
@@ -68,9 +68,13 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
         ct = ContentType.objects.get_for_model(queryset.model)
 
-        return HttpResponseRedirect(reverse('admin:upload', args=(ct.pk,)) + f"?ids={','.join(selected)}")
+        return HttpResponseRedirect(
+            reverse("admin:upload", args=(ct.pk,)) + f"?ids={','.join(selected)}"
+        )
 
-    upload_client_list_from_selected_reports.short_description = "Upload client list from selected reports"
+    upload_client_list_from_selected_reports.short_description = (
+        "Upload client list from selected reports"
+    )
 
 
 admin.site.register(models.ZanibalAgentReport, ZanibalAgentReportAdmin)
@@ -79,22 +83,27 @@ admin.site.register(models.ZanibalAgentReport, ZanibalAgentReportAdmin)
 class ZanibalClientAdmin(admin.ModelAdmin):
 
     fieldsets = [
-        (None, {'fields': ['from_report', 'id', 'zanibal_id', 'label', 'last_synced_at']}),
+        (
+            None,
+            {"fields": ["from_report", "id", "zanibal_id", "label", "last_synced_at"]},
+        )
     ]
 
-    list_display = ('zanibal_id', 'label', 'created', 'last_synced_at')
-    list_filter = ['last_synced_at']
-    search_fields = ['zanibal_id', 'label']
-    readonly_fields = ['from_report', 'id', 'last_synced_at']
+    list_display = ("zanibal_id", "label", "created", "last_synced_at")
+    list_filter = ["last_synced_at"]
+    search_fields = ["zanibal_id", "label"]
+    readonly_fields = ["from_report", "id", "last_synced_at"]
 
-    actions = ['sync_selected_clients_from_zanibal']
+    actions = ["sync_selected_clients_from_zanibal"]
 
     def sync_selected_clients(self, request, queryset):
 
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
         ct = ContentType.objects.get_for_model(queryset.model)
 
-        return HttpResponseRedirect("/clients/zanibal_sync/?ct=%s&ids=%s" % (ct.pk, ",".join(selected)))
+        return HttpResponseRedirect(
+            "/clients/zanibal_sync/?ct=%s&ids=%s" % (ct.pk, ",".join(selected))
+        )
 
 
 admin.site.register(models.ZanibalClient, ZanibalClientAdmin)

@@ -14,8 +14,16 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
     RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
 
     PROVINCE_CHOICES = Choices(
-        "Eastern Cape", "Free State", "Gauteng", "Kwazulu Natal", "Limpopo", "Mpumalanga", "North West",
-        "Northern Cape", "Western Cape", "Other"
+        "Eastern Cape",
+        "Free State",
+        "Gauteng",
+        "Kwazulu Natal",
+        "Limpopo",
+        "Mpumalanga",
+        "North West",
+        "Northern Cape",
+        "Western Cape",
+        "Other",
     )
 
     CLIENT_GROUP_CHOICES = Choices(
@@ -23,7 +31,9 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
     )
 
     CLIENT_TYPE_CHOICES = Choices(
-        ("INDIVIDUAL", "Individual"), ("ORGANIZATION", "Organization"), ("OTHER", "Other")
+        ("INDIVIDUAL", "Individual"),
+        ("ORGANIZATION", "Organization"),
+        ("OTHER", "Other"),
     )
 
     id = models.IntegerField(primary_key=True)
@@ -31,7 +41,9 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
 
     zanibal_id = models.IntegerField(unique=True)
     zanibal_client_number = models.CharField(max_length=10, unique=True)
-    contact = models.ForeignKey("ClientContact", on_delete=models.PROTECT, related_name="for_client")
+    contact = models.ForeignKey(
+        "ClientContact", on_delete=models.PROTECT, related_name="for_client"
+    )
 
     client_group = models.CharField(choices=CLIENT_GROUP_CHOICES, max_length=1)
     client_type = models.CharField(choices=CLIENT_TYPE_CHOICES, max_length=50)
@@ -58,10 +70,10 @@ class Client(TimeFramedModel, TimeStampedModel, SoftDeletableModel):
         """
         Return the first_name plus the last_name, with a space in between.
         """
-        if (self.client_type.value_from_object(self).identifier == "I"):
+        if self.client_type.value_from_object(self).identifier == "I":
             full_name = "%s %s" % (
                 self.contact.value_from_object(self).first_name,
-                self.contact.value_from_object(self).last_name
+                self.contact.value_from_object(self).last_name,
             )
             return full_name.strip()
         else:
@@ -91,7 +103,7 @@ class ClientContact(models.Model):
     IDENTIFIER_TYPE_CHOICES = Choices(
         ("R", "Drivers license"),
         ("P", "International passport"),
-        ("I", "Identity document")
+        ("I", "Identity document"),
     )
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
     identifier = models.CharField(primary_key=True, max_length=255)
@@ -109,12 +121,16 @@ class ClientContact(models.Model):
     date_of_birth = models.DateField()
     nationality = CountryField()
 
-    next_of_kin = models.ForeignKey("NextOfKin", null=True, blank=True, on_delete=models.SET_NULL)
+    next_of_kin = models.ForeignKey(
+        "NextOfKin", null=True, blank=True, on_delete=models.SET_NULL
+    )
 
 
 class NextOfKin(ClientContact):
 
-    contact = models.ForeignKey(ClientContact, on_delete=models.CASCADE, related_name="for_contact")
+    contact = models.ForeignKey(
+        ClientContact, on_delete=models.CASCADE, related_name="for_contact"
+    )
     relationship = models.CharField(max_length=255)
 
 
@@ -136,7 +152,9 @@ class BankAccount(TimeFramedModel, TimeStampedModel):
 
 class ZanibalAgentReport(models.Model):
 
-    file = models.FileField(upload_to='zanibal_agent_reports/', validators=[FileExtensionValidator(['csv'])])
+    file = models.FileField(
+        upload_to="zanibal_agent_reports/", validators=[FileExtensionValidator(["csv"])]
+    )
     notes = models.CharField(blank=True, max_length=255)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     last_processed = models.DateTimeField(null=True, blank=True)
@@ -147,7 +165,9 @@ class ZanibalAgentReport(models.Model):
 
 class ZanibalClient(TimeStampedModel):
 
-    from_report = models.ForeignKey(ZanibalAgentReport, null=True, on_delete=models.SET_NULL)
+    from_report = models.ForeignKey(
+        ZanibalAgentReport, null=True, on_delete=models.SET_NULL
+    )
     id = models.IntegerField(primary_key=True)
     zanibal_id = models.IntegerField(unique=True)
     label = models.CharField(max_length=255)

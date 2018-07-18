@@ -7,11 +7,11 @@ from model_utils import Choices
 
 class User(AbstractUser):
     SECURITY_QUESTIONS = Choices(
-        'What city were you born in?',
-        'What is the name of your first pet?',
-        'What is the make of your first car?',
-        'What is your favourite sport?',
-        'What is your mother\'s maiden name?'
+        "What city were you born in?",
+        "What is the name of your first pet?",
+        "What is the make of your first car?",
+        "What is your favourite sport?",
+        "What is your mother's maiden name?",
     )
 
     # First Name and Last Name do not cover name patterns
@@ -21,7 +21,7 @@ class User(AbstractUser):
     security_question = models.CharField(
         choices=SECURITY_QUESTIONS,
         default=next(iter(SECURITY_QUESTIONS)),
-        max_length=255
+        max_length=255,
     )
 
     security_answer = models.CharField(max_length=255)
