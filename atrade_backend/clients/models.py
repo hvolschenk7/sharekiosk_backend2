@@ -253,6 +253,9 @@ class ZanibalAgentReport(TimeStampedModel):
     uploaded_at = models.DateTimeField(auto_now_add=True)
     last_processed = models.DateTimeField(null=True, blank=True)
 
+    def __str__(self):
+        return f"{self.file.name} ({self.notes})"
+
 
 class ZanibalClient(TimeStampedModel):
 

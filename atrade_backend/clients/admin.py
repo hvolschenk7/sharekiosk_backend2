@@ -45,13 +45,13 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
         ids = request.GET.get("ids").split(",")
 
-        reports_key = "reports"
+        reports_data_point = "reports"
         stats = SyncStatisticsCollector()
         process_log = ProcessLog()
 
         for report in ZanibalAgentReport.objects.filter(pk__in=[int(pk) for pk in ids]):
 
-            stats.increment(reports_key)
+            stats.increment(reports_data_point)
             ZanibalClientForm.sync_clients(report, stats=stats, process_log=process_log)
 
         context = dict(
@@ -89,8 +89,8 @@ class ZanibalClientAdmin(admin.ModelAdmin):
         )
     ]
 
-    list_display = ("zanibal_id", "label", "created", "last_synced_at")
-    list_filter = ["last_synced_at"]
+    list_display = ("zanibal_id", "label", "from_report", "created", "last_synced_at")
+    list_filter = ["from_report", "last_synced_at"]
     search_fields = ["zanibal_id", "label"]
     readonly_fields = ["from_report", "id", "last_synced_at"]
 

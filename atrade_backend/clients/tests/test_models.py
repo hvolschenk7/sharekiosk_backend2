@@ -1,9 +1,10 @@
 import pytest
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from .factories import ClientFactory, OrganizationFactory
-from ..models import Bank, Client, Contact, Individual, Organization, JuristicPerson
+from ..models import Bank, Client, Contact, Individual, Organization, JuristicPerson, ZanibalAgentReport
 
 pytestmark = pytest.mark.django_db
 
@@ -126,3 +127,9 @@ class TestClientModel(TestCase):
             proto_client.get_full_name(),
             proto_client.juristic_person_organization.company_name,
         )
+
+
+class TestZanibalAgentReportModel(TestCase):
+    def test_string_representation(self):
+        report = ZanibalAgentReport(file=SimpleUploadedFile('test_file.csv', 'file contents'.encode()))
+        self.assertEqual(str(report), "test_file.csv")
