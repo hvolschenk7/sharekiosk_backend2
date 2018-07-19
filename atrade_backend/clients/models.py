@@ -243,6 +243,9 @@ class Client(DateFramedModel, TimeStampedModel):
     def get_full_name(self):
         return self.juristic_person.get_full_name()
 
+    def __str__(self):
+        return f"{self.id} ({self.get_full_name()})"
+
 
 class ZanibalAgentReport(TimeStampedModel):
 
@@ -266,3 +269,7 @@ class ZanibalClient(TimeStampedModel):
     zanibal_id = models.IntegerField(unique=True)
     label = models.CharField(max_length=255)
     last_synced_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.zanibal_id} ({self.label})"
+

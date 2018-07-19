@@ -4,7 +4,15 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from .factories import ClientFactory, OrganizationFactory
-from ..models import Bank, Client, Contact, Individual, Organization, JuristicPerson, ZanibalAgentReport
+from ..models import (
+    Bank,
+    Client,
+    Contact,
+    Individual,
+    Organization,
+    JuristicPerson,
+    ZanibalAgentReport,
+    ZanibalClient)
 
 pytestmark = pytest.mark.django_db
 
@@ -72,10 +80,12 @@ class TestOrganizationModel(TestCase):
 class TestClientModel(TestCase):
     @pytest.mark.skip(reason="Pending view implementations")
     def test_client_get_absolute_url(self):
+
         client = Client()
         assert client.get_absolute_url() == f"/clients/{client.id}/"
 
     def test_clean(self):
+
         proto_client = ClientFactory.build()
         proto_client.juristic_person_organization = None
 
@@ -90,6 +100,7 @@ class TestClientModel(TestCase):
 
     def test_clean_no_juristic_persons(self):
         with pytest.raises(ValidationError):
+
             proto_client = ClientFactory.build()
             proto_client.juristic_person_individual = None
             proto_client.juristic_person_organization = None
@@ -97,6 +108,7 @@ class TestClientModel(TestCase):
             proto_client.clean()
 
     def test_get_short_name_individual(self):
+
         proto_client = ClientFactory.build()
         self.assertEqual(
             proto_client.get_short_name(),
@@ -104,6 +116,7 @@ class TestClientModel(TestCase):
         )
 
     def test_get_short_name_organization(self):
+
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
@@ -113,6 +126,7 @@ class TestClientModel(TestCase):
         )
 
     def test_get_full_name_individual(self):
+
         proto_client = ClientFactory.build()
         self.assertEqual(
             proto_client.get_full_name(),
@@ -120,6 +134,7 @@ class TestClientModel(TestCase):
         )
 
     def test_get_full_name_organization(self):
+
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
@@ -128,8 +143,28 @@ class TestClientModel(TestCase):
             proto_client.juristic_person_organization.company_name,
         )
 
+    def test_string_representation(self):
+
+        proto_client = ClientFactory.build()
+        proto_client.id = 123
+        self.assertEqual(
+            str(proto_client),
+            f"{proto_client.id} ({proto_client.juristic_person_individual.get_full_name()})"
+        )
+
 
 class TestZanibalAgentReportModel(TestCase):
     def test_string_representation(self):
-        report = ZanibalAgentReport(file=SimpleUploadedFile('test_file.csv', 'file contents'.encode()))
-        self.assertEqual(str(report), "test_file.csv")
+
+        report = ZanibalAgentReport(
+            file=SimpleUploadedFile("test_file.csv", "file contents".encode()),
+            notes="test notes"
+        )
+        self.assertEqual(str(report), "test_file.csv (test notes)")
+
+
+class TestZanibalClientModel(TestCase):
+    def test_string_representation(self):
+
+        client = ZanibalClient(zanibal_id="123", label="test label")
+        self.assertEqual(str(client), "123 (test label)")
