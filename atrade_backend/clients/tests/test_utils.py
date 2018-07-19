@@ -1,10 +1,9 @@
 import pytest
-from django.test import TestCase
 
-from atrade_backend.clients.utils import ProcessLog, SyncStatisticsCollector
+from ...clients.utils import ProcessLog, SyncStatisticsCollector
 
 
-class TestClientUtils(TestCase):
+class TestClientUtils:
     def test_increment(self):
 
         stats = SyncStatisticsCollector()
@@ -26,7 +25,7 @@ class TestClientUtils(TestCase):
         assert stats["test"] == 2
 
 
-class TestClientProcessLog(TestCase):
+class TestClientProcessLog:
     def test_append_message(self):
 
         log = ProcessLog()
@@ -47,4 +46,3 @@ class TestClientProcessLog(TestCase):
         with pytest.raises(KeyError):
             log = ProcessLog()
             log.append(("invalid", "Test message"))
-

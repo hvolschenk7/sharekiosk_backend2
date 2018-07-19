@@ -32,4 +32,6 @@ class ProcessLog(list):
         try:
             return super(ProcessLog, self).append((self.LOG_LEVELS[log_level], message))
         except KeyError as e:
-            raise KeyError(f"Unknown log level '{log_level}'. Expected one of {[*self.LOG_LEVELS]}") from e
+            raise KeyError(
+                f"Unknown log level '{log_level}'. Expected one of {[*self.LOG_LEVELS]}"
+            ) from e

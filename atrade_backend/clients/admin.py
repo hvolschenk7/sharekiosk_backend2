@@ -10,10 +10,10 @@ from atrade_backend.clients.utils import SyncStatisticsCollector, ProcessLog
 from . import models
 
 admin.site.register(models.Bank)
-admin.site.register(models.BankAccount)
 admin.site.register(models.Client)
-admin.site.register(models.ClientContact)
-admin.site.register(models.CompanyClient)
+admin.site.register(models.Contact)
+admin.site.register(models.Organization)
+admin.site.register(models.Individual)
 admin.site.register(models.NextOfKin)
 
 
