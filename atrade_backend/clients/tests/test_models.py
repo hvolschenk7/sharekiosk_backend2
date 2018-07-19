@@ -1,44 +1,49 @@
 import pytest
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from ..models import Client, Individual, Organization, JuristicPerson
+from .factories import ClientFactory, OrganizationFactory
+from ..models import Bank, Client, Contact, Individual, Organization, JuristicPerson
 
 pytestmark = pytest.mark.django_db
 
 
-class TestClientModel(TestCase):
-    @pytest.mark.skip(reason="Pending view implementations")
-    def test_client_get_absolute_url(self):
-        client = Client()
-        assert client.get_absolute_url() == f"/clients/{client.id}/"
+class TestBankModel(TestCase):
+    def test_string_representation(self):
+        self.assertEqual(str(Bank(name="Test bank")), "Test bank")
 
-    @pytest.mark.skip(reason="Figure out how to do with Factoryboy")
+
+class TestContactModel(TestCase):
     def test_get_short_name(self):
-        client = Client.objects.create(client_type=Client.INDIVIDUAL)
-        contact = Individual.objects.create(
-            for_client=client, first_name="John", last_name="Doe"
-        )
-        client.client_contact.set([contact], bulk=False)
-        self.assertEqual(client.get_short_name(), "John")
+        contact = Contact(first_name="John")
 
-    # def test_get_short_name_organization(self):
-    #     client = Client(client_type=Client.ORGANIZATION)
-    #     company = ClientCompanyDetails(for_client=client, company_name="ACME (Pty) Ltd")
-    #     self.assertEqual(client.get_short_name(), "ACME (Pty) Ltd")
-    #
-    # def test_get_full_name(self):
-    #     client = Client(client_type=Client.INDIVIDUAL)
-    #     contact = Individual(for_client=client, first_name="John", last_name="Doe")
-    #     self.assertEqual(client.get_full_name(), "John Doe")
-    #
-    # def test_get_full_name_organization(self):
-    #     client = Client(client_type=Client.ORGANIZATION)
-    #     company = ClientCompanyDetails(for_client=client, company_name="ACME (Pty) Ltd")
-    #     self.assertEqual(client.get_full_name(), "ACME (Pty) Ltd")
+        self.assertEqual(contact.get_short_name(), "John")
+
+    def test_get_short_name_none(self):
+        contact = Contact()
+
+        self.assertEqual(contact.get_short_name(), JuristicPerson.DEFAULT_NAME)
+
+    def test_get_full_name(self):
+        contact = Contact(first_name="John", last_name="Doe")
+
+        self.assertEqual(contact.get_full_name(), "John Doe")
+
+    def test_get_full_name_none(self):
+        contact = Contact()
+
+        self.assertEqual(contact.get_full_name(), JuristicPerson.DEFAULT_NAME)
+
+    def test_string_representation(self):
+        contact = Contact(first_name="John", last_name="Doe")
+
+        self.assertEqual(str(contact), "John Doe")
 
 
-class OrganizationModel(object):
-    pass
+class TestIndividualModel(TestCase):
+    def test_string_representation(self):
+        individual = Individual(first_name="John", last_name="Doe")
+        self.assertEqual(str(individual), individual.get_full_name())
 
 
 class TestOrganizationModel(TestCase):
@@ -63,23 +68,61 @@ class TestOrganizationModel(TestCase):
         self.assertEqual(company.get_full_name(), JuristicPerson.DEFAULT_NAME)
 
 
-class TestIndividualtModel(TestCase):
-    def test_get_short_name(self):
-        contact = Individual(first_name="John")
+class TestClientModel(TestCase):
+    @pytest.mark.skip(reason="Pending view implementations")
+    def test_client_get_absolute_url(self):
+        client = Client()
+        assert client.get_absolute_url() == f"/clients/{client.id}/"
 
-        self.assertEqual(contact.get_short_name(), "John")
+    def test_clean(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_organization = None
 
-    def test_get_short_name_none(self):
-        contact = Individual()
+        self.assertIsNone(proto_client.clean())
 
-        self.assertEqual(contact.get_short_name(), JuristicPerson.DEFAULT_NAME)
+    def test_clean_too_many_juristic_persons(self):
+        with pytest.raises(ValidationError):
 
-    def test_get_full_name(self):
-        contact = Individual(first_name="John", last_name="Doe")
+            proto_client = ClientFactory.build()
+            proto_client.juristic_person_organization = OrganizationFactory.build()
+            proto_client.clean()
 
-        self.assertEqual(contact.get_full_name(), "John Doe")
+    def test_clean_no_juristic_persons(self):
+        with pytest.raises(ValidationError):
+            proto_client = ClientFactory.build()
+            proto_client.juristic_person_individual = None
+            proto_client.juristic_person_organization = None
 
-    def test_get_full_name_none(self):
-        contact = Individual()
+            proto_client.clean()
 
-        self.assertEqual(contact.get_full_name(), JuristicPerson.DEFAULT_NAME)
+    def test_get_short_name_individual(self):
+        proto_client = ClientFactory.build()
+        self.assertEqual(
+            proto_client.get_short_name(),
+            proto_client.juristic_person_individual.first_name,
+        )
+
+    def test_get_short_name_organization(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_individual = None
+        proto_client.juristic_person_organization = OrganizationFactory.build()
+        self.assertEqual(
+            proto_client.get_short_name(),
+            proto_client.juristic_person_organization.company_name,
+        )
+
+    def test_get_full_name_individual(self):
+        proto_client = ClientFactory.build()
+        self.assertEqual(
+            proto_client.get_full_name(),
+            proto_client.juristic_person_individual.get_full_name(),
+        )
+
+    def test_get_full_name_organization(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_individual = None
+        proto_client.juristic_person_organization = OrganizationFactory.build()
+        self.assertEqual(
+            proto_client.get_full_name(),
+            proto_client.juristic_person_organization.company_name,
+        )

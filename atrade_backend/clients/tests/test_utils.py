@@ -5,7 +5,6 @@ from ...clients.utils import ProcessLog, SyncStatisticsCollector
 
 class TestClientUtils:
     def test_increment(self):
-
         stats = SyncStatisticsCollector()
         stats["test"] = 5
 

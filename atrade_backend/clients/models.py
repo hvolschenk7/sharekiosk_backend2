@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
@@ -7,7 +8,7 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.users.models import User
+from ..users.models import User
 
 
 class DateFramedModel(models.Model):
@@ -56,7 +57,7 @@ class AddressModel(models.Model):
         abstract = True
 
 
-class BankModel(models.Model):
+class BankAccount(models.Model):
 
     bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
     bank_account_number = models.BigIntegerField(unique=True)
@@ -77,47 +78,6 @@ class Contact(models.Model):
     work_phone = PhoneNumberField(blank=True, max_length=255)
     email_address = models.EmailField(unique=True)
 
-
-class JuristicPerson(DateFramedModel, TimeStampedModel, AddressModel, BankModel):
-
-    RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
-    DEFAULT_NAME = "Client"
-
-    tax_number = models.CharField(unique=True, max_length=255)
-
-    country_of_domicile = CountryField()
-    resident_status = models.CharField(choices=RESIDENT_STATUS, max_length=1)
-
-    fica_compliant = models.BooleanField(default=False)
-
-    def get_short_name(cls):
-        raise NotImplementedError("")
-
-    def get_full_name(cls):
-        raise NotImplementedError("")
-
-    class Meta:
-        abstract = True
-
-
-class Individual(JuristicPerson, Contact):
-
-    IDENTIFIER_TYPE_CHOICES = Choices(
-        ("R", "Drivers license"),
-        ("P", "International passport"),
-        ("I", "Identity document"),
-    )
-
-    identifier = models.CharField(primary_key=True, max_length=255)
-    identifier_type = models.CharField(choices=IDENTIFIER_TYPE_CHOICES, max_length=1)
-
-    date_of_birth = models.DateField()
-    nationality = CountryField()
-
-    class Meta:
-        verbose_name = _("individual")
-        verbose_name_plural = _("individuals")
-
     def get_full_name(self):
         """
         Return the first_name plus the last_name, with a space in between.
@@ -134,8 +94,51 @@ class Individual(JuristicPerson, Contact):
         else:
             return JuristicPerson.DEFAULT_NAME
 
+    def __str__(self):
+        return self.get_full_name()
 
-class NextOfKin(DateFramedModel, TimeStampedModel, Contact):
+
+class JuristicPerson(AddressModel, BankAccount, DateFramedModel, TimeStampedModel):
+
+    RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
+    DEFAULT_NAME = "Client"
+
+    tax_number = models.CharField(unique=True, max_length=255)
+
+    country_of_domicile = CountryField()
+    resident_status = models.CharField(choices=RESIDENT_STATUS, max_length=1)
+
+    fica_compliant = models.BooleanField(default=False)
+
+    def get_short_name(self):
+        raise NotImplementedError("No implementation found for abstract method")
+
+    def get_full_name(self):
+        raise NotImplementedError("No implementation found for abstract method")
+
+    def __str__(self):
+        return self.get_full_name()
+
+    class Meta:
+        abstract = True
+
+
+class Individual(Contact, JuristicPerson):
+
+    IDENTIFIER_TYPE_CHOICES = Choices(
+        ("R", "Drivers license"),
+        ("P", "International passport"),
+        ("I", "Identity document"),
+    )
+
+    identifier = models.CharField(primary_key=True, max_length=255)
+    identifier_type = models.CharField(choices=IDENTIFIER_TYPE_CHOICES, max_length=1)
+
+    date_of_birth = models.DateField()
+    nationality = CountryField()
+
+
+class NextOfKin(Contact, DateFramedModel, TimeStampedModel):
 
     for_contact = models.ForeignKey(
         Contact, on_delete=models.CASCADE, related_name="next_of_kin"
@@ -184,6 +187,8 @@ class Client(DateFramedModel, TimeStampedModel):
 
     client_group = models.CharField(choices=CLIENT_GROUP_CHOICES, max_length=1)
 
+    # TODO: Is there a better approach for referencing either an individual or organisation?
+    # see: https://lukeplant.me.uk/blog/posts/avoid-django-genericforeignkey/
     juristic_person_individual = models.ForeignKey(
         Individual, null=True, blank=True, on_delete=models.PROTECT
     )
@@ -196,35 +201,47 @@ class Client(DateFramedModel, TimeStampedModel):
     class Meta:
         verbose_name = _("client")
         verbose_name_plural = _("clients")
+        # TODO: add DB constraint on juristic_person when availalbe in next django release
+        # See: https://docs.djangoproject.com/en/dev/ref/models/check-constraints/
+        # constraints = [
+        #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
+        # ]
 
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"id": self.id})
 
     @property
     def juristic_person(self):
+
+        self.clean()  # Ensure that one, and only one, of juristic person field is set
+
         if self.juristic_person_individual is not None:
             return self.juristic_person_individual
-        elif self.juristic_person_organization is not None:
-            return self.juristic_person_organization
-        raise AssertionError(
-            "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
-        )
+
+        return self.juristic_person_organization
+
+    def clean(self):
+        if (
+            self.juristic_person_individual is None
+            and self.juristic_person_organization is None
+        ):
+            raise ValidationError(
+                "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
+            )
+
+        if (
+            self.juristic_person_individual is not None
+            and self.juristic_person_organization is not None
+        ):
+            raise ValidationError(
+                "'juristic_person_individual' and 'juristic_person_organization' cannot both be set"
+            )
 
     def get_short_name(self):
-        if self.juristic_person_individual is not None:
-            return self.juristic_person_individual.get_short_name()
-        elif self.juristic_person_organization is not None:
-            return self.juristic_person_organization.get_short_name()
-
-        return JuristicPerson.DEFAULT_NAME
+        return self.juristic_person.get_short_name()
 
     def get_full_name(self):
-        if self.juristic_person_individual is not None:
-            return self.juristic_person_individual.get_full_name()
-        elif self.juristic_person_organization is not None:
-            return self.juristic_person_organization.get_full_name()
-
-        return JuristicPerson.DEFAULT_NAME
+        return self.juristic_person.get_full_name()
 
 
 class ZanibalAgentReport(TimeStampedModel):
