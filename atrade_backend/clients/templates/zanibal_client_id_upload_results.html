@@ -10,18 +10,18 @@
 
 {% block content %}
 {% bootstrap_css %}
-  <p>Processed {{ stats.processed }} line items from {{ stats.reports }} report(s).</p>
+  <p>Processed {{ num_processed.line_item }} line items from {{ num_processed.report }} report(s).</p>
   <h2>{% trans "Summary" %}</h2>
   <ul>
-    {% for data_point, value in stats.items %}
-      <li>{{ data_point|capfirst }}: {{ value }}</li>
+    {% for result in results %}
+      <li>{{ result.0|capfirst }}: {{ result.1 }}</li>
      {% endfor %}
   </ul>
 
-  <h2>{% trans "Objects" %}</h2>
+  <h2>{% trans "Event Log" %}</h2>
   <ul>
-  {% for level, message in process_log %}
-    <li class="text-{{ level }}">{{ message }}</li>
+  {% for entry in event_log %}
+    <li class="text-{{ entry.level }}">{{ entry.event }}</li>
   {% endfor %}
   </ul>
 {% endblock %}

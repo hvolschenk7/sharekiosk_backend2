@@ -12,7 +12,8 @@ from ..models import (
     Organization,
     JuristicPerson,
     ZanibalAgentReport,
-    ZanibalClient)
+    ZanibalClientID,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -149,7 +150,7 @@ class TestClientModel(TestCase):
         proto_client.id = 123
         self.assertEqual(
             str(proto_client),
-            f"{proto_client.id} ({proto_client.juristic_person_individual.get_full_name()})"
+            f"{proto_client.id} ({proto_client.juristic_person_individual.get_full_name()})",
         )
 
 
@@ -158,13 +159,13 @@ class TestZanibalAgentReportModel(TestCase):
 
         report = ZanibalAgentReport(
             file=SimpleUploadedFile("test_file.csv", "file contents".encode()),
-            notes="test notes"
+            notes="test notes",
         )
         self.assertEqual(str(report), "test_file.csv (test notes)")
 
 
-class TestZanibalClientModel(TestCase):
+class TestZanibalClientIDModel(TestCase):
     def test_string_representation(self):
 
-        client = ZanibalClient(zanibal_id="123", label="test label")
+        client = ZanibalClientID(zanibal_id="123", label="test label")
         self.assertEqual(str(client), "123 (test label)")

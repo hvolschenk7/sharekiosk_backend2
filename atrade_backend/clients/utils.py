@@ -1,37 +1,61 @@
-class DefaultSyncStatistics(object):
-    ADDED = "added"
-    UPDATED = "updated"
-    SKIPPED = "skipped"
-    PROCESSED = "processed"
-    ERRORS = "errors"
+from collections import Counter
 
 
-class SyncStatisticsCollector(dict):
-    def increment(self, data_point):
-        # Increment statistics data point, initializing it if it does not already exist.
-        new_val = self.get(data_point, 0) + 1
-        self[data_point] = new_val
+class EventLog(list):
 
-
-class ProcessLog(list):
+    LEVEL_KEY = "level"
+    EVENT_KEY = "event"
 
     INFO = "info"
     WARNING = "warning"
-    DANGER = "danger"
-    ERROR = "error"
+    ERROR = "danger"
 
-    LOG_LEVELS = {INFO: INFO, WARNING: WARNING, DANGER: DANGER, ERROR: DANGER}
+    LOG_LEVELS = {INFO: INFO, WARNING: WARNING, ERROR: ERROR}
 
-    def append(self, *args, **kwargs):
-        if len(args) is 1 and type(args[0]) is tuple:
-            return self.append_message(args[0][0], args[0][1])
+    def validate_level(self, level):
+        if level not in self.LOG_LEVELS:
+            raise KeyError(f"Invalid log level '{level}'")
+
+    def append(self, object):
+        if isinstance(object, dict) and [self.LEVEL_KEY, self.EVENT_KEY] <= list(
+            list(object.keys())
+        ):
+            super(EventLog, self).append(object)
         else:
-            raise ValueError("*args must be a tuple containing (log_level, message)")
+            raise TypeError(
+                f"Only dictionaries that contain '{self.LEVEL_KEY}' and '{self.EVENT_KEY}' can be added to the event log."
+            )
 
-    def append_message(self, log_level, message):
-        try:
-            return super(ProcessLog, self).append((self.LOG_LEVELS[log_level], message))
-        except KeyError as e:
-            raise KeyError(
-                f"Unknown log level '{log_level}'. Expected one of {[*self.LOG_LEVELS]}"
-            ) from e
+    def insert(self, index: int, object):
+        raise NotImplementedError("Lines can only be appended to the log, not inserted.")
+
+    def log(self, level, event, **kwargs):
+        self.validate_level(level)
+        return self.append({self.LEVEL_KEY: level, self.EVENT_KEY: event, **kwargs})
+
+    def filter_by(self, level=None, event=None, **kwargs):
+        if level is None and event is None and len(kwargs) == 0:
+            return self
+
+        search_dict = {}
+
+        if level is not None:
+            self.validate_level(level)
+            search_dict[self.LEVEL_KEY] = level
+
+        if event is not None:
+            search_dict[self.EVENT_KEY] = event
+
+        search_dict = {**search_dict, **kwargs}
+        return [event for event in self if search_dict.items() <= event.items()]
+
+    def enumerate_by(self, search_list):
+
+        if not isinstance(search_list, list):
+            raise TypeError(f"Invalid type '{type(search_list)}', expected a list")
+
+        filtered_events = []
+        for event in self:
+            filtered_events += [event[k] for k in event.keys() if k in search_list]
+
+        return Counter(filtered_events)

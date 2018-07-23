@@ -4,9 +4,7 @@ from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
 
-from atrade_backend.clients.forms import ZanibalClientForm
-from atrade_backend.clients.models import ZanibalAgentReport
-from atrade_backend.clients.utils import SyncStatisticsCollector, ProcessLog
+from .utils import EventLog
 from . import models
 
 admin.site.register(models.Bank)
@@ -26,7 +24,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
     list_display = ("pk", "file", "notes", "uploaded_at", "last_processed")
     list_filter = ["uploaded_at", "last_processed"]
-    actions = ["upload_client_list_from_selected_reports"]
+    actions = ["upload_client_ids_from_selected_reports"]
 
     def get_urls(self):
 
@@ -42,28 +40,35 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
         return report_urls + urls
 
     def upload_results_view(self, request, ct):
-
         ids = request.GET.get("ids").split(",")
 
-        reports_data_point = "reports"
-        stats = SyncStatisticsCollector()
-        process_log = ProcessLog()
+        event_log = EventLog()
 
-        for report in ZanibalAgentReport.objects.filter(pk__in=[int(pk) for pk in ids]):
+        for report in models.ZanibalAgentReport.objects.filter(
+            pk__in=[int(pk) for pk in ids]
+        ):
 
-            stats.increment(reports_data_point)
-            ZanibalClientForm.sync_clients(report, stats=stats, process_log=process_log)
+            models.ZanibalAgentReport.upload_client_records_from_agent_report(
+                report, event_log=event_log
+            )
+            event_log.log(
+                EventLog.INFO,
+                f"Processed report '{report}'",
+                type="report",
+                result="processed",
+            )
 
         context = dict(
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
-            stats=stats,
-            process_log=process_log,
+            num_processed=event_log.enumerate_by(["type"]),
+            results=list(event_log.enumerate_by(["result"]).items()),
+            event_log=event_log,
             title="Upload results",
         )
-        return TemplateResponse(request, "zanibal_agent_report_upload.html", context)
+        return TemplateResponse(request, "zanibal_client_id_upload_results.html", context)
 
-    def upload_client_list_from_selected_reports(self, request, queryset):
+    def upload_client_ids_from_selected_reports(self, request, queryset):
 
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
         ct = ContentType.objects.get_for_model(queryset.model)
@@ -72,8 +77,8 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             reverse("admin:upload", args=(ct.pk,)) + f"?ids={','.join(selected)}"
         )
 
-    upload_client_list_from_selected_reports.short_description = (
-        "Upload client list from selected reports"
+    upload_client_ids_from_selected_reports.short_description = (
+        "Upload client IDs from selected reports"
     )
 
 
@@ -106,4 +111,4 @@ class ZanibalClientAdmin(admin.ModelAdmin):
         )
 
 
-admin.site.register(models.ZanibalClient, ZanibalClientAdmin)
+admin.site.register(models.ZanibalClientID, ZanibalClientAdmin)
