@@ -27,7 +27,9 @@ class EventLog(list):
             )
 
     def insert(self, index: int, object):
-        raise NotImplementedError("Lines can only be appended to the log, not inserted.")
+        raise NotImplementedError(
+            "Lines can only be appended to the log, not inserted."
+        )
 
     def log(self, level, event, **kwargs):
         self.validate_level(level)

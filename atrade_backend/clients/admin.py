@@ -29,7 +29,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
     def get_urls(self):
 
         urls = super().get_urls()
-        report_urls = [
+        agent_report_urls = [
             path(
                 "upload/<int:ct>/",
                 self.admin_site.admin_view(self.upload_results_view),
@@ -37,7 +37,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             )
         ]
 
-        return report_urls + urls
+        return agent_report_urls + urls
 
     def upload_results_view(self, request, ct):
         ids = request.GET.get("ids").split(",")
@@ -48,7 +48,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             pk__in=[int(pk) for pk in ids]
         ):
 
-            models.ZanibalAgentReport.upload_client_records_from_agent_report(
+            models.ZanibalAgentReport.upload_client_ids_from_agent_report(
                 report, event_log=event_log
             )
             event_log.log(
@@ -66,7 +66,9 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             event_log=event_log,
             title="Upload results",
         )
-        return TemplateResponse(request, "zanibal_client_id_upload_results.html", context)
+        return TemplateResponse(
+            request, "zanibal_client_id_upload_results.html", context
+        )
 
     def upload_client_ids_from_selected_reports(self, request, queryset):
 
@@ -85,7 +87,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 admin.site.register(models.ZanibalAgentReport, ZanibalAgentReportAdmin)
 
 
-class ZanibalClientAdmin(admin.ModelAdmin):
+class ZanibalClientIDAdmin(admin.ModelAdmin):
 
     fieldsets = [
         (
@@ -99,7 +101,43 @@ class ZanibalClientAdmin(admin.ModelAdmin):
     search_fields = ["zanibal_id", "label"]
     readonly_fields = ["from_report", "id", "last_synced_at"]
 
-    actions = ["sync_selected_clients_from_zanibal"]
+    actions = ["sync_selected_clients"]
+
+    def get_urls(self):
+
+        urls = super().get_urls()
+        client_id_urls = [
+            path(
+                "sync/<int:ct>/",
+                self.admin_site.admin_view(self.sync_results_view),
+                name="sync",
+            )
+        ]
+
+        return client_id_urls + urls
+
+    def sync_results_view(self, request, ct):
+        ids = request.GET.get("ids").split(",")
+
+        event_log = EventLog()
+
+        for client_id in models.ZanibalClientID.objects.filter(
+            pk__in=[int(pk) for pk in ids]
+        ):
+
+            models.ZanibalClientID.sync_client_form_zanibal_backend(
+                client_id, event_log=event_log
+            )
+
+        context = dict(
+            # Include common variables for rendering the admin template.
+            self.admin_site.each_context(request),
+            num_processed=event_log.enumerate_by(["type"]),
+            results=list(event_log.enumerate_by(["result"]).items()),
+            event_log=event_log,
+            title="Sync results",
+        )
+        return TemplateResponse(request, "zanibal_client_sync_results.html", context)
 
     def sync_selected_clients(self, request, queryset):
 
@@ -107,8 +145,12 @@ class ZanibalClientAdmin(admin.ModelAdmin):
         ct = ContentType.objects.get_for_model(queryset.model)
 
         return HttpResponseRedirect(
-            "/clients/zanibal_sync/?ct=%s&ids=%s" % (ct.pk, ",".join(selected))
+            reverse("admin:sync", args=(ct.pk,)) + f"?ids={','.join(selected)}"
         )
 
+    sync_selected_clients.short_description = (
+        "Sync selected clients from Zanibal back-end"
+    )
 
-admin.site.register(models.ZanibalClientID, ZanibalClientAdmin)
+
+admin.site.register(models.ZanibalClientID, ZanibalClientIDAdmin)

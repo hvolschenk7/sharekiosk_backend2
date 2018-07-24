@@ -13,7 +13,9 @@ class TestEventLog(TestCase):
 
     def test_append(self):
         event_log = EventLog()
-        event_log.append({EventLog.LEVEL_KEY: EventLog.INFO, EventLog.EVENT_KEY: "Test event"})
+        event_log.append(
+            {EventLog.LEVEL_KEY: EventLog.INFO, EventLog.EVENT_KEY: "Test event"}
+        )
 
         self.assertEqual(
             event_log,

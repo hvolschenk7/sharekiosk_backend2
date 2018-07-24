@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls bootstrap4 static %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    {% if title %} &rsaquo; {{ title }}{% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+{% bootstrap_css %}
+  <p>Processed {{ num_processed.line_item }} client IDs.</p>
+  <h2>{% trans "Summary" %}</h2>
+  <ul>
+    {% for result in results %}
+      <li>{{ result.0|capfirst }}: {{ result.1 }}</li>
+     {% endfor %}
+  </ul>
+
+  <h2>{% trans "Event Log" %}</h2>
+  <ul>
+  {% for entry in event_log %}
+    <li class="text-{{ entry.level }}">{{ entry.event }}</li>
+  {% endfor %}
+  </ul>
+{% endblock %}

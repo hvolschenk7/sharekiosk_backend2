@@ -2,6 +2,8 @@ import csv
 import io
 import json
 
+import coreapi
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -12,6 +14,8 @@ from model_utils import Choices
 from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
+
+from atrade_backend.clients.api.serializers import ZanibalClientSerializer
 
 from .utils import EventLog
 from ..users.models import User
@@ -39,6 +43,18 @@ class Bank(DateFramedModel, TimeStampedModel):
         return self.name
 
 
+class BankAccount(models.Model):
+
+    bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
+    account_holder = models.CharField(max_length=255)
+    account_number = models.BigIntegerField(unique=True)
+    branch = models.CharField(max_length=255)
+    branch_code = models.IntegerField(blank=True)
+
+    class Meta:
+        abstract = True
+
+
 class AddressModel(models.Model):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
@@ -58,16 +74,6 @@ class AddressModel(models.Model):
     address_city = models.CharField(max_length=255)
     address_province = models.CharField(choices=PROVINCE_CHOICES, max_length=50)
     address_post_code = models.IntegerField()
-
-    class Meta:
-        abstract = True
-
-
-class BankAccount(models.Model):
-
-    bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
-    bank_account_number = models.BigIntegerField(unique=True)
-    bank_branch_code = models.IntegerField()
 
     class Meta:
         abstract = True
@@ -149,6 +155,8 @@ class NextOfKin(Contact, DateFramedModel, TimeStampedModel):
     for_contact = models.ForeignKey(
         Contact, on_delete=models.CASCADE, related_name="next_of_kin"
     )
+
+    address = models.CharField(max_length=255)
     relationship = models.CharField(max_length=255)
 
     class Meta:
@@ -263,7 +271,7 @@ class ZanibalAgentReport(TimeStampedModel):
     last_processed = models.DateTimeField(null=True, blank=True)
 
     @classmethod
-    def upload_client_records_from_agent_report(cls, report, event_log=None):
+    def upload_client_ids_from_agent_report(cls, report, event_log=None):
 
         report_file = report.file.open(mode="r")
         rows = io.StringIO(report_file.read())
@@ -272,26 +280,10 @@ class ZanibalAgentReport(TimeStampedModel):
         for client_row in csv.DictReader(
             rows, fieldnames=["zanibal_id", "id", "label"], delimiter=";"
         ):
-            ZanibalClientID.validated_upsert(client_row, report, event_log=event_log)
-
-    def __str__(self):
-        return f"{self.file.name} ({self.notes})"
-
-
-class ZanibalClientID(TimeStampedModel):
-
-    from_report = models.ForeignKey(
-        ZanibalAgentReport, null=True, on_delete=models.SET_NULL
-    )
-    id = models.IntegerField(primary_key=True)
-    zanibal_id = models.IntegerField(unique=True)
-    label = models.CharField(max_length=255)
-    last_synced_at = models.DateTimeField(null=True, blank=True)
+            cls.validated_client_id_upsert(client_row, report, event_log=event_log)
 
     @classmethod
-    def validated_upsert(
-        cls, data, report: ZanibalAgentReport, event_log: EventLog = None
-    ):
+    def validated_client_id_upsert(cls, data, report, event_log: EventLog = None):
         """
         Insert / update the ZanibalClientID record, using a dynamic form to validate the data first.
 
@@ -312,8 +304,8 @@ class ZanibalClientID(TimeStampedModel):
         # Bind the client_id data to the ZanibalClientForm.
         try:
             # Exclude 'from_report' FileField Django does not allow initial values for this type of field
-            form_class = modelform_factory(cls, exclude={"from_report"})
-            client_id = cls.objects.get(pk=data["id"])
+            form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
+            client_id = ZanibalClientID.objects.get(pk=data["id"])
             form = form_class(data=data, instance=client_id)
             action = UPDATED
 
@@ -331,7 +323,10 @@ class ZanibalClientID(TimeStampedModel):
             else:
                 # Something unexpected happened, re-raise
                 event_log.log(
-                    EventLog.ERROR, f"Error processing '{data}'", type="line_item", result=ERROR
+                    EventLog.ERROR,
+                    f"Error processing '{data}'",
+                    type="line_item",
+                    result=ERROR,
                 )
                 raise e
 
@@ -362,5 +357,46 @@ class ZanibalClientID(TimeStampedModel):
             )
 
     def __str__(self):
-        return f"{self.zanibal_id} ({self.label})"
+        return f"{self.file.name} ({self.notes})"
 
+
+class ZanibalClientID(TimeStampedModel):
+
+    from_report = models.ForeignKey(
+        ZanibalAgentReport, null=True, on_delete=models.SET_NULL
+    )
+    zanibal_id = models.IntegerField(unique=True)
+    label = models.CharField(max_length=255)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("Zanibal Client ID")
+        verbose_name_plural = _("Zanibal Client IDs")
+
+    @classmethod
+    def sync_client_form_zanibal_backend(cls, id, event_log=None):
+        auth = coreapi.auth.BasicAuthentication(
+            username=settings.ZANIBAL_API_USERNAME,
+            password=settings.ZANIBAL_API_PASSWORD,
+        )
+        api_client = coreapi.Client(auth=auth)
+        client_data = api_client.get(
+            f"https://test-avior.zanibal.com/ebclient/rest/api/v1/security/customer/id/{id}",
+            format="json",
+        )
+        # stream = BytesIO(json)
+        # data = JSONParser().parse(stream)
+        serializer = ZanibalClientSerializer(data=client_data)
+        valid = serializer.is_valid()
+        # True
+        validated_data = serializer.validated_data
+        return
+
+        # cls.validated_client_upsert(id, zanibal_client, event_log=event_log)
+
+    @classmethod
+    def validated_client_upsert(cls, id, zanibal_client, event_log: EventLog = None):
+        pass
+
+    def __str__(self):
+        return f"{self.zanibal_id} ({self.label})"
