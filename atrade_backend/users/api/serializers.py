@@ -1,13 +1,17 @@
 from rest_framework import serializers
 
+from ..models import User
 
-class UserMixin(serializers.Serializer):
+
+class UserSerializer(serializers.ModelSerializer):
 
     active = serializers.BooleanField(source="is_active")
-    accountOpened = serializers.IntegerField(source="date_joined")
 
     emailAddress1 = serializers.CharField(source="email")
-    portalUserName = serializers.CharField(source="username")
+    portalUserName = serializers.CharField(
+        allow_blank=False, required=True, source="username"
+    )
+    portalPassword = serializers.CharField(source="password")
 
     secretQuestion = serializers.CharField(source="security_question")
     secretAnswer = serializers.CharField(source="security_answer")
@@ -15,13 +19,14 @@ class UserMixin(serializers.Serializer):
     forcePasswordReset = serializers.BooleanField(source="force_password_reset")
 
     class Meta:
-        fields = (
-            "is_active",
-            "date_joined",
-            "email",
-            "username",
-            "security_question",
-            "security_answer",
-            "force_password_reset"
-        )
+        model = User
 
+        fields = (
+            "active",
+            "emailAddress1",
+            "portalUserName",
+            "portalPassword",
+            "secretQuestion",
+            "secretAnswer",
+            "forcePasswordReset",
+        )

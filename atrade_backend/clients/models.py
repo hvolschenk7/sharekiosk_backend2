@@ -15,8 +15,6 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.clients.api.serializers import ZanibalClientSerializer
-
 from .utils import EventLog
 from ..users.models import User
 
@@ -35,7 +33,7 @@ class DateFramedModel(models.Model):
         abstract = True
 
 
-class Bank(DateFramedModel, TimeStampedModel):
+class Bank(TimeStampedModel, DateFramedModel):
 
     name = models.CharField(unique=True, max_length=255)
 
@@ -43,19 +41,17 @@ class Bank(DateFramedModel, TimeStampedModel):
         return self.name
 
 
-class BankAccount(models.Model):
+class BankAccount(TimeStampedModel, DateFramedModel):
 
     bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
+
     account_holder = models.CharField(max_length=255)
-    account_number = models.BigIntegerField(unique=True)
-    branch = models.CharField(max_length=255)
+    account_number = models.BigIntegerField()
+    branch = models.CharField(blank=True, max_length=255)
     branch_code = models.IntegerField(blank=True)
 
-    class Meta:
-        abstract = True
 
-
-class AddressModel(models.Model):
+class Address(TimeStampedModel, DateFramedModel):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
         "Free State",
@@ -69,17 +65,14 @@ class AddressModel(models.Model):
         "Other",
     )
 
-    address_line_1 = models.CharField(max_length=255)
-    address_line_2 = models.CharField(blank=True, max_length=255)
-    address_city = models.CharField(max_length=255)
-    address_province = models.CharField(choices=PROVINCE_CHOICES, max_length=50)
-    address_post_code = models.IntegerField()
-
-    class Meta:
-        abstract = True
+    line_1 = models.CharField(max_length=255)
+    line_2 = models.CharField(blank=True, max_length=255)
+    city = models.CharField(max_length=255)
+    province = models.CharField(choices=PROVINCE_CHOICES, max_length=50)
+    post_code = models.IntegerField()
 
 
-class Contact(models.Model):
+class Contact(TimeStampedModel, DateFramedModel):
 
     first_name = models.CharField(max_length=255)
     middle_name = models.CharField(blank=True, max_length=255)
@@ -104,16 +97,32 @@ class Contact(models.Model):
         if self.first_name:
             return f"{self.first_name}".strip()
         else:
-            return JuristicPerson.DEFAULT_NAME
+            return JuristicPersonModel.DEFAULT_NAME
 
     def __str__(self):
         return self.get_full_name()
 
 
-class JuristicPerson(AddressModel, BankAccount, DateFramedModel, TimeStampedModel):
+class NextOfKin(Contact):
+
+    for_contact = models.ForeignKey(
+        Contact, on_delete=models.CASCADE, related_name="next_of_kin"
+    )
+
+    address = models.CharField(max_length=255)
+    relationship = models.CharField(max_length=255)
+
+    class Meta:
+        verbose_name = _("next of kin")
+        verbose_name_plural = _("next of kin")
+
+
+class JuristicPersonModel(TimeStampedModel, DateFramedModel):
 
     RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
     DEFAULT_NAME = "Client"
+
+    contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
 
     tax_number = models.CharField(unique=True, max_length=255)
 
@@ -121,6 +130,9 @@ class JuristicPerson(AddressModel, BankAccount, DateFramedModel, TimeStampedMode
     resident_status = models.CharField(choices=RESIDENT_STATUS, max_length=1)
 
     fica_compliant = models.BooleanField(default=False)
+
+    bank_account = models.ForeignKey(BankAccount, on_delete=models.PROTECT)
+    address = models.ForeignKey(Address, on_delete=models.PROTECT)
 
     def get_short_name(self):
         raise NotImplementedError("No implementation found for abstract method")
@@ -135,7 +147,7 @@ class JuristicPerson(AddressModel, BankAccount, DateFramedModel, TimeStampedMode
         abstract = True
 
 
-class Individual(Contact, JuristicPerson):
+class Individual(JuristicPersonModel):
 
     IDENTIFIER_TYPE_CHOICES = Choices(
         ("R", "Drivers license"),
@@ -150,23 +162,7 @@ class Individual(Contact, JuristicPerson):
     nationality = CountryField()
 
 
-class NextOfKin(Contact, DateFramedModel, TimeStampedModel):
-
-    for_contact = models.ForeignKey(
-        Contact, on_delete=models.CASCADE, related_name="next_of_kin"
-    )
-
-    address = models.CharField(max_length=255)
-    relationship = models.CharField(max_length=255)
-
-    class Meta:
-        verbose_name = _("next of kin")
-        verbose_name_plural = _("next of kin")
-
-
-class Organization(JuristicPerson):
-
-    contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
+class Organization(JuristicPersonModel):
 
     registration_number = models.CharField(unique=True, max_length=255)
 
@@ -181,7 +177,7 @@ class Organization(JuristicPerson):
         if self.company_name:
             return self.company_name
         else:
-            return JuristicPerson.DEFAULT_NAME
+            return JuristicPersonModel.DEFAULT_NAME
 
     def get_short_name(self):
         return self.get_full_name()
@@ -193,7 +189,6 @@ class Client(DateFramedModel, TimeStampedModel):
         ("R", "Regular"), ("P", "Private"), ("I", "Institutional")
     )
 
-    id = models.IntegerField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     zanibal_id = models.IntegerField(unique=True)
@@ -375,6 +370,8 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def sync_client_form_zanibal_backend(cls, id, event_log=None):
+        from .api.serializers import ClientSerializerVersion1
+
         auth = coreapi.auth.BasicAuthentication(
             username=settings.ZANIBAL_API_USERNAME,
             password=settings.ZANIBAL_API_PASSWORD,
@@ -386,10 +383,11 @@ class ZanibalClientID(TimeStampedModel):
         )
         # stream = BytesIO(json)
         # data = JSONParser().parse(stream)
-        serializer = ZanibalClientSerializer(data=client_data)
-        valid = serializer.is_valid()
-        # True
+
+        serializer = ClientSerializerVersion1(data=client_data)
+        valid = serializer.is_valid(raise_exception=True)
         validated_data = serializer.validated_data
+        # client = serializer.create(validated_data)
         return
 
         # cls.validated_client_upsert(id, zanibal_client, event_log=event_log)

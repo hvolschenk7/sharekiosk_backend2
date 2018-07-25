@@ -10,7 +10,7 @@ from ..models import (
     Contact,
     Individual,
     Organization,
-    JuristicPerson,
+    JuristicPersonModel,
     ZanibalAgentReport,
     ZanibalClientID,
 )
@@ -32,7 +32,7 @@ class TestContactModel(TestCase):
     def test_get_short_name_none(self):
         contact = Contact()
 
-        self.assertEqual(contact.get_short_name(), JuristicPerson.DEFAULT_NAME)
+        self.assertEqual(contact.get_short_name(), JuristicPersonModel.DEFAULT_NAME)
 
     def test_get_full_name(self):
         contact = Contact(first_name="John", last_name="Doe")
@@ -42,7 +42,7 @@ class TestContactModel(TestCase):
     def test_get_full_name_none(self):
         contact = Contact()
 
-        self.assertEqual(contact.get_full_name(), JuristicPerson.DEFAULT_NAME)
+        self.assertEqual(contact.get_full_name(), JuristicPersonModel.DEFAULT_NAME)
 
     def test_string_representation(self):
         contact = Contact(first_name="John", last_name="Doe")
@@ -65,7 +65,7 @@ class TestOrganizationModel(TestCase):
     def test_get_short_name_none(self):
         company = Organization()
 
-        self.assertEqual(company.get_short_name(), JuristicPerson.DEFAULT_NAME)
+        self.assertEqual(company.get_short_name(), JuristicPersonModel.DEFAULT_NAME)
 
     def test_get_full_name(self):
         company = Organization(company_name="ACME (Pty) Ltd")
@@ -75,7 +75,7 @@ class TestOrganizationModel(TestCase):
     def test_get_full_name_none(self):
         company = Organization()
 
-        self.assertEqual(company.get_full_name(), JuristicPerson.DEFAULT_NAME)
+        self.assertEqual(company.get_full_name(), JuristicPersonModel.DEFAULT_NAME)
 
 
 class TestClientModel(TestCase):
