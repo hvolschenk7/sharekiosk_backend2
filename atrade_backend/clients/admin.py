@@ -7,7 +7,9 @@ from django.urls import reverse, path
 from .utils import EventLog
 from . import models
 
+admin.site.register(models.Address)
 admin.site.register(models.Bank)
+admin.site.register(models.BankAccount)
 admin.site.register(models.Client)
 admin.site.register(models.Contact)
 admin.site.register(models.Organization)

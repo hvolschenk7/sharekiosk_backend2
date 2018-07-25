@@ -1,4 +1,5 @@
 import csv
+import datetime
 import io
 import json
 
@@ -26,7 +27,9 @@ class DateFramedModel(models.Model):
 
     """
 
-    start = models.DateField(_("start"), null=True, blank=True)
+    start = models.DateField(
+        _("start"), default=datetime.date.today, null=True, blank=True
+    )
     end = models.DateField(_("end"), null=True, blank=True)
 
     class Meta:
@@ -47,8 +50,14 @@ class BankAccount(TimeStampedModel, DateFramedModel):
 
     account_holder = models.CharField(max_length=255)
     account_number = models.BigIntegerField()
-    branch = models.CharField(blank=True, max_length=255)
-    branch_code = models.IntegerField(blank=True)
+    branch = models.CharField(null=True, blank=True, max_length=255)
+    branch_code = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = (("bank_name", "account_number"),)
+
+    def __str__(self):
+        return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
 
 class Address(TimeStampedModel, DateFramedModel):
@@ -70,6 +79,9 @@ class Address(TimeStampedModel, DateFramedModel):
     city = models.CharField(max_length=255)
     province = models.CharField(choices=PROVINCE_CHOICES, max_length=50)
     post_code = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.line_1}, {self.city}"
 
 
 class Contact(TimeStampedModel, DateFramedModel):
@@ -126,8 +138,10 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
 
     tax_number = models.CharField(unique=True, max_length=255)
 
-    country_of_domicile = CountryField()
-    resident_status = models.CharField(choices=RESIDENT_STATUS, max_length=1)
+    country_of_domicile = CountryField(default="ZA")
+    resident_status = models.CharField(
+        choices=RESIDENT_STATUS, default=RESIDENT_STATUS.R, max_length=1
+    )
 
     fica_compliant = models.BooleanField(default=False)
 
@@ -156,10 +170,18 @@ class Individual(JuristicPersonModel):
     )
 
     identifier = models.CharField(primary_key=True, max_length=255)
-    identifier_type = models.CharField(choices=IDENTIFIER_TYPE_CHOICES, max_length=1)
+    identifier_type = models.CharField(
+        choices=IDENTIFIER_TYPE_CHOICES, default=IDENTIFIER_TYPE_CHOICES.I, max_length=1
+    )
 
     date_of_birth = models.DateField()
-    nationality = CountryField()
+    nationality = CountryField(default="ZA")
+
+    def get_short_name(self):
+        return self.contact.get_short_name()
+
+    def get_full_name(self):
+        return self.contact.get_full_name()
 
 
 class Organization(JuristicPersonModel):
@@ -173,14 +195,14 @@ class Organization(JuristicPersonModel):
         verbose_name = _("company")
         verbose_name_plural = _("companies")
 
+    def get_short_name(self):
+        return self.get_full_name()
+
     def get_full_name(self):
         if self.company_name:
             return self.company_name
         else:
             return JuristicPersonModel.DEFAULT_NAME
-
-    def get_short_name(self):
-        return self.get_full_name()
 
 
 class Client(DateFramedModel, TimeStampedModel):
@@ -194,7 +216,9 @@ class Client(DateFramedModel, TimeStampedModel):
     zanibal_id = models.IntegerField(unique=True)
     zanibal_client_number = models.CharField(max_length=10, unique=True)
 
-    client_group = models.CharField(choices=CLIENT_GROUP_CHOICES, max_length=1)
+    client_group = models.CharField(
+        choices=CLIENT_GROUP_CHOICES, default=CLIENT_GROUP_CHOICES.R, max_length=1
+    )
 
     # TODO: Is there a better approach for referencing either an individual or organisation?
     # see: https://lukeplant.me.uk/blog/posts/avoid-django-genericforeignkey/
@@ -253,7 +277,7 @@ class Client(DateFramedModel, TimeStampedModel):
         return self.juristic_person.get_full_name()
 
     def __str__(self):
-        return f"{self.id} ({self.get_full_name()})"
+        return f"{self.id} - {self.get_full_name()}"
 
 
 class ZanibalAgentReport(TimeStampedModel):
@@ -387,6 +411,7 @@ class ZanibalClientID(TimeStampedModel):
         serializer = ClientSerializerVersion1(data=client_data)
         valid = serializer.is_valid(raise_exception=True)
         validated_data = serializer.validated_data
+        # client = Client(**validated_data)
         # client = serializer.create(validated_data)
         return
 
