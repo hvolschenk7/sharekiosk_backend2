@@ -234,7 +234,7 @@ class Client(DateFramedModel, TimeStampedModel):
     class Meta:
         verbose_name = _("client")
         verbose_name_plural = _("clients")
-        # TODO: add DB constraint on juristic_person when availalbe in next django release
+        # TODO: add DB constraint on juristic_person when available in next django release
         # See: https://docs.djangoproject.com/en/dev/ref/models/check-constraints/
         # constraints = [
         #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),

@@ -1,11 +1,18 @@
 from factory import DjangoModelFactory, Faker, SubFactory
 
-from ...clients.models import Client, Individual, Organization
+from ...clients.models import Client, Contact, Individual, Organization
+
+
+class ContactFactory(DjangoModelFactory):
+    first_name = Faker("first_name")
+    last_name = Faker("last_name")
+
+    class Meta:
+        model = Contact
 
 
 class IndividualFactory(DjangoModelFactory):
-    first_name = Faker("first_name")
-    last_name = Faker("last_name")
+    contact = SubFactory(ContactFactory)
 
     class Meta:
         model = Individual
@@ -13,6 +20,7 @@ class IndividualFactory(DjangoModelFactory):
 
 class OrganizationFactory(DjangoModelFactory):
     company_name = Faker("company")
+    contact = SubFactory(ContactFactory)
 
     class Meta:
         model = Organization
