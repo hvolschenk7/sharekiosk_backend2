@@ -75,6 +75,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     'atrade_backend.users.apps.UsersAppConfig',
     'atrade_backend.clients.apps.ClientsAppConfig',
+    'atrade_backend.zanibal.apps.ZanibalAppConfig',
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -269,3 +270,4 @@ STATICFILES_FINDERS += ['compressor.finders.CompressorFinder']
 # ------------------------------------------------------------------------------
 ZANIBAL_API_USERNAME = env('ZANIBAL_API_USERNAME')
 ZANIBAL_API_PASSWORD =  env('ZANIBAL_API_PASSWORD')
+ZANIBAL_API_ENDPOINT =  env('ZANIBAL_API_ENDPOINT')

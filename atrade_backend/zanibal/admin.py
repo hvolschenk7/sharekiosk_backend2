@@ -6,8 +6,10 @@ from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
 
-from .utils import EventLog
-from . import models
+import atrade_backend.zanibal.models
+from ..clients.utils import EventLog
+from ..clients import models
+from .api import transports
 
 admin.site.register(models.Address)
 admin.site.register(models.Bank)
@@ -48,11 +50,11 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
         event_log = EventLog()
 
-        for report in models.ZanibalAgentReport.objects.filter(
+        for report in atrade_backend.zanibal.models.ZanibalAgentReport.objects.filter(
             pk__in=[int(pk) for pk in ids]
         ):
 
-            models.ZanibalAgentReport.upload_client_ids_from_agent_report(
+            atrade_backend.zanibal.models.ZanibalAgentReport.upload_client_ids_from_agent_report(
                 report, event_log=event_log
             )
             event_log.log(
@@ -88,7 +90,9 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(models.ZanibalAgentReport, ZanibalAgentReportAdmin)
+admin.site.register(
+    atrade_backend.zanibal.models.ZanibalAgentReport, ZanibalAgentReportAdmin
+)
 
 
 class ZanibalClientIDAdmin(admin.ModelAdmin):
@@ -129,14 +133,16 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             username=settings.ZANIBAL_API_USERNAME,
             password=settings.ZANIBAL_API_PASSWORD,
         )
-        api_client = coreapi.Client(auth=auth)
+        api_client = coreapi.Client(
+            transports=[transports.ZanibalHTTPTransport(auth=auth)]
+        )
 
-        for client_id in models.ZanibalClientID.objects.filter(
+        for client_id in atrade_backend.zanibal.models.ZanibalClientID.objects.filter(
             pk__in=[int(pk) for pk in ids]
         ):
 
-            models.ZanibalClientID.sync_client_form_zanibal_backend(
-                client_id, api_client, event_log=event_log
+            atrade_backend.zanibal.models.ZanibalClientID.sync_client_form_zanibal_backend(
+                client_id.zanibal_id, api_client, event_log=event_log
             )
 
             event_log.log(
@@ -170,4 +176,4 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(models.ZanibalClientID, ZanibalClientIDAdmin)
+admin.site.register(atrade_backend.zanibal.models.ZanibalClientID, ZanibalClientIDAdmin)

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from atrade_backend.clients.api.serializers import NestingSerializerMixin
+from atrade_backend.zanibal.api.serializers import NestingSerializerMixin
 
 
 class NestedSerializer(serializers.Serializer):

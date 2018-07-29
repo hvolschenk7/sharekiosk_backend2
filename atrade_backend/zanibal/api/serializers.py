@@ -5,8 +5,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 
-from .. import models
-from ...users.api.serializers import UserSerializer
+from atrade_backend.clients import models
+from atrade_backend.users.api.serializers import UserSerializer
 
 
 class AccountOpenedSerializerMixin(serializers.Serializer):

@@ -6,7 +6,7 @@ from django.test import TestCase
 from rest_framework.exceptions import ValidationError
 
 from .serializers import NestingSerializer
-from ..api.serializers import (
+from atrade_backend.zanibal.api.serializers import (
     AccountOpenedSerializerMixin,
     NextOfKinSerializer,
     NestingSerializerMixin,

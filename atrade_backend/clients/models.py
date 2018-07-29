@@ -1,13 +1,8 @@
-import csv
 import datetime
-import io
-import json
 import uuid as uuid_lib
 
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
 from django.db import models
-from django.forms import modelform_factory
 from django.urls import reverse
 from django_countries.fields import CountryField
 from model_utils import Choices
@@ -15,7 +10,6 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from .utils import EventLog
 from ..users.models import User
 
 
@@ -283,148 +277,3 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         return f"{self.id} - {self.get_full_name()}"
 
 
-class ZanibalAgentReport(TimeStampedModel):
-
-    file = models.FileField(
-        upload_to="zanibal_agent_reports/", validators=[FileExtensionValidator(["csv"])]
-    )
-    notes = models.CharField(blank=True, max_length=255)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-    last_processed = models.DateTimeField(null=True, blank=True)
-
-    @classmethod
-    def upload_client_ids_from_agent_report(cls, report, event_log=None):
-
-        report_file = report.file.open(mode="r")
-        rows = io.StringIO(report_file.read())
-
-        # Generate a dict per row, with the first CSV row being the keys.
-        for client_row in csv.DictReader(
-            rows, fieldnames=["zanibal_id", "id", "label"], delimiter=";"
-        ):
-            cls.validated_client_id_upsert(client_row, report, event_log=event_log)
-
-    @classmethod
-    def validated_client_id_upsert(cls, data, report, event_log: EventLog = None):
-        """
-        Insert / update the ZanibalClientID record, using a dynamic form to validate the data first.
-
-        :param data: The data for the new / updated record
-        :param report: The report file that this ID was read from
-        :param event_log: A log of all of the upsert events
-        :return:
-        """
-
-        UPDATED = "updated"
-        SKIPPED = "skipped"
-        INSERTED = "inserted"
-        ERROR = "error"
-
-        if event_log is None:
-            event_log = EventLog()
-
-        # Bind the client_id data to the ZanibalClientForm.
-        try:
-            # Exclude 'from_report' FileField Django does not allow initial values for this type of field
-            form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
-            client_id = ZanibalClientID.objects.get(pk=data["id"])
-            form = form_class(data=data, instance=client_id)
-            action = UPDATED
-
-        except ValueError as e:
-
-            if not str.isdigit(data["id"]):
-                # Skip header / footer line
-                event_log.log(
-                    EventLog.WARNING,
-                    f"Skipped '{' '.join(data.values())}'",
-                    type="line_item",
-                    result=SKIPPED,
-                )
-                return event_log
-            else:
-                # Something unexpected happened, re-raise
-                event_log.log(
-                    EventLog.ERROR,
-                    f"Error processing '{data}'",
-                    type="line_item",
-                    result=ERROR,
-                )
-                raise e
-
-        except ZanibalClientID.DoesNotExist:
-            # Client does not exist in database yet - add it.
-            form = form_class(data=data)
-            action = INSERTED
-
-        # Check to see if the client_id data is valid.
-        if form.is_valid():
-
-            # Manually set 'from_report' as it is not possible to pass initial values to the form.
-            form.instance.from_report = report
-
-            form.save()
-            event_log.log(
-                EventLog.INFO,
-                f"{action.capitalize()} {data['id']} - {data['label']}",
-                type="line_item",
-                result=action,
-            )
-        else:
-            event_log.log(
-                EventLog.ERROR,
-                f"Error loading {data['id']} - {data['label']}: {json.dumps(form.errors, indent=1)}",
-                type="line_item",
-                result=ERROR,
-            )
-
-    def __str__(self):
-        return f"{self.file.name} ({self.notes})"
-
-
-class ZanibalClientID(TimeStampedModel):
-
-    from_report = models.ForeignKey(
-        ZanibalAgentReport, null=True, on_delete=models.SET_NULL
-    )
-    zanibal_id = models.IntegerField(unique=True)
-    label = models.CharField(max_length=255)
-    last_synced_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        verbose_name = _("Zanibal Client ID")
-        verbose_name_plural = _("Zanibal Client IDs")
-
-    @classmethod
-    def sync_client_form_zanibal_backend(cls, id, api_client, event_log=None):
-        from .api import serializers
-
-        client_data = api_client.get(
-            f"https://test-avior.zanibal.com/ebclient/rest/api/v1/security/customer/id/{id}",
-            format="json",
-        )
-        # stream = BytesIO(json)
-        # data = JSONParser().parse(stream)
-
-        # Deserialize client
-        serializer = serializers.ClientSerializerVersion1(data=client_data)
-        valid = serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
-
-        # Deserialize next of kin
-        serializer = serializers.NextOfKinSerializer(data=client_data)
-        valid = serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
-
-        # client = Client(**validated_data)
-        # client = serializer.create(validated_data)
-        return
-
-        # cls.validated_client_upsert(id, zanibal_client, event_log=event_log)
-
-    @classmethod
-    def validated_client_upsert(cls, id, zanibal_client, event_log: EventLog = None):
-        pass
-
-    def __str__(self):
-        return f"{self.zanibal_id} ({self.label})"
