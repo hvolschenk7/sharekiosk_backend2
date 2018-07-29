@@ -1,3 +1,5 @@
+import coreapi
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.contenttypes.models import ContentType
 from django.http import HttpResponseRedirect
@@ -123,12 +125,25 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
         event_log = EventLog()
 
+        auth = coreapi.auth.BasicAuthentication(
+            username=settings.ZANIBAL_API_USERNAME,
+            password=settings.ZANIBAL_API_PASSWORD,
+        )
+        api_client = coreapi.Client(auth=auth)
+
         for client_id in models.ZanibalClientID.objects.filter(
             pk__in=[int(pk) for pk in ids]
         ):
 
             models.ZanibalClientID.sync_client_form_zanibal_backend(
-                client_id, event_log=event_log
+                client_id, api_client, event_log=event_log
+            )
+
+            event_log.log(
+                EventLog.INFO,
+                f"Processed Zanibal client ID '{client_id}'",
+                type="id",
+                result="processed",
             )
 
         context = dict(

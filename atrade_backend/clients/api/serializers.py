@@ -1,5 +1,7 @@
 import datetime
+
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 
@@ -7,7 +9,7 @@ from .. import models
 from ...users.api.serializers import UserSerializer
 
 
-class DateFramedSerializerMixin(serializers.Serializer):
+class AccountOpenedSerializerMixin(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
 
     def validate_accountOpened(self, value):
@@ -107,14 +109,31 @@ class ContactSerializer(serializers.ModelSerializer):
 
 
 class NextOfKinSerializer(ContactSerializer):
-    # TODO map next of kin data to contact fields
     nexofKin = serializers.CharField(source="first_name")
     nexofKinEmailAddress = serializers.CharField(source="email_address")
 
     nextofKinAddress = serializers.CharField(source="address")
-    nextofKinPhone = serializers.CharField(source="nok_phone")
+    nextofKinPhone = serializers.CharField(source="cell_phone")
 
     nextofKinRelationship = serializers.CharField(source="relationship")
+
+    def to_representation(self, instance):
+        # Combine first and last names into 'nexofKin'
+        ret = super(NextOfKinSerializer, self).to_representation(instance)
+        ret["nexofKin"] = self.get_fields()["nexofKin"].to_representation(
+            instance.first_name + " " + instance.last_name
+        )
+        return ret
+
+    def to_internal_value(self, data):
+        # Split 'nexofKin' into first and last names
+        ret = super(NextOfKinSerializer, self).to_internal_value(data)
+        names = ret["first_name"].split(" ")
+        if len(names) != 2:
+            raise ValidationError(f"Don't know how to split name {ret['first_name']}")
+
+        ret["first_name"], ret["last_name"] = names
+        return ret
 
     class Meta:
         model = models.NextOfKin
@@ -208,22 +227,36 @@ class OrganizationSerializer(JuristicPersonMixin, serializers.ModelSerializer):
         )
 
 
-class NestedSerializerMixin(serializers.Serializer):
-    def __init__(self, instance=None, data=empty, **kwargs):
+class NestingSerializerMixin(serializers.Serializer):
+    def to_internal_value(self, data):
+        data = self.nest_json_data(self, data)
+        return super(NestingSerializerMixin, self).to_internal_value(data)
 
-        if data is not empty:
-            data = NestedSerializerMixin.nest_json_data(self, data)
+    def to_representation(self, instance):
+        ret = super(NestingSerializerMixin, self).to_representation(instance)
+        return self.flatten_json_data(ret)
 
-        super(NestedSerializerMixin, self).__init__(
-            instance=instance, data=data, **kwargs
-        )
+    @classmethod
+    def flatten_json_data(cls, data):
+        instance_data = {}
+
+        def flatten(data_field, name=""):
+            if isinstance(data_field, dict):
+                for key, value in data_field.items():
+                    flatten(value, name=key)
+            elif isinstance(data_field, list):
+                i = 0
+                for item in data_field:
+                    flatten(item, name=name + str(i) + "_")
+                    i += 1
+            else:
+                instance_data[name] = data_field
+
+        flatten(data)
+        return instance_data
 
     @classmethod
     def nest_json_data(cls, serializer, data, prune_data=False):
-
-        field_data = {}
-        fields = serializer.fields
-
         def get_data_copy(key):
             return data[key]
 
@@ -232,18 +265,22 @@ class NestedSerializerMixin(serializers.Serializer):
 
         get_data = get_data_pop if prune_data else get_data_copy
 
-        for name, field in fields.items():
-            # Check if there is any data available for the nested Serializer
-            if isinstance(field, Serializer):
-                field_data[name] = cls.nest_json_data(field, data)
-            elif name in data:
-                field_data[name] = get_data(name)
+        def nest(serializer, data):
+            fields = serializer.fields
+            field_data = {}
+            for name, field in fields.items():
+                # Check if there is any data available for the nested Serializer
+                if isinstance(field, Serializer):
+                    field_data[name] = nest(field, data)
+                elif name in data:
+                    field_data[name] = get_data(name)
+            return field_data
 
-        return field_data
+        return nest(serializer, data)
 
 
 class ClientSerializerVersion1(
-    DateFramedSerializerMixin, NestedSerializerMixin, serializers.ModelSerializer
+    AccountOpenedSerializerMixin, NestingSerializerMixin, serializers.ModelSerializer
 ):
 
     user = UserSerializer()
@@ -258,6 +295,7 @@ class ClientSerializerVersion1(
     juristic_person_individual = IndividualSerializer(
         allow_null=True, required=False, partial=True, source="*"
     )
+
     juristic_person_organization = OrganizationSerializer(
         allow_null=True, required=False, partial=True
     )

@@ -2,9 +2,8 @@ import csv
 import datetime
 import io
 import json
+import uuid as uuid_lib
 
-import coreapi
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -18,6 +17,10 @@ from django.utils.translation import ugettext_lazy as _
 
 from .utils import EventLog
 from ..users.models import User
+
+
+class UUIDModel(models.Model):
+    uuid = models.UUIDField(db_index=True, default=uuid_lib.uuid4, editable=False)
 
 
 class DateFramedModel(models.Model):
@@ -205,7 +208,7 @@ class Organization(JuristicPersonModel):
             return JuristicPersonModel.DEFAULT_NAME
 
 
-class Client(DateFramedModel, TimeStampedModel):
+class Client(DateFramedModel, TimeStampedModel, UUIDModel):
 
     CLIENT_GROUP_CHOICES = Choices(
         ("R", "Regular"), ("P", "Private"), ("I", "Institutional")
@@ -393,14 +396,9 @@ class ZanibalClientID(TimeStampedModel):
         verbose_name_plural = _("Zanibal Client IDs")
 
     @classmethod
-    def sync_client_form_zanibal_backend(cls, id, event_log=None):
-        from .api.serializers import ClientSerializerVersion1
+    def sync_client_form_zanibal_backend(cls, id, api_client, event_log=None):
+        from .api import serializers
 
-        auth = coreapi.auth.BasicAuthentication(
-            username=settings.ZANIBAL_API_USERNAME,
-            password=settings.ZANIBAL_API_PASSWORD,
-        )
-        api_client = coreapi.Client(auth=auth)
         client_data = api_client.get(
             f"https://test-avior.zanibal.com/ebclient/rest/api/v1/security/customer/id/{id}",
             format="json",
@@ -408,9 +406,16 @@ class ZanibalClientID(TimeStampedModel):
         # stream = BytesIO(json)
         # data = JSONParser().parse(stream)
 
-        serializer = ClientSerializerVersion1(data=client_data)
+        # Deserialize client
+        serializer = serializers.ClientSerializerVersion1(data=client_data)
         valid = serializer.is_valid(raise_exception=True)
         validated_data = serializer.validated_data
+
+        # Deserialize next of kin
+        serializer = serializers.NextOfKinSerializer(data=client_data)
+        valid = serializer.is_valid(raise_exception=True)
+        validated_data = serializer.validated_data
+
         # client = Client(**validated_data)
         # client = serializer.create(validated_data)
         return
