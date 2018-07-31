@@ -238,7 +238,7 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         # ]
 
     def get_absolute_url(self):
-        return reverse("clients:detail", kwargs={"id": self.id})
+        return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
     @property
     def juristic_person(self):
