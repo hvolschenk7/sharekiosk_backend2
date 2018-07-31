@@ -148,7 +148,7 @@ class NextOfKinSerializer(ContactSerializer):
 
 class JuristicPersonMixin(serializers.Serializer):
 
-    contact = ContactSerializer(source="*")
+    contact = ContactSerializer()
 
     taxIdNumber = serializers.CharField(source="tax_number")
 
@@ -293,11 +293,11 @@ class ClientSerializerVersion1(
     )
 
     juristic_person_individual = IndividualSerializer(
-        allow_null=True, required=False, partial=True, source="*"
+        allow_null=True, required=False,
     )
 
     juristic_person_organization = OrganizationSerializer(
-        allow_null=True, required=False, partial=True
+        allow_null=True, required=False,
     )
 
     termsAndCondAccepted = serializers.BooleanField(
@@ -327,10 +327,20 @@ class ClientSerializerVersion1(
             instance=instance, data=data, **kwargs
         )
 
-    #
+
     # def create(self, validated_data):
-    #     user = models.UserSerializer(**validated_data)
-    #     client = Client()
+    #     user = User(**validated_data.pop("user"))
+    #     start_data = validated_data.pop("start")
+    #
+    #     try:
+    #         juristic_person = IndividualSerializer().create(validated_data.pop("juristic_person_individual"))
+    #     except KeyError:
+    #         juristic_person = Organization(**validated_data.pop("juristic_person_organization"))
+    #
+    #     # bank_account_data = validated_data.pop("bank_account")
+    #     # address_data = validated_data.pop("address")
+    #
+    #     client = Client(**validated_data)
     #
     #     client.zanibal_id = validated_data.get("zanibal_id")
     #     client.zanibal_client_number = validated_data.get("zanibal_client_number")
