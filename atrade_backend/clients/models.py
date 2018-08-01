@@ -275,5 +275,3 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
 
     def __str__(self):
         return f"{self.id} - {self.get_full_name()}"
-
-

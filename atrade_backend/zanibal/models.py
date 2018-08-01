@@ -128,8 +128,7 @@ class ZanibalClientID(TimeStampedModel):
         from .api import serializers
 
         client_data = api_client.get(
-            f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}",
-            format="json",
+            f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}", format="json"
         )
         # stream = BytesIO(json)
         # data = JSONParser().parse(stream)

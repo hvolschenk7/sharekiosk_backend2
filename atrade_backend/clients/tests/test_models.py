@@ -182,5 +182,3 @@ class TestClient(TestCase):
             str(proto_client),
             f"{proto_client.id} - {proto_client.juristic_person_individual.get_full_name()}",
         )
-
-
