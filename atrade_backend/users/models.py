@@ -31,17 +31,18 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         validators=[username_validator],
         error_messages={"unique": _("A user with that username already exists.")},
     )
-    email = models.EmailField(_("email address"), blank=True)
+    email = models.EmailField(_("email address"))
 
     security_question = models.CharField(
+        _("security question"),
         choices=SECURITY_QUESTIONS,
         default=next(iter(SECURITY_QUESTIONS)),
         max_length=255,
     )
 
-    security_answer = models.CharField(max_length=255)
+    security_answer = models.CharField(_("security answer"), max_length=255)
 
-    force_password_reset = models.BooleanField(default=False)
+    force_password_reset = models.BooleanField(_("force password reset"), default=False)
 
     is_staff = models.BooleanField(
         _("staff status"),

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Client: {{ object.id }}{% endblock %}
+
+{% block content %}
+<h2>{{ object.get_full_name }}</h2>
+
+<div class="card-body">
+    <h5 class="card-title">User</h5>
+    {% crispy forms.user %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Client</h5>
+    {% crispy forms.client %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Individual</h5>
+    {% crispy forms.individual %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Contact</h5>
+    {% crispy forms.contact %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Bank Account</h5>
+    {% crispy forms.bank_account %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Address</h5>
+    {% crispy forms.address %}
+</div>
+<div class="card-body">
+    <h5 class="card-title">Next of Kin</h5>
+    {% crispy forms.next_of_kin %}
+</div>
+<div class="form-group">
+    <div class="">
+        <a class="btn btn-primary" href="{% url 'clients:update' object.uuid %}" role="button">Edit</a>
+    </div>
+</div>
+{% endblock content %}
+

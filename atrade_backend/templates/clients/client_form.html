@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}
+    {% if object %}
+        Client: {{ object.id }}
+    {% else %}
+        New Client
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if object %}
+        <h2>{{ object.get_full_name }}</h2>
+        <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
+    {% else %}
+        <h2>New client</h2>
+        <form id="id-clientForm" action="{% url 'clients:create' %}" method="post">
+    {% endif %}
+        {% csrf_token %}
+        <div class="card-body">
+            <h5 class="card-title">User</h5>
+            {% crispy forms.user %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Client</h5>
+            {% crispy forms.client %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Individual</h5>
+            {% crispy forms.individual %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Contact</h5>
+            {% crispy forms.contact %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Bank Account</h5>
+            {% crispy forms.bank_account %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Address</h5>
+            {% crispy forms.address %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Next of Kin</h5>
+            {% crispy forms.next_of_kin %}
+        </div>
+        <div class="form-group">
+            <div class="">
+                {% if object %}
+                    <a class="btn btn-outline-primary" href="{% url 'clients:detail' object.uuid %}" role="button">Cancel</a>
+                {% else %}
+                    <a class="btn btn-outline-primary" href="{% url 'clients:list' %}" role="button">Cancel</a>
+                {% endif %}
+                <input name="submit" value="Save" class="btn btn-primary" id="submit-id-submit" type="submit">
+            </div>
+        </div>
+    </form>
+{% endblock content %}

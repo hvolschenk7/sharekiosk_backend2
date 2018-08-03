@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+<h2>Client Accounts</h2>
+
+<div class="table-responsive">
+    <table class="table table-sm table-striped table-bordered">
+        <tr>
+            <th>Account #</th>
+            <th>Name</th>
+            <th>Portal User</th>
+            <th>Group</th>
+            <th>Account Type</th>
+            <th>Last Modified</th>
+        </tr>
+        {% for client in client_list %}
+            <tr>
+                <td>{{ client.pk }}</td>
+                <td>
+                    <a href="{% url 'clients:detail' client.uuid %}">
+                        <span>{{ client.get_full_name }}</span>
+                    </a>
+                </td>
+                <td>{{ client.user.username }}</td>
+                <td>{{ client.client_group }}</td>
+                <td>TODO</td>
+                <td>{{ client.modified }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+</div>
+<div class="form-group">
+    <div class="">
+        <a class="btn btn-primary" href="{% url 'clients:create' %}" role="button">New</a>
+    </div>
+</div>
+{% endblock content %}

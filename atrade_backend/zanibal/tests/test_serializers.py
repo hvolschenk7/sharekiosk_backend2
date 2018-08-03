@@ -6,12 +6,13 @@ from django.test import TestCase
 from rest_framework.exceptions import ValidationError
 
 from .serializers import NestingSerializer
-from atrade_backend.zanibal.api.serializers import (
+from ..api.serializers import (
     AccountOpenedSerializerMixin,
     NextOfKinSerializer,
     NestingSerializerMixin,
-    ClientSerializerVersion1)
-from .. import models
+    ClientSerializerVersion1,
+)
+from ...clients import models
 
 
 class TestAccountOpenedSerializerMixin(TestCase):
@@ -24,6 +25,61 @@ class TestAccountOpenedSerializerMixin(TestCase):
             serializer.validate_accountOpened(timestamp).strftime("%Y-%m-%d %H:%M"),
             date.strftime("%Y-%m-%d %H:%M"),
         )
+
+
+# class TestBankAccountSerializerV1(TestCase):
+#     def setUp(self):
+#         self.data = {
+#             "bank_name": {
+#                 "setttlementBankName": "Bank of evil",
+#             },
+#             "setttlementBankAccountName": "John Doe",
+#             "setttlementBankAccountNumber": 1234567890,
+#             "setttlementBankAccountSCode": 1234,
+#             "setttlementBankBranch": "Hades",
+#         }
+#
+#     def test_create(self):
+#
+#         serializer = BankAccountSerializerV1(data=self.data)
+#         serializer.is_valid(raise_exception=True)
+#
+#         bank_account = serializer.save()
+#         self.assertEqual(str(bank_account.bank_name), "Bank of evil")
+#
+#     def test_update(self):
+#         updated_data = {
+#             "bank_name": {
+#                 "setttlementBankName": "Another bank of evil",
+#             },
+#             "setttlementBankAccountName": "Jane Doe",
+#             "setttlementBankAccountNumber": 987654321,
+#             "setttlementBankAccountSCode": 4321,
+#             "setttlementBankBranch": "Hades also",
+#         }
+#
+#         # Create a bank account
+#         serializer = BankAccountSerializerV1(data=self.data)
+#         serializer.is_valid(raise_exception=True)
+#
+#         bank_account = serializer.save()
+#
+#         # Update bank account details
+#         serializer = BankAccountSerializerV1(bank_account, data=updated_data)
+#         serializer.is_valid(raise_exception=True)
+#
+#         bank_account = serializer.save()
+#         self.assertEqual(str(bank_account.bank_name), "Another bank of evil")
+#         self.assertEqual(bank_account.account_holder, "Jane Doe")
+#
+#     def test_serialization(self):
+#         serializer = BankAccountSerializerV1(data=self.data)
+#         serializer.is_valid(raise_exception=True)
+#
+#         bank_account = serializer.save()
+#
+#         deserializer = BankAccountSerializerV1(bank_account)
+#         self.assertEqual(deserializer.data, self.data)
 
 
 class TestNextOfKinSerializer(TestCase):
@@ -135,17 +191,21 @@ class TestNestingSerializerMixin(TestCase):
 
 
 class TestClientSerializerVersion1(TestCase):
-
     def test_set_client_type(self):
 
-        data = {
-            "partnerType": "INDIVIDUAL"
-        }
+        data = {"partnerType": "INDIVIDUAL"}
         serializer = ClientSerializerVersion1()
 
         self.assertIn("juristic_person_organization", serializer.fields.keys())
         serializer.set_client_type(data)
         self.assertNotIn("juristic_person_organization", serializer.fields.keys())
+
+    # def test_create(self):
+    #     serializer = ClientSerializerVersion1(data=sample_individual_data)
+    #     serializer.is_valid(raise_exception=True)
+    #
+    #     client = serializer.save()
+    #     self.assertEqual(client.first_name, sample_individual_data["firstName"])
 
     # def test_deserialization(self):
     #     serializer = ClientSerializerVersion1(data=sample_individual_data)

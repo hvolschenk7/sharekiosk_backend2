@@ -35,7 +35,7 @@ class DateFramedModel(models.Model):
 
 class Bank(TimeStampedModel, DateFramedModel):
 
-    name = models.CharField(unique=True, max_length=255)
+    name = models.CharField(_("bank name"), primary_key=True, max_length=255)
 
     def __str__(self):
         return self.name
@@ -45,10 +45,10 @@ class BankAccount(TimeStampedModel, DateFramedModel):
 
     bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
 
-    account_holder = models.CharField(max_length=255)
-    account_number = models.BigIntegerField()
-    branch = models.CharField(null=True, blank=True, max_length=255)
-    branch_code = models.IntegerField(null=True, blank=True)
+    account_holder = models.CharField(_("account holder"), max_length=255)
+    account_number = models.BigIntegerField(_("account number"))
+    branch = models.CharField(_("branch name"), null=True, blank=True, max_length=255)
+    branch_code = models.IntegerField(_("branch code"), null=True, blank=True)
 
     class Meta:
         unique_together = (("bank_name", "account_number"),)
@@ -71,11 +71,11 @@ class Address(TimeStampedModel, DateFramedModel):
         "Other",
     )
 
-    line_1 = models.CharField(max_length=255)
-    line_2 = models.CharField(blank=True, max_length=255)
-    city = models.CharField(max_length=255)
-    province = models.CharField(choices=PROVINCE_CHOICES, max_length=50)
-    post_code = models.IntegerField()
+    line_1 = models.CharField(_("address line 1"), max_length=255)
+    line_2 = models.CharField(_("address line 2"), blank=True, max_length=255)
+    city = models.CharField(_("city"), max_length=255)
+    province = models.CharField(_("province"), choices=PROVINCE_CHOICES, max_length=50)
+    post_code = models.IntegerField(_("post code"))
 
     def __str__(self):
         return f"{self.line_1}, {self.city}"
@@ -83,14 +83,14 @@ class Address(TimeStampedModel, DateFramedModel):
 
 class Contact(TimeStampedModel, DateFramedModel):
 
-    first_name = models.CharField(max_length=255)
-    middle_name = models.CharField(blank=True, max_length=255)
-    last_name = models.CharField(max_length=255)
+    first_name = models.CharField(_("first name"), max_length=255)
+    middle_name = models.CharField(_("middle name"), blank=True, max_length=255)
+    last_name = models.CharField(_("last name"), max_length=255)
 
-    cell_phone = PhoneNumberField(unique=True, max_length=255)
-    home_phone = PhoneNumberField(blank=True, max_length=255)
-    work_phone = PhoneNumberField(blank=True, max_length=255)
-    email_address = models.EmailField(unique=True)
+    cell_phone = PhoneNumberField(_("cell phone"), unique=True, max_length=255)
+    home_phone = PhoneNumberField(_("home phone"), blank=True, max_length=255)
+    work_phone = PhoneNumberField(_("work phone"), blank=True, max_length=255)
+    email_address = models.EmailField(_("email address"), unique=True)
 
     def get_full_name(self):
         """
@@ -112,18 +112,25 @@ class Contact(TimeStampedModel, DateFramedModel):
         return self.get_full_name()
 
 
-class NextOfKin(Contact):
+class NextOfKin(TimeStampedModel, DateFramedModel):
 
     for_contact = models.ForeignKey(
-        Contact, on_delete=models.CASCADE, related_name="next_of_kin"
+        Contact, on_delete=models.PROTECT, related_name="next_of_kin"
     )
 
-    address = models.CharField(max_length=255)
-    relationship = models.CharField(max_length=255)
+    name = models.CharField(_("name"), max_length=60)
+    phone = PhoneNumberField(_("phone"))
+    email = models.EmailField(_("email"), null=True, blank=True)
+    address = models.CharField(_("address"), null=True, blank=True, max_length=255)
+
+    relationship = models.CharField(_("relationship"), max_length=255)
 
     class Meta:
         verbose_name = _("next of kin")
         verbose_name_plural = _("next of kin")
+
+    def __str__(self):
+        return f"{self.name} ({self.relationship})"
 
 
 class JuristicPersonModel(TimeStampedModel, DateFramedModel):
@@ -131,16 +138,17 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
     RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
     DEFAULT_NAME = "Client"
 
-    contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
+    tax_number = models.CharField(_("tax number"), unique=True, max_length=255)
 
-    tax_number = models.CharField(unique=True, max_length=255)
-
-    country_of_domicile = CountryField(default="ZA")
+    country_of_domicile = CountryField(_("country of domicile"), default="ZA")
     resident_status = models.CharField(
-        choices=RESIDENT_STATUS, default=RESIDENT_STATUS.R, max_length=1
+        _("resident status"),
+        choices=RESIDENT_STATUS,
+        default=RESIDENT_STATUS.R,
+        max_length=1,
     )
 
-    fica_compliant = models.BooleanField(default=False)
+    fica_compliant = models.BooleanField(_("fica compliant?"), default=False)
 
     bank_account = models.ForeignKey(BankAccount, on_delete=models.PROTECT)
     address = models.ForeignKey(Address, on_delete=models.PROTECT)
@@ -166,13 +174,22 @@ class Individual(JuristicPersonModel):
         ("I", "Identity document"),
     )
 
-    identifier = models.CharField(primary_key=True, max_length=255)
+    contact = models.OneToOneField(Contact, on_delete=models.PROTECT)
+
+    identifier = models.CharField(_("identifier"), primary_key=True, max_length=255)
     identifier_type = models.CharField(
-        choices=IDENTIFIER_TYPE_CHOICES, default=IDENTIFIER_TYPE_CHOICES.I, max_length=1
+        _("identifier type"),
+        choices=IDENTIFIER_TYPE_CHOICES,
+        default=IDENTIFIER_TYPE_CHOICES.I,
+        max_length=1,
     )
 
-    date_of_birth = models.DateField()
-    nationality = CountryField(default="ZA")
+    date_of_birth = models.DateField(_("date of birth"))
+    nationality = CountryField(_("nationality"), default="ZA")
+
+    class Meta:
+        verbose_name = _("individual account")
+        verbose_name_plural = _("individual accounts")
 
     def get_short_name(self):
         return self.contact.get_short_name()
@@ -183,14 +200,18 @@ class Individual(JuristicPersonModel):
 
 class Organization(JuristicPersonModel):
 
-    registration_number = models.CharField(unique=True, max_length=255)
+    contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
 
-    company_name = models.CharField(max_length=255)
-    company_tax_year_end = models.DateField()
+    registration_number = models.CharField(
+        _("registration number"), primary_key=True, max_length=255
+    )
+
+    company_name = models.CharField(_("company name"), max_length=255)
+    company_tax_year_end = models.DateField(_("tax year end"))
 
     class Meta:
-        verbose_name = _("company")
-        verbose_name_plural = _("companies")
+        verbose_name = _("company account")
+        verbose_name_plural = _("company accounts")
 
     def get_short_name(self):
         return self.get_full_name()
@@ -210,23 +231,28 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
-    zanibal_id = models.IntegerField(unique=True)
-    zanibal_client_number = models.CharField(max_length=10, unique=True)
+    zanibal_id = models.IntegerField(_("zanibal ID"), unique=True)
+    zanibal_client_number = models.CharField(
+        _("zanibal client number"), max_length=10, unique=True
+    )
 
     client_group = models.CharField(
-        choices=CLIENT_GROUP_CHOICES, default=CLIENT_GROUP_CHOICES.R, max_length=1
+        _("client group"),
+        choices=CLIENT_GROUP_CHOICES,
+        default=CLIENT_GROUP_CHOICES.R,
+        max_length=1,
     )
 
     # TODO: Is there a better approach for referencing either an individual or organisation?
     # see: https://lukeplant.me.uk/blog/posts/avoid-django-genericforeignkey/
-    juristic_person_individual = models.ForeignKey(
+    juristic_person_individual = models.OneToOneField(
         Individual, null=True, blank=True, on_delete=models.PROTECT
     )
-    juristic_person_organization = models.ForeignKey(
+    juristic_person_organization = models.OneToOneField(
         Organization, null=True, blank=True, on_delete=models.PROTECT
     )
 
-    terms_accepted = models.BooleanField(default=False)
+    terms_accepted = models.BooleanField(_("terms accepted?"), default=False)
 
     class Meta:
         verbose_name = _("client")

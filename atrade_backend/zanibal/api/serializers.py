@@ -292,12 +292,10 @@ class ClientSerializerVersion1(
         choices=models.Client.CLIENT_GROUP_CHOICES, source="client_group"
     )
 
-    juristic_person_individual = IndividualSerializer(
-        allow_null=True, required=False,
-    )
+    juristic_person_individual = IndividualSerializer(allow_null=True, required=False)
 
     juristic_person_organization = OrganizationSerializer(
-        allow_null=True, required=False,
+        allow_null=True, required=False
     )
 
     termsAndCondAccepted = serializers.BooleanField(
@@ -326,7 +324,6 @@ class ClientSerializerVersion1(
         super(ClientSerializerVersion1, self).__init__(
             instance=instance, data=data, **kwargs
         )
-
 
     # def create(self, validated_data):
     #     user = User(**validated_data.pop("user"))
