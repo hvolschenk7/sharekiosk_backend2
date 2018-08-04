@@ -55,6 +55,12 @@ class MultiFormView(ModelFormMixin):
         # classes here to avoid the call to FormMixin.get_context_data.
         # This prevents the unnecessary call to 'get_form' which would
         # add 'form' to the context.
+        if self.object:
+            kwargs["object"] = self.object
+            context_object_name = self.get_context_object_name(self.object)
+            if context_object_name:
+                kwargs[context_object_name] = self.object
+
         if "view" not in kwargs:
             kwargs["view"] = self
         if self.extra_context is not None:
