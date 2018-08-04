@@ -41,33 +41,33 @@ def get_forms(form_classes, read_only=False, **kwargs):
             1. get the attribute defined in 'form_classes'
             2. instantiate a new form for each object with a foreign key relationship
     """
-    forms = {}
+    configured_forms = {}
     root_instance = kwargs["instance"]
-    if root_instance is None:
-        return forms
 
     for key, form_details in form_classes.items():
-        if len(form_details[1]) > 0:
-            child_instance = rgetattr(root_instance, form_details[1])
+        child_instance = root_instance
+        if child_instance is not None:
+            if len(form_details[1]) > 0:
+                child_instance = rgetattr(root_instance, form_details[1])
 
-        try:
-            # Check to ensure that the child is itself a model instance
-            getattr(child_instance, "pk")
-        except AttributeError:
-            # No attributes, must be a queryset - get object
-            # TODO: validate assumptionL there will always be a 1:1 relationship
-            # between "instance" and "child_instance"?
-            child_instance = child_instance.get()
+            try:
+                # Check to ensure that the child is itself a model instance
+                getattr(child_instance, "pk")
+            except AttributeError:
+                # No attributes: must be a queryset - get object
+                # TODO: validate assumption that there will always be a 1:1 relationship
+                # between "instance" and "child_instance"?
+                child_instance = child_instance.get()
 
         # Temporarily change kwargs 'instance' so that we can use the standard
         # constructor for creating the form
         kwargs["instance"] = child_instance
         form = form_details[0](**kwargs)
-        forms[key] = config_form(key, form, read_only=read_only)
+        configured_forms[key] = config_form(key, form, read_only=read_only)
 
     # Reset kwargs 'instance' to the original root instance.
     kwargs["instance"] = root_instance
-    return forms
+    return configured_forms
 
 
 class Span(forms.Widget):

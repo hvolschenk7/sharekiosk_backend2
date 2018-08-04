@@ -73,7 +73,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
             title="Upload results",
         )
         return TemplateResponse(
-            request, "zanibal_client_id_upload_results.html", context
+            request, "zanibal/zanibal_client_id_upload_results.html", context
         )
 
     def upload_client_ids_from_selected_reports(self, request, queryset):
@@ -160,7 +160,9 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             event_log=event_log,
             title="Sync results",
         )
-        return TemplateResponse(request, "zanibal_client_sync_results.html", context)
+        return TemplateResponse(
+            request, "zanibal/zanibal_client_sync_results.html", context
+        )
 
     def sync_selected_clients(self, request, queryset):
 

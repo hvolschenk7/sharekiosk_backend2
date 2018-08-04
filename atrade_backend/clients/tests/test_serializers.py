@@ -3,16 +3,14 @@ import datetime
 
 import pytest
 from django.test import TestCase
-from rest_framework.exceptions import ValidationError
 
-from .serializers import NestingSerializer
-from ..api.serializers import (
+from ...clients.tests import factories
+from ...clients.tests.serializers import NestingSerializer
+from ...clients.api.serializers import (
     AccountOpenedSerializerMixin,
-    NextOfKinSerializer,
     NestingSerializerMixin,
     ClientSerializerVersion1,
 )
-from ...clients import models
 
 
 class TestAccountOpenedSerializerMixin(TestCase):
@@ -22,17 +20,14 @@ class TestAccountOpenedSerializerMixin(TestCase):
 
         serializer = AccountOpenedSerializerMixin()
         self.assertEqual(
-            serializer.validate_accountOpened(timestamp).strftime("%Y-%m-%d %H:%M"),
-            date.strftime("%Y-%m-%d %H:%M"),
+            serializer.validate_accountOpened(timestamp), date.strftime("%Y-%m-%d")
         )
 
 
 # class TestBankAccountSerializerV1(TestCase):
 #     def setUp(self):
 #         self.data = {
-#             "bank_name": {
-#                 "setttlementBankName": "Bank of evil",
-#             },
+#             "bank_name": {"setttlementBankName": "Bank of evil"},
 #             "setttlementBankAccountName": "John Doe",
 #             "setttlementBankAccountNumber": 1234567890,
 #             "setttlementBankAccountSCode": 1234,
@@ -82,45 +77,24 @@ class TestAccountOpenedSerializerMixin(TestCase):
 #         self.assertEqual(deserializer.data, self.data)
 
 
-class TestNextOfKinSerializer(TestCase):
-    def setUp(self):
-
-        self.data = {
-            "nexofKin": "Jane Doe",
-            "nexofKinEmailAddress": "jane.doe@nowhere.com",
-            "nextofKinAddress": "123 Sesame Street",
-            "nextofKinPhone": "0123456789",
-            "nextofKinRelationship": "Wife",
-        }
-
-        self.next_of_kin = models.NextOfKin(
-            first_name="Jane",
-            last_name="Doe",
-            cell_phone="+27 83 123 4566",
-            email_address="john.doe@nowhere.com",
-            relationship="Wife",
-        )
-
-    def test_to_representation(self):
-        serializer = NextOfKinSerializer()
-        ret = serializer.to_representation(self.next_of_kin)
-
-        self.assertEqual(ret["nexofKin"], "Jane Doe")
-
-    def test_to_internal_value(self):
-        serializer = NextOfKinSerializer()
-        ret = serializer.to_internal_value(self.data)
-
-        self.assertEqual(ret["first_name"], "Jane")
-        self.assertEqual(ret["last_name"], "Doe")
-
-    def test_to_internal_value_cannot_parse_next_of_kin(self):
-        with pytest.raises(ValidationError):
-            serializer = NextOfKinSerializer()
-            self.data["nexofKin"] = "Some Weird Name"
-            ret = serializer.to_internal_value(self.data)
-
-            self.assertEqual(ret["first_name"], "Some")
+# class TestNextOfKinSerializer(TestCase):
+#     def setUp(self):
+#
+#         self.data = {
+#             "nexofKin": "Jane Doe",
+#             "nexofKinEmailAddress": "jane.doe@nowhere.com",
+#             "nextofKinAddress": "123 Sesame Street",
+#             "nextofKinPhone": "0123456789",
+#             "nextofKinRelationship": "Wife",
+#         }
+#
+#         self.next_of_kin = models.NextOfKin(
+#             name="Jane Doe",
+#             phone="+27 83 123 4566",
+#             email="john.doe@nowhere.com",
+#             address="123 Sesame Street",
+#             relationship="Wife",
+#         )
 
 
 class TestNestingSerializerMixin(TestCase):
@@ -152,6 +126,13 @@ class TestNestingSerializerMixin(TestCase):
         self.assertEqual(len(nested_data["nested"]), 2)
         self.assertEqual(nested_data["nested"]["nested_attr_1"], "nested_value_1")
 
+    def test_nest_json_data_prune(self):
+        serializer = NestingSerializer()
+        nested_data = NestingSerializerMixin.nest_json_data(
+            serializer, self.flattened_data, prune_data=True
+        )
+        self.assertLess(len(self.flattened_data), len(nested_data))
+
     def test_flatten_json_data(self):
         serializer = NestingSerializer()
         flattened_data = serializer.flatten_json_data(self.nested_data)
@@ -159,6 +140,12 @@ class TestNestingSerializerMixin(TestCase):
         self.assertNotIn("nested", flattened_data.keys())
         self.assertEqual(len(flattened_data), 4)
         self.assertEqual(flattened_data["nested_attr_1"], "nested_value_1")
+
+    def test_flatten_json_data_prefix(self):
+        serializer = NestingSerializer()
+        flattened_data = serializer.flatten_json_data(self.nested_data, root_prefix="root")
+
+        self.assertEqual(flattened_data["nested-nested_attr_1"], "nested_value_1")
 
     def test_to_internal_value(self):
         serializer = NestingSerializer(data=self.flattened_data)
@@ -191,6 +178,9 @@ class TestNestingSerializerMixin(TestCase):
 
 
 class TestClientSerializerVersion1(TestCase):
+    def setUp(self):
+        self.individual_data = factories.sample_individual_data
+
     def test_set_client_type(self):
 
         data = {"partnerType": "INDIVIDUAL"}
@@ -200,12 +190,13 @@ class TestClientSerializerVersion1(TestCase):
         serializer.set_client_type(data)
         self.assertNotIn("juristic_person_organization", serializer.fields.keys())
 
-    # def test_create(self):
-    #     serializer = ClientSerializerVersion1(data=sample_individual_data)
-    #     serializer.is_valid(raise_exception=True)
-    #
-    #     client = serializer.save()
-    #     self.assertEqual(client.first_name, sample_individual_data["firstName"])
+    @pytest.mark.skip(reason="Need to override implementation of 'create'")
+    def test_create(self):
+        serializer = ClientSerializerVersion1(data=self.individual_data)
+        serializer.is_valid(raise_exception=True)
+
+        client = serializer.save()
+        self.assertEqual(client.first_name, self.individual_data["firstName"])
 
     # def test_deserialization(self):
     #     serializer = ClientSerializerVersion1(data=sample_individual_data)

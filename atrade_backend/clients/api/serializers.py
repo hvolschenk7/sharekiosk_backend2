@@ -1,28 +1,24 @@
-import datetime
-
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 
 from atrade_backend.clients import models
 from atrade_backend.users.api.serializers import UserSerializer
+from atrade_backend.zanibal.utils import get_date_string_from_zanibal_timestamp
 
 
 class AccountOpenedSerializerMixin(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
 
-    def validate_accountOpened(self, value):
-        # It looks like Zanibal pads the date field with 3 extra zeros in the database?
-        date = datetime.datetime.fromtimestamp(int(str(value)[:-3]))
-        return date
-
     class Meta:
         abstract = True
         fields = ("accountOpened",)
 
+    def validate_accountOpened(self, value):
+        return get_date_string_from_zanibal_timestamp(value)
 
-class BankSerializer(serializers.ModelSerializer):
+
+class BankSerializerV1(serializers.ModelSerializer):
     setttlementBankName = serializers.CharField(source="name")
 
     class Meta:
@@ -30,9 +26,9 @@ class BankSerializer(serializers.ModelSerializer):
         fields = ("setttlementBankName",)
 
 
-class BankAccountSerializer(serializers.ModelSerializer):
+class BankAccountSerializerV1(serializers.ModelSerializer):
 
-    bank_name = BankSerializer()
+    bank_name = BankSerializerV1()
     setttlementBankAccountName = serializers.CharField(source="account_holder")
     setttlementBankAccountNumber = serializers.IntegerField(source="account_number")
 
@@ -62,7 +58,7 @@ class AddressSerializer(serializers.ModelSerializer):
 
     primaryCity = serializers.CharField(source="city")
     primaryState = serializers.ChoiceField(
-        choices=models.Address.PROVINCE_CHOICES, source="address_province"
+        choices=models.Address.PROVINCE_CHOICES, source="province"
     )
     primaryPostCode = serializers.IntegerField(source="post_code")
 
@@ -108,32 +104,14 @@ class ContactSerializer(serializers.ModelSerializer):
         )
 
 
-class NextOfKinSerializer(ContactSerializer):
-    nexofKin = serializers.CharField(source="first_name")
-    nexofKinEmailAddress = serializers.CharField(source="email_address")
+class NextOfKinSerializer(serializers.ModelSerializer):
+    nexofKin = serializers.CharField(source="name")
+    nexofKinEmailAddress = serializers.CharField(source="email")
 
     nextofKinAddress = serializers.CharField(source="address")
-    nextofKinPhone = serializers.CharField(source="cell_phone")
+    nextofKinPhone = serializers.CharField(source="phone")
 
     nextofKinRelationship = serializers.CharField(source="relationship")
-
-    def to_representation(self, instance):
-        # Combine first and last names into 'nexofKin'
-        ret = super(NextOfKinSerializer, self).to_representation(instance)
-        ret["nexofKin"] = self.get_fields()["nexofKin"].to_representation(
-            instance.first_name + " " + instance.last_name
-        )
-        return ret
-
-    def to_internal_value(self, data):
-        # Split 'nexofKin' into first and last names
-        ret = super(NextOfKinSerializer, self).to_internal_value(data)
-        names = ret["first_name"].split(" ")
-        if len(names) != 2:
-            raise ValidationError(f"Don't know how to split name {ret['first_name']}")
-
-        ret["first_name"], ret["last_name"] = names
-        return ret
 
     class Meta:
         model = models.NextOfKin
@@ -161,7 +139,7 @@ class JuristicPersonMixin(serializers.Serializer):
 
     ficaCompliant = serializers.BooleanField(source="fica_compliant", default=False)
 
-    bank_account = BankAccountSerializer()
+    bank_account = BankAccountSerializerV1()
     address = AddressSerializer()
 
     class Meta:
@@ -203,6 +181,9 @@ class IndividualSerializer(JuristicPersonMixin, serializers.ModelSerializer):
             "nationality",
         )
 
+    def validate_birthDate(self, value):
+        return get_date_string_from_zanibal_timestamp(value)
+
 
 class OrganizationSerializer(JuristicPersonMixin, serializers.ModelSerializer):
 
@@ -237,22 +218,36 @@ class NestingSerializerMixin(serializers.Serializer):
         return self.flatten_json_data(ret)
 
     @classmethod
-    def flatten_json_data(cls, data):
+    def flatten_json_data(cls, data, root_prefix=None):
+        """
+        Convert nested JSON data into a flat dictionary
+
+        :param data: the JSON data to flatten
+        :param root_prefix: specifying a root prefix will cause all field names to be
+                       prefixed with the parent fields' name. If no prefix is provided
+                       then the field names will not be modified.
+        :return: A flat representation of the JSON structure.
+        """
         instance_data = {}
 
-        def flatten(data_field, name=""):
+        def flatten(data_field, name="", prefix=None):
             if isinstance(data_field, dict):
                 for key, value in data_field.items():
-                    flatten(value, name=key)
+                    if prefix is not None:
+                        prefix = name
+                    flatten(value, name=key, prefix=prefix)
             elif isinstance(data_field, list):
                 i = 0
                 for item in data_field:
                     flatten(item, name=name + str(i) + "_")
                     i += 1
             else:
-                instance_data[name] = data_field
+                if prefix is not None and len(prefix) > 0:
+                    instance_data[f"{prefix}-{name}"] = str(data_field)
+                else:
+                    instance_data[name] = str(data_field)
 
-        flatten(data)
+        flatten(data, prefix=root_prefix)
         return instance_data
 
     @classmethod

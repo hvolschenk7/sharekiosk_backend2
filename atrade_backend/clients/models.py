@@ -1,7 +1,6 @@
 import datetime
 import uuid as uuid_lib
 
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django_countries.fields import CountryField
@@ -275,23 +274,6 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
             return self.juristic_person_individual
 
         return self.juristic_person_organization
-
-    def clean(self):
-        if (
-            self.juristic_person_individual is None
-            and self.juristic_person_organization is None
-        ):
-            raise ValidationError(
-                "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
-            )
-
-        if (
-            self.juristic_person_individual is not None
-            and self.juristic_person_organization is not None
-        ):
-            raise ValidationError(
-                "'juristic_person_individual' and 'juristic_person_organization' cannot both be set"
-            )
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()

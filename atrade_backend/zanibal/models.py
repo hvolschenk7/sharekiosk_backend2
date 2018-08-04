@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
@@ -8,7 +9,11 @@ from django.forms import modelform_factory
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
-from atrade_backend.clients.utils import EventLog
+from ..clients import forms
+from ..clients.api.serializers import NestingSerializerMixin
+from ..clients.models import Client
+from ..clients.utils import EventLog
+from ..clients.views import ClientViewMixin, ClientCreateView
 
 
 class ZanibalAgentReport(TimeStampedModel):
@@ -51,10 +56,10 @@ class ZanibalAgentReport(TimeStampedModel):
         if event_log is None:
             event_log = EventLog()
 
-        # Bind the client_id data to the ZanibalClientForm.
+        # Bind the client_id data to the ZanibalClientIDForm.
+        # Exclude 'from_report' FileField Django does not allow initial values for this type of field
+        form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
         try:
-            # Exclude 'from_report' FileField Django does not allow initial values for this type of field
-            form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
             client_id = ZanibalClientID.objects.get(pk=data["id"])
             form = form_class(data=data, instance=client_id)
             action = UPDATED
@@ -125,7 +130,7 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def sync_client_form_zanibal_backend(cls, id, api_client, event_log=None):
-        from .api import serializers
+        from atrade_backend.clients.api import serializers
 
         client_data = api_client.get(
             f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}", format="json"
@@ -141,17 +146,88 @@ class ZanibalClientID(TimeStampedModel):
         # Deserialize next of kin
         serializer = serializers.NextOfKinSerializer(data=client_data)
         valid = serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
+        validated_data["next_of_kin"] = {**serializer.validated_data}
+
+        flat_data = NestingSerializerMixin.flatten_json_data(
+            validated_data, root_prefix="client"
+        )
+
+        # TODO: find way to handle bank account nesting programatically
+        bank_name = flat_data.pop("bank_name-name", None)
+        flat_data["bank_account-bank_name"] = bank_name
 
         # client = Client(**validated_data)
         # client = serializer.create(validated_data)
+        # return
+
+        cls.validated_client_upsert(flat_data, event_log=event_log)
         return
 
-        # cls.validated_client_upsert(id, zanibal_client, event_log=event_log)
-
     @classmethod
-    def validated_client_upsert(cls, id, zanibal_client, event_log: EventLog = None):
-        pass
+    def validated_client_upsert(cls, data, event_log: EventLog = None):
+        # def validated_client_upsert(cls, id, zanibal_client, event_log: EventLog = None):
+        """
+        Insert / update the Zanibal client record, using a dynamic form to validate the data first.
+
+        :param data: The data for the new / updated record
+        :param report: The report file that this ID was read from
+        :param event_log: A log of all of the upsert events
+        :return:
+        """
+
+        UPDATED = "updated"
+        INSERTED = "inserted"
+
+        if event_log is None:
+            event_log = EventLog()
+
+        # Bind the client data to the Client form.
+        form_kwargs = {"data": data}
+        try:
+            client = Client.objects.get(zanibal_id=data["client-zanibal_id"])
+            form_kwargs["instance"] = client
+            action = UPDATED
+
+        except Client.DoesNotExist:
+            # Client does not exist in database yet - add it.
+            form_kwargs["instance"] = None
+            action = INSERTED
+
+        configured_forms = forms.get_forms(ClientViewMixin.form_classes, **form_kwargs)
+
+        errors = {}
+        for form in configured_forms.values():
+            # Run through all of the form validations
+            if not form.is_valid():
+                errors[form.Meta.model.__name__] = (form.prefix, form.errors)
+
+        if errors:
+            event_log.log(
+                EventLog.ERROR,
+                f"Error syncing {data['client-zanibal_id']}",
+                type="client",
+                result="sync error",
+            )
+            for form_name, error in errors.items():
+                event_log.log(
+                    EventLog.INFO, f"{form_name}:", type="form", result="form error"
+                )
+                for field_name, field_error in error[1].items():
+                    field_data = data.get(f"{error[0]}-{field_name}", "None")
+                    event_log.log(
+                        EventLog.WARNING,
+                        f"{field_name} {field_data} - {json.dumps(field_error, indent=1)}",
+                        type="field",
+                        result="field error",
+                    )
+        else:
+            client = ClientCreateView.create_client(forms)
+            event_log.log(
+                EventLog.INFO,
+                f"{action.capitalize()} {client.get_full_name()}",
+                type="client",
+                result=action,
+            )
 
     def __str__(self):
         return f"{self.zanibal_id} ({self.label})"

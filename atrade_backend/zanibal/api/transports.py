@@ -4,6 +4,11 @@ from coreapi.document import Error
 
 
 class ZanibalHTTPTransport(HTTPTransport):
+    """
+    The Zanibal REST API does not appear to set HTTP error codes properly. This HTTP transport
+    implementation checks for the 'success' field and raises coreapi exceptions as necessary.
+    """
+
     def transition(
         self, link, decoders, params=None, link_ancestors=None, force_codec=False
     ):
