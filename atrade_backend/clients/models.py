@@ -275,6 +275,12 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
 
         return self.juristic_person_organization
 
+    @property
+    def type(self):
+        if isinstance(self.juristic_person, Individual):
+            return "Individual"
+        return "Organization"
+
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 

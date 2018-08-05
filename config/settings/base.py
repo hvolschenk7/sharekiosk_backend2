@@ -24,13 +24,13 @@ DEBUG = env.bool('DJANGO_DEBUG', False)
 # In Windows, this must be set to your system time zone.
 TIME_ZONE = 'Africa/Johannesburg'
 # https://docs.djangoproject.com/en/dev/ref/settings/#language-code
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en-za'
 # https://docs.djangoproject.com/en/dev/ref/settings/#site-id
 SITE_ID = 1
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-i18n
 USE_I18N = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-l10n
-USE_L10N = True
+USE_L10N = False
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-tz
 USE_TZ = True
 
@@ -71,6 +71,7 @@ THIRD_PARTY_APPS = [
     'django_countries',
     'phonenumber_field',
     'bootstrap4',
+    'django_tables2',
 ]
 LOCAL_APPS = [
     'atrade_backend.users.apps.UsersAppConfig',
@@ -271,3 +272,7 @@ STATICFILES_FINDERS += ['compressor.finders.CompressorFinder']
 ZANIBAL_API_USERNAME = env('ZANIBAL_API_USERNAME')
 ZANIBAL_API_PASSWORD =  env('ZANIBAL_API_PASSWORD')
 ZANIBAL_API_ENDPOINT =  env('ZANIBAL_API_ENDPOINT')
+DJANGO_TABLES2_TEMPLATE = 'bootstrap4-responsive.html'
+
+DATE_FORMAT = 'D, N j, Y, G:i'
+SHORT_DATE_FORMAT = 'd/m/y'

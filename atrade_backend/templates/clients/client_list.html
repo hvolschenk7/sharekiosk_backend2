@@ -1,39 +1,36 @@
 {% extends "base.html" %}
 {% load static i18n %}
+{% load django_tables2 %}
 {% block title %}Clients{% endblock %}
 
 {% block content %}
 <h2>Client Accounts</h2>
 
-<div class="table-responsive">
-    <table class="table table-sm table-striped table-bordered">
-        <tr>
-            <th>Account #</th>
-            <th>Name</th>
-            <th>Portal User</th>
-            <th>Group</th>
-            <th>Account Type</th>
-            <th>Last Modified</th>
-        </tr>
-        {% for client in client_list %}
-            <tr>
-                <td>{{ client.pk }}</td>
-                <td>
-                    <a href="{% url 'clients:detail' client.uuid %}">
-                        <span>{{ client.get_full_name }}</span>
-                    </a>
-                </td>
-                <td>{{ client.user.username }}</td>
-                <td>{{ client.client_group }}</td>
-                <td>TODO</td>
-                <td>{{ client.modified }}</td>
-            </tr>
-        {% endfor %}
-    </table>
-</div>
-<div class="form-group">
-    <div class="">
-        <a class="btn btn-primary" href="{% url 'clients:create' %}" role="button">New</a>
+<form action="" method="GET">
+    <div class="form-group">
+        <div class="form-row justify-content-between">
+            <div class="col-8"><!--intentionally left blank--></div>
+            <div class="col-4 float-right">
+                <div class="input-group mb-3">
+                    <input type="text" name="q" class="form-control" aria-label="Search" aria-describedby="button-addon"/>
+                     <!-- Preserve sort order between searches -->
+                    <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+                    <div class="input-group-append">
+                        <button class="btn btn-outline-secondary" type="submit" id="button-addon">Search</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                {% render_table table %}
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="">
+                <a class="btn btn-primary" href="{% url 'clients:create' %}" role="button">New</a>
+            </div>
+        </div>
     </div>
-</div>
+</form>
 {% endblock content %}

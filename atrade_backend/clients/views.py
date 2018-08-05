@@ -6,6 +6,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpResponseRedirect
 from django.views.generic import CreateView, DetailView, UpdateView, ListView
 from django.views.generic.edit import ModelFormMixin
+from django_tables2 import columns, tables, SingleTableView, A
+from extra_views import SearchableListMixin
 
 from .models import Client
 from . import forms
@@ -160,9 +162,54 @@ class ClientViewMixin:
     )
 
 
-class ClientListView(LoginRequiredMixin, ListView):
+class ClientTable(tables.Table):
+    class Meta:
+        model = Client
+        fields = ["id", "user", "client_group"]
+        sequence = ("id", "name", "user", "client_group", "type", "modified")
+
+    id = columns.Column(
+        verbose_name="Account #",
+    )
+
+    name = columns.Column(
+        verbose_name="Name",
+        accessor="get_full_name",
+        order_by="juristic_person_individual__contact__first_name",
+        linkify=("clients:detail", [A('uuid')])
+    )
+
+    type = columns.Column(
+        verbose_name="Type",
+        accessor="type",
+        orderable=False,
+    )
+
+    modified = columns.DateColumn(
+        short=False
+        # format="d/m/y"
+    )
+
+
+class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
+    search_fields = [
+        "id",
+        "user__username",
+        "juristic_person_individual__contact__first_name",
+        "juristic_person_individual__contact__last_name",
+        "juristic_person_organization__contact__first_name",
+        "juristic_person_organization__contact__last_name",
+    ]
     model = Client
-    paginate_by = 50
+    table_class=ClientTable
+
+    # def get_queryset(self):
+    #     self.queryset = Client.objects.all().values("id", "uuid", "user")
+    #     return super(ClientListView, self).get_queryset()
+
+    def get_table_data(self):
+        data = super(ClientListView, self).get_table_data()
+        return data
 
 
 client_list_view = ClientListView.as_view()
