@@ -70,7 +70,6 @@ THIRD_PARTY_APPS = [
     'rest_framework',
     'django_countries',
     'phonenumber_field',
-    'bootstrap4',
     'django_tables2',
 ]
 LOCAL_APPS = [

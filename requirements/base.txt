@@ -18,7 +18,6 @@ django-compressor==2.2  # https://github.com/django-compressor/django-compressor
 django-redis==4.9.0  # https://github.com/niwinz/django-redis
 django-countries==5.3.1  # https://github.com/SmileyChris/django-countries
 django-phonenumber-field==2.0.0  # https://github.com/stefanfoulis/django-phonenumber-field
-django-bootstrap4==0.0.6  # https://github.com/zostera/django-bootstrap4
 django-extra-views==0.11.0  # https://github.com/AndrewIngram/django-extra-views.git
 django-tables2==2.0.0a5  # https://github.com/jieter/django-tables2
 
