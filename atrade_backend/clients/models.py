@@ -114,7 +114,7 @@ class Contact(TimeStampedModel, DateFramedModel):
 class NextOfKin(TimeStampedModel, DateFramedModel):
 
     for_contact = models.ForeignKey(
-        Contact, on_delete=models.PROTECT, related_name="next_of_kin"
+        Contact, on_delete=models.CASCADE, related_name="next_of_kin"
     )
 
     name = models.CharField(_("name"), max_length=60)
@@ -268,12 +268,13 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
     @property
     def juristic_person(self):
 
-        self.clean()  # Ensure that one, and only one, of juristic person field is set
-
         if self.juristic_person_individual is not None:
             return self.juristic_person_individual
 
-        return self.juristic_person_organization
+        if self.juristic_person_organization is not None:
+            return self.juristic_person_organization
+
+        raise AssertionError("Neither 'juristic_person_individual' nor 'juristic_person_organization' is set")
 
     @property
     def type(self):
