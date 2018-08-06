@@ -235,7 +235,10 @@ class NestingSerializerMixin(serializers.Serializer):
             if isinstance(data_field, dict):
                 for key, value in data_field.items():
                     if prefix is not None:
-                        prefix = name
+                        # Add prefixes to all nested data elements
+                        if name is not None and len(name) > 0:
+                            # Nesting level has increased; set new prefix
+                            prefix = name
                     flatten(value, name=key, prefix=prefix)
             elif isinstance(data_field, list):
                 i = 0

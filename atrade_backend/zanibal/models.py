@@ -9,7 +9,7 @@ from django.forms import modelform_factory
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
-from ..clients import forms
+from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..clients.api.serializers import NestingSerializerMixin
 from ..clients.models import Client
 from ..clients.utils import EventLog
@@ -138,15 +138,46 @@ class ZanibalClientID(TimeStampedModel):
         # stream = BytesIO(json)
         # data = JSONParser().parse(stream)
 
+        errors = {}
         # Deserialize client
         serializer = serializers.ClientSerializerVersion1(data=client_data)
-        valid = serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
+
+        if serializer.is_valid():
+            validated_data = serializer.validated_data
+        else:
+            errors[serializer.__class__.__name__] = serializer.errors
+            validated_data = {}
 
         # Deserialize next of kin
         serializer = serializers.NextOfKinSerializer(data=client_data)
-        valid = serializer.is_valid(raise_exception=True)
-        validated_data["next_of_kin"] = {**serializer.validated_data}
+        if serializer.is_valid():
+            validated_data["next_of_kin"] = {**serializer.validated_data}
+        else:
+            errors[serializer.__class__.__name__] = serializer.errors
+            validated_data = {}
+
+        if errors:
+            event_log.log(
+                EventLog.ERROR,
+                f"Error serializing {client_data['id']} ({client_data['label']})",
+                type="client",
+                result="serialization error",
+            )
+            for serializer_name, errors in errors.items():
+                event_log.log(
+                    EventLog.INFO,
+                    f"{serializer_name}:",
+                    type="serializer",
+                    result="serializer error",
+                )
+                for error in errors.items():
+                    event_log.log(
+                        EventLog.WARNING,
+                        f"{json.dumps(error, indent=1)}",
+                        type="field",
+                        result="field error",
+                    )
+            return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
             validated_data, root_prefix="client"
@@ -183,6 +214,7 @@ class ZanibalClientID(TimeStampedModel):
 
         # Bind the client data to the Client form.
         form_kwargs = {"data": data}
+        client = None
         try:
             client = Client.objects.get(zanibal_id=data["client-zanibal_id"])
             form_kwargs["instance"] = client
@@ -193,12 +225,16 @@ class ZanibalClientID(TimeStampedModel):
             form_kwargs["instance"] = None
             action = INSERTED
 
-        form_class = modelform_factory(Client)
+        if data.get("juristic_person_individual-identifier", None) is not None:
+            form_class = IndividualClientForm
+        else:
+            form_class = OrganizationClientForm
+
         form = form_class(data=data, instance=client)
-        configured_forms = form.get_forms(ClientViewMixin.form_classes, **form_kwargs)
+        forms = form.get_nested_forms(**form_kwargs)
 
         errors = {}
-        for form in configured_forms.values():
+        for form in forms.values():
             # Run through all of the form validations
             if not form.is_valid():
                 errors[form.Meta.model.__name__] = (form.prefix, form.errors)
@@ -206,7 +242,8 @@ class ZanibalClientID(TimeStampedModel):
         if errors:
             event_log.log(
                 EventLog.ERROR,
-                f"Error syncing {data['client-zanibal_id']}",
+                f"Error syncing {data['client-zanibal_id']} "
+                f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
                 type="client",
                 result="sync error",
             )

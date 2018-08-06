@@ -1,8 +1,11 @@
-from django import forms
+from collections import OrderedDict
+
+import django
 from crispy_forms.helper import FormHelper
 from django.core.exceptions import ImproperlyConfigured
 from django.forms.utils import ErrorList
 
+from atrade_backend.clients.utils import rgetattr
 from .models import (
     Client,
     Contact,
@@ -16,11 +19,11 @@ from .models import (
 from ..users.models import User
 
 
-class Span(forms.Widget):
+class Span(django.forms.Widget):
     template_name = "forms/widgets/span.html"
 
 
-class NestedModelForm(forms.ModelForm):
+class NestedModelForm(django.forms.ModelForm):
     def __init__(
         self,
         data=None,
@@ -48,7 +51,7 @@ class NestedModelForm(forms.ModelForm):
 
         # Automatically set the prefix
         if prefix is None:
-            prefix = getattr(self.Meta, "foreign_key_field", self.Meta.model.__name__)
+            prefix = getattr(self.Meta, "foreign_key_field", self.Meta.model.__name__.lower())
 
         super(NestedModelForm, self).__init__(
             data=data,
@@ -75,6 +78,42 @@ class NestedModelForm(forms.ModelForm):
                 field.widget = Span()
 
         return self
+
+    def get_nested_forms(self, **form_kwargs):
+        # Get nested forms
+        forms = OrderedDict({self.Meta.model.__name__.lower(): self})
+
+        parent_instance = form_kwargs["instance"]
+        for nested_form_class in self.Meta.nested_forms:
+            nested_instance = parent_instance
+
+            if parent_instance is not None:
+                nested_instance = rgetattr(
+                    parent_instance, nested_form_class.Meta.foreign_key_field
+                )
+
+                try:
+                    if nested_instance is not None:
+                        # Check to ensure that the nested instance is itself a model instance
+                        getattr(nested_instance, "pk")
+                    elif form_kwargs.get("read_only", False):
+                        # Don't need to show empty forms in display mode
+                        continue
+                except AttributeError:
+                    # No attributes: must be a queryset - get object
+                    # TODO: validate assumption that there will always be a 1:1 relationship
+                    # between "instance" and "nested_instance"?
+                    nested_instance = nested_instance.get()
+
+            form_kwargs["parent_instance"] = parent_instance
+            form_kwargs["instance"] = nested_instance
+            nested_form = nested_form_class(**form_kwargs)
+
+            forms[nested_form.Meta.foreign_key_field] = nested_form
+            if getattr(nested_form.Meta, "nested_forms", None):
+                forms = {**forms, **nested_form.get_nested_forms(**form_kwargs)}
+
+        return forms
 
 
 class UserForm(NestedModelForm):
@@ -171,7 +210,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "fica_compliant",
         ]
 
-        widgets = {"date_of_birth": forms.TextInput(attrs={"type": "date"})}
+        widgets = {"date_of_birth": django.forms.TextInput(attrs={"type": "date"})}
 
         parent_model = Client
         foreign_key_field = "juristic_person_individual"
@@ -183,7 +222,7 @@ class OrganizationForm(NestedModelForm):
         model = Organization
         fields = ["registration_number", "company_name", "company_tax_year_end"]
 
-        widgets = {"company_tax_year_end": forms.TextInput(attrs={"type": "date"})}
+        widgets = {"company_tax_year_end": django.forms.TextInput(attrs={"type": "date"})}
 
         parent_model = Client
         foreign_key_field = "juristic_person_organization"

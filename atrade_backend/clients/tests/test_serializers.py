@@ -148,6 +148,7 @@ class TestNestingSerializerMixin(TestCase):
             self.nested_data, root_prefix="root"
         )
 
+        self.assertEqual(flattened_data["root-nesting_attr_1"], "nesting_value_1")
         self.assertEqual(flattened_data["nested-nested_attr_1"], "nested_value_1")
 
     def test_to_internal_value(self):

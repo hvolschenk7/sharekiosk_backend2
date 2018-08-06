@@ -30,47 +30,10 @@ class NestedFormView(ModelFormMixin):
         """
         form_kwargs = self.get_form_kwargs()
         form_kwargs["read_only"] = read_only
-        forms = OrderedDict({})
-
-        def get_nested_forms(form, form_kwargs):
-            # Get nested forms
-            parent_instance = form_kwargs["instance"]
-            for nested_form_class in form.Meta.nested_forms:
-                nested_instance = parent_instance
-
-                if parent_instance is not None:
-                    nested_instance = rgetattr(
-                        parent_instance, nested_form_class.Meta.foreign_key_field
-                    )
-
-                    try:
-                        if nested_instance is not None:
-                            # Check to ensure that the nested instance is itself a model instance
-                            getattr(nested_instance, "pk")
-                        elif read_only:
-                            # Don't need to show empty forms in display mode
-                            continue
-                    except AttributeError:
-                        # No attributes: must be a queryset - get object
-                        # TODO: validate assumption that there will always be a 1:1 relationship
-                        # between "instance" and "nested_instance"?
-                        nested_instance = nested_instance.get()
-
-                form_kwargs["parent_instance"] = parent_instance
-                form_kwargs["instance"] = nested_instance
-                nested_form = nested_form_class(**form_kwargs)
-
-                forms[nested_form.Meta.foreign_key_field] = nested_form
-                if getattr(nested_form.Meta, "nested_forms", None):
-                    get_nested_forms(nested_form, form_kwargs)
 
         # Get parent form
         form = self.form_class(**form_kwargs)
-        forms[self.model.__name__.lower()] = form
-
-        get_nested_forms(form, form_kwargs)
-        return forms
-
+        return form.get_nested_forms(**form_kwargs)
     def get_context_data(self, **kwargs):
         """Add all forms to the context """
 
