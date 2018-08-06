@@ -215,13 +215,7 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    (
-        "index",
-        "atrade_backend",
-        "A-Trade Backend Documentation",
-        ["""John Cass"""],
-        1,
-    )
+    ("index", "atrade_backend", "A-Trade Backend Documentation", ["""John Cass"""], 1)
 ]
 
 # If true, show URL addresses after external links.
