@@ -4,6 +4,7 @@ import datetime
 import pytest
 from django.test import TestCase
 
+from ...clients.models import Client
 from ...clients.tests import factories
 from ...clients.tests.serializers import NestingSerializer
 from ...clients.api.serializers import (
@@ -185,7 +186,7 @@ class TestClientSerializerVersion1(TestCase):
 
     def test_set_client_type(self):
 
-        data = {"partnerType": "INDIVIDUAL"}
+        data = {"partnerType": Client.INDIVIDUAL}
         serializer = ClientSerializerVersion1()
 
         self.assertIn("juristic_person_organization", serializer.fields.keys())

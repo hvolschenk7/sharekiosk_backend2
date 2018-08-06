@@ -73,4 +73,4 @@ class TestNestedModelForm(TestCase):
 
                 fields = "__all__"
 
-        self.assertEquals(NestedIndividualFormNoForeignKeyMock().prefix, "Individual")
+        self.assertEquals(NestedIndividualFormNoForeignKeyMock().prefix.lower(), "individual")

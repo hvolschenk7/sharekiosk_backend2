@@ -15,8 +15,13 @@
         <h2>{{ object.get_full_name }}</h2>
         <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
     {% else %}
-        <h2>New client</h2>
-        <form id="id-clientForm" action="{% url 'clients:create' %}" method="post">
+        {% if forms.juristic_person_individual %}
+            <h2>New Client: Individual</h2>
+            <form id="id-clientForm" action="{% url 'clients:create' 'individual' %}" method="post">
+        {% else %}
+            <h2>New Client: Organization</h2>
+            <form id="id-clientForm" action="{% url 'clients:create' 'organization' %}" method="post">
+        {% endif %}
     {% endif %}
         {% csrf_token %}
         <div class="card-body">
@@ -27,10 +32,17 @@
             <h5 class="card-title">Client</h5>
             {% crispy forms.client %}
         </div>
-        <div class="card-body">
-            <h5 class="card-title">Individual</h5>
-            {% crispy forms.juristic_person_individual %}
-        </div>
+        {% if forms.juristic_person_individual %}
+            <div class="card-body">
+                <h5 class="card-title">Individual</h5>
+                {% crispy forms.juristic_person_individual %}
+            </div>
+        {% else %}
+            <div class="card-body">
+                <h5 class="card-title">Organization</h5>
+                {% crispy forms.juristic_person_organization %}
+            </div>
+        {% endif %}
         <div class="card-body">
             <h5 class="card-title">Contact Details</h5>
             {% crispy forms.contact %}

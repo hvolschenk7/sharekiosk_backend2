@@ -15,10 +15,18 @@
     <h5 class="card-title">Client</h5>
     {% crispy forms.client %}
 </div>
-<div class="card-body">
-    <h5 class="card-title">Individual</h5>
-    {% crispy forms.juristic_person_individual %}
-</div>
+{% if forms.juristic_person_individual %}
+    <div class="card-body">
+        <h5 class="card-title">Individual</h5>
+        {% crispy forms.juristic_person_individual %}
+    </div>
+{% endif %}
+{% if forms.juristic_person_organization %}
+    <div class="card-body">
+        <h5 class="card-title">Organization</h5>
+        {% crispy forms.juristic_person_organization %}
+    </div>
+{% endif %}
 <div class="card-body">
     <h5 class="card-title">Contact Details</h5>
     {% crispy forms.contact %}

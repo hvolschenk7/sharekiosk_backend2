@@ -10,7 +10,7 @@ from extra_views import SearchableListMixin
 
 from .utils import rgetattr
 from .models import Client
-from .forms import ClientForm
+from .forms import IndividualClientForm, OrganizationClientForm
 
 
 class NestedFormView(ModelFormMixin):
@@ -199,6 +199,20 @@ class ClientTable(tables.Table):
     modified = columns.DateColumn(short=False)
 
 
+class ClientViewMixin:
+    @property
+    def form_class(self):
+        client_type = self.kwargs.get("type", None)
+        if client_type is None and self.object is not None:
+            client_type = self.object.type
+
+        if client_type is not None:
+            if client_type.lower() == "organization":
+                return OrganizationClientForm
+
+        return IndividualClientForm
+
+
 class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     search_fields = [
         "id",
@@ -223,17 +237,15 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
 client_list_view = ClientListView.as_view()
 
 
-class ClientCreateView(LoginRequiredMixin, BaseNestedFormCreateView):
+class ClientCreateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormCreateView):
     model = Client
-    form_class = ClientForm
 
 
 client_create_view = ClientCreateView.as_view()
 
 
-class ClientUpdateView(LoginRequiredMixin, BaseNestedFormUpdateView):
+class ClientUpdateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormUpdateView):
     model = Client
-    form_class = ClientForm
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
@@ -242,9 +254,8 @@ class ClientUpdateView(LoginRequiredMixin, BaseNestedFormUpdateView):
 client_update_view = ClientUpdateView.as_view()
 
 
-class ClientDetailView(LoginRequiredMixin, BaseNestedFormDetailView):
+class ClientDetailView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormDetailView):
     model = Client
-    form_class = ClientForm
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"

@@ -1,10 +1,12 @@
 from collections import OrderedDict
 
 from django.test import TestCase
+from django.views import View
 
-from ...clients.forms import ClientForm, IndividualForm
+from ...clients.tests.factories import ClientFactory
+from ...clients.forms import ClientForm, IndividualForm, IndividualClientForm, OrganizationClientForm
 from ...clients.models import Client
-from ...clients.views import NestedFormView, BaseNestedFormCreateView
+from ...clients.views import NestedFormView, BaseNestedFormCreateView, ClientViewMixin
 
 
 class TestNestedFormView(TestCase):
@@ -39,3 +41,23 @@ class TestNestedFormView(TestCase):
             view.error_message,
             "Error creating new Client - please review validation errors for details.",
         )
+
+
+class TestClientViewMixin(TestCase):
+
+    def test_form_class_property_by_kwargs(self):
+        class MixinTest(ClientViewMixin, View):
+            kwargs = {"type": "organization"}
+
+        test_view = MixinTest()
+        self.assertEquals(test_view.form_class, OrganizationClientForm)
+
+    def test_form_class_property_by_object(self):
+        class MixinTest(ClientViewMixin, View):
+            kwargs = {}
+            object = ClientFactory.build()
+
+        test_view = MixinTest()
+        self.assertEquals(test_view.form_class, IndividualClientForm)
+
+

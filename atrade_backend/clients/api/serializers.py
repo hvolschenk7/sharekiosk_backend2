@@ -2,9 +2,10 @@ from rest_framework import serializers
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 
-from atrade_backend.clients import models
-from atrade_backend.users.api.serializers import UserSerializer
-from atrade_backend.zanibal.utils import get_date_string_from_zanibal_timestamp
+from ...clients import models
+from ...clients.models import Client
+from ...users.api.serializers import UserSerializer
+from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 
 
 class AccountOpenedSerializerMixin(serializers.Serializer):
@@ -344,7 +345,7 @@ class ClientSerializerVersion1(
     #     return client
 
     def set_client_type(self, data):
-        if data.get("partnerType", "INDIVIDUAL") == "INDIVIDUAL":
+        if data.get("partnerType", Client.INDIVIDUAL).lower() == Client.INDIVIDUAL:
             self.fields.pop("juristic_person_organization")
         else:
             self.fields.pop("juristic_person_individual")

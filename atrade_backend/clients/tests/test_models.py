@@ -133,13 +133,13 @@ class TestClientModel(TestCase):
 
     def test_type_individual(self):
         proto_client = ClientFactory.build()
-        self.assertEquals(proto_client.type, "Individual")
+        self.assertEquals(proto_client.type.lower(), Client.INDIVIDUAL)
 
     def test_type_organization(self):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
-        self.assertEquals(proto_client.type, "Organization")
+        self.assertEquals(proto_client.type.lower(), Client.ORGANIZATION)
 
     def test_get_short_name_individual(self):
 

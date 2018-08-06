@@ -175,7 +175,6 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "juristic_person_individual"
-
         nested_forms = [BankAccountForm, AddressForm, ContactForm]
 
 
@@ -188,6 +187,7 @@ class OrganizationForm(NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "juristic_person_organization"
+        nested_forms = [BankAccountForm, AddressForm, ContactForm]
 
 
 class ClientForm(NestedModelForm):
@@ -203,4 +203,16 @@ class ClientForm(NestedModelForm):
             "terms_accepted",
         ]
 
+        abstract = True
+
+
+class IndividualClientForm(ClientForm):
+    class Meta(ClientForm.Meta):
+
         nested_forms = [UserForm, IndividualForm]
+
+
+class OrganizationClientForm(ClientForm):
+    class Meta(ClientForm.Meta):
+
+        nested_forms = [UserForm, OrganizationForm]

@@ -227,6 +227,9 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         ("R", "Regular"), ("P", "Private"), ("I", "Institutional")
     )
 
+    INDIVIDUAL = "individual"
+    ORGANIZATION = "organization"
+
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     zanibal_id = models.IntegerField(_("zanibal ID"), unique=True)
@@ -280,8 +283,8 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
     @property
     def type(self):
         if isinstance(self.juristic_person, Individual):
-            return "Individual"
-        return "Organization"
+            return self.INDIVIDUAL
+        return self.ORGANIZATION
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()
