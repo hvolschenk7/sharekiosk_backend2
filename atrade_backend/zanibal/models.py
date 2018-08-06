@@ -129,14 +129,57 @@ class ZanibalClientID(TimeStampedModel):
         verbose_name_plural = _("Zanibal Client IDs")
 
     @classmethod
+    def _log_serialization_errors(cls, errors, event_log, client_data):
+        event_log.log(
+            EventLog.ERROR,
+            f"Error serializing {client_data['id']} ({client_data['label']})",
+            type="client",
+            result="serialization error",
+        )
+        for serializer_name, errors in errors.items():
+            event_log.log(
+                EventLog.INFO,
+                f"{serializer_name}:",
+                type="serializer",
+                result="serializer error",
+            )
+            for error in errors.items():
+                event_log.log(
+                    EventLog.WARNING,
+                    f"{json.dumps(error, indent=1)}",
+                    type="field",
+                    result="field error",
+                )
+
+    @classmethod
+    def _log_form_errors(cls, errors, event_log, data):
+        event_log.log(
+            EventLog.ERROR,
+            f"Error syncing {data['client-zanibal_id']} "
+            f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
+            type="client",
+            result="sync error",
+        )
+        for form_name, error in errors.items():
+            event_log.log(
+                EventLog.INFO, f"{form_name}:", type="form", result="form error"
+            )
+            for field_name, field_error in error[1].items():
+                field_data = data.get(f"{error[0]}-{field_name}", "None")
+                event_log.log(
+                    EventLog.WARNING,
+                    f"{field_name} {field_data} - {json.dumps(field_error, indent=1)}",
+                    type="field",
+                    result="field error",
+                )
+
+    @classmethod
     def sync_client_form_zanibal_backend(cls, id, api_client, event_log=None):
         from atrade_backend.clients.api import serializers
 
         client_data = api_client.get(
             f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}", format="json"
         )
-        # stream = BytesIO(json)
-        # data = JSONParser().parse(stream)
 
         errors = {}
         # Deserialize client
@@ -157,26 +200,7 @@ class ZanibalClientID(TimeStampedModel):
             validated_data = {}
 
         if errors:
-            event_log.log(
-                EventLog.ERROR,
-                f"Error serializing {client_data['id']} ({client_data['label']})",
-                type="client",
-                result="serialization error",
-            )
-            for serializer_name, errors in errors.items():
-                event_log.log(
-                    EventLog.INFO,
-                    f"{serializer_name}:",
-                    type="serializer",
-                    result="serializer error",
-                )
-                for error in errors.items():
-                    event_log.log(
-                        EventLog.WARNING,
-                        f"{json.dumps(error, indent=1)}",
-                        type="field",
-                        result="field error",
-                    )
+            cls._log_serialization_errors(errors, event_log, client_data)
             return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
@@ -186,10 +210,6 @@ class ZanibalClientID(TimeStampedModel):
         # TODO: find way to handle bank account nesting programatically
         bank_name = flat_data.pop("bank_name-name", None)
         flat_data["bank_account-bank_name"] = bank_name
-
-        # client = Client(**validated_data)
-        # client = serializer.create(validated_data)
-        # return
 
         cls.validated_client_upsert(flat_data, event_log=event_log)
         return
@@ -240,25 +260,7 @@ class ZanibalClientID(TimeStampedModel):
                 errors[form.Meta.model.__name__] = (form.prefix, form.errors)
 
         if errors:
-            event_log.log(
-                EventLog.ERROR,
-                f"Error syncing {data['client-zanibal_id']} "
-                f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
-                type="client",
-                result="sync error",
-            )
-            for form_name, error in errors.items():
-                event_log.log(
-                    EventLog.INFO, f"{form_name}:", type="form", result="form error"
-                )
-                for field_name, field_error in error[1].items():
-                    field_data = data.get(f"{error[0]}-{field_name}", "None")
-                    event_log.log(
-                        EventLog.WARNING,
-                        f"{field_name} {field_data} - {json.dumps(field_error, indent=1)}",
-                        type="field",
-                        result="field error",
-                    )
+            cls._log_form_errors(errors, event_log, data)
         else:
             client = ClientCreateView.create_client(forms)
             event_log.log(
