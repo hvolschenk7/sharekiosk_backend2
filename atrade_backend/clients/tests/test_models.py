@@ -82,13 +82,7 @@ class TestContactModel(TestCase):
 
 class TestNextOfKinModel(TestCase):
     def test_string_representation(self):
-        contact = Contact(first_name="John", last_name="Doe")
-        nok = NextOfKin(
-            for_contact=contact,
-            name="Jane Doe",
-            phone="+27123456789",
-            relationship="Wife",
-        )
+        nok = NextOfKin(name="Jane Doe", phone="+27123456789", relationship="Wife")
         self.assertEqual(str(nok), "Jane Doe (Wife)")
 
 
@@ -128,28 +122,24 @@ class TestClientModel(TestCase):
         client = Client()
         assert client.get_absolute_url() == f"/clients/{client.id}/"
 
-    # def test_clean(self):
-    #
-    #     proto_client = ClientFactory.build()
-    #     proto_client.juristic_person_organization = None
-    #
-    #     self.assertIsNone(proto_client.clean())
-    #
-    # def test_clean_too_many_juristic_persons(self):
-    #     with pytest.raises(ValidationError):
-    #
-    #         proto_client = ClientFactory.build()
-    #         proto_client.juristic_person_organization = OrganizationFactory.build()
-    #         proto_client.clean()
-    #
-    # def test_clean_no_juristic_persons(self):
-    #     with pytest.raises(ValidationError):
-    #
-    #         proto_client = ClientFactory.build()
-    #         proto_client.juristic_person_individual = None
-    #         proto_client.juristic_person_organization = None
-    #
-    #         proto_client.clean()
+    def test_no_juristic_person(self):
+        with pytest.raises(ValidationError):
+
+            proto_client = ClientFactory.build()
+            proto_client.juristic_person_individual = None
+            proto_client.juristic_person_organization = None
+
+            person = proto_client.juristic_person
+
+    def test_type_individual(self):
+        proto_client = ClientFactory.build()
+        self.assertEquals(proto_client.type, "Individual")
+
+    def test_type_organization(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_individual = None
+        proto_client.juristic_person_organization = OrganizationFactory.build()
+        self.assertEquals(proto_client.type, "Organization")
 
     def test_get_short_name_individual(self):
 

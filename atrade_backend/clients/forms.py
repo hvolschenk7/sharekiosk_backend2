@@ -1,7 +1,7 @@
-import functools
-
 from django import forms
 from crispy_forms.helper import FormHelper
+from django.core.exceptions import ImproperlyConfigured
+from django.forms.utils import ErrorList
 
 from .models import (
     Client,
@@ -11,70 +11,73 @@ from .models import (
     BankAccount,
     Address,
     NextOfKin,
+    JuristicPersonModel,
 )
 from ..users.models import User
-
-
-def rgetattr(obj, attr, *args):
-    def _getattr(obj, attr):
-        return getattr(obj, attr, *args)
-
-    return functools.reduce(_getattr, [obj] + attr.split("."))
-
-
-def config_form(key, form, read_only=False):
-    form.prefix = key
-    form.helper = FormHelper()
-
-    # Don't display <form> tag for each individual form
-    form.helper.form_tag = False
-    if read_only:
-        for field in form.fields.values():
-            field.widget = Span()
-
-    return form
-
-
-def get_forms(form_classes, read_only=False, **kwargs):
-    """
-       Starting at the root instance, try to:
-            1. get the attribute defined in 'form_classes'
-            2. instantiate a new form for each object with a foreign key relationship
-    """
-    configured_forms = {}
-    root_instance = kwargs["instance"]
-
-    for key, form_details in form_classes.items():
-        child_instance = root_instance
-        if child_instance is not None:
-            if len(form_details[1]) > 0:
-                child_instance = rgetattr(root_instance, form_details[1])
-
-            try:
-                # Check to ensure that the child is itself a model instance
-                getattr(child_instance, "pk")
-            except AttributeError:
-                # No attributes: must be a queryset - get object
-                # TODO: validate assumption that there will always be a 1:1 relationship
-                # between "instance" and "child_instance"?
-                child_instance = child_instance.get()
-
-        # Temporarily change kwargs 'instance' so that we can use the standard
-        # constructor for creating the form
-        kwargs["instance"] = child_instance
-        form = form_details[0](**kwargs)
-        configured_forms[key] = config_form(key, form, read_only=read_only)
-
-    # Reset kwargs 'instance' to the original root instance.
-    kwargs["instance"] = root_instance
-    return configured_forms
 
 
 class Span(forms.Widget):
     template_name = "forms/widgets/span.html"
 
 
-class UserForm(forms.ModelForm):
+class NestedModelForm(forms.ModelForm):
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        if (
+            getattr(self.Meta, "parent_model", None) is None
+            and getattr(self.Meta, "nested_forms", None) is None
+        ):
+            raise ImproperlyConfigured(
+                "Creating a NestedModelForm without either the 'parent_form' or 'nested_forms'"
+                "attributes is prohibited;"
+            )
+
+        # Automatically set the prefix
+        if prefix is None:
+            prefix = getattr(self.Meta, "foreign_key_field", self.Meta.model.__name__)
+
+        super(NestedModelForm, self).__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            use_required_attribute=use_required_attribute,
+        )
+
+        self.parent_instance = parent_instance
+        self.helper = FormHelper()
+        self.configure_form(read_only=read_only)
+
+    def configure_form(self, read_only=False):
+        # Don't display <form> tag for each individual form
+        self.helper.form_tag = False
+        if read_only:
+            for field in self.fields.values():
+                field.widget = Span()
+
+        return self
+
+
+class UserForm(NestedModelForm):
     class Meta:
         model = User
         fields = [
@@ -85,8 +88,11 @@ class UserForm(forms.ModelForm):
             "force_password_reset",
         ]
 
+        parent_model = Client
+        foreign_key_field = "user"
 
-class BankAccountForm(forms.ModelForm):
+
+class BankAccountForm(NestedModelForm):
     class Meta:
         model = BankAccount
         fields = [
@@ -97,14 +103,29 @@ class BankAccountForm(forms.ModelForm):
             "branch_code",
         ]
 
+        parent_model = JuristicPersonModel
+        foreign_key_field = "bank_account"
 
-class AddressForm(forms.ModelForm):
+
+class AddressForm(NestedModelForm):
     class Meta:
         model = Address
         fields = ["line_1", "line_2", "city", "province", "post_code"]
 
+        parent_model = JuristicPersonModel
+        foreign_key_field = "address"
 
-class ContactForm(forms.ModelForm):
+
+class NextOfKinForm(NestedModelForm):
+    class Meta:
+        model = NextOfKin
+        fields = ["name", "phone", "email", "address", "relationship"]
+
+        parent_model = Contact
+        foreign_key_field = "next_of_kin"
+
+
+class ContactForm(NestedModelForm):
     class Meta:
         model = Contact
         fields = [
@@ -117,11 +138,10 @@ class ContactForm(forms.ModelForm):
             "email_address",
         ]
 
+        parent_model = JuristicPersonModel
+        foreign_key_field = "contact"
 
-class NextOfKinForm(forms.ModelForm):
-    class Meta:
-        model = NextOfKin
-        fields = ["name", "phone", "email", "address", "relationship"]
+        nested_forms = [NextOfKinForm]
 
 
 class JuristicPersonFormMixin:
@@ -136,7 +156,7 @@ class JuristicPersonFormMixin:
         abstract = True
 
 
-class IndividualForm(JuristicPersonFormMixin, forms.ModelForm):
+class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
         model = Individual
         fields = [
@@ -153,16 +173,24 @@ class IndividualForm(JuristicPersonFormMixin, forms.ModelForm):
 
         widgets = {"date_of_birth": forms.TextInput(attrs={"type": "date"})}
 
+        parent_model = Client
+        foreign_key_field = "juristic_person_individual"
 
-class OrganizationForm(forms.ModelForm):
+        nested_forms = [BankAccountForm, AddressForm, ContactForm]
+
+
+class OrganizationForm(NestedModelForm):
     class Meta:
         model = Organization
         fields = ["registration_number", "company_name", "company_tax_year_end"]
 
         widgets = {"company_tax_year_end": forms.TextInput(attrs={"type": "date"})}
 
+        parent_model = Client
+        foreign_key_field = "juristic_person_organization"
 
-class ClientForm(forms.ModelForm):
+
+class ClientForm(NestedModelForm):
     class Meta:
         model = Client
         fields = [
@@ -174,3 +202,5 @@ class ClientForm(forms.ModelForm):
             # "juristic_person_organization",
             "terms_accepted",
         ]
+
+        nested_forms = [UserForm, IndividualForm]

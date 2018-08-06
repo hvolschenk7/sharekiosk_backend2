@@ -143,7 +143,9 @@ class TestNestingSerializerMixin(TestCase):
 
     def test_flatten_json_data_prefix(self):
         serializer = NestingSerializer()
-        flattened_data = serializer.flatten_json_data(self.nested_data, root_prefix="root")
+        flattened_data = serializer.flatten_json_data(
+            self.nested_data, root_prefix="root"
+        )
 
         self.assertEqual(flattened_data["nested-nested_attr_1"], "nested_value_1")
 

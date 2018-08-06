@@ -1,3 +1,4 @@
+import functools
 from collections import Counter
 
 
@@ -61,3 +62,10 @@ class EventLog(list):
             filtered_events += [event[k] for k in event.keys() if k in search_list]
 
         return Counter(filtered_events)
+
+
+def rgetattr(obj, attr, *args):
+    def _getattr(obj, attr):
+        return getattr(obj, attr, *args)
+
+    return functools.reduce(_getattr, [obj] + attr.split("."))

@@ -20,7 +20,7 @@
     {% crispy forms.juristic_person_individual %}
 </div>
 <div class="card-body">
-    <h5 class="card-title">Contact</h5>
+    <h5 class="card-title">Contact Details</h5>
     {% crispy forms.contact %}
 </div>
 <div class="card-body">
@@ -31,10 +31,12 @@
     <h5 class="card-title">Address</h5>
     {% crispy forms.address %}
 </div>
-<div class="card-body">
-    <h5 class="card-title">Next of Kin</h5>
-    {% crispy forms.next_of_kin %}
-</div>
+{% if forms.next_of_kin %}
+    <div class="card-body">
+        <h5 class="card-title">Next of Kin</h5>
+        {% crispy forms.next_of_kin %}
+    </div>
+{% endif %}
 <div class="form-group">
     <div class="">
         <a class="btn btn-primary" href="{% url 'clients:update' object.uuid %}" role="button">Edit</a>

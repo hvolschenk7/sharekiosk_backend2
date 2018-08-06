@@ -13,7 +13,7 @@ from ..clients import forms
 from ..clients.api.serializers import NestingSerializerMixin
 from ..clients.models import Client
 from ..clients.utils import EventLog
-from ..clients.views import ClientViewMixin, ClientCreateView
+from ..clients.views import ClientCreateView
 
 
 class ZanibalAgentReport(TimeStampedModel):
@@ -193,7 +193,9 @@ class ZanibalClientID(TimeStampedModel):
             form_kwargs["instance"] = None
             action = INSERTED
 
-        configured_forms = forms.get_forms(ClientViewMixin.form_classes, **form_kwargs)
+        form_class = modelform_factory(Client)
+        form = form_class(data=data, instance=client)
+        configured_forms = form.get_forms(ClientViewMixin.form_classes, **form_kwargs)
 
         errors = {}
         for form in configured_forms.values():

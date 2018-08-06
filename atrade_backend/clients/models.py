@@ -1,6 +1,7 @@
 import datetime
 import uuid as uuid_lib
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django_countries.fields import CountryField
@@ -80,6 +81,23 @@ class Address(TimeStampedModel, DateFramedModel):
         return f"{self.line_1}, {self.city}"
 
 
+class NextOfKin(TimeStampedModel, DateFramedModel):
+
+    name = models.CharField(_("name"), max_length=60)
+    phone = PhoneNumberField(_("phone"))
+    email = models.EmailField(_("email"), null=True, blank=True)
+    address = models.CharField(_("address"), null=True, blank=True, max_length=255)
+
+    relationship = models.CharField(_("relationship"), max_length=255)
+
+    class Meta:
+        verbose_name = _("next of kin")
+        verbose_name_plural = _("next of kin")
+
+    def __str__(self):
+        return f"{self.name} ({self.relationship})"
+
+
 class Contact(TimeStampedModel, DateFramedModel):
 
     first_name = models.CharField(_("first name"), max_length=255)
@@ -90,6 +108,8 @@ class Contact(TimeStampedModel, DateFramedModel):
     home_phone = PhoneNumberField(_("home phone"), blank=True, max_length=255)
     work_phone = PhoneNumberField(_("work phone"), blank=True, max_length=255)
     email_address = models.EmailField(_("email address"), unique=True)
+
+    next_of_kin = models.ForeignKey(NextOfKin, on_delete=models.PROTECT, null=True)
 
     def get_full_name(self):
         """
@@ -109,27 +129,6 @@ class Contact(TimeStampedModel, DateFramedModel):
 
     def __str__(self):
         return self.get_full_name()
-
-
-class NextOfKin(TimeStampedModel, DateFramedModel):
-
-    for_contact = models.ForeignKey(
-        Contact, on_delete=models.CASCADE, related_name="next_of_kin"
-    )
-
-    name = models.CharField(_("name"), max_length=60)
-    phone = PhoneNumberField(_("phone"))
-    email = models.EmailField(_("email"), null=True, blank=True)
-    address = models.CharField(_("address"), null=True, blank=True, max_length=255)
-
-    relationship = models.CharField(_("relationship"), max_length=255)
-
-    class Meta:
-        verbose_name = _("next of kin")
-        verbose_name_plural = _("next of kin")
-
-    def __str__(self):
-        return f"{self.name} ({self.relationship})"
 
 
 class JuristicPersonModel(TimeStampedModel, DateFramedModel):
@@ -274,7 +273,9 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         if self.juristic_person_organization is not None:
             return self.juristic_person_organization
 
-        raise AssertionError("Neither 'juristic_person_individual' nor 'juristic_person_organization' is set")
+        raise ValidationError(
+            "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
+        )
 
     @property
     def type(self):

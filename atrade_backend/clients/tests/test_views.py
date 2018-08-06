@@ -1,44 +1,21 @@
 from collections import OrderedDict
 
-import pytest
 from django.test import TestCase
-from django.core.exceptions import ImproperlyConfigured
 
 from ...clients.forms import ClientForm, IndividualForm
 from ...clients.models import Client
-from ...clients.views import MultiFormView, BaseMultiFormCreateView
+from ...clients.views import NestedFormView, BaseNestedFormCreateView
 
 
-class TestMultiFormView(TestCase):
+class TestNestedFormView(TestCase):
     def setUp(self):
-        class TestView(MultiFormView):
+        class TestView(NestedFormView):
             model = Client
-            form_classes = OrderedDict(
+            nested_form_classes = OrderedDict(
                 {"individual": (IndividualForm, ""), "client": (ClientForm, "")}
             )
 
         self.view = TestView()
-
-    def test_initialization_no_form_classes(self):
-        with pytest.raises(ImproperlyConfigured):
-
-            class TestView(MultiFormView):
-                form_classes = {}
-
-            TestView()
-
-    def test_initialization_wrong_model(self):
-        with pytest.raises(ImproperlyConfigured):
-
-            class TestView(MultiFormView):
-                form_classes = OrderedDict(
-                    {"client": (ClientForm, ""), "individual": (IndividualForm, "")}
-                )
-
-            TestView()
-
-    def test_root_form(self):
-        self.assertEqual(self.view.root_form, self.view.form_classes["client"][0])
 
     def test_success_message(self):
         self.assertEqual(self.view.success_message, "Client saved!")
@@ -50,9 +27,9 @@ class TestMultiFormView(TestCase):
         )
 
     def test_create_messages(self):
-        class TestView(BaseMultiFormCreateView):
+        class TestView(BaseNestedFormCreateView):
             model = Client
-            form_classes = OrderedDict(
+            nested_form_classes = OrderedDict(
                 {"individual": (IndividualForm, ""), "client": (ClientForm, "")}
             )
 
