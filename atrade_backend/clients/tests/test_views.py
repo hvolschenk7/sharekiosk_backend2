@@ -4,7 +4,12 @@ from django.test import TestCase
 from django.views import View
 
 from ...clients.tests.factories import ClientFactory
-from ...clients.forms import ClientForm, IndividualForm, IndividualClientForm, OrganizationClientForm
+from ...clients.forms import (
+    ClientForm,
+    IndividualForm,
+    IndividualClientForm,
+    OrganizationClientForm,
+)
 from ...clients.models import Client
 from ...clients.views import NestedFormView, BaseNestedFormCreateView, ClientViewMixin
 
@@ -44,7 +49,6 @@ class TestNestedFormView(TestCase):
 
 
 class TestClientViewMixin(TestCase):
-
     def test_form_class_property_by_kwargs(self):
         class MixinTest(ClientViewMixin, View):
             kwargs = {"type": "organization"}
@@ -59,5 +63,3 @@ class TestClientViewMixin(TestCase):
 
         test_view = MixinTest()
         self.assertEquals(test_view.form_class, IndividualClientForm)
-
-

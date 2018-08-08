@@ -1,5 +1,3 @@
-from collections import OrderedDict
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseRedirect
@@ -8,9 +6,8 @@ from django.views.generic.edit import ModelFormMixin
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 
-from .utils import rgetattr
 from .models import Client
-from .forms import IndividualClientForm, OrganizationClientForm
+from .forms import IndividualClientForm, OrganizationClientForm, NestedModelForm
 
 
 class NestedFormView(ModelFormMixin):
@@ -34,6 +31,7 @@ class NestedFormView(ModelFormMixin):
         # Get parent form
         form = self.form_class(**form_kwargs)
         return form.get_nested_forms(**form_kwargs)
+
     def get_context_data(self, **kwargs):
         """Add all forms to the context """
 
@@ -83,33 +81,7 @@ class NestedFormView(ModelFormMixin):
 
     def forms_valid(self, forms):
         """If the forms are valid, save the associated models."""
-
-        foreign_instances = {}
-
-        def update_foreignkey_fields(form):
-            for foreign_class, foreign_key_relationships in foreign_instances.items():
-                if isinstance(form.instance, foreign_class):
-
-                    for attr, instance in foreign_key_relationships.items():
-                        setattr(form.instance, attr, instance)
-
-        def store_foreign_instances(form):
-            if hasattr(form.Meta, "parent_model"):
-                foreign_key_relationships = foreign_instances.get(
-                    form.Meta.parent_model, {}
-                )
-                foreign_key_relationships[form.Meta.foreign_key_field] = self.object
-
-                foreign_instances[form.Meta.parent_model] = foreign_key_relationships
-
-        # Create instances in reverse order, resolving foreign fields as necessary
-        for form in reversed(forms.values()):
-
-            update_foreignkey_fields(form)
-
-            self.object = form.save()
-
-            store_foreign_instances(form)
+        self.object = NestedModelForm.save_forms(forms)
 
         return HttpResponseRedirect(self.get_success_url())
 

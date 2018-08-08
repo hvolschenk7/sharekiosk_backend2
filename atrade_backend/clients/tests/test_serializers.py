@@ -2,10 +2,8 @@ import collections
 import datetime
 
 import pytest
-from django.test import TestCase
 
 from ...clients.models import Client
-from ...clients.tests import factories
 from ...clients.tests.serializers import NestingSerializer
 from ...clients.api.serializers import (
     AccountOpenedSerializerMixin,
@@ -14,15 +12,13 @@ from ...clients.api.serializers import (
 )
 
 
-class TestAccountOpenedSerializerMixin(TestCase):
+class TestAccountOpenedSerializerMixin:
     def test_validate_accountOpened(self):
         date = datetime.datetime.now()
         timestamp = int(date.timestamp()) * 1000
 
         serializer = AccountOpenedSerializerMixin()
-        self.assertEqual(
-            serializer.validate_accountOpened(timestamp), date.strftime("%Y-%m-%d")
-        )
+        assert serializer.validate_accountOpened(timestamp) == date.strftime("%Y-%m-%d")
 
 
 # class TestBankAccountSerializerV1(TestCase):
@@ -98,16 +94,19 @@ class TestAccountOpenedSerializerMixin(TestCase):
 #         )
 
 
-class TestNestingSerializerMixin(TestCase):
-    def setUp(self):
-        self.flattened_data = {
+class TestNestingSerializerMixin:
+    @pytest.fixture
+    def flattened_data(self):
+        return {
             "nesting_attr_1": "nesting_value_1",
             "nesting_attr_2": "nesting_value_2",
             "nested_attr_1": "nested_value_1",
             "nested_attr_2": "nested_value_2",
         }
 
-        self.nested_data = {
+    @pytest.fixture
+    def nested_data(self):
+        return {
             "nesting_attr_1": "nesting_value_1",
             "nesting_attr_2": "nesting_value_2",
             "nested": {
@@ -116,49 +115,45 @@ class TestNestingSerializerMixin(TestCase):
             },
         }
 
-    def test_nest_json_data(self):
+    def test_nest_json_data(self, flattened_data):
         serializer = NestingSerializer()
-        nested_data = NestingSerializerMixin.nest_json_data(
-            serializer, self.flattened_data
+        data = NestingSerializerMixin.nest_json_data(serializer, flattened_data)
+
+        assert "nested" in data.keys()
+        assert isinstance(data["nested"], dict)
+        assert len(data["nested"]) == 2
+        assert data["nested"]["nested_attr_1"] == "nested_value_1"
+
+    def test_nest_json_data_prune(self, flattened_data):
+        serializer = NestingSerializer()
+        data = NestingSerializerMixin.nest_json_data(
+            serializer, flattened_data, prune_data=True
         )
+        assert len(flattened_data) < len(data)
 
-        self.assertIn("nested", nested_data.keys())
-        self.assertIsInstance(nested_data["nested"], dict)
-        self.assertEqual(len(nested_data["nested"]), 2)
-        self.assertEqual(nested_data["nested"]["nested_attr_1"], "nested_value_1")
-
-    def test_nest_json_data_prune(self):
+    def test_flatten_json_data(self, nested_data):
         serializer = NestingSerializer()
-        nested_data = NestingSerializerMixin.nest_json_data(
-            serializer, self.flattened_data, prune_data=True
-        )
-        self.assertLess(len(self.flattened_data), len(nested_data))
+        data = serializer.flatten_json_data(nested_data)
 
-    def test_flatten_json_data(self):
+        assert "nested" not in data.keys()
+        assert len(data) == 4
+        assert data["nested_attr_1"] == "nested_value_1"
+
+    def test_flatten_json_data_prefix(self, nested_data):
         serializer = NestingSerializer()
-        flattened_data = serializer.flatten_json_data(self.nested_data)
+        data = serializer.flatten_json_data(nested_data, root_prefix="root")
 
-        self.assertNotIn("nested", flattened_data.keys())
-        self.assertEqual(len(flattened_data), 4)
-        self.assertEqual(flattened_data["nested_attr_1"], "nested_value_1")
+        assert data["root-nesting_attr_1"] == "nesting_value_1"
+        assert data["nested-nested_attr_1"] == "nested_value_1"
 
-    def test_flatten_json_data_prefix(self):
-        serializer = NestingSerializer()
-        flattened_data = serializer.flatten_json_data(
-            self.nested_data, root_prefix="root"
-        )
-
-        self.assertEqual(flattened_data["root-nesting_attr_1"], "nesting_value_1")
-        self.assertEqual(flattened_data["nested-nested_attr_1"], "nested_value_1")
-
-    def test_to_internal_value(self):
-        serializer = NestingSerializer(data=self.flattened_data)
+    def test_to_internal_value(self, flattened_data, nested_data):
+        serializer = NestingSerializer(data=flattened_data)
         serializer.is_valid(raise_exception=True)
-        nested_data = serializer.validated_data
+        data = serializer.validated_data
 
-        self.assertEqual(nested_data, self.nested_data)
+        assert data == nested_data
 
-    def test_to_representation(self):
+    def test_to_representation(self, flattened_data):
         NestedModel = collections.namedtuple(
             "NestedModel", "nested_attr_1 nested_attr_2"
         )
@@ -176,31 +171,28 @@ class TestNestingSerializerMixin(TestCase):
             nested=nested_instance,
         )
         serializer = NestingSerializer(nesting_instance)
-        flattened_data = serializer.data
+        data = serializer.data
 
-        self.assertEqual(flattened_data, self.flattened_data)
+        assert data == flattened_data
 
 
-class TestClientSerializerVersion1(TestCase):
-    def setUp(self):
-        self.individual_data = factories.sample_individual_data
-
+class TestClientSerializerVersion1:
     def test_set_client_type(self):
 
         data = {"partnerType": Client.INDIVIDUAL}
         serializer = ClientSerializerVersion1()
 
-        self.assertIn("juristic_person_organization", serializer.fields.keys())
+        assert "juristic_person_organization" in serializer.fields.keys()
         serializer.set_client_type(data)
-        self.assertNotIn("juristic_person_organization", serializer.fields.keys())
+        assert "juristic_person_organization" not in serializer.fields.keys()
 
-    @pytest.mark.skip(reason="Need to override implementation of 'create'")
-    def test_create(self):
-        serializer = ClientSerializerVersion1(data=self.individual_data)
-        serializer.is_valid(raise_exception=True)
-
-        client = serializer.save()
-        self.assertEqual(client.first_name, self.individual_data["firstName"])
+    # @pytest.mark.skip(reason="Need to override implementation of 'create'")
+    # @pytest.mark.django_db
+    # def test_create(self, zanibal_individual_data_sample):
+    #     serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
+    #     serializer.is_valid(raise_exception=True)
+    # client = serializer.save()
+    # assert client.first_name == zanibal_individual_data_sample["firstName"]
 
     # def test_deserialization(self):
     #     serializer = ClientSerializerVersion1(data=sample_individual_data)

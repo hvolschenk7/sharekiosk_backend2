@@ -15,6 +15,7 @@ from .models import (
     Address,
     NextOfKin,
     JuristicPersonModel,
+    Bank,
 )
 from ..users.models import User
 
@@ -40,18 +41,27 @@ class NestedModelForm(django.forms.ModelForm):
         read_only=False,
     ):
 
-        if (
-            getattr(self.Meta, "parent_model", None) is None
-            and getattr(self.Meta, "nested_forms", None) is None
-        ):
+        parent_model = getattr(self.Meta, "parent_model", None)
+        if parent_model is None and getattr(self.Meta, "nested_forms", None) is None:
             raise ImproperlyConfigured(
                 "Creating a NestedModelForm without either the 'parent_form' or 'nested_forms'"
-                "attributes is prohibited;"
+                " attributes is prohibited;"
+            )
+
+        if (
+            parent_model is not None
+            and getattr(self.Meta, "foreign_key_field", None) is None
+        ):
+            raise ImproperlyConfigured(
+                "Creating a NestedModelForm with a 'parent_model' without providing a 'foreign_key_field'"
+                " attributes is prohibited;"
             )
 
         # Automatically set the prefix
         if prefix is None:
-            prefix = getattr(self.Meta, "foreign_key_field", self.Meta.model.__name__.lower())
+            prefix = getattr(
+                self.Meta, "foreign_key_field", self.Meta.model.__name__.lower()
+            )
 
         super(NestedModelForm, self).__init__(
             data=data,
@@ -81,9 +91,9 @@ class NestedModelForm(django.forms.ModelForm):
 
     def get_nested_forms(self, **form_kwargs):
         # Get nested forms
-        forms = OrderedDict({self.Meta.model.__name__.lower(): self})
+        forms = OrderedDict({self.prefix: self})
 
-        parent_instance = form_kwargs["instance"]
+        parent_instance = form_kwargs.get("instance", None)
         for nested_form_class in self.Meta.nested_forms:
             nested_instance = parent_instance
 
@@ -111,9 +121,42 @@ class NestedModelForm(django.forms.ModelForm):
 
             forms[nested_form.Meta.foreign_key_field] = nested_form
             if getattr(nested_form.Meta, "nested_forms", None):
-                forms = {**forms, **nested_form.get_nested_forms(**form_kwargs)}
+                forms = OrderedDict(
+                    {**forms, **nested_form.get_nested_forms(**form_kwargs)}
+                )
 
         return forms
+
+    @classmethod
+    def save_forms(cls, forms):
+
+        foreign_instances = {}
+        last_object = None
+
+        def update_foreignkey_fields(form):
+            for foreign_class, foreign_key_relationships in foreign_instances.items():
+                if isinstance(form.instance, foreign_class):
+
+                    for attr, instance in foreign_key_relationships.items():
+                        setattr(form.instance, attr, instance)
+
+        def store_foreign_instances(form):
+            if hasattr(form.Meta, "parent_model"):
+                foreign_key_relationships = foreign_instances.get(
+                    form.Meta.parent_model, {}
+                )
+                foreign_key_relationships[form.Meta.foreign_key_field] = last_object
+
+                foreign_instances[form.Meta.parent_model] = foreign_key_relationships
+
+        # Create instances in reverse order, resolving foreign fields as necessary
+        for form in reversed(forms.values()):
+            update_foreignkey_fields(form)
+            last_object = form.save()
+
+            store_foreign_instances(form)
+
+        return last_object
 
 
 class UserForm(NestedModelForm):
@@ -141,6 +184,8 @@ class BankAccountForm(NestedModelForm):
             "branch",
             "branch_code",
         ]
+
+        bank_name = django.forms.ModelChoiceField(Bank.objects.all())
 
         parent_model = JuristicPersonModel
         foreign_key_field = "bank_account"
@@ -222,7 +267,9 @@ class OrganizationForm(NestedModelForm):
         model = Organization
         fields = ["registration_number", "company_name", "company_tax_year_end"]
 
-        widgets = {"company_tax_year_end": django.forms.TextInput(attrs={"type": "date"})}
+        widgets = {
+            "company_tax_year_end": django.forms.TextInput(attrs={"type": "date"})
+        }
 
         parent_model = Client
         foreign_key_field = "juristic_person_organization"

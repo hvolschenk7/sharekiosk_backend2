@@ -1,6 +1,5 @@
 import pytest
 from django.core.exceptions import ValidationError
-from django.test import TestCase
 
 from .factories import ClientFactory, OrganizationFactory
 from ..models import (
@@ -18,12 +17,12 @@ from ..models import (
 pytestmark = pytest.mark.django_db
 
 
-class TestBankModel(TestCase):
+class TestBankModel:
     def test_string_representation(self):
-        self.assertEqual(str(Bank(name="Test bank")), "Test bank")
+        assert str(Bank(name="Test bank")) == "Test bank"
 
 
-class TestBankAccountModel(TestCase):
+class TestBankAccountModel:
     def test_string_representation(self):
         bank = Bank(name="Test bank")
         bank_account = BankAccount(
@@ -33,10 +32,10 @@ class TestBankAccountModel(TestCase):
             branch="Bank of evil",
             branch_code=123,
         )
-        self.assertEqual(str(bank_account), "123, John Doe (Test bank)")
+        assert str(bank_account) == "123, John Doe (Test bank)"
 
 
-class TestAddressModel(TestCase):
+class TestAddressModel:
     def test_string_representation(self):
         address = Address(
             line_1="123 Sesame Street",
@@ -45,77 +44,77 @@ class TestAddressModel(TestCase):
             province=Address.PROVINCE_CHOICES.Gauteng,
             post_code=123,
         )
-        self.assertEqual(str(address), "123 Sesame Street, Old town")
+        assert str(address) == "123 Sesame Street, Old town"
 
 
-class TestContactModel(TestCase):
+class TestContactModel:
     def test_get_short_name(self):
         contact = Contact(first_name="John", last_name="Doe")
 
-        self.assertEqual(contact.get_short_name(), "John")
+        assert contact.get_short_name() == "John"
 
     def test_get_short_name_none(self):
         contact = Contact()
 
-        self.assertEqual(contact.get_short_name(), JuristicPersonModel.DEFAULT_NAME)
+        assert contact.get_short_name() == JuristicPersonModel.DEFAULT_NAME
 
     def test_get_full_name(self):
         contact = Contact(first_name="John", last_name="Doe")
 
-        self.assertEqual(contact.get_full_name(), "John Doe")
+        assert contact.get_full_name() == "John Doe"
 
     def test_get_full_name_partial(self):
         contact = Contact(first_name="John")
 
-        self.assertEqual(contact.get_full_name(), "John")
+        assert contact.get_full_name() == "John"
 
     def test_get_full_name_none(self):
         contact = Contact()
 
-        self.assertEqual(contact.get_full_name(), JuristicPersonModel.DEFAULT_NAME)
+        assert contact.get_full_name() == JuristicPersonModel.DEFAULT_NAME
 
     def test_string_representation(self):
         contact = Contact(first_name="John", last_name="Doe")
 
-        self.assertEqual(str(contact), contact.get_full_name())
+        assert str(contact) == contact.get_full_name()
 
 
-class TestNextOfKinModel(TestCase):
+class TestNextOfKinModel:
     def test_string_representation(self):
         nok = NextOfKin(name="Jane Doe", phone="+27123456789", relationship="Wife")
-        self.assertEqual(str(nok), "Jane Doe (Wife)")
+        assert str(nok) == "Jane Doe (Wife)"
 
 
-class TestIndividualModel(TestCase):
+class TestIndividualModel:
     def test_string_representation(self):
         contact = Contact(first_name="John", last_name="Doe")
         individual = Individual(contact=contact)
-        self.assertEqual(str(individual), individual.contact.get_full_name())
+        assert str(individual) == individual.contact.get_full_name()
 
 
-class TestOrganizationModel(TestCase):
+class TestOrganizationModel:
     def test_get_short_name(self):
         company = Organization(company_name="ACME (Pty) Ltd")
 
-        self.assertEqual(company.get_short_name(), "ACME (Pty) Ltd")
+        assert company.get_short_name() == "ACME (Pty) Ltd"
 
     def test_get_short_name_none(self):
         company = Organization()
 
-        self.assertEqual(company.get_short_name(), JuristicPersonModel.DEFAULT_NAME)
+        assert company.get_short_name() == JuristicPersonModel.DEFAULT_NAME
 
     def test_get_full_name(self):
         company = Organization(company_name="ACME (Pty) Ltd")
 
-        self.assertEqual(company.get_full_name(), "ACME (Pty) Ltd")
+        assert company.get_full_name() == "ACME (Pty) Ltd"
 
     def test_get_full_name_none(self):
         company = Organization()
 
-        self.assertEqual(company.get_full_name(), JuristicPersonModel.DEFAULT_NAME)
+        assert company.get_full_name() == JuristicPersonModel.DEFAULT_NAME
 
 
-class TestClientModel(TestCase):
+class TestClientModel:
     @pytest.mark.skip(reason="Pending view implementations")
     def test_client_get_absolute_url(self):
 
@@ -129,24 +128,27 @@ class TestClientModel(TestCase):
             proto_client.juristic_person_individual = None
             proto_client.juristic_person_organization = None
 
-            person = proto_client.juristic_person
+            assert not proto_client.juristic_person
 
     def test_type_individual(self):
         proto_client = ClientFactory.build()
-        self.assertEquals(proto_client.type.lower(), Client.INDIVIDUAL)
+
+        assert proto_client.type.lower() == Client.INDIVIDUAL
 
     def test_type_organization(self):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
-        self.assertEquals(proto_client.type.lower(), Client.ORGANIZATION)
+
+        assert proto_client.type.lower() == Client.ORGANIZATION
 
     def test_get_short_name_individual(self):
 
         proto_client = ClientFactory.build()
-        self.assertEqual(
-            proto_client.get_short_name(),
-            proto_client.juristic_person_individual.contact.first_name,
+
+        assert (
+            proto_client.get_short_name()
+            == proto_client.juristic_person_individual.contact.first_name
         )
 
     def test_get_short_name_organization(self):
@@ -154,17 +156,18 @@ class TestClientModel(TestCase):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
-        self.assertEqual(
-            proto_client.get_short_name(),
-            proto_client.juristic_person_organization.company_name,
+
+        assert (
+            proto_client.get_short_name()
+            == proto_client.juristic_person_organization.company_name
         )
 
     def test_get_full_name_individual(self):
 
         proto_client = ClientFactory.build()
-        self.assertEqual(
-            proto_client.get_full_name(),
-            proto_client.juristic_person_individual.get_full_name(),
+        assert (
+            proto_client.get_full_name()
+            == proto_client.juristic_person_individual.get_full_name()
         )
 
     def test_get_full_name_organization(self):
@@ -172,23 +175,23 @@ class TestClientModel(TestCase):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
-        self.assertEqual(
-            proto_client.get_full_name(),
-            proto_client.juristic_person_organization.company_name,
+
+        assert (
+            proto_client.get_full_name()
+            == proto_client.juristic_person_organization.company_name
         )
 
     def test_string_representation(self):
 
         proto_client = ClientFactory.build()
         proto_client.id = 123
-        self.assertEqual(
-            str(proto_client),
-            f"{proto_client.id} - {proto_client.juristic_person_individual.get_full_name()}",
+
+        assert (
+            str(proto_client)
+            == f"{proto_client.id} - {proto_client.juristic_person_individual.get_full_name()}"
         )
 
     def test_get_absolute_url(self):
         proto_client = ClientFactory.build()
         proto_client.id = 123
-        self.assertEqual(
-            proto_client.get_absolute_url(), f"/clients/{proto_client.uuid}/"
-        )
+        assert proto_client.get_absolute_url() == f"/clients/{proto_client.uuid}/"

@@ -1,18 +1,19 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
-from django.test import TestCase
 
-from ...clients.models import Address, Client, Individual
+from ...clients.api.serializers import NestingSerializerMixin
+from ...clients.models import Client, Individual, Contact, Bank
 
-from ...clients.forms import NestedModelForm
+from ...clients.forms import NestedModelForm, Span, ClientForm, IndividualClientForm
 
 
-class NestedAddressFormMock(NestedModelForm):
+class NestedContactFormMock(NestedModelForm):
     class Meta:
-        model = Address
+        model = Contact
         parent_model = Individual
+        foreign_key_field = "contact"
 
-        fields = "__all__"
+        fields = ["first_name", "last_name"]
 
 
 class NestedIndividualFormMock(NestedModelForm):
@@ -21,12 +22,12 @@ class NestedIndividualFormMock(NestedModelForm):
         parent_model = Client
         foreign_key_field = "juristic_person_individual"
 
-        nested_forms = [NestedAddressFormMock]
+        nested_forms = [NestedContactFormMock]
 
-        fields = "__all__"
+        fields = ["identifier_type", "identifier"]
 
 
-class TestNestedModelForm(TestCase):
+class TestNestedModelForm:
     def test_no_parent_model_or_nested_forms(self):
         with pytest.raises(ImproperlyConfigured):
 
@@ -42,35 +43,110 @@ class TestNestedModelForm(TestCase):
         class NestedModelFormNoParentMock(NestedModelForm):
             class Meta:
                 model = Individual
-                nested_forms = [NestedAddressFormMock]
+                nested_forms = [NestedContactFormMock]
 
                 fields = "__all__"
 
-        self.assertIsNotNone(NestedModelFormNoParentMock())
+        assert NestedModelFormNoParentMock() is not None
 
     def test_no_nested_forms(self):
         class NestedModelFormNoNestedFormsMock(NestedModelForm):
             class Meta:
                 model = Individual
                 parent_model = Client
+                foreign_key_field = "juristic_person_individual"
 
                 fields = "__all__"
 
-        self.assertIsNotNone(NestedModelFormNoNestedFormsMock())
+        assert NestedModelFormNoNestedFormsMock() is not None
+
+    def test_parent_model_without_foreign_key(self):
+        with pytest.raises(ImproperlyConfigured):
+
+            class NestedModelFormNoForeignKeyNestedFormsMock(NestedModelForm):
+                class Meta:
+                    model = Individual
+                    parent_model = Client
+
+                    fields = "__all__"
+
+            NestedModelFormNoForeignKeyNestedFormsMock()
 
     def test_foreign_key_prefix(self):
-        self.assertEquals(
-            NestedIndividualFormMock().prefix, "juristic_person_individual"
-        )
+        assert NestedIndividualFormMock().prefix == "juristic_person_individual"
 
     def test_default_prefix(self):
         class NestedIndividualFormNoForeignKeyMock(NestedModelForm):
             class Meta:
                 model = Individual
-                parent_model = Client
 
-                nested_forms = [NestedAddressFormMock]
+                nested_forms = [NestedContactFormMock]
 
                 fields = "__all__"
 
-        self.assertEquals(NestedIndividualFormNoForeignKeyMock().prefix, "individual")
+        assert NestedIndividualFormNoForeignKeyMock().prefix == "individual"
+
+    def test_configure_read_only(self):
+        test_form = NestedIndividualFormMock()
+        assert not any(
+            isinstance(field.widget, Span) for field in test_form.fields.values()
+        )
+
+        test_form = NestedIndividualFormMock(read_only=True)
+        assert all(
+            isinstance(field.widget, Span) for field in test_form.fields.values()
+        )
+
+    @pytest.mark.django_db
+    def test_get_nested_forms_no_instances(self, individual_client_data):
+        form_data = NestingSerializerMixin.flatten_json_data(
+            individual_client_data, root_prefix="client"
+        )
+
+        form_kwargs = {"data": form_data}
+
+        test_form = NestedIndividualFormMock(**form_kwargs)
+        forms = test_form.get_nested_forms(**form_kwargs)
+
+        assert len(forms) == 2
+        assert all(form.is_valid() for form in forms.values())
+
+        individual = forms["juristic_person_individual"].instance
+        assert individual.identifier_type == "I"
+        assert individual.identifier == "7703175014085"
+
+        contact = forms["contact"].instance
+        assert contact.first_name == "John"
+        assert contact.last_name == "Doe"
+
+    @pytest.mark.django_db
+    def test_get_nested_forms_edit_instances(self, individual_client_data):
+
+        form_data = NestingSerializerMixin.flatten_json_data(
+            individual_client_data, root_prefix="client"
+        )
+
+        bank_name = form_data["bank_name-name"]
+        test_bank = Bank(name=bank_name)
+        test_bank.save()
+        # Simulate selecting bank name from dropdown
+        form_data["bank_account-bank_name"] = form_data.pop("bank_name-name")
+
+        form_kwargs = {"data": form_data}
+
+        test_form = IndividualClientForm(**form_kwargs)
+        forms = test_form.get_nested_forms(**form_kwargs)
+
+        assert all(form.is_valid() for form in forms.values())
+
+        test_client = NestedModelForm.save_forms(forms)
+        assert test_client.juristic_person_individual.contact.first_name == "John"
+
+        form_kwargs["instance"] = test_client
+        form_data["contact-first_name"] = "Jane"
+        forms = test_form.get_nested_forms(**form_kwargs)
+
+        assert all(form.is_valid() for form in forms.values())
+
+        test_client = NestedModelForm.save_forms(forms)
+        assert test_client.juristic_person_individual.contact.first_name == "Jane"
