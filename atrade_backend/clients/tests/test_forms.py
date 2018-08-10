@@ -4,7 +4,8 @@ from django.core.exceptions import ImproperlyConfigured
 from ...clients.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
 
-from ...clients.forms import NestedModelForm, Span, ClientForm, IndividualClientForm
+from ...clients.forms import IndividualClientForm
+from ...common.forms import NestedModelForm, Span
 
 
 class NestedContactFormMock(NestedModelForm):

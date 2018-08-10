@@ -1,36 +1,69 @@
 {% extends "base.html" %}
 {% load static %}
+{% load crispy_forms_tags %}
 
 {% block title %}User: {{ object.username }}{% endblock %}
 
 {% block content %}
-<div class="container">
-
-  <div class="row">
-    <div class="col-sm-12">
-
-      <h2>{{ object.username }}</h2>
-      {% if object.name %}
-        <p>{{ object.name }}</p>
-      {% endif %}
+<div class="col-md-9 content mt-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Brokerage</h6>
+            <h2 class="dashhead-title">Users</h2>
+        </div>
     </div>
-  </div>
+    <div class="statcard statcard-primary p-3 text-xs-right">
+        <h3 class="statcard-number">
+            <span>
+                {{ object.username }}
+            </span>
+            {% if not user.is_active %}
+                <span class="badge badge-danger">DEACTIVATED</span>
+            {% endif %}
+            {% if user.force_password_reset %}
+                <span class="badge badge-warning">Reset Password</span>
+            {% endif %}
+        </h3>
+        <span class="statcard-desc">{{ object.email }}</span>
+    </div>
+    <div class="form-group">
+        <div class="float-left">
+            <label for="created" class="d-inline col-form-label">Joined: </label>
+            <span id="created" class="d-inline">{{ user.created }}</span>
+        </div>
+        <div class="float-right">
+            <label for="modified" class="d-inline col-form-label">Last modified: </label>
+            <span id="modified" class="d-inline">{{ user.modified }}</span>
+        </div>
+        <br/>
+        <div class="float-right">
+            <label for="login" class="d-inline col-form-label">Last login:</label>
+            <span id="login" class="d-inline">{{ user.last_login }}</span>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="security-question" class="col-form-label">Security question</label>
+        <div class="">
+            <span id="security-question" class="text-monospace">{{ object.security_question }}</span>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="security-answer" class="col-form-label">Security answer</label>
+        <div class="">
+            <span id="security-answer" class="text-monospace">{{ object.security_answer }}</span>
+        </div>
+    </div>
 
-{% if object == request.user %}
-<!-- Action buttons -->
-<div class="row">
+    {% if object == request.user or request.user.is_superuser %}
+        <!-- Action buttons -->
+        <div class="form-group float-right">
+            <a class="btn btn-primary" href="{% url 'users:update' %}" role="button">Edit</a>
+            <a class="btn btn-primary" href="{% url 'account_email' %}" role="button">E-Mail</a>
+            <!-- Your Stuff: Custom user template urls -->
+        </div>
 
-  <div class="col-sm-12">
-    <a class="btn btn-primary" href="{% url 'users:update' %}" role="button">My Info</a>
-    <a class="btn btn-primary" href="{% url 'account_email' %}" role="button">E-Mail</a>
-    <!-- Your Stuff: Custom user template urls -->
-  </div>
-
-</div>
-<!-- End Action buttons -->
-{% endif %}
-
+        <!-- End Action buttons -->
+    {% endif %}
 
 </div>
 {% endblock content %}
-

@@ -36,13 +36,25 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
     security_question = models.CharField(
         _("security question"),
         choices=SECURITY_QUESTIONS,
-        default=next(iter(SECURITY_QUESTIONS)),
         max_length=255,
+        help_text=_("Required. Used to verify user identity."),
     )
 
-    security_answer = models.CharField(_("security answer"), max_length=255)
+    security_answer = models.CharField(
+        _("security answer"),
+        max_length=255,
+        help_text=_(
+            "Required. The answer should only be known to the owner of this user account."
+        ),
+    )
 
-    force_password_reset = models.BooleanField(_("force password reset"), default=False)
+    force_password_reset = models.BooleanField(
+        _("force password reset"),
+        default=False,
+        help_text=_(
+            "Force a password reset the next time that the user tries to log in."
+        ),
+    )
 
     is_staff = models.BooleanField(
         _("staff status"),
@@ -58,7 +70,6 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
             "Unselect this instead of deleting accounts."
         ),
     )
-    date_joined = models.DateTimeField(_("date joined"), default=timezone.now)
 
     objects = UserManager()
 

@@ -74,6 +74,7 @@ THIRD_PARTY_APPS = [
 ]
 LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
+    "atrade_backend.common.apps.CommonAppConfig",
     "atrade_backend.clients.apps.ClientsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     # Your stuff: custom apps go here

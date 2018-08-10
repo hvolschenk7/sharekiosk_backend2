@@ -1,6 +1,3 @@
-import datetime
-import uuid as uuid_lib
-
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -10,27 +7,8 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from ..common.models import UUIDModel, DateFramedModel
 from ..users.models import User
-
-
-class UUIDModel(models.Model):
-    uuid = models.UUIDField(db_index=True, default=uuid_lib.uuid4, editable=False)
-
-
-class DateFramedModel(models.Model):
-    """
-    An abstract base class model that provides ``start``
-    and ``end`` fields to record a timeframe.
-
-    """
-
-    start = models.DateField(
-        _("start"), default=datetime.date.today, null=True, blank=True
-    )
-    end = models.DateField(_("end"), null=True, blank=True)
-
-    class Meta:
-        abstract = True
 
 
 class Bank(TimeStampedModel, DateFramedModel):

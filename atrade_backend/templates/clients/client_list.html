@@ -4,39 +4,46 @@
 {% block title %}Clients{% endblock %}
 
 {% block content %}
-<h2>Client Accounts</h2>
+<div class="col-md-9 content mt-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Brokerage</h6>
+            <h2 class="dashhead-title">Clients</h2>
+        </div>
+    </div>
 
-<form action="" method="GET">
-    <div class="form-group">
-        <div class="form-row justify-content-between">
-            <div class="col-8"><!--intentionally left blank--></div>
-            <div class="col-4 float-right">
-                <div class="input-group mb-3">
-                    <input type="text" name="q" class="form-control" aria-label="Search" aria-describedby="button-addon"/>
-                     <!-- Preserve sort order between searches -->
-                    <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
-                    <div class="input-group-append">
-                        <button class="btn btn-outline-secondary" type="submit" id="button-addon">Search</button>
+    <form action="" method="GET">
+        <div class="form-group">
+            <div class="form-row justify-content-between">
+                <div class="col-8"><!--intentionally left blank--></div>
+                <div class="col-4 float-right">
+                    <div class="input-group mb-3">
+                        <input type="text" name="q" class="form-control" aria-label="Search" aria-describedby="button-addon"/>
+                         <!-- Preserve sort order between searches -->
+                        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+                        <div class="input-group-append">
+                            <button class="btn btn-outline-secondary" type="submit" id="button-addon">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    {% render_table table %}
+                </div>
+            </div>
+            <div class="form-group float-right">
+                <div class="dropdown show">
+                    <a class="btn btn-primary dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        New
+                    </a>
+                    <div class="dropdown-menu" aria-labelledby="dropdownMenuLink">
+                        <a class="dropdown-item" href="{% url 'clients:create' 'individual'%}">Individual</a>
+                        <a class="dropdown-item" href="{% url 'clients:create' 'organization'%}">Organization</a>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="row">
-            <div class="col">
-                {% render_table table %}
-            </div>
-        </div>
-        <div class="form-group">
-            <div class="dropdown show">
-                <a class="btn btn-primary dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    New
-                </a>
-                <div class="dropdown-menu" aria-labelledby="dropdownMenuLink">
-                    <a class="dropdown-item" href="{% url 'clients:create' 'individual'%}">Individual</a>
-                    <a class="dropdown-item" href="{% url 'clients:create' 'organization'%}">Organization</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</form>
+    </form>
+</div>
 {% endblock content %}

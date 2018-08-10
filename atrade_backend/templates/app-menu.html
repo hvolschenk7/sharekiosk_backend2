@@ -1,0 +1,74 @@
+{% load static i18n %}
+{% if not request.user.is_authenticated or request.resolver_match.url_name == 'account_login'%}
+<div class="d-md-none col-md-3 sidebar">
+    <nav class="sidebar-nav navbar-light">
+        <div class="sidebar-header">
+            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}}">
+                <img src="{% static 'images/brand_icon.png' %}" alt="A-Trade Backend" />
+            </a>
+            <button class="sidebar-toggler navbar-toggler mt-2 d-md-none" type="button" data-toggle="collapse" data-target="#nav-toggleable-md">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+        <div class="collapse nav-toggleable-md" id="nav-toggleable-md">
+            <ul class="nav nav-pills nav-stacked flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %} active {% endif %}" href="{% url 'home' %}">Home</a>
+                </li>
+                {% if request.user.is_authenticated %}
+                    <li class="nav-item%>">
+                        {# URL provided by django-allauth/account/urls.py #}
+                        <a class="nav-link" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item%>">
+                        {# URL provided by django-allauth/account/urls.py #}
+                        <a id="log-in-link" class="nav-link {% if request.resolver_match.url_name == 'account_login' %} active {% endif %}" href="{% url 'account_login' %}">{% trans "Login" %}</a>
+                    </li>
+                    <li class="nav-item">
+                        {# URL provided by django-allauth/account/urls.py #}
+                        <a id="sign-up-link" class="nav-link {% if request.resolver_match.url_name == 'account_signup' %} active {% endif %}" href="{% url 'account_signup' %}">{% trans "Sign Up" %}</a>
+                    </li>
+                {% endif %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'about' %} active {% endif %}" href="{% url 'about' %}">About</a>
+                </li>
+            </ul>
+            <hr class="visible-xs mt-3">
+        </div>
+    </nav>
+</div>
+{% else %}
+<div class="col-md-3 sidebar">
+    <nav class="sidebar-nav navbar-light">
+        <div class="sidebar-header pb-md-0 mt-md-5">
+            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}}">
+                <img src="{% static 'images/brand_icon.png' %}" alt="A-Trade Backend"/>
+            </a>
+            <button class="sidebar-toggler navbar-toggler mt-2 d-md-none" type="button" data-toggle="collapse" data-target="#nav-toggleable-md">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+        <div class="collapse nav-toggleable-md" id="nav-toggleable-md">
+            <ul class="nav nav-pills nav-stacked flex-column">
+                <li class="nav-header">Brokerage</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'clients:list' %}">Clients</a>
+                </li>
+                 <li class="nav-item">
+                    <a class="nav-link" href="{% url 'users:list' %}">Users</a>
+                </li>
+                <li class="nav-header">Registry</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Holdings</a>
+                </li>
+                <li class="nav-header">Exchange</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">MDS</a>
+                </li>
+            </ul>
+            <hr class="visible-xs mt-3">
+        </div>
+    </nav>
+</div>
+{% endif %}

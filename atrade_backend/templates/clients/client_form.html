@@ -11,55 +11,77 @@
 {% endblock %}
 
 {% block content %}
+<div class="col-md-9 content mt-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Brokerage</h6>
+            <h2 class="dashhead-title">Clients</h2>
+        </div>
+    </div>
+    <div class="statcard statcard-primary p-3 text-xs-right">
+        <h3 class="statcard-number">
+            <span>
+                {% if object %}
+                    {{ object.get_full_name }}
+                {% else %}
+                    New Client:{% if forms.juristic_person_individual %} Individual{% else %}Organization{% endif %}
+                {% endif %}
+            </span>
+        </h3>
+        <span class="statcard-desc">{{ object.type }}</span>
+    </div>
     {% if object %}
-        <h2>{{ object.get_full_name }}</h2>
         <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
     {% else %}
         {% if forms.juristic_person_individual %}
-            <h2>New Client: Individual</h2>
             <form id="id-clientForm" action="{% url 'clients:create' 'individual' %}" method="post">
         {% else %}
-            <h2>New Client: Organization</h2>
             <form id="id-clientForm" action="{% url 'clients:create' 'organization' %}" method="post">
         {% endif %}
     {% endif %}
         {% csrf_token %}
-        <div class="card-body">
-            <h5 class="card-title">User</h5>
-            {% crispy forms.user %}
-        </div>
-        <div class="card-body">
-            <h5 class="card-title">Client</h5>
-            {% crispy forms.client %}
-        </div>
-        {% if forms.juristic_person_individual %}
-            <div class="card-body">
-                <h5 class="card-title">Individual</h5>
-                {% crispy forms.juristic_person_individual %}
+        <div class="row">
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">User</h5>
+                {% crispy forms.user %}
             </div>
-        {% else %}
-            <div class="card-body">
-                <h5 class="card-title">Organization</h5>
-                {% crispy forms.juristic_person_organization %}
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Client</h5>
+                {% crispy forms.client %}
             </div>
-        {% endif %}
-        <div class="card-body">
-            <h5 class="card-title">Contact Details</h5>
-            {% crispy forms.contact %}
         </div>
-        <div class="card-body">
-            <h5 class="card-title">Bank Account</h5>
-            {% crispy forms.bank_account %}
+        <div class="row">
+            {% if forms.juristic_person_individual %}
+                <div class="col-md-6 card-body">
+                    <h5 class="card-title">Individual</h5>
+                    {% crispy forms.juristic_person_individual %}
+                </div>
+            {% else %}
+                <div class="col-md-6 card-body">
+                    <h5 class="card-title">Organization</h5>
+                    {% crispy forms.juristic_person_organization %}
+                </div>
+            {% endif %}
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Contact Details</h5>
+                {% crispy forms.contact %}
+            </div>
         </div>
-        <div class="card-body">
-            <h5 class="card-title">Address</h5>
-            {% crispy forms.address %}
+        <div class="row">
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Bank Account</h5>
+                {% crispy forms.bank_account %}
+            </div>
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Address</h5>
+                {% crispy forms.address %}
+            </div>
         </div>
         <div class="card-body">
             <h5 class="card-title">Next of Kin</h5>
             {% crispy forms.next_of_kin %}
         </div>
-        <div class="form-group">
+        <div class="form-group float-right">
             <div class="">
                 {% if object %}
                     <a class="btn btn-outline-primary" href="{% url 'clients:detail' object.uuid %}" role="button">Cancel</a>
@@ -70,4 +92,5 @@
             </div>
         </div>
     </form>
+</form>
 {% endblock content %}

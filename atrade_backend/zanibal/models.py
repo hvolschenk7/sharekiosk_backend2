@@ -12,7 +12,7 @@ from model_utils.models import TimeStampedModel
 from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..clients.api.serializers import NestingSerializerMixin
 from ..clients.models import Client
-from ..clients.utils import EventLog
+from ..common.utils import EventLog
 from ..clients.views import ClientCreateView
 
 

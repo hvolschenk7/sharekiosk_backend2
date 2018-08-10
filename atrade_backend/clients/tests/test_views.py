@@ -1,7 +1,6 @@
 from collections import OrderedDict
 
 import pytest
-from django.test import TestCase
 from django.views import View
 
 from ...clients.tests.factories import ClientFactory
@@ -12,7 +11,8 @@ from ...clients.forms import (
     OrganizationClientForm,
 )
 from ...clients.models import Client
-from ...clients.views import NestedFormView, BaseNestedFormCreateView, ClientViewMixin
+from ...clients.views import ClientViewMixin
+from ...common.views import NestedFormView, BaseNestedFormCreateView
 
 
 @pytest.fixture
@@ -27,12 +27,14 @@ def test_view():
 
 
 class TestNestedFormView:
-
     def test_success_message(self, test_view):
         assert test_view.success_message == "Client saved!"
 
     def test_error_message(self, test_view):
-        assert test_view.error_message == "Error saving Client - please review validation errors for details."
+        assert (
+            test_view.error_message
+            == "Error saving Client - please review validation errors for details."
+        )
 
     def test_create_messages(self):
         class TestView(BaseNestedFormCreateView):
@@ -43,8 +45,11 @@ class TestNestedFormView:
 
         view = TestView()
 
-        assert view.success_message ==  "Client created!"
-        assert view.error_message == "Error creating new Client - please review validation errors for details."
+        assert view.success_message == "Client created!"
+        assert (
+            view.error_message
+            == "Error creating new Client - please review validation errors for details."
+        )
 
 
 class TestClientViewMixin:

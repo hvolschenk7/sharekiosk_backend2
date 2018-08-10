@@ -7,7 +7,7 @@ from django.template.response import TemplateResponse
 from django.urls import reverse, path
 
 import atrade_backend.zanibal.models
-from ..clients.utils import EventLog
+from ..common.utils import EventLog
 from ..clients import models
 from .api import transports
 
