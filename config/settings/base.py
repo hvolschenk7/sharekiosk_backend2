@@ -71,6 +71,7 @@ THIRD_PARTY_APPS = [
     "django_countries",
     "phonenumber_field",
     "django_tables2",
+    "admin_honeypot",
 ]
 LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
@@ -206,9 +207,9 @@ EMAIL_BACKEND = env(
 # ADMIN
 # ------------------------------------------------------------------------------
 # Django Admin URL.
-ADMIN_URL = "admin/"
+ADMIN_URL = "django-admin/"
 # https://docs.djangoproject.com/en/dev/ref/settings/#admins
-ADMINS = [("""John Cass""", "john.cass@salicar.co.za")]
+ADMINS = [("""John Cass""", "john.cass@pallidus.co.za")]
 # https://docs.djangoproject.com/en/dev/ref/settings/#managers
 MANAGERS = ADMINS
 
