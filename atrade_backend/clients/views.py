@@ -66,10 +66,6 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     #     self.queryset = Client.objects.all().values("id", "uuid", "juristic_person_individual_id", "juristic_person_organization_id", "client_group", "user", "modified")
     #     return super(ClientListView, self).get_queryset()
 
-    def get_table_data(self):
-        data = super(ClientListView, self).get_table_data()
-        return data
-
 
 client_list_view = ClientListView.as_view()
 

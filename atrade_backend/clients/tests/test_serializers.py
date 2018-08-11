@@ -177,14 +177,27 @@ class TestNestingSerializerMixin:
 
 
 class TestClientSerializerVersion1:
-    def test_set_client_type(self):
+    def test_set_client_type_individual(self):
 
-        data = {"partnerType": Client.INDIVIDUAL.id}
         serializer = ClientSerializerVersion1()
 
+        assert "juristic_person_individual" in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
-        serializer.set_client_type(data)
+
+        serializer.set_client_type({"partnerType": Client.INDIVIDUAL.id})
+        assert "juristic_person_individual" in serializer.fields.keys()
         assert "juristic_person_organization" not in serializer.fields.keys()
+
+    def test_set_client_type_organization(self):
+
+        serializer = ClientSerializerVersion1()
+
+        assert "juristic_person_individual" in serializer.fields.keys()
+        assert "juristic_person_organization" in serializer.fields.keys()
+
+        serializer.set_client_type({"partnerType": Client.ORGANIZATION.id})
+        assert "juristic_person_individual" not in serializer.fields.keys()
+        assert "juristic_person_organization" in serializer.fields.keys()
 
     # @pytest.mark.skip(reason="Need to override implementation of 'create'")
     # @pytest.mark.django_db
