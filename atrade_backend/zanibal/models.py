@@ -9,24 +9,24 @@ from django.forms import modelform_factory
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
+from ..common.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..clients.api.serializers import NestingSerializerMixin
 from ..clients.models import Client
 from ..common.utils import EventLog
-from ..clients.views import ClientCreateView
 
 
-class ZanibalAgentReport(TimeStampedModel):
+class ZanibalClientReport(TimeStampedModel):
 
     file = models.FileField(
-        upload_to="zanibal_agent_reports/", validators=[FileExtensionValidator(["csv"])]
+        upload_to="zanibal_client_reports/", validators=[FileExtensionValidator(["csv"])]
     )
     notes = models.CharField(blank=True, max_length=255)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     last_processed = models.DateTimeField(null=True, blank=True)
 
     @classmethod
-    def upload_client_ids_from_agent_report(cls, report, event_log=None):
+    def upload_client_ids_from_report(cls, report, event_log=None):
 
         report_file = report.file.open(mode="r")
         rows = io.StringIO(report_file.read())
@@ -107,14 +107,14 @@ class ZanibalAgentReport(TimeStampedModel):
             form.save()
             event_log.log(
                 EventLog.INFO,
-                f"{action.capitalize()} {data['id']} - {data['label']}",
+                f"{action.capitalize()} {data['zanibal_id']} - {data['label']}",
                 type="line_item",
                 result=action,
             )
         else:
             event_log.log(
                 EventLog.ERROR,
-                f"Error loading {data['id']} - {data['label']}: {json.dumps(form.errors, indent=1)}",
+                f"Error loading {data['zanibal_id']} - {data['label']}: {json.dumps(form.errors, indent=1)}",
                 type="line_item",
                 result=ERROR,
             )
@@ -126,7 +126,7 @@ class ZanibalAgentReport(TimeStampedModel):
 class ZanibalClientID(TimeStampedModel):
 
     from_report = models.ForeignKey(
-        ZanibalAgentReport, null=True, on_delete=models.SET_NULL
+        ZanibalClientReport, null=True, on_delete=models.SET_NULL
     )
 
     zanibal_id = models.IntegerField(unique=True)
@@ -207,17 +207,18 @@ class ZanibalClientID(TimeStampedModel):
             errors[serializer.__class__.__name__] = serializer.errors
             validated_data = {}
 
-        # Deserialize next of kin
-        serializer = serializers.NextOfKinSerializer(data=client_data)
-        if serializer.is_valid():
-            validated_data["next_of_kin"] = {**serializer.validated_data}
-        else:
-            errors[serializer.__class__.__name__] = serializer.errors
-            validated_data = {}
+        if "nexofKin" in client_data:
+            # Deserialize next of kin
+            serializer = serializers.NextOfKinSerializerV1(data=client_data)
+            if serializer.is_valid():
+                validated_data["next_of_kin"] = {**serializer.validated_data}
+            else:
+                errors[serializer.__class__.__name__] = serializer.errors
+                validated_data = {}
 
-        if errors:
-            cls._log_serialization_errors(errors, event_log, client_data)
-            return
+            if errors:
+                cls._log_serialization_errors(errors, event_log, client_data)
+                return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
             validated_data, root_prefix="client"
@@ -232,7 +233,6 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def validated_client_upsert(cls, data, event_log: EventLog = None):
-        # def validated_client_upsert(cls, id, zanibal_client, event_log: EventLog = None):
         """
         Insert / update the Zanibal client record, using a dynamic form to validate the data first.
 
@@ -269,6 +269,9 @@ class ZanibalClientID(TimeStampedModel):
         form = form_class(data=data, instance=client)
         forms = form.get_nested_forms(**form_kwargs)
 
+        if "next_of_kin-name" not in data:
+            forms.pop("next_of_kin")
+
         errors = {}
         for form in forms.values():
             # Run through all of the form validations
@@ -278,7 +281,11 @@ class ZanibalClientID(TimeStampedModel):
         if errors:
             cls._log_form_errors(errors, event_log, data)
         else:
-            client = ClientCreateView.create_client(forms)
+            client = NestedModelForm.save_forms(forms)
+            user = client.user
+            user.set_password(forms["user"].data["user-password"])
+            user.save()
+
             event_log.log(
                 EventLog.INFO,
                 f"{action.capitalize()} {client.get_full_name()}",

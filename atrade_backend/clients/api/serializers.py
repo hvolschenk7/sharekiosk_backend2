@@ -105,14 +105,14 @@ class ContactSerializer(serializers.ModelSerializer):
         )
 
 
-class NextOfKinSerializer(serializers.ModelSerializer):
+class NextOfKinSerializerV1(serializers.ModelSerializer):
     nexofKin = serializers.CharField(source="name")
-    nexofKinEmailAddress = serializers.CharField(source="email")
+    nexofKinEmailAddress = serializers.CharField(source="email", required=False)
 
-    nextofKinAddress = serializers.CharField(source="address")
-    nextofKinPhone = serializers.CharField(source="phone")
+    nextofKinAddress = serializers.CharField(source="address", required=False)
+    nextofKinPhone = serializers.CharField(source="phone", required=False)
 
-    nextofKinRelationship = serializers.CharField(source="relationship")
+    nextofKinRelationship = serializers.CharField(source="relationship", required=False)
 
     class Meta:
         model = models.NextOfKin

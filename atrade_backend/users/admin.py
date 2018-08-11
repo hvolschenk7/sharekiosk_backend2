@@ -23,13 +23,14 @@ class UserAdmin(admin.ModelAdmin):
     add_form_template = "admin/auth/user/add_form.html"
     change_user_password_template = None
     fieldsets = (
-        (None, {"fields": ("username", "password")}),
+        (None, {"fields": ("username", "password", "security_question", "security_answer")}),
         (_("Personal info"), {"fields": ["email"]}),
         (
             _("Permissions"),
             {
                 "fields": (
                     "is_active",
+                    "force_password_reset",
                     "is_staff",
                     "is_superuser",
                     "groups",
@@ -37,7 +38,7 @@ class UserAdmin(admin.ModelAdmin):
                 )
             },
         ),
-        (_("Important dates"), {"fields": ("last_login", "date_joined")}),
+        (_("Important dates"), {"fields": ("last_login", "modified", "created")}),
     )
     add_fieldsets = (
         (
@@ -45,6 +46,7 @@ class UserAdmin(admin.ModelAdmin):
             {"classes": ("wide",), "fields": ("username", "password1", "password2")},
         ),
     )
+    readonly_fields = ["last_login", "created", "modified"]
     form = UserChangeForm
     add_form = UserCreationForm
     change_password_form = AdminPasswordChangeForm

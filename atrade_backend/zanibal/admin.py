@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import coreapi
 from django.conf import settings
 from django.contrib import admin
@@ -21,42 +23,43 @@ admin.site.register(models.Individual)
 admin.site.register(models.NextOfKin)
 
 
-class ZanibalAgentReportAdmin(admin.ModelAdmin):
+class ZanibalClientReportAdmin(admin.ModelAdmin):
 
     fieldsets = [
         (None, {"fields": ["file", "notes"]}),
-        # ('Date information', {'fields': ['uploaded_at'], 'classes': ['collapse']}),
     ]
 
-    list_display = ("pk", "file", "notes", "uploaded_at", "last_processed")
+    list_display = ("id", "file", "notes", "uploaded_at", "last_processed")
     list_filter = ["uploaded_at", "last_processed"]
     actions = ["upload_client_ids_from_selected_reports"]
 
     def get_urls(self):
 
         urls = super().get_urls()
-        agent_report_urls = [
+        client_report_urls = [
             path(
-                "upload/<int:ct>/",
+                "upload?ids=<str:ids>",
                 self.admin_site.admin_view(self.upload_results_view),
                 name="upload",
             )
         ]
 
-        return agent_report_urls + urls
+        return client_report_urls + urls
 
-    def upload_results_view(self, request, ct):
-        ids = request.GET.get("ids").split(",")
-
+    def upload_results_view(self, request, ids):
+        ids = ids.split(",")
         event_log = EventLog()
 
-        for report in atrade_backend.zanibal.models.ZanibalAgentReport.objects.filter(
-            pk__in=[int(pk) for pk in ids]
+        for report in atrade_backend.zanibal.models.ZanibalClientReport.objects.filter(
+            id__in=[int(id) for id in ids]
         ):
 
-            atrade_backend.zanibal.models.ZanibalAgentReport.upload_client_ids_from_agent_report(
+            atrade_backend.zanibal.models.ZanibalClientReport.upload_client_ids_from_report(
                 report, event_log=event_log
             )
+            report.last_processed = datetime.now()
+            report.save()
+
             event_log.log(
                 EventLog.INFO,
                 f"Processed report '{report}'",
@@ -79,10 +82,9 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
     def upload_client_ids_from_selected_reports(self, request, queryset):
 
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
-        ct = ContentType.objects.get_for_model(queryset.model)
 
         return HttpResponseRedirect(
-            reverse("admin:upload", args=(ct.pk,)) + f"?ids={','.join(selected)}"
+            reverse("admin:upload", kwargs={"ids": ','.join(selected)})
         )
 
     upload_client_ids_from_selected_reports.short_description = (
@@ -91,7 +93,7 @@ class ZanibalAgentReportAdmin(admin.ModelAdmin):
 
 
 admin.site.register(
-    atrade_backend.zanibal.models.ZanibalAgentReport, ZanibalAgentReportAdmin
+    atrade_backend.zanibal.models.ZanibalClientReport, ZanibalClientReportAdmin
 )
 
 
@@ -116,7 +118,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         urls = super().get_urls()
         client_id_urls = [
             path(
-                "sync/<int:ct>/",
+                "sync?<str:ids>",
                 self.admin_site.admin_view(self.sync_results_view),
                 name="sync",
             )
@@ -124,9 +126,8 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
         return client_id_urls + urls
 
-    def sync_results_view(self, request, ct):
-        ids = request.GET.get("ids").split(",")
-
+    def sync_results_view(self, request, ids):
+        ids = ids.split(",")
         event_log = EventLog()
 
         auth = coreapi.auth.BasicAuthentication(
@@ -170,7 +171,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         ct = ContentType.objects.get_for_model(queryset.model)
 
         return HttpResponseRedirect(
-            reverse("admin:sync", args=(ct.pk,)) + f"?ids={','.join(selected)}"
+            reverse("admin:sync", kwargs={"ids": ','.join(selected)})
         )
 
     sync_selected_clients.short_description = (

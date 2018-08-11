@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name="ZanibalAgentReport",
+            name="ZanibalClientReport",
             fields=[
                 (
                     "id",
@@ -93,7 +93,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        to="zanibal.ZanibalAgentReport",
+                        to="zanibal.ZanibalClientReport",
                     ),
                 ),
             ],

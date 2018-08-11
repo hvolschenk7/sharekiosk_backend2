@@ -1,13 +1,13 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
-from atrade_backend.zanibal.models import ZanibalAgentReport, ZanibalClientID
+from ..models import ZanibalClientReport, ZanibalClientID
 
 
 class TestZanibalAgentReportModel(TestCase):
     def test_string_representation(self):
 
-        report = ZanibalAgentReport(
+        report = ZanibalClientReport(
             file=SimpleUploadedFile("test_file.csv", "file contents".encode()),
             notes="test notes",
         )
