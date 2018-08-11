@@ -37,12 +37,16 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         _("security question"),
         choices=SECURITY_QUESTIONS,
         max_length=255,
+        blank=True,
+        null=True,
         help_text=_("Required. Used to verify user identity."),
     )
 
     security_answer = models.CharField(
         _("security answer"),
         max_length=255,
+        blank=True,
+        null=True,
         help_text=_(
             "Required. The answer should only be known to the owner of this user account."
         ),

@@ -1,3 +1,4 @@
+import phonenumbers
 from rest_framework import serializers
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
@@ -6,7 +7,10 @@ from ...clients import models
 from ...clients.models import Client
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
+from django.utils.translation import ugettext_lazy as _
 
+
+DEFAULT_NONE = _("(none provided)")
 
 class AccountOpenedSerializerMixin(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
@@ -30,7 +34,10 @@ class BankSerializerV1(serializers.ModelSerializer):
 class BankAccountSerializerV1(serializers.ModelSerializer):
 
     bank_name = BankSerializerV1()
-    setttlementBankAccountName = serializers.CharField(source="account_holder")
+    setttlementBankAccountName = serializers.CharField(
+        source="account_holder", required=False
+    )  # Not required: we can default this to the client's label
+
     setttlementBankAccountNumber = serializers.IntegerField(source="account_number")
 
     setttlementBankAccountSCode = serializers.IntegerField(
@@ -50,8 +57,24 @@ class BankAccountSerializerV1(serializers.ModelSerializer):
             "setttlementBankBranch",
         )
 
+    def validate(self, attrs):
+        attrs = super(BankAccountSerializerV1, self).validate(attrs)
 
-class AddressSerializer(serializers.ModelSerializer):
+        if "account_holder" not in attrs:
+            # Derive default account holder name from available name data
+            # TODO: Log this event!
+            client_data = self.root.initial_data
+            name = client_data.get("label", None)
+            if name is None:
+                name = client_data.get("firstName", "")
+                " ".join([name, client_data.get("lastName", "")]).strip()
+
+            attrs["account_holder"] = name
+
+        return attrs
+
+
+class AddressSerializerV1(serializers.ModelSerializer):
     primaryAddress1 = serializers.CharField(source="line_1")
     primaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -61,7 +84,7 @@ class AddressSerializer(serializers.ModelSerializer):
     primaryState = serializers.ChoiceField(
         choices=models.Address.PROVINCE_CHOICES, source="province"
     )
-    primaryPostCode = serializers.IntegerField(source="post_code")
+    primaryPostCode = serializers.IntegerField(source="post_code", required=False)
 
     class Meta:
         model = models.Address
@@ -74,13 +97,13 @@ class AddressSerializer(serializers.ModelSerializer):
         )
 
 
-class ContactSerializer(serializers.ModelSerializer):
+class ContactSerializerV1(serializers.ModelSerializer):
 
-    firstName = serializers.CharField(source="first_name")
+    firstName = serializers.CharField(source="first_name", default=DEFAULT_NONE)
     middleName = serializers.CharField(
         allow_blank=True, required=False, source="middle_name"
     )
-    lastName = serializers.CharField(source="last_name")
+    lastName = serializers.CharField(source="last_name", default=DEFAULT_NONE)
 
     cellPhone = serializers.CharField(source="cell_phone")
     homePhone = serializers.CharField(
@@ -104,6 +127,11 @@ class ContactSerializer(serializers.ModelSerializer):
             "emailAddress1",
         )
 
+    def validate_cellPhone(self, value):
+        # Convert national phone numbers to international phone numbers
+        number = phonenumbers.parse(value, "ZA")
+        return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+
 
 class NextOfKinSerializerV1(serializers.ModelSerializer):
     nexofKin = serializers.CharField(source="name")
@@ -125,9 +153,9 @@ class NextOfKinSerializerV1(serializers.ModelSerializer):
         )
 
 
-class JuristicPersonMixin(serializers.Serializer):
+class JuristicPersonMixinV1(serializers.Serializer):
 
-    contact = ContactSerializer()
+    contact = ContactSerializerV1()
 
     taxIdNumber = serializers.CharField(source="tax_number")
 
@@ -141,7 +169,7 @@ class JuristicPersonMixin(serializers.Serializer):
     ficaCompliant = serializers.BooleanField(source="fica_compliant", default=False)
 
     bank_account = BankAccountSerializerV1()
-    address = AddressSerializer()
+    address = AddressSerializerV1()
 
     class Meta:
         abstract = True
@@ -156,7 +184,7 @@ class JuristicPersonMixin(serializers.Serializer):
         )
 
 
-class IndividualSerializer(JuristicPersonMixin, serializers.ModelSerializer):
+class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField()
     identifierType = serializers.ChoiceField(
@@ -186,12 +214,12 @@ class IndividualSerializer(JuristicPersonMixin, serializers.ModelSerializer):
         return get_date_string_from_zanibal_timestamp(value)
 
 
-class OrganizationSerializer(JuristicPersonMixin, serializers.ModelSerializer):
+class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
     label = serializers.CharField(source="company_name")
 
-    # company_tax_year_end not currently maintained in Zanibal system
+    company_tax_year_end = serializers.CharField(required=False)
 
     class Meta:
         model = models.Organization
@@ -291,9 +319,9 @@ class ClientSerializerVersion1(
         choices=models.Client.CLIENT_GROUP_CHOICES, source="client_group"
     )
 
-    juristic_person_individual = IndividualSerializer(allow_null=True, required=False)
+    juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
 
-    juristic_person_organization = OrganizationSerializer(
+    juristic_person_organization = OrganizationSerializerV1(
         allow_null=True, required=False
     )
 
@@ -329,7 +357,7 @@ class ClientSerializerVersion1(
     #     start_data = validated_data.pop("start")
     #
     #     try:
-    #         juristic_person = IndividualSerializer().create(validated_data.pop("juristic_person_individual"))
+    #         juristic_person = IndividualSerializerV1().create(validated_data.pop("juristic_person_individual"))
     #     except KeyError:
     #         juristic_person = Organization(**validated_data.pop("juristic_person_organization"))
     #
@@ -348,7 +376,10 @@ class ClientSerializerVersion1(
     #     return client
 
     def set_client_type(self, data):
-        if data.get("partnerType", Client.INDIVIDUAL.id).lower() == Client.INDIVIDUAL.id.lower():
+        if (
+            data.get("partnerType", Client.INDIVIDUAL.id).lower()
+            == Client.INDIVIDUAL.id.lower()
+        ):
             self.fields.pop("juristic_person_organization")
         else:
             self.fields.pop("juristic_person_individual")

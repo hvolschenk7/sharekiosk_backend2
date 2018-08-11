@@ -12,14 +12,15 @@ from model_utils.models import TimeStampedModel
 from ..common.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..clients.api.serializers import NestingSerializerMixin
-from ..clients.models import Client
+from ..clients.models import Client, Bank
 from ..common.utils import EventLog
 
 
 class ZanibalClientReport(TimeStampedModel):
 
     file = models.FileField(
-        upload_to="zanibal_client_reports/", validators=[FileExtensionValidator(["csv"])]
+        upload_to="zanibal_client_reports/",
+        validators=[FileExtensionValidator(["csv"])],
     )
     notes = models.CharField(blank=True, max_length=255)
     uploaded_at = models.DateTimeField(auto_now_add=True)
@@ -154,7 +155,7 @@ class ZanibalClientID(TimeStampedModel):
         )
         for serializer_name, errors in errors.items():
             event_log.log(
-                EventLog.INFO,
+                EventLog.ERROR,
                 f"{serializer_name}:",
                 type="serializer",
                 result="serializer error",
@@ -224,15 +225,29 @@ class ZanibalClientID(TimeStampedModel):
             validated_data, root_prefix="client"
         )
 
-        # TODO: find way to handle bank account nesting programatically
-        bank_name = flat_data.pop("bank_name-name", None)
-        flat_data["bank_account-bank_name"] = bank_name
-
         cls.validated_client_upsert(flat_data, event_log=event_log)
         return
 
     @classmethod
-    def validated_client_upsert(cls, data, event_log: EventLog = None):
+    def _bank_upsert(cls, data, event_log=None):
+        # Create the bank name if it does not already exist
+        bank_name = data["bank_name-name"]
+        try:
+            Bank.objects.get(name=bank_name)
+        except Bank.DoesNotExist:
+            bank = Bank(name=bank_name)
+            bank.save()
+            event_log.log(
+                EventLog.SUCCESS,
+                f"Created new bank '{bank_name}'"
+            )
+
+        data.pop("bank_name-name")
+        data["bank_account-bank_name"] = bank_name
+
+
+    @classmethod
+    def validated_client_upsert(cls, data, event_log=None):
         """
         Insert / update the Zanibal client record, using a dynamic form to validate the data first.
 
@@ -265,6 +280,13 @@ class ZanibalClientID(TimeStampedModel):
             form_class = IndividualClientForm
         else:
             form_class = OrganizationClientForm
+
+        cls._bank_upsert(data)
+
+        # TODO: Create custom serializer for YearlessDateField?
+        # Default blank values for company tax year end
+        data["juristic_person_organization-company_tax_year_end_0"] = ""
+        data["juristic_person_organization-company_tax_year_end_1"] = ""
 
         form = form_class(data=data, instance=client)
         forms = form.get_nested_forms(**form_kwargs)

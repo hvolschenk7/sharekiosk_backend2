@@ -119,10 +119,19 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
         nested_forms = [BankAccountForm, AddressForm, ContactForm]
 
 
-class OrganizationForm(NestedModelForm):
+class OrganizationForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
         model = Organization
-        fields = ["registration_number", "company_name", "company_tax_year_end"]
+        fields = [
+            "registration_number",
+            "company_name",
+            "company_tax_year_end",
+            # JuristicPersonMixin
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+        ]
 
         parent_model = Client
         foreign_key_field = "juristic_person_organization"

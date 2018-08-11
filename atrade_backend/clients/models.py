@@ -31,7 +31,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
 
     bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
 
-    account_holder = models.CharField(_("account holder"), max_length=255)
+    account_holder = models.CharField(_("account holder"), max_length=150)
     account_number = models.BigIntegerField(_("account number"))
     branch = models.CharField(_("branch name"), null=True, blank=True, max_length=150)
     branch_code = models.IntegerField(_("branch code"), null=True, blank=True)
@@ -61,7 +61,7 @@ class Address(TimeStampedModel, DateFramedModel):
     line_2 = models.CharField(_("address line 2"), blank=True, null=True, max_length=150)
     city = models.CharField(_("city"), max_length=150)
     province = models.CharField(_("province"), choices=PROVINCE_CHOICES, max_length=50)
-    post_code = models.IntegerField(_("post code"))
+    post_code = models.IntegerField(_("post code"), blank=True, null=True)
 
     def __str__(self):
         return f"{self.line_1}, {self.city}"
@@ -197,7 +197,7 @@ class Organization(JuristicPersonModel):
     )
 
     company_name = models.CharField(_("company name"), max_length=255)
-    company_tax_year_end = YearlessDateField(_("tax year end"))
+    company_tax_year_end = YearlessDateField(_("tax year end"), blank=True, null=True)
 
     class Meta:
         verbose_name = _("company account")

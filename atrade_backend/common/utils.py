@@ -10,8 +10,9 @@ class EventLog(list):
     INFO = "info"
     WARNING = "warning"
     ERROR = "danger"
+    SUCCESS = "success"
 
-    LOG_LEVELS = {INFO: INFO, WARNING: WARNING, ERROR: ERROR}
+    LOG_LEVELS = {INFO: INFO, WARNING: WARNING, ERROR: ERROR, SUCCESS: SUCCESS}
 
     def validate_level(self, level):
         if level not in self.LOG_LEVELS:
