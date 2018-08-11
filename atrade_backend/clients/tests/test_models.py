@@ -133,14 +133,14 @@ class TestClientModel:
     def test_type_individual(self):
         proto_client = ClientFactory.build()
 
-        assert proto_client.type.lower() == Client.INDIVIDUAL
+        assert proto_client.type.id == Client.INDIVIDUAL.id
 
     def test_type_organization(self):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
 
-        assert proto_client.type.lower() == Client.ORGANIZATION
+        assert proto_client.type.id == Client.ORGANIZATION.id
 
     def test_get_short_name_individual(self):
 

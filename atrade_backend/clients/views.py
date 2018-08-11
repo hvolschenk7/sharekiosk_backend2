@@ -30,18 +30,21 @@ class ClientTable(tables.Table):
 
     type = columns.Column(verbose_name="Type", accessor="type", orderable=False)
 
-    modified = columns.DateColumn(short=False)
+    modified = columns.DateColumn(format="D, N j, Y, G:i")
+
+    def render_type(self, value):
+        return value.label
 
 
 class ClientViewMixin:
     @property
     def form_class(self):
-        client_type = self.kwargs.get("type", None)
-        if client_type is None and self.object is not None:
-            client_type = self.object.type
+        client_type_id = self.kwargs.get("type", None)
+        if client_type_id is None and self.object is not None:
+            client_type_id = self.object.type.id
 
-        if client_type is not None:
-            if client_type.lower() == "organization":
+        if client_type_id is not None:
+            if client_type_id.lower() == Client.ORGANIZATION.id.lower():
                 return OrganizationClientForm
 
         return IndividualClientForm

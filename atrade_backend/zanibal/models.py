@@ -33,7 +33,15 @@ class ZanibalAgentReport(TimeStampedModel):
 
         # Generate a dict per row, with the first CSV row being the keys.
         for client_row in csv.DictReader(
-            rows, fieldnames=["zanibal_id", "id", "label"], delimiter=";"
+            rows,
+            fieldnames=[
+                "zanibal_id",
+                "zanibal_client_number",
+                "broker_account_id",
+                "clearing_house_id",
+                "label",
+            ],
+            delimiter=";",
         ):
             cls.validated_client_id_upsert(client_row, report, event_log=event_log)
 
@@ -60,13 +68,13 @@ class ZanibalAgentReport(TimeStampedModel):
         # Exclude 'from_report' FileField Django does not allow initial values for this type of field
         form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
         try:
-            client_id = ZanibalClientID.objects.get(pk=data["id"])
+            client_id = ZanibalClientID.objects.get(zanibal_id=data["zanibal_id"])
             form = form_class(data=data, instance=client_id)
             action = UPDATED
 
         except ValueError as e:
 
-            if not str.isdigit(data["id"]):
+            if not str.isdigit(data["zanibal_id"]):
                 # Skip header / footer line
                 event_log.log(
                     EventLog.WARNING,
@@ -120,8 +128,16 @@ class ZanibalClientID(TimeStampedModel):
     from_report = models.ForeignKey(
         ZanibalAgentReport, null=True, on_delete=models.SET_NULL
     )
+
     zanibal_id = models.IntegerField(unique=True)
     label = models.CharField(max_length=255)
+    broker_account_id = models.IntegerField(
+        _("broker account ID"), unique=True, blank=True, null=True
+    )
+    clearing_house_id = models.IntegerField(
+        _("clearing house ID"), unique=True, blank=True, null=True
+    )
+
     last_synced_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

@@ -1,7 +1,10 @@
+from collections import namedtuple
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django_countries.fields import CountryField
+from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
@@ -13,7 +16,12 @@ from ..users.models import User
 
 class Bank(TimeStampedModel, DateFramedModel):
 
-    name = models.CharField(_("bank name"), primary_key=True, max_length=255)
+    name = models.CharField(
+        _("bank name"),
+        primary_key=True,
+        max_length=150,
+        help_text=_("Required. The name of the bank / financial institution."),
+    )
 
     def __str__(self):
         return self.name
@@ -25,7 +33,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
 
     account_holder = models.CharField(_("account holder"), max_length=255)
     account_number = models.BigIntegerField(_("account number"))
-    branch = models.CharField(_("branch name"), null=True, blank=True, max_length=255)
+    branch = models.CharField(_("branch name"), null=True, blank=True, max_length=150)
     branch_code = models.IntegerField(_("branch code"), null=True, blank=True)
 
     class Meta:
@@ -49,9 +57,9 @@ class Address(TimeStampedModel, DateFramedModel):
         "Other",
     )
 
-    line_1 = models.CharField(_("address line 1"), max_length=255)
-    line_2 = models.CharField(_("address line 2"), blank=True, max_length=255)
-    city = models.CharField(_("city"), max_length=255)
+    line_1 = models.CharField(_("address line 1"), max_length=150)
+    line_2 = models.CharField(_("address line 2"), blank=True, max_length=150)
+    city = models.CharField(_("city"), max_length=150)
     province = models.CharField(_("province"), choices=PROVINCE_CHOICES, max_length=50)
     post_code = models.IntegerField(_("post code"))
 
@@ -61,12 +69,12 @@ class Address(TimeStampedModel, DateFramedModel):
 
 class NextOfKin(TimeStampedModel, DateFramedModel):
 
-    name = models.CharField(_("name"), max_length=60)
-    phone = PhoneNumberField(_("phone"))
+    name = models.CharField(_("name"), max_length=150)
+    phone = PhoneNumberField(_("phone"), max_length=15)
     email = models.EmailField(_("email"), null=True, blank=True)
     address = models.CharField(_("address"), null=True, blank=True, max_length=255)
 
-    relationship = models.CharField(_("relationship"), max_length=255)
+    relationship = models.CharField(_("relationship"), max_length=150)
 
     class Meta:
         verbose_name = _("next of kin")
@@ -78,13 +86,13 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
 
 class Contact(TimeStampedModel, DateFramedModel):
 
-    first_name = models.CharField(_("first name"), max_length=255)
-    middle_name = models.CharField(_("middle name"), blank=True, max_length=255)
-    last_name = models.CharField(_("last name"), max_length=255)
+    first_name = models.CharField(_("first name"), max_length=150)
+    middle_name = models.CharField(_("middle name"), blank=True, max_length=150)
+    last_name = models.CharField(_("last name"), max_length=150)
 
-    cell_phone = PhoneNumberField(_("cell phone"), unique=True, max_length=255)
-    home_phone = PhoneNumberField(_("home phone"), blank=True, max_length=255)
-    work_phone = PhoneNumberField(_("work phone"), blank=True, max_length=255)
+    cell_phone = PhoneNumberField(_("cell phone"), unique=True, max_length=15)
+    home_phone = PhoneNumberField(_("home phone"), blank=True, max_length=15)
+    work_phone = PhoneNumberField(_("work phone"), blank=True, max_length=15)
     email_address = models.EmailField(_("email address"), unique=True)
 
     next_of_kin = models.ForeignKey(NextOfKin, on_delete=models.PROTECT, null=True)
@@ -111,12 +119,14 @@ class Contact(TimeStampedModel, DateFramedModel):
 
 class JuristicPersonModel(TimeStampedModel, DateFramedModel):
 
-    RESIDENT_STATUS = Choices(("R", "Resident"), ("N", "Non-Resident"))
+    RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
 
-    tax_number = models.CharField(_("tax number"), unique=True, max_length=255)
+    tax_number = models.CharField(_("tax number"), unique=True, max_length=20)
 
-    country_of_domicile = CountryField(_("country of domicile"), default="ZA")
+    country_of_domicile = CountryField(
+        _("country of domicile"), default="ZA", max_length=2
+    )
     resident_status = models.CharField(
         _("resident status"),
         choices=RESIDENT_STATUS,
@@ -152,7 +162,7 @@ class Individual(JuristicPersonModel):
 
     contact = models.OneToOneField(Contact, on_delete=models.PROTECT)
 
-    identifier = models.CharField(_("identifier"), primary_key=True, max_length=255)
+    identifier = models.CharField(_("identifier"), primary_key=True, max_length=20)
     identifier_type = models.CharField(
         _("identifier type"),
         choices=IDENTIFIER_TYPE_CHOICES,
@@ -161,7 +171,7 @@ class Individual(JuristicPersonModel):
     )
 
     date_of_birth = models.DateField(_("date of birth"))
-    nationality = CountryField(_("nationality"), default="ZA")
+    nationality = CountryField(_("nationality"), default="ZA", max_length=2)
 
     class Meta:
         verbose_name = _("individual account")
@@ -179,11 +189,11 @@ class Organization(JuristicPersonModel):
     contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
 
     registration_number = models.CharField(
-        _("registration number"), primary_key=True, max_length=255
+        _("registration number"), primary_key=True, max_length=20
     )
 
     company_name = models.CharField(_("company name"), max_length=255)
-    company_tax_year_end = models.DateField(_("tax year end"))
+    company_tax_year_end = YearlessDateField(_("tax year end"))
 
     class Meta:
         verbose_name = _("company account")
@@ -202,17 +212,25 @@ class Organization(JuristicPersonModel):
 class Client(DateFramedModel, TimeStampedModel, UUIDModel):
 
     CLIENT_GROUP_CHOICES = Choices(
-        ("R", "Regular"), ("P", "Private"), ("I", "Institutional")
+        ("R", _("Regular")), ("P", _("Private")), ("I", _("Institutional"))
     )
 
-    INDIVIDUAL = "individual"
-    ORGANIZATION = "organization"
+    client_type = namedtuple("ClientType", "id label")
+    INDIVIDUAL = client_type("INDIVIDUAL", _("Individual"))
+    ORGANIZATION = client_type("ORGANIZATION", _("Organization"))
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     zanibal_id = models.IntegerField(_("zanibal ID"), unique=True)
     zanibal_client_number = models.CharField(
         _("zanibal client number"), max_length=10, unique=True
+    )
+
+    broker_account_id = models.IntegerField(
+        _("broker account ID"), unique=True, blank=True, null=True
+    )
+    clearing_house_id = models.IntegerField(
+        _("clearing house ID"), unique=True, blank=True, null=True
     )
 
     client_group = models.CharField(

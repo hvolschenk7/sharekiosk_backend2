@@ -3,6 +3,7 @@ from collections.__init__ import OrderedDict
 import django
 from crispy_forms.helper import FormHelper
 from django.core.exceptions import ImproperlyConfigured
+from django.forms import MultiWidget
 from django.forms.utils import ErrorList
 
 from .utils import rgetattr

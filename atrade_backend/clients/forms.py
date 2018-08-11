@@ -124,10 +124,6 @@ class OrganizationForm(NestedModelForm):
         model = Organization
         fields = ["registration_number", "company_name", "company_tax_year_end"]
 
-        widgets = {
-            "company_tax_year_end": django.forms.TextInput(attrs={"type": "date"})
-        }
-
         parent_model = Client
         foreign_key_field = "juristic_person_organization"
         nested_forms = [BankAccountForm, AddressForm, ContactForm]
@@ -140,6 +136,8 @@ class ClientForm(NestedModelForm):
             # "user",
             "zanibal_id",
             "zanibal_client_number",
+            "broker_account_id",
+            "clearing_house_id",
             "client_group",
             # "juristic_person_individual",
             # "juristic_person_organization",

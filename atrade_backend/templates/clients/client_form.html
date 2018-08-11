@@ -24,7 +24,7 @@
                 {% if object %}
                     {{ object.get_full_name }}
                 {% else %}
-                    New Client:{% if forms.juristic_person_individual %} Individual{% else %}Organization{% endif %}
+                    New Client:{% if forms.juristic_person_individual %} Individual{% else %} Organization{% endif %}
                 {% endif %}
             </span>
         </h3>
@@ -93,4 +93,19 @@
         </div>
     </form>
 </form>
+
+
 {% endblock content %}
+
+{% if not object and forms.juristic_person_organization %}
+    {% block javascript %}
+        {# Set default tax year end for new companies #}
+        <script>
+            $(document).ready(function() {
+                // Document is ready.
+                $('.select-dateinyear-day').val('28')
+                $('.select-dateinyear-month').val('2')
+            })
+        </script>
+    {% endblock javascript %}
+{% endif %}

@@ -179,7 +179,7 @@ class TestNestingSerializerMixin:
 class TestClientSerializerVersion1:
     def test_set_client_type(self):
 
-        data = {"partnerType": Client.INDIVIDUAL}
+        data = {"partnerType": Client.INDIVIDUAL.id}
         serializer = ClientSerializerVersion1()
 
         assert "juristic_person_organization" in serializer.fields.keys()
