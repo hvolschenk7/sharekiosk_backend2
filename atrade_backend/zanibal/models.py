@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import logging
 
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
@@ -9,11 +10,14 @@ from django.forms import modelform_factory
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
+from config.settings.base import REDIS_LOGGER
 from ..common.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, OrganizationClientForm
-from ..clients.api.serializers import NestingSerializerMixin
+from ..common.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
-from ..common.utils import EventLog
+from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
+
+redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
 class ZanibalClientReport(TimeStampedModel):
@@ -27,7 +31,7 @@ class ZanibalClientReport(TimeStampedModel):
     last_processed = models.DateTimeField(null=True, blank=True)
 
     @classmethod
-    def upload_client_ids_from_report(cls, report, event_log=None):
+    def upload_client_ids_from_report(cls, report):
 
         report_file = report.file.open(mode="r")
         rows = io.StringIO(report_file.read())
@@ -44,16 +48,15 @@ class ZanibalClientReport(TimeStampedModel):
             ],
             delimiter=";",
         ):
-            cls.validated_client_id_upsert(client_row, report, event_log=event_log)
+            cls.validated_client_id_upsert(client_row, report)
 
     @classmethod
-    def validated_client_id_upsert(cls, data, report, event_log: EventLog = None):
+    def validated_client_id_upsert(cls, data, report):
         """
         Insert / update the ZanibalClientID record, using a dynamic form to validate the data first.
 
         :param data: The data for the new / updated record
         :param report: The report file that this ID was read from
-        :param event_log: A log of all of the upsert events
         :return:
         """
 
@@ -62,11 +65,9 @@ class ZanibalClientReport(TimeStampedModel):
         INSERTED = "inserted"
         ERROR = "error"
 
-        if event_log is None:
-            event_log = EventLog()
-
         # Bind the client_id data to the ZanibalClientIDForm.
         # Exclude 'from_report' FileField Django does not allow initial values for this type of field
+        form = None
         form_class = modelform_factory(ZanibalClientID, exclude={"from_report"})
         try:
             client_id = ZanibalClientID.objects.get(zanibal_id=data["zanibal_id"])
@@ -77,20 +78,15 @@ class ZanibalClientReport(TimeStampedModel):
 
             if not str.isdigit(data["zanibal_id"]):
                 # Skip header / footer line
-                event_log.log(
-                    EventLog.WARNING,
+                redis_logger.warning(
                     f"Skipped '{' '.join(data.values())}'",
-                    type="line_item",
-                    result=SKIPPED,
+                    extra={EVENT_TYPE: "line_item", RESULT: SKIPPED},
                 )
-                return event_log
             else:
                 # Something unexpected happened, re-raise
-                event_log.log(
-                    EventLog.ERROR,
+                redis_logger.error(
                     f"Error processing '{data}'",
-                    type="line_item",
-                    result=ERROR,
+                    extra={EVENT_TYPE: "line_item", RESULT: ERROR},
                 )
                 raise e
 
@@ -100,25 +96,22 @@ class ZanibalClientReport(TimeStampedModel):
             action = INSERTED
 
         # Check to see if the client_id data is valid.
-        if form.is_valid():
+        if form is not None:
+            if form.is_valid():
 
-            # Manually set 'from_report' as it is not possible to pass initial values to the form.
-            form.instance.from_report = report
+                # Manually set 'from_report' as it is not possible to pass initial values to the form.
+                form.instance.from_report = report
 
-            form.save()
-            event_log.log(
-                EventLog.INFO,
-                f"{action.capitalize()} {data['zanibal_id']} - {data['label']}",
-                type="line_item",
-                result=action,
-            )
-        else:
-            event_log.log(
-                EventLog.ERROR,
-                f"Error loading {data['zanibal_id']} - {data['label']}: {json.dumps(form.errors, indent=1)}",
-                type="line_item",
-                result=ERROR,
-            )
+                form.save()
+                redis_logger.info(
+                    f"{action.capitalize()} {data['zanibal_id']} - {data['label']}",
+                    extra={EVENT_TYPE: "line_item", RESULT: action},
+                )
+            else:
+                redis_logger.error(
+                    f"Error loading {data['zanibal_id']} - {data['label']}: {json.dumps(form.errors, indent=1)}",
+                    extra={EVENT_TYPE: "line_item", RESULT: ERROR},
+                )
 
     def __str__(self):
         return f"{self.file.name} ({self.notes})"
@@ -146,52 +139,42 @@ class ZanibalClientID(TimeStampedModel):
         verbose_name_plural = _("Zanibal Client IDs")
 
     @classmethod
-    def _log_serialization_errors(cls, errors, event_log, client_data):
-        event_log.log(
-            EventLog.ERROR,
+    def _log_serialization_errors(cls, errors, client_data):
+        redis_logger.error(
             f"Error serializing {client_data['id']} ({client_data['label']})",
-            type="client",
-            result="serialization error",
+            extra={EVENT_TYPE: "client", RESULT: "serialization error"},
         )
         for serializer_name, errors in errors.items():
-            event_log.log(
-                EventLog.ERROR,
+            redis_logger.error(
                 f"{serializer_name}:",
-                type="serializer",
-                result="serializer error",
+                extra={EVENT_TYPE: "serializer", RESULT: "serializer error"},
             )
             for error in errors.items():
-                event_log.log(
-                    EventLog.WARNING,
+                redis_logger.warning(
                     f"{json.dumps(error, indent=1)}",
-                    type="field",
-                    result="field error",
+                    extra={EVENT_TYPE: "field", RESULT: "field error"},
                 )
 
     @classmethod
-    def _log_form_errors(cls, errors, event_log, data):
-        event_log.log(
-            EventLog.ERROR,
+    def _log_form_errors(cls, errors, data):
+        redis_logger.error(
             f"Error syncing {data['client-zanibal_id']} "
             f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
-            type="client",
-            result="sync error",
+            extra={EVENT_TYPE: "client", RESULT: "sync error"},
         )
         for form_name, error in errors.items():
-            event_log.log(
-                EventLog.INFO, f"{form_name}:", type="form", result="form error"
+            redis_logger.info(
+                f"{form_name}:", extra={EVENT_TYPE: "form", RESULT: "form error"}
             )
             for field_name, field_error in error[1].items():
                 field_data = data.get(f"{error[0]}-{field_name}", "None")
-                event_log.log(
-                    EventLog.WARNING,
+                redis_logger.warning(
                     f"{field_name} {field_data} - {json.dumps(field_error, indent=1)}",
-                    type="field",
-                    result="field error",
+                    extra={EVENT_TYPE: "field", RESULT: "field error"},
                 )
 
     @classmethod
-    def sync_client_form_zanibal_backend(cls, id, api_client, event_log=None):
+    def sync_client_form_zanibal_backend(cls, id, api_client):
         from atrade_backend.clients.api import serializers
 
         client_data = api_client.get(
@@ -218,18 +201,18 @@ class ZanibalClientID(TimeStampedModel):
                 validated_data = {}
 
             if errors:
-                cls._log_serialization_errors(errors, event_log, client_data)
+                cls._log_serialization_errors(errors, client_data)
                 return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
             validated_data, root_prefix="client"
         )
 
-        cls.validated_client_upsert(flat_data, event_log=event_log)
+        cls.validated_client_upsert(flat_data)
         return
 
     @classmethod
-    def _bank_upsert(cls, data, event_log=None):
+    def _bank_upsert(cls, data):
         # Create the bank name if it does not already exist
         bank_name = data["bank_name-name"]
         try:
@@ -237,31 +220,26 @@ class ZanibalClientID(TimeStampedModel):
         except Bank.DoesNotExist:
             bank = Bank(name=bank_name)
             bank.save()
-            event_log.log(
-                EventLog.SUCCESS,
-                f"Created new bank '{bank_name}'"
+            redis_logger.info(
+                f"Created new bank '{bank_name}'",
+                extra={"color": LogRecordUtils.SUCCESS},
             )
 
         data.pop("bank_name-name")
         data["bank_account-bank_name"] = bank_name
 
-
     @classmethod
-    def validated_client_upsert(cls, data, event_log=None):
+    def validated_client_upsert(cls, data):
         """
         Insert / update the Zanibal client record, using a dynamic form to validate the data first.
 
         :param data: The data for the new / updated record
         :param report: The report file that this ID was read from
-        :param event_log: A log of all of the upsert events
         :return:
         """
 
         UPDATED = "updated"
         INSERTED = "inserted"
-
-        if event_log is None:
-            event_log = EventLog()
 
         # Bind the client data to the Client form.
         form_kwargs = {"data": data}
@@ -301,18 +279,16 @@ class ZanibalClientID(TimeStampedModel):
                 errors[form.Meta.model.__name__] = (form.prefix, form.errors)
 
         if errors:
-            cls._log_form_errors(errors, event_log, data)
+            cls._log_form_errors(errors, data)
         else:
             client = NestedModelForm.save_forms(forms)
             user = client.user
             user.set_password(forms["user"].data["user-password"])
             user.save()
 
-            event_log.log(
-                EventLog.INFO,
+            redis_logger.info(
                 f"{action.capitalize()} {client.get_full_name()}",
-                type="client",
-                result=action,
+                extra={EVENT_TYPE: "client", RESULT: action},
             )
 
     def __str__(self):

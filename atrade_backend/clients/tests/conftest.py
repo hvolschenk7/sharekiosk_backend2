@@ -31,7 +31,7 @@ def zanibal_individual_data_sample():
         "id": 1264885,
         "identifier": "7703175014085",
         "identifierType": "I",
-        "label": "JOHN DOE",
+        "label": "JOHN D DOE",
         "lastName": "Doe",
         "middleName": "",
         "moneyLaunderingRisk": False,
@@ -60,14 +60,14 @@ def zanibal_individual_data_sample():
         "residentStatus": "N",
         "secretAnswer": "Ford",
         "secretQuestion": "What is the make of your first car?",
-        "setttlementBankAccountName": "tersia@atrade.co.za",
-        "setttlementBankAccountNumber": "62140400962",
+        "setttlementBankAccountName": "Mr John Doe",
+        "setttlementBankAccountNumber": "12345678900",
         "setttlementBankAccountSCode": "824",
         "setttlementBankBranch": "Sandton",
         "setttlementBankName": "RMB",
         "taxIdNumber": "1234",
         "termsAndCondAccepted": False,
-        "title": "Mr",
+        "title": "§",
     }
 
 
@@ -104,8 +104,8 @@ def individual_client_data():
             "fica_compliant": True,
             "bank_account": {
                 "bank_name": {"name": "RMB"},
-                "account_holder": "tersia@atrade.co.za",
-                "account_number": 62140400962,
+                "account_holder": "Mr John Doe",
+                "account_number": 12345678900,
                 "branch_code": 824,
                 "branch": "Sandton",
             },

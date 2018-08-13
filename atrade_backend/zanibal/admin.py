@@ -1,15 +1,19 @@
+import logging
 from datetime import datetime
+from logging import StreamHandler
 
 import coreapi
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.contenttypes.models import ContentType
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
+from redis import Redis
 
-import atrade_backend.zanibal.models
-from ..common.utils import EventLog
+from config.settings.base import REDIS_LOGGER
+from . import models as zanibal_models
+from ..common.logging.redis import RedisHandler
+from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
 from ..clients import models
 from .api import transports
 
@@ -22,12 +26,12 @@ admin.site.register(models.Organization)
 admin.site.register(models.Individual)
 admin.site.register(models.NextOfKin)
 
+redis_logger = logging.getLogger(REDIS_LOGGER)
+
 
 class ZanibalClientReportAdmin(admin.ModelAdmin):
 
-    fieldsets = [
-        (None, {"fields": ["file", "notes"]}),
-    ]
+    fieldsets = [(None, {"fields": ["file", "notes"]})]
 
     list_display = ("id", "file", "notes", "uploaded_at", "last_processed")
     list_filter = ["uploaded_at", "last_processed"]
@@ -48,31 +52,31 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
 
     def upload_results_view(self, request, ids):
         ids = ids.split(",")
-        event_log = EventLog()
 
-        for report in atrade_backend.zanibal.models.ZanibalClientReport.objects.filter(
+        for report in zanibal_models.ZanibalClientReport.objects.filter(
             id__in=[int(id) for id in ids]
         ):
 
-            atrade_backend.zanibal.models.ZanibalClientReport.upload_client_ids_from_report(
-                report, event_log=event_log
-            )
+            zanibal_models.ZanibalClientReport.upload_client_ids_from_report(report)
             report.last_processed = datetime.now()
             report.save()
 
-            event_log.log(
-                EventLog.INFO,
+            redis_logger.info(
                 f"Processed report '{report}'",
-                type="report",
-                result="processed",
+                extra={EVENT_TYPE: "report", RESULT: "processed"},
             )
+
+        redis_client = Redis.from_url(settings.REDIS_URL)
+        handler = RedisHandler(redis=redis_client)
+        handler.set_target(StreamHandler())
+        log_records = handler.flush()
 
         context = dict(
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
-            num_processed=event_log.enumerate_by(["type"]),
-            results=list(event_log.enumerate_by(["result"]).items()),
-            event_log=event_log,
+            num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
+            results=list(LogRecordUtils.enumerate_by(log_records, [RESULT]).items()),
+            event_log=log_records,
             title="Upload results",
         )
         return TemplateResponse(
@@ -84,7 +88,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
 
         return HttpResponseRedirect(
-            reverse("admin:upload", kwargs={"ids": ','.join(selected)})
+            reverse("admin:upload", kwargs={"ids": ",".join(selected)})
         )
 
     upload_client_ids_from_selected_reports.short_description = (
@@ -92,9 +96,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(
-    atrade_backend.zanibal.models.ZanibalClientReport, ZanibalClientReportAdmin
-)
+admin.site.register(zanibal_models.ZanibalClientReport, ZanibalClientReportAdmin)
 
 
 class ZanibalClientIDAdmin(admin.ModelAdmin):
@@ -128,7 +130,6 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
     def sync_results_view(self, request, ids):
         ids = ids.split(",")
-        event_log = EventLog()
 
         auth = coreapi.auth.BasicAuthentication(
             username=settings.ZANIBAL_API_USERNAME,
@@ -138,29 +139,33 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             transports=[transports.ZanibalHTTPTransport(auth=auth)]
         )
 
-        for client_id in atrade_backend.zanibal.models.ZanibalClientID.objects.filter(
+        for client_id in zanibal_models.ZanibalClientID.objects.filter(
             pk__in=[int(pk) for pk in ids]
         ):
 
-            atrade_backend.zanibal.models.ZanibalClientID.sync_client_form_zanibal_backend(
-                client_id.zanibal_id, api_client, event_log=event_log
+            zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
+                client_id.zanibal_id, api_client
             )
 
-            event_log.log(
-                EventLog.INFO,
+            redis_logger.info(
                 f"Processed Zanibal client ID '{client_id}'",
-                type="id",
-                result="processed",
+                extra={EVENT_TYPE: "id", RESULT: "processed"},
             )
+
+        redis_client = Redis.from_url(settings.REDIS_URL)
+        handler = RedisHandler(redis=redis_client)
+        handler.set_target(StreamHandler())
+        log_records = handler.flush()
 
         context = dict(
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
-            num_processed=event_log.enumerate_by(["type"]),
-            results=list(event_log.enumerate_by(["result"]).items()),
-            event_log=event_log,
+            num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
+            results=list(LogRecordUtils.enumerate_by(log_records, [RESULT]).items()),
+            event_log=log_records,
             title="Sync results",
         )
+
         return TemplateResponse(
             request, "zanibal/zanibal_client_sync_results.html", context
         )
@@ -168,10 +173,9 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     def sync_selected_clients(self, request, queryset):
 
         selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
-        ct = ContentType.objects.get_for_model(queryset.model)
 
         return HttpResponseRedirect(
-            reverse("admin:sync", kwargs={"ids": ','.join(selected)})
+            reverse("admin:sync", kwargs={"ids": ",".join(selected)})
         )
 
     sync_selected_clients.short_description = (
@@ -179,4 +183,4 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(atrade_backend.zanibal.models.ZanibalClientID, ZanibalClientIDAdmin)
+admin.site.register(zanibal_models.ZanibalClientID, ZanibalClientIDAdmin)

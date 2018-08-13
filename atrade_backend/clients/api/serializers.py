@@ -1,8 +1,13 @@
 import phonenumbers
+import logging
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
-from rest_framework.serializers import Serializer
 
+from atrade_backend.common.api.serializers import NestingSerializerMixin
+from config.settings.base import REDIS_LOGGER
+from ...common.templatetags.logging_extras import SUCCESS
+from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
 from ...clients.models import Client
 from ...users.api.serializers import UserSerializer
@@ -11,6 +16,8 @@ from django.utils.translation import ugettext_lazy as _
 
 
 DEFAULT_NONE = _("(none provided)")
+redis_logger = logging.getLogger(REDIS_LOGGER)
+
 
 class AccountOpenedSerializerMixin(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
@@ -31,7 +38,7 @@ class BankSerializerV1(serializers.ModelSerializer):
         fields = ("setttlementBankName",)
 
 
-class BankAccountSerializerV1(serializers.ModelSerializer):
+class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerializer):
 
     bank_name = BankSerializerV1()
     setttlementBankAccountName = serializers.CharField(
@@ -67,9 +74,13 @@ class BankAccountSerializerV1(serializers.ModelSerializer):
             name = client_data.get("label", None)
             if name is None:
                 name = client_data.get("firstName", "")
-                " ".join([name, client_data.get("lastName", "")]).strip()
+                name = " ".join([name, client_data.get("lastName", "")]).strip()
 
             attrs["account_holder"] = name
+            redis_logger.info(
+                f"Derived new bank account holder name '{attrs['account_holder']}'",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
 
         return attrs
 
@@ -99,6 +110,8 @@ class AddressSerializerV1(serializers.ModelSerializer):
 
 class ContactSerializerV1(serializers.ModelSerializer):
 
+    EMAIL_PLACEHOLDER = "general@atrade.co.za"
+
     firstName = serializers.CharField(source="first_name", default=DEFAULT_NONE)
     middleName = serializers.CharField(
         allow_blank=True, required=False, source="middle_name"
@@ -113,7 +126,7 @@ class ContactSerializerV1(serializers.ModelSerializer):
         allow_blank=True, required=False, source="work_phone"
     )
 
-    emailAddress1 = serializers.CharField(source="email_address")
+    emailAddress1 = serializers.EmailField(source="email_address")
 
     class Meta:
         model = models.Contact
@@ -127,10 +140,39 @@ class ContactSerializerV1(serializers.ModelSerializer):
             "emailAddress1",
         )
 
+    def validate(self, attrs):
+
+        attrs = super(ContactSerializerV1, self).validate(attrs)
+
+        if attrs["email_address"] == self.EMAIL_PLACEHOLDER:
+            # Legacy placeholder - try to find user's real email address
+            client_data = self.root.initial_data
+            try:
+                attrs["email_address"] = client_data["emailAddress2"]
+                redis_logger.info(
+                    f"Set validated email address '{attrs['email_address']}'",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+            except KeyError:
+                raise ValidationError(
+                    f"User's email being re-directed to 'general@atrade.co.za' - no alternate email address found."
+                )
+
+        return attrs
+
     def validate_cellPhone(self, value):
         # Convert national phone numbers to international phone numbers
         number = phonenumbers.parse(value, "ZA")
-        return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+        int_number = phonenumbers.format_number(
+            number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
+        )
+        if number != int_number:
+            redis_logger.info(
+                f"Converted number '{value}' to international format '{int_number}'",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
+        return int_number
 
 
 class NextOfKinSerializerV1(serializers.ModelSerializer):
@@ -153,7 +195,7 @@ class NextOfKinSerializerV1(serializers.ModelSerializer):
         )
 
 
-class JuristicPersonMixinV1(serializers.Serializer):
+class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
 
     contact = ContactSerializerV1()
 
@@ -237,75 +279,6 @@ class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerialize
         )
 
 
-class NestingSerializerMixin(serializers.Serializer):
-    def to_internal_value(self, data):
-        data = self.nest_json_data(self, data)
-        return super(NestingSerializerMixin, self).to_internal_value(data)
-
-    def to_representation(self, instance):
-        ret = super(NestingSerializerMixin, self).to_representation(instance)
-        return self.flatten_json_data(ret)
-
-    @classmethod
-    def flatten_json_data(cls, data, root_prefix=None):
-        """
-        Convert nested JSON data into a flat dictionary
-
-        :param data: the JSON data to flatten
-        :param root_prefix: specifying a root prefix will cause all field names to be
-                       prefixed with the parent fields' name. If no prefix is provided
-                       then the field names will not be modified.
-        :return: A flat representation of the JSON structure.
-        """
-        instance_data = {}
-
-        def flatten(data_field, name="", prefix=None):
-            if isinstance(data_field, dict):
-                for key, value in data_field.items():
-                    if prefix is not None:
-                        # Add prefixes to all nested data elements
-                        if name is not None and len(name) > 0:
-                            # Nesting level has increased; set new prefix
-                            prefix = name
-                    flatten(value, name=key, prefix=prefix)
-            elif isinstance(data_field, list):
-                i = 0
-                for item in data_field:
-                    flatten(item, name=name + str(i) + "_")
-                    i += 1
-            else:
-                if prefix is not None and len(prefix) > 0:
-                    instance_data[f"{prefix}-{name}"] = str(data_field)
-                else:
-                    instance_data[name] = str(data_field)
-
-        flatten(data, prefix=root_prefix)
-        return instance_data
-
-    @classmethod
-    def nest_json_data(cls, serializer, data, prune_data=False):
-        def get_data_copy(key):
-            return data[key]
-
-        def get_data_pop(key):
-            return data.pop(key)
-
-        get_data = get_data_pop if prune_data else get_data_copy
-
-        def nest(serializer, data):
-            fields = serializer.fields
-            field_data = {}
-            for name, field in fields.items():
-                # Check if there is any data available for the nested Serializer
-                if isinstance(field, Serializer):
-                    field_data[name] = nest(field, data)
-                elif name in data:
-                    field_data[name] = get_data(name)
-            return field_data
-
-        return nest(serializer, data)
-
-
 class ClientSerializerVersion1(
     AccountOpenedSerializerMixin, NestingSerializerMixin, serializers.ModelSerializer
 ):
@@ -351,29 +324,6 @@ class ClientSerializerVersion1(
         super(ClientSerializerVersion1, self).__init__(
             instance=instance, data=data, **kwargs
         )
-
-    # def create(self, validated_data):
-    #     user = User(**validated_data.pop("user"))
-    #     start_data = validated_data.pop("start")
-    #
-    #     try:
-    #         juristic_person = IndividualSerializerV1().create(validated_data.pop("juristic_person_individual"))
-    #     except KeyError:
-    #         juristic_person = Organization(**validated_data.pop("juristic_person_organization"))
-    #
-    #     # bank_account_data = validated_data.pop("bank_account")
-    #     # address_data = validated_data.pop("address")
-    #
-    #     client = Client(**validated_data)
-    #
-    #     client.zanibal_id = validated_data.get("zanibal_id")
-    #     client.zanibal_client_number = validated_data.get("zanibal_client_number")
-    #
-    #     client.client_group = validated_data.get("client_group")
-    #     client.terms_accepted = validated_data.get("terms_accepted"
-    #                                                )
-    #     # user = UserSerializer(**validated_data)
-    #     return client
 
     def set_client_type(self, data):
         if (

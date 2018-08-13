@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 
-from ...clients.api.serializers import NestingSerializerMixin
+from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
 
 from ...clients.forms import IndividualClientForm

@@ -1,5 +1,7 @@
 import logging
 
+import redis
+
 from .base import *  # noqa
 from .base import env
 
@@ -12,8 +14,6 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["atrade.co.za"])
 
 # DATABASES
 # ------------------------------------------------------------------------------
-DATABASES["default"] = env.db("DATABASE_URL")  # noqa F405
-DATABASES["default"]["ATOMIC_REQUESTS"] = True  # noqa F405
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)  # noqa F405
 
 # CACHES
@@ -184,6 +184,12 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
         },
+        "redis_queue": {
+            "level": "INFO",
+            "class": "atrade_backend.common.logging.redis.RedisHandler",
+            "redis": redis.Redis.from_url(REDIS_URL),
+            "formatter": "verbose",
+        },
     },
     "loggers": {
         "django.db.backends": {
@@ -202,6 +208,8 @@ LOGGING = {
             "handlers": ["console", "sentry"],
             "propagate": False,
         },
+        "atrade_backend": {"handlers": ["console", "sentry"], "level": "ERROR"},
+        REDIS_LOGGER: {"handlers": ["redis_queue"], "level": "INFO"},
     },
 }
 

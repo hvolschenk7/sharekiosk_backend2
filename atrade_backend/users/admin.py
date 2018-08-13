@@ -13,7 +13,7 @@ from django.urls import path, reverse
 from django.utils.html import escape
 from django.utils.translation import gettext, gettext_lazy as _
 
-from atrade_backend.users.forms import UserChangeForm, UserCreationForm
+from ..users.forms import UserChangeForm, UserCreationForm
 
 User = get_user_model()
 
@@ -23,7 +23,17 @@ class UserAdmin(admin.ModelAdmin):
     add_form_template = "admin/auth/user/add_form.html"
     change_user_password_template = None
     fieldsets = (
-        (None, {"fields": ("username", "password", "security_question", "security_answer")}),
+        (
+            None,
+            {
+                "fields": (
+                    "username",
+                    "password",
+                    "security_question",
+                    "security_answer",
+                )
+            },
+        ),
         (_("Personal info"), {"fields": ["email"]}),
         (
             _("Permissions"),

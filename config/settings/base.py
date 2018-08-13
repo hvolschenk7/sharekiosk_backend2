@@ -43,6 +43,11 @@ USE_TZ = True
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 
+# REDIS
+# ------------------------------------------------------------------------------
+# https://github.com/andymccurdy/redis-py
+REDIS_URL = env("REDIS_URL")
+
 # URLS
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#root-urlconf
@@ -220,7 +225,7 @@ if USE_TZ:
     # http://docs.celeryproject.org/en/latest/userguide/configuration.html#std:setting-timezone
     CELERY_TIMEZONE = TIME_ZONE
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#std:setting-broker_url
-CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+CELERY_BROKER_URL = REDIS_URL
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#std:setting-result_backend
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#std:setting-accept_content
@@ -263,3 +268,6 @@ DJANGO_TABLES2_TEMPLATE = "bootstrap4-responsive.html"
 
 DATE_FORMAT = "D, N j, Y, G:i"
 SHORT_DATE_FORMAT = "d/m/y"
+
+REDIS_LOGGER = "redis_logger"
+

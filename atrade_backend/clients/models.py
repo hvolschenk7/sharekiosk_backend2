@@ -58,7 +58,9 @@ class Address(TimeStampedModel, DateFramedModel):
     )
 
     line_1 = models.CharField(_("address line 1"), max_length=150)
-    line_2 = models.CharField(_("address line 2"), blank=True, null=True, max_length=150)
+    line_2 = models.CharField(
+        _("address line 2"), blank=True, null=True, max_length=150
+    )
     city = models.CharField(_("city"), max_length=150)
     province = models.CharField(_("province"), choices=PROVINCE_CHOICES, max_length=50)
     post_code = models.IntegerField(_("post code"), blank=True, null=True)
@@ -74,7 +76,9 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
     email = models.EmailField(_("email"), null=True, blank=True)
     address = models.CharField(_("address"), null=True, blank=True, max_length=255)
 
-    relationship = models.CharField(_("relationship"), null=True, blank=True, max_length=150)
+    relationship = models.CharField(
+        _("relationship"), null=True, blank=True, max_length=150
+    )
 
     class Meta:
         verbose_name = _("next of kin")
@@ -85,13 +89,17 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
 
     def clean(self):
         if self.phone is None and self.email is None:
-            raise ValidationError("Need to specify either a phone number or email address for the next of kin.")
+            raise ValidationError(
+                "Need to specify either a phone number or email address for the next of kin."
+            )
 
 
 class Contact(TimeStampedModel, DateFramedModel):
 
     first_name = models.CharField(_("first name"), max_length=150)
-    middle_name = models.CharField(_("middle name"), blank=True, null=True, max_length=150)
+    middle_name = models.CharField(
+        _("middle name"), blank=True, null=True, max_length=150
+    )
     last_name = models.CharField(_("last name"), max_length=150)
 
     cell_phone = PhoneNumberField(_("cell phone"), unique=True, max_length=15)

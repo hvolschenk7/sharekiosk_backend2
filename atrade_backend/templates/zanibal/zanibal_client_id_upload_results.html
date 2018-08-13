@@ -1,5 +1,6 @@
 {% extends "admin/base_site.html" %}
 {% load i18n admin_urls static %}
+{% load logging_extras %}
 
 {% block extrastyle %}
 <!-- Latest compiled and minified Bootstrap 4.1.1 CSS -->
@@ -25,7 +26,7 @@
   <h2>{% trans "Event Log" %}</h2>
   <ul>
   {% for entry in event_log %}
-    <li class="text-{{ entry.level }}">{{ entry.event }}</li>
+    <li class="text-{{ entry|bootstrap_color }}">{{ entry.msg }}</li>
   {% endfor %}
   </ul>
 
