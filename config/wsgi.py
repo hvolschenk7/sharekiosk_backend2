@@ -17,6 +17,8 @@ import os
 import sys
 
 from django.core.wsgi import get_wsgi_application
+from django.db.backends.signals import connection_created
+from django.dispatch import receiver
 
 # This allows easy placement of apps within the interior
 # atrade_backend directory.
@@ -41,3 +43,16 @@ if os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.production":
 # Apply WSGI middleware here.
 # from helloworld.wsgi import HelloWorldApplication
 # application = HelloWorldApplication(application)
+
+
+# DB statement timeouts. See: https://medium.com/@hakibenita/9-django-tips-for-working-with-databases-beba787ed7d3
+@receiver(connection_created)
+def setup_postgres(connection, **kwargs):
+    if connection.vendor != 'postgresql':
+        return
+
+    # Timeout statements after 30 seconds.
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SET statement_timeout TO 30000;
+        """)
