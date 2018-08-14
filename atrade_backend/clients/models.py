@@ -37,7 +37,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
     branch_code = models.IntegerField(_("branch code"), null=True, blank=True)
 
     class Meta:
-        unique_together = (("bank_name", "account_number"),)
+        unique_together = ("account_number", "bank_name")
 
     def __str__(self):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
