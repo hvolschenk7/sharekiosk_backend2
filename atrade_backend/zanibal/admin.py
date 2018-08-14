@@ -134,6 +134,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             username=settings.ZANIBAL_API_USERNAME,
             password=settings.ZANIBAL_API_PASSWORD,
         )
+
         api_client = coreapi.Client(
             transports=[transports.ZanibalHTTPTransport(auth=auth)]
         )

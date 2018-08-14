@@ -5,7 +5,7 @@ rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
 argon2-cffi==18.1.0  # https://github.com/hynek/argon2_cffi
 whitenoise==3.3.1  # https://github.com/evansd/whitenoise
 redis==2.10.6  # https://github.com/antirez/redis
-celery==4.2.0  # pyup: <5.0  # https://github.com/celery/celery
+celery==4.2.1  # pyup: <5.0  # https://github.com/celery/celery
 phonenumbers==8.9.10  # https://github.com/daviddrysdale/python-phonenumbers
 
 # Django
