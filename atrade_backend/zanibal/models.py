@@ -15,7 +15,8 @@ from ..common.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..common.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
-from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
+from ..common.logging.utils import EVENT_TYPE, RESULT
+from ..common.templatetags import logging_extras
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
@@ -222,7 +223,7 @@ class ZanibalClientID(TimeStampedModel):
             bank.save()
             redis_logger.info(
                 f"Created new bank '{bank_name}'",
-                extra={"color": LogRecordUtils.SUCCESS},
+                extra={"color": logging_extras.SUCCESS},
             )
 
         data.pop("bank_name-name")
