@@ -26,7 +26,7 @@
   <h2>{% trans "Event Log" %}</h2>
   <ul>
   {% for entry in event_log %}
-    <li class="text-{{ entry|bootstrap_color }}">{{ entry.levelname }}:  {{ entry.msg }}</li>
+    <li class="text-{{ entry|bootstrap_color }}">[{{ entry.asctime }}] {{ entry.levelname }}: {{ entry.msg }}</li>
   {% endfor %}
   </ul>
 

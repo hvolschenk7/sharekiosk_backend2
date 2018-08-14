@@ -1,5 +1,4 @@
 import logging
-from datetime import datetime
 from logging import StreamHandler
 
 import coreapi
@@ -8,6 +7,7 @@ from django.contrib import admin
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
+from django.utils import timezone
 from redis import Redis
 
 from config.settings.base import REDIS_LOGGER
@@ -58,7 +58,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
         ):
 
             zanibal_models.ZanibalClientReport.upload_client_ids_from_report(report)
-            report.last_processed = datetime.now()
+            report.last_processed = timezone.now()
             report.save()
 
             redis_logger.info(
@@ -67,9 +67,8 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
             )
 
         redis_client = Redis.from_url(settings.REDIS_URL)
-        handler = RedisHandler(redis=redis_client)
-        handler.set_target(StreamHandler())
-        log_records = handler.flush()
+        redis_handler = RedisHandler(redis=redis_client)
+        log_records = redis_handler.flush()
 
         context = dict(
             # Include common variables for rendering the admin template.
