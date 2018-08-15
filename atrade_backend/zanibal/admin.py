@@ -1,5 +1,7 @@
 import logging
 from logging import StreamHandler
+from random import randint
+from time import sleep
 
 import coreapi
 from django.conf import settings
@@ -142,6 +144,9 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         for client_id in zanibal_models.ZanibalClientID.objects.filter(
             pk__in=[int(pk) for pk in ids]
         ):
+
+            # Wait a random length of time between 100ms and 500ms to avoid overloading the Zanibal server
+            sleep(randint(100, 500) / 1000)
 
             zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
                 client_id.zanibal_id, api_client
