@@ -136,8 +136,8 @@ class ZanibalClientID(TimeStampedModel):
     last_synced_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = _("Zanibal Client ID")
-        verbose_name_plural = _("Zanibal Client IDs")
+        verbose_name = _("Zanibal client ID")
+        verbose_name_plural = _("Zanibal client IDs")
 
     @classmethod
     def _log_serialization_errors(cls, errors, client_data):
