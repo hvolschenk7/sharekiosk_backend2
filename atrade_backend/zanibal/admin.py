@@ -86,10 +86,10 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
 
     def upload_client_ids_from_selected_reports(self, request, queryset):
 
-        selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
+        ids = (str(report.id) for report in queryset)
 
         return HttpResponseRedirect(
-            reverse("admin:upload", kwargs={"ids": ",".join(selected)})
+            reverse("admin:upload", kwargs={"ids": ",".join(ids)})
         )
 
     upload_client_ids_from_selected_reports.short_description = (
@@ -142,24 +142,18 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         )
 
         for client_id in zanibal_models.ZanibalClientID.objects.filter(
-            pk__in=[int(pk) for pk in ids]
+            id__in=[int(id) for id in ids]
         ):
 
             # Wait a random length of time between 100ms and 500ms to avoid overloading the Zanibal server
-            sleep(randint(100, 500) / 1000)
+            sleep(randint(500, 1000) / 1000)
 
             zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
                 client_id.zanibal_id, api_client
             )
 
-            redis_logger.info(
-                f"Processed Zanibal client ID '{client_id}'",
-                extra={EVENT_TYPE: "id", RESULT: "processed"},
-            )
-
         redis_client = Redis.from_url(settings.REDIS_URL)
         handler = RedisHandler(redis=redis_client)
-        handler.set_target(StreamHandler())
         log_records = handler.flush()
 
         context = dict(
@@ -177,10 +171,10 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
     def sync_selected_clients(self, request, queryset):
 
-        selected = request.POST.getlist(admin.ACTION_CHECKBOX_NAME)
+        ids = (str(client_id.id) for client_id in queryset)
 
         return HttpResponseRedirect(
-            reverse("admin:sync", kwargs={"ids": ",".join(selected)})
+            reverse("admin:sync", kwargs={"ids": ",".join(ids)})
         )
 
     sync_selected_clients.short_description = (

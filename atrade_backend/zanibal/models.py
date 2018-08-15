@@ -141,42 +141,37 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def _log_serialization_errors(cls, errors, client_data):
-        redis_logger.error(
-            f"Error serializing {client_data['id']} ({client_data['label']})",
-            extra={EVENT_TYPE: "client", RESULT: "serialization error"},
-        )
         for serializer_name, errors in errors.items():
-            redis_logger.error(
-                f"{serializer_name}:",
-                extra={EVENT_TYPE: "serializer", RESULT: "serializer error"},
-            )
             for error in errors.items():
                 redis_logger.warning(
                     f"{json.dumps(error, indent=1)}",
                     extra={EVENT_TYPE: "field", RESULT: "field error"},
                 )
+        redis_logger.error(
+            f"Error serializing {client_data['id']} ({client_data['label']})",
+            extra={EVENT_TYPE: "client_id", RESULT: "serialization error"},
+        )
 
     @classmethod
     def _log_form_errors(cls, errors, data):
-        redis_logger.error(
-            f"Error syncing {data['client-zanibal_id']} "
-            f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
-            extra={EVENT_TYPE: "client", RESULT: "sync error"},
-        )
         for form_name, error in errors.items():
-            redis_logger.info(
-                f"{form_name}:", extra={EVENT_TYPE: "form", RESULT: "form error"}
-            )
             for field_name, field_error in error[1].items():
                 field_data = data.get(f"{error[0]}-{field_name}", "None")
                 redis_logger.warning(
-                    f"{field_name} {field_data} - {json.dumps(field_error, indent=1)}",
+                    f"{form_name} {field_name}: {field_data} - {json.dumps(field_error, indent=1)}",
                     extra={EVENT_TYPE: "field", RESULT: "field error"},
                 )
+        redis_logger.error(
+            f"Error syncing {data['client-zanibal_id']} "
+            f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
+            extra={EVENT_TYPE: "client_id", RESULT: "sync error"},
+        )
 
     @classmethod
     def sync_client_form_zanibal_backend(cls, id, api_client):
         from atrade_backend.clients.api import serializers
+
+        redis_logger.info(f"Now syncing '{id}'...")
 
         client_data = api_client.get(
             f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}", format="json"
@@ -201,9 +196,9 @@ class ZanibalClientID(TimeStampedModel):
                 errors[serializer.__class__.__name__] = serializer.errors
                 validated_data = {}
 
-            if errors:
-                cls._log_serialization_errors(errors, client_data)
-                return
+        if errors:
+            cls._log_serialization_errors(errors, client_data)
+            return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
             validated_data, root_prefix="client"
@@ -267,6 +262,10 @@ class ZanibalClientID(TimeStampedModel):
         data["juristic_person_organization-company_tax_year_end_0"] = ""
         data["juristic_person_organization-company_tax_year_end_1"] = ""
 
+        client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
+        data["client-broker_account_id"] = client_id.broker_account_id
+        data["client-clearing_house_id"] = client_id.clearing_house_id
+
         form = form_class(data=data, instance=client)
         forms = form.get_nested_forms(**form_kwargs)
 
@@ -289,7 +288,7 @@ class ZanibalClientID(TimeStampedModel):
 
             redis_logger.info(
                 f"{action.capitalize()} {client.get_full_name()}",
-                extra={EVENT_TYPE: "client", RESULT: action},
+                extra={EVENT_TYPE: "client_id", RESULT: action},
             )
 
     def __str__(self):

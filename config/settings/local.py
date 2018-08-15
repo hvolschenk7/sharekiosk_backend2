@@ -80,8 +80,11 @@ LOGGING = {
             "format": "%(levelname)s %(asctime)s %(module)s "
             "%(process)d %(thread)d %(message)s"
         },
-        "default": {
+        "basic": {
             "format": "[%(asctime)s] %(levelname)s: %(message)s"
+        },
+        "csv": {
+            "format": "[%(asctime)s], %(levelname)8s, %(message)s"
         }
     },
     "handlers": {
@@ -89,19 +92,25 @@ LOGGING = {
             "filters": ["require_debug_true"],
             "level": "DEBUG",
             "class": "logging.StreamHandler",
-            "formatter": "default",
+            "formatter": "basic",
         },
         "django.server": {
             "level": "INFO",
             "class": "logging.StreamHandler",
             "formatter": "django.server",
         },
-        "redis_handler": {
+        "redis": {
             "level": "INFO",
             "class": "atrade_backend.common.logging.redis.RedisHandler",
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
+        "csv_file": {
+            "level": "DEBUG",
+            "class": "logging.FileHandler",
+            "formatter": "csv",
+            "filename": "django.csv",
+        }
     },
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO"},
@@ -111,6 +120,6 @@ LOGGING = {
             "propagate": False,
         },
         "atrade_backend": {"handlers": ["console"], "level": "DEBUG"},
-        REDIS_LOGGER: {"handlers": ["redis_handler", "console"], "level": "INFO"},
+        REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
     },
 }

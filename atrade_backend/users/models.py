@@ -54,6 +54,7 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
     force_password_reset = models.BooleanField(
         _("force password reset"),
         default=False,
+        blank=True,
         help_text=_(
             "Force a password reset the next time that the user tries to log in."
         ),

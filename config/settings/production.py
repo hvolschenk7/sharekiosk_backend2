@@ -172,7 +172,7 @@ LOGGING = {
             "format": "%(levelname)s %(asctime)s %(module)s "
             "%(process)d %(thread)d %(message)s"
         },
-        "default": {
+        "basic": {
             "format": "[%(asctime)s] %(levelname)s: %(message)s"
         }
     },
@@ -184,9 +184,9 @@ LOGGING = {
         "console": {
             "level": "DEBUG",
             "class": "logging.StreamHandler",
-            "formatter": "default",
+            "formatter": "basic",
         },
-        "redis_handler": {
+        "redis": {
             "level": "INFO",
             "class": "atrade_backend.common.logging.redis.RedisHandler",
             "redis": redis.Redis.from_url(REDIS_URL),
@@ -211,7 +211,7 @@ LOGGING = {
             "propagate": False,
         },
         "atrade_backend": {"handlers": ["console", "sentry"], "level": "ERROR"},
-        REDIS_LOGGER: {"handlers": ["redis_handler", "console"], "level": "INFO"},
+        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
     },
 }
 

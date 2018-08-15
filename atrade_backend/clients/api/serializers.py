@@ -19,6 +19,24 @@ DEFAULT_NONE = _("(none provided)")
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
+def _validate_phone_number(value):
+    # Convert national phone numbers to international phone numbers
+    if len(value) == 0:
+        return value
+
+    number = phonenumbers.parse(value, "ZA")
+    int_number = phonenumbers.format_number(
+        number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
+    )
+    if number != int_number:
+        redis_logger.info(
+            f"Converted number '{value}' to international format '{int_number}'",
+            extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+        )
+
+    return int_number
+
+
 class AccountOpenedSerializerMixin(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
 
@@ -161,28 +179,23 @@ class ContactSerializerV1(serializers.ModelSerializer):
         return attrs
 
     def validate_cellPhone(self, value):
-        # Convert national phone numbers to international phone numbers
-        number = phonenumbers.parse(value, "ZA")
-        int_number = phonenumbers.format_number(
-            number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
-        )
-        if number != int_number:
-            redis_logger.info(
-                f"Converted number '{value}' to international format '{int_number}'",
-                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-            )
+        return _validate_phone_number(value)
 
-        return int_number
+    def validate_homePhone(self, value):
+        return _validate_phone_number(value)
+
+    def validate_officePhone(self, value):
+        return _validate_phone_number(value)
 
 
 class NextOfKinSerializerV1(serializers.ModelSerializer):
     nexofKin = serializers.CharField(source="name")
-    nexofKinEmailAddress = serializers.CharField(source="email", required=False)
+    nexofKinEmailAddress = serializers.CharField(source="email", required=False, allow_blank=True)
 
-    nextofKinAddress = serializers.CharField(source="address", required=False)
-    nextofKinPhone = serializers.CharField(source="phone", required=False)
+    nextofKinAddress = serializers.CharField(source="address", required=False, allow_blank=True)
+    nextofKinPhone = serializers.CharField(source="phone", required=False, allow_blank=True)
 
-    nextofKinRelationship = serializers.CharField(source="relationship", required=False)
+    nextofKinRelationship = serializers.CharField(source="relationship", required=False, allow_blank=True)
 
     class Meta:
         model = models.NextOfKin
@@ -193,6 +206,9 @@ class NextOfKinSerializerV1(serializers.ModelSerializer):
             "nextofKinPhone",
             "nextofKinRelationship",
         )
+
+    def validate_nextofKinPhone(self, value):
+        return _validate_phone_number(value)
 
 
 class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
