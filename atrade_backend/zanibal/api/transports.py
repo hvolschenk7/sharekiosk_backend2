@@ -22,7 +22,7 @@ class ZanibalHTTPTransport(HTTPTransport):
 
         if "success" in result and result["success"] is False:
             error = Error(
-                title=f"REST API call failed: {link.url}", content={"result": result}
+                title=f"REST API call failed: {link.url}", content=result
             )
 
             raise exceptions.ErrorMessage(error)

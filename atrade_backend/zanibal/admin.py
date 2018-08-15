@@ -3,6 +3,7 @@ from random import randint
 from time import sleep
 
 import coreapi
+from coreapi import exceptions
 from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponseRedirect
@@ -146,10 +147,12 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
             # Wait a random length of time between 100ms and 500ms to avoid overloading the Zanibal server
             sleep(randint(500, 1000) / 1000)
-
-            zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
-                client_id.zanibal_id, api_client
-            )
+            try:
+                zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
+                    client_id.zanibal_id, api_client
+                )
+            except exceptions.ErrorMessage as e:
+                redis_logger.error(f"Error retrieving client '{client_id}': {e.error['msgCode']}")
 
         redis_client = Redis.from_url(settings.REDIS_URL)
         handler = RedisHandler(redis=redis_client)
