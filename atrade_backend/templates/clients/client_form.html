@@ -28,7 +28,7 @@
                 {% endif %}
             </span>
         </h3>
-        <span class="statcard-desc">{{ object.type }}</span>
+        <span class="statcard-desc">{{ object.type.label }}</span>
     </div>
     {% if object %}
         <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
