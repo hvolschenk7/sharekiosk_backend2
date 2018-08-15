@@ -1,5 +1,4 @@
 import logging
-from logging import StreamHandler
 from random import randint
 from time import sleep
 
