@@ -16,6 +16,7 @@ class ClientTable(tables.Table):
         model = Client
         fields = ["id", "user", "client_group"]
         sequence = ("id", "name", "user", "client_group", "type", "modified")
+        attrs = {"class": "table text-nowrap"}
 
     id = columns.Column(verbose_name="Account #")
 
