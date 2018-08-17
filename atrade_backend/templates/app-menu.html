@@ -53,18 +53,45 @@
             <ul class="nav nav-pills nav-stacked flex-column">
                 <li class="nav-header">Brokerage</li>
                 <li class="nav-item">
+                    <a class="nav-link" href="{% url 'home' %}">Dashboard</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                  <li class="nav-item">
                     <a class="nav-link" href="{% url 'users:list' %}">Users</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Reports</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Billing</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'clients:list' %}">FIC / KYC Inbox <span class="badge badge-primary">8</span></a>
+                </li>
                 <li class="nav-header">Registry</li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Holdings</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Transactions</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Eligibility</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Encumbrances</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Book Overs</a>
+                </li>
                 <li class="nav-header">Exchange</li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">MDS</a>
+                    <a class="nav-link" href="#">Market Data</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Orders <span class="badge badge-primary">12</span></a>
                 </li>
             </ul>
             <hr class="visible-xs mt-3">
