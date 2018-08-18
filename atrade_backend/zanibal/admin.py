@@ -16,17 +16,8 @@ from config.settings.base import REDIS_LOGGER
 from . import models as zanibal_models
 from ..common.logging.redis import RedisHandler
 from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
-from ..clients import models
 from .api import transports
 
-admin.site.register(models.Address)
-admin.site.register(models.Bank)
-admin.site.register(models.BankAccount)
-admin.site.register(models.Client)
-admin.site.register(models.Contact)
-admin.site.register(models.Organization)
-admin.site.register(models.Individual)
-admin.site.register(models.NextOfKin)
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
