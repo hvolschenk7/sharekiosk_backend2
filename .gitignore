@@ -343,3 +343,4 @@ atrade_backend/media/
 /.env
 
 !.gitkeep
+!/atrade_backend/static/vendor/theme-dashboard/dist/
