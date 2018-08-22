@@ -143,7 +143,9 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
                     client_id.zanibal_id, api_client
                 )
             except exceptions.ErrorMessage as e:
-                redis_logger.error(f"Error retrieving client '{client_id}': {e.error['msgCode']}")
+                redis_logger.error(
+                    f"Error retrieving client '{client_id}': {e.error['msgCode']}"
+                )
 
         redis_client = Redis.from_url(settings.REDIS_URL)
         handler = RedisHandler(redis=redis_client)
