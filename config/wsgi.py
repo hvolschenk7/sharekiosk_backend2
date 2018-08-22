@@ -29,7 +29,7 @@ app_path = os.path.abspath(
 sys.path.append(os.path.join(app_path, "atrade_backend"))
 
 ROOT_DIR = (
-    environ.Path(__file__)
+    environ.Path(__file__) - 2
 )  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
 
 env = environ.Env()
