@@ -255,12 +255,6 @@ class JuristicPersonMixin:
         else:
             raise ValidationError(f"Unknown juristic person type '{value}'")
 
-    def clean(self):
-        if self.juristic_person is None:
-            raise ValidationError(
-                f"No juristic person has been set for client '{self}'"
-            )
-
 
 class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
@@ -340,6 +334,12 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
+
+    def clean(self):
+        if self.juristic_person is None:
+            raise ValidationError(
+                f"No juristic person has been set for client '{self}'"
+            )
 
 
 class DocumentType(TimeStampedModel, DateFramedModel):
