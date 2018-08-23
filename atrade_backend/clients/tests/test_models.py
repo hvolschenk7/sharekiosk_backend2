@@ -13,7 +13,7 @@ from ..models import (
     Organization,
     JuristicPersonModel,
     NextOfKin,
-)
+    DocumentType, Document)
 
 pytestmark = pytest.mark.django_db
 
@@ -84,6 +84,11 @@ class TestNextOfKinModel:
     def test_string_representation(self):
         nok = NextOfKin(name="Jane Doe", phone="+27123456789", relationship="Wife")
         assert str(nok) == "Jane Doe (Wife)"
+
+    def test_clean(self):
+        with pytest.raises(ValidationError):
+            nok = NextOfKin(name="Jane Doe", relationship="Wife")
+            nok.clean()
 
 
 class TestIndividualModel:
@@ -260,3 +265,15 @@ class TestClientModel:
             proto_client.juristic_person = None
 
             proto_client.clean()
+
+
+class TestDocumentTypeModel:
+    def test_string_representation(self):
+        doc_type = DocumentType(type="Bank statement")
+        assert str(doc_type) == "Bank statement"
+
+
+class TestDocumentModel:
+    def test_string_representation(self):
+        doc = Document(file="bank_statement.pdf")
+        assert str(doc) == "bank_statement.pdf"

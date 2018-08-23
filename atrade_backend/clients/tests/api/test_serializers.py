@@ -80,12 +80,14 @@ class TestContactSerializerV1:
             attrs = serializer.validated_data
             serializer.validate(attrs)
 
-    def test_validated_cell_phone(self, zanibal_individual_data_sample):
+    def test_validate_phone_number(self, zanibal_individual_data_sample):
         serializer = ContactSerializerV1()
 
         assert serializer.validate_cellPhone("0831234567") == "+27 83 123 4567"
         assert serializer.validate_cellPhone("(012)1234567") == "+27 12 123 4567"
         assert serializer.validate_cellPhone("+1 555 1234567") == "+1 555-123-4567"
+
+        assert serializer.validate_cellPhone("") == ""
 
 
 class TestIndividualSerializerV1:
