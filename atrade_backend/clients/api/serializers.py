@@ -4,7 +4,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 
-from atrade_backend.common.api.serializers import NestingSerializerMixin
+from ...common.api.serializers import NestingSerializerMixin
 from config.settings.base import REDIS_LOGGER
 from ...common.templatetags.logging_extras import SUCCESS
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
@@ -190,12 +190,20 @@ class ContactSerializerV1(serializers.ModelSerializer):
 
 class NextOfKinSerializerV1(serializers.ModelSerializer):
     nexofKin = serializers.CharField(source="name")
-    nexofKinEmailAddress = serializers.CharField(source="email", required=False, allow_blank=True)
+    nexofKinEmailAddress = serializers.CharField(
+        source="email", required=False, allow_blank=True
+    )
 
-    nextofKinAddress = serializers.CharField(source="address", required=False, allow_blank=True)
-    nextofKinPhone = serializers.CharField(source="phone", required=False, allow_blank=True)
+    nextofKinAddress = serializers.CharField(
+        source="address", required=False, allow_blank=True
+    )
+    nextofKinPhone = serializers.CharField(
+        source="phone", required=False, allow_blank=True
+    )
 
-    nextofKinRelationship = serializers.CharField(source="relationship", required=False, allow_blank=True)
+    nextofKinRelationship = serializers.CharField(
+        source="relationship", required=False, allow_blank=True
+    )
 
     class Meta:
         model = models.NextOfKin
@@ -343,8 +351,8 @@ class ClientSerializerVersion1(
 
     def set_client_type(self, data):
         if (
-            data.get("partnerType", Client.INDIVIDUAL.id).lower()
-            == Client.INDIVIDUAL.id.lower()
+            data.get("partnerType", Client.INDIVIDUAL).lower()
+            == Client.INDIVIDUAL.lower()
         ):
             self.fields.pop("juristic_person_organization")
         else:

@@ -50,7 +50,7 @@ Environment variables can be set at operating system level, or using ``.env`` fi
 Migrations
 ^^^^^^^^^^
 
-* Ensure that you have activated the virtual environment for your project::
+* Ensure that you have activated the virtual environment for your project (see: https://virtualenvwrapper.readthedocs.io/en/latest/install.html)::
 
     workon <project_name>
 

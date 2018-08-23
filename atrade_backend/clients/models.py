@@ -1,5 +1,3 @@
-from collections import namedtuple
-
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -220,16 +218,54 @@ class Organization(JuristicPersonModel):
         else:
             return JuristicPersonModel.DEFAULT_NAME
 
+    @property
+    def identifier(self):
+        return self.registration_number
 
-class Client(DateFramedModel, TimeStampedModel, UUIDModel):
+
+class JuristicPersonMixin:
+
+    INDIVIDUAL = "INDIVIDUAL"
+    ORGANIZATION = "ORGANIZATION"
+    JURISTIC_TYPE_CHOICES = Choices(
+        (INDIVIDUAL, _("Individual")), (ORGANIZATION, _("Organization"))
+    )
+
+    juristic_person_individual = None
+    juristic_person_organization = None
+
+    @property
+    def juristic_person(self):
+        if self.juristic_person_individual is not None:
+            return self.juristic_person_individual
+
+        if self.juristic_person_organization is not None:
+            return self.juristic_person_organization
+
+        return None
+
+    @juristic_person.setter
+    def juristic_person(self, value):
+        if value is None:
+            self.juristic_person_individual = value
+            self.juristic_person_organization = value
+
+        elif isinstance(value, Individual):
+            self.juristic_person_individual = value
+            self.juristic_person_organization = None
+
+        elif isinstance(value, Organization):
+            self.juristic_person_individual = None
+            self.juristic_person_organization = value
+        else:
+            raise ValidationError(f"Unknown juristic person type '{value}'")
+
+
+class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
     CLIENT_GROUP_CHOICES = Choices(
         ("R", _("Regular")), ("P", _("Private")), ("I", _("Institutional"))
     )
-
-    client_type = namedtuple("ClientType", "id label")
-    INDIVIDUAL = client_type("INDIVIDUAL", _("Individual"))
-    ORGANIZATION = client_type("ORGANIZATION", _("Organization"))
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
@@ -272,27 +308,25 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
         # ]
 
-    def get_absolute_url(self):
-        return reverse("clients:detail", kwargs={"uuid": self.uuid})
-
-    @property
-    def juristic_person(self):
-
-        if self.juristic_person_individual is not None:
-            return self.juristic_person_individual
-
-        if self.juristic_person_organization is not None:
-            return self.juristic_person_organization
-
-        raise ValidationError(
-            "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
-        )
-
     @property
     def type(self):
         if isinstance(self.juristic_person, Individual):
-            return self.INDIVIDUAL
-        return self.ORGANIZATION
+            return self.JURISTIC_TYPE_CHOICES.INDIVIDUAL
+        elif isinstance(self.juristic_person, Organization):
+            return self.JURISTIC_TYPE_CHOICES.ORGANIZATION
+
+        raise ValidationError(f"Unknown client type '{self.juristic_person}'")
+
+    @property
+    def is_individual(self):
+        return self.type == self.JURISTIC_TYPE_CHOICES.INDIVIDUAL
+
+    @property
+    def is_organization(self):
+        return self.type == self.JURISTIC_TYPE_CHOICES.ORGANIZATION
+
+    def get_type_display(self):
+        return self.JURISTIC_TYPE_CHOICES[self.type]
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()
@@ -301,4 +335,72 @@ class Client(DateFramedModel, TimeStampedModel, UUIDModel):
         return self.juristic_person.get_full_name()
 
     def __str__(self):
-        return f"{self.id} - {self.get_full_name()}"
+        identifier = "Unknown" if self.id is None else self.id
+        name = JuristicPersonModel.DEFAULT_NAME if self.juristic_person is None else self.get_full_name()
+        return f"{identifier} - {name}"
+
+    def get_absolute_url(self):
+        return reverse("clients:detail", kwargs={"uuid": self.uuid})
+
+    def clean(self):
+        if self.id is not None and self.juristic_person is None:
+            raise ValidationError(
+                f"No juristic person has been set for client '{self}'"
+            )
+
+
+class DocumentType(TimeStampedModel, DateFramedModel):
+
+    type = models.CharField(_("document type"), unique=True, max_length=50)
+    for_client_type = models.CharField(
+        _("for client type"),
+        choices=JuristicPersonMixin.JURISTIC_TYPE_CHOICES,
+        default=JuristicPersonMixin.JURISTIC_TYPE_CHOICES.INDIVIDUAL,
+        max_length=50,
+    )
+
+    def __str__(self):
+        return f"{self.type}"
+
+
+class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
+
+    STATUS_CHOICES = Choices(
+        ("N", _("New")),
+        ("V", _("Verified")),
+        ("O", _("Outstanding")),
+        ("P", _("Pending")),
+    )
+
+    type = models.ForeignKey(
+        DocumentType, null=True, blank=True, on_delete=models.PROTECT
+    )
+
+    file = models.FileField(_("file"), upload_to="fica/")
+
+    status = models.CharField(
+        _("status"),
+        choices=STATUS_CHOICES,
+        default=STATUS_CHOICES.N,
+        max_length=1,
+        blank=True,
+    )
+
+    juristic_person_individual = models.ForeignKey(
+        Individual,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="documents",
+    )
+
+    juristic_person_organization = models.ForeignKey(
+        Organization,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="documents",
+    )
+
+    def __str__(self):
+        return f"{self.file}"

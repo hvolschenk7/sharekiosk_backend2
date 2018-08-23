@@ -1,5 +1,7 @@
 import django
-from django.forms.utils import ErrorList
+from crispy_forms.helper import FormHelper
+from crispy_forms.layout import Layout, Fieldset, Field
+from django.forms import ModelForm
 
 from atrade_backend.common.forms import NestedModelForm
 from .models import (
@@ -12,6 +14,7 @@ from .models import (
     NextOfKin,
     JuristicPersonModel,
     Bank,
+    Document
 )
 from ..users.models import User
 
@@ -166,3 +169,30 @@ class OrganizationClientForm(ClientForm):
     class Meta(ClientForm.Meta):
 
         nested_forms = [UserForm, OrganizationForm]
+
+
+class DocumentForm(ModelForm):
+    class Meta:
+        model = Document
+        fields = ("type", "file", "status")
+
+
+class DocumentFormHelper(FormHelper):
+
+    def __init__(self, *args, **kwargs):
+        super(DocumentFormHelper, self).__init__(*args, **kwargs)
+
+        # Display inline table rows
+        self.template = "clients/document_table_inline_formset.html"
+
+        # Set 'custom-select' bootstrap class
+        self.layout = Layout(
+            Fieldset(
+                "Upload documents",
+                Field("type", css_class="custom-select"),
+                "file",
+                Field("status", css_class="custom-select"),
+            )
+        )
+
+        self.form_id = "document-list-form"

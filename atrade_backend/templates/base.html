@@ -15,11 +15,13 @@
         </div>
     </div>
     <div class="container">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
+        <div id="messages">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
         <div class="row">
             {% include "app-menu.html" %}
             {% block content %}
@@ -40,7 +42,8 @@
 
     <!-- place project specific Javascript in this file -->
     {% compress js %}
-    <script src="{% static 'js/project.js' %}"></script>
+        <script src="{% static 'js/project.js' %}"></script>
+        <script src="{% static 'js/common/messages.js' %}"></script>
     {% endcompress %}
 
     {% block javascript %}

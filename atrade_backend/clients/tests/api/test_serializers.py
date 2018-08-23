@@ -105,7 +105,7 @@ class TestClientSerializerVersion1:
         assert "juristic_person_individual" in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
 
-        serializer.set_client_type({"partnerType": Client.INDIVIDUAL.id})
+        serializer.set_client_type({"partnerType": Client.INDIVIDUAL})
         assert "juristic_person_individual" in serializer.fields.keys()
         assert "juristic_person_organization" not in serializer.fields.keys()
 
@@ -116,7 +116,7 @@ class TestClientSerializerVersion1:
         assert "juristic_person_individual" in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
 
-        serializer.set_client_type({"partnerType": Client.ORGANIZATION.id})
+        serializer.set_client_type({"partnerType": Client.ORGANIZATION})
         assert "juristic_person_individual" not in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
 

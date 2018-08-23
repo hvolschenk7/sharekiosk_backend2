@@ -16,7 +16,9 @@ class UserSerializer(serializers.ModelSerializer):
     secretQuestion = serializers.CharField(source="security_question", required=False)
     secretAnswer = serializers.CharField(source="security_answer", required=False)
 
-    forcePasswordReset = serializers.BooleanField(source="force_password_reset", required=False)
+    forcePasswordReset = serializers.BooleanField(
+        source="force_password_reset", required=False
+    )
 
     class Meta:
         model = User

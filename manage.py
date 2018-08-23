@@ -1,6 +1,18 @@
 #!/usr/bin/env python
 import os
 import sys
+import environ
+
+ROOT_DIR = (
+    environ.Path(__file__) - 1
+)  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
+
+env = environ.Env()
+
+READ_DOT_ENV_FILE = env.bool("DJANGO_READ_DOT_ENV_FILE", default=True)
+if READ_DOT_ENV_FILE:
+    # OS environment variables take precedence over variables from .env
+    env.read_env(str(ROOT_DIR.path(".env")))
 
 if __name__ == "__main__":
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.local")
