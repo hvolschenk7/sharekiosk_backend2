@@ -336,7 +336,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
     def clean(self):
-        if self.juristic_person is None:
+        if self.id is not None and self.juristic_person is None:
             raise ValidationError(
                 f"No juristic person has been set for client '{self}'"
             )
