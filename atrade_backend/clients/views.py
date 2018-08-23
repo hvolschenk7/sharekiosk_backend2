@@ -263,23 +263,6 @@ class DocumentView(View):
                 {"success": True, "message": message, "data": formset_html}
             )
 
-            # Use the recently saved document to display a new editable version of the form immediately
-            # new_form = DocumentForm(initial=vars(document))
-            # helper = DocumentFormHelper()
-            # helper.template = "clients/document_table_inline_form.html"
-            #
-            # ctx = {}
-            # ctx.update(csrf(request))
-            # form_html = render_crispy_form(new_form, helper=helper, context=ctx)
-            #
-            # return JsonResponse(
-            #     {
-            #         "success": True,
-            #         "message": f"Uploaded document '{document}'",
-            #         "data": form_html,
-            #     }
-            # )
-
         return JsonResponse(
             {
                 "success": False,

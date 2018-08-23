@@ -17,3 +17,17 @@ Issues with the above approach:
 4. Undocumented: No mention in the documentation, or it's too hard for me to find
 */
 $('.form-group').removeClass('row');
+
+
+// Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
+var csrftoken = getCookie('csrftoken')
+
+$(document).ready(function () {
+  $.ajaxSetup({
+    beforeSend: function (xhr, settings) {
+      if (!csrfSafeMethod(settings.type) && !this.crossDomain) {
+        xhr.setRequestHeader('X-CSRFToken', csrftoken)
+      }
+    }
+  })
+})

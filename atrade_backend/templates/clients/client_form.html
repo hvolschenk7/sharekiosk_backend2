@@ -34,7 +34,7 @@
         <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
     {% else %}
         {% if forms.juristic_person_individual %}
-            <div id="id-clientForm" action="{% url 'clients:create' 'individual' %}" method="post">
+            <form id="id-clientForm" action="{% url 'clients:create' 'individual' %}" method="post">
         {% else %}
             <form id="id-clientForm" action="{% url 'clients:create' 'organization' %}" method="post">
         {% endif %}

@@ -1,7 +1,8 @@
 import pytest
 from django.core.exceptions import ValidationError
+from factory import Faker
 
-from .factories import ClientFactory, OrganizationFactory
+from .factories import ClientFactory, OrganizationFactory, ContactFactory
 from ..models import (
     Address,
     Bank,
@@ -113,6 +114,12 @@ class TestOrganizationModel:
 
         assert company.get_full_name() == JuristicPersonModel.DEFAULT_NAME
 
+    def test_identifier(self):
+
+        company = Organization(registration_number="12345")
+
+        assert company.identifier == "12345"
+
 
 class TestClientModel:
     @pytest.mark.skip(reason="Pending view implementations")
@@ -121,26 +128,17 @@ class TestClientModel:
         client = Client()
         assert client.get_absolute_url() == f"/clients/{client.id}/"
 
-    def test_no_juristic_person(self):
-        with pytest.raises(ValidationError):
-
-            proto_client = ClientFactory.build()
-            proto_client.juristic_person_individual = None
-            proto_client.juristic_person_organization = None
-
-            assert not proto_client.juristic_person
-
     def test_type_individual(self):
         proto_client = ClientFactory.build()
 
-        assert proto_client.type.id == Client.INDIVIDUAL.id
+        assert proto_client.type == Client.INDIVIDUAL
 
     def test_type_organization(self):
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
 
-        assert proto_client.type.id == Client.ORGANIZATION.id
+        assert proto_client.type == Client.ORGANIZATION
 
     def test_get_short_name_individual(self):
 
@@ -171,7 +169,6 @@ class TestClientModel:
         )
 
     def test_get_full_name_organization(self):
-
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
@@ -182,7 +179,6 @@ class TestClientModel:
         )
 
     def test_string_representation(self):
-
         proto_client = ClientFactory.build()
         proto_client.id = 123
 
@@ -191,7 +187,76 @@ class TestClientModel:
             == f"{proto_client.id} - {proto_client.juristic_person_individual.get_full_name()}"
         )
 
+    def test_string_representation_fallback(self):
+
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_individual = None
+
+        assert (
+            str(proto_client)
+            == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
+        )
+
+    def test_juristic_person(self):
+        proto_client = ClientFactory.build()
+
+        assert proto_client.juristic_person.get_full_name() == proto_client.juristic_person_individual.get_full_name()
+
+    def test_juristic_person_none(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person_individual = None
+
+        assert proto_client.juristic_person is None
+
+    def test_juristic_person_setter(self):
+        proto_client = ClientFactory.build()
+
+        proto_client.juristic_person = OrganizationFactory.build()
+
+        assert proto_client.juristic_person.get_full_name() == proto_client.juristic_person_organization.get_full_name()
+
+    def test_juristic_person_setter_invalid(self):
+        with pytest.raises(ValidationError):
+            proto_client = ClientFactory.build()
+
+            proto_client.juristic_person = ""
+
+    def test_juristic_person_setter_none(self):
+        proto_client = ClientFactory.build()
+
+        assert proto_client.juristic_person is not None
+        proto_client.juristic_person = None
+        assert proto_client.juristic_person is None
+
+    def test_is_individual(self):
+        proto_client = ClientFactory.build()
+
+        assert proto_client.is_individual
+        assert not proto_client.is_organization
+
+    def test_is_organization(self):
+        proto_client = ClientFactory.build()
+        proto_client.juristic_person = OrganizationFactory.build()
+
+        assert not proto_client.is_individual
+        assert proto_client.is_organization
+
+    def test_get_type_display(self):
+        proto_client = ClientFactory.build()
+
+        assert proto_client.get_type_display() == "Individual"
+
     def test_get_absolute_url(self):
         proto_client = ClientFactory.build()
         proto_client.id = 123
+
         assert proto_client.get_absolute_url() == f"/clients/{proto_client.uuid}/"
+
+    def test_get_clean(self):
+        with pytest.raises(ValidationError):
+            proto_client = ClientFactory.build()
+            proto_client.id = 123
+
+            proto_client.juristic_person = None
+
+            proto_client.clean()

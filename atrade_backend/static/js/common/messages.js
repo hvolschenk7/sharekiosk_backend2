@@ -13,11 +13,10 @@
   var messages = {
 
     addMessage: function (level, message, overwrite) {
-
       var messageHTML =
-            '<div class="alert alert-' + level + ' alert-dismissible fade show" role="alert">'
-            + message + '<button type="button" class="close" data-dismiss="alert" aria-label="Close">'
-            + '<span aria-hidden="true">&times;</span></button></div>'
+            '<div class="alert alert-' + level + ' alert-dismissible fade show" role="alert">' +
+            message + '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+            '<span aria-hidden="true">&times;</span></button></div>'
 
       if (overwrite === true) {
         $('#messages').html(
@@ -44,7 +43,6 @@
 
     error: function (message, overwrite) {
       messages.addMessage('error', message, overwrite)
-
     }
   }
 

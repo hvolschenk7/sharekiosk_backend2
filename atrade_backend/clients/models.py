@@ -242,15 +242,20 @@ class JuristicPersonMixin:
         if self.juristic_person_organization is not None:
             return self.juristic_person_organization
 
-        raise ValidationError(
-            "Neither 'juristic_person_individual' nor 'juristic_person_organization' is set"
-        )
+        return None
 
     @juristic_person.setter
     def juristic_person(self, value):
-        if isinstance(value, Individual):
+        if value is None:
             self.juristic_person_individual = value
+            self.juristic_person_organization = value
+
+        elif isinstance(value, Individual):
+            self.juristic_person_individual = value
+            self.juristic_person_organization = None
+
         elif isinstance(value, Organization):
+            self.juristic_person_individual = None
             self.juristic_person_organization = value
         else:
             raise ValidationError(f"Unknown juristic person type '{value}'")
@@ -330,7 +335,9 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         return self.juristic_person.get_full_name()
 
     def __str__(self):
-        return f"{self.id} - {self.get_full_name()}"
+        identifier = "Unknown" if self.id is None else self.id
+        name = JuristicPersonModel.DEFAULT_NAME if self.juristic_person is None else self.get_full_name()
+        return f"{identifier} - {name}"
 
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
