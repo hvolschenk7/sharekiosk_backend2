@@ -4,7 +4,7 @@ import sys
 import environ
 
 ROOT_DIR = (
-    environ.Path(__file__)
+    environ.Path(__file__) - 1
 )  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
 
 env = environ.Env()
