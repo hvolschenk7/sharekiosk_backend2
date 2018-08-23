@@ -225,8 +225,10 @@ class Organization(JuristicPersonModel):
 
 class JuristicPersonMixin:
 
+    INDIVIDUAL = "INDIVIDUAL"
+    ORGANIZATION = "ORGANIZATION"
     JURISTIC_TYPE_CHOICES = Choices(
-        ("INDIVIDUAL", _("Individual")), ("ORGANIZATION", _("Organization"))
+        (INDIVIDUAL, _("Individual")), (ORGANIZATION, _("Organization"))
     )
 
     juristic_person_individual = None

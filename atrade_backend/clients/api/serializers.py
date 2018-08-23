@@ -351,8 +351,8 @@ class ClientSerializerVersion1(
 
     def set_client_type(self, data):
         if (
-            data.get("partnerType", Client.INDIVIDUAL.id).lower()
-            == Client.INDIVIDUAL.id.lower()
+            data.get("partnerType", Client.INDIVIDUAL).lower()
+            == Client.INDIVIDUAL.lower()
         ):
             self.fields.pop("juristic_person_organization")
         else:
