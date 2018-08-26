@@ -25,13 +25,9 @@ from .forms import (
 class ClientTable(tables.Table):
     class Meta:
         model = Client
-        fields = ["id", "user", "client_group"]
-        sequence = ("id", "name", "user", "client_group", "type", "modified")
+        fields = ["user"]
+        sequence = ("name", "identifier", "phone", "email", "user", "modified")
         attrs = {"class": "table text-nowrap"}
-
-    id = columns.Column(verbose_name="Account #")
-
-    user = columns.Column(linkify=("users:detail", [A("user")]))
 
     name = columns.Column(
         verbose_name="Name",
@@ -40,9 +36,22 @@ class ClientTable(tables.Table):
         linkify=("clients:detail", [A("uuid")]),
     )
 
-    type = columns.Column(
-        verbose_name="Type", accessor="get_type_display", orderable=False
+    identifier = columns.Column(
+        verbose_name="ID",
+        accessor="juristic_person.identifier",
     )
+
+    phone = columns.Column(
+        verbose_name="Cell",
+        accessor="juristic_person.contact.cell_phone",
+    )
+
+    email = columns.Column(
+        verbose_name="Email",
+        accessor="juristic_person.contact.email_address",
+    )
+
+    user = columns.Column(linkify=("users:detail", [A("user")]))
 
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -65,14 +74,19 @@ class ClientViewMixin:
 
 
 class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
+
     search_fields = [
-        "id",
         "user__username",
-        "juristic_person_individual__contact__first_name",
-        "juristic_person_individual__contact__last_name",
-        "juristic_person_organization__contact__first_name",
-        "juristic_person_organization__contact__last_name",
+        "juristic_person_individual__identifier",
+        "juristic_person_organization__registration_number"
     ]
+
+    for person in ["juristic_person_individual", "juristic_person_organization"]:
+        search_fields.append(f"{person}__contact__first_name")
+        search_fields.append(f"{person}__contact__last_name")
+        search_fields.append(f"{person}__contact__cell_phone")
+        search_fields.append(f"{person}__contact__email_address")
+
     model = Client
     table_class = ClientTable
 
