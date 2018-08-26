@@ -2,6 +2,7 @@ import django
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field
 from django.forms import ModelForm
+from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.common.forms import NestedModelForm
 from .models import (
@@ -10,11 +11,12 @@ from .models import (
     Individual,
     Organization,
     BankAccount,
-    Address,
+    ResidentialAddress,
+    PostalAddress,
     NextOfKin,
     JuristicPersonModel,
     Bank,
-    Document
+    Document,
 )
 from ..users.models import User
 
@@ -51,13 +53,22 @@ class BankAccountForm(NestedModelForm):
         foreign_key_field = "bank_account"
 
 
-class AddressForm(NestedModelForm):
+class ResidentialAddressForm(NestedModelForm):
     class Meta:
-        model = Address
+        model = ResidentialAddress
         fields = ["line_1", "line_2", "city", "province", "post_code"]
 
         parent_model = JuristicPersonModel
-        foreign_key_field = "address"
+        foreign_key_field = "residential_address"
+
+
+class PostalAddressForm(NestedModelForm):
+    class Meta:
+        model = PostalAddress
+        fields = ["line_1", "line_2", "city", "province", "post_code"]
+
+        parent_model = JuristicPersonModel
+        foreign_key_field = "postal_address"
 
 
 class NextOfKinForm(NestedModelForm):
@@ -67,6 +78,17 @@ class NextOfKinForm(NestedModelForm):
 
         parent_model = Contact
         foreign_key_field = "next_of_kin"
+
+    # Override model field to allow saving form without having to supply values.
+    # Allows next of kin to be deleted by simply saving an empty form.
+    name = django.forms.CharField(
+        label=_("Name"),
+        max_length=150,
+        required=False,
+        help_text=_(
+            "First and last name of the next of kin. If left blank then no next of kin will be added."
+        ),
+    )
 
 
 class ContactForm(NestedModelForm):
@@ -119,7 +141,12 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "juristic_person_individual"
-        nested_forms = [BankAccountForm, AddressForm, ContactForm]
+        nested_forms = [
+            BankAccountForm,
+            ResidentialAddressForm,
+            PostalAddressForm,
+            ContactForm,
+        ]
 
 
 class OrganizationForm(JuristicPersonFormMixin, NestedModelForm):
@@ -138,7 +165,12 @@ class OrganizationForm(JuristicPersonFormMixin, NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "juristic_person_organization"
-        nested_forms = [BankAccountForm, AddressForm, ContactForm]
+        nested_forms = [
+            BankAccountForm,
+            ResidentialAddressForm,
+            PostalAddressForm,
+            ContactForm,
+        ]
 
 
 class ClientForm(NestedModelForm):
@@ -178,7 +210,6 @@ class DocumentForm(ModelForm):
 
 
 class DocumentFormHelper(FormHelper):
-
     def __init__(self, *args, **kwargs):
         super(DocumentFormHelper, self).__init__(*args, **kwargs)
 

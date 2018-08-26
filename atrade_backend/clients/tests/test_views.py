@@ -3,12 +3,14 @@ from collections import OrderedDict
 import pytest
 from django.views import View
 
+from atrade_backend.clients import views
 from ...clients.tests.factories import ClientFactory
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
     IndividualClientForm,
     OrganizationClientForm,
+    NextOfKinForm,
 )
 from ...clients.models import Client
 from ...clients.views import ClientViewMixin
@@ -67,3 +69,33 @@ class TestClientViewMixin:
 
         test_view = MixinTest()
         assert test_view.form_class == IndividualClientForm
+
+
+def test_remove_next_of_kin_if_empty():
+
+    next_of_kin_data = {
+        "next_of_kin-name": "",
+        "next_of_kin-email": "",
+        "next_of_kin-address": "",
+        "next_of_kin-phone": "",
+        "next_of_kin-relationship": "",
+    }
+
+    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+
+    assert "next_of_kin" not in views._remove_next_of_kin_form_if_empty(forms)
+
+
+def test_remove_next_of_kin_if_empty_not_empty():
+
+    next_of_kin_data = {
+        "next_of_kin-name": "Jane Doe",
+        "next_of_kin-email": "",
+        "next_of_kin-address": "",
+        "next_of_kin-phone": "",
+        "next_of_kin-relationship": "",
+    }
+
+    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+
+    assert "next_of_kin" in views._remove_next_of_kin_form_if_empty(forms)

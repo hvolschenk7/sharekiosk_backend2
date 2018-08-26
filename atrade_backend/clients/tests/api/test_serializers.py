@@ -1,21 +1,23 @@
-import datetime
+from datetime import datetime
 
 import pytest
 from rest_framework.exceptions import ValidationError
 
-from ...models import Client
+from ...models import Client, Individual
 from ...api.serializers import (
     AccountOpenedSerializerMixin,
     ClientSerializerVersion1,
     BankAccountSerializerV1,
     ContactSerializerV1,
     IndividualSerializerV1,
+    ResidentialAddressSerializerV1,
+    JuristicPersonMixinV1,
 )
 
 
 class TestAccountOpenedSerializerMixin:
     def test_validate_accountOpened(self):
-        date = datetime.datetime.now()
+        date = datetime.now()
         timestamp = int(date.timestamp()) * 1000
 
         serializer = AccountOpenedSerializerMixin()
@@ -47,6 +49,14 @@ class TestBankAccountSerializerV1:
         attrs = serializer.validate(attrs)
 
         assert attrs["account_holder"] == "John Doe"
+
+
+class TestResidentialAddressSerializerV1:
+    def test_validate_primaryCountry(self):
+
+        serializer = ResidentialAddressSerializerV1()
+        assert serializer.validate_primaryCountry("South Africa") == "ZA"
+        assert serializer.validate_primaryCountry("south africa") == "ZA"
 
 
 class TestContactSerializerV1:
@@ -90,13 +100,59 @@ class TestContactSerializerV1:
         assert serializer.validate_cellPhone("") == ""
 
 
+class TestJuristicPersonMixinV1:
+
+    # Class to instantiate abstract model
+    class PersonSerializer(JuristicPersonMixinV1):
+        pass
+
+    def test_validate_no_postal_address(self):
+
+        serializer = self.PersonSerializer()
+
+        address_info = {
+            "residential_address": {
+                "line_1": "123 Some Street\r\nSome City",
+                "line_2": "Some City",
+                "city": "Pretoria",
+                "province": "Gauteng",
+                "post_code": "0081",
+            }
+        }
+
+        assert (
+            serializer.validate(address_info)["postal_address"]
+            == address_info["residential_address"]
+        )
+
+
 class TestIndividualSerializerV1:
-    def test_validate_accountOpened(self):
-        date = datetime.datetime.now()
+    def test_validate_birthDate(self):
+        date = datetime.now()
         timestamp = int(date.timestamp()) * 1000
 
         serializer = IndividualSerializerV1()
         assert serializer.validate_birthDate(timestamp) == date.strftime("%Y-%m-%d")
+
+    def test_validate_sets_date_of_birth(self):
+        serializer = IndividualSerializerV1()
+
+        individual_info = {
+            "identifier_type": Individual.IDENTIFIER_TYPE_CHOICES.I,
+            "identifier": "7703175014085",
+            "nationality": "ZA",
+            "residential_address": {
+                "line_1": "123 Some Street\r\nSome City",
+                "line_2": "Some City",
+                "city": "Pretoria",
+                "province": "Gauteng",
+                "post_code": "0081",
+            },
+        }
+
+        assert serializer.validate(individual_info)[
+            "date_of_birth"
+        ] == datetime.strptime("770317", "%y%m%d")
 
 
 class TestClientSerializerVersion1:

@@ -30,7 +30,12 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         validators=[username_validator],
         error_messages={"unique": _("A user with that username already exists.")},
     )
-    email = models.EmailField(_("email address"))
+    email = models.EmailField(
+        _("email address"),
+        help_text=_(
+            "Required. Used for all email communication originating from the system."
+        ),
+    )
 
     security_question = models.CharField(
         _("security question"),
@@ -71,7 +76,7 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         default=True,
         help_text=_(
             "Designates whether this user should be treated as active. "
-            "Unselect this instead of deleting accounts."
+            "Un-select this instead of deleting accounts."
         ),
     )
 

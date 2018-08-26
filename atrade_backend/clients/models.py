@@ -1,3 +1,7 @@
+import re
+from datetime import datetime
+
+from django.core import validators
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -8,6 +12,7 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from ..common.validators import isalnum, isdigit
 from ..common.models import UUIDModel, DateFramedModel
 from ..users.models import User
 
@@ -27,12 +32,43 @@ class Bank(TimeStampedModel, DateFramedModel):
 
 class BankAccount(TimeStampedModel, DateFramedModel):
 
-    bank_name = models.ForeignKey(Bank, on_delete=models.PROTECT)
+    bank_name = models.ForeignKey(
+        Bank,
+        on_delete=models.PROTECT,
+        help_text=_("Required. The name of the bank / financial institution."),
+    )
 
-    account_holder = models.CharField(_("account holder"), max_length=150)
-    account_number = models.BigIntegerField(_("account number"))
-    branch = models.CharField(_("branch name"), null=True, blank=True, max_length=150)
-    branch_code = models.IntegerField(_("branch code"), null=True, blank=True)
+    account_holder = models.CharField(
+        _("account holder"),
+        max_length=150,
+        help_text=_("Required. The name that the account is registered in."),
+    )
+
+    account_number = models.CharField(
+        _("account number"),
+        max_length=34,  # Max length of IBAN number format.
+        validators=[isalnum],
+        help_text=_(
+            "Required. This account will be used for deposits and withdrawals. Alphanumeric characters only."
+        ),
+    )
+
+    branch = models.CharField(
+        _("branch name"),
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_("Optional. Name of the client's bank branch."),
+    )
+
+    branch_code = models.CharField(
+        _("branch code"),
+        null=True,
+        blank=True,
+        max_length=10,
+        validators=[isdigit],
+        help_text=_("The client's bank branch code. Digits only."),
+    )
 
     class Meta:
         unique_together = ("account_number", "bank_name")
@@ -41,7 +77,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
 
-class Address(TimeStampedModel, DateFramedModel):
+class AddressModelMixin(TimeStampedModel, DateFramedModel):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
         "Free State",
@@ -55,13 +91,82 @@ class Address(TimeStampedModel, DateFramedModel):
         "Other",
     )
 
-    line_1 = models.CharField(_("address line 1"), max_length=150)
-    line_2 = models.CharField(
-        _("address line 2"), blank=True, null=True, max_length=150
+    city = models.CharField(
+        _("city"), max_length=150, help_text=_("Required. The city for this address.")
     )
-    city = models.CharField(_("city"), max_length=150)
-    province = models.CharField(_("province"), choices=PROVINCE_CHOICES, max_length=50)
-    post_code = models.IntegerField(_("post code"), blank=True, null=True)
+
+    post_code = models.CharField(
+        _("post code"),
+        blank=True,
+        null=True,
+        max_length=10,
+        validators=[isalnum],
+        help_text=_("Postal code. Alphanumeric characters only."),
+    )
+
+    country = CountryField(
+        _("country"),
+        default="ZA",
+        max_length=2,
+        help_text=_("Required. Defaults to 'South Africa'."),
+    )
+
+    class Meta:
+        abstract = True
+
+
+class ResidentialAddress(AddressModelMixin):
+
+    line_1 = models.CharField(
+        _("address line 1"),
+        max_length=150,
+        help_text=_("Required. The residential / business street address."),
+    )
+
+    line_2 = models.CharField(
+        _("address line 2"),
+        blank=True,
+        null=True,
+        max_length=150,
+        help_text=_("Suburb or other relevant address information."),
+    )
+
+    province = models.CharField(
+        _("province"),
+        choices=AddressModelMixin.PROVINCE_CHOICES,
+        max_length=50,
+        help_text=_(
+            "Province or state for this address. Select 'Other' if not one of the available options."
+        ),
+    )
+
+    def __str__(self):
+        return f"{self.line_1}, {self.city}"
+
+
+class PostalAddress(AddressModelMixin):
+    line_1 = models.CharField(
+        _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
+    )
+
+    line_2 = models.CharField(
+        _("address line 2"),
+        blank=True,
+        null=True,
+        max_length=150,
+        help_text=_("Postal address line 2."),
+    )
+
+    province = models.CharField(
+        _("province"),
+        choices=AddressModelMixin.PROVINCE_CHOICES,
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text=_(
+            "Province or state for this address. Select 'Other' if not one of the available options."
+        ),
+    )
 
     def __str__(self):
         return f"{self.line_1}, {self.city}"
@@ -69,43 +174,115 @@ class Address(TimeStampedModel, DateFramedModel):
 
 class NextOfKin(TimeStampedModel, DateFramedModel):
 
-    name = models.CharField(_("name"), max_length=150)
-    phone = PhoneNumberField(_("phone"), null=True, blank=True, max_length=15)
-    email = models.EmailField(_("email"), null=True, blank=True)
-    address = models.CharField(_("address"), null=True, blank=True, max_length=255)
+    name = models.CharField(
+        _("name"),
+        max_length=150,
+        help_text=_(
+            "First and last name of the next of kin. If left blank then no next of kin will be added."
+        ),
+    )
+
+    phone = PhoneNumberField(
+        _("phone"),
+        null=True,
+        blank=True,
+        max_length=15,
+        help_text=_(
+            "Required if an email address is not provided. Must be provided in international "
+            "format (e.g. +27 83 123 4567)"
+        ),
+    )
+
+    email = models.EmailField(
+        _("email"),
+        null=True,
+        blank=True,
+        help_text=_("Required if a phone number is not provided."),
+    )
+
+    address = models.CharField(
+        _("address"),
+        null=True,
+        blank=True,
+        max_length=255,
+        help_text=_("Address for the next of kin."),
+    )
 
     relationship = models.CharField(
-        _("relationship"), null=True, blank=True, max_length=150
+        _("relationship"),
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_("Information on how this person is related to the client."),
     )
 
     class Meta:
         verbose_name = _("next of kin")
         verbose_name_plural = _("next of kin")
 
+    def clean(self):
+        super(NextOfKin, self).clean()
+
+        if (
+            self.phone in validators.EMPTY_VALUES
+            and self.email in validators.EMPTY_VALUES
+        ):
+            raise ValidationError(
+                _(
+                    "Need to specify either a phone number or email address for the next of kin."
+                )
+            )
+
     def __str__(self):
         return f"{self.name} ({self.relationship})"
-
-    def clean(self):
-        if self.phone is None and self.email is None:
-            raise ValidationError(
-                "Need to specify either a phone number or email address for the next of kin."
-            )
 
 
 class Contact(TimeStampedModel, DateFramedModel):
 
     first_name = models.CharField(_("first name"), max_length=150)
+
     middle_name = models.CharField(
         _("middle name"), blank=True, null=True, max_length=150
     )
+
     last_name = models.CharField(_("last name"), max_length=150)
 
-    cell_phone = PhoneNumberField(_("cell phone"), unique=True, max_length=15)
-    home_phone = PhoneNumberField(_("home phone"), blank=True, null=True, max_length=15)
-    work_phone = PhoneNumberField(_("work phone"), blank=True, null=True, max_length=15)
-    email_address = models.EmailField(_("email address"), unique=True)
+    cell_phone = PhoneNumberField(
+        _("cell phone"),
+        unique=True,
+        max_length=15,
+        help_text=_(
+            "Required. Must be unique to this client and provided in international "
+            "format (e.g. +27 83 123 4567)."
+        ),
+    )
 
-    next_of_kin = models.ForeignKey(NextOfKin, on_delete=models.PROTECT, null=True)
+    home_phone = PhoneNumberField(
+        _("home phone"),
+        blank=True,
+        null=True,
+        max_length=15,
+        help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
+    )
+
+    work_phone = PhoneNumberField(
+        _("work phone"),
+        blank=True,
+        null=True,
+        max_length=15,
+        help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
+    )
+
+    email_address = models.EmailField(
+        _("email address"),
+        unique=True,
+        help_text=_(
+            "Required and must be unique to this client. Used for all client account-related "
+            "correspondence. May be the same as the user email address."
+        ),
+    )
+
+    next_of_kin = models.ForeignKey(NextOfKin, on_delete=models.SET_NULL, null=True)
 
     def get_full_name(self):
         """
@@ -132,22 +309,43 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
     RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
 
-    tax_number = models.CharField(_("tax number"), unique=True, max_length=20)
+    tax_number = models.CharField(
+        _("tax number"),
+        unique=True,
+        max_length=20,
+        help_text=_(
+            "Required. A valid tax number provided by a recognized tax authority."
+        ),
+    )
 
     country_of_domicile = CountryField(
-        _("country of domicile"), default="ZA", max_length=2
+        _("country of domicile"),
+        default="ZA",
+        max_length=2,
+        help_text=_("The country in which the client currently resides."),
     )
+
     resident_status = models.CharField(
         _("resident status"),
         choices=RESIDENT_STATUS,
         default=RESIDENT_STATUS.R,
         max_length=1,
+        help_text=_("The client's resident status for their country of domicile."),
     )
 
-    fica_compliant = models.BooleanField(_("fica compliant?"), default=False)
+    fica_compliant = models.BooleanField(
+        _("FICA compliant"),
+        default=False,
+        help_text=_(
+            "This indicator should only be set once all of the relevant information has been verified."
+        ),
+    )
 
     bank_account = models.ForeignKey(BankAccount, on_delete=models.PROTECT)
-    address = models.ForeignKey(Address, on_delete=models.PROTECT)
+    residential_address = models.ForeignKey(
+        ResidentialAddress, on_delete=models.PROTECT
+    )
+    postal_address = models.ForeignKey(PostalAddress, on_delete=models.PROTECT)
 
     def get_short_name(self):
         raise NotImplementedError("No implementation found for abstract method")
@@ -172,16 +370,36 @@ class Individual(JuristicPersonModel):
 
     contact = models.OneToOneField(Contact, on_delete=models.PROTECT)
 
-    identifier = models.CharField(_("identifier"), primary_key=True, max_length=20)
+    identifier = models.CharField(
+        _("identifier"),
+        primary_key=True,
+        max_length=20,
+        help_text=_("Required. A valid number for the chosen identifier type."),
+    )
+
     identifier_type = models.CharField(
         _("identifier type"),
         choices=IDENTIFIER_TYPE_CHOICES,
         default=IDENTIFIER_TYPE_CHOICES.I,
         max_length=1,
+        help_text=_(
+            "The type of identification document that was used to verify the identity of the client."
+        ),
     )
 
-    date_of_birth = models.DateField(_("date of birth"))
-    nationality = CountryField(_("nationality"), default="ZA", max_length=2)
+    date_of_birth = models.DateField(
+        _("date of birth"),
+        help_text=_("Required. Should correspond with ID number (if provided)."),
+    )
+
+    nationality = CountryField(
+        _("nationality"),
+        default="ZA",
+        max_length=2,
+        help_text=_(
+            "Required. The country of which this client is a naturalized citizen."
+        ),
+    )
 
     class Meta:
         verbose_name = _("individual account")
@@ -192,6 +410,78 @@ class Individual(JuristicPersonModel):
 
     def get_full_name(self):
         return self.contact.get_full_name()
+
+    def _check_identifier(self):
+        """ Check South African ID numbers """
+        if (
+            self.identifier_type != self.IDENTIFIER_TYPE_CHOICES.I
+            or self.nationality != "ZA"
+        ):
+            # Don't know how to validate anything other than South African ID numbers
+            return
+
+        # Ref: http://www.sadev.co.za/content/what-south-african-id-number-made
+        # SA ID Number has to be 13 digits long
+        match = re.search(
+            r"^(?P<year>\d{2})(?P<month>\d{2})(?P<day>\d{2})\d\d{6}$",
+            str(self.identifier),
+        )
+        # match = pattern.match(str(self.identifier))
+
+        if match is None:
+            raise ValidationError(
+                _(f"Invalid ID number. '{self.identifier}' should be 13 digits long.")
+            )
+
+        # Check that the date is valid
+        try:
+            datetime.strptime(str(self.identifier)[0:6], "%y%m%d")
+        except ValueError:
+            raise ValidationError(
+                _(f"Invalid ID number. {str(self.identifier)[0:6]} is not a valid date")
+            )
+
+        # Check the gender
+        if int(self.identifier[6:10]) < 5000:
+            gender = "F"
+        else:
+            gender = "M"
+
+        # Check country ID for citizenship
+        if int(self.identifier[10:11]) == 0:
+            citizen = True
+        else:
+            citizen = False
+
+        # Apply Luhn formula for check-digits
+        check_sum = 0
+        multiplier = 1
+
+        for i in range(0, 13):
+            temp_total = int(self.identifier[i]) * multiplier
+
+            if temp_total > 9:
+                temp_total = int(str(temp_total)[0]) + int(str(temp_total)[1])
+
+            check_sum = check_sum + temp_total
+            if multiplier % 2 == 0:
+                multiplier = 1
+            else:
+                multiplier = 2
+
+        if (check_sum % 10) != 0:
+            raise ValidationError(
+                _(
+                    f"Invalid ID number. '{self.identifier}' does not pass Luhn formula check."
+                )
+            )
+
+        return True
+
+    def clean(self):
+        super(Individual, self).clean()
+
+        self._check_identifier()
 
 
 class Organization(JuristicPersonModel):
@@ -269,16 +559,41 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
-    zanibal_id = models.IntegerField(_("zanibal ID"), unique=True)
+    zanibal_id = models.IntegerField(
+        _("zanibal ID"),
+        unique=True,
+        help_text=_("Required. The old account ID used on the legacy Zanibal system."),
+    )
     zanibal_client_number = models.CharField(
-        _("zanibal client number"), max_length=10, unique=True
+        _("zanibal client number"),
+        max_length=10,
+        unique=True,
+        help_text=_(
+            "Required. The old client account number used on the legacy Zanibal system."
+        ),
     )
 
-    broker_account_id = models.IntegerField(
-        _("broker account ID"), unique=True, blank=True, null=True
+    broker_account_id = models.CharField(
+        _("broker account ID"),
+        unique=True,
+        max_length=10,
+        blank=True,
+        null=True,
+        validators=[isdigit],
+        help_text=_(
+            "The unique broker account number that was assigned by the registry."
+        ),
     )
-    clearing_house_id = models.IntegerField(
-        _("clearing house ID"), unique=True, blank=True, null=True
+    clearing_house_id = models.CharField(
+        _("clearing house ID"),
+        unique=True,
+        max_length=10,
+        blank=True,
+        null=True,
+        validators=[isdigit],
+        help_text=_(
+            "The unique clearing house number that was assigned by the registry."
+        ),
     )
 
     client_group = models.CharField(
@@ -286,6 +601,9 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         choices=CLIENT_GROUP_CHOICES,
         default=CLIENT_GROUP_CHOICES.R,
         max_length=1,
+        help_text=_(
+            "The type of account that this client has. Determines monthly admin and trading fees."
+        ),
     )
 
     # TODO: Is there a better approach for referencing either an individual or organisation?
@@ -297,7 +615,14 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         Organization, null=True, blank=True, on_delete=models.PROTECT
     )
 
-    terms_accepted = models.BooleanField(_("terms accepted?"), default=False)
+    terms_accepted = models.BooleanField(
+        _("terms accepted"),
+        default=False,
+        help_text=_(
+            "Indicates whether this client as accepted the terms and conditions. "
+            "Should not be set manually unless a voice recording is also available."
+        ),
+    )
 
     class Meta:
         verbose_name = _("client")
@@ -336,13 +661,19 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
     def __str__(self):
         identifier = "Unknown" if self.id is None else self.id
-        name = JuristicPersonModel.DEFAULT_NAME if self.juristic_person is None else self.get_full_name()
+        name = (
+            JuristicPersonModel.DEFAULT_NAME
+            if self.juristic_person is None
+            else self.get_full_name()
+        )
         return f"{identifier} - {name}"
 
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
     def clean(self):
+        super(Client, self).clean()
+
         if self.id is not None and self.juristic_person is None:
             raise ValidationError(
                 f"No juristic person has been set for client '{self}'"

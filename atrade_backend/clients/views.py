@@ -1,5 +1,7 @@
 from crispy_forms.utils import render_crispy_form
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core import validators
 from django.forms import modelformset_factory, modelform_factory
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
@@ -37,18 +39,15 @@ class ClientTable(tables.Table):
     )
 
     identifier = columns.Column(
-        verbose_name="ID",
-        accessor="juristic_person.identifier",
+        verbose_name="ID", accessor="juristic_person.identifier"
     )
 
     phone = columns.Column(
-        verbose_name="Cell",
-        accessor="juristic_person.contact.cell_phone",
+        verbose_name="Cell", accessor="juristic_person.contact.cell_phone"
     )
 
     email = columns.Column(
-        verbose_name="Email",
-        accessor="juristic_person.contact.email_address",
+        verbose_name="Email", accessor="juristic_person.contact.email_address"
     )
 
     user = columns.Column(linkify=("users:detail", [A("user")]))
@@ -78,7 +77,7 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     search_fields = [
         "user__username",
         "juristic_person_individual__identifier",
-        "juristic_person_organization__registration_number"
+        "juristic_person_organization__registration_number",
     ]
 
     for person in ["juristic_person_individual", "juristic_person_organization"]:
@@ -94,8 +93,51 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
 client_list_view = ClientListView.as_view()
 
 
+def _remove_next_of_kin_form_if_empty(forms):
+    next_of_kin_data = (
+        value
+        for key, value in forms["next_of_kin"].data.items()
+        if key.startswith("next_of_kin")
+    )
+
+    if all(field in validators.EMPTY_VALUES for field in next_of_kin_data):
+        forms.pop("next_of_kin")
+
+    return forms
+
+
+def _delete_next_of_kin_instance_if_empty(forms):
+    if "next_of_kin" not in forms:
+        instance = forms["client"].instance.juristic_person.contact.next_of_kin
+
+        if instance is not None:
+            instance.delete()
+
+
 class ClientCreateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormCreateView):
     model = Client
+
+    def post(self, request, *args, **kwargs):
+        # Setting the object to None is the only difference between this implementation of 'post' and
+        # that of ClientUpdateView.post. No easy way to reduce this duplication due to complex inheritance
+        # hierarchy.
+        self.object = None
+
+        forms = self.get_forms()
+        forms = _remove_next_of_kin_form_if_empty(forms)
+
+        # Run through all of the form validations so that the
+        # error dictionaries are populated
+        forms_valid = all(form.is_valid() for form in forms.values())
+        if not forms_valid:
+            messages.error(request, self.error_message)
+            return self.forms_invalid(forms)
+
+        messages.success(request, self.success_message)
+        response = self.forms_valid(forms)
+
+        _delete_next_of_kin_instance_if_empty(forms)
+        return response
 
 
 client_create_view = ClientCreateView.as_view()
@@ -106,6 +148,28 @@ class ClientUpdateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormUpdate
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
+
+    def post(self, request, *args, **kwargs):
+        # Setting the object is the only difference between this implementation of 'post' and
+        # that of ClientCreateView.post. No easy way to reduce this duplication due to complex inheritance
+        # hierarchy.
+        self.object = self.get_object()
+
+        forms = self.get_forms()
+        forms = _remove_next_of_kin_form_if_empty(forms)
+
+        # Run through all of the form validations so that the
+        # error dictionaries are populated
+        forms_valid = all(form.is_valid() for form in forms.values())
+        if not forms_valid:
+            messages.error(request, self.error_message)
+            return self.forms_invalid(forms)
+
+        messages.success(request, self.success_message)
+        response = self.forms_valid(forms)
+
+        _delete_next_of_kin_instance_if_empty(forms)
+        return response
 
 
 client_update_view = ClientUpdateView.as_view()

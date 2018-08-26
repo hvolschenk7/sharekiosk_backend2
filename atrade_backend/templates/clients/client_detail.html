@@ -21,13 +21,13 @@
     <div class="row">
         {% if forms.juristic_person_individual %}
             <div class="col-md-6 card-body">
-                <h5 class="card-title">Individual</h5>
+                <h5 class="card-title">Personal Information</h5>
                 {% crispy forms.juristic_person_individual %}
             </div>
         {% endif %}
         {% if forms.juristic_person_organization %}
             <div class="col-md-6 card-body">
-                <h5 class="card-title">Organization</h5>
+                <h5 class="card-title">Company Information</h5>
                 {% crispy forms.juristic_person_organization %}
             </div>
         {% endif %}
@@ -38,20 +38,26 @@
     </div>
     <div class="row">
         <div class="col-md-6 card-body">
+            <h5 class="card-title">Residential Address</h5>
+            {% crispy forms.residential_address %}
+        </div>
+        <div class="col-md-6 card-body">
+            <h5 class="card-title">Postal Address</h5>
+            {% crispy forms.postal_address %}
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 card-body">
             <h5 class="card-title">Bank Account</h5>
             {% crispy forms.bank_account %}
         </div>
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Address</h5>
-            {% crispy forms.address %}
-        </div>
+        {% if forms.next_of_kin %}
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Next of Kin</h5>
+                {% crispy forms.next_of_kin %}
+            </div>
+        {% endif %}
     </div>
-    {% if forms.next_of_kin %}
-        <div class="col card-body">
-            <h5 class="card-title">Next of Kin</h5>
-            {% crispy forms.next_of_kin %}
-        </div>
-    {% endif %}
     <div class="form-group float-right">
         <div class="">
             <a class="btn btn-primary" href="{% url 'clients:update' object.uuid %}" role="button">Edit</a>

@@ -9,10 +9,11 @@ from config.settings.base import REDIS_LOGGER
 from ...common.templatetags.logging_extras import SUCCESS
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
-from ...clients.models import Client
+from ...clients.models import Client, Individual
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
+from datetime import datetime
 
 
 DEFAULT_NONE = _("(none provided)")
@@ -63,9 +64,9 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
         source="account_holder", required=False
     )  # Not required: we can default this to the client's label
 
-    setttlementBankAccountNumber = serializers.IntegerField(source="account_number")
+    setttlementBankAccountNumber = serializers.CharField(source="account_number")
 
-    setttlementBankAccountSCode = serializers.IntegerField(
+    setttlementBankAccountSCode = serializers.CharField(
         allow_null=True, required=False, source="branch_code"
     )
     setttlementBankBranch = serializers.CharField(
@@ -103,7 +104,7 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
         return attrs
 
 
-class AddressSerializerV1(serializers.ModelSerializer):
+class ResidentialAddressSerializerV1(serializers.ModelSerializer):
     primaryAddress1 = serializers.CharField(source="line_1")
     primaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -111,18 +112,53 @@ class AddressSerializerV1(serializers.ModelSerializer):
 
     primaryCity = serializers.CharField(source="city")
     primaryState = serializers.ChoiceField(
-        choices=models.Address.PROVINCE_CHOICES, source="province"
+        choices=models.ResidentialAddress.PROVINCE_CHOICES, source="province"
     )
-    primaryPostCode = serializers.IntegerField(source="post_code", required=False)
+    primaryPostCode = serializers.CharField(source="post_code", required=False)
+    primaryCountry = serializers.CharField(source="country", required=False)
 
     class Meta:
-        model = models.Address
+        model = models.ResidentialAddress
         fields = (
             "primaryAddress1",
             "primaryAddress2",
             "primaryCity",
             "primaryState",
             "primaryPostCode",
+            "primaryCountry",
+        )
+
+    def validate_primaryCountry(self, value):
+        if value.lower() == "south africa":
+            redis_logger.info(
+                f"Replaced country string with code 'ZA'",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            return "ZA"
+
+
+class PostalAddressSerializerV1(serializers.ModelSerializer):
+    secondaryAddress1 = serializers.CharField(source="line_1", required=False)
+    secondaryAddress2 = serializers.CharField(
+        allow_blank=True, required=False, source="line_2"
+    )
+
+    secondaryCity = serializers.CharField(source="city", required=False)
+    secondaryState = serializers.ChoiceField(
+        choices=models.PostalAddress.PROVINCE_CHOICES, source="province", required=False
+    )
+    secondaryPostCode = serializers.CharField(source="post_code", required=False)
+    secondaryCountry = serializers.CharField(source="country", required=False)
+
+    class Meta:
+        model = models.PostalAddress
+        fields = (
+            "secondaryAddress1",
+            "secondaryAddress2",
+            "secondaryCity",
+            "secondaryState",
+            "secondaryPostCode",
+            "secondaryCountry",
         )
 
 
@@ -235,7 +271,8 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
     ficaCompliant = serializers.BooleanField(source="fica_compliant", default=False)
 
     bank_account = BankAccountSerializerV1()
-    address = AddressSerializerV1()
+    residential_address = ResidentialAddressSerializerV1()
+    postal_address = PostalAddressSerializerV1(allow_null=True)
 
     class Meta:
         abstract = True
@@ -246,8 +283,22 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
             "residentStatus",
             "ficaCompliant",
             "bank_account",
-            "address",
+            "residential_address",
+            "postal_address",
         )
+
+    def validate(self, attrs):
+        attrs = super(JuristicPersonMixinV1, self).validate(attrs)
+
+        # Replicate the residential address if no postal address was provided.
+        if len(attrs.get("postal_address", [])) == 0:
+            attrs["postal_address"] = attrs["residential_address"]
+            redis_logger.info(
+                f"No postal address provided: copied from residential address",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
+        return attrs
 
 
 class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
@@ -269,7 +320,8 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
             "residentStatus",
             "ficaCompliant",
             "bank_account",
-            "address",
+            "residential_address",
+            "postal_address",
             "identifier",
             "identifierType",
             "birthDate",
@@ -278,6 +330,27 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 
     def validate_birthDate(self, value):
         return get_date_string_from_zanibal_timestamp(value)
+
+    def validate(self, attrs):
+        # Copy date of birth from a valid ID number (if available)
+        attrs = super(IndividualSerializerV1, self).validate(attrs)
+
+        if (
+            attrs.get("date_of_birth", None) is None
+            and attrs["identifier_type"] == Individual.IDENTIFIER_TYPE_CHOICES.I
+            and attrs["nationality"] == "ZA"
+        ):
+            # Try to derive date of birth from ID number (if available)
+            attrs["date_of_birth"] = datetime.strptime(
+                attrs["identifier"][0:6], "%y%m%d"
+            )
+
+            redis_logger.info(
+                f"Derived missing date of birth from ID number.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
+        return attrs
 
 
 class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
@@ -296,7 +369,8 @@ class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerialize
             "residentStatus",
             "ficaCompliant",
             "bank_account",
-            "address",
+            "residential_address",
+            "postal_address",
             "identifier",
             "label",
             "company_tax_year_end",

@@ -1,10 +1,9 @@
 import pytest
 from django.core.exceptions import ValidationError
-from factory import Faker
 
-from .factories import ClientFactory, OrganizationFactory, ContactFactory
+from .factories import ClientFactory, OrganizationFactory
 from ..models import (
-    Address,
+    ResidentialAddress,
     Bank,
     BankAccount,
     Client,
@@ -13,7 +12,10 @@ from ..models import (
     Organization,
     JuristicPersonModel,
     NextOfKin,
-    DocumentType, Document)
+    DocumentType,
+    Document,
+    AddressModelMixin,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -36,13 +38,13 @@ class TestBankAccountModel:
         assert str(bank_account) == "123, John Doe (Test bank)"
 
 
-class TestAddressModel:
+class TestResidentialAddressModel:
     def test_string_representation(self):
-        address = Address(
+        address = ResidentialAddress(
             line_1="123 Sesame Street",
             line_2="",
             city="Old town",
-            province=Address.PROVINCE_CHOICES.Gauteng,
+            province=AddressModelMixin.PROVINCE_CHOICES.Gauteng,
             post_code=123,
         )
         assert str(address) == "123 Sesame Street, Old town"
@@ -87,7 +89,7 @@ class TestNextOfKinModel:
 
     def test_clean(self):
         with pytest.raises(ValidationError):
-            nok = NextOfKin(name="Jane Doe", relationship="Wife")
+            nok = NextOfKin(name="Jane Doe", relationship="Wife", phone="")
             nok.clean()
 
 
@@ -96,6 +98,45 @@ class TestIndividualModel:
         contact = Contact(first_name="John", last_name="Doe")
         individual = Individual(contact=contact)
         assert str(individual) == individual.contact.get_full_name()
+
+    def test_clean_invalid(self):
+        with pytest.raises(ValidationError):
+            individual = Individual(
+                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier="7733175014085",
+                nationality="ZA",
+            )
+
+            individual.clean()
+
+    def test_check_identifier(self):
+        individual = Individual(
+            identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+            identifier="7703175014085",
+            nationality="ZA",
+        )
+
+        individual._check_identifier()
+
+    def test_check_identifier_too_short(self):
+        with pytest.raises(ValidationError):
+            individual = Individual(
+                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier="123",
+                nationality="ZA",
+            )
+
+            individual._check_identifier()
+
+    def test_check_identifier_invalid_date(self):
+        with pytest.raises(ValidationError):
+            individual = Individual(
+                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier="7713175014085",
+                nationality="ZA",
+            )
+
+            individual._check_identifier()
 
 
 class TestOrganizationModel:
@@ -197,15 +238,15 @@ class TestClientModel:
         proto_client = ClientFactory.build()
         proto_client.juristic_person_individual = None
 
-        assert (
-            str(proto_client)
-            == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
-        )
+        assert str(proto_client) == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
 
     def test_juristic_person(self):
         proto_client = ClientFactory.build()
 
-        assert proto_client.juristic_person.get_full_name() == proto_client.juristic_person_individual.get_full_name()
+        assert (
+            proto_client.juristic_person.get_full_name()
+            == proto_client.juristic_person_individual.get_full_name()
+        )
 
     def test_juristic_person_none(self):
         proto_client = ClientFactory.build()
@@ -218,7 +259,10 @@ class TestClientModel:
 
         proto_client.juristic_person = OrganizationFactory.build()
 
-        assert proto_client.juristic_person.get_full_name() == proto_client.juristic_person_organization.get_full_name()
+        assert (
+            proto_client.juristic_person.get_full_name()
+            == proto_client.juristic_person_organization.get_full_name()
+        )
 
     def test_juristic_person_setter_invalid(self):
         with pytest.raises(ValidationError):
