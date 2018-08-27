@@ -6,3 +6,11 @@
           background-size: cover;
     }
 }
+
+/*
+The background of Bootstrap's custom checkbox appears to be all white, making it invisible on screen.
+see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
+*/
+.custom-checkbox .custom-control-input ~ .custom-control-label::before {
+    background-color: lightgray;
+}

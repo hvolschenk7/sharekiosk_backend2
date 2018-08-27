@@ -7,14 +7,11 @@ from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.views import View
+from django.views.generic import UpdateView, CreateView, DetailView
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 
-from atrade_backend.common.views import (
-    BaseNestedFormCreateView,
-    BaseNestedFormUpdateView,
-    BaseNestedFormDetailView,
-)
+from atrade_backend.common.views import NestedFormView
 from .models import Client, Document, DocumentType
 from .forms import (
     IndividualClientForm,
@@ -55,23 +52,6 @@ class ClientTable(tables.Table):
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
 
-class ClientViewMixin:
-    @property
-    def form_class(self):
-        client_type_id = self.kwargs.get("type", None)
-        if client_type_id is None and self.object is not None:
-            client_type_id = self.object.type
-
-        if client_type_id is not None:
-            if (
-                client_type_id.lower()
-                == Client.JURISTIC_TYPE_CHOICES.ORGANIZATION.lower()
-            ):
-                return OrganizationClientForm
-
-        return IndividualClientForm
-
-
 class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
 
     search_fields = [
@@ -94,6 +74,8 @@ client_list_view = ClientListView.as_view()
 
 
 def _remove_next_of_kin_form_if_empty(forms):
+    """ Remove next of kin form from post request if it is empty. """
+
     next_of_kin_data = (
         value
         for key, value in forms["next_of_kin"].data.items()
@@ -107,6 +89,8 @@ def _remove_next_of_kin_form_if_empty(forms):
 
 
 def _delete_next_of_kin_instance_if_empty(forms):
+    """ Delete next of kin instance if an empty form was posted. """
+
     if "next_of_kin" not in forms:
         instance = forms["client"].instance.juristic_person.contact.next_of_kin
 
@@ -114,14 +98,23 @@ def _delete_next_of_kin_instance_if_empty(forms):
             instance.delete()
 
 
-class ClientCreateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormCreateView):
-    model = Client
+class ClientView(LoginRequiredMixin, NestedFormView):
+    @property
+    def form_class(self):
+        client_type_id = self.kwargs.get("type", None)
+        if client_type_id is None and self.object is not None:
+            client_type_id = self.object.type
+
+        if client_type_id is not None:
+            if (
+                client_type_id.lower()
+                == Client.JURISTIC_TYPE_CHOICES.ORGANIZATION.lower()
+            ):
+                return OrganizationClientForm
+
+        return IndividualClientForm
 
     def post(self, request, *args, **kwargs):
-        # Setting the object to None is the only difference between this implementation of 'post' and
-        # that of ClientUpdateView.post. No easy way to reduce this duplication due to complex inheritance
-        # hierarchy.
-        self.object = None
 
         forms = self.get_forms()
         forms = _remove_next_of_kin_form_if_empty(forms)
@@ -138,48 +131,90 @@ class ClientCreateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormCreate
 
         _delete_next_of_kin_instance_if_empty(forms)
         return response
+
+
+class ClientCreateView(ClientView, CreateView):
+    model = Client
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} created!"
+
+    @property
+    def error_message(self):
+        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+
+    def post(self, request, *args, **kwargs):
+        self.object = None
+
+        return super().post(request, *args, **kwargs)
 
 
 client_create_view = ClientCreateView.as_view()
 
 
-class ClientUpdateView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormUpdateView):
+class ClientUpdateView(ClientView, UpdateView):
     model = Client
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
+    def get(self, request, *args, **kwargs):
+
+        self.object = self.get_object()
+        self.extra_context = {
+            "has_identical_addresses":
+            self.object.juristic_person.residential_address == self.object.juristic_person.postal_address
+        }
+
+        context = self.get_context_data(object=self.object)
+        return self.render_to_response(context)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+
+        if self.request.method in ('POST', 'PUT'):
+            data = kwargs.get("data", {}).copy()
+            if data.get("postal-checkbox", "") == "on":
+                for key, value in data.items():
+                    if key.startswith("residential_address"):
+                        data[key.replace("residential_address", "postal_address")] = value
+
+            kwargs.update({
+                "data": data
+            })
+
+        return kwargs
+
     def post(self, request, *args, **kwargs):
-        # Setting the object is the only difference between this implementation of 'post' and
-        # that of ClientCreateView.post. No easy way to reduce this duplication due to complex inheritance
-        # hierarchy.
         self.object = self.get_object()
 
-        forms = self.get_forms()
-        forms = _remove_next_of_kin_form_if_empty(forms)
-
-        # Run through all of the form validations so that the
-        # error dictionaries are populated
-        forms_valid = all(form.is_valid() for form in forms.values())
-        if not forms_valid:
-            messages.error(request, self.error_message)
-            return self.forms_invalid(forms)
-
-        messages.success(request, self.success_message)
-        response = self.forms_valid(forms)
-
-        _delete_next_of_kin_instance_if_empty(forms)
-        return response
+        return super().post(request, *args, **kwargs)
 
 
 client_update_view = ClientUpdateView.as_view()
 
 
-class ClientDetailView(LoginRequiredMixin, ClientViewMixin, BaseNestedFormDetailView):
+class ClientDetailView(ClientView, DetailView):
     model = Client
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
+
+    def get_forms(self, read_only=True):
+        # Get forms in read-only mode.
+        return super().get_forms(read_only=read_only)
+
+    def get(self, request, *args, **kwargs):
+
+        self.object = self.get_object()
+        self.extra_context = {
+            "has_identical_addresses":
+            self.object.juristic_person.residential_address == self.object.juristic_person.postal_address
+        }
+
+        context = self.get_context_data(object=self.object)
+        return self.render_to_response(context)
 
 
 client_detail_view = ClientDetailView.as_view()
@@ -193,7 +228,7 @@ def make_type_limited_document_form(client, prefix=None):
             if prefix is not None:
                 kwargs.update({"prefix": prefix})
 
-            super(TypeLimitedDocumentForm, self).__init__(*args, **kwargs)
+            super().__init__(*args, **kwargs)
             self.fields["type"].queryset = DocumentType.objects.filter(
                 for_client_type__iexact=client.type
             )
@@ -262,11 +297,11 @@ class DocumentView(View):
 
             if deleted > 0:
                 saved -= deleted if saved > 0 else 0
-                deleted_message = f" Deleted {deleted} document(s)."
+                deleted_message = _(f" Deleted {deleted} document(s).")
 
             formset.save()
 
-            message = f"Saved changes to {saved} document(s).{deleted_message}"
+            message = _(f"Saved changes to {saved} document(s).{deleted_message}")
 
             # Use the recently saved document to display a new editable version of the form immediately
             formset = self._get_document_formset(client)
@@ -289,7 +324,7 @@ class DocumentView(View):
         return JsonResponse(
             {
                 "success": False,
-                "message": f"Error saving changes",
+                "message": _(f"Error saving changes"),
                 "data": formset_errors,
             }
         )
@@ -324,9 +359,9 @@ class DocumentView(View):
             document_type = document_type.type if document_type else "file"
 
             if document_id:
-                message = f"Replaced existing {document_type} with '{form.cleaned_data['file'].name}'"
+                message = _(f"Replaced existing {document_type} with '{form.cleaned_data['file'].name}'")
             else:
-                message = f"Uploaded {document_type} '{form.cleaned_data['file'].name}'"
+                message = _(f"Uploaded {document_type} '{form.cleaned_data['file'].name}'")
 
             form.save()
 
@@ -344,7 +379,7 @@ class DocumentView(View):
         return JsonResponse(
             {
                 "success": False,
-                "message": f"Error uploading documents",
+                "message": _(f"Error uploading documents"),
                 "data": form.errors.get_json_data(),
             }
         )

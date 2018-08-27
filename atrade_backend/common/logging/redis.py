@@ -44,7 +44,7 @@ class RedisHandler(logging.Handler):
         self.target = target
         self.flush_on_close = flush_on_close
 
-        super(RedisHandler, self).__init__(level=level)
+        super().__init__(level=level)
 
     def set_target(self, target):
         self.target = target

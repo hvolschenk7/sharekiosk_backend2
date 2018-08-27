@@ -91,6 +91,10 @@ class AddressModelMixin(TimeStampedModel, DateFramedModel):
         "Other",
     )
 
+    line_1 = None
+    line_2 = None
+    province = None
+
     city = models.CharField(
         _("city"), max_length=150, help_text=_("Required. The city for this address.")
     )
@@ -113,6 +117,19 @@ class AddressModelMixin(TimeStampedModel, DateFramedModel):
 
     class Meta:
         abstract = True
+
+    def __eq__(self, other):
+        return (
+            str(self.line_1) == str(other.line_1)
+            and str(self.line_2) == str(other.line_2)
+            and str(self.province) == str(other.province)
+            and str(self.city) == str(other.city)
+            and str(self.post_code) == str(other.post_code)
+            and str(self.country) == str(other.country)
+        )
+
+    def __str__(self):
+        return f"{self.line_1}, {self.city}"
 
 
 class ResidentialAddress(AddressModelMixin):
@@ -140,9 +157,6 @@ class ResidentialAddress(AddressModelMixin):
         ),
     )
 
-    def __str__(self):
-        return f"{self.line_1}, {self.city}"
-
 
 class PostalAddress(AddressModelMixin):
     line_1 = models.CharField(
@@ -167,10 +181,6 @@ class PostalAddress(AddressModelMixin):
             "Province or state for this address. Select 'Other' if not one of the available options."
         ),
     )
-
-    def __str__(self):
-        return f"{self.line_1}, {self.city}"
-
 
 class NextOfKin(TimeStampedModel, DateFramedModel):
 
@@ -221,7 +231,7 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
         verbose_name_plural = _("next of kin")
 
     def clean(self):
-        super(NextOfKin, self).clean()
+        super().clean()
 
         if (
             self.phone in validators.EMPTY_VALUES
@@ -479,7 +489,7 @@ class Individual(JuristicPersonModel):
         return True
 
     def clean(self):
-        super(Individual, self).clean()
+        super().clean()
 
         self._check_identifier()
 
@@ -672,7 +682,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
     def clean(self):
-        super(Client, self).clean()
+        super().clean()
 
         if self.id is not None and self.juristic_person is None:
             raise ValidationError(

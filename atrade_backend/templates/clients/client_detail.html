@@ -43,7 +43,15 @@
         </div>
         <div class="col-md-6 card-body">
             <h5 class="card-title">Postal Address</h5>
-            {% crispy forms.postal_address %}
+            {% if has_identical_addresses %}
+                <div class="form-row custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" id="id_postal-checkbox" checked="checked" disabled>
+                  <label class="custom-control-label text-primary" for="id_postal-checkbox">Same as residential</label>
+                </div>
+            {% endif %}
+            <div id="id_postal-pane" class="{%if has_identical_addresses %}invisible{% endif %}">
+                {% crispy forms.postal_address %}
+            </div>
         </div>
     </div>
     <div class="row">

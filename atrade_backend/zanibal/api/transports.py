@@ -12,7 +12,7 @@ class ZanibalHTTPTransport(HTTPTransport):
     def transition(
         self, link, decoders, params=None, link_ancestors=None, force_codec=False
     ):
-        result = super(ZanibalHTTPTransport, self).transition(
+        result = super().transition(
             link,
             decoders,
             params=params,

@@ -5,10 +5,10 @@ from rest_framework.serializers import Serializer
 class NestingSerializerMixin(serializers.Serializer):
     def to_internal_value(self, data):
         data = self.nest_json_data(self, data)
-        return super(NestingSerializerMixin, self).to_internal_value(data)
+        return super().to_internal_value(data)
 
     def to_representation(self, instance):
-        ret = super(NestingSerializerMixin, self).to_representation(instance)
+        ret = super().to_representation(instance)
         return self.flatten_json_data(ret)
 
     @classmethod

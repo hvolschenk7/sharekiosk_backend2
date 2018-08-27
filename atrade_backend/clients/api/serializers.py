@@ -84,7 +84,7 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
         )
 
     def validate(self, attrs):
-        attrs = super(BankAccountSerializerV1, self).validate(attrs)
+        attrs = super().validate(attrs)
 
         if "account_holder" not in attrs:
             # Derive default account holder name from available name data
@@ -196,7 +196,7 @@ class ContactSerializerV1(serializers.ModelSerializer):
 
     def validate(self, attrs):
 
-        attrs = super(ContactSerializerV1, self).validate(attrs)
+        attrs = super().validate(attrs)
 
         if attrs["email_address"] == self.EMAIL_PLACEHOLDER:
             # Legacy placeholder - try to find user's real email address
@@ -288,7 +288,7 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
         )
 
     def validate(self, attrs):
-        attrs = super(JuristicPersonMixinV1, self).validate(attrs)
+        attrs = super().validate(attrs)
 
         # Replicate the residential address if no postal address was provided.
         if len(attrs.get("postal_address", [])) == 0:
@@ -333,7 +333,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 
     def validate(self, attrs):
         # Copy date of birth from a valid ID number (if available)
-        attrs = super(IndividualSerializerV1, self).validate(attrs)
+        attrs = super().validate(attrs)
 
         if (
             attrs.get("date_of_birth", None) is None
@@ -419,7 +419,7 @@ class ClientSerializerVersion1(
         if data is not empty:
             self.set_client_type(data)
 
-        super(ClientSerializerVersion1, self).__init__(
+        super().__init__(
             instance=instance, data=data, **kwargs
         )
 

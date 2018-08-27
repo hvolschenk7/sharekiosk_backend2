@@ -1,9 +1,11 @@
+import copy
+
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import models
 
 from .factories import ClientFactory, OrganizationFactory
 from ..models import (
-    ResidentialAddress,
     Bank,
     BankAccount,
     Client,
@@ -38,9 +40,29 @@ class TestBankAccountModel:
         assert str(bank_account) == "123, John Doe (Test bank)"
 
 
-class TestResidentialAddressModel:
+class TestAddressModelMixin:
+
     def test_string_representation(self):
-        address = ResidentialAddress(
+        class AddressTest(AddressModelMixin):
+            line_1 = models.CharField(
+                "address line 1",
+                max_length=150,
+            )
+
+            line_2 = models.CharField(
+                "address line 2",
+                blank=True,
+                null=True,
+                max_length=150,
+            )
+
+            province = models.CharField(
+                "province",
+                choices=AddressModelMixin.PROVINCE_CHOICES,
+                max_length=50,
+            )
+
+        address = AddressTest(
             line_1="123 Sesame Street",
             line_2="",
             city="Old town",
@@ -48,6 +70,49 @@ class TestResidentialAddressModel:
             post_code=123,
         )
         assert str(address) == "123 Sesame Street, Old town"
+
+    def test_equality_operator(self):
+        class AddressTestCmp(AddressModelMixin):
+            line_1 = models.CharField(
+                "address line 1",
+                max_length=150,
+            )
+
+            line_2 = models.CharField(
+                "address line 2",
+                blank=True,
+                null=True,
+                max_length=150,
+            )
+
+            province = models.CharField(
+                "province",
+                choices=AddressModelMixin.PROVINCE_CHOICES,
+                max_length=50,
+            )
+
+        address1 = AddressTestCmp(
+            line_1="123 Sesame Street",
+            line_2="",
+            city="Old town",
+            province=AddressModelMixin.PROVINCE_CHOICES.Gauteng,
+            post_code=123,
+        )
+
+        address2 = copy.deepcopy(address1)
+        assert address1 == address2
+
+        address2 = copy.deepcopy(address1)
+        address2.line_2 = "more info"
+        assert address1 != address2
+
+        address2 = copy.deepcopy(address1)
+        address2.line_1 = "different info"
+        assert address1 != address2
+
+        address2 = copy.deepcopy(address1)
+        address2.city = None
+        assert address1 != address2
 
 
 class TestContactModel:

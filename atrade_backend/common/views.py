@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
-from django.views.generic import CreateView, UpdateView, DetailView
 from django.views.generic.edit import ModelFormMixin
 
 from atrade_backend.common.forms import NestedModelForm
@@ -81,30 +80,3 @@ class NestedFormView(ModelFormMixin):
 
         return HttpResponseRedirect(self.get_success_url())
 
-
-class BaseNestedFormCreateView(NestedFormView, CreateView):
-    @property
-    def success_message(self):
-        return f"{self.model._meta.verbose_name.capitalize()} created!"
-
-    @property
-    def error_message(self):
-        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
-
-    def post(self, request, *args, **kwargs):
-
-        self.object = None
-        return super(BaseNestedFormCreateView, self).post(request, *args, **kwargs)
-
-
-class BaseNestedFormUpdateView(NestedFormView, UpdateView):
-    def post(self, request, *args, **kwargs):
-
-        self.object = self.get_object()
-        return super(BaseNestedFormUpdateView, self).post(request, *args, **kwargs)
-
-
-class BaseNestedFormDetailView(NestedFormView, DetailView):
-    def get_forms(self, read_only=True):
-        # Get forms in read-only mode.
-        return super(BaseNestedFormDetailView, self).get_forms(read_only=True)

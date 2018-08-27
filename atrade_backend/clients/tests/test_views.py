@@ -13,8 +13,8 @@ from ...clients.forms import (
     NextOfKinForm,
 )
 from ...clients.models import Client
-from ...clients.views import ClientViewMixin
-from ...common.views import NestedFormView, BaseNestedFormCreateView
+from ...clients.views import ClientView, ClientCreateView
+from ...common.views import NestedFormView
 
 
 @pytest.fixture
@@ -39,7 +39,7 @@ class TestNestedFormView:
         )
 
     def test_create_messages(self):
-        class TestView(BaseNestedFormCreateView):
+        class TestView(ClientCreateView):
             model = Client
             nested_form_classes = OrderedDict(
                 {"individual": (IndividualForm, ""), "client": (ClientForm, "")}
@@ -54,20 +54,20 @@ class TestNestedFormView:
         )
 
 
-class TestClientViewMixin:
+class TestClientView:
     def test_form_class_property_by_kwargs(self):
-        class MixinTest(ClientViewMixin, View):
+        class ClientTest(ClientView, View):
             kwargs = {"type": "organization"}
 
-        test_view = MixinTest()
+        test_view = ClientTest()
         assert test_view.form_class == OrganizationClientForm
 
     def test_form_class_property_by_object(self):
-        class MixinTest(ClientViewMixin, View):
+        class ClientTest(ClientView, View):
             kwargs = {}
             object = ClientFactory.build()
 
-        test_view = MixinTest()
+        test_view = ClientTest()
         assert test_view.form_class == IndividualClientForm
 
 

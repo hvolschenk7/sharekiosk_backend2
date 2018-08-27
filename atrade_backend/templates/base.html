@@ -39,11 +39,13 @@
     <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
     <script src="{% static 'vendor/popper/js/popper.min.js' %}"></script>
     <script src="{% static 'vendor/theme-dashboard/dist/toolkit.min.js' %}"></script>
+    <script src="{% static 'vendor/momentjs/moment.min.js' %}"></script>
 
     <!-- place project specific Javascript in this file -->
     {% compress js %}
-        <script src="{% static 'js/project.js' %}"></script>
+        <script src="{% static 'js/common/utils.js' %}"></script>
         <script src="{% static 'js/common/messages.js' %}"></script>
+        <script src="{% static 'js/project.js' %}"></script>
     {% endcompress %}
 
     {% block javascript %}

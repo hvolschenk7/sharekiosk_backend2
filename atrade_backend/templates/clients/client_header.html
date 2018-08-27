@@ -7,17 +7,21 @@
 <div class="statcard statcard-primary p-3 text-xs-right">
     <h3 class="statcard-number">
         <span>
-            {{ object.get_full_name }}
+            {% if object %}
+                {{ object.get_full_name }}
+            {% else %}
+                New Client:{% if forms.juristic_person_individual %} Individual{% else %} Organization{% endif %}
+            {% endif %}
         </span>
     </h3>
-    <span class="statcard-desc">{{ object.get_type_display }}: {{ object.juristic_person.identifier }}</span>
+    <span class="statcard-desc">{% if object %}{{ object.get_type_display }}: {{ object.juristic_person.identifier }}{% endif %}</span>
 </div>
 
 <div class="row">
     <div class="col">
         <ul class="nav nav-bordered justify-content-end">
             <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'detail' %} active {% endif %}" href="{% url 'clients:detail' object.uuid %}">Overview</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'update' %} active {% endif %}" href="{% url 'clients:detail' object.uuid %}">Overview</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {% if request.resolver_match.url_name == 'documents' %} active {% endif %}" href="{% url 'clients:documents' object.uuid %}">Documents</a>

@@ -211,7 +211,7 @@ class DocumentForm(ModelForm):
 
 class DocumentFormHelper(FormHelper):
     def __init__(self, *args, **kwargs):
-        super(DocumentFormHelper, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # Display inline table rows
         self.template = "clients/document_table_inline_formset.html"

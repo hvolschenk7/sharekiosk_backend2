@@ -52,7 +52,7 @@ class NestedModelForm(django.forms.ModelForm):
                 self.Meta, "foreign_key_field", self.Meta.model.__name__.lower()
             )
 
-        super(NestedModelForm, self).__init__(
+        super().__init__(
             data=data,
             files=files,
             auto_id=auto_id,

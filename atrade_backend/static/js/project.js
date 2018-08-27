@@ -20,7 +20,7 @@ $('.form-group').removeClass('row');
 
 
 // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
-var csrftoken = getCookie('csrftoken')
+var csrftoken = utils.getCookie('csrftoken')
 
 $(document).ready(function () {
   $.ajaxSetup({
