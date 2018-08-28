@@ -30,4 +30,13 @@ $(document).ready(function () {
       }
     }
   })
+
+  // Specify century to use for two-digit dates. See 'Parsing two digit years' section of http://momentjs.com/docs/#/parsing/string-format/
+  moment.parseTwoDigitYear = function(yearString) {
+    if (parseInt(yearString) <= 15) {
+        return parseInt(yearString) + 2000
+    } else {
+        return parseInt(yearString) + 1900
+    }
+  }
 })
