@@ -10,6 +10,7 @@ from django.views import View
 from django.views.generic import UpdateView, CreateView, DetailView
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
+from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.common.views import NestedFormView
 from .models import Client, Document, DocumentType

@@ -26,7 +26,7 @@ $(document).ready(function () {
   // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
   $.ajaxSetup({
     beforeSend: function (xhr, settings) {
-      if (!csrfSafeMethod(settings.type) && !this.crossDomain) {
+      if (!utils.csrfSafeMethod(settings.type) && !this.crossDomain) {
         xhr.setRequestHeader('X-CSRFToken', csrftoken)
       }
     }
