@@ -178,6 +178,9 @@ class ClientForm(NestedModelForm):
         model = Client
         fields = [
             # "user",
+            "start",
+            "end",
+            "channel",
             "zanibal_id",
             "zanibal_client_number",
             "broker_account_id",
@@ -191,6 +194,18 @@ class ClientForm(NestedModelForm):
         ]
 
         abstract = True
+
+        widgets = {
+            "start": django.forms.TextInput(attrs={"type": "date", "readonly": "readonly"}),
+            "end": django.forms.TextInput(attrs={"type": "date"}),
+        }
+
+    def clean_start(self):
+        instance = getattr(self, "instance", None)
+        if instance and instance.id:
+            return instance.start
+        else:
+            return self.cleaned_data["start"]
 
 
 class IndividualClientForm(ClientForm):

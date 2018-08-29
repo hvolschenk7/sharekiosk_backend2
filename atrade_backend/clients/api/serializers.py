@@ -39,15 +39,22 @@ def _validate_phone_number(value):
     return int_number
 
 
-class AccountOpenedSerializerMixin(serializers.Serializer):
+class AccountDateFrameSerializerMixinV1(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
+    active = serializers.BooleanField(source="end")
 
     class Meta:
         abstract = True
-        fields = ("accountOpened",)
+        fields = ("active", "accountOpened",)
 
     def validate_accountOpened(self, value):
         return get_date_string_from_zanibal_timestamp(value)
+
+    def validate_active(self, value):
+        if value is True:
+            return None
+        else:
+            return datetime.now().strftime("%Y-%m-%d")
 
 
 class BankSerializerV1(serializers.ModelSerializer):
@@ -439,8 +446,10 @@ class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerialize
 
 
 class ClientSerializerVersion1(
-    AccountOpenedSerializerMixin, NestingSerializerMixin, serializers.ModelSerializer
+    AccountDateFrameSerializerMixinV1, NestingSerializerMixin, serializers.ModelSerializer
 ):
+
+    channel = serializers.CharField()
 
     user = UserSerializer()
 
@@ -469,6 +478,7 @@ class ClientSerializerVersion1(
 
         fields = (
             "accountOpened",
+            "channel",
             "user",
             "id",
             "name",
@@ -486,6 +496,21 @@ class ClientSerializerVersion1(
             self.set_client_type(data)
 
         super().__init__(instance=instance, data=data, **kwargs)
+
+    def to_internal_value(self, data):
+        channel_mappings = {
+            "OFFICE": "E",
+            "WEB": "W",
+        }
+
+        channel = data.get("channel", None)
+        if channel in channel_mappings:
+            data["channel"] = Client.CHANNEL_CHOICES[channel_mappings[channel]][0]
+        else:
+            raise ValidationError(_(f"Unknown channel '{channel}."))
+
+        data = super().to_internal_value(data)
+        return data
 
     def validate_dWTExemptCd(self, value):
         try:

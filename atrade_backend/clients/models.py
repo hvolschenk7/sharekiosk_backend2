@@ -568,6 +568,10 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         ("R", _("Regular")), ("P", _("Private")), ("I", _("Institutional"))
     )
 
+    CHANNEL_CHOICES = Choices(
+        ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
+    )
+
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     zanibal_id = models.IntegerField(
@@ -595,6 +599,15 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
             "The unique broker account number that was assigned by the registry."
         ),
     )
+
+    channel = models.CharField(
+        _("channel"),
+        max_length=1,
+        choices=CHANNEL_CHOICES,
+        default=CHANNEL_CHOICES.E,
+        help_text=_("The channel that this client used to register their account.")
+    )
+
     clearing_house_id = models.CharField(
         _("clearing house ID"),
         unique=True,

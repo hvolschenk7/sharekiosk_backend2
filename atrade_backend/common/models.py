@@ -17,9 +17,19 @@ class DateFramedModel(models.Model):
     """
 
     start = models.DateField(
-        _("start"), default=datetime.date.today, null=True, blank=True
+        _("start"),
+        default=datetime.date.today,
+        null=True,
+        blank=True,
+        help_text=_("Read-only. Date on which this record was created."),
     )
-    end = models.DateField(_("end"), null=True, blank=True)
+
+    end = models.DateField(
+        _("end"),
+        null=True,
+        blank=True,
+        help_text=_("Date up until which this record was valid for. Blank if currently still active."),
+    )
 
     class Meta:
         abstract = True

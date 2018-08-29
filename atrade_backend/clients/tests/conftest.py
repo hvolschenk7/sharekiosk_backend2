@@ -169,7 +169,8 @@ def proto_client_individual():
     )
 
     proto_client = IndividualClientFactory.build(
-        juristic_person_individual=proto_individual
+        juristic_person_individual=proto_individual,
+        dwt_percentage=20,
     )
 
     proto_client.juristic_person_individual.contact.next_of_kin.save()

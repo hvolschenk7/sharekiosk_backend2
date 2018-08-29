@@ -1,5 +1,6 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from datetime import date, datetime
 
 from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
@@ -151,3 +152,39 @@ class TestNestedModelForm:
 
         test_client = NestedModelForm.save_forms(forms)
         assert test_client.juristic_person_individual.contact.first_name == "Jane"
+
+
+class TestClientForm:
+    @pytest.mark.django_db
+    def test_clean_start_no_instance_uses_provided_data(self, individual_client_data):
+
+        form_data = NestingSerializerMixin.flatten_json_data(
+            individual_client_data, root_prefix="client"
+        )
+
+        form_data["client-start"] = "2018-01-01"
+        form_kwargs = {"data": form_data}
+
+        test_form = IndividualClientForm(**form_kwargs)
+        test_form.is_valid()
+
+        assert datetime.strptime(
+            str(test_form.clean_start()), "%Y-%m-%d"
+        ) == datetime.strptime("2018-01-01", "%Y-%m-%d")
+
+    @pytest.mark.django_db
+    def test_clean_start_instance_forces_read_only(
+        self, individual_client_data, proto_client_individual
+    ):
+
+        form_data = NestingSerializerMixin.flatten_json_data(
+            individual_client_data, root_prefix="client"
+        )
+
+        proto_client_individual.save()
+        form_kwargs = {"data": form_data, "instance": proto_client_individual}
+
+        test_form = IndividualClientForm(**form_kwargs)
+        test_form.is_valid()
+
+        assert test_form.clean_start() == date.today()

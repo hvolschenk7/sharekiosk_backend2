@@ -5,7 +5,7 @@ from rest_framework.exceptions import ValidationError
 
 from ...models import Client, Individual
 from ...api.serializers import (
-    AccountOpenedSerializerMixin,
+    AccountDateFrameSerializerMixinV1,
     ClientSerializerVersion1,
     BankAccountSerializerV1,
     ContactSerializerV1,
@@ -14,13 +14,21 @@ from ...api.serializers import (
     AddressSerializerMixinV1)
 
 
-class TestAccountOpenedSerializerMixin:
+class TestAccountDateFrameSerializerMixinV1:
     def test_validate_accountOpened(self):
         date = datetime.now()
         timestamp = int(date.timestamp()) * 1000
 
-        serializer = AccountOpenedSerializerMixin()
+        serializer = AccountDateFrameSerializerMixinV1()
         assert serializer.validate_accountOpened(timestamp) == date.strftime("%Y-%m-%d")
+
+    def test_validate_active_true(self):
+        serializer = AccountDateFrameSerializerMixinV1()
+        assert serializer.validate_active(True) is None
+
+    def test_validate_active_false(self):
+        serializer = AccountDateFrameSerializerMixinV1()
+        assert serializer.validate_active(False) == datetime.now().strftime("%Y-%m-%d")
 
 
 class TestBankAccountSerializerV1:
@@ -168,12 +176,13 @@ class TestIndividualSerializerV1:
         "nationality": "ZA",
     }
 
-    def test_to_internal_value_sets_birthdate(self):
+    @pytest.mark.django_db
+    def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
         serializer = IndividualSerializerV1()
 
-        assert serializer.to_internal_value(self.individual_info)[
-                   "birthDate"
-               ] == datetime.strptime("770317", "%y%m%d").timestamp()
+        assert serializer.to_internal_value(zanibal_individual_data_sample)[
+                   "date_of_birth"
+               ] == datetime.strptime("770317", "%y%m%d").strftime("%Y-%m-%d")
 
     def test_validate_birthDate(self):
         date = datetime.now()
@@ -256,6 +265,14 @@ class TestClientSerializerVersion1:
         assert attrs["dwt_exemption_code"] == ""
         assert attrs["dwt_percentage"] == 0
 
+    @pytest.mark.django_db
+    def test_to_internal_value_sets_channel(self, zanibal_individual_data_sample):
+        serializer = ClientSerializerVersion1()
+
+        assert serializer.to_internal_value(zanibal_individual_data_sample)["channel"] == "E"
+
+        zanibal_individual_data_sample["channel"] = "WEB"
+        assert serializer.to_internal_value(zanibal_individual_data_sample)["channel"] == "W"
 
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):
