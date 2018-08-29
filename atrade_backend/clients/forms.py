@@ -183,6 +183,8 @@ class ClientForm(NestedModelForm):
             "broker_account_id",
             "clearing_house_id",
             "client_group",
+            "dwt_exemption_code",
+            "dwt_percentage",
             # "juristic_person_individual",
             # "juristic_person_organization",
             "terms_accepted",

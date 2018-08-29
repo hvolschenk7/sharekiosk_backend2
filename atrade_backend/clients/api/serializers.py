@@ -386,6 +386,9 @@ class ClientSerializerVersion1(
     id = serializers.CharField(source="zanibal_id")
     name = serializers.CharField(source="zanibal_client_number")
 
+    dWTExemptCd = serializers.CharField(source="dwt_exemption_code")
+    dWTOverridePerc = serializers.IntegerField(source="dwt_percentage")
+
     customerGroupName = serializers.ChoiceField(
         choices=models.Client.CLIENT_GROUP_CHOICES, source="client_group"
     )
@@ -409,6 +412,8 @@ class ClientSerializerVersion1(
             "id",
             "name",
             "customerGroupName",
+            "dWTExemptCd",
+            "dWTOverridePerc",
             "termsAndCondAccepted",
             "juristic_person_individual",
             "juristic_person_organization",
@@ -422,6 +427,12 @@ class ClientSerializerVersion1(
         super().__init__(
             instance=instance, data=data, **kwargs
         )
+
+    def validate_dWTExemptCd(self, value):
+        if int(value) == 0:
+            # '0' is not a valid exemption code - use blank instead.
+            return ""
+        return str(value)
 
     def set_client_type(self, data):
         if (

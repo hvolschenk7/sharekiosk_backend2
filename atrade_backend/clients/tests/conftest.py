@@ -1,5 +1,9 @@
 import pytest
 
+from .factories import BankFactory, BankAccountFactory, ResidentialAddressFactory, \
+    PostalAddressFactory, IndividualFactory, IndividualClientFactory, OrganizationFactory, NextOfKinFactory, \
+    ContactFactory, OrganizationClientFactory
+
 
 @pytest.fixture
 def zanibal_individual_data_sample():
@@ -18,7 +22,7 @@ def zanibal_individual_data_sample():
         "customerGroupName": "R",
         "customerType": "REGULAR",
         "dWTExemptCd": "0",
-        "dWTOverridePerc": 0,
+        "dWTOverridePerc": 20,
         "ecrmId": 23401,
         "emailAddress1": "john.doe@nowhere.com",
         "enrollInContribScheme": False,
@@ -87,6 +91,8 @@ def individual_client_data():
         "zanibal_id": "1264885",
         "zanibal_client_number": "0000012526",
         "client_group": "R",
+        "dwt_exemption_code": "",
+        "dwt_percentage": "20",
         "terms_accepted": False,
         "juristic_person_individual": {
             "contact": {
@@ -135,3 +141,51 @@ def individual_client_data():
             "relationship": "Wife",
         },
     }
+
+
+@pytest.fixture
+def proto_client_individual():
+    proto_bank = BankFactory.create()
+    proto_bank_account = BankAccountFactory.create(bank_name=proto_bank)
+    proto_residential_address = ResidentialAddressFactory.create()
+    proto_postal_address = PostalAddressFactory.create()
+    proto_next_of_kin = NextOfKinFactory.create()
+    proto_contact = ContactFactory.create(next_of_kin=proto_next_of_kin)
+
+    proto_individual = IndividualFactory.create(
+        bank_account=proto_bank_account,
+        residential_address=proto_residential_address,
+        postal_address=proto_postal_address,
+        contact=proto_contact
+    )
+
+    proto_client = IndividualClientFactory.build(juristic_person_individual=proto_individual)
+
+    proto_client.juristic_person_individual.contact.next_of_kin.save()
+    proto_client.juristic_person_individual.contact.save()
+    proto_client.juristic_person_individual.save()
+
+    return proto_client
+
+
+@pytest.fixture
+def proto_client_organization():
+    proto_bank = BankFactory.create()
+    proto_bank_account = BankAccountFactory.create(bank_name=proto_bank)
+    proto_residential_address = ResidentialAddressFactory.create()
+    proto_postal_address = PostalAddressFactory.create()
+    proto_next_of_kin = NextOfKinFactory.create()
+    proto_contact = ContactFactory.create(next_of_kin=proto_next_of_kin)
+
+    proto_organization = OrganizationFactory.create(
+        bank_account=proto_bank_account,
+        residential_address=proto_residential_address,
+        postal_address=proto_postal_address,
+        contact=proto_contact
+    )
+
+    proto_client = OrganizationClientFactory.build(juristic_person_organization=proto_organization)
+
+    proto_client.juristic_person_organization.save()
+
+    return proto_client

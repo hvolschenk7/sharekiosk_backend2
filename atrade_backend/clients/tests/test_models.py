@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from .factories import ClientFactory, OrganizationFactory
+from .factories import IndividualClientFactory, OrganizationFactory
 from ..models import (
     Bank,
     BankAccount,
@@ -164,7 +164,7 @@ class TestIndividualModel:
         individual = Individual(contact=contact)
         assert str(individual) == individual.contact.get_full_name()
 
-    def test_clean_invalid(self):
+    def test_clean_invalid_id(self):
         with pytest.raises(ValidationError):
             individual = Individual(
                 identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
@@ -240,12 +240,12 @@ class TestClientModel:
         assert client.get_absolute_url() == f"/clients/{client.id}/"
 
     def test_type_individual(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert proto_client.type == Client.INDIVIDUAL
 
     def test_type_organization(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
 
@@ -253,7 +253,7 @@ class TestClientModel:
 
     def test_get_short_name_individual(self):
 
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert (
             proto_client.get_short_name()
@@ -262,7 +262,7 @@ class TestClientModel:
 
     def test_get_short_name_organization(self):
 
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
 
@@ -273,14 +273,14 @@ class TestClientModel:
 
     def test_get_full_name_individual(self):
 
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         assert (
             proto_client.get_full_name()
             == proto_client.juristic_person_individual.get_full_name()
         )
 
     def test_get_full_name_organization(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person_individual = None
         proto_client.juristic_person_organization = OrganizationFactory.build()
 
@@ -290,7 +290,7 @@ class TestClientModel:
         )
 
     def test_string_representation(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.id = 123
 
         assert (
@@ -300,13 +300,13 @@ class TestClientModel:
 
     def test_string_representation_fallback(self):
 
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person_individual = None
 
         assert str(proto_client) == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
 
     def test_juristic_person(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert (
             proto_client.juristic_person.get_full_name()
@@ -314,13 +314,13 @@ class TestClientModel:
         )
 
     def test_juristic_person_none(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person_individual = None
 
         assert proto_client.juristic_person is None
 
     def test_juristic_person_setter(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         proto_client.juristic_person = OrganizationFactory.build()
 
@@ -331,49 +331,89 @@ class TestClientModel:
 
     def test_juristic_person_setter_invalid(self):
         with pytest.raises(ValidationError):
-            proto_client = ClientFactory.build()
+            proto_client = IndividualClientFactory.build()
 
             proto_client.juristic_person = ""
 
     def test_juristic_person_setter_none(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert proto_client.juristic_person is not None
         proto_client.juristic_person = None
         assert proto_client.juristic_person is None
 
     def test_is_individual(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert proto_client.is_individual
         assert not proto_client.is_organization
 
     def test_is_organization(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.juristic_person = OrganizationFactory.build()
 
         assert not proto_client.is_individual
         assert proto_client.is_organization
 
     def test_get_type_display(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
 
         assert proto_client.get_type_display() == "Individual"
 
     def test_get_absolute_url(self):
-        proto_client = ClientFactory.build()
+        proto_client = IndividualClientFactory.build()
         proto_client.id = 123
 
         assert proto_client.get_absolute_url() == f"/clients/{proto_client.uuid}/"
 
-    def test_get_clean(self):
+    def test_save_checks_juristic_person_is_set(self):
         with pytest.raises(ValidationError):
-            proto_client = ClientFactory.build()
+            proto_client = IndividualClientFactory.build()
             proto_client.id = 123
+            proto_client.zanibal_id = 123
 
             proto_client.juristic_person = None
 
-            proto_client.clean()
+            proto_client.save()
+
+    def test_save_checks_dividend_withholding_tax_individual(self, proto_client_individual):
+        proto_client_individual.dwt_exemption_code = ""
+        proto_client_individual.dwt_percentage = 20
+
+        proto_client_individual.save()
+
+    def test_save_checks_dividend_withholding_tax_individual_invalid_code(self, proto_client_individual):
+        with pytest.raises(ValidationError):
+            proto_client_individual.dwt_exemption_code = "64Fa"
+            proto_client_individual.dwt_percentage = 20
+
+            proto_client_individual.save()
+
+    def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(self, proto_client_individual):
+        with pytest.raises(ValidationError):
+            proto_client_individual.dwt_exemption_code = ""
+            proto_client_individual.dwt_percentage = 0
+
+            proto_client_individual.save()
+
+    def test_save_checks_dividend_withholding_tax_organization(self, proto_client_organization):
+        proto_client_organization.dwt_exemption_code = "64Fa"
+        proto_client_organization.dwt_percentage = 0
+
+        proto_client_organization.save()
+
+    def test_save_checks_dividend_withholding_tax_organization_no_code(self, proto_client_organization):
+        with pytest.raises(ValidationError):
+            proto_client_organization.dwt_percentage = 0
+
+            proto_client_organization.save()
+
+    def test_save_checks_dividend_withholding_tax_organization_percentage_not_0(self, proto_client_organization):
+        with pytest.raises(ValidationError):
+            proto_client_organization.dwt_exemption_code = "64Fa"
+            proto_client_organization.dwt_percentage = 20
+
+            proto_client_organization.save()
 
 
 class TestDocumentTypeModel:

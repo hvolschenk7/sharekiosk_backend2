@@ -4,7 +4,7 @@ import pytest
 from django.views import View
 
 from atrade_backend.clients import views
-from ...clients.tests.factories import ClientFactory
+from ...clients.tests.factories import IndividualClientFactory
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -65,7 +65,7 @@ class TestClientView:
     def test_form_class_property_by_object(self):
         class ClientTest(ClientView, View):
             kwargs = {}
-            object = ClientFactory.build()
+            object = IndividualClientFactory.build()
 
         test_view = ClientTest()
         assert test_view.form_class == IndividualClientForm

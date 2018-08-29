@@ -178,6 +178,19 @@ class TestClientSerializerVersion1:
         assert "juristic_person_individual" not in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
 
+    def test_fix_exemption_code_convert_zero_to_blank(self):
+
+        serializer = ClientSerializerVersion1()
+        assert serializer.validate_dWTExemptCd("0") == ""
+        assert serializer.validate_dWTExemptCd(0) == ""
+
+    def test_fix_exemption_code_convert_int_to_string(self):
+
+        serializer = ClientSerializerVersion1()
+        assert serializer.validate_dWTExemptCd("20") == "20"
+        assert serializer.validate_dWTExemptCd(20) == "20"
+
+
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):
 
