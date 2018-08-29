@@ -6,6 +6,7 @@ import coreapi
 from coreapi import exceptions
 from django.conf import settings
 from django.contrib import admin
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
@@ -120,6 +121,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
         return client_id_urls + urls
 
+    @transaction.non_atomic_requests
     def sync_results_view(self, request, ids):
         ids = ids.split(",")
 
