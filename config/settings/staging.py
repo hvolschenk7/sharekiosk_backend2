@@ -66,10 +66,6 @@ CACHES = {
 
 CSRF_TRUSTED_ORIGINS=["localhost", "0.0.0.0", "127.0.0.1", "156.38.161.34"]
 
-# STATIC
-# ------------------------
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.staticfiles_storage."
-
 # TEMPLATES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#templates
