@@ -405,7 +405,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
                 # Try to derive date of birth from ID number (if available)
                 data["birthDate"] = datetime.strptime(
                     data["identifier"][0:6], "%y%m%d"
-                ).timestamp()
+                ).timestamp() * 1000
 
                 redis_logger.info(
                     f"Derived missing date of birth from ID number.",
@@ -548,14 +548,6 @@ class ClientSerializerVersion1(
                 )
 
         if attrs.get("juristic_person_organization", None) is not None:
-
-            if attrs["dwt_exemption_code"] == "0":
-                attrs["dwt_exemption_code"] = ""
-                redis_logger.info(
-                    f"Converted invalid dividend withholding tax exemption code {attrs['dwt_exemption_code']} "
-                    f"for company to empty value ''.",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
 
             if attrs["dwt_percentage"] != 0:
                 attrs["dwt_percentage"] = 0

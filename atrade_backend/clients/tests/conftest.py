@@ -88,6 +88,7 @@ def zanibal_individual_data_sample():
 def individual_client_data():
     return {
         "start": "2017-11-16",
+        "channel": "E",
         "user": {
             "is_active": True,
             "email": "john.doe@nowhere.com",
@@ -203,3 +204,13 @@ def proto_client_organization():
     proto_client.juristic_person_organization.save()
 
     return proto_client
+
+
+@pytest.fixture
+def valid_phone_numbers():
+    return [
+        ("0831234567", "+27 83 123 4567"),
+        ("(012)1234567", "+27 12 123 4567"),
+        ("+1 555 1234567", "+1 555-123-4567"),
+        ("", "")
+    ]

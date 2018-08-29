@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 from rest_framework.exceptions import ValidationError
 
+from ....zanibal import utils
 from ...models import Client, Individual
 from ...api.serializers import (
     AccountDateFrameSerializerMixinV1,
@@ -11,7 +12,17 @@ from ...api.serializers import (
     ContactSerializerV1,
     IndividualSerializerV1,
     JuristicPersonMixinV1,
-    AddressSerializerMixinV1)
+    AddressSerializerMixinV1,
+    ResidentialAddressSerializerV1,
+    PostalAddressSerializerV1,
+    NextOfKinSerializerV1,
+    _validate_phone_number,
+)
+
+
+def test_validate_phone_number(valid_phone_numbers):
+    for phone_number in valid_phone_numbers:
+        assert _validate_phone_number(phone_number[0]) == phone_number[1]
 
 
 class TestAccountDateFrameSerializerMixinV1:
@@ -59,46 +70,65 @@ class TestBankAccountSerializerV1:
 
 
 class TestAddressSerializerMixinV1:
-
     class AddressSerializerTest(AddressSerializerMixinV1):
         pass
 
-    def test_validate_primaryCountry(self):
+    def test_validate_country(self):
 
         serializer = self.AddressSerializerTest()
         assert serializer._validate_country("South Africa") == "ZA"
         assert serializer._validate_country("south africa") == "ZA"
 
-    def test_validate_primaryState(self):
+    def test_validate_state(self):
         serializer = self.AddressSerializerTest()
         assert serializer._validate_state("NORTH WEST") == "North West"
 
-    def test_validate_primaryState_invalid_choice(self):
+    def test_validate_state_invalid_choice(self):
         with pytest.raises(ValidationError):
             serializer = self.AddressSerializerTest()
             serializer._validate_state("Nowhere")
 
 
-class ResidentialAddressSerializerV1:
-    def test_to_internal_value_fixes_state(self):
+class TestResidentialAddressSerializerV1:
+    def test_validate_primaryCountry(self):
+        serializer = ResidentialAddressSerializerV1()
+        assert serializer.validate_primaryCountry("South Africa") == "ZA"
+        assert serializer.validate_primaryCountry("south africa") == "ZA"
 
-        data = {
-            "primaryState": "NORTH WEST",
-        }
+    @pytest.mark.django_db
+    def test_to_internal_value_fixes_state(self, zanibal_individual_data_sample):
+        zanibal_individual_data_sample["primaryState"] = "NORTH WEST"
 
-        serializer = self.ResidentialAddressSerializerV1()
-        assert serializer.to_internal_value(data)["primaryState"] == "North West"
+        serializer = ResidentialAddressSerializerV1()
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)["province"]
+            == "North West"
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_ignores_no_state(self, zanibal_individual_data_sample):
+        with pytest.raises(ValidationError):
+            zanibal_individual_data_sample.pop("primaryState")
+
+            serializer = ResidentialAddressSerializerV1()
+            serializer.to_internal_value(zanibal_individual_data_sample)
 
 
-class PostalAddressSerializerV1:
-    def test_to_internal_value_fixes_state(self):
+class TestPostalAddressSerializerV1:
+    def test_validate_secondaryCountry(self):
+        serializer = PostalAddressSerializerV1()
+        assert serializer.validate_secondaryCountry("South Africa") == "ZA"
+        assert serializer.validate_secondaryCountry("south africa") == "ZA"
 
-        data = {
-            "secondaryState": "NORTH WEST",
-        }
+    @pytest.mark.django_db
+    def test_to_internal_value_fixes_state(self, zanibal_individual_data_sample):
 
-        serializer = self.PostalAddressSerializerV1()
-        assert serializer.to_internal_value(data)["secondaryState"] == "North West"
+        zanibal_individual_data_sample["secondaryState"] = "NORTH WEST"
+        serializer = PostalAddressSerializerV1()
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)["province"]
+            == "North West"
+        )
 
 
 class TestContactSerializerV1:
@@ -132,14 +162,33 @@ class TestContactSerializerV1:
             attrs = serializer.validated_data
             serializer.validate(attrs)
 
-    def test_validate_phone_number(self, zanibal_individual_data_sample):
+    def test_validate_cellPhone(self, valid_phone_numbers):
         serializer = ContactSerializerV1()
 
-        assert serializer.validate_cellPhone("0831234567") == "+27 83 123 4567"
-        assert serializer.validate_cellPhone("(012)1234567") == "+27 12 123 4567"
-        assert serializer.validate_cellPhone("+1 555 1234567") == "+1 555-123-4567"
+        for phone_number in valid_phone_numbers:
+            assert serializer.validate_cellPhone(phone_number[0]) == phone_number[1]
 
-        assert serializer.validate_cellPhone("") == ""
+    def test_validate_homePhone(self, valid_phone_numbers):
+        serializer = ContactSerializerV1()
+
+        for phone_number in valid_phone_numbers:
+            assert serializer.validate_homePhone(phone_number[0]) == phone_number[1]
+
+    def test_validate_officePhone(self, valid_phone_numbers):
+        serializer = ContactSerializerV1()
+
+        for phone_number in valid_phone_numbers:
+            assert serializer.validate_officePhone(phone_number[0]) == phone_number[1]
+
+
+class TestNextOfKinSerializerV1:
+    def test_validate_nextofKinPhone(self, valid_phone_numbers):
+        serializer = NextOfKinSerializerV1()
+
+        for phone_number in valid_phone_numbers:
+            assert (
+                serializer.validate_nextofKinPhone(phone_number[0]) == phone_number[1]
+            )
 
 
 class TestJuristicPersonMixinV1:
@@ -180,9 +229,15 @@ class TestIndividualSerializerV1:
     def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
         serializer = IndividualSerializerV1()
 
-        assert serializer.to_internal_value(zanibal_individual_data_sample)[
-                   "date_of_birth"
-               ] == datetime.strptime("770317", "%y%m%d").strftime("%Y-%m-%d")
+        date_of_birth = utils.get_date_string_from_zanibal_timestamp(zanibal_individual_data_sample["birthDate"])
+
+        zanibal_individual_data_sample.pop("birthDate")
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)[
+                "date_of_birth"
+            ]
+            == date_of_birth
+        )
 
     def test_validate_birthDate(self):
         date = datetime.now()
@@ -191,12 +246,17 @@ class TestIndividualSerializerV1:
         serializer = IndividualSerializerV1()
         assert serializer.validate_birthDate(timestamp) == date.strftime("%Y-%m-%d")
 
-    def _generate_date_of_birth_from_id(self):
+    def test_generate_date_of_birth_from_id(self):
         serializer = IndividualSerializerV1()
 
         assert serializer._generate_date_of_birth_from_id(self.individual_info)[
-            "date_of_birth"
-        ] == datetime.strptime("770317", "%y%m%d")
+            "birthDate"
+        ] == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
+
+    def test_generate_date_of_birth_from_id_no_info(self):
+        serializer = IndividualSerializerV1()
+
+        assert "birthDate" not in serializer._generate_date_of_birth_from_id({})
 
 
 class TestClientSerializerVersion1:
@@ -269,10 +329,24 @@ class TestClientSerializerVersion1:
     def test_to_internal_value_sets_channel(self, zanibal_individual_data_sample):
         serializer = ClientSerializerVersion1()
 
-        assert serializer.to_internal_value(zanibal_individual_data_sample)["channel"] == "E"
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
+            == "E"
+        )
 
         zanibal_individual_data_sample["channel"] = "WEB"
-        assert serializer.to_internal_value(zanibal_individual_data_sample)["channel"] == "W"
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
+            == "W"
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_unknown_channel(self, zanibal_individual_data_sample):
+        with pytest.raises(ValidationError):
+            serializer = ClientSerializerVersion1()
+
+            zanibal_individual_data_sample["channel"] = "xyz"
+            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
 
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):

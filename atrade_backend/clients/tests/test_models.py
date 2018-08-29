@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from .factories import IndividualClientFactory, OrganizationFactory
+from .factories import IndividualClientFactory, OrganizationFactory, IndividualFactory
 from ..models import (
     Bank,
     BankAccount,
@@ -186,6 +186,16 @@ class TestIndividualModel:
 
             individual._check_identifier()
 
+    def test_check_identifier_invalid_number(self):
+        with pytest.raises(ValidationError):
+            individual = Individual(
+                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier="7703175114085",
+                nationality="ZA",
+            )
+
+            individual._check_identifier()
+
 
 class TestOrganizationModel:
     def test_get_short_name(self):
@@ -312,6 +322,13 @@ class TestClientModel:
             == proto_client.juristic_person_organization.get_full_name()
         )
 
+        proto_client.juristic_person = IndividualFactory.build()
+
+        assert (
+            proto_client.juristic_person.get_full_name()
+            == proto_client.juristic_person_individual.get_full_name()
+        )
+
     def test_juristic_person_setter_invalid(self):
         with pytest.raises(ValidationError):
             proto_client = IndividualClientFactory.build()
@@ -371,7 +388,7 @@ class TestClientModel:
         self, proto_client_individual
     ):
         with pytest.raises(ValidationError):
-            proto_client_individual.dwt_exemption_code = "64Fa"
+            proto_client_individual.dwt_exemption_code = "64F(a)"
             proto_client_individual.dwt_percentage = 20
 
             proto_client_individual.save()
@@ -388,7 +405,7 @@ class TestClientModel:
     def test_save_checks_dividend_withholding_tax_organization(
         self, proto_client_organization
     ):
-        proto_client_organization.dwt_exemption_code = "64Fa"
+        proto_client_organization.dwt_exemption_code = "64F(a)"
         proto_client_organization.dwt_percentage = 0
 
         proto_client_organization.save()
@@ -408,11 +425,20 @@ class TestClientModel:
 
         proto_client_organization.save()
 
+    def test_save_checks_dividend_withholding_tax_organization_wrong_code(
+        self, proto_client_organization
+    ):
+        with pytest.raises(ValidationError):
+            proto_client_organization.dwt_exemption_code = "123"
+            proto_client_organization.dwt_percentage = 0
+
+            proto_client_organization.save()
+
     def test_save_checks_dividend_withholding_tax_organization_percentage_not_0(
         self, proto_client_organization
     ):
         with pytest.raises(ValidationError):
-            proto_client_organization.dwt_exemption_code = "64Fa"
+            proto_client_organization.dwt_exemption_code = "64F(a)"
             proto_client_organization.dwt_percentage = 20
 
             proto_client_organization.save()
