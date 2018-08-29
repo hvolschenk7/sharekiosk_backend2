@@ -68,7 +68,7 @@ CSRF_TRUSTED_ORIGINS=["localhost", "0.0.0.0", "127.0.0.1", "156.38.161.34"]
 
 # STATIC
 # ------------------------
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+STATICFILES_STORAGE = "storage.ManifestStaticFilesStorage"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
@@ -108,11 +108,6 @@ ANYMAIL = {
 # Gunicorn
 # ------------------------------------------------------------------------------
 INSTALLED_APPS += ["gunicorn"]  # noqa F405
-
-# WhiteNoise
-# ------------------------------------------------------------------------------
-# http://whitenoise.evans.io/en/latest/django.html#enable-whitenoise
-MIDDLEWARE = ["whitenoise.middleware.WhiteNoiseMiddleware"] + MIDDLEWARE  # noqa F405
 
 # django-compressor
 # ------------------------------------------------------------------------------
