@@ -1,8 +1,17 @@
 import pytest
 
-from .factories import BankFactory, BankAccountFactory, ResidentialAddressFactory, \
-    PostalAddressFactory, IndividualFactory, IndividualClientFactory, OrganizationFactory, NextOfKinFactory, \
-    ContactFactory, OrganizationClientFactory
+from .factories import (
+    BankFactory,
+    BankAccountFactory,
+    ResidentialAddressFactory,
+    PostalAddressFactory,
+    IndividualFactory,
+    IndividualClientFactory,
+    OrganizationFactory,
+    NextOfKinFactory,
+    ContactFactory,
+    OrganizationClientFactory,
+)
 
 
 @pytest.fixture
@@ -156,10 +165,12 @@ def proto_client_individual():
         bank_account=proto_bank_account,
         residential_address=proto_residential_address,
         postal_address=proto_postal_address,
-        contact=proto_contact
+        contact=proto_contact,
     )
 
-    proto_client = IndividualClientFactory.build(juristic_person_individual=proto_individual)
+    proto_client = IndividualClientFactory.build(
+        juristic_person_individual=proto_individual
+    )
 
     proto_client.juristic_person_individual.contact.next_of_kin.save()
     proto_client.juristic_person_individual.contact.save()
@@ -181,10 +192,12 @@ def proto_client_organization():
         bank_account=proto_bank_account,
         residential_address=proto_residential_address,
         postal_address=proto_postal_address,
-        contact=proto_contact
+        contact=proto_contact,
     )
 
-    proto_client = OrganizationClientFactory.build(juristic_person_organization=proto_organization)
+    proto_client = OrganizationClientFactory.build(
+        juristic_person_organization=proto_organization
+    )
 
     proto_client.juristic_person_organization.save()
 

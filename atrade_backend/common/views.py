@@ -79,4 +79,3 @@ class NestedFormView(ModelFormMixin):
         self.object = NestedModelForm.save_forms(forms)
 
         return HttpResponseRedirect(self.get_success_url())
-

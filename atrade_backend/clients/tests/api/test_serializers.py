@@ -190,7 +190,6 @@ class TestClientSerializerVersion1:
         assert serializer.validate_dWTExemptCd("20") == "20"
         assert serializer.validate_dWTExemptCd(20) == "20"
 
-
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):
 

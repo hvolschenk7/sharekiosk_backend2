@@ -424,9 +424,7 @@ class ClientSerializerVersion1(
         if data is not empty:
             self.set_client_type(data)
 
-        super().__init__(
-            instance=instance, data=data, **kwargs
-        )
+        super().__init__(instance=instance, data=data, **kwargs)
 
     def validate_dWTExemptCd(self, value):
         if int(value) == 0:

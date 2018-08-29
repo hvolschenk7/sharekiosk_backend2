@@ -41,25 +41,16 @@ class TestBankAccountModel:
 
 
 class TestAddressModelMixin:
-
     def test_string_representation(self):
         class AddressTest(AddressModelMixin):
-            line_1 = models.CharField(
-                "address line 1",
-                max_length=150,
-            )
+            line_1 = models.CharField("address line 1", max_length=150)
 
             line_2 = models.CharField(
-                "address line 2",
-                blank=True,
-                null=True,
-                max_length=150,
+                "address line 2", blank=True, null=True, max_length=150
             )
 
             province = models.CharField(
-                "province",
-                choices=AddressModelMixin.PROVINCE_CHOICES,
-                max_length=50,
+                "province", choices=AddressModelMixin.PROVINCE_CHOICES, max_length=50
             )
 
         address = AddressTest(
@@ -73,22 +64,14 @@ class TestAddressModelMixin:
 
     def test_equality_operator(self):
         class AddressTestCmp(AddressModelMixin):
-            line_1 = models.CharField(
-                "address line 1",
-                max_length=150,
-            )
+            line_1 = models.CharField("address line 1", max_length=150)
 
             line_2 = models.CharField(
-                "address line 2",
-                blank=True,
-                null=True,
-                max_length=150,
+                "address line 2", blank=True, null=True, max_length=150
             )
 
             province = models.CharField(
-                "province",
-                choices=AddressModelMixin.PROVINCE_CHOICES,
-                max_length=50,
+                "province", choices=AddressModelMixin.PROVINCE_CHOICES, max_length=50
             )
 
         address1 = AddressTestCmp(
@@ -376,39 +359,51 @@ class TestClientModel:
 
             proto_client.save()
 
-    def test_save_checks_dividend_withholding_tax_individual(self, proto_client_individual):
+    def test_save_checks_dividend_withholding_tax_individual(
+        self, proto_client_individual
+    ):
         proto_client_individual.dwt_exemption_code = ""
         proto_client_individual.dwt_percentage = 20
 
         proto_client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_individual_invalid_code(self, proto_client_individual):
+    def test_save_checks_dividend_withholding_tax_individual_invalid_code(
+        self, proto_client_individual
+    ):
         with pytest.raises(ValidationError):
             proto_client_individual.dwt_exemption_code = "64Fa"
             proto_client_individual.dwt_percentage = 20
 
             proto_client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(self, proto_client_individual):
+    def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(
+        self, proto_client_individual
+    ):
         with pytest.raises(ValidationError):
             proto_client_individual.dwt_exemption_code = ""
             proto_client_individual.dwt_percentage = 0
 
             proto_client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_organization(self, proto_client_organization):
+    def test_save_checks_dividend_withholding_tax_organization(
+        self, proto_client_organization
+    ):
         proto_client_organization.dwt_exemption_code = "64Fa"
         proto_client_organization.dwt_percentage = 0
 
         proto_client_organization.save()
 
-    def test_save_checks_dividend_withholding_tax_organization_no_code(self, proto_client_organization):
+    def test_save_checks_dividend_withholding_tax_organization_no_code(
+        self, proto_client_organization
+    ):
         with pytest.raises(ValidationError):
             proto_client_organization.dwt_percentage = 0
 
             proto_client_organization.save()
 
-    def test_save_checks_dividend_withholding_tax_organization_percentage_not_0(self, proto_client_organization):
+    def test_save_checks_dividend_withholding_tax_organization_percentage_not_0(
+        self, proto_client_organization
+    ):
         with pytest.raises(ValidationError):
             proto_client_organization.dwt_exemption_code = "64Fa"
             proto_client_organization.dwt_percentage = 20

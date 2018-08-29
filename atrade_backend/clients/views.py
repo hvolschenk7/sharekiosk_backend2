@@ -163,8 +163,8 @@ class ClientUpdateView(ClientView, UpdateView):
 
         self.object = self.get_object()
         self.extra_context = {
-            "has_identical_addresses":
-            self.object.juristic_person.residential_address == self.object.juristic_person.postal_address
+            "has_identical_addresses": self.object.juristic_person.residential_address
+            == self.object.juristic_person.postal_address
         }
 
         context = self.get_context_data(object=self.object)
@@ -173,16 +173,16 @@ class ClientUpdateView(ClientView, UpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
 
-        if self.request.method in ('POST', 'PUT'):
+        if self.request.method in ("POST", "PUT"):
             data = kwargs.get("data", {}).copy()
             if data.get("postal-checkbox", "") == "on":
                 for key, value in data.items():
                     if key.startswith("residential_address"):
-                        data[key.replace("residential_address", "postal_address")] = value
+                        data[
+                            key.replace("residential_address", "postal_address")
+                        ] = value
 
-            kwargs.update({
-                "data": data
-            })
+            kwargs.update({"data": data})
 
         return kwargs
 
@@ -209,8 +209,8 @@ class ClientDetailView(ClientView, DetailView):
 
         self.object = self.get_object()
         self.extra_context = {
-            "has_identical_addresses":
-            self.object.juristic_person.residential_address == self.object.juristic_person.postal_address
+            "has_identical_addresses": self.object.juristic_person.residential_address
+            == self.object.juristic_person.postal_address
         }
 
         context = self.get_context_data(object=self.object)
@@ -359,9 +359,13 @@ class DocumentView(View):
             document_type = document_type.type if document_type else "file"
 
             if document_id:
-                message = _(f"Replaced existing {document_type} with '{form.cleaned_data['file'].name}'")
+                message = _(
+                    f"Replaced existing {document_type} with '{form.cleaned_data['file'].name}'"
+                )
             else:
-                message = _(f"Uploaded {document_type} '{form.cleaned_data['file'].name}'")
+                message = _(
+                    f"Uploaded {document_type} '{form.cleaned_data['file'].name}'"
+                )
 
             form.save()
 

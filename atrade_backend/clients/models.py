@@ -625,7 +625,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         help_text=_(
             "Dividend withholding tax exemption code. Usually not applicable for individuals "
             "and '64Fa' for companies ."
-        )
+        ),
     )
 
     dwt_percentage = models.IntegerField(
@@ -633,7 +633,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         default=0,
         help_text=_(
             "Dividend withholding tax percentage. Usually '20' for individuals and '0' for companies."
-        )
+        ),
     )
 
     # TODO: Is there a better approach for referencing either an individual or organisation?
@@ -702,31 +702,56 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
-    def save(self, force_insert=False, force_update=False, using=None,
-             update_fields=None):
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
 
         if self.juristic_person is None:
             raise ValidationError(
                 _(f"No juristic person has been set for client '{self}'")
             )
 
-        if self.is_individual and self.dwt_exemption_code not in validators.EMPTY_VALUES:
-            raise ValidationError(_(f"Invalid dividend withholding exemption code "
-                                    f"'{self.dwt_exemption_code}' for {self.type} account."))
+        if (
+            self.is_individual
+            and self.dwt_exemption_code not in validators.EMPTY_VALUES
+        ):
+            raise ValidationError(
+                _(
+                    f"Invalid dividend withholding exemption code "
+                    f"'{self.dwt_exemption_code}' for {self.type} account."
+                )
+            )
 
         if self.is_individual and self.dwt_percentage != 20:
-            raise ValidationError(_(f"Invalid dividend withholding percentage "
-                                    f"({self.dwt_percentage}%) specified for {self.type} account. Expected '20'."))
+            raise ValidationError(
+                _(
+                    f"Invalid dividend withholding percentage "
+                    f"({self.dwt_percentage}%) specified for {self.type} account. Expected '20'."
+                )
+            )
 
         if self.is_organization and not str(self.dwt_exemption_code).startswith("64F"):
-            raise ValidationError(_(f"Invalid dividend withholding exemption code "
-                                    f"'{self.dwt_exemption_code}' for {self.type} account. Should start with '64F'."))
+            raise ValidationError(
+                _(
+                    f"Invalid dividend withholding exemption code "
+                    f"'{self.dwt_exemption_code}' for {self.type} account. Should start with '64F'."
+                )
+            )
 
         if self.is_organization and self.dwt_percentage != 0:
-            raise ValidationError(_(f"Invalid dividend withholding percentage "
-                                    f"({self.dwt_percentage}%) specified for {self.type} account. Expected '0'."))
+            raise ValidationError(
+                _(
+                    f"Invalid dividend withholding percentage "
+                    f"({self.dwt_percentage}%) specified for {self.type} account. Expected '0'."
+                )
+            )
 
-        super().save(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
 
 class DocumentType(TimeStampedModel, DateFramedModel):

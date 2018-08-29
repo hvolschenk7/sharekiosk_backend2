@@ -1,7 +1,16 @@
 from factory import DjangoModelFactory, Faker, SubFactory
 
-from ...clients.models import (Client, Contact, Individual, Organization, BankAccount, Bank, NextOfKin,
-    ResidentialAddress, PostalAddress)
+from ...clients.models import (
+    Client,
+    Contact,
+    Individual,
+    Organization,
+    BankAccount,
+    Bank,
+    NextOfKin,
+    ResidentialAddress,
+    PostalAddress,
+)
 
 
 class BankFactory(DjangoModelFactory):
@@ -43,7 +52,7 @@ class ContactFactory(DjangoModelFactory):
     first_name = Faker("first_name")
     last_name = Faker("last_name")
     cell_phone = Faker("phone_number")
-    email_address= Faker("free_email")
+    email_address = Faker("free_email")
     next_of_kin = SubFactory(NextOfKinFactory)
 
     class Meta:
@@ -52,7 +61,7 @@ class ContactFactory(DjangoModelFactory):
 
 class IndividualFactory(DjangoModelFactory):
     contact = SubFactory(ContactFactory)
-    date_of_birth=("1977-03-17")
+    date_of_birth = "1977-03-17"
     bank_account = SubFactory(BankAccountFactory)
     residential_address = SubFactory(ResidentialAddressFactory)
     postal_address = SubFactory(PostalAddressFactory)
