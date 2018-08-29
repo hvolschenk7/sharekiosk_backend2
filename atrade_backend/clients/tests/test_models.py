@@ -396,10 +396,17 @@ class TestClientModel:
     def test_save_checks_dividend_withholding_tax_organization_no_code(
         self, proto_client_organization
     ):
-        with pytest.raises(ValidationError):
-            proto_client_organization.dwt_percentage = 0
+        proto_client_organization.dwt_percentage = 0
 
-            proto_client_organization.save()
+        proto_client_organization.save()
+
+    def test_save_checks_dividend_withholding_tax_organization_empty_code(
+        self, proto_client_organization
+    ):
+        proto_client_organization.dwt_exemption_code = ""
+        proto_client_organization.dwt_percentage = 0
+
+        proto_client_organization.save()
 
     def test_save_checks_dividend_withholding_tax_organization_percentage_not_0(
         self, proto_client_organization

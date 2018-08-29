@@ -1,15 +1,16 @@
 import phonenumbers
 import logging
+
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 
 from ...common.api.serializers import NestingSerializerMixin
 from config.settings.base import REDIS_LOGGER
-from ...common.templatetags.logging_extras import SUCCESS
+from ...common.templatetags.logging_extras import SUCCESS, DANGER
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
-from ...clients.models import Client, Individual
+from ...clients.models import Client, Individual, AddressModelMixin
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
@@ -104,7 +105,37 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
         return attrs
 
 
-class ResidentialAddressSerializerV1(serializers.ModelSerializer):
+class AddressSerializerMixinV1:
+    class Meta:
+        abstract = True
+
+    def _validate_state(self, value):
+        try:
+            return AddressModelMixin.PROVINCE_CHOICES[value]
+        except KeyError:
+            # Not a valid choice, check capitalization
+            for province in AddressModelMixin.PROVINCE_CHOICES:
+                if value.lower() == province[0].lower():
+                    redis_logger.info(
+                        f"Fixed capitalization for province '{value}'.",
+                        extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                    )
+                    return province[0]
+
+        raise ValidationError(f"Invalid province '{value.lower()}'.")
+
+    def _validate_country(self, value):
+        if value.lower() == "south africa":
+            redis_logger.info(
+                f"Replaced country string with code 'ZA'",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            return "ZA"
+
+
+class ResidentialAddressSerializerV1(
+    AddressSerializerMixinV1, serializers.ModelSerializer
+):
     primaryAddress1 = serializers.CharField(source="line_1")
     primaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -128,16 +159,20 @@ class ResidentialAddressSerializerV1(serializers.ModelSerializer):
             "primaryCountry",
         )
 
+    def to_internal_value(self, data):
+        try:
+            data["primaryState"] = self._validate_state(data["primaryState"])
+        except KeyError:
+            # Province not set - ignore
+            pass
+
+        return super().to_internal_value(data)
+
     def validate_primaryCountry(self, value):
-        if value.lower() == "south africa":
-            redis_logger.info(
-                f"Replaced country string with code 'ZA'",
-                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-            )
-            return "ZA"
+        return self._validate_country(value)
 
 
-class PostalAddressSerializerV1(serializers.ModelSerializer):
+class PostalAddressSerializerV1(AddressSerializerMixinV1, serializers.ModelSerializer):
     secondaryAddress1 = serializers.CharField(source="line_1", required=False)
     secondaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -160,6 +195,18 @@ class PostalAddressSerializerV1(serializers.ModelSerializer):
             "secondaryPostCode",
             "secondaryCountry",
         )
+
+    def to_internal_value(self, data):
+        try:
+            data["secondaryState"] = self._validate_state(data["secondaryState"])
+        except KeyError:
+            # Province not set - ignore
+            pass
+
+        return super().to_internal_value(data)
+
+    def validate_secondaryCountry(self, value):
+        return self._validate_country(value)
 
 
 class ContactSerializerV1(serializers.ModelSerializer):
@@ -328,29 +375,43 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
             "nationality",
         )
 
+    def to_internal_value(self, data):
+        try:
+            data["birthDate"]
+        except KeyError:
+            # Date of birth not set
+            data = self._generate_date_of_birth_from_id(data)
+
+        return super().to_internal_value(data)
+
     def validate_birthDate(self, value):
         return get_date_string_from_zanibal_timestamp(value)
 
-    def validate(self, attrs):
+    def _generate_date_of_birth_from_id(self, data):
         # Copy date of birth from a valid ID number (if available)
-        attrs = super().validate(attrs)
+        try:
+            if (
+                data.get("birthDate", None) is None
+                and data["identifierType"] == Individual.IDENTIFIER_TYPE_CHOICES.I
+                and data["nationality"] == "ZA"
+            ):
+                # Try to derive date of birth from ID number (if available)
+                data["birthDate"] = datetime.strptime(
+                    data["identifier"][0:6], "%y%m%d"
+                ).timestamp()
 
-        if (
-            attrs.get("date_of_birth", None) is None
-            and attrs["identifier_type"] == Individual.IDENTIFIER_TYPE_CHOICES.I
-            and attrs["nationality"] == "ZA"
-        ):
-            # Try to derive date of birth from ID number (if available)
-            attrs["date_of_birth"] = datetime.strptime(
-                attrs["identifier"][0:6], "%y%m%d"
-            )
-
+                redis_logger.info(
+                    f"Derived missing date of birth from ID number.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+        except KeyError:
+            # Not enough information to derive birth date.
             redis_logger.info(
-                f"Derived missing date of birth from ID number.",
-                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                f"Not enough information available to derive date of birth.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: DANGER},
             )
 
-        return attrs
+        return data
 
 
 class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
@@ -427,10 +488,59 @@ class ClientSerializerVersion1(
         super().__init__(instance=instance, data=data, **kwargs)
 
     def validate_dWTExemptCd(self, value):
-        if int(value) == 0:
-            # '0' is not a valid exemption code - use blank instead.
-            return ""
-        return str(value)
+        try:
+            if int(value) == 0 or int(value) == 824:
+                redis_logger.info(
+                    f"Converted invalid dividend withholding tax exemption code '{value}' to empty value ''.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+                value = ""
+        except ValueError:
+            # Not an integer, use as-is
+            pass
+
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if attrs.get("juristic_person_individual", None) is not None:
+
+            if attrs["dwt_exemption_code"] != "":
+                attrs["dwt_exemption_code"] = ""
+                redis_logger.info(
+                    f"Converted invalid dividend withholding tax exemption code {attrs['dwt_exemption_code']} "
+                    f"for individuals to empty value ''.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+            if attrs["dwt_percentage"] != 20:
+                attrs["dwt_percentage"] = 20
+                redis_logger.info(
+                    f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
+                    f"for individuals to '20'.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+        if attrs.get("juristic_person_organization", None) is not None:
+
+            if attrs["dwt_exemption_code"] == "0":
+                attrs["dwt_exemption_code"] = ""
+                redis_logger.info(
+                    f"Converted invalid dividend withholding tax exemption code {attrs['dwt_exemption_code']} "
+                    f"for company to empty value ''.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+            if attrs["dwt_percentage"] != 0:
+                attrs["dwt_percentage"] = 0
+                redis_logger.info(
+                    f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
+                    f"for organizations to '0'.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+        return attrs
 
     def set_client_type(self, data):
         if (

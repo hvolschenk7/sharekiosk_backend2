@@ -10,9 +10,8 @@ from ...api.serializers import (
     BankAccountSerializerV1,
     ContactSerializerV1,
     IndividualSerializerV1,
-    ResidentialAddressSerializerV1,
     JuristicPersonMixinV1,
-)
+    AddressSerializerMixinV1)
 
 
 class TestAccountOpenedSerializerMixin:
@@ -51,12 +50,47 @@ class TestBankAccountSerializerV1:
         assert attrs["account_holder"] == "John Doe"
 
 
-class TestResidentialAddressSerializerV1:
+class TestAddressSerializerMixinV1:
+
+    class AddressSerializerTest(AddressSerializerMixinV1):
+        pass
+
     def test_validate_primaryCountry(self):
 
-        serializer = ResidentialAddressSerializerV1()
-        assert serializer.validate_primaryCountry("South Africa") == "ZA"
-        assert serializer.validate_primaryCountry("south africa") == "ZA"
+        serializer = self.AddressSerializerTest()
+        assert serializer._validate_country("South Africa") == "ZA"
+        assert serializer._validate_country("south africa") == "ZA"
+
+    def test_validate_primaryState(self):
+        serializer = self.AddressSerializerTest()
+        assert serializer._validate_state("NORTH WEST") == "North West"
+
+    def test_validate_primaryState_invalid_choice(self):
+        with pytest.raises(ValidationError):
+            serializer = self.AddressSerializerTest()
+            serializer._validate_state("Nowhere")
+
+
+class ResidentialAddressSerializerV1:
+    def test_to_internal_value_fixes_state(self):
+
+        data = {
+            "primaryState": "NORTH WEST",
+        }
+
+        serializer = self.ResidentialAddressSerializerV1()
+        assert serializer.to_internal_value(data)["primaryState"] == "North West"
+
+
+class PostalAddressSerializerV1:
+    def test_to_internal_value_fixes_state(self):
+
+        data = {
+            "secondaryState": "NORTH WEST",
+        }
+
+        serializer = self.PostalAddressSerializerV1()
+        assert serializer.to_internal_value(data)["secondaryState"] == "North West"
 
 
 class TestContactSerializerV1:
@@ -127,6 +161,20 @@ class TestJuristicPersonMixinV1:
 
 
 class TestIndividualSerializerV1:
+
+    individual_info = {
+        "identifierType": Individual.IDENTIFIER_TYPE_CHOICES.I,
+        "identifier": "7703175014085",
+        "nationality": "ZA",
+    }
+
+    def test_to_internal_value_sets_birthdate(self):
+        serializer = IndividualSerializerV1()
+
+        assert serializer.to_internal_value(self.individual_info)[
+                   "birthDate"
+               ] == datetime.strptime("770317", "%y%m%d").timestamp()
+
     def test_validate_birthDate(self):
         date = datetime.now()
         timestamp = int(date.timestamp()) * 1000
@@ -134,23 +182,10 @@ class TestIndividualSerializerV1:
         serializer = IndividualSerializerV1()
         assert serializer.validate_birthDate(timestamp) == date.strftime("%Y-%m-%d")
 
-    def test_validate_sets_date_of_birth(self):
+    def _generate_date_of_birth_from_id(self):
         serializer = IndividualSerializerV1()
 
-        individual_info = {
-            "identifier_type": Individual.IDENTIFIER_TYPE_CHOICES.I,
-            "identifier": "7703175014085",
-            "nationality": "ZA",
-            "residential_address": {
-                "line_1": "123 Some Street\r\nSome City",
-                "line_2": "Some City",
-                "city": "Pretoria",
-                "province": "Gauteng",
-                "post_code": "0081",
-            },
-        }
-
-        assert serializer.validate(individual_info)[
+        assert serializer._generate_date_of_birth_from_id(self.individual_info)[
             "date_of_birth"
         ] == datetime.strptime("770317", "%y%m%d")
 
@@ -178,17 +213,49 @@ class TestClientSerializerVersion1:
         assert "juristic_person_individual" not in serializer.fields.keys()
         assert "juristic_person_organization" in serializer.fields.keys()
 
-    def test_fix_exemption_code_convert_zero_to_blank(self):
+    def test_validate_exemption_code(self):
+
+        serializer = ClientSerializerVersion1()
+        assert serializer.validate_dWTExemptCd("64F(a)") == "64F(a)"
+
+    def test_validate_exemption_code_convert_zero_to_blank(self):
 
         serializer = ClientSerializerVersion1()
         assert serializer.validate_dWTExemptCd("0") == ""
         assert serializer.validate_dWTExemptCd(0) == ""
 
-    def test_fix_exemption_code_convert_int_to_string(self):
+    def test_validate_exemption_code_zanibal_default(self):
 
         serializer = ClientSerializerVersion1()
-        assert serializer.validate_dWTExemptCd("20") == "20"
-        assert serializer.validate_dWTExemptCd(20) == "20"
+        assert serializer.validate_dWTExemptCd("824") == ""
+
+    @pytest.mark.django_db
+    def test_validate_individual_fix_dwt(self, zanibal_individual_data_sample):
+
+        zanibal_individual_data_sample["dWTExemptCd"] = "123"
+        zanibal_individual_data_sample["dWTOverridePerc"] = 0
+
+        serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
+        serializer.is_valid(raise_exception=True)
+        attrs = serializer.validated_data
+
+        assert attrs["dwt_exemption_code"] == ""
+        assert attrs["dwt_percentage"] == 20
+
+    @pytest.mark.django_db
+    def test_validate_organization_fix_dwt(self, zanibal_individual_data_sample):
+
+        zanibal_individual_data_sample["partnerType"] = "ORGANIZATION"
+        zanibal_individual_data_sample["dWTExemptCd"] = "0"
+        zanibal_individual_data_sample["dWTOverridePerc"] = 20
+
+        serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
+        serializer.is_valid(raise_exception=True)
+        attrs = serializer.validated_data
+
+        assert attrs["dwt_exemption_code"] == ""
+        assert attrs["dwt_percentage"] == 0
+
 
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):

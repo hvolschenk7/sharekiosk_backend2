@@ -136,8 +136,8 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             id__in=[int(id) for id in ids]
         ):
 
-            # Wait a random length of time between 100ms and 500ms to avoid overloading the Zanibal server
-            sleep(randint(500, 1000) / 1000)
+            # Wait a random length of time between to avoid overloading the Zanibal server
+            sleep(randint(250, 750) / 1000)
             try:
                 zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
                     client_id.zanibal_id, api_client

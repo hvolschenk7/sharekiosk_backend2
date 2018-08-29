@@ -621,10 +621,10 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         _("DWT exemption code"),
         blank=True,
         null=True,
-        max_length=5,
+        max_length=7,
         help_text=_(
             "Dividend withholding tax exemption code. Usually not applicable for individuals "
-            "and '64Fa' for companies ."
+            "and '64F(a)' for companies ."
         ),
     )
 
@@ -730,11 +730,13 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
                 )
             )
 
-        if self.is_organization and not str(self.dwt_exemption_code).startswith("64F"):
+        if self.is_organization and not (
+            self.dwt_exemption_code in validators.EMPTY_VALUES or str(self.dwt_exemption_code).startswith("64F")
+        ):
             raise ValidationError(
                 _(
                     f"Invalid dividend withholding exemption code "
-                    f"'{self.dwt_exemption_code}' for {self.type} account. Should start with '64F'."
+                    f"'{self.dwt_exemption_code}' for {self.type} account. Should be blank or start with '64F'."
                 )
             )
 
