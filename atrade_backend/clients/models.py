@@ -41,7 +41,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
     account_holder = models.CharField(
         _("account holder"),
         max_length=150,
-        help_text=_("Required. The name that the account is registered in."),
+        help_text=_("Required. The name of the account holder."),
     )
 
     account_number = models.CharField(
@@ -159,8 +159,11 @@ class ResidentialAddress(AddressModelMixin):
 
 
 class PostalAddress(AddressModelMixin):
+
     line_1 = models.CharField(
-        _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
+        _("address line 1"),
+        max_length=150,
+        help_text=_("Required. Postal address.")
     )
 
     line_2 = models.CharField(
@@ -371,6 +374,34 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
         abstract = True
 
 
+class IdentifierType(TimeStampedModel, DateFramedModel):
+
+    type = models.CharField(
+        _("identifier type"),
+        max_length=50,
+        help_text=_(
+            "The type of identification document that was used for the identity verification process.."
+        )
+    )
+
+    luhn_formula_check = models.BooleanField(
+        _("Perform Luhn formula check"),
+        default=False,
+        help_text=_(
+            "Specifies whether this identifier should be validated using the Luhn formula. "
+            "Enable for South African ID numbers."
+        )
+    )
+
+    def __str__(self):
+        string_representation = f"{self.type}"
+
+        if self.luhn_formula_check:
+            string_representation += f" (checked)"
+
+        return string_representation
+
+
 class Individual(JuristicPersonModel):
 
     IDENTIFIER_TYPE_CHOICES = Choices(
@@ -388,11 +419,9 @@ class Individual(JuristicPersonModel):
         help_text=_("Required. A valid number for the chosen identifier type."),
     )
 
-    identifier_type = models.CharField(
-        _("identifier type"),
-        choices=IDENTIFIER_TYPE_CHOICES,
-        default=IDENTIFIER_TYPE_CHOICES.I,
-        max_length=1,
+    identifier_type = models.ForeignKey(
+        IdentifierType,
+        on_delete=models.PROTECT,
         help_text=_(
             "The type of identification document that was used to verify the identity of the client."
         ),
@@ -407,9 +436,7 @@ class Individual(JuristicPersonModel):
         _("nationality"),
         default="ZA",
         max_length=2,
-        help_text=_(
-            "Required. The country of which this client is a naturalized citizen."
-        ),
+        help_text=_("Required. The country of which this client is a naturalized citizen."),
     )
 
     class Meta:
@@ -424,13 +451,6 @@ class Individual(JuristicPersonModel):
 
     def _check_identifier(self):
         """ Check South African ID numbers """
-        if (
-            self.identifier_type != self.IDENTIFIER_TYPE_CHOICES.I
-            or self.nationality != "ZA"
-        ):
-            # Don't know how to validate anything other than South African ID numbers
-            return
-
         # Ref: http://www.sadev.co.za/content/what-south-african-id-number-made
         # SA ID Number has to be 13 digits long
         match = re.search(
@@ -492,19 +512,37 @@ class Individual(JuristicPersonModel):
     def clean(self):
         super().clean()
 
-        self._check_identifier()
+        if self.identifier_type.luhn_formula_check:
+            self._check_identifier()
 
 
 class Organization(JuristicPersonModel):
 
-    contact = models.ForeignKey(Contact, on_delete=models.PROTECT)
-
-    registration_number = models.CharField(
-        _("registration number"), primary_key=True, max_length=20
+    contact = models.ForeignKey(
+        Contact,
+        on_delete=models.PROTECT,
+        help_text=_("Required. The person that is the main contact for this company.")
     )
 
-    company_name = models.CharField(_("company name"), max_length=255)
-    company_tax_year_end = YearlessDateField(_("tax year end"), blank=True, null=True)
+    registration_number = models.CharField(
+        _("registration number"),
+        primary_key=True,
+        max_length=20,
+        help_text=_("Required. Company registration number. Must be unique.")
+    )
+
+    company_name = models.CharField(
+        _("company name"),
+        max_length=255,
+        help_text=_("Required. Registered name of this company.")
+    )
+
+    company_tax_year_end = YearlessDateField(
+        _("tax year end"),
+        blank=True,
+        null=True,
+        help_text=_("Financial year-end for this company. Usually 28 February")
+    )
 
     class Meta:
         verbose_name = _("company account")
@@ -522,6 +560,19 @@ class Organization(JuristicPersonModel):
     @property
     def identifier(self):
         return self.registration_number
+
+
+class JuristicPersonType(TimeStampedModel, DateFramedModel):
+
+    name = models.CharField(
+        _("name"),
+        unique=True,
+        max_length=150,
+        help_text=_("The juristic person type. Must be unique.")
+    )
+
+    def __str__(self):
+        return f"{self.name}"
 
 
 class JuristicPersonMixin:
@@ -562,17 +613,31 @@ class JuristicPersonMixin:
             raise ValidationError(_(f"Unknown juristic person type '{value}'"))
 
 
-class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
+class ClientGroup(DateFramedModel, TimeStampedModel):
 
-    CLIENT_GROUP_CHOICES = Choices(
-        ("R", _("Regular")), ("P", _("Private")), ("I", _("Institutional"))
+    name = models.CharField(
+        _("name"),
+        unique=True,
+        max_length=50,
+        help_text=_("The client group name. Must be unique.")
     )
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
 
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        help_text=_("The user account that this account is linked to."),
+    )
 
     zanibal_id = models.IntegerField(
         _("zanibal ID"),
@@ -620,11 +685,9 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         ),
     )
 
-    client_group = models.CharField(
-        _("client group"),
-        choices=CLIENT_GROUP_CHOICES,
-        default=CLIENT_GROUP_CHOICES.R,
-        max_length=1,
+    client_group = models.ForeignKey(
+        ClientGroup,
+        on_delete=models.PROTECT,
         help_text=_(
             "The type of account that this client has. Determines monthly admin and trading fees."
         ),
@@ -771,16 +834,32 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
 class DocumentType(TimeStampedModel, DateFramedModel):
 
-    type = models.CharField(_("document type"), unique=True, max_length=50)
-    for_client_type = models.CharField(
-        _("for client type"),
-        choices=JuristicPersonMixin.JURISTIC_TYPE_CHOICES,
-        default=JuristicPersonMixin.JURISTIC_TYPE_CHOICES.INDIVIDUAL,
+    type = models.CharField(
+        _("document type"),
         max_length=50,
+        help_text=_(
+            "Required. Name for this document type."
+        )
     )
 
+    for_client_type = models.ForeignKey(
+        JuristicPersonType,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        help_text=_(
+            "The type of client account that this document is applicable for. Leave blank for 'All'."
+        )
+    )
+
+    class Meta:
+        unique_together = ("type", "for_client_type")
+
     def __str__(self):
-        return f"{self.type}"
+        if self.for_client_type is None or self.for_client_type == "":
+            return f"{self.type}"
+        else:
+            return f"{self.type} - {self.for_client_type}"
 
 
 class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
@@ -793,10 +872,18 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
     )
 
     type = models.ForeignKey(
-        DocumentType, null=True, blank=True, on_delete=models.PROTECT
+        DocumentType,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        help_text=_("The type category for this document.")
     )
 
-    file = models.FileField(_("file"), upload_to="fica/")
+    file = models.FileField(
+        _("file"),
+        upload_to="fica/",
+        help_text=_("The soft copy file for this document.")
+    )
 
     status = models.CharField(
         _("status"),
@@ -804,6 +891,7 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         default=STATUS_CHOICES.N,
         max_length=1,
         blank=True,
+        help_text=_("The current approval status of this document.")
     )
 
     juristic_person_individual = models.ForeignKey(
@@ -812,6 +900,7 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         blank=True,
         on_delete=models.CASCADE,
         related_name="documents",
+        help_text=_("The individual that this document is for.")
     )
 
     juristic_person_organization = models.ForeignKey(
@@ -820,6 +909,7 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         blank=True,
         on_delete=models.CASCADE,
         related_name="documents",
+        help_text=_("The organization that this document is for.")
     )
 
     def __str__(self):

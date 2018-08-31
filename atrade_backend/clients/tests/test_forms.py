@@ -100,9 +100,9 @@ class TestNestedModelForm:
         )
 
     @pytest.mark.django_db
-    def test_get_nested_forms_no_instances(self, individual_client_data):
+    def test_get_nested_forms_no_instances(self, individual_client_form_data):
         form_data = NestingSerializerMixin.flatten_json_data(
-            individual_client_data, root_prefix="client"
+            individual_client_form_data, root_prefix="client"
         )
 
         form_kwargs = {"data": form_data}
@@ -114,7 +114,7 @@ class TestNestedModelForm:
         assert all(form.is_valid() for form in forms.values())
 
         individual = forms["juristic_person_individual"].instance
-        assert individual.identifier_type == "I"
+        assert individual.identifier_type.type == "Identity document"
         assert individual.identifier == "7703175014085"
 
         contact = forms["contact"].instance
@@ -122,10 +122,10 @@ class TestNestedModelForm:
         assert contact.last_name == "Doe"
 
     @pytest.mark.django_db
-    def test_get_nested_forms_edit_instances(self, individual_client_data):
+    def test_get_nested_forms_edit_instances(self, individual_client_form_data):
 
         form_data = NestingSerializerMixin.flatten_json_data(
-            individual_client_data, root_prefix="client"
+            individual_client_form_data, root_prefix="client"
         )
 
         bank_name = form_data["bank_name-name"]
@@ -156,10 +156,10 @@ class TestNestedModelForm:
 
 class TestClientForm:
     @pytest.mark.django_db
-    def test_clean_start_no_instance_uses_provided_data(self, individual_client_data):
+    def test_clean_start_no_instance_uses_provided_data(self, individual_client_form_data):
 
         form_data = NestingSerializerMixin.flatten_json_data(
-            individual_client_data, root_prefix="client"
+            individual_client_form_data, root_prefix="client"
         )
 
         form_data["client-start"] = "2018-01-01"
@@ -174,11 +174,11 @@ class TestClientForm:
 
     @pytest.mark.django_db
     def test_clean_start_instance_forces_read_only(
-        self, individual_client_data, proto_client_individual
+        self, individual_client_form_data, proto_client_individual
     ):
 
         form_data = NestingSerializerMixin.flatten_json_data(
-            individual_client_data, root_prefix="client"
+            individual_client_form_data, root_prefix="client"
         )
 
         proto_client_individual.save()

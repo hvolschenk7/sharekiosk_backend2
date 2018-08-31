@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from .factories import IndividualClientFactory, OrganizationFactory, IndividualFactory
+from .factories import JuristicPersonTypeFactory, IdentifierTypeFactory
 from ..models import (
     Bank,
     BankAccount,
@@ -17,7 +17,7 @@ from ..models import (
     DocumentType,
     Document,
     AddressModelMixin,
-)
+    IdentifierType, JuristicPersonType, ClientGroup)
 
 pytestmark = pytest.mark.django_db
 
@@ -98,6 +98,13 @@ class TestAddressModelMixin:
         assert address1 != address2
 
 
+class TestClientGroup:
+    def test_string_representation(self):
+        group = ClientGroup(name="Regular")
+
+        assert str(group) == "Regular"
+
+
 class TestContactModel:
     def test_get_short_name(self):
         contact = Contact(first_name="John", last_name="Doe")
@@ -142,6 +149,7 @@ class TestNextOfKinModel:
 
 
 class TestIndividualModel:
+
     def test_string_representation(self):
         contact = Contact(first_name="John", last_name="Doe")
         individual = Individual(contact=contact)
@@ -149,8 +157,10 @@ class TestIndividualModel:
 
     def test_clean_invalid_id(self):
         with pytest.raises(ValidationError):
+            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+
             individual = Individual(
-                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier_type=proto_id_type,
                 identifier="7733175014085",
                 nationality="ZA",
             )
@@ -158,8 +168,10 @@ class TestIndividualModel:
             individual.clean()
 
     def test_check_identifier(self):
+        proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+
         individual = Individual(
-            identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+            identifier_type=proto_id_type,
             identifier="7703175014085",
             nationality="ZA",
         )
@@ -168,8 +180,10 @@ class TestIndividualModel:
 
     def test_check_identifier_too_short(self):
         with pytest.raises(ValidationError):
+            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+
             individual = Individual(
-                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier_type=proto_id_type,
                 identifier="123",
                 nationality="ZA",
             )
@@ -178,8 +192,10 @@ class TestIndividualModel:
 
     def test_check_identifier_invalid_date(self):
         with pytest.raises(ValidationError):
+            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+
             individual = Individual(
-                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier_type=proto_id_type,
                 identifier="7713175014085",
                 nationality="ZA",
             )
@@ -188,13 +204,22 @@ class TestIndividualModel:
 
     def test_check_identifier_invalid_number(self):
         with pytest.raises(ValidationError):
+            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+
             individual = Individual(
-                identifier_type=Individual.IDENTIFIER_TYPE_CHOICES.I,
+                identifier_type=proto_id_type,
                 identifier="7703175114085",
                 nationality="ZA",
             )
 
             individual._check_identifier()
+
+
+class TestJuristicPersonType:
+    def test_string_representation(self):
+        jp = JuristicPersonType(name="Estate late")
+
+        assert str(jp) == "Estate late"
 
 
 class TestOrganizationModel:
@@ -226,155 +251,114 @@ class TestOrganizationModel:
 
 
 class TestClientModel:
-    @pytest.mark.skip(reason="Pending view implementations")
-    def test_client_get_absolute_url(self):
+    def test_client_get_absolute_url(self, proto_client_individual):
 
-        client = Client()
-        assert client.get_absolute_url() == f"/clients/{client.id}/"
+        assert proto_client_individual.get_absolute_url() == f"/clients/{proto_client_individual.uuid}/"
 
-    def test_type_individual(self):
-        proto_client = IndividualClientFactory.build()
+    def test_type_individual(self, proto_client_individual):
+        assert proto_client_individual.type == Client.INDIVIDUAL
 
-        assert proto_client.type == Client.INDIVIDUAL
+    def test_type_organization(self, proto_client_organization):
 
-    def test_type_organization(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person_individual = None
-        proto_client.juristic_person_organization = OrganizationFactory.build()
+        assert proto_client_organization.type == Client.ORGANIZATION
 
-        assert proto_client.type == Client.ORGANIZATION
-
-    def test_get_short_name_individual(self):
-
-        proto_client = IndividualClientFactory.build()
-
-        assert (
-            proto_client.get_short_name()
-            == proto_client.juristic_person_individual.contact.first_name
-        )
-
-    def test_get_short_name_organization(self):
-
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person_individual = None
-        proto_client.juristic_person_organization = OrganizationFactory.build()
-
-        assert (
-            proto_client.get_short_name()
-            == proto_client.juristic_person_organization.company_name
-        )
-
-    def test_get_full_name_individual(self):
-
-        proto_client = IndividualClientFactory.build()
-        assert (
-            proto_client.get_full_name()
-            == proto_client.juristic_person_individual.get_full_name()
-        )
-
-    def test_get_full_name_organization(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person_individual = None
-        proto_client.juristic_person_organization = OrganizationFactory.build()
-
-        assert (
-            proto_client.get_full_name()
-            == proto_client.juristic_person_organization.company_name
-        )
-
-    def test_string_representation(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.id = 123
-
-        assert (
-            str(proto_client)
-            == f"{proto_client.id} - {proto_client.juristic_person_individual.get_full_name()}"
-        )
-
-    def test_string_representation_fallback(self):
-
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person_individual = None
-
-        assert str(proto_client) == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
-
-    def test_juristic_person(self):
-        proto_client = IndividualClientFactory.build()
-
-        assert (
-            proto_client.juristic_person.get_full_name()
-            == proto_client.juristic_person_individual.get_full_name()
-        )
-
-    def test_juristic_person_none(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person_individual = None
-
-        assert proto_client.juristic_person is None
-
-    def test_juristic_person_setter(self):
-        proto_client = IndividualClientFactory.build()
-
-        proto_client.juristic_person = OrganizationFactory.build()
-
-        assert (
-            proto_client.juristic_person.get_full_name()
-            == proto_client.juristic_person_organization.get_full_name()
-        )
-
-        proto_client.juristic_person = IndividualFactory.build()
-
-        assert (
-            proto_client.juristic_person.get_full_name()
-            == proto_client.juristic_person_individual.get_full_name()
-        )
-
-    def test_juristic_person_setter_invalid(self):
+    def test_type_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
-            proto_client = IndividualClientFactory.build()
+            proto_client_individual.juristic_person_individual = None
+            proto_client_individual.juristic_person_organization = None
 
-            proto_client.juristic_person = ""
+            assert proto_client_individual.type == ""
 
-    def test_juristic_person_setter_none(self):
-        proto_client = IndividualClientFactory.build()
+    def test_get_short_name_individual(self, proto_client_individual):
 
-        assert proto_client.juristic_person is not None
-        proto_client.juristic_person = None
-        assert proto_client.juristic_person is None
+        assert (
+            proto_client_individual.get_short_name()
+            == proto_client_individual.juristic_person_individual.contact.first_name
+        )
 
-    def test_is_individual(self):
-        proto_client = IndividualClientFactory.build()
+    def test_get_short_name_organization(self, proto_client_organization):
 
-        assert proto_client.is_individual
-        assert not proto_client.is_organization
+        assert (
+            proto_client_organization.get_short_name()
+            == proto_client_organization.juristic_person_organization.company_name
+        )
 
-    def test_is_organization(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.juristic_person = OrganizationFactory.build()
+    def test_get_full_name_individual(self, proto_client_individual):
 
-        assert not proto_client.is_individual
-        assert proto_client.is_organization
+        assert (
+            proto_client_individual.get_full_name()
+            == proto_client_individual.juristic_person_individual.get_full_name()
+        )
 
-    def test_get_type_display(self):
-        proto_client = IndividualClientFactory.build()
+    def test_get_full_name_organization(self, proto_client_organization):
+        assert (
+            proto_client_organization.get_full_name()
+            == proto_client_organization.juristic_person_organization.company_name
+        )
 
-        assert proto_client.get_type_display() == "Individual"
+    def test_string_representation(self, proto_client_individual):
+        proto_client_individual.save()
+        assert (
+            str(proto_client_individual)
+            == f"{proto_client_individual.id} - {proto_client_individual.juristic_person_individual.get_full_name()}"
+        )
 
-    def test_get_absolute_url(self):
-        proto_client = IndividualClientFactory.build()
-        proto_client.id = 123
+    def test_string_representation_fallback(self, proto_client_individual):
+        proto_client_individual.juristic_person_individual = None
 
-        assert proto_client.get_absolute_url() == f"/clients/{proto_client.uuid}/"
+        assert str(proto_client_individual) == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
 
-    def test_save_checks_juristic_person_is_set(self):
+    def test_juristic_person(self, proto_client_individual):
+        assert (
+            proto_client_individual.juristic_person.get_full_name()
+            == proto_client_individual.juristic_person_individual.get_full_name()
+        )
+
+    def test_juristic_person_none(self, proto_client_individual):
+        proto_client_individual.juristic_person_individual = None
+
+        assert proto_client_individual.juristic_person is None
+
+    def test_juristic_person_setter(self, proto_client_individual, proto_client_organization):
+        assert (
+            proto_client_organization.juristic_person.get_full_name()
+            == proto_client_organization.juristic_person_organization.get_full_name()
+        )
+
+        assert (
+            proto_client_individual.juristic_person.get_full_name()
+            == proto_client_individual.juristic_person_individual.get_full_name()
+        )
+
+    def test_juristic_person_setter_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
-            proto_client = IndividualClientFactory.build()
-            proto_client.id = 123
-            proto_client.zanibal_id = 123
+            proto_client_individual.juristic_person = ""
 
-            proto_client.juristic_person = None
+    def test_juristic_person_setter_none(self, proto_client_individual):
 
-            proto_client.save()
+        assert proto_client_individual.juristic_person is not None
+        proto_client_individual.juristic_person = None
+        assert proto_client_individual.juristic_person is None
+
+    def test_is_individual(self, proto_client_individual):
+        assert proto_client_individual.is_individual
+        assert not proto_client_individual.is_organization
+
+    def test_is_organization(self, proto_client_organization):
+        assert not proto_client_organization.is_individual
+        assert proto_client_organization.is_organization
+
+    def test_get_type_display(self, proto_client_individual):
+        assert proto_client_individual.get_type_display() == "Individual"
+
+    def test_get_absolute_url(self, proto_client_individual):
+        assert proto_client_individual.get_absolute_url() == f"/clients/{proto_client_individual.uuid}/"
+
+    def test_save_checks_juristic_person_is_set(self, proto_client_individual):
+        with pytest.raises(ValidationError):
+            proto_client_individual.juristic_person = None
+
+            proto_client_individual.save()
 
     def test_save_checks_dividend_withholding_tax_individual(
         self, proto_client_individual
@@ -445,12 +429,25 @@ class TestClientModel:
 
 
 class TestDocumentTypeModel:
-    def test_string_representation(self):
+    def test_string_representation_no_client_type(self):
         doc_type = DocumentType(type="Bank statement")
         assert str(doc_type) == "Bank statement"
+
+    def test_string_representation(self):
+        doc_type = DocumentType(type="Bank statement", for_client_type=JuristicPersonTypeFactory.build())
+        assert str(doc_type) == "Bank statement - Test type"
 
 
 class TestDocumentModel:
     def test_string_representation(self):
         doc = Document(file="bank_statement.pdf")
         assert str(doc) == "bank_statement.pdf"
+
+
+class TestIdentifierType:
+    def test_string_representation(self):
+        id_type = IdentifierType(type="International passport", luhn_formula_check=False)
+        assert str(id_type) == "International passport"
+
+        id_type = IdentifierType(type="Identity document", luhn_formula_check=True)
+        assert str(id_type) == "Identity document (checked)"

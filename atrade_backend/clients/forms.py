@@ -2,7 +2,7 @@ import django
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field
 from django.forms import ModelForm
-from django.utils.translation import ugettext_lazy as _
+from django.forms.utils import ErrorList
 
 from atrade_backend.common.forms import NestedModelForm
 from .models import (
@@ -16,8 +16,7 @@ from .models import (
     NextOfKin,
     JuristicPersonModel,
     Bank,
-    Document,
-)
+    Document)
 from ..users.models import User
 
 
@@ -79,16 +78,40 @@ class NextOfKinForm(NestedModelForm):
         parent_model = Contact
         foreign_key_field = "next_of_kin"
 
-    # Override model field to allow saving form without having to supply values.
-    # Allows next of kin to be deleted by simply saving an empty form.
-    name = django.forms.CharField(
-        label=_("Name"),
-        max_length=150,
-        required=False,
-        help_text=_(
-            "First and last name of the next of kin. If left blank then no next of kin will be added."
-        ),
-    )
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        super().__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            parent_instance=parent_instance,
+            use_required_attribute=use_required_attribute,
+            read_only=read_only,
+        )
+
+        # Override model field to allow saving form without having to supply values.
+        # Allows next of kin to be deleted by simply saving an empty form.
+        self.fields["name"].required=False
 
 
 class ContactForm(NestedModelForm):

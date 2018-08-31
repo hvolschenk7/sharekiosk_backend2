@@ -3,8 +3,7 @@ from datetime import datetime
 import pytest
 from rest_framework.exceptions import ValidationError
 
-from ....zanibal import utils
-from ...models import Client, Individual
+from ...models import Client, IdentifierType, ClientGroup
 from ...api.serializers import (
     AccountDateFrameSerializerMixinV1,
     ClientSerializerVersion1,
@@ -96,7 +95,28 @@ class TestResidentialAddressSerializerV1:
         assert serializer.validate_primaryCountry("south africa") == "ZA"
 
     @pytest.mark.django_db
-    def test_to_internal_value_fixes_state(self, zanibal_individual_data_sample):
+    def test_pre_process_data_fixes_state(self, zanibal_individual_data_sample):
+        zanibal_individual_data_sample["primaryState"] = "NORTH WEST"
+
+        serializer = ResidentialAddressSerializerV1()
+        assert (
+            serializer._pre_process_data(zanibal_individual_data_sample)["primaryState"]
+            == "North West"
+        )
+
+    @pytest.mark.django_db
+    def test_pre_process_data_ignores_missing_state(
+        self, zanibal_individual_data_sample
+    ):
+        zanibal_individual_data_sample.pop("primaryState")
+
+        serializer = ResidentialAddressSerializerV1()
+        assert "primaryState" not in serializer._pre_process_data(
+            zanibal_individual_data_sample
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_fixes_province(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample["primaryState"] = "NORTH WEST"
 
         serializer = ResidentialAddressSerializerV1()
@@ -106,7 +126,9 @@ class TestResidentialAddressSerializerV1:
         )
 
     @pytest.mark.django_db
-    def test_to_internal_value_ignores_no_state(self, zanibal_individual_data_sample):
+    def test_to_internal_value_raises_exception_for_missing_state(
+        self, zanibal_individual_data_sample
+    ):
         with pytest.raises(ValidationError):
             zanibal_individual_data_sample.pop("primaryState")
 
@@ -121,6 +143,28 @@ class TestPostalAddressSerializerV1:
         assert serializer.validate_secondaryCountry("south africa") == "ZA"
 
     @pytest.mark.django_db
+    def test_pre_process_data_fixes_state(self, zanibal_individual_data_sample):
+        zanibal_individual_data_sample["secondaryState"] = "NORTH WEST"
+
+        serializer = PostalAddressSerializerV1()
+        assert (
+            serializer._pre_process_data(zanibal_individual_data_sample)[
+                "secondaryState"
+            ]
+            == "North West"
+        )
+
+    @pytest.mark.django_db
+    def test_pre_process_data_ignores_missing_state(
+        self, zanibal_individual_data_sample
+    ):
+
+        serializer = PostalAddressSerializerV1()
+        assert "secondaryState" not in serializer._pre_process_data(
+            zanibal_individual_data_sample
+        )
+
+    @pytest.mark.django_db
     def test_to_internal_value_fixes_state(self, zanibal_individual_data_sample):
 
         zanibal_individual_data_sample["secondaryState"] = "NORTH WEST"
@@ -128,6 +172,15 @@ class TestPostalAddressSerializerV1:
         assert (
             serializer.to_internal_value(zanibal_individual_data_sample)["province"]
             == "North West"
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_does_not_raise_exception_for_missing_state(
+        self, zanibal_individual_data_sample
+    ):
+        serializer = PostalAddressSerializerV1()
+        assert "province" not in serializer.to_internal_value(
+            zanibal_individual_data_sample
         )
 
 
@@ -220,24 +273,10 @@ class TestJuristicPersonMixinV1:
 class TestIndividualSerializerV1:
 
     individual_info = {
-        "identifierType": Individual.IDENTIFIER_TYPE_CHOICES.I,
+        "identifierType": "I",
         "identifier": "7703175014085",
         "nationality": "ZA",
     }
-
-    @pytest.mark.django_db
-    def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
-        serializer = IndividualSerializerV1()
-
-        date_of_birth = utils.get_date_string_from_zanibal_timestamp(zanibal_individual_data_sample["birthDate"])
-
-        zanibal_individual_data_sample.pop("birthDate")
-        assert (
-            serializer.to_internal_value(zanibal_individual_data_sample)[
-                "date_of_birth"
-            ]
-            == date_of_birth
-        )
 
     def test_validate_birthDate(self):
         date = datetime.now()
@@ -249,17 +288,130 @@ class TestIndividualSerializerV1:
     def test_generate_date_of_birth_from_id(self):
         serializer = IndividualSerializerV1()
 
-        assert serializer._generate_date_of_birth_from_id(self.individual_info)[
-            "birthDate"
-        ] == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
+        assert (
+            serializer._generate_date_of_birth_from_id(self.individual_info)
+            == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
+        )
 
     def test_generate_date_of_birth_from_id_no_info(self):
         serializer = IndividualSerializerV1()
+        assert serializer._generate_date_of_birth_from_id({}) is None
 
-        assert "birthDate" not in serializer._generate_date_of_birth_from_id({})
+    @pytest.mark.django_db
+    def test_generate_identifier_type_mappings(self):
+        mappings = IndividualSerializerV1._generate_identifier_type_mappings()
+        assert len(mappings) == 3
+
+        assert "R" in mappings
+        assert "I" in mappings
+        assert "P" in mappings
+
+    @pytest.mark.django_db
+    def test_get_identifier_type_mapping_driver(self):
+        object_id = IndividualSerializerV1._get_identifier_type_mapping("R")
+        assert IdentifierType.objects.get(id=object_id).type == "Driver's license"
+
+    @pytest.mark.django_db
+    def test_get_identifier_type_mapping_id(self):
+        object_id = IndividualSerializerV1._get_identifier_type_mapping("I")
+        assert IdentifierType.objects.get(id=object_id).type == "Identity document"
+
+    @pytest.mark.django_db
+    def test_get_identifier_type_mapping_passport(self):
+        object_id = IndividualSerializerV1._get_identifier_type_mapping("P")
+        assert IdentifierType.objects.get(id=object_id).type == "International passport"
+
+    @pytest.mark.django_db
+    def test_get_identifier_type_mapping_unknown_type(self):
+        with pytest.raises(ValidationError):
+            IndividualSerializerV1._get_identifier_type_mapping("XYZ")
+
+    def test_pre_process_data_sets_birth_date(self, zanibal_individual_data_sample):
+        serializer = IndividualSerializerV1()
+
+        zanibal_individual_data_sample.pop("birthDate")
+        assert "birthDate" in serializer._pre_process_data(
+            zanibal_individual_data_sample
+        )
+
+    @pytest.mark.django_db
+    def test_post_process_data_maps_identifier_type(
+        self, zanibal_individual_data_sample
+    ):
+        serializer = IndividualSerializerV1(data=zanibal_individual_data_sample)
+
+        serializer.is_valid(raise_exception=True)
+        object_id = IndividualSerializerV1._get_identifier_type_mapping(
+            zanibal_individual_data_sample["identifierType"]
+        )
+        assert (
+            serializer.validated_data["identifier_type"]
+            == IdentifierType.objects.get(id=object_id).id
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
+        serializer = IndividualSerializerV1()
+        zanibal_individual_data_sample.pop("birthDate")
+        assert "date_of_birth" in serializer.to_internal_value(
+            zanibal_individual_data_sample
+        )
+
+    @pytest.mark.django_db
+    def test_to_internal_value_maps_identifier_type(
+        self, zanibal_individual_data_sample
+    ):
+        serializer = IndividualSerializerV1()
+
+        object_id = IndividualSerializerV1._get_identifier_type_mapping(
+            zanibal_individual_data_sample["identifierType"]
+        )
+        assert (
+            serializer.to_internal_value(zanibal_individual_data_sample)[
+                "identifier_type"
+            ]
+            == object_id
+        )
 
 
 class TestClientSerializerVersion1:
+    @pytest.mark.django_db
+    def test_generate_client_group_mappings(self):
+        mappings = ClientSerializerVersion1._generate_client_group_mappings()
+        assert len(mappings) == 3
+
+        assert "R" in mappings
+        assert "P" in mappings
+        assert "I" in mappings
+
+    @pytest.mark.django_db
+    def test_get_client_group_mapping(self):
+        assert (
+            "Regular"
+            == ClientGroup.objects.get(
+                id=ClientSerializerVersion1._get_client_group_mapping("R")
+            ).name
+        )
+
+        assert (
+            "Private"
+            == ClientGroup.objects.get(
+                id=ClientSerializerVersion1._get_client_group_mapping("P")
+            ).name
+        )
+
+        assert (
+            "Institutional"
+            == ClientGroup.objects.get(
+                id=ClientSerializerVersion1._get_client_group_mapping("I")
+            ).name
+        )
+
+    @pytest.mark.django_db
+    def test_get_client_group_mapping_invalid(self):
+        with pytest.raises(ValidationError):
+            ClientSerializerVersion1._get_client_group_mapping("invalid")
+
     def test_set_client_type_individual(self):
 
         serializer = ClientSerializerVersion1()
@@ -325,28 +477,37 @@ class TestClientSerializerVersion1:
         assert attrs["dwt_exemption_code"] == ""
         assert attrs["dwt_percentage"] == 0
 
-    @pytest.mark.django_db
-    def test_to_internal_value_sets_channel(self, zanibal_individual_data_sample):
-        serializer = ClientSerializerVersion1()
+    def test_get_channel_mapping_office(self):
+        assert ClientSerializerVersion1._get_channel_mapping("OFFICE") == "E"
 
-        assert (
-            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
-            == "E"
-        )
+    def test_get_channel_mapping_web(self):
+        assert ClientSerializerVersion1._get_channel_mapping("WEB") == "W"
 
-        zanibal_individual_data_sample["channel"] = "WEB"
-        assert (
-            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
-            == "W"
-        )
-
-    @pytest.mark.django_db
-    def test_to_internal_value_unknown_channel(self, zanibal_individual_data_sample):
+    def test_get_channel_mapping_invalid_raises_exception(self):
         with pytest.raises(ValidationError):
-            serializer = ClientSerializerVersion1()
+            ClientSerializerVersion1._get_channel_mapping("invalid")
 
-            zanibal_individual_data_sample["channel"] = "xyz"
-            serializer.to_internal_value(zanibal_individual_data_sample)["channel"]
+    @pytest.mark.django_db
+    def test_post_process_data_maps_group_and_channel(self):
+
+        data = {
+            "client_group": "R",
+            "channel": "OFFICE",
+        }
+
+        data = ClientSerializerVersion1()._post_process_data(data)
+
+        assert data["client_group"] == ClientGroup.objects.get(name="Regular").id
+        assert data["channel"] == "E"
+
+    @pytest.mark.django_db
+    def test_to_internal_maps_group_and_channel(self, zanibal_individual_data_sample):
+
+        serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
+        serializer.is_valid(raise_exception=True)
+
+        assert serializer.validated_data["client_group"] == ClientGroup.objects.get(name="Regular").id
+        assert serializer.validated_data["channel"] == "E"
 
     @pytest.mark.django_db
     def test_deserialization(self, zanibal_individual_data_sample):

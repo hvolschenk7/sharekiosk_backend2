@@ -1,5 +1,7 @@
 import pytest
+from django.core.management import call_command
 
+from ..models import ClientGroup, IdentifierType
 from .factories import (
     BankFactory,
     BankAccountFactory,
@@ -11,7 +13,19 @@ from .factories import (
     NextOfKinFactory,
     ContactFactory,
     OrganizationClientFactory,
-)
+    ClientGroupFactory,
+    IdentifierTypeFactory)
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    with django_db_blocker.unblock():
+
+        # Populate test database with basic initial configuration
+        call_command("loaddata", "identifier_type.json")
+        call_command("loaddata", "juristic_person_type.json")
+        call_command("loaddata", "client_group.json")
+        call_command("loaddata", "document_type.json")
+        call_command("loaddata", "bank.json")
 
 
 @pytest.fixture
@@ -85,7 +99,7 @@ def zanibal_individual_data_sample():
 
 
 @pytest.fixture
-def individual_client_data():
+def individual_client_form_data():
     return {
         "start": "2017-11-16",
         "channel": "E",
@@ -100,7 +114,7 @@ def individual_client_data():
         },
         "zanibal_id": "1264885",
         "zanibal_client_number": "0000012526",
-        "client_group": "R",
+        "client_group": ClientGroup.objects.get(name="Regular").id,
         "dwt_exemption_code": "",
         "dwt_percentage": "20",
         "terms_accepted": False,
@@ -139,7 +153,7 @@ def individual_client_data():
                 "post_code": "0081",
             },
             "identifier": "7703175014085",
-            "identifier_type": "I",
+            "identifier_type": IdentifierType.objects.get(type="Identity document").id,
             "date_of_birth": "1977-03-17",
             "nationality": "ZA",
         },
@@ -161,17 +175,20 @@ def proto_client_individual():
     proto_postal_address = PostalAddressFactory.create()
     proto_next_of_kin = NextOfKinFactory.create()
     proto_contact = ContactFactory.create(next_of_kin=proto_next_of_kin)
+    proto_client_group = ClientGroupFactory.create()
+    proto_identifier = IdentifierTypeFactory.create()
 
     proto_individual = IndividualFactory.create(
         bank_account=proto_bank_account,
         residential_address=proto_residential_address,
         postal_address=proto_postal_address,
         contact=proto_contact,
+        identifier_type=proto_identifier,
     )
 
     proto_client = IndividualClientFactory.build(
         juristic_person_individual=proto_individual,
-        dwt_percentage=20,
+        client_group=proto_client_group,
     )
 
     proto_client.juristic_person_individual.contact.next_of_kin.save()
@@ -189,6 +206,7 @@ def proto_client_organization():
     proto_postal_address = PostalAddressFactory.create()
     proto_next_of_kin = NextOfKinFactory.create()
     proto_contact = ContactFactory.create(next_of_kin=proto_next_of_kin)
+    proto_client_group = ClientGroupFactory.create()
 
     proto_organization = OrganizationFactory.create(
         bank_account=proto_bank_account,
@@ -198,7 +216,8 @@ def proto_client_organization():
     )
 
     proto_client = OrganizationClientFactory.build(
-        juristic_person_organization=proto_organization
+        juristic_person_organization=proto_organization,
+        client_group=proto_client_group,
     )
 
     proto_client.juristic_person_organization.save()

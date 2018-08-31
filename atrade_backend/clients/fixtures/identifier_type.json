@@ -1,0 +1,29 @@
+[
+    {
+        "model": "clients.identifiertype",
+        "pk": 1,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Driver's license"
+        }
+    },
+    {
+        "model": "clients.identifiertype",
+        "pk": 2,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "International passport"
+        }
+    },
+    {
+        "model": "clients.identifiertype",
+        "pk": 3,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Identity document"
+        }
+    }
+]

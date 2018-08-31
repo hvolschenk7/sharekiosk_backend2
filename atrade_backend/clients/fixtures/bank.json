@@ -1,0 +1,74 @@
+[
+    {
+        "model": "clients.bank",
+        "pk": "ABSA",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Capitec Bank",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Discovery",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "FNB",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Investec",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Nedbank",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Old Mutual",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "RMB Private Bank",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Standard Bank",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
+    }
+]

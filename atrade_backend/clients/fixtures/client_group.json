@@ -1,0 +1,29 @@
+[
+    {
+        "model": "clients.clientgroup",
+        "pk": 1,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Regular"
+        }
+    },
+    {
+        "model": "clients.clientgroup",
+        "pk": 2,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Private"
+        }
+    },
+    {
+        "model": "clients.clientgroup",
+        "pk": 3,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Institutional"
+        }
+    }
+]

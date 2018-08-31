@@ -1,0 +1,74 @@
+[
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 1,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Individual"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 2,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Estate late"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 3,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Insolvent Estate"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 4,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Company"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 5,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Non-resident company"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 6,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Trust"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 7,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Close corporation"
+        }
+    },
+    {
+        "model": "clients.juristicpersontype",
+        "pk": 8,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "name": "Partnership"
+        }
+    }
+]

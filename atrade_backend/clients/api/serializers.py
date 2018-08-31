@@ -10,10 +10,11 @@ from config.settings.base import REDIS_LOGGER
 from ...common.templatetags.logging_extras import SUCCESS, DANGER
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
-from ...clients.models import Client, Individual, AddressModelMixin
+from ...clients.models import Client, AddressModelMixin, ClientGroup, IdentifierType
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
+from django.core.cache import cache
 from datetime import datetime
 
 
@@ -166,13 +167,16 @@ class ResidentialAddressSerializerV1(
             "primaryCountry",
         )
 
-    def to_internal_value(self, data):
+    def _pre_process_data(self, data):
         try:
             data["primaryState"] = self._validate_state(data["primaryState"])
         except KeyError:
             # Province not set - ignore
             pass
+        return data
 
+    def to_internal_value(self, data):
+        data = self._pre_process_data(data)
         return super().to_internal_value(data)
 
     def validate_primaryCountry(self, value):
@@ -203,13 +207,17 @@ class PostalAddressSerializerV1(AddressSerializerMixinV1, serializers.ModelSeria
             "secondaryCountry",
         )
 
-    def to_internal_value(self, data):
+    def _pre_process_data(self, data):
         try:
             data["secondaryState"] = self._validate_state(data["secondaryState"])
         except KeyError:
             # Province not set - ignore
             pass
 
+        return data
+
+    def to_internal_value(self, data):
+        data = self._pre_process_data(data)
         return super().to_internal_value(data)
 
     def validate_secondaryCountry(self, value):
@@ -382,35 +390,24 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
             "nationality",
         )
 
-    def to_internal_value(self, data):
-        try:
-            data["birthDate"]
-        except KeyError:
-            # Date of birth not set
-            data = self._generate_date_of_birth_from_id(data)
-
-        return super().to_internal_value(data)
-
-    def validate_birthDate(self, value):
-        return get_date_string_from_zanibal_timestamp(value)
-
-    def _generate_date_of_birth_from_id(self, data):
+    @classmethod
+    def _generate_date_of_birth_from_id(cls, data):
         # Copy date of birth from a valid ID number (if available)
+        dob = None
         try:
             if (
                 data.get("birthDate", None) is None
-                and data["identifierType"] == Individual.IDENTIFIER_TYPE_CHOICES.I
+                and data["identifierType"] == "I"
                 and data["nationality"] == "ZA"
             ):
                 # Try to derive date of birth from ID number (if available)
-                data["birthDate"] = datetime.strptime(
-                    data["identifier"][0:6], "%y%m%d"
-                ).timestamp() * 1000
+                dob = datetime.strptime(data["identifier"][0:6], "%y%m%d").timestamp() * 1000
 
                 redis_logger.info(
                     f"Derived missing date of birth from ID number.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
+
         except KeyError:
             # Not enough information to derive birth date.
             redis_logger.info(
@@ -418,7 +415,48 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: DANGER},
             )
 
+        return dob
+
+    @classmethod
+    def _generate_identifier_type_mappings(cls):
+
+        identifier_type_mappings = {
+            "I": IdentifierType.objects.get(type__startswith="Identity").id,
+            "R": IdentifierType.objects.get(type__startswith="Driver").id,
+            "P": IdentifierType.objects.get(type__endswith="passport").id,
+        }
+
+        cache.set("identifier_type_mappings", identifier_type_mappings, 300)
+        return identifier_type_mappings
+
+    @classmethod
+    def _get_identifier_type_mapping(cls, id_type):
+        identifier_type_mappings = cache.get("identifier_type_mappings", cls._generate_identifier_type_mappings())
+
+        try:
+            return identifier_type_mappings[id_type]
+        except KeyError:
+            raise ValidationError(_(f"Unknown identifier type '{id_type}."))
+
+    def _pre_process_data(self, data):
+        data["birthDate"] = data.get("birthDate", self._generate_date_of_birth_from_id(data))
+
         return data
+
+    def _post_process_data(self, data):
+        data["identifier_type"] = self._get_identifier_type_mapping(data["identifier_type"])
+
+        return data
+
+    def to_internal_value(self, data):
+        data = self._pre_process_data(data)
+        data = super().to_internal_value(data)
+        data = self._post_process_data(data)
+
+        return data
+
+    def validate_birthDate(self, value):
+        return get_date_string_from_zanibal_timestamp(value)
 
 
 class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
@@ -459,9 +497,7 @@ class ClientSerializerVersion1(
     dWTExemptCd = serializers.CharField(source="dwt_exemption_code")
     dWTOverridePerc = serializers.IntegerField(source="dwt_percentage")
 
-    customerGroupName = serializers.ChoiceField(
-        choices=models.Client.CLIENT_GROUP_CHOICES, source="client_group"
-    )
+    customerGroupName = serializers.CharField(source="client_group")
 
     juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
 
@@ -497,19 +533,48 @@ class ClientSerializerVersion1(
 
         super().__init__(instance=instance, data=data, **kwargs)
 
-    def to_internal_value(self, data):
+    @classmethod
+    def _generate_client_group_mappings(cls):
+        client_group_mappings = {}
+
+        for group in ClientGroup.objects.all():
+            client_group_mappings[group.name[0]] = group.id
+
+        cache.set("client_group_mappings", client_group_mappings, 300)
+        return client_group_mappings
+
+    @classmethod
+    def _get_client_group_mapping(cls, group):
+        client_group_mappings = cache.get("client_group_mappings", cls._generate_client_group_mappings())
+
+        try:
+            return client_group_mappings[group]
+        except KeyError:
+            raise ValidationError(_(f"Unknown client group '{group}."))
+
+    @classmethod
+    def _get_channel_mapping(cls, channel):
         channel_mappings = {
             "OFFICE": "E",
             "WEB": "W",
         }
 
-        channel = data.get("channel", None)
         if channel in channel_mappings:
-            data["channel"] = Client.CHANNEL_CHOICES[channel_mappings[channel]][0]
+            return Client.CHANNEL_CHOICES[channel_mappings[channel]][0]
         else:
             raise ValidationError(_(f"Unknown channel '{channel}."))
 
+    def _post_process_data(self, data):
+
+        data["client_group"] = self._get_client_group_mapping(data["client_group"])
+        data["channel"] = self._get_channel_mapping(data["channel"])
+
+        return data
+
+    def to_internal_value(self, data):
         data = super().to_internal_value(data)
+        data = self._post_process_data(data)
+
         return data
 
     def validate_dWTExemptCd(self, value):
