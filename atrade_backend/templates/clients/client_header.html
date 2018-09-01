@@ -17,24 +17,26 @@
     <span class="statcard-desc">{% if object %}{{ object.get_type_display }}: {{ object.juristic_person.identifier }}{% endif %}</span>
 </div>
 
-<div class="row">
-    <div class="col">
-        <ul class="nav nav-bordered justify-content-end">
-            <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'update' %} active {% endif %}" href="{% url 'clients:detail' object.uuid %}">Overview</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'documents' %} active {% endif %}" href="{% url 'clients:documents' object.uuid %}">Documents</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="#">Workflow</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="#">Components</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="#">Docs</a>
-            </li>
-        </ul>
+{% if object %}
+    <div class="row">
+        <div class="col">
+            <ul class="nav nav-bordered justify-content-end">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'update' %} active {% endif %}" href="{% url 'clients:detail' object.uuid %}">Overview</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'documents' %} active {% endif %}" href="{% url 'clients:documents' object.uuid %}">Documents</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Workflow</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Components</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Docs</a>
+                </li>
+            </ul>
+        </div>
     </div>
-</div>
+{% endif %}
