@@ -342,4 +342,4 @@ atrade_backend/media/
 #12Factor environment variables
 /.env
 
-!/abackend/static/vendor/theme-dashboard/dist/
+!/atrade_backend/static/vendor/theme-dashboard/dist/
