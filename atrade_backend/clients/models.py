@@ -414,7 +414,7 @@ class Individual(JuristicPersonModel):
     identifier_type = models.ForeignKey(
         IdentifierType,
         on_delete=models.PROTECT,
-        default=IdentifierType.objects.get(type="Identity document"),
+        default=IdentifierType.objects.get(type="Identity document").id,
         help_text=_(
             "The type of identification document that was used to verify the identity of the client."
         ),
@@ -681,7 +681,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     client_group = models.ForeignKey(
         ClientGroup,
         on_delete=models.PROTECT,
-        default=ClientGroup.objects.get(name="Regular"),
+        default=ClientGroup.objects.get(name="Regular").id,
         help_text=_(
             "The type of account that this client has. Determines monthly admin and trading fees."
         ),
