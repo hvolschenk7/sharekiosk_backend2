@@ -16,7 +16,6 @@ from ..clients.forms import IndividualClientForm, OrganizationClientForm
 from ..common.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
 from ..common.logging.utils import EVENT_TYPE, RESULT
-from ..common.templatetags import logging_extras
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
@@ -183,18 +182,25 @@ class ZanibalClientID(TimeStampedModel):
 
         if serializer.is_valid():
             validated_data = serializer.validated_data
+
+            if "nexofKin" in client_data:
+                if len(client_data["nexofKin"]) == 0:
+                    redis_logger.warning(
+                        f"Ignoring empty next of kin field",
+                        extra={EVENT_TYPE: "line_item"},
+                    )
+                else:
+                    # Deserialize next of kin
+                    serializer = serializers.NextOfKinSerializerV1(data=client_data)
+                    if serializer.is_valid():
+                        validated_data["next_of_kin"] = {**serializer.validated_data}
+                    else:
+                        errors[serializer.__class__.__name__] = serializer.errors
+                        validated_data = {}
+
         else:
             errors[serializer.__class__.__name__] = serializer.errors
             validated_data = {}
-
-        if "nexofKin" in client_data:
-            # Deserialize next of kin
-            serializer = serializers.NextOfKinSerializerV1(data=client_data)
-            if serializer.is_valid():
-                validated_data["next_of_kin"] = {**serializer.validated_data}
-            else:
-                errors[serializer.__class__.__name__] = serializer.errors
-                validated_data = {}
 
         if errors:
             cls._log_serialization_errors(errors, client_data)
@@ -206,23 +212,6 @@ class ZanibalClientID(TimeStampedModel):
 
         cls.validated_client_upsert(flat_data)
         return
-
-    @classmethod
-    def _bank_upsert(cls, data):
-        # Create the bank name if it does not already exist
-        bank_name = data["bank_name-name"]
-        try:
-            Bank.objects.get(name=bank_name)
-        except Bank.DoesNotExist:
-            bank = Bank(name=bank_name)
-            bank.save()
-            redis_logger.info(
-                f"Created new bank '{bank_name}'",
-                extra={"color": logging_extras.SUCCESS},
-            )
-
-        data.pop("bank_name-name")
-        data["bank_account-bank_name"] = bank_name
 
     @classmethod
     def validated_client_upsert(cls, data):
@@ -255,8 +244,6 @@ class ZanibalClientID(TimeStampedModel):
         else:
             form_class = OrganizationClientForm
 
-        cls._bank_upsert(data)
-
         # TODO: Create custom serializer for YearlessDateField?
         # Default blank values for company tax year end
         data["juristic_person_organization-company_tax_year_end_0"] = ""
@@ -265,6 +252,9 @@ class ZanibalClientID(TimeStampedModel):
         client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
         data["client-broker_account_id"] = client_id.broker_account_id
         data["client-clearing_house_id"] = client_id.clearing_house_id
+
+        # Simulate selecting the bank name from the dropdown
+        data["bank_account-bank_name"] = data["bank_name-name"]
 
         form = form_class(data=data, instance=client)
         forms = form.get_nested_forms(**form_kwargs)

@@ -91,7 +91,7 @@ def zanibal_individual_data_sample():
         "setttlementBankAccountNumber": "12345678900",
         "setttlementBankAccountSCode": "824",
         "setttlementBankBranch": "Sandton",
-        "setttlementBankName": "RMB",
+        "setttlementBankName": "FNB",
         "taxIdNumber": "1234",
         "termsAndCondAccepted": False,
         "title": "§",
@@ -133,7 +133,7 @@ def individual_client_form_data():
             "resident_status": "N",
             "fica_compliant": True,
             "bank_account": {
-                "bank_name": {"name": "RMB"},
+                "bank_name": {"name": "FNB"},
                 "account_holder": "Mr John Doe",
                 "account_number": 12345678900,
                 "branch_code": "0824",

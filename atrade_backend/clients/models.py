@@ -289,10 +289,8 @@ class Contact(TimeStampedModel, DateFramedModel):
 
     email_address = models.EmailField(
         _("email address"),
-        unique=True,
         help_text=_(
-            "Required and must be unique to this client. Used for all client account-related "
-            "correspondence. May be the same as the user email address."
+            "Required. Used for all client account-related correspondence. May be the same as the user email address."
         ),
     )
 

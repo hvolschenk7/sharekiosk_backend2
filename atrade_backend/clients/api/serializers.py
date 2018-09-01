@@ -10,7 +10,7 @@ from config.settings.base import REDIS_LOGGER
 from ...common.templatetags.logging_extras import SUCCESS, DANGER
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
-from ...clients.models import Client, AddressModelMixin, ClientGroup, IdentifierType
+from ...clients.models import Client, AddressModelMixin, ClientGroup, IdentifierType, Bank
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
@@ -65,6 +65,32 @@ class BankSerializerV1(serializers.ModelSerializer):
         model = models.Bank
         fields = ("setttlementBankName",)
 
+    @classmethod
+    def _generate_bank_names(cls):
+        bank_names = [bank.name for bank in Bank.objects.all()]
+        cache.set("bank_names", bank_names, 300)
+
+    def validate_setttlementBankName(self, value):
+        bank_names = cache.get("bank_names", self._generate_bank_names())
+
+        low_value = value.lower()
+        if low_value == "firstrand bank":
+            redis_logger.info(
+                f"Mapped bank name from '{value}' to 'FNB'.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            return "FNB"
+
+        for name in bank_names:
+            if name.lower() in low_value or f"{low_value} bank" in name.lower():
+                redis_logger.info(
+                    f"Mapped bank name from '{value}' to '{name}'.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+                return name
+        raise ValidationError(f"Unknown bank name '{value}'.")
+
 
 class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerializer):
 
@@ -97,7 +123,6 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
 
         if "account_holder" not in attrs:
             # Derive default account holder name from available name data
-            # TODO: Log this event!
             client_data = self.root.initial_data
             name = client_data.get("label", None)
             if name is None:
@@ -106,7 +131,7 @@ class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerialize
 
             attrs["account_holder"] = name
             redis_logger.info(
-                f"Derived new bank account holder name '{attrs['account_holder']}'",
+                f"Derived new bank account holder name '{attrs['account_holder']}'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
 
@@ -135,7 +160,7 @@ class AddressSerializerMixinV1:
     def _validate_country(self, value):
         if value.lower() == "south africa":
             redis_logger.info(
-                f"Replaced country string with code 'ZA'",
+                f"Replaced country string '{value}' with code 'ZA'",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
             return "ZA"
@@ -228,11 +253,11 @@ class ContactSerializerV1(serializers.ModelSerializer):
 
     EMAIL_PLACEHOLDER = "general@atrade.co.za"
 
-    firstName = serializers.CharField(source="first_name", default=DEFAULT_NONE)
+    firstName = serializers.CharField(source="first_name", default=str(DEFAULT_NONE))
     middleName = serializers.CharField(
         allow_blank=True, required=False, source="middle_name"
     )
-    lastName = serializers.CharField(source="last_name", default=DEFAULT_NONE)
+    lastName = serializers.CharField(source="last_name", default=str(DEFAULT_NONE))
 
     cellPhone = serializers.CharField(source="cell_phone")
     homePhone = serializers.CharField(
@@ -480,6 +505,21 @@ class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerialize
             "company_tax_year_end",
         )
 
+    @classmethod
+    def _pre_process_data(cls, data):
+        contact = data["contact"]
+        contact["firstName"] = contact.get("firstName", str(DEFAULT_NONE))
+        if len(contact["firstName"]) == 0:
+            contact["firstName"] = str(DEFAULT_NONE)
+
+        return data
+
+    def to_internal_value(self, data):
+        data = self._pre_process_data(data)
+        data = super().to_internal_value(data)
+
+        return data
+
 
 class ClientSerializerVersion1(
     AccountDateFrameSerializerMixinV1, NestingSerializerMixin, serializers.ModelSerializer
@@ -595,30 +635,30 @@ class ClientSerializerVersion1(
         if attrs.get("juristic_person_individual", None) is not None:
 
             if attrs["dwt_exemption_code"] != "":
-                attrs["dwt_exemption_code"] = ""
                 redis_logger.info(
                     f"Converted invalid dividend withholding tax exemption code {attrs['dwt_exemption_code']} "
                     f"for individuals to empty value ''.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
+                attrs["dwt_exemption_code"] = ""
 
             if attrs["dwt_percentage"] != 20:
-                attrs["dwt_percentage"] = 20
                 redis_logger.info(
                     f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
                     f"for individuals to '20'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
+                attrs["dwt_percentage"] = 20
 
         if attrs.get("juristic_person_organization", None) is not None:
 
             if attrs["dwt_percentage"] != 0:
-                attrs["dwt_percentage"] = 0
                 redis_logger.info(
                     f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
                     f"for organizations to '0'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
+                attrs["dwt_percentage"] = 0
 
         return attrs
 
