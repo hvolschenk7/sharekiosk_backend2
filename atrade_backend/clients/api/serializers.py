@@ -366,9 +366,7 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
 class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField()
-    identifierType = serializers.ChoiceField(
-        models.Individual.IDENTIFIER_TYPE_CHOICES, source="identifier_type"
-    )
+    identifierType = serializers.CharField(source="identifier_type")
 
     birthDate = serializers.IntegerField(source="date_of_birth")
     nationality = serializers.CharField(max_length=2)

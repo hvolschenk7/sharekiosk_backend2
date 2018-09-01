@@ -14,12 +14,12 @@
 <div class="col-md-9 content mt-md-4">
     {% include "clients/client_header.html" %}
     {% if object %}
-        <form id="id-clientForm" action="{% url 'clients:update' object.uuid %}" method="post">
+        <form id="id-client_form_update" action="{% url 'clients:update' object.uuid %}" method="post">
     {% else %}
         {% if forms.juristic_person_individual %}
-            <form id="id-clientForm" action="{% url 'clients:create' 'individual' %}" method="post">
+            <form id="id-client_form_individual" action="{% url 'clients:create' 'individual' %}" method="post">
         {% else %}
-            <form id="id-clientForm" action="{% url 'clients:create' 'organization' %}" method="post">
+            <form id="id-client_form_organization" action="{% url 'clients:create' 'organization' %}" method="post">
         {% endif %}
     {% endif %}
         {% csrf_token %}
