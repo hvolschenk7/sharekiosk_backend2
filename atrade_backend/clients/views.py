@@ -6,20 +6,58 @@ from django.forms import modelformset_factory, modelform_factory
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
+from django.utils.text import slugify
 from django.views import View
 from django.views.generic import UpdateView, CreateView, DetailView
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.common.views import NestedFormView
-from .models import Client, Document, DocumentType
+from ..common.views import NestedFormView
+from .models import Client, Document, DocumentType, Individual, Company, JuristicPersonMixin, EstateLate
 from .forms import (
     IndividualClientForm,
-    OrganizationClientForm,
+    CompanyClientForm,
     DocumentForm,
     DocumentFormHelper,
-)
+    EstateLateClientForm)
+
+
+def _remove_next_of_kin_form_if_empty(forms):
+    """ Remove next of kin form from post request if it is empty. """
+
+    next_of_kin_data = (
+        value
+        for key, value in forms["next_of_kin"].data.items()
+        if key.startswith("next_of_kin")
+    )
+
+    if all(field in validators.EMPTY_VALUES for field in next_of_kin_data):
+        forms.pop("next_of_kin")
+
+    return forms
+
+
+def _delete_next_of_kin_instance_if_empty(forms):
+    """ Delete next of kin instance if an empty form was posted. """
+
+    if "next_of_kin" not in forms:
+        instance = forms["client"].instance.juristic_person.contact.next_of_kin
+
+        if instance is not None:
+            instance.delete()
+
+
+def _get_client_type_options():
+    configured_client_types = JuristicPersonMixin.get_configured_person_types()
+
+    client_type_options = {}
+
+    for client_type in configured_client_types:
+        client_type = client_type.replace("juristic_person_", "").replace("_", " ").capitalize()
+        client_type_options[slugify(client_type)] = client_type
+
+    return client_type_options
 
 
 class ClientTable(tables.Table):
@@ -58,10 +96,10 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     search_fields = [
         "user__username",
         "juristic_person_individual__identifier",
-        "juristic_person_organization__registration_number",
+        "juristic_person_company__registration_number",
     ]
 
-    for person in ["juristic_person_individual", "juristic_person_organization"]:
+    for person in ["juristic_person_individual", "juristic_person_company"]:
         search_fields.append(f"{person}__contact__first_name")
         search_fields.append(f"{person}__contact__last_name")
         search_fields.append(f"{person}__contact__cell_phone")
@@ -70,50 +108,41 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     model = Client
     table_class = ClientTable
 
+    def get_context_data(self, **kwargs):
+        self.extra_context = {
+            "client_types": _get_client_type_options()
+        }
+        return super().get_context_data(**kwargs)
+
 
 client_list_view = ClientListView.as_view()
 
 
-def _remove_next_of_kin_form_if_empty(forms):
-    """ Remove next of kin form from post request if it is empty. """
-
-    next_of_kin_data = (
-        value
-        for key, value in forms["next_of_kin"].data.items()
-        if key.startswith("next_of_kin")
-    )
-
-    if all(field in validators.EMPTY_VALUES for field in next_of_kin_data):
-        forms.pop("next_of_kin")
-
-    return forms
-
-
-def _delete_next_of_kin_instance_if_empty(forms):
-    """ Delete next of kin instance if an empty form was posted. """
-
-    if "next_of_kin" not in forms:
-        instance = forms["client"].instance.juristic_person.contact.next_of_kin
-
-        if instance is not None:
-            instance.delete()
-
-
 class ClientView(LoginRequiredMixin, NestedFormView):
+
+    form_mappings = {
+        slugify(Individual._meta.verbose_name.title()): IndividualClientForm,
+        slugify(Company._meta.verbose_name.title()): CompanyClientForm,
+        slugify(EstateLate._meta.verbose_name.title()): EstateLateClientForm
+    }
+
+    @property
+    def client_type(self):
+        client_type = self.kwargs.get("type", None)
+        if client_type is None and self.object is not None:
+            client_type = self.object.type.lower()
+
+        return client_type
+
     @property
     def form_class(self):
-        client_type_id = self.kwargs.get("type", None)
-        if client_type_id is None and self.object is not None:
-            client_type_id = self.object.type
+        return self.form_mappings[self.client_type]
 
-        if client_type_id is not None:
-            if (
-                client_type_id.lower()
-                == Client.JURISTIC_TYPE_CHOICES.ORGANIZATION.lower()
-            ):
-                return OrganizationClientForm
-
-        return IndividualClientForm
+    def get_context_data(self, **kwargs):
+        self.extra_context = {
+            "client_type": _get_client_type_options()[self.client_type]
+        }
+        return super().get_context_data(**kwargs)
 
     def post(self, request, *args, **kwargs):
 

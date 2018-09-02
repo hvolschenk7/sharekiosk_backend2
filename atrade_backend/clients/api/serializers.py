@@ -482,7 +482,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
         return get_date_string_from_zanibal_timestamp(value)
 
 
-class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
+class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
     label = serializers.CharField(source="company_name")
@@ -490,7 +490,7 @@ class OrganizationSerializerV1(JuristicPersonMixinV1, serializers.ModelSerialize
     company_tax_year_end = serializers.CharField(required=False)
 
     class Meta:
-        model = models.Organization
+        model = models.Company
         fields = (
             "contact",
             "taxIdNumber",
@@ -539,7 +539,7 @@ class ClientSerializerVersion1(
 
     juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
 
-    juristic_person_organization = OrganizationSerializerV1(
+    juristic_person_company = CompanySerializerV1(
         allow_null=True, required=False
     )
 
@@ -561,7 +561,7 @@ class ClientSerializerVersion1(
             "dWTOverridePerc",
             "termsAndCondAccepted",
             "juristic_person_individual",
-            "juristic_person_organization",
+            "juristic_person_company",
         )
 
     def __init__(self, instance=None, data=empty, **kwargs):
@@ -650,12 +650,12 @@ class ClientSerializerVersion1(
                 )
                 attrs["dwt_percentage"] = 20
 
-        if attrs.get("juristic_person_organization", None) is not None:
+        if attrs.get("juristic_person_company", None) is not None:
 
             if attrs["dwt_percentage"] != 0:
                 redis_logger.info(
                     f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
-                    f"for organizations to '0'.",
+                    f"for companies to '0'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
                 attrs["dwt_percentage"] = 0
@@ -664,9 +664,9 @@ class ClientSerializerVersion1(
 
     def set_client_type(self, data):
         if (
-            data.get("partnerType", Client.INDIVIDUAL).lower()
-            == Client.INDIVIDUAL.lower()
+            data.get("partnerType", "individual").lower()
+            == "individual"
         ):
-            self.fields.pop("juristic_person_organization")
+            self.fields.pop("juristic_person_company")
         else:
             self.fields.pop("juristic_person_individual")

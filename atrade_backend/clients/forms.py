@@ -9,14 +9,14 @@ from .models import (
     Client,
     Contact,
     Individual,
-    Organization,
+    Company,
     BankAccount,
     ResidentialAddress,
     PostalAddress,
     NextOfKin,
     JuristicPersonModel,
     Bank,
-    Document)
+    Document, EstateLate)
 from ..users.models import User
 
 
@@ -172,9 +172,32 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
         ]
 
 
-class OrganizationForm(JuristicPersonFormMixin, NestedModelForm):
+class EstateLateForm(IndividualForm):
+    class Meta(IndividualForm.Meta):
+        model = EstateLate
+        fields = [
+            "identifier",
+            "identifier_type",
+            "date_of_birth",
+            "date_of_death",
+            "previous_account",
+            "nationality",
+            # JuristicPersonMixin
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+        ]
+
+        widgets = {
+            "date_of_birth": django.forms.TextInput(attrs={"type": "date"}),
+            "date_of_death": django.forms.TextInput(attrs={"type": "date"}),
+        }
+
+
+class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
-        model = Organization
+        model = Company
         fields = [
             "registration_number",
             "company_name",
@@ -187,7 +210,7 @@ class OrganizationForm(JuristicPersonFormMixin, NestedModelForm):
         ]
 
         parent_model = Client
-        foreign_key_field = "juristic_person_organization"
+        foreign_key_field = "juristic_person_company"
         nested_forms = [
             BankAccountForm,
             ResidentialAddressForm,
@@ -212,7 +235,7 @@ class ClientForm(NestedModelForm):
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",
-            # "juristic_person_organization",
+            # "juristic_person_company",
             "terms_accepted",
         ]
 
@@ -231,16 +254,22 @@ class ClientForm(NestedModelForm):
             return self.cleaned_data["start"]
 
 
+class EstateLateClientForm(ClientForm):
+    class Meta(ClientForm.Meta):
+
+        nested_forms = [UserForm, EstateLateForm]
+
+
 class IndividualClientForm(ClientForm):
     class Meta(ClientForm.Meta):
 
         nested_forms = [UserForm, IndividualForm]
 
 
-class OrganizationClientForm(ClientForm):
+class CompanyClientForm(ClientForm):
     class Meta(ClientForm.Meta):
 
-        nested_forms = [UserForm, OrganizationForm]
+        nested_forms = [UserForm, CompanyForm]
 
 
 class DocumentForm(ModelForm):

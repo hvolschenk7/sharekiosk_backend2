@@ -41,6 +41,7 @@ class TestNestedModelForm:
 
             NestedModelFormNoParentOrNestedFormsMock()
 
+    @pytest.mark.django_db
     def test_no_parent_model(self):
         class NestedModelFormNoParentMock(NestedModelForm):
             class Meta:
@@ -51,6 +52,7 @@ class TestNestedModelForm:
 
         assert NestedModelFormNoParentMock() is not None
 
+    @pytest.mark.django_db
     def test_no_nested_forms(self):
         class NestedModelFormNoNestedFormsMock(NestedModelForm):
             class Meta:
@@ -62,6 +64,7 @@ class TestNestedModelForm:
 
         assert NestedModelFormNoNestedFormsMock() is not None
 
+    @pytest.mark.django_db
     def test_parent_model_without_foreign_key(self):
         with pytest.raises(ImproperlyConfigured):
 
@@ -74,9 +77,11 @@ class TestNestedModelForm:
 
             NestedModelFormNoForeignKeyNestedFormsMock()
 
+    @pytest.mark.django_db
     def test_foreign_key_prefix(self):
         assert NestedIndividualFormMock().prefix == "juristic_person_individual"
 
+    @pytest.mark.django_db
     def test_default_prefix(self):
         class NestedIndividualFormNoForeignKeyMock(NestedModelForm):
             class Meta:
@@ -88,6 +93,7 @@ class TestNestedModelForm:
 
         assert NestedIndividualFormNoForeignKeyMock().prefix == "individual"
 
+    @pytest.mark.django_db
     def test_configure_read_only(self):
         test_form = NestedIndividualFormMock()
         assert not any(

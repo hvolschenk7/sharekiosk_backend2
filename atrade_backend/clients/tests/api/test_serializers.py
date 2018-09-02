@@ -19,7 +19,7 @@ from ...api.serializers import (
     NextOfKinSerializerV1,
     _validate_phone_number,
     BankSerializerV1,
-    OrganizationSerializerV1,
+    CompanySerializerV1,
 )
 
 
@@ -158,16 +158,16 @@ class TestResidentialAddressSerializerV1:
             serializer.to_internal_value(zanibal_individual_data_sample)
 
 
-class TestOrganizationSerializerV1:
+class TestCompanySerializerV1:
     def test_pre_process_data_fixes_no_first_name(self):
-        serializer = OrganizationSerializerV1()
+        serializer = CompanySerializerV1()
         data = {
             "contact": {}
         }
         assert serializer._pre_process_data(data)["contact"]["firstName"] == serializers.DEFAULT_NONE
 
     def test_pre_process_data_fixes_empty_first_name(self):
-        serializer = OrganizationSerializerV1()
+        serializer = CompanySerializerV1()
         data = {
             "contact": {
                 "firstName": ""
@@ -178,7 +178,7 @@ class TestOrganizationSerializerV1:
         )
 
     def test_pre_process_data_ignores_existing_first_name(self):
-        serializer = OrganizationSerializerV1()
+        serializer = CompanySerializerV1()
         data = {
             "contact": {
                 "firstName": "John"
@@ -194,7 +194,7 @@ class TestOrganizationSerializerV1:
     ):
         zanibal_individual_data_sample.pop("firstName")
 
-        serializer = OrganizationSerializerV1()
+        serializer = CompanySerializerV1()
         # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
         data = NestingSerializerMixin.nest_json_data(serializer, zanibal_individual_data_sample)
         assert (
@@ -484,22 +484,22 @@ class TestClientSerializerVersion1:
         serializer = ClientSerializerVersion1()
 
         assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_organization" in serializer.fields.keys()
+        assert "juristic_person_company" in serializer.fields.keys()
 
-        serializer.set_client_type({"partnerType": Client.INDIVIDUAL})
+        serializer.set_client_type({"partnerType": "INDIVIDUAL"})
         assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_organization" not in serializer.fields.keys()
+        assert "juristic_person_company" not in serializer.fields.keys()
 
-    def test_set_client_type_organization(self):
+    def test_set_client_type_company(self):
 
         serializer = ClientSerializerVersion1()
 
         assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_organization" in serializer.fields.keys()
+        assert "juristic_person_company" in serializer.fields.keys()
 
-        serializer.set_client_type({"partnerType": Client.ORGANIZATION})
+        serializer.set_client_type({"partnerType": "ORGANIZATION"})
         assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_organization" in serializer.fields.keys()
+        assert "juristic_person_company" in serializer.fields.keys()
 
     def test_validate_exemption_code(self):
 
@@ -531,7 +531,7 @@ class TestClientSerializerVersion1:
         assert attrs["dwt_percentage"] == 20
 
     @pytest.mark.django_db
-    def test_validate_organization_fix_dwt(self, zanibal_individual_data_sample):
+    def test_validate_company_fix_dwt(self, zanibal_individual_data_sample):
 
         zanibal_individual_data_sample["partnerType"] = "ORGANIZATION"
         zanibal_individual_data_sample["dWTExemptCd"] = "0"

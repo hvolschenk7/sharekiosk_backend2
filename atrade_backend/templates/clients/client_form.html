@@ -19,7 +19,7 @@
         {% if forms.juristic_person_individual %}
             <form id="id-client_form_individual" action="{% url 'clients:create' 'individual' %}" method="post">
         {% else %}
-            <form id="id-client_form_organization" action="{% url 'clients:create' 'organization' %}" method="post">
+            <form id="id-client_form_company" action="{% url 'clients:create' 'company' %}" method="post">
         {% endif %}
     {% endif %}
         {% csrf_token %}
@@ -42,7 +42,7 @@
             {% else %}
                 <div class="col-md-6 card-body">
                     <h5 class="card-title">Company Information</h5>
-                    {% crispy forms.juristic_person_organization %}
+                    {% crispy forms.juristic_person_company %}
                 </div>
             {% endif %}
             <div class="col-md-6 card-body">

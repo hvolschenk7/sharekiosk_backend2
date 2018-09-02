@@ -8,12 +8,53 @@ from ...clients.forms import (
     ClientForm,
     IndividualForm,
     IndividualClientForm,
-    OrganizationClientForm,
-    NextOfKinForm,
+    CompanyClientForm,
+    NextOfKinForm
 )
 from ...clients.models import Client
 from ...clients.views import ClientView, ClientCreateView
 from ...common.views import NestedFormView
+
+
+def test_get_client_type_options():
+    options = views._get_client_type_options()
+
+    assert "individual" in options
+    assert options["individual"] == "Individual"
+
+    assert "company" in options
+    assert options["company"] == "Company"
+
+    assert "estate-late" in options
+    assert options["estate-late"] == "Estate late"
+
+
+def test_remove_next_of_kin_if_empty():
+    next_of_kin_data = {
+        "next_of_kin-name": "",
+        "next_of_kin-email": "",
+        "next_of_kin-address": "",
+        "next_of_kin-phone": "",
+        "next_of_kin-relationship": "",
+    }
+
+    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+
+    assert "next_of_kin" not in views._remove_next_of_kin_form_if_empty(forms)
+
+
+def test_remove_next_of_kin_if_empty_not_empty():
+    next_of_kin_data = {
+        "next_of_kin-name": "Jane Doe",
+        "next_of_kin-email": "",
+        "next_of_kin-address": "",
+        "next_of_kin-phone": "",
+        "next_of_kin-relationship": "",
+    }
+
+    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+
+    assert "next_of_kin" in views._remove_next_of_kin_form_if_empty(forms)
 
 
 @pytest.fixture
@@ -54,15 +95,34 @@ class TestNestedFormView:
 
 
 class TestClientView:
-    def test_form_class_property_by_kwargs(self):
+    def test_client_type_property_by_kwargs(self):
         class ClientTest(ClientView, View):
-            kwargs = {"type": "organization"}
+            kwargs = {"type": "company"}
 
         test_view = ClientTest()
-        assert test_view.form_class == OrganizationClientForm
+        assert test_view.client_type == "company"
 
     @pytest.mark.django_db
-    def test_form_class_property_by_object(self, proto_client_individual):
+    def test_client_type_property_by_object(self, proto_client_individual, proto_client_company):
+        class ClientTest(ClientView, View):
+            kwargs = {}
+            object = proto_client_individual
+
+        test_view = ClientTest()
+        assert test_view.client_type == "individual"
+
+    def test_form_class_property_by_kwargs(self):
+        class ClientTest(ClientView, View):
+            kwargs = {"type": "company"}
+
+        test_view = ClientTest()
+        assert test_view.form_class == CompanyClientForm
+
+        test_view.kwargs["type"] = "individual"
+        assert test_view.form_class == IndividualClientForm
+
+    @pytest.mark.django_db
+    def test_form_class_property_by_object(self, proto_client_individual, proto_client_company):
         class ClientTest(ClientView, View):
             kwargs = {}
             object = proto_client_individual
@@ -70,32 +130,5 @@ class TestClientView:
         test_view = ClientTest()
         assert test_view.form_class == IndividualClientForm
 
-
-def test_remove_next_of_kin_if_empty():
-
-    next_of_kin_data = {
-        "next_of_kin-name": "",
-        "next_of_kin-email": "",
-        "next_of_kin-address": "",
-        "next_of_kin-phone": "",
-        "next_of_kin-relationship": "",
-    }
-
-    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
-
-    assert "next_of_kin" not in views._remove_next_of_kin_form_if_empty(forms)
-
-
-def test_remove_next_of_kin_if_empty_not_empty():
-
-    next_of_kin_data = {
-        "next_of_kin-name": "Jane Doe",
-        "next_of_kin-email": "",
-        "next_of_kin-address": "",
-        "next_of_kin-phone": "",
-        "next_of_kin-relationship": "",
-    }
-
-    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
-
-    assert "next_of_kin" in views._remove_next_of_kin_form_if_empty(forms)
+        test_view.object = proto_client_company
+        assert test_view.form_class == CompanyClientForm

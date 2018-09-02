@@ -9,10 +9,10 @@ from .factories import (
     PostalAddressFactory,
     IndividualFactory,
     IndividualClientFactory,
-    OrganizationFactory,
+    CompanyFactory,
     NextOfKinFactory,
     ContactFactory,
-    OrganizationClientFactory,
+    CompanyClientFactory,
     ClientGroupFactory,
     IdentifierTypeFactory)
 
@@ -199,7 +199,7 @@ def proto_client_individual():
 
 
 @pytest.fixture
-def proto_client_organization():
+def proto_client_company():
     proto_bank = BankFactory.create()
     proto_bank_account = BankAccountFactory.create(bank_name=proto_bank)
     proto_residential_address = ResidentialAddressFactory.create()
@@ -208,19 +208,19 @@ def proto_client_organization():
     proto_contact = ContactFactory.create(next_of_kin=proto_next_of_kin)
     proto_client_group = ClientGroupFactory.create()
 
-    proto_organization = OrganizationFactory.create(
+    proto_company = CompanyFactory.create(
         bank_account=proto_bank_account,
         residential_address=proto_residential_address,
         postal_address=proto_postal_address,
         contact=proto_contact,
     )
 
-    proto_client = OrganizationClientFactory.build(
-        juristic_person_organization=proto_organization,
+    proto_client = CompanyClientFactory.build(
+        juristic_person_company=proto_company,
         client_group=proto_client_group,
     )
 
-    proto_client.juristic_person_organization.save()
+    proto_client.juristic_person_company.save()
 
     return proto_client
 

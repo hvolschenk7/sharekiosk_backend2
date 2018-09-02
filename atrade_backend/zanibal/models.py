@@ -12,7 +12,7 @@ from model_utils.models import TimeStampedModel
 
 from config.settings.base import REDIS_LOGGER
 from ..common.forms import NestedModelForm
-from ..clients.forms import IndividualClientForm, OrganizationClientForm
+from ..clients.forms import IndividualClientForm, CompanyClientForm
 from ..common.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
 from ..common.logging.utils import EVENT_TYPE, RESULT
@@ -162,7 +162,7 @@ class ZanibalClientID(TimeStampedModel):
                 )
         redis_logger.error(
             f"Error syncing {data['client-zanibal_id']} "
-            f"({data.get('juristic_person_organization-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
+            f"({data.get('juristic_person_company-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
             extra={EVENT_TYPE: "client_id", RESULT: "sync error"},
         )
 
@@ -242,12 +242,12 @@ class ZanibalClientID(TimeStampedModel):
         if data.get("juristic_person_individual-identifier", None) is not None:
             form_class = IndividualClientForm
         else:
-            form_class = OrganizationClientForm
+            form_class = CompanyClientForm
 
         # TODO: Create custom serializer for YearlessDateField?
         # Default blank values for company tax year end
-        data["juristic_person_organization-company_tax_year_end_0"] = ""
-        data["juristic_person_organization-company_tax_year_end_1"] = ""
+        data["juristic_person_company-company_tax_year_end_0"] = ""
+        data["juristic_person_company-company_tax_year_end_1"] = ""
 
         client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
         data["client-broker_account_id"] = client_id.broker_account_id

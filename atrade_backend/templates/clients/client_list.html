@@ -38,8 +38,9 @@
                         New
                     </a>
                     <div class="dropdown-menu" aria-labelledby="dropdownMenuLink">
-                        <a class="dropdown-item" href="{% url 'clients:create' 'individual'%}">Individual</a>
-                        <a class="dropdown-item" href="{% url 'clients:create' 'organization'%}">Organization</a>
+                        {% for key, value in client_types.items %}
+                            <a class="dropdown-item" href="{% url 'clients:create' key %}">{{ value }}</a>
+                        {% endfor %}
                     </div>
                 </div>
             </div>

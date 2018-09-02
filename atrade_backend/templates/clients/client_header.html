@@ -10,7 +10,7 @@
             {% if object %}
                 {{ object.get_full_name }}
             {% else %}
-                New Client:{% if forms.juristic_person_individual %} Individual{% else %} Organization{% endif %}
+                New client: {{ client_type }}
             {% endif %}
         </span>
     </h3>

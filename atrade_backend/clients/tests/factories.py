@@ -6,7 +6,7 @@ from ...clients.models import (
     Client,
     Contact,
     Individual,
-    Organization,
+    Company,
     BankAccount,
     Bank,
     NextOfKin,
@@ -95,7 +95,7 @@ class IndividualFactory(DjangoModelFactory):
         model = Individual
 
 
-class OrganizationFactory(DjangoModelFactory):
+class CompanyFactory(DjangoModelFactory):
     company_name = Faker("company")
     bank_account = SubFactory(BankAccountFactory),
     residential_address = SubFactory(ResidentialAddressFactory),
@@ -103,7 +103,7 @@ class OrganizationFactory(DjangoModelFactory):
     contact = SubFactory(ContactFactory),
 
     class Meta:
-        model = Organization
+        model = Company
 
 
 class IndividualClientFactory(DjangoModelFactory):
@@ -119,11 +119,11 @@ class IndividualClientFactory(DjangoModelFactory):
         model = Client
 
 
-class OrganizationClientFactory(DjangoModelFactory):
+class CompanyClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
     zanibal_id = "1234567890"
-    juristic_person_organization = SubFactory(OrganizationFactory)
+    juristic_person_company = SubFactory(CompanyFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
