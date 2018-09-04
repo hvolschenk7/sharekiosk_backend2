@@ -4,7 +4,16 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from .factories import JuristicPersonTypeFactory, IdentifierTypeFactory
+from .factories import (
+    JuristicPersonTypeFactory,
+    IdentifierTypeFactory,
+    IndividualClientFactory,
+    DocumentTypeFactory,
+    ClientGroupFactory,
+    IndividualFactory,
+    CompanyFactory,
+    CompanyClientFactory,
+    EstateLateFactory)
 from ..models import (
     Bank,
     BankAccount,
@@ -13,7 +22,6 @@ from ..models import (
     Company,
     JuristicPersonModel,
     NextOfKin,
-    DocumentType,
     Document,
     AddressModelMixin,
     IdentifierType,
@@ -21,18 +29,20 @@ from ..models import (
     ClientGroup,
     JuristicPersonMixin,
     get_default_id_type,
-    get_default_client_group
+    get_default_client_group,
 )
 
 pytestmark = pytest.mark.django_db
 
 
 def test_get_default_id_type():
-    assert IdentifierType.objects.get(id=get_default_id_type()).type == "Identity document"
+    IdentifierTypeFactory.create(type="Test ID type", default=True)
+    assert IdentifierType.objects.get(id=get_default_id_type()).type == "Test ID type"
 
 
 def test_get_default_client_group():
-    assert ClientGroup.objects.get(id=get_default_client_group()).name == "Regular"
+    ClientGroupFactory.create(name="Test group", default=True)
+    assert ClientGroup.objects.get(id=get_default_client_group()).name == "Test group"
 
 
 class TestBankModel:
@@ -113,9 +123,22 @@ class TestAddressModelMixin:
 
 class TestClientGroup:
     def test_string_representation(self):
-        group = ClientGroup(name="Regular")
+        group = ClientGroupFactory.build(name="Regular")
 
         assert str(group) == "Regular"
+
+    def test_string_representation_default(self):
+        group = ClientGroupFactory.build(name="Regular", default=True)
+
+        assert str(group) == "Regular (default)"
+
+    def test_save_sets_single_default(self):
+        ClientGroupFactory.create(name="Orig group", default=True)
+        new_group = ClientGroupFactory.build(name="New group", default=True)
+
+        assert ClientGroup.objects.get(default=True).name == "Orig group"
+        new_group.save()
+        assert ClientGroup.objects.get(default=True).name == "New group"
 
 
 class TestContactModel:
@@ -253,31 +276,13 @@ class TestJuristicPersonMixin:
 
         assert JuristicPersonMixin.get_configured_person_types() == configured_types
 
-    def test_get_available_person_types(self):
-        available_types = JuristicPersonMixin.get_available_person_types()
-
-        assert len(available_types) == 8
-
     @pytest.mark.skip(reason="TODO: Not all person types have been configured yet.")
     def test_all_person_types_have_been_configured(self):
         assert len(JuristicPersonMixin.get_available_person_types()) == len(
             JuristicPersonMixin.get_configured_person_types()
         )
 
-    def test_juristic_person(self, proto_client_individual):
-        assert (
-            proto_client_individual.juristic_person.get_full_name()
-            == proto_client_individual.juristic_person_individual.get_full_name()
-        )
-
-    def test_juristic_person_none(self, proto_client_individual):
-        proto_client_individual.juristic_person_individual = None
-
-        assert proto_client_individual.juristic_person is None
-
-    def test_juristic_person_setter(
-        self, proto_client_individual, proto_client_company
-    ):
+    def test_juristic_person(self, proto_client_company, proto_client_individual):
         assert (
             proto_client_company.juristic_person.get_full_name()
             == proto_client_company.juristic_person_company.get_full_name()
@@ -288,12 +293,58 @@ class TestJuristicPersonMixin:
             == proto_client_individual.juristic_person_individual.get_full_name()
         )
 
+    def test_juristic_person_none(self, proto_client_individual):
+        proto_client_individual.juristic_person_individual = None
+
+        assert proto_client_individual.juristic_person is None
+
+    def test_juristic_person_setter_individual(
+        self, proto_client_individual
+    ):
+        proto_client_individual.juristic_person = None
+        proto_new_person = IndividualFactory.create()
+
+        proto_client_individual.juristic_person = proto_new_person
+        assert (
+            proto_client_individual.juristic_person.get_full_name()
+            == proto_new_person.get_full_name()
+        )
+
+        assert proto_client_individual.type == "Individual"
+
+    def test_juristic_person_setter_company(
+        self, proto_client_company
+    ):
+        proto_client_company.juristic_person = None
+        proto_new_company = CompanyFactory.create()
+
+        proto_client_company.juristic_person = proto_new_company
+        assert (
+            proto_client_company.juristic_person.get_full_name()
+            == proto_new_company.get_full_name()
+        )
+
+        assert proto_client_company.type == "Company"
+
+    def test_juristic_person_setter_estate_late(
+        self, proto_client_estate_late
+    ):
+        proto_client_estate_late.juristic_person = None
+        proto_new_estate = EstateLateFactory.create()
+
+        proto_client_estate_late.juristic_person = proto_new_estate
+        assert (
+            proto_client_estate_late.juristic_person.get_full_name()
+            == proto_new_estate.get_full_name()
+        )
+
+        assert proto_client_estate_late.type == "Estate Late"
+
     def test_juristic_person_setter_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
             proto_client_individual.juristic_person = ""
 
     def test_juristic_person_setter_none(self, proto_client_individual):
-
         assert proto_client_individual.juristic_person is not None
         proto_client_individual.juristic_person = None
         assert proto_client_individual.juristic_person is None
@@ -337,14 +388,12 @@ class TestCompanyModel:
 
 class TestClientModel:
     def test_client_get_absolute_url(self, proto_client_individual):
-
         assert (
             proto_client_individual.get_absolute_url()
             == f"/clients/{proto_client_individual.uuid}/"
         )
 
     def test_get_short_name_individual(self, proto_client_individual):
-
         assert (
             proto_client_individual.get_short_name()
             == proto_client_individual.juristic_person_individual.contact.first_name
@@ -358,26 +407,35 @@ class TestClientModel:
         )
 
     def test_get_full_name_individual(self, proto_client_individual):
-
         assert (
             proto_client_individual.get_full_name()
             == proto_client_individual.juristic_person_individual.get_full_name()
         )
 
-    def test_get_full_name_company(self, proto_client_company):
+    def test_get_full_name_company(self,):
+        proto_client_company = CompanyClientFactory.build()
         assert (
             proto_client_company.get_full_name()
             == proto_client_company.juristic_person_company.company_name
         )
 
-    def test_string_representation(self, proto_client_individual):
-        proto_client_individual.save()
+    def test_string_representation(self):
+        proto_client_individual = IndividualClientFactory.create()
         assert (
             str(proto_client_individual)
             == f"{proto_client_individual.id} - {proto_client_individual.juristic_person_individual.get_full_name()}"
         )
 
-    def test_string_representation_fallback(self, proto_client_individual):
+    def test_string_representation_fallback(self):
+        proto_client_individual = IndividualClientFactory.create()
+        proto_client_individual.juristic_person_individual = None
+
+        assert (
+            str(proto_client_individual)
+            == f"{proto_client_individual.id} - {JuristicPersonModel.DEFAULT_NAME}"
+        )
+
+    def test_string_representation_fallback_not_saved(self, proto_client_individual):
         proto_client_individual.juristic_person_individual = None
 
         assert (
@@ -397,9 +455,8 @@ class TestClientModel:
 
             proto_client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_individual(
-        self, proto_client_individual
-    ):
+    def test_save_checks_dividend_withholding_tax_individual(self):
+        proto_client_individual = IndividualClientFactory.create()
         proto_client_individual.dwt_exemption_code = ""
         proto_client_individual.dwt_percentage = 20
 
@@ -423,24 +480,21 @@ class TestClientModel:
 
             proto_client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_company(
-        self, proto_client_company
-    ):
+    def test_save_checks_dividend_withholding_tax_company(self):
+        proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_exemption_code = "64F(a)"
         proto_client_company.dwt_percentage = 0
 
         proto_client_company.save()
 
-    def test_save_checks_dividend_withholding_tax_company_no_code(
-        self, proto_client_company
-    ):
+    def test_save_checks_dividend_withholding_tax_company_no_code(self):
+        proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_percentage = 0
 
         proto_client_company.save()
 
-    def test_save_checks_dividend_withholding_tax_company_empty_code(
-        self, proto_client_company
-    ):
+    def test_save_checks_dividend_withholding_tax_company_empty_code(self):
+        proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_exemption_code = ""
         proto_client_company.dwt_percentage = 0
 
@@ -467,14 +521,18 @@ class TestClientModel:
 
 class TestDocumentTypeModel:
     def test_string_representation_no_client_type(self):
-        doc_type = DocumentType(type="Bank statement")
-        assert str(doc_type) == "Bank statement"
+        proto_doc_type = DocumentTypeFactory.create()
+
+        assert str(proto_doc_type) == proto_doc_type.type
 
     def test_string_representation(self):
-        doc_type = DocumentType(
-            type="Bank statement", for_client_type=JuristicPersonTypeFactory.build()
+        proto_doc_type = DocumentTypeFactory.create()
+        proto_person_type = JuristicPersonTypeFactory.create()
+        proto_doc_type.for_client_type.set([proto_person_type.id])
+
+        assert (
+            str(proto_doc_type) == f"{proto_doc_type.type} ({proto_person_type.name})"
         )
-        assert str(doc_type) == "Bank statement - Test type"
 
 
 class TestDocumentModel:
@@ -492,3 +550,30 @@ class TestIdentifierType:
 
         id_type = IdentifierType(type="Identity document", luhn_formula_check=True)
         assert str(id_type) == "Identity document (checked)"
+
+    def test_string_representation_is_default(self):
+        id_type = IdentifierType(default=True)
+        assert str(id_type) == f"{id_type.type} (default)"
+
+    def test_save_sets_new_default(self):
+        IdentifierTypeFactory.create(default=True)
+        proto_new_default = IdentifierTypeFactory.build(default=True)
+        proto_new_default.save()
+
+        assert proto_new_default.default is True
+        assert IdentifierType.objects.get(default=True).id == proto_new_default.id
+
+    def test_save_sets_single_default(self):
+        IdentifierTypeFactory.create(type="Orig type", default=True)
+        new_type = IdentifierTypeFactory.build(type="New type", default=True)
+
+        assert IdentifierType.objects.get(default=True).type == "Orig type"
+        new_type.save()
+        assert IdentifierType.objects.get(default=True).type == "New type"
+
+    def test_save_sets_first_default(self):
+        IdentifierTypeFactory.create(default=False)
+        proto_new_default = IdentifierTypeFactory.build(default=True)
+        proto_new_default.save()
+
+        assert proto_new_default.default is True

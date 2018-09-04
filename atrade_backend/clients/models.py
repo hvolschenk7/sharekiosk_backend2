@@ -3,7 +3,7 @@ from datetime import datetime
 
 from django.core import validators
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django_countries.fields import CountryField
 from djangoyearlessdate.models import YearlessDateField
@@ -18,11 +18,17 @@ from ..users.models import User
 
 
 def get_default_id_type():
-    return IdentifierType.objects.get(type="Identity document").id
+    try:
+        return IdentifierType.objects.get(default=True).id
+    except IdentifierType.DoesNotExist:
+        return None
 
 
 def get_default_client_group():
-    return ClientGroup.objects.get(name="Regular").id
+    try:
+        return ClientGroup.objects.get(default=True).id
+    except ClientGroup.DoesNotExist:
+        return None
 
 
 class Bank(TimeStampedModel, DateFramedModel):
@@ -54,7 +60,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
 
     account_number = models.CharField(
         _("account number"),
-        max_length=34,  # Max length of IBAN number format.
+        max_length=37,  # Max length of IBAN number format.
         validators=[isalnum],
         help_text=_(
             "Required. This account will be used for deposits and withdrawals. Alphanumeric characters only."
@@ -397,11 +403,45 @@ class IdentifierType(TimeStampedModel, DateFramedModel):
         ),
     )
 
+    default = models.BooleanField(
+        _("is default"),
+        default=False,
+        help_text=_(
+            "Specifies whether this value will be used as the default identifier type when creating new client accounts."
+        ),
+    )
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        with transaction.atomic():
+            if self.default:
+                # Trying to set this as the default identifier type
+                try:
+                    current_default = IdentifierType.objects.get(default=True)
+                    if current_default.id != self.id:
+                        # Another default value has already been specified - un-set it first.
+                        current_default.default = False
+                        current_default.save()
+                except IdentifierType.DoesNotExist:
+                    # No other values set as default, continue.
+                    pass
+
+            super().save(
+                force_insert=force_insert,
+                force_update=force_update,
+                using=using,
+                update_fields=update_fields,
+            )
+
     def __str__(self):
         string_representation = f"{self.type}"
 
         if self.luhn_formula_check:
             string_representation += f" (checked)"
+
+        if self.default:
+            string_representation += f" (default)"
 
         return string_representation
 
@@ -419,7 +459,7 @@ class Individual(JuristicPersonModel):
 
     identifier_type = models.ForeignKey(
         IdentifierType,
-        default = get_default_id_type,
+        default=get_default_id_type,
         on_delete=models.PROTECT,
         help_text=_(
             "The type of identification document that was used to verify the identity of the client."
@@ -583,10 +623,6 @@ class JuristicPersonMixin:
     juristic_person_estate_late = None
 
     @classmethod
-    def get_available_person_types(cls):
-        return [person_type for person_type in JuristicPersonType.objects.all()]
-
-    @classmethod
     def get_configured_person_types(cls):
         return [
             name
@@ -620,13 +656,13 @@ class JuristicPersonMixin:
             return
 
         # Set new attribute
-        if isinstance(value, Individual):
+        if type(value) is Individual:
             self.juristic_person_individual = value
 
-        elif isinstance(value, Company):
+        elif type(value) is Company:
             self.juristic_person_company = value
 
-        elif isinstance(value, EstateLate):
+        elif type(value) is EstateLate:
             self.juristic_person_estate_late = value
 
         else:
@@ -650,8 +686,44 @@ class ClientGroup(DateFramedModel, TimeStampedModel):
         help_text=_("The client group name. Must be unique."),
     )
 
+    default = models.BooleanField(
+        _("is default"),
+        default=False,
+        help_text=_(
+            "Specifies whether this value will be used as the default client group when creating new client accounts."
+        ),
+    )
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        with transaction.atomic():
+            if self.default:
+                # Trying to set this as the default client group
+                try:
+                    current_default = ClientGroup.objects.get(default=True)
+                    if current_default.id != self.id:
+                        # Another default value has already been specified - un-set it first.
+                        current_default.default = False
+                        current_default.save()
+                except ClientGroup.DoesNotExist:
+                    # No other values set as default, continue.
+                    pass
+
+            super().save(
+                force_insert=force_insert,
+                force_update=force_update,
+                using=using,
+                update_fields=update_fields,
+            )
+
     def __str__(self):
-        return f"{self.name}"
+        string_representation = f"{self.name}"
+
+        if self.default:
+            string_representation += f" (default)"
+
+        return string_representation
 
 
 class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
@@ -672,6 +744,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         unique=True,
         help_text=_("Required. The old account ID used on the legacy Zanibal system."),
     )
+
     zanibal_client_number = models.CharField(
         _("zanibal client number"),
         max_length=10,
@@ -852,7 +925,10 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
 class EstateLate(Individual):
     date_of_death = models.DateField(
-        _("date of death"), help_text=_("Required. Date on which the deceased died.")
+        _("date of death"),
+        null=True,
+        blank=True,
+        help_text=_("Required. Date on which the deceased died.")
     )
 
     previous_account = models.ForeignKey(
@@ -870,28 +946,36 @@ class DocumentType(TimeStampedModel, DateFramedModel):
 
     type = models.CharField(
         _("document type"),
+        unique=True,
         max_length=50,
         help_text=_("Required. Name for this document type."),
     )
 
-    for_client_type = models.ForeignKey(
+    for_client_type = models.ManyToManyField(
         JuristicPersonType,
-        null=True,
         blank=True,
-        on_delete=models.SET_NULL,
         help_text=_(
             "The type of client account that this document is applicable for. Leave blank for 'All'."
         ),
     )
 
-    class Meta:
-        unique_together = ("type", "for_client_type")
-
     def __str__(self):
-        if self.for_client_type is None or self.for_client_type == "":
-            return f"{self.type}"
-        else:
-            return f"{self.type} - {self.for_client_type}"
+        string_representation = f"{self.type}"
+
+        for_clients = self.for_client_type.all()
+
+        if len(for_clients) == 0:
+            return string_representation
+
+        string_representation += " ("
+
+        for client in for_clients:
+            string_representation += f"{client}, "
+
+        string_representation = string_representation[:-2]
+        string_representation += ")"
+
+        return string_representation
 
 
 class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):

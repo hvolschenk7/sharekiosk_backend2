@@ -1,32 +1,251 @@
 [
     {
-        "model": "clients.identifiertype",
+        "model": "clients.documenttype",
         "pk": 1,
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "type": "Driver's license",
-            "luhn_formula_check": true
+            "type": "Identity document",
+            "for_client_type": []
         }
     },
     {
-        "model": "clients.identifiertype",
+        "model": "clients.documenttype",
         "pk": 2,
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "type": "International passport",
-            "luhn_formula_check": false
+            "type": "Proof of address",
+            "for_client_type": []
         }
     },
     {
-        "model": "clients.identifiertype",
+        "model": "clients.documenttype",
         "pk": 3,
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "type": "Identity document",
-            "luhn_formula_check": true
+            "type": "Bank account details",
+            "for_client_type": []
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 4,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Income tax number",
+            "for_client_type": []
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 5,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Death certificate",
+            "for_client_type": [
+                2
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 6,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Letter of executorship",
+            "for_client_type": [
+                2
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 7,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Executor resolution",
+            "for_client_type": [
+                2,
+                3
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 8,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Executor's ID",
+            "for_client_type": [
+                2,
+                3
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 9,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Executor's proof of address",
+            "for_client_type": [
+                2,
+                3
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 10,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Master appointment letter",
+            "for_client_type": [
+                3
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 11,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "CoR 14.3 - Certificate of registration",
+            "for_client_type": [
+                4
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 12,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "CoR 21.1 - Notice of registered office",
+            "for_client_type": [
+                4
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 13,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Certificate of recognition - CoR 18.1, 18.3, 15.1",
+            "for_client_type": [
+                4
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 14,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Board resolution",
+            "for_client_type": [
+                4,
+                5,
+                7
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 15,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Foreign company registration documents",
+            "for_client_type": [
+                5
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 16,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Trust deed",
+            "for_client_type": [
+                6
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 17,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Trustees resolution",
+            "for_client_type": [
+                6
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 18,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Letter of authority",
+            "for_client_type": [
+                6
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 19,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "CK1 - Founding statement",
+            "for_client_type": [
+                7
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 20,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "CK2 - Certificate of incorporation",
+            "for_client_type": [
+                7
+            ]
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 21,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Partnership agreement",
+            "for_client_type": [
+                8
+            ]
         }
     }
 ]

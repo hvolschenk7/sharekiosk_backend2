@@ -2,6 +2,7 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
+from ...clients.tests.factories import IndividualClientFactory
 from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
 
@@ -162,7 +163,9 @@ class TestNestedModelForm:
 
 class TestClientForm:
     @pytest.mark.django_db
-    def test_clean_start_no_instance_uses_provided_data(self, individual_client_form_data):
+    def test_clean_start_no_instance_uses_provided_data(
+        self, individual_client_form_data
+    ):
 
         form_data = NestingSerializerMixin.flatten_json_data(
             individual_client_form_data, root_prefix="client"
@@ -179,16 +182,13 @@ class TestClientForm:
         ) == datetime.strptime("2018-01-01", "%Y-%m-%d")
 
     @pytest.mark.django_db
-    def test_clean_start_instance_forces_read_only(
-        self, individual_client_form_data, proto_client_individual
-    ):
+    def test_clean_start_instance_forces_read_only(self, individual_client_form_data):
 
         form_data = NestingSerializerMixin.flatten_json_data(
             individual_client_form_data, root_prefix="client"
         )
 
-        proto_client_individual.save()
-        form_kwargs = {"data": form_data, "instance": proto_client_individual}
+        form_kwargs = {"data": form_data, "instance": IndividualClientFactory.create()}
 
         test_form = IndividualClientForm(**form_kwargs)
         test_form.is_valid()

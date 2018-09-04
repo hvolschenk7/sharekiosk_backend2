@@ -16,7 +16,9 @@ from .models import (
     NextOfKin,
     JuristicPersonModel,
     Bank,
-    Document, EstateLate)
+    Document,
+    EstateLate,
+)
 from ..users.models import User
 
 
@@ -111,7 +113,7 @@ class NextOfKinForm(NestedModelForm):
 
         # Override model field to allow saving form without having to supply values.
         # Allows next of kin to be deleted by simply saving an empty form.
-        self.fields["name"].required=False
+        self.fields["name"].required = False
 
 
 class ContactForm(NestedModelForm):
@@ -242,7 +244,9 @@ class ClientForm(NestedModelForm):
         abstract = True
 
         widgets = {
-            "start": django.forms.TextInput(attrs={"type": "date", "readonly": "readonly"}),
+            "start": django.forms.TextInput(
+                attrs={"type": "date", "readonly": "readonly"}
+            ),
             "end": django.forms.TextInput(attrs={"type": "date"}),
         }
 

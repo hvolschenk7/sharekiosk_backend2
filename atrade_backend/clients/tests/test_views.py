@@ -3,16 +3,17 @@ from collections import OrderedDict
 import pytest
 from django.views import View
 
-from atrade_backend.clients import views
+from ...clients import views
+from ...clients.tests.factories import IndividualClientFactory
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
     IndividualClientForm,
     CompanyClientForm,
-    NextOfKinForm
+    NextOfKinForm,
 )
 from ...clients.models import Client
-from ...clients.views import ClientView, ClientCreateView
+from ...clients.views import ClientView, ClientCreateView, ClientListView, ClientDetailView
 from ...common.views import NestedFormView
 
 
@@ -102,8 +103,17 @@ class TestClientView:
         test_view = ClientTest()
         assert test_view.client_type == "company"
 
+    # @pytest.mark.django_db
+    # def test_client_type_property_by_kwargs2(self, rf):
+    #     request = rf.get("/clients/create/individual/")
+    #     test_view = ClientView()
+    #     response = test_view.get(request)
+    #     pass
+
     @pytest.mark.django_db
-    def test_client_type_property_by_object(self, proto_client_individual, proto_client_company):
+    def test_client_type_property_by_object(
+        self, proto_client_individual, proto_client_company
+    ):
         class ClientTest(ClientView, View):
             kwargs = {}
             object = proto_client_individual
@@ -122,7 +132,9 @@ class TestClientView:
         assert test_view.form_class == IndividualClientForm
 
     @pytest.mark.django_db
-    def test_form_class_property_by_object(self, proto_client_individual, proto_client_company):
+    def test_form_class_property_by_object(
+        self, proto_client_individual, proto_client_company
+    ):
         class ClientTest(ClientView, View):
             kwargs = {}
             object = proto_client_individual
@@ -132,3 +144,51 @@ class TestClientView:
 
         test_view.object = proto_client_company
         assert test_view.form_class == CompanyClientForm
+
+    @pytest.mark.django_db
+    def test_get_context_data(self, rf):
+        class ClientTest(ClientView, View):
+            kwargs = {"type": "individual"}
+            object = None
+
+        test_view = ClientTest()
+        request = rf.get("/clients/create/individual/")
+        test_view.request = request
+        assert "client_type" in test_view.get_context_data()
+
+
+class TestClientDetailView:
+
+    @pytest.mark.skip(reason="Need to figure out how to test views")
+    @pytest.mark.django_db
+    def test_get(self, rf, client, django_user_model):
+        proto_client_individual = IndividualClientFactory.create()
+        django_user_model.objects.create_user(username="test_user", password="test_password")
+        # proto_client_individual.user = user
+
+        client.login(username="test_user", password="test_password")
+
+        test_view = ClientDetailView()
+        test_view.kwargs = {}
+        #     "object": proto_client_individual,
+        #     "uuid": proto_client_individual.uuid
+        # }
+        request = rf.get(f"/clients/{proto_client_individual.uuid}/")
+        test_view.request = request
+        response = test_view.get(request)
+
+        print(response)
+
+        # assert "client_types" in test_view. et_context_data()
+
+
+class TestClientListView:
+
+    @pytest.mark.django_db
+    def test_get_context_data(self, rf):
+        test_view = ClientListView()
+        test_view.object_list = []
+        request = rf.get("/clients/")
+        test_view.request = request
+
+        assert "client_types" in test_view.get_context_data()

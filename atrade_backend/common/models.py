@@ -28,7 +28,9 @@ class DateFramedModel(models.Model):
         _("end"),
         null=True,
         blank=True,
-        help_text=_("Date up until which this record was valid for. Blank if currently still active."),
+        help_text=_(
+            "Date up until which this record was valid for. Blank if currently still active."
+        ),
     )
 
     class Meta:

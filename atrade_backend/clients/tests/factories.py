@@ -1,5 +1,5 @@
 import uuid as uuid
-from factory import DjangoModelFactory, Faker, SubFactory
+from factory import DjangoModelFactory, Faker, SubFactory, RelatedFactory
 from faker_e164.providers import E164Provider
 
 from ...clients.models import (
@@ -12,7 +12,11 @@ from ...clients.models import (
     NextOfKin,
     ResidentialAddress,
     PostalAddress,
-    ClientGroup, IdentifierType, JuristicPersonType)
+    ClientGroup,
+    IdentifierType,
+    JuristicPersonType,
+    DocumentType,
+    EstateLate)
 
 Faker.add_provider(E164Provider)
 
@@ -32,10 +36,18 @@ class BankAccountFactory(DjangoModelFactory):
 
 
 class JuristicPersonTypeFactory(DjangoModelFactory):
-    name = f"Test type"
+    name = Faker("word")
 
     class Meta:
         model = JuristicPersonType
+
+
+class DocumentTypeFactory(DjangoModelFactory):
+    type = Faker("word")
+    for_client_type = RelatedFactory(JuristicPersonTypeFactory)
+
+    class Meta:
+        model = DocumentType
 
 
 class NextOfKinFactory(DjangoModelFactory):
@@ -78,29 +90,38 @@ class ClientGroupFactory(DjangoModelFactory):
 
 
 class IdentifierTypeFactory(DjangoModelFactory):
-
     class Meta:
         model = IdentifierType
 
 
 class IndividualFactory(DjangoModelFactory):
     date_of_birth = "1977-03-17"
+    identifier = Faker("pystr", max_chars=10)
+    tax_number = Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)
     residential_address = SubFactory(ResidentialAddressFactory)
     postal_address = SubFactory(PostalAddressFactory)
     identifier_type = SubFactory(IdentifierTypeFactory)
-    contact = SubFactory(ContactFactory),
+    contact = SubFactory(ContactFactory)
 
     class Meta:
         model = Individual
 
 
+class EstateLateFactory(IndividualFactory):
+
+    class Meta:
+        model = EstateLate
+
+
 class CompanyFactory(DjangoModelFactory):
     company_name = Faker("company")
-    bank_account = SubFactory(BankAccountFactory),
-    residential_address = SubFactory(ResidentialAddressFactory),
-    postal_address = SubFactory(PostalAddressFactory),
-    contact = SubFactory(ContactFactory),
+    tax_number = Faker("pystr", max_chars=20)
+    registration_number = Faker("pystr", max_chars=20)
+    bank_account = SubFactory(BankAccountFactory)
+    residential_address = SubFactory(ResidentialAddressFactory)
+    postal_address = SubFactory(PostalAddressFactory)
+    contact = SubFactory(ContactFactory)
 
     class Meta:
         model = Company
@@ -109,7 +130,8 @@ class CompanyFactory(DjangoModelFactory):
 class IndividualClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
-    zanibal_id = "1234567890"
+    zanibal_id = Faker("pyint")
+    zanibal_client_number = Faker("pystr", max_chars=10)
     juristic_person_individual = SubFactory(IndividualFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = None
@@ -119,10 +141,19 @@ class IndividualClientFactory(DjangoModelFactory):
         model = Client
 
 
+class EstateLateClientFactory(IndividualClientFactory):
+    juristic_person_individual = None
+    juristic_person_estate_late = SubFactory(EstateLateFactory)
+
+    class Meta:
+        model = Client
+
+
 class CompanyClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
-    zanibal_id = "1234567890"
+    zanibal_id = Faker("pyint")
+    zanibal_client_number = Faker("pystr", max_chars=10)
     juristic_person_company = SubFactory(CompanyFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"

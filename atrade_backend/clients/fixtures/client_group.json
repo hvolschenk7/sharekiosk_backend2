@@ -5,7 +5,8 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "name": "Regular"
+            "name": "Regular",
+            "default": true
         }
     },
     {
@@ -14,7 +15,8 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "name": "Private"
+            "name": "Private",
+            "default": false
         }
     },
     {
@@ -23,7 +25,8 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "name": "Institutional"
+            "name": "Institutional",
+            "default": false
         }
     }
 ]

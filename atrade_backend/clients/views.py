@@ -14,13 +14,22 @@ from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
 from ..common.views import NestedFormView
-from .models import Client, Document, DocumentType, Individual, Company, JuristicPersonMixin, EstateLate
+from .models import (
+    Client,
+    Document,
+    DocumentType,
+    Individual,
+    Company,
+    JuristicPersonMixin,
+    EstateLate,
+)
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
     DocumentForm,
     DocumentFormHelper,
-    EstateLateClientForm)
+    EstateLateClientForm,
+)
 
 
 def _remove_next_of_kin_form_if_empty(forms):
@@ -54,7 +63,9 @@ def _get_client_type_options():
     client_type_options = {}
 
     for client_type in configured_client_types:
-        client_type = client_type.replace("juristic_person_", "").replace("_", " ").capitalize()
+        client_type = (
+            client_type.replace("juristic_person_", "").replace("_", " ").capitalize()
+        )
         client_type_options[slugify(client_type)] = client_type
 
     return client_type_options
@@ -109,9 +120,7 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     table_class = ClientTable
 
     def get_context_data(self, **kwargs):
-        self.extra_context = {
-            "client_types": _get_client_type_options()
-        }
+        self.extra_context = {"client_types": _get_client_type_options()}
         return super().get_context_data(**kwargs)
 
 
@@ -123,7 +132,7 @@ class ClientView(LoginRequiredMixin, NestedFormView):
     form_mappings = {
         slugify(Individual._meta.verbose_name.title()): IndividualClientForm,
         slugify(Company._meta.verbose_name.title()): CompanyClientForm,
-        slugify(EstateLate._meta.verbose_name.title()): EstateLateClientForm
+        slugify(EstateLate._meta.verbose_name.title()): EstateLateClientForm,
     }
 
     @property

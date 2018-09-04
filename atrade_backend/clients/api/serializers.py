@@ -10,7 +10,13 @@ from config.settings.base import REDIS_LOGGER
 from ...common.templatetags.logging_extras import SUCCESS, DANGER
 from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
-from ...clients.models import Client, AddressModelMixin, ClientGroup, IdentifierType, Bank
+from ...clients.models import (
+    Client,
+    AddressModelMixin,
+    ClientGroup,
+    IdentifierType,
+    Bank,
+)
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
@@ -46,7 +52,7 @@ class AccountDateFrameSerializerMixinV1(serializers.Serializer):
 
     class Meta:
         abstract = True
-        fields = ("active", "accountOpened",)
+        fields = ("active", "accountOpened")
 
     def validate_accountOpened(self, value):
         return get_date_string_from_zanibal_timestamp(value)
@@ -424,7 +430,10 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
                 and data["nationality"] == "ZA"
             ):
                 # Try to derive date of birth from ID number (if available)
-                dob = datetime.strptime(data["identifier"][0:6], "%y%m%d").timestamp() * 1000
+                dob = (
+                    datetime.strptime(data["identifier"][0:6], "%y%m%d").timestamp()
+                    * 1000
+                )
 
                 redis_logger.info(
                     f"Derived missing date of birth from ID number.",
@@ -454,7 +463,9 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 
     @classmethod
     def _get_identifier_type_mapping(cls, id_type):
-        identifier_type_mappings = cache.get("identifier_type_mappings", cls._generate_identifier_type_mappings())
+        identifier_type_mappings = cache.get(
+            "identifier_type_mappings", cls._generate_identifier_type_mappings()
+        )
 
         try:
             return identifier_type_mappings[id_type]
@@ -462,12 +473,16 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
             raise ValidationError(_(f"Unknown identifier type '{id_type}."))
 
     def _pre_process_data(self, data):
-        data["birthDate"] = data.get("birthDate", self._generate_date_of_birth_from_id(data))
+        data["birthDate"] = data.get(
+            "birthDate", self._generate_date_of_birth_from_id(data)
+        )
 
         return data
 
     def _post_process_data(self, data):
-        data["identifier_type"] = self._get_identifier_type_mapping(data["identifier_type"])
+        data["identifier_type"] = self._get_identifier_type_mapping(
+            data["identifier_type"]
+        )
 
         return data
 
@@ -511,6 +526,10 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
         contact["firstName"] = contact.get("firstName", str(DEFAULT_NONE))
         if len(contact["firstName"]) == 0:
             contact["firstName"] = str(DEFAULT_NONE)
+            redis_logger.info(
+                f"No first name provided for contact, using '{DEFAULT_NONE}'.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
 
         return data
 
@@ -522,7 +541,9 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
 
 class ClientSerializerVersion1(
-    AccountDateFrameSerializerMixinV1, NestingSerializerMixin, serializers.ModelSerializer
+    AccountDateFrameSerializerMixinV1,
+    NestingSerializerMixin,
+    serializers.ModelSerializer,
 ):
 
     channel = serializers.CharField()
@@ -539,9 +560,7 @@ class ClientSerializerVersion1(
 
     juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
 
-    juristic_person_company = CompanySerializerV1(
-        allow_null=True, required=False
-    )
+    juristic_person_company = CompanySerializerV1(allow_null=True, required=False)
 
     termsAndCondAccepted = serializers.BooleanField(
         source="terms_accepted", default=False
@@ -583,7 +602,9 @@ class ClientSerializerVersion1(
 
     @classmethod
     def _get_client_group_mapping(cls, group):
-        client_group_mappings = cache.get("client_group_mappings", cls._generate_client_group_mappings())
+        client_group_mappings = cache.get(
+            "client_group_mappings", cls._generate_client_group_mappings()
+        )
 
         try:
             return client_group_mappings[group]
@@ -592,10 +613,7 @@ class ClientSerializerVersion1(
 
     @classmethod
     def _get_channel_mapping(cls, channel):
-        channel_mappings = {
-            "OFFICE": "E",
-            "WEB": "W",
-        }
+        channel_mappings = {"OFFICE": "E", "WEB": "W"}
 
         if channel in channel_mappings:
             return Client.CHANNEL_CHOICES[channel_mappings[channel]][0]
@@ -663,10 +681,7 @@ class ClientSerializerVersion1(
         return attrs
 
     def set_client_type(self, data):
-        if (
-            data.get("partnerType", "individual").lower()
-            == "individual"
-        ):
+        if data.get("partnerType", "individual").lower() == "individual":
             self.fields.pop("juristic_person_company")
         else:
             self.fields.pop("juristic_person_individual")
