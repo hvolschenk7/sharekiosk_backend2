@@ -55,6 +55,10 @@ def _get_organization_contact(serializer, data):
     while len(new_names) < 2:
         new_names.append(str(DEFAULT_NONE))
 
+    if len(new_names) > 2:
+        new_names[1] = " ".join(new_names[1:])
+        del new_names[2:]
+
     data["contact"]["firstName"], data["contact"]["lastName"] = new_names
 
     redis_logger.info(

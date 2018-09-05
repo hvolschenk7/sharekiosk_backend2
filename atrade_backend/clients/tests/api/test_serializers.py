@@ -43,6 +43,21 @@ def test_get_organization_contact_sets_first_and_last_name(zanibal_organization_
     assert processed_data["contact"]["lastName"] == "Doe"
 
 
+def test_get_organization_contact_handles_long_names(zanibal_organization_data_sample):
+    serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+    zanibal_organization_data_sample["nexofKin"] = "John van der Meer"
+
+    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+    data = NestingSerializerMixin.nest_json_data(
+        serializer, zanibal_organization_data_sample
+    )
+
+    processed_data = serializers._get_organization_contact(serializer, data)
+
+    assert processed_data["contact"]["firstName"] == "John"
+    assert processed_data["contact"]["lastName"] == "van der Meer"
+
+
 def test_get_organization_contact_defaults_contact(zanibal_organization_data_sample):
 
     zanibal_organization_data_sample.pop("nexofKin")
