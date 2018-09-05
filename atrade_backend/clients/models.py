@@ -198,13 +198,13 @@ class PostalAddress(AddressModelMixin):
     )
 
 
-class NextOfKin(TimeStampedModel, DateFramedModel):
+class AlternateContact(TimeStampedModel, DateFramedModel):
 
     name = models.CharField(
         _("name"),
         max_length=150,
         help_text=_(
-            "First and last name of the next of kin. If left blank then no next of kin will be added."
+            "First and last name of the contact. If left blank then no contact will be added."
         ),
     )
 
@@ -231,7 +231,7 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
         null=True,
         blank=True,
         max_length=255,
-        help_text=_("Address for the next of kin."),
+        help_text=_("Address for the contact."),
     )
 
     relationship = models.CharField(
@@ -243,8 +243,8 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
     )
 
     class Meta:
-        verbose_name = _("next of kin")
-        verbose_name_plural = _("next of kin")
+        verbose_name = _("alternate contact")
+        verbose_name_plural = _("alternate contacts")
 
     def clean(self):
         super().clean()
@@ -255,7 +255,7 @@ class NextOfKin(TimeStampedModel, DateFramedModel):
         ):
             raise ValidationError(
                 _(
-                    "Need to specify either a phone number or email address for the next of kin."
+                    "Need to specify either a phone number or email address for the contact."
                 )
             )
 
@@ -306,7 +306,7 @@ class Contact(TimeStampedModel, DateFramedModel):
         ),
     )
 
-    next_of_kin = models.ForeignKey(NextOfKin, on_delete=models.SET_NULL, null=True)
+    alternate_contact = models.ForeignKey(AlternateContact, on_delete=models.SET_NULL, null=True)
 
     def get_full_name(self):
         """

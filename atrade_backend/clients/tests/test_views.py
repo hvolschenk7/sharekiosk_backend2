@@ -10,7 +10,7 @@ from ...clients.forms import (
     IndividualForm,
     IndividualClientForm,
     CompanyClientForm,
-    NextOfKinForm,
+    AlternateContactForm,
 )
 from ...clients.models import Client
 from ...clients.views import ClientView, ClientCreateView, ClientListView, ClientDetailView
@@ -27,32 +27,32 @@ def test_get_client_type_options():
     assert options["company"] == "Company"
 
 
-def test_remove_next_of_kin_if_empty():
-    next_of_kin_data = {
-        "next_of_kin-name": "",
-        "next_of_kin-email": "",
-        "next_of_kin-address": "",
-        "next_of_kin-phone": "",
-        "next_of_kin-relationship": "",
+def test_remove_alternate_contact_if_empty():
+    alternate_contact_data = {
+        "alternate_contact-name": "",
+        "alternate_contact-email": "",
+        "alternate_contact-address": "",
+        "alternate_contact-phone": "",
+        "alternate_contact-relationship": "",
     }
 
-    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+    forms = {"alternate_contact": AlternateContactForm(data=alternate_contact_data)}
 
-    assert "next_of_kin" not in views._remove_next_of_kin_form_if_empty(forms)
+    assert "alternate_contact" not in views._remove_alternate_contact_form_if_empty(forms)
 
 
-def test_remove_next_of_kin_if_empty_not_empty():
-    next_of_kin_data = {
-        "next_of_kin-name": "Jane Doe",
-        "next_of_kin-email": "",
-        "next_of_kin-address": "",
-        "next_of_kin-phone": "",
-        "next_of_kin-relationship": "",
+def test_remove_alternate_contact_if_empty_not_empty():
+    alternate_contact_data = {
+        "alternate_contact-name": "Jane Doe",
+        "alternate_contact-email": "",
+        "alternate_contact-address": "",
+        "alternate_contact-phone": "",
+        "alternate_contact-relationship": "",
     }
 
-    forms = {"next_of_kin": NextOfKinForm(data=next_of_kin_data)}
+    forms = {"alternate_contact": AlternateContactForm(data=alternate_contact_data)}
 
-    assert "next_of_kin" in views._remove_next_of_kin_form_if_empty(forms)
+    assert "alternate_contact" in views._remove_alternate_contact_form_if_empty(forms)
 
 
 @pytest.fixture

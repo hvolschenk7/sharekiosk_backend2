@@ -9,7 +9,7 @@ from ...clients.models import (
     Company,
     BankAccount,
     Bank,
-    NextOfKin,
+    AlternateContact,
     ResidentialAddress,
     PostalAddress,
     ClientGroup,
@@ -49,11 +49,11 @@ class DocumentTypeFactory(DjangoModelFactory):
         model = DocumentType
 
 
-class NextOfKinFactory(DjangoModelFactory):
+class AlternateContactFactory(DjangoModelFactory):
     name = f"{Faker('first_name')} {Faker('last_name')}"
 
     class Meta:
-        model = NextOfKin
+        model = AlternateContact
 
 
 class ResidentialAddressFactory(DjangoModelFactory):
@@ -75,7 +75,7 @@ class ContactFactory(DjangoModelFactory):
     last_name = Faker("last_name")
     cell_phone = Faker("e164")
     email_address = Faker("free_email")
-    next_of_kin = SubFactory(NextOfKinFactory)
+    alternate_contact = SubFactory(AlternateContactFactory)
 
     class Meta:
         model = Contact

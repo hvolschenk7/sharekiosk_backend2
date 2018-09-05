@@ -349,7 +349,7 @@ class ContactSerializerV1(serializers.ModelSerializer):
         return _validate_phone_number(value)
 
 
-class NextOfKinSerializerV1(serializers.ModelSerializer):
+class AlternateContactSerializerV1(serializers.ModelSerializer):
     nexofKin = serializers.CharField(source="name")
     nexofKinEmailAddress = serializers.CharField(
         source="email", required=False, allow_blank=True
@@ -367,7 +367,7 @@ class NextOfKinSerializerV1(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = models.NextOfKin
+        model = models.AlternateContact
         fields = (
             "nexofKin",
             "nexofKinEmailAddress",

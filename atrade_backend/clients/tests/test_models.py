@@ -21,7 +21,7 @@ from ..models import (
     Individual,
     Company,
     JuristicPersonModel,
-    NextOfKin,
+    AlternateContact,
     Document,
     AddressModelMixin,
     IdentifierType,
@@ -173,14 +173,14 @@ class TestContactModel:
         assert str(contact) == contact.get_full_name()
 
 
-class TestNextOfKinModel:
+class TestAlternateContactModel:
     def test_string_representation(self):
-        nok = NextOfKin(name="Jane Doe", phone="+27123456789", relationship="Wife")
+        nok = AlternateContact(name="Jane Doe", phone="+27123456789", relationship="Wife")
         assert str(nok) == "Jane Doe (Wife)"
 
     def test_clean(self):
         with pytest.raises(ValidationError):
-            nok = NextOfKin(name="Jane Doe", relationship="Wife", phone="")
+            nok = AlternateContact(name="Jane Doe", relationship="Wife", phone="")
             nok.clean()
 
 

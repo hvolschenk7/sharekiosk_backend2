@@ -17,7 +17,7 @@ from ...api.serializers import (
     AddressSerializerMixinV1,
     ResidentialAddressSerializerV1,
     PostalAddressSerializerV1,
-    NextOfKinSerializerV1,
+    AlternateContactSerializerV1,
     _validate_phone_number,
     BankSerializerV1,
     CompanySerializerV1,
@@ -350,9 +350,9 @@ class TestContactSerializerV1:
             assert serializer.validate_officePhone(phone_number[0]) == phone_number[1]
 
 
-class TestNextOfKinSerializerV1:
+class TestAlternateContactSerializerV1:
     def test_validate_nextofKinPhone(self, valid_phone_numbers):
-        serializer = NextOfKinSerializerV1()
+        serializer = AlternateContactSerializerV1()
 
         for phone_number in valid_phone_numbers:
             assert (

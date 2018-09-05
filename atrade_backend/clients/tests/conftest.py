@@ -220,7 +220,7 @@ def individual_client_form_data():
             "date_of_birth": "1977-03-17",
             "nationality": "ZA",
         },
-        "next_of_kin": {
+        "alternate_contact": {
             "name": "Jane Doe",
             "email": "jane.doe@nowhere.com",
             "address": "Some City",

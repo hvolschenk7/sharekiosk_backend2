@@ -32,26 +32,26 @@ from .forms import (
 )
 
 
-def _remove_next_of_kin_form_if_empty(forms):
-    """ Remove next of kin form from post request if it is empty. """
+def _remove_alternate_contact_form_if_empty(forms):
+    """ Remove alternate contact form from post request if it is empty. """
 
-    next_of_kin_data = (
+    alternate_contact_data = (
         value
-        for key, value in forms["next_of_kin"].data.items()
-        if key.startswith("next_of_kin")
+        for key, value in forms["alternate_contact"].data.items()
+        if key.startswith("alternate_contact")
     )
 
-    if all(field in validators.EMPTY_VALUES for field in next_of_kin_data):
-        forms.pop("next_of_kin")
+    if all(field in validators.EMPTY_VALUES for field in alternate_contact_data):
+        forms.pop("alternate_contact")
 
     return forms
 
 
-def _delete_next_of_kin_instance_if_empty(forms):
-    """ Delete next of kin instance if an empty form was posted. """
+def _delete_alternate_contact_instance_if_empty(forms):
+    """ Delete alternate contact instance if an empty form was posted. """
 
-    if "next_of_kin" not in forms:
-        instance = forms["client"].instance.juristic_person.contact.next_of_kin
+    if "alternate_contact" not in forms:
+        instance = forms["client"].instance.juristic_person.contact.alternate_contact
 
         if instance is not None:
             instance.delete()
@@ -176,7 +176,7 @@ class ClientView(LoginRequiredMixin, NestedFormView):
     def post(self, request, *args, **kwargs):
 
         forms = self.get_forms()
-        forms = _remove_next_of_kin_form_if_empty(forms)
+        forms = _remove_alternate_contact_form_if_empty(forms)
 
         # Run through all of the form validations so that the
         # error dictionaries are populated
@@ -188,7 +188,7 @@ class ClientView(LoginRequiredMixin, NestedFormView):
         messages.success(request, self.success_message)
         response = self.forms_valid(forms)
 
-        _delete_next_of_kin_instance_if_empty(forms)
+        _delete_alternate_contact_instance_if_empty(forms)
         return response
 
 

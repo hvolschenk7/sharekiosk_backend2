@@ -73,10 +73,10 @@
                 <h5 class="card-title">Bank Account</h5>
                 {% crispy forms.bank_account %}
             </div>
-            {% if forms.next_of_kin %}
+            {% if forms.alternate_contact %}
             <div class="col-md-6 card-body">
-                <h5 class="card-title">Next of Kin</h5>
-                {% crispy forms.next_of_kin %}
+                <h5 class="card-title">Alternate Contact</h5>
+                {% crispy forms.alternate_contact %}
             </div>
             {% endif %}
         </div>

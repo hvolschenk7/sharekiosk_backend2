@@ -182,27 +182,27 @@ class ZanibalClientID(TimeStampedModel):
 
         if client_serializer.is_valid():
 
-            next_of_kin = client_data.get("nexofKin", None)
+            alternate_contact = client_data.get("nexofKin", None)
             if (
-                next_of_kin is not None
-                and len(next_of_kin) > 0
+                alternate_contact is not None
+                and len(alternate_contact) > 0
                 and client_data.get("partnerType", "").lower() == "individual"
             ):
 
-                # De-serialize next of kin foreign field for individuals.
+                # De-serialize alternate contact foreign field for individuals.
                 # Next of kin for companies would already have been copied to the relevant first and last
                 # name fields by CompanySerializerV1
-                next_of_kin_serializer = serializers.NextOfKinSerializerV1(
+                alternate_contact_serializer = serializers.AlternateContactSerializerV1(
                     data=client_data
                 )
-                if next_of_kin_serializer.is_valid():
-                    client_serializer.validated_data["next_of_kin"] = {
-                        **next_of_kin_serializer.validated_data
+                if alternate_contact_serializer.is_valid():
+                    client_serializer.validated_data["alternate_contact"] = {
+                        **alternate_contact_serializer.validated_data
                     }
                 else:
                     errors[
-                        next_of_kin_serializer.__class__.__name__
-                    ] = next_of_kin_serializer.errors
+                        alternate_contact_serializer.__class__.__name__
+                    ] = alternate_contact_serializer.errors
 
         else:
             errors[client_serializer.__class__.__name__] = client_serializer.errors
@@ -274,8 +274,8 @@ class ZanibalClientID(TimeStampedModel):
         form = form_class(data=data, instance=client)
         forms = form.get_nested_forms(**form_kwargs)
 
-        if "next_of_kin-name" not in data:
-            forms.pop("next_of_kin")
+        if "alternate_contact-name" not in data:
+            forms.pop("alternate_contact")
 
         errors = {}
         for form in forms.values():

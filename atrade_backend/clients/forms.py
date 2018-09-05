@@ -13,7 +13,7 @@ from .models import (
     BankAccount,
     ResidentialAddress,
     PostalAddress,
-    NextOfKin,
+    AlternateContact,
     JuristicPersonModel,
     Bank,
     Document,
@@ -71,13 +71,13 @@ class PostalAddressForm(NestedModelForm):
         foreign_key_field = "postal_address"
 
 
-class NextOfKinForm(NestedModelForm):
+class AlternateContactForm(NestedModelForm):
     class Meta:
-        model = NextOfKin
+        model = AlternateContact
         fields = ["name", "phone", "email", "address", "relationship"]
 
         parent_model = Contact
-        foreign_key_field = "next_of_kin"
+        foreign_key_field = "alternate_contact"
 
     def __init__(
         self,
@@ -111,7 +111,7 @@ class NextOfKinForm(NestedModelForm):
         )
 
         # Override model field to allow saving form without having to supply values.
-        # Allows next of kin to be deleted by simply saving an empty form.
+        # Allows alternate contact to be deleted by simply saving an empty form.
         self.fields["name"].required = False
 
 
@@ -131,7 +131,7 @@ class ContactForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "contact"
 
-        nested_forms = [NextOfKinForm]
+        nested_forms = [AlternateContactForm]
 
 
 class JuristicPersonFormMixin:
