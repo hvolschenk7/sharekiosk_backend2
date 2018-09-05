@@ -29,7 +29,7 @@ def test_validate_phone_number(valid_phone_numbers):
         assert _validate_phone_number(phone_number[0]) == phone_number[1]
 
 
-def test__get_organization_contact_sets_first_and_last_name(zanibal_organization_data_sample):
+def test_get_organization_contact_sets_first_and_last_name(zanibal_organization_data_sample):
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
 
     # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
@@ -37,13 +37,13 @@ def test__get_organization_contact_sets_first_and_last_name(zanibal_organization
         serializer, zanibal_organization_data_sample
     )
 
-    processed_data = serializer._pre_process_data(data)
+    processed_data = serializers._get_organization_contact(serializer, data)
 
     assert processed_data["contact"]["firstName"] == "Jane"
     assert processed_data["contact"]["lastName"] == "Doe"
 
 
-def test__get_organization_contact_defaults_contact(zanibal_organization_data_sample):
+def test_get_organization_contact_defaults_contact(zanibal_organization_data_sample):
 
     zanibal_organization_data_sample.pop("nexofKin")
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
@@ -53,13 +53,13 @@ def test__get_organization_contact_defaults_contact(zanibal_organization_data_sa
         serializer, zanibal_organization_data_sample
     )
 
-    processed_data = serializer._pre_process_data(data)
+    processed_data = serializers._get_organization_contact(serializer, data)
 
     assert processed_data["contact"]["firstName"] == serializers.DEFAULT_NONE
     assert processed_data["contact"]["lastName"] == serializers.DEFAULT_NONE
 
 
-def test__get_organization_contact_raises_exception_on_unexpected_first_name(zanibal_organization_data_sample):
+def test_get_organization_contact_raises_exception_on_unexpected_first_name(zanibal_organization_data_sample):
     with pytest.raises(ValueError):
         zanibal_organization_data_sample["firstName"] = "I should not be here"
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
@@ -69,7 +69,7 @@ def test__get_organization_contact_raises_exception_on_unexpected_first_name(zan
             serializer, zanibal_organization_data_sample
         )
 
-        serializer._pre_process_data(data)
+        serializers._get_organization_contact(serializer, data)
 
 
 class TestAccountDateFrameSerializerMixinV1:

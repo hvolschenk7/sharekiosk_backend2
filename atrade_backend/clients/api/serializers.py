@@ -51,18 +51,16 @@ def _get_organization_contact(serializer, data):
     if first_name is not None and len(first_name) > 0:
         raise ValueError(f"Found unexpected first name '{first_name}' assigned to this client.")
 
-    contact_name = serializer.root.initial_data.get("nexofKin", "")
-    contact = data["contact"]
+    new_names = [name for name in serializer.root.initial_data.get("nexofKin", "").split(" ") if name != ""]
+    while len(new_names) < 2:
+        new_names.append(str(DEFAULT_NONE))
 
-    if len(contact_name) > 0:
-        contact["firstName"], contact["lastName"] = contact_name.split(" ")
-        redis_logger.info(
-            f"Set company contact name to '{contact_name}'.",
-            extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-        )
-    else:
-        contact["firstName"] = DEFAULT_NONE
-        contact["lastName"] = DEFAULT_NONE
+    data["contact"]["firstName"], data["contact"]["lastName"] = new_names
+
+    redis_logger.info(
+        f"Set company contact names to '{new_names}'.",
+        extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+    )
 
     return data
 
