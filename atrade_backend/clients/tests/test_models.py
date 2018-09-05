@@ -1,4 +1,5 @@
 import copy
+from datetime import datetime
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -12,8 +13,7 @@ from .factories import (
     ClientGroupFactory,
     IndividualFactory,
     CompanyFactory,
-    CompanyClientFactory,
-    EstateLateFactory)
+    CompanyClientFactory)
 from ..models import (
     Bank,
     BankAccount,
@@ -245,12 +245,43 @@ class TestIndividualModel:
 
             individual._check_identifier()
 
+    def test_prefix_deceased(self):
+        proto_individual = IndividualFactory.build()
+        assert proto_individual.is_deceased is False
+        assert proto_individual.name_prefix == ""
+
+        proto_individual.date_of_death = datetime.strftime(datetime.now(), "%Y-%m-%d")
+
+        assert proto_individual.is_deceased is True
+        assert proto_individual.name_prefix.lower().startswith("estate late")
+
+    def test_prefix_insolvent(self):
+        proto_individual = IndividualFactory.build()
+        assert proto_individual.is_insolvent is False
+        assert proto_individual.name_prefix == ""
+
+        proto_individual.date_of_insolvency = datetime.strftime(datetime.now(), "%Y-%m-%d")
+
+        assert proto_individual.is_insolvent is True
+        assert proto_individual.name_prefix.lower().startswith("insolvent estate")
+
+    def test_prefix_all(self):
+        proto_individual = IndividualFactory.build()
+
+        proto_individual.date_of_death = datetime.strftime(datetime.now(), "%Y-%m-%d")
+        proto_individual.date_of_insolvency = datetime.strftime(datetime.now(), "%Y-%m-%d")
+
+        assert (
+            "estate late" in proto_individual.name_prefix.lower()
+            and "insolvent estate" in proto_individual.name_prefix.lower()
+        )
+
 
 class TestJuristicPersonType:
     def test_string_representation(self):
-        jp = JuristicPersonType(name="Estate late")
+        jp = JuristicPersonType(name="Company")
 
-        assert str(jp) == "Estate late"
+        assert str(jp) == "Company"
 
 
 class TestJuristicPersonMixin:
@@ -271,10 +302,11 @@ class TestJuristicPersonMixin:
         configured_types = [
             "juristic_person_individual",
             "juristic_person_company",
-            "juristic_person_estate_late",
+            "juristic_person_trust",
         ]
 
-        assert JuristicPersonMixin.get_configured_person_types() == configured_types
+        assert all([person_type in JuristicPersonMixin.get_configured_person_types() for person_type in configured_types ])
+        assert len(JuristicPersonMixin.get_configured_person_types()) == len(configured_types)
 
     @pytest.mark.skip(reason="TODO: Not all person types have been configured yet.")
     def test_all_person_types_have_been_configured(self):
@@ -325,20 +357,6 @@ class TestJuristicPersonMixin:
         )
 
         assert proto_client_company.type == "Company"
-
-    def test_juristic_person_setter_estate_late(
-        self, proto_client_estate_late
-    ):
-        proto_client_estate_late.juristic_person = None
-        proto_new_estate = EstateLateFactory.create()
-
-        proto_client_estate_late.juristic_person = proto_new_estate
-        assert (
-            proto_client_estate_late.juristic_person.get_full_name()
-            == proto_new_estate.get_full_name()
-        )
-
-        assert proto_client_estate_late.type == "Estate Late"
 
     def test_juristic_person_setter_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):

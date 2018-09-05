@@ -14,13 +14,9 @@
 <div class="col-md-9 content mt-md-4">
     {% include "clients/client_header.html" %}
     {% if object %}
-        <form id="id-client_form_update" action="{% url 'clients:update' object.uuid %}" method="post">
+        <form id="id-client_form-update" action="{% url 'clients:update' object.uuid %}" method="post">
     {% else %}
-        {% if forms.juristic_person_individual %}
-            <form id="id-client_form_individual" action="{% url 'clients:create' 'individual' %}" method="post">
-        {% else %}
-            <form id="id-client_form_company" action="{% url 'clients:create' 'company' %}" method="post">
-        {% endif %}
+        <form id="id-client_form-{{ client_type }}" action="{% url 'clients:create' client_type %}" method="post">
     {% endif %}
         {% csrf_token %}
         <div class="row">
@@ -39,10 +35,15 @@
                     <h5 class="card-title">Personal Information</h5>
                     {% crispy forms.juristic_person_individual %}
                 </div>
-            {% else %}
+            {% elif forms.juristic_person_company %}
                 <div class="col-md-6 card-body">
                     <h5 class="card-title">Company Information</h5>
                     {% crispy forms.juristic_person_company %}
+                </div>
+            {% elif forms.juristic_person_trust %}
+                <div class="col-md-6 card-body">
+                    <h5 class="card-title">Trust Information</h5>
+                    {% crispy forms.juristic_person_trust %}
                 </div>
             {% endif %}
             <div class="col-md-6 card-body">
@@ -102,7 +103,7 @@
 
     <script>
         $(document).ready(function() {
-            clientForm.initFields()
+            clientForm.initFields('{{ client_type }}')
         })
     </script>
 

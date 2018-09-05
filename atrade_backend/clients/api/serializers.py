@@ -16,7 +16,7 @@ from ...clients.models import (
     ClientGroup,
     IdentifierType,
     Bank,
-)
+    JuristicPersonMixin)
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
@@ -44,6 +44,27 @@ def _validate_phone_number(value):
         )
 
     return int_number
+
+
+def _get_organization_contact(serializer, data):
+    first_name = serializer.root.initial_data.get("firstName", None)
+    if first_name is not None and len(first_name) > 0:
+        raise ValueError(f"Found unexpected first name '{first_name}' assigned to this client.")
+
+    contact_name = serializer.root.initial_data.get("nexofKin", "")
+    contact = data["contact"]
+
+    if len(contact_name) > 0:
+        contact["firstName"], contact["lastName"] = contact_name.split(" ")
+        redis_logger.info(
+            f"Set company contact name to '{contact_name}'.",
+            extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+        )
+    else:
+        contact["firstName"] = DEFAULT_NONE
+        contact["lastName"] = DEFAULT_NONE
+
+    return data
 
 
 class AccountDateFrameSerializerMixinV1(serializers.Serializer):
@@ -80,21 +101,32 @@ class BankSerializerV1(serializers.ModelSerializer):
         bank_names = cache.get("bank_names", self._generate_bank_names())
 
         low_value = value.lower()
-        if low_value == "firstrand bank":
+        if low_value == "firstrand bank" or low_value == "first national bank":
             redis_logger.info(
                 f"Mapped bank name from '{value}' to 'FNB'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
             return "FNB"
 
+        if low_value == "others banks":
+            redis_logger.info(
+                f"Mapped bank name from '{value}' to 'Other'.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            return "Other"
+
         for name in bank_names:
             if name.lower() in low_value or f"{low_value} bank" in name.lower():
-                redis_logger.info(
-                    f"Mapped bank name from '{value}' to '{name}'.",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
+                if name != value:
+                    redis_logger.info(
+                        f"Mapped bank name from '{value}' to '{name}'.",
+                        extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                    )
 
-                return name
+                    return name
+
+                # No mapping necessary
+                return value
         raise ValidationError(f"Unknown bank name '{value}'.")
 
 
@@ -347,7 +379,6 @@ class NextOfKinSerializerV1(serializers.ModelSerializer):
     def validate_nextofKinPhone(self, value):
         return _validate_phone_number(value)
 
-
 class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
 
     contact = ContactSerializerV1()
@@ -484,6 +515,18 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
             data["identifier_type"]
         )
 
+        label = self.root.initial_data.get("label", "").lower()
+        if label.startswith("e/l") or label.startswith("estate late"):
+            # Estate late, set a date of death
+            dod = (
+                datetime.now().strftime("%Y-%m-%d")
+            )
+            data["date_of_death"] = dod
+            redis_logger.info(
+                f"Set date of death for estate late {label}.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
         return data
 
     def to_internal_value(self, data):
@@ -500,7 +543,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
-    label = serializers.CharField(source="company_name")
+    lastName = serializers.CharField(source="company_name")
 
     company_tax_year_end = serializers.CharField(required=False)
 
@@ -516,21 +559,47 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
             "residential_address",
             "postal_address",
             "identifier",
-            "label",
+            "lastName",
             "company_tax_year_end",
         )
 
-    @classmethod
-    def _pre_process_data(cls, data):
-        contact = data["contact"]
-        contact["firstName"] = contact.get("firstName", str(DEFAULT_NONE))
-        if len(contact["firstName"]) == 0:
-            contact["firstName"] = str(DEFAULT_NONE)
-            redis_logger.info(
-                f"No first name provided for contact, using '{DEFAULT_NONE}'.",
-                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-            )
+    def _pre_process_data(self, data):
 
+        data = _get_organization_contact(self, data)
+        return data
+
+    def to_internal_value(self, data):
+        data = self._pre_process_data(data)
+        data = super().to_internal_value(data)
+
+        return data
+
+
+class TrustSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
+
+    identifier = serializers.CharField(source="trust_number")
+    label = serializers.CharField(source="trust_name")
+
+    trust_tax_year_end = serializers.CharField(required=False)
+
+    class Meta:
+        model = models.Trust
+        fields = (
+            "contact",
+            "taxIdNumber",
+            "countryOfDomicile",
+            "residentStatus",
+            "ficaCompliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+            "identifier",
+            "label",
+            "trust_tax_year_end",
+        )
+
+    def _pre_process_data(self, data):
+        data = _get_organization_contact(self, data)
         return data
 
     def to_internal_value(self, data):
@@ -559,8 +628,8 @@ class ClientSerializerVersion1(
     customerGroupName = serializers.CharField(source="client_group")
 
     juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
-
     juristic_person_company = CompanySerializerV1(allow_null=True, required=False)
+    juristic_person_trust = TrustSerializerV1(allow_null=True, required=False)
 
     termsAndCondAccepted = serializers.BooleanField(
         source="terms_accepted", default=False
@@ -581,6 +650,7 @@ class ClientSerializerVersion1(
             "termsAndCondAccepted",
             "juristic_person_individual",
             "juristic_person_company",
+            "juristic_person_trust",
         )
 
     def __init__(self, instance=None, data=empty, **kwargs):
@@ -681,7 +751,15 @@ class ClientSerializerVersion1(
         return attrs
 
     def set_client_type(self, data):
+        unselected_types = JuristicPersonMixin.get_configured_person_types()
+
         if data.get("partnerType", "individual").lower() == "individual":
-            self.fields.pop("juristic_person_company")
+            unselected_types.remove("juristic_person_individual")
         else:
-            self.fields.pop("juristic_person_individual")
+            label = data.get("label", "").lower()
+            if label.endswith("trust"):
+                unselected_types.remove("juristic_person_trust")
+            else:
+                unselected_types.remove("juristic_person_company")
+
+        all(map(self.fields.pop, unselected_types))

@@ -12,7 +12,7 @@ from model_utils.models import TimeStampedModel
 
 from config.settings.base import REDIS_LOGGER
 from ..common.forms import NestedModelForm
-from ..clients.forms import IndividualClientForm, CompanyClientForm
+from ..clients.forms import IndividualClientForm, CompanyClientForm, TrustClientForm
 from ..common.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
 from ..common.logging.utils import EVENT_TYPE, RESULT
@@ -178,36 +178,41 @@ class ZanibalClientID(TimeStampedModel):
 
         errors = {}
         # Deserialize client
-        serializer = serializers.ClientSerializerVersion1(data=client_data)
+        client_serializer = serializers.ClientSerializerVersion1(data=client_data)
 
-        if serializer.is_valid():
-            validated_data = serializer.validated_data
+        if client_serializer.is_valid():
 
-            if "nexofKin" in client_data:
-                if len(client_data["nexofKin"]) == 0:
-                    redis_logger.warning(
-                        f"Ignoring empty next of kin field",
-                        extra={EVENT_TYPE: "line_item"},
-                    )
+            next_of_kin = client_data.get("nexofKin", None)
+            if (
+                next_of_kin is not None
+                and len(next_of_kin) > 0
+                and client_data.get("partnerType", "").lower() == "individual"
+            ):
+
+                # De-serialize next of kin foreign field for individuals.
+                # Next of kin for companies would already have been copied to the relevant first and last
+                # name fields by CompanySerializerV1
+                next_of_kin_serializer = serializers.NextOfKinSerializerV1(
+                    data=client_data
+                )
+                if next_of_kin_serializer.is_valid():
+                    client_serializer.validated_data["next_of_kin"] = {
+                        **next_of_kin_serializer.validated_data
+                    }
                 else:
-                    # Deserialize next of kin
-                    serializer = serializers.NextOfKinSerializerV1(data=client_data)
-                    if serializer.is_valid():
-                        validated_data["next_of_kin"] = {**serializer.validated_data}
-                    else:
-                        errors[serializer.__class__.__name__] = serializer.errors
-                        validated_data = {}
+                    errors[
+                        next_of_kin_serializer.__class__.__name__
+                    ] = next_of_kin_serializer.errors
 
         else:
-            errors[serializer.__class__.__name__] = serializer.errors
-            validated_data = {}
+            errors[client_serializer.__class__.__name__] = client_serializer.errors
 
         if errors:
             cls._log_serialization_errors(errors, client_data)
             return
 
         flat_data = NestingSerializerMixin.flatten_json_data(
-            validated_data, root_prefix="client"
+            client_serializer.validated_data, root_prefix="client"
         )
 
         cls.validated_client_upsert(flat_data)
@@ -241,13 +246,23 @@ class ZanibalClientID(TimeStampedModel):
 
         if data.get("juristic_person_individual-identifier", None) is not None:
             form_class = IndividualClientForm
-        else:
-            form_class = CompanyClientForm
+        elif data.get("juristic_person_trust-trust_number", None) is not None:
+            form_class = TrustClientForm
+            # TODO: Create custom serializer for YearlessDateField?
+            # Default blank values for company tax year end
+            data["juristic_person_trust-trust_tax_year_end_0"] = ""
+            data["juristic_person_trust-trust_tax_year_end_1"] = ""
 
-        # TODO: Create custom serializer for YearlessDateField?
-        # Default blank values for company tax year end
-        data["juristic_person_company-company_tax_year_end_0"] = ""
-        data["juristic_person_company-company_tax_year_end_1"] = ""
+        elif data.get("juristic_person_company-registration_number", None) is not None:
+            form_class = CompanyClientForm
+            # TODO: Create custom serializer for YearlessDateField?
+            # Default blank values for company tax year end
+            data["juristic_person_company-company_tax_year_end_0"] = ""
+            data["juristic_person_company-company_tax_year_end_1"] = ""
+        else:
+            raise ValueError(
+                "Could not determine which type of form to use to create new client object."
+            )
 
         client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
         data["client-broker_account_id"] = client_id.broker_account_id

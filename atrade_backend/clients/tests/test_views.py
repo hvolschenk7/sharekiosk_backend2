@@ -26,9 +26,6 @@ def test_get_client_type_options():
     assert "company" in options
     assert options["company"] == "Company"
 
-    assert "estate-late" in options
-    assert options["estate-late"] == "Estate late"
-
 
 def test_remove_next_of_kin_if_empty():
     next_of_kin_data = {
@@ -112,7 +109,7 @@ class TestClientView:
 
     @pytest.mark.django_db
     def test_client_type_property_by_object(
-        self, proto_client_individual, proto_client_company
+        self, proto_client_individual
     ):
         class ClientTest(ClientView, View):
             kwargs = {}
@@ -154,7 +151,28 @@ class TestClientView:
         test_view = ClientTest()
         request = rf.get("/clients/create/individual/")
         test_view.request = request
-        assert "client_type" in test_view.get_context_data()
+
+        context = test_view.get_context_data()
+        assert "client_type" in context
+        assert context["client_type"] == "individual"
+
+    def test_get_form_kwargs(self, rf):
+        class ClientTest(ClientView, View):
+            pass
+
+        data = {
+            "postal-checkbox": "on",
+            "residential_address-value_1": "test_value_1",
+            "residential_address-value_2": "test_value_2",
+        }
+
+        test_view = ClientTest()
+        request = rf.post("/clients/create/individual/", data=data)
+        test_view.request = request
+
+        kwargs = test_view.get_form_kwargs()
+        assert kwargs["data"]["postal_address-value_1"] == "test_value_1"
+        assert kwargs["data"]["postal_address-value_2"] == "test_value_2"
 
 
 class TestClientDetailView:

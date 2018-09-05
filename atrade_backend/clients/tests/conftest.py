@@ -5,8 +5,7 @@ from .factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     ClientGroupFactory,
-    IdentifierTypeFactory,
-    EstateLateClientFactory)
+    IdentifierTypeFactory)
 
 
 @pytest.fixture
@@ -97,6 +96,70 @@ def zanibal_individual_data_sample():
 
 
 @pytest.fixture
+def zanibal_organization_data_sample():
+    return {
+        "accountOpened": 1528412400000,
+        "active": True,
+        "allowDebitBalance": False,
+        "birthDate": 1297638000000,
+        "businessOfficeName": "0000000001",
+        "cashAcct": "0000021921",
+        "cashAcctBalance": "ZAR 2,000,000.50",
+        "cellPhone": "+19123456789",
+        "channel": "OFFICE",
+        "countryOfDomicile": "US",
+        "criminalConviction": False,
+        "customerGroupName": "I",
+        "customerType": "REGULAR",
+        "dWTExemptCd": "0",
+        "dWTOverridePerc": 20,
+        "ecrmId": 32804,
+        "emailAddress1": "jane.doe@nowhere.com",
+        "enrollInContribScheme": False,
+        "ficaCompliant": "Y",
+        "firstName": "",
+        "forcePasswordReset": False,
+        "iWTExemptCd": "0",
+        "iWTOverridePerc": 0,
+        "id": 1345594,
+        "identifier": "27-1234567",
+        "identifierType": "I",
+        "label": "ACME FUND, LP",
+        "lastName": "Acme Fund, LP",
+        "middleName": "",
+        "moneyLaunderingRisk": False,
+        "name": "0000017982",
+        "nationality": "US",
+        "nexofKin": "Jane Doe",
+        "partnerType": "ORGANIZATION",
+        "portalPassword": "1234pass!",
+        "portalPasswordToken": "Jht6akCosehqK5MZTKLuRQ==",
+        "portalUserName": "1382676",
+        "primaryAddress1": "123 W 12th Street, 33L",
+        "primaryAddress2": "",
+        "primaryCity": "New York",
+        "primaryCountry": "US",
+        "primaryPostCode": "10016",
+        "primaryState": "Other",
+        "residentStatus": "N",
+        "secondaryAddress1": "123 W 12th Street, 33L",
+        "secondaryCity": "New York",
+        "secondaryCountry": "US",
+        "secondaryPostCode": "10016",
+        "secondaryState": "Other",
+        "secretAnswer": "Queens",
+        "secretQuestion": "What city were you born in?",
+        "setttlementBankAccountName": "Acme Fund, LP",
+        "setttlementBankAccountNumber": "80001884353",
+        "setttlementBankBranch": "San Francisco",
+        "setttlementBankName": "OTHERS BANKS",
+        "taxIdNumber": "27-1234567",
+        "termsAndCondAccepted": True,
+        "title": ""
+    }
+
+
+@pytest.fixture
 def individual_client_form_data():
     identifier_type = IdentifierTypeFactory.create(type="Identity document")
     client_group = ClientGroupFactory.create(name="Regular")
@@ -170,11 +233,6 @@ def individual_client_form_data():
 @pytest.fixture
 def proto_client_individual():
     return IndividualClientFactory.build()
-
-
-@pytest.fixture
-def proto_client_estate_late():
-    return EstateLateClientFactory.build()
 
 
 @pytest.fixture

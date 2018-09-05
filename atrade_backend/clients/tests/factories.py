@@ -15,8 +15,7 @@ from ...clients.models import (
     ClientGroup,
     IdentifierType,
     JuristicPersonType,
-    DocumentType,
-    EstateLate)
+    DocumentType)
 
 Faker.add_provider(E164Provider)
 
@@ -108,12 +107,6 @@ class IndividualFactory(DjangoModelFactory):
         model = Individual
 
 
-class EstateLateFactory(IndividualFactory):
-
-    class Meta:
-        model = EstateLate
-
-
 class CompanyFactory(DjangoModelFactory):
     company_name = Faker("company")
     tax_number = Faker("pystr", max_chars=20)
@@ -136,14 +129,6 @@ class IndividualClientFactory(DjangoModelFactory):
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = None
     dwt_percentage = 20
-
-    class Meta:
-        model = Client
-
-
-class EstateLateClientFactory(IndividualClientFactory):
-    juristic_person_individual = None
-    juristic_person_estate_late = SubFactory(EstateLateFactory)
 
     class Meta:
         model = Client

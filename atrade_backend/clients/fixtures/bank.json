@@ -70,5 +70,13 @@
             "start": "2017-01-01",
             "end": null
         }
+    },
+    {
+        "model": "clients.bank",
+        "pk": "Other",
+        "fields": {
+            "start": "2017-01-01",
+            "end": null
+        }
     }
 ]

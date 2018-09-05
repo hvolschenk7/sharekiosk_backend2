@@ -21,12 +21,55 @@ from ...api.serializers import (
     _validate_phone_number,
     BankSerializerV1,
     CompanySerializerV1,
-)
+    TrustSerializerV1)
 
 
 def test_validate_phone_number(valid_phone_numbers):
     for phone_number in valid_phone_numbers:
         assert _validate_phone_number(phone_number[0]) == phone_number[1]
+
+
+def test__get_organization_contact_sets_first_and_last_name(zanibal_organization_data_sample):
+    serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+
+    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+    data = NestingSerializerMixin.nest_json_data(
+        serializer, zanibal_organization_data_sample
+    )
+
+    processed_data = serializer._pre_process_data(data)
+
+    assert processed_data["contact"]["firstName"] == "Jane"
+    assert processed_data["contact"]["lastName"] == "Doe"
+
+
+def test__get_organization_contact_defaults_contact(zanibal_organization_data_sample):
+
+    zanibal_organization_data_sample.pop("nexofKin")
+    serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+
+    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+    data = NestingSerializerMixin.nest_json_data(
+        serializer, zanibal_organization_data_sample
+    )
+
+    processed_data = serializer._pre_process_data(data)
+
+    assert processed_data["contact"]["firstName"] == serializers.DEFAULT_NONE
+    assert processed_data["contact"]["lastName"] == serializers.DEFAULT_NONE
+
+
+def test__get_organization_contact_raises_exception_on_unexpected_first_name(zanibal_organization_data_sample):
+    with pytest.raises(ValueError):
+        zanibal_organization_data_sample["firstName"] = "I should not be here"
+        serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+
+        # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+        data = NestingSerializerMixin.nest_json_data(
+            serializer, zanibal_organization_data_sample
+        )
+
+        serializer._pre_process_data(data)
 
 
 class TestAccountDateFrameSerializerMixinV1:
@@ -170,42 +213,43 @@ class TestResidentialAddressSerializerV1:
 
 
 class TestCompanySerializerV1:
-    def test_pre_process_data_fixes_no_first_name(self):
-        serializer = CompanySerializerV1()
-        data = {"contact": {}}
-        assert (
-            serializer._pre_process_data(data)["contact"]["firstName"]
-            == serializers.DEFAULT_NONE
-        )
-
-    def test_pre_process_data_fixes_empty_first_name(self):
-        serializer = CompanySerializerV1()
-        data = {"contact": {"firstName": ""}}
-        assert (
-            serializer._pre_process_data(data)["contact"]["firstName"]
-            == serializers.DEFAULT_NONE
-        )
-
-    def test_pre_process_data_ignores_existing_first_name(self):
-        serializer = CompanySerializerV1()
-        data = {"contact": {"firstName": "John"}}
-        assert serializer._pre_process_data(data)["contact"]["firstName"] == "John"
 
     @pytest.mark.django_db
-    def test_to_internal_value_sets_missing_first_name(
-        self, zanibal_individual_data_sample, baseline_config
+    def test_to_internal_value_sets_missing_contact_details(
+        self, zanibal_organization_data_sample, baseline_config
     ):
-        zanibal_individual_data_sample.pop("firstName")
-
-        serializer = CompanySerializerV1()
+        serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
         # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
         data = NestingSerializerMixin.nest_json_data(
-            serializer, zanibal_individual_data_sample
+            serializer, zanibal_organization_data_sample
         )
-        assert (
-            serializer.to_internal_value(data)["contact"]["first_name"]
-            == serializers.DEFAULT_NONE
+
+        first_name, last_name = zanibal_organization_data_sample["nexofKin"].split(" ")
+        data = serializer.to_internal_value(data)
+
+        assert data["contact"]["first_name"] == first_name
+        assert data["contact"]["last_name"] == last_name
+
+
+class TestTrustSerializerV1:
+
+    @pytest.mark.django_db
+    def test_to_internal_value_sets_missing_contact_details(
+        self, zanibal_organization_data_sample, baseline_config
+    ):
+        zanibal_organization_data_sample["label"] += " Trust"
+
+        serializer = TrustSerializerV1(data=zanibal_organization_data_sample)
+        # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+        data = NestingSerializerMixin.nest_json_data(
+            serializer, zanibal_organization_data_sample
         )
+
+        first_name, last_name = zanibal_organization_data_sample["nexofKin"].split(" ")
+        data = serializer.to_internal_value(data)
+
+        assert data["contact"]["first_name"] == first_name
+        assert data["contact"]["last_name"] == last_name
 
 
 class TestPostalAddressSerializerV1:
@@ -424,10 +468,24 @@ class TestIndividualSerializerV1:
         )
 
     @pytest.mark.django_db
+    def test_post_process_data_sets_date_of_death_for_deceased_estates(
+        self, zanibal_individual_data_sample, baseline_config
+    ):
+        test_prefixes = ["E/L", "Estate late"]
+        orig_label = zanibal_individual_data_sample["label"]
+        for prefix in test_prefixes:
+            zanibal_individual_data_sample["label"] = f"{prefix} {orig_label}"
+
+            serializer = IndividualSerializerV1(data=zanibal_individual_data_sample)
+            serializer.is_valid(raise_exception=True)
+
+            assert "date_of_death" in serializer.validated_data
+
+    @pytest.mark.django_db
     def test_to_internal_value_sets_birthdate(
         self, zanibal_individual_data_sample, baseline_config
     ):
-        serializer = IndividualSerializerV1()
+        serializer = IndividualSerializerV1(data={})
         zanibal_individual_data_sample.pop("birthDate")
         assert "date_of_birth" in serializer.to_internal_value(
             zanibal_individual_data_sample
@@ -437,7 +495,7 @@ class TestIndividualSerializerV1:
     def test_to_internal_value_maps_identifier_type(
         self, zanibal_individual_data_sample, baseline_config
     ):
-        serializer = IndividualSerializerV1()
+        serializer = IndividualSerializerV1(data={})
 
         object_id = IndividualSerializerV1._get_identifier_type_mapping(
             zanibal_individual_data_sample["identifierType"]
@@ -543,14 +601,9 @@ class TestClientSerializerVersion1:
 
     @pytest.mark.django_db
     def test_validate_company_fix_dwt(
-        self, zanibal_individual_data_sample, baseline_config
+        self, zanibal_organization_data_sample, baseline_config
     ):
-
-        zanibal_individual_data_sample["partnerType"] = "ORGANIZATION"
-        zanibal_individual_data_sample["dWTExemptCd"] = "0"
-        zanibal_individual_data_sample["dWTOverridePerc"] = 20
-
-        serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
+        serializer = ClientSerializerVersion1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
 

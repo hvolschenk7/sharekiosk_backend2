@@ -17,8 +17,7 @@ from .models import (
     JuristicPersonModel,
     Bank,
     Document,
-    EstateLate,
-)
+    Trust)
 from ..users.models import User
 
 
@@ -154,35 +153,8 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "identifier",
             "identifier_type",
             "date_of_birth",
-            "nationality",
-            # JuristicPersonMixin
-            "tax_number",
-            "country_of_domicile",
-            "resident_status",
-            "fica_compliant",
-        ]
-
-        widgets = {"date_of_birth": django.forms.TextInput(attrs={"type": "date"})}
-
-        parent_model = Client
-        foreign_key_field = "juristic_person_individual"
-        nested_forms = [
-            BankAccountForm,
-            ResidentialAddressForm,
-            PostalAddressForm,
-            ContactForm,
-        ]
-
-
-class EstateLateForm(IndividualForm):
-    class Meta(IndividualForm.Meta):
-        model = EstateLate
-        fields = [
-            "identifier",
-            "identifier_type",
-            "date_of_birth",
             "date_of_death",
-            "previous_account",
+            "date_of_insolvency",
             "nationality",
             # JuristicPersonMixin
             "tax_number",
@@ -194,7 +166,17 @@ class EstateLateForm(IndividualForm):
         widgets = {
             "date_of_birth": django.forms.TextInput(attrs={"type": "date"}),
             "date_of_death": django.forms.TextInput(attrs={"type": "date"}),
+            "date_of_insolvency": django.forms.TextInput(attrs={"type": "date"}),
         }
+
+        parent_model = Client
+        foreign_key_field = "juristic_person_individual"
+        nested_forms = [
+            BankAccountForm,
+            ResidentialAddressForm,
+            PostalAddressForm,
+            ContactForm,
+        ]
 
 
 class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
@@ -213,6 +195,30 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "juristic_person_company"
+        nested_forms = [
+            BankAccountForm,
+            ResidentialAddressForm,
+            PostalAddressForm,
+            ContactForm,
+        ]
+
+
+class TrustForm(JuristicPersonFormMixin, NestedModelForm):
+    class Meta:
+        model = Trust
+        fields = [
+            "trust_number",
+            "trust_name",
+            "trust_tax_year_end",
+            # JuristicPersonMixin
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+        ]
+
+        parent_model = Client
+        foreign_key_field = "juristic_person_trust"
         nested_forms = [
             BankAccountForm,
             ResidentialAddressForm,
@@ -258,12 +264,6 @@ class ClientForm(NestedModelForm):
             return self.cleaned_data["start"]
 
 
-class EstateLateClientForm(ClientForm):
-    class Meta(ClientForm.Meta):
-
-        nested_forms = [UserForm, EstateLateForm]
-
-
 class IndividualClientForm(ClientForm):
     class Meta(ClientForm.Meta):
 
@@ -274,6 +274,12 @@ class CompanyClientForm(ClientForm):
     class Meta(ClientForm.Meta):
 
         nested_forms = [UserForm, CompanyForm]
+
+
+class TrustClientForm(ClientForm):
+    class Meta(ClientForm.Meta):
+
+        nested_forms = [UserForm, TrustForm]
 
 
 class DocumentForm(ModelForm):

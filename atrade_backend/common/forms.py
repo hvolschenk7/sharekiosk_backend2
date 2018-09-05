@@ -3,6 +3,7 @@ from collections.__init__ import OrderedDict
 import django
 from crispy_forms.helper import FormHelper
 from django.core.exceptions import ImproperlyConfigured
+from django.db import transaction
 from django.forms import MultiWidget
 from django.forms.utils import ErrorList
 
@@ -118,31 +119,32 @@ class NestedModelForm(django.forms.ModelForm):
 
     @classmethod
     def save_forms(cls, forms):
+        with transaction.atomic():
 
-        foreign_instances = {}
-        last_object = None
+            foreign_instances = {}
+            last_object = None
 
-        def update_foreignkey_fields(form):
-            for foreign_class, foreign_key_relationships in foreign_instances.items():
-                if isinstance(form.instance, foreign_class):
+            def update_foreignkey_fields(form):
+                for foreign_class, foreign_key_relationships in foreign_instances.items():
+                    if isinstance(form.instance, foreign_class):
 
-                    for attr, instance in foreign_key_relationships.items():
-                        setattr(form.instance, attr, instance)
+                        for attr, instance in foreign_key_relationships.items():
+                            setattr(form.instance, attr, instance)
 
-        def store_foreign_instances(form):
-            if hasattr(form.Meta, "parent_model"):
-                foreign_key_relationships = foreign_instances.get(
-                    form.Meta.parent_model, {}
-                )
-                foreign_key_relationships[form.Meta.foreign_key_field] = last_object
+            def store_foreign_instances(form):
+                if hasattr(form.Meta, "parent_model"):
+                    foreign_key_relationships = foreign_instances.get(
+                        form.Meta.parent_model, {}
+                    )
+                    foreign_key_relationships[form.Meta.foreign_key_field] = last_object
 
-                foreign_instances[form.Meta.parent_model] = foreign_key_relationships
+                    foreign_instances[form.Meta.parent_model] = foreign_key_relationships
 
-        # Create instances in reverse order, resolving foreign fields as necessary
-        for form in reversed(forms.values()):
-            update_foreignkey_fields(form)
-            last_object = form.save()
+            # Create instances in reverse order, resolving foreign fields as necessary
+            for form in reversed(forms.values()):
+                update_foreignkey_fields(form)
+                last_object = form.save()
 
-            store_foreign_instances(form)
+                store_foreign_instances(form)
 
-        return last_object
+            return last_object

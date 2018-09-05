@@ -24,11 +24,15 @@
                 <h5 class="card-title">Personal Information</h5>
                 {% crispy forms.juristic_person_individual %}
             </div>
-        {% endif %}
-        {% if forms.juristic_person_organization %}
+        {% elif forms.juristic_person_company %}
             <div class="col-md-6 card-body">
                 <h5 class="card-title">Company Information</h5>
                 {% crispy forms.juristic_person_organization %}
+            </div>
+        {% elif forms.juristic_person_trust %}
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Trust Information</h5>
+                {% crispy forms.juristic_person_trust %}
             </div>
         {% endif %}
         <div class="col-md-6 card-body">

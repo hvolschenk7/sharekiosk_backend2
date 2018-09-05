@@ -471,6 +471,20 @@ class Individual(JuristicPersonModel):
         help_text=_("Required. Should correspond with ID number (if provided)."),
     )
 
+    date_of_death = models.DateField(
+        _("date of death"),
+        null=True,
+        blank=True,
+        help_text=_("For estates only: date on which this person died.")
+    )
+
+    date_of_insolvency = models.DateField(
+        _("date of insolvency"),
+        null=True,
+        blank=True,
+        help_text=_("For insolvent estates only: date on which this person was declared insolvent.")
+    )
+
     nationality = CountryField(
         _("nationality"),
         default="ZA",
@@ -484,11 +498,28 @@ class Individual(JuristicPersonModel):
         verbose_name = _("individual")
         verbose_name_plural = _("individuals")
 
+    @property
+    def is_deceased(self):
+        return self.date_of_death is not None
+
+    @property
+    def is_insolvent(self):
+        return self.date_of_insolvency is not None
+
+    @property
+    def name_prefix(self):
+        prefix = ""
+        if self.is_deceased:
+            prefix = "Estate Late: "
+        if self.is_insolvent:
+            prefix += "Insolvent Estate: "
+        return prefix
+
     def get_short_name(self):
-        return self.contact.get_short_name()
+        return f"{self.name_prefix}{self.contact.get_short_name()}"
 
     def get_full_name(self):
-        return self.contact.get_full_name()
+        return f"{self.name_prefix}{self.contact.get_full_name()}"
 
     def _check_identifier(self):
         """ Check South African ID numbers """
@@ -603,6 +634,52 @@ class Company(JuristicPersonModel):
         return self.registration_number
 
 
+class Trust(JuristicPersonModel):
+
+    contact = models.ForeignKey(
+        Contact,
+        on_delete=models.PROTECT,
+        help_text=_("Required. The person that is the main contact for this trust."),
+    )
+
+    trust_number = models.CharField(
+        _("trust number"),
+        primary_key=True,
+        max_length=20,
+        help_text=_("Required. Trust number. Must be unique."),
+    )
+
+    trust_name = models.CharField(
+        _("trust name"),
+        max_length=255,
+        help_text=_("Required. Registered name of this trust."),
+    )
+
+    trust_tax_year_end = YearlessDateField(
+        _("tax year end"),
+        blank=True,
+        null=True,
+        help_text=_("Financial year-end for this trust. Usually 28 February"),
+    )
+
+    class Meta:
+        verbose_name = _("trust")
+        verbose_name_plural = _("trust")
+
+    def get_short_name(self):
+        return self.get_full_name()
+
+    def get_full_name(self):
+        if self.trust_name:
+            return self.trust_name
+        else:
+            return JuristicPersonModel.DEFAULT_NAME
+
+    @property
+    def identifier(self):
+        return self.trust_number
+
+
 class JuristicPersonType(TimeStampedModel, DateFramedModel):
 
     name = models.CharField(
@@ -620,7 +697,7 @@ class JuristicPersonMixin:
 
     juristic_person_individual = None
     juristic_person_company = None
-    juristic_person_estate_late = None
+    juristic_person_trust = None
 
     @classmethod
     def get_configured_person_types(cls):
@@ -662,8 +739,8 @@ class JuristicPersonMixin:
         elif type(value) is Company:
             self.juristic_person_company = value
 
-        elif type(value) is EstateLate:
-            self.juristic_person_estate_late = value
+        elif type(value) is Trust:
+            self.juristic_person_trust = value
 
         else:
             raise ValidationError(_(f"Unknown juristic person type '{value}'"))
@@ -824,12 +901,11 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         Company, null=True, blank=True, on_delete=models.PROTECT
     )
 
-    juristic_person_estate_late = models.OneToOneField(
-        "EstateLate",
+    juristic_person_trust = models.OneToOneField(
+        Trust,
         null=True,
         blank=True,
         on_delete=models.PROTECT,
-        related_name="estate_client",
     )
 
     terms_accepted = models.BooleanField(
@@ -923,25 +999,6 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         return f"{identifier} - {name}"
 
 
-class EstateLate(Individual):
-    date_of_death = models.DateField(
-        _("date of death"),
-        null=True,
-        blank=True,
-        help_text=_("Required. Date on which the deceased died.")
-    )
-
-    previous_account = models.ForeignKey(
-        Client,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        help_text=_(
-            "The client account that this person traded with while they were alive."
-        ),
-    )
-
-
 class DocumentType(TimeStampedModel, DateFramedModel):
 
     type = models.CharField(
@@ -985,6 +1042,7 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         ("V", _("Verified")),
         ("O", _("Outstanding")),
         ("P", _("Pending")),
+        ("R", _("Rejected")),
     )
 
     type = models.ForeignKey(
@@ -1028,13 +1086,13 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         help_text=_("The company that this document is for."),
     )
 
-    juristic_person_estate_late = models.ForeignKey(
-        EstateLate,
+    juristic_person_trust = models.ForeignKey(
+        Trust,
         null=True,
         blank=True,
         on_delete=models.CASCADE,
-        related_name="estate_documents",
-        help_text=_("The estate late that this document is for."),
+        related_name="documents",
+        help_text=_("The trust that this document is for."),
     )
 
     def __str__(self):

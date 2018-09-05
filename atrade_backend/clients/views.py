@@ -21,14 +21,14 @@ from .models import (
     Individual,
     Company,
     JuristicPersonMixin,
-    EstateLate,
+    Trust,
 )
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
     DocumentForm,
     DocumentFormHelper,
-    EstateLateClientForm,
+    TrustClientForm,
 )
 
 
@@ -108,9 +108,10 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
         "user__username",
         "juristic_person_individual__identifier",
         "juristic_person_company__registration_number",
+        "juristic_person_trust__trust_number",
     ]
 
-    for person in ["juristic_person_individual", "juristic_person_company"]:
+    for person in JuristicPersonMixin.get_configured_person_types():
         search_fields.append(f"{person}__contact__first_name")
         search_fields.append(f"{person}__contact__last_name")
         search_fields.append(f"{person}__contact__cell_phone")
@@ -120,7 +121,7 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
     table_class = ClientTable
 
     def get_context_data(self, **kwargs):
-        self.extra_context = {"client_types": _get_client_type_options()}
+        kwargs["client_types"] = _get_client_type_options()
         return super().get_context_data(**kwargs)
 
 
@@ -132,14 +133,14 @@ class ClientView(LoginRequiredMixin, NestedFormView):
     form_mappings = {
         slugify(Individual._meta.verbose_name.title()): IndividualClientForm,
         slugify(Company._meta.verbose_name.title()): CompanyClientForm,
-        slugify(EstateLate._meta.verbose_name.title()): EstateLateClientForm,
+        slugify(Trust._meta.verbose_name.title()): TrustClientForm,
     }
 
     @property
     def client_type(self):
         client_type = self.kwargs.get("type", None)
         if client_type is None and self.object is not None:
-            client_type = self.object.type.lower()
+            client_type = slugify(self.object.type)
 
         return client_type
 
@@ -148,10 +149,29 @@ class ClientView(LoginRequiredMixin, NestedFormView):
         return self.form_mappings[self.client_type]
 
     def get_context_data(self, **kwargs):
-        self.extra_context = {
-            "client_type": _get_client_type_options()[self.client_type]
-        }
+        kwargs["client_type_display"] = _get_client_type_options()[self.client_type]
+        kwargs["client_type"] = self.client_type
         return super().get_context_data(**kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+
+        data = kwargs.get("data", {})
+
+        # Copy residential address to postal address, if required.
+        if (
+            self.request.method in ("POST", "PUT")
+            and data.get("postal-checkbox", "") == "on"
+        ):
+            new_data = data.copy()
+
+            for key, value in data.items():
+                if key.startswith("residential_address"):
+                    new_data[key.replace("residential", "postal")] = value
+
+            kwargs["data"] = new_data
+
+        return kwargs
 
     def post(self, request, *args, **kwargs):
 
@@ -201,29 +221,14 @@ class ClientUpdateView(ClientView, UpdateView):
     def get(self, request, *args, **kwargs):
 
         self.object = self.get_object()
-        self.extra_context = {
-            "has_identical_addresses": self.object.juristic_person.residential_address
+
+        kwargs["has_identical_addresses"] = (
+            self.object.juristic_person.residential_address
             == self.object.juristic_person.postal_address
-        }
+        )
 
-        context = self.get_context_data(object=self.object)
+        context = self.get_context_data(**kwargs)
         return self.render_to_response(context)
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-
-        if self.request.method in ("POST", "PUT"):
-            data = kwargs.get("data", {}).copy()
-            if data.get("postal-checkbox", "") == "on":
-                for key, value in data.items():
-                    if key.startswith("residential_address"):
-                        data[
-                            key.replace("residential_address", "postal_address")
-                        ] = value
-
-            kwargs.update({"data": data})
-
-        return kwargs
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -247,12 +252,13 @@ class ClientDetailView(ClientView, DetailView):
     def get(self, request, *args, **kwargs):
 
         self.object = self.get_object()
-        self.extra_context = {
-            "has_identical_addresses": self.object.juristic_person.residential_address
-            == self.object.juristic_person.postal_address
-        }
 
-        context = self.get_context_data(object=self.object)
+        kwargs["has_identical_addresses"] = (
+            self.object.juristic_person.residential_address
+            == self.object.juristic_person.postal_address
+        )
+
+        context = self.get_context_data(**kwargs)
         return self.render_to_response(context)
 
 
@@ -269,7 +275,7 @@ def make_type_limited_document_form(client, prefix=None):
 
             super().__init__(*args, **kwargs)
             self.fields["type"].queryset = DocumentType.objects.filter(
-                for_client_type__iexact=client.type
+                for_client_type__name__iexact=client.type
             )
 
     return TypeLimitedDocumentForm
