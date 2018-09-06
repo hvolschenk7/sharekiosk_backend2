@@ -1,14 +1,14 @@
 Install
-=========
-
+=======
 
 Database
 --------
-* Install postgres: https://www.postgresql.org/download/
 
-* Optionally `upgrade pgadmin 4 <https://www.pgadmin.org>`_ to latest version.
+* Donwload and install postgress: https://www.postgresql.org/download/.
 
-Run pgadmin4 and confirm that you can access the database administration dashoard from your browser.
+* Optional: `upgrade pgadmin 4 <https://www.pgadmin.org>`_ to the latest available version.
+
+Run pgadmin4 and confirm that you can access the database administration dashboard from your browser.
 
 * Create a new database using the pgadmin4 interface.
 
@@ -18,9 +18,53 @@ redis
 
 * Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
 
-* Confirm that the redis server stars successfully by running::
+* Confirm that the redis server starts successfully by running::
 
-    redis-server /usr/local/etc/redis.conf
+    $ redis-server /usr/local/etc/redis.conf
+
+
+Celery
+------
+
+This app comes with Celery.
+
+To run a celery worker:
+
+.. code-block:: bash
+
+    cd atrade_backend
+    celery -A atrade_backend.taskapp worker -l info
+
+Please note: For Celery's import magic to work, it is important *where* the celery commands are run. If you are in the same folder with *manage.py*, you should be right.
+
+
+Email Server
+------------
+
+In development, it is often nice to be able to see emails that are being sent from your application. If you choose
+to use `MailHog`_ (**note:** homebrew packages are available for OSX) when generating the project, a local SMTP server with a web interface will be available.
+
+
+To start the service type the following::
+
+    $ Mailhog
+
+This will start an email server that listens on ``127.0.0.1:1025`` in addition to starting your Django project and a watch task for live reload.
+
+To view messages that are sent by your application, open your browser and go to ``http://127.0.0.1:8025``
+
+The email server can be shut down with Ctrl+C.
+
+.. _mailhog: https://github.com/mailhog/MailHog
+
+
+Sentry
+------
+
+Sentry is an error logging aggregator service. You can sign up for a free account at  https://sentry.io/signup/?code=cookiecutter  or download and host it yourself.
+The system is setup with reasonable defaults, including 404 logging and integration with the WSGI application.
+
+You must set the DSN url in production.
 
 
 Install dependencies
@@ -28,7 +72,11 @@ Install dependencies
 
 It is recommended to install the python dependencies in a virtual environment (`virtualenwrapper <http://virtualenvwrapper.readthedocs.io/en/latest/>`_ might be handy)::
 
-    pip install -r requirements/<deployment.txt>
+    $ pip install -r requirements/<deployment.txt>
+
+
+where ``deployment.txt`` is one of ``local`` for development, ``staging`` for the test / integration environment, or
+``production`` for production deployments.
 
 
 Configuration
@@ -42,30 +90,31 @@ Environment variables
 Environment variables can be set at operating system level, or using ``.env`` files (recommended)::
 
     DATABASE_URL=postgres://<username>:<password>@<host>:<port>/<database_name>
+    REDIS_URL=redis://localhost:6379/0
     CELERY_BROKER_URL=redis://<host>:<port>/0
 
-    ZANIBAL_API_USERNAME=<username>
-    ZANIBAL_API_PASSWORD=<password>
+    ZANIBAL_API_ENDPOINT=<the Zanibal REST API endpoint for web service calls>
+    ZANIBAL_API_USERNAME=<username for REST API calls>
+    ZANIBAL_API_PASSWORD=<password for REST API calls>
 
 Migrations
 ^^^^^^^^^^
 
-* Ensure that you have activated the virtual environment for your project (see: https://virtualenvwrapper.readthedocs.io/en/latest/install.html)::
+* Ensure that you have activated the virtual environment for your project (see: `installation guide <https://virtualenvwrapper.readthedocs.io/en/latest/install.html>`_.)::
 
-    workon <project_name>
+    $ workon <project_name>
 
-* Run the Cookiecutter Django migrations::
 
-    python manage.py migrate
+* Run the Django migrations::
+
+    $ python manage.py makemigrations
+    $ python manage.py migrate
 
 * Create the first database admin user::
 
-    python manage.py createsuperuser
+    $ python manage.py createsuperuser
 
+* Populate the database with some initial configuration entries::
 
-Start the application by running ``python manage.py runserver``.
+    $ utility/init_db.sh
 
-Development
------------
-
-* Install mailhog to test email messaging: https://github.com/mailhog/MailHog/ (**Note** homebrew packages are available for OSX).
