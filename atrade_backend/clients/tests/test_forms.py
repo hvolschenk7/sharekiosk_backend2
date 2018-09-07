@@ -2,11 +2,15 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import (
+    IndividualClientFactory,
+    DocumentTypeFactory,
+    JuristicPersonTypeFactory,
+)
 from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
 
-from ...clients.forms import IndividualClientForm
+from ...clients.forms import IndividualClientForm, DocumentForm
 from ...common.forms import NestedModelForm, Span
 
 
@@ -194,3 +198,41 @@ class TestClientForm:
         test_form.is_valid()
 
         assert test_form.clean_start() == date.today()
+
+
+class TestDocumentForm:
+    @pytest.mark.django_db
+    def test_type_limited_document_form_factory_all_client_types(self):
+
+        client = IndividualClientFactory.create()
+        all_types = DocumentTypeFactory.create(type="ID document")
+        all_types.for_client_type.set([])
+
+        form = DocumentForm.type_limited_document_form_factory(client.type)()
+        choices = list(form.fields["type"].choices)
+
+        assert len(choices) == 2
+        assert choices[-1][1] == all_types.type
+
+    @pytest.mark.django_db
+    def test_type_limited_document_form_factory_this_client_type_only(self):
+
+        client = IndividualClientFactory.create()
+        individual_type = JuristicPersonTypeFactory.create(name="Individual")
+        company_type = JuristicPersonTypeFactory.create(name="Company")
+
+        all_types = DocumentTypeFactory.create(type="ID document")
+        all_types.for_client_type.set([])
+
+        this_type = DocumentTypeFactory.create(type="Address")
+        this_type.for_client_type.set([individual_type])
+
+        another_type = DocumentTypeFactory.create(type="Tax doc")
+        another_type.for_client_type.set([company_type])
+
+        form = DocumentForm.type_limited_document_form_factory(client.type)()
+        choices = list(form.fields["type"].choices)
+
+        assert len(choices) == 3
+        assert choices[-1][1].startswith(all_types.type)
+        assert choices[-2][1].startswith(this_type.type)

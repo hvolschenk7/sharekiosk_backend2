@@ -14,15 +14,7 @@ from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
 from ..common.views import NestedFormView
-from .models import (
-    Client,
-    Document,
-    DocumentType,
-    Individual,
-    Company,
-    JuristicPersonMixin,
-    Trust,
-)
+from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
@@ -265,22 +257,6 @@ class ClientDetailView(ClientView, DetailView):
 client_detail_view = ClientDetailView.as_view()
 
 
-def make_type_limited_document_form(client, prefix=None):
-
-    # Create Document form with document type choices limited to those of the current client's juristic person type
-    class TypeLimitedDocumentForm(DocumentForm):
-        def __init__(self, *args, **kwargs):
-            if prefix is not None:
-                kwargs.update({"prefix": prefix})
-
-            super().__init__(*args, **kwargs)
-            self.fields["type"].queryset = DocumentType.objects.filter(
-                for_client_type__name__iexact=client.type
-            )
-
-    return TypeLimitedDocumentForm
-
-
 class DocumentView(View):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
@@ -312,11 +288,12 @@ class DocumentView(View):
         else:
             return self._save_changes(request, client)
 
-    def _get_document_formset(self, client, request=None):
+    @staticmethod
+    def _get_document_formset(client, request=None):
 
         document_formset = modelformset_factory(
             Document,
-            form=make_type_limited_document_form(client),
+            form=DocumentForm.type_limited_document_form_factory(client.type),
             extra=1,
             can_delete=True,
         )
@@ -384,7 +361,10 @@ class DocumentView(View):
             prefix = prefix[: prefix.index("-file")]
 
         document_form = modelform_factory(
-            Document, form=make_type_limited_document_form(client, prefix=prefix)
+            Document,
+            form=DocumentForm.type_limited_document_form_factory(
+                client.type, prefix=prefix
+            ),
         )
 
         document_id = request.POST.get(f"{prefix}-uuidmodel_ptr", "")

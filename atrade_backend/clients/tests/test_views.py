@@ -12,8 +12,13 @@ from ...clients.forms import (
     CompanyClientForm,
     AlternateContactForm,
 )
-from ...clients.models import Client
-from ...clients.views import ClientView, ClientCreateView, ClientListView, ClientDetailView
+from ...clients.models import Client, AlternateContact
+from ...clients.views import (
+    ClientView,
+    ClientCreateView,
+    ClientListView,
+    ClientDetailView,
+)
 from ...common.views import NestedFormView
 
 
@@ -38,7 +43,21 @@ def test_remove_alternate_contact_if_empty():
 
     forms = {"alternate_contact": AlternateContactForm(data=alternate_contact_data)}
 
-    assert "alternate_contact" not in views._remove_alternate_contact_form_if_empty(forms)
+    assert "alternate_contact" not in views._remove_alternate_contact_form_if_empty(
+        forms
+    )
+
+
+@pytest.mark.django_db
+def test_delete_alternate_contact_instance_if_empty():
+    with pytest.raises(AlternateContact.DoesNotExist):
+        client = IndividualClientFactory.create()
+        altrnate_contact_id = client.juristic_person.contact.alternate_contact.id
+        forms = {"client": IndividualClientForm(instance=client)}
+
+        assert AlternateContact.objects.get(id=altrnate_contact_id)
+        views._delete_alternate_contact_instance_if_empty(forms)
+        assert AlternateContact.objects.get(id=altrnate_contact_id)
 
 
 def test_remove_alternate_contact_if_empty_not_empty():
@@ -108,9 +127,7 @@ class TestClientView:
     #     pass
 
     @pytest.mark.django_db
-    def test_client_type_property_by_object(
-        self, proto_client_individual
-    ):
+    def test_client_type_property_by_object(self, proto_client_individual):
         class ClientTest(ClientView, View):
             kwargs = {}
             object = proto_client_individual
@@ -176,12 +193,13 @@ class TestClientView:
 
 
 class TestClientDetailView:
-
     @pytest.mark.skip(reason="Need to figure out how to test views")
     @pytest.mark.django_db
     def test_get(self, rf, client, django_user_model):
         proto_client_individual = IndividualClientFactory.create()
-        django_user_model.objects.create_user(username="test_user", password="test_password")
+        django_user_model.objects.create_user(
+            username="test_user", password="test_password"
+        )
         # proto_client_individual.user = user
 
         client.login(username="test_user", password="test_password")
@@ -201,7 +219,6 @@ class TestClientDetailView:
 
 
 class TestClientListView:
-
     @pytest.mark.django_db
     def test_get_context_data(self, rf):
         test_view = ClientListView()

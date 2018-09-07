@@ -1,6 +1,7 @@
 import django
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field
+from django.db.models import Q
 from django.forms import ModelForm
 from django.forms.utils import ErrorList
 
@@ -17,7 +18,9 @@ from .models import (
     JuristicPersonModel,
     Bank,
     Document,
-    Trust)
+    Trust,
+    DocumentType,
+)
 from ..users.models import User
 
 
@@ -286,6 +289,23 @@ class DocumentForm(ModelForm):
     class Meta:
         model = Document
         fields = ("type", "file", "status")
+
+    @staticmethod
+    def type_limited_document_form_factory(client_type, prefix=None):
+
+        # Create Document form with document type choices limited to those of the current client's juristic person type
+        class TypeLimitedDocumentForm(DocumentForm):
+            def __init__(self, *args, **kwargs):
+                if prefix is not None:
+                    kwargs.update({"prefix": prefix})
+
+                super().__init__(*args, **kwargs)
+                self.fields["type"].queryset = DocumentType.objects.filter(
+                    Q(for_client_type__name__iexact=client_type)
+                    | Q(for_client_type__exact=None)
+                )
+
+        return TypeLimitedDocumentForm
 
 
 class DocumentFormHelper(FormHelper):

@@ -21,7 +21,8 @@ from ...api.serializers import (
     _validate_phone_number,
     BankSerializerV1,
     CompanySerializerV1,
-    TrustSerializerV1)
+    TrustSerializerV1,
+)
 
 
 def test_validate_phone_number(valid_phone_numbers):
@@ -29,7 +30,9 @@ def test_validate_phone_number(valid_phone_numbers):
         assert _validate_phone_number(phone_number[0]) == phone_number[1]
 
 
-def test_get_organization_contact_sets_first_and_last_name(zanibal_organization_data_sample):
+def test_get_organization_contact_sets_first_and_last_name(
+    zanibal_organization_data_sample
+):
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
 
     # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
@@ -74,7 +77,9 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
     assert processed_data["contact"]["lastName"] == serializers.DEFAULT_NONE
 
 
-def test_get_organization_contact_raises_exception_on_unexpected_first_name(zanibal_organization_data_sample):
+def test_get_organization_contact_raises_exception_on_unexpected_first_name(
+    zanibal_organization_data_sample
+):
     with pytest.raises(ValueError):
         zanibal_organization_data_sample["firstName"] = "I should not be here"
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
@@ -228,7 +233,6 @@ class TestResidentialAddressSerializerV1:
 
 
 class TestCompanySerializerV1:
-
     @pytest.mark.django_db
     def test_to_internal_value_sets_missing_contact_details(
         self, zanibal_organization_data_sample, baseline_config
@@ -247,7 +251,6 @@ class TestCompanySerializerV1:
 
 
 class TestTrustSerializerV1:
-
     @pytest.mark.django_db
     def test_to_internal_value_sets_missing_contact_details(
         self, zanibal_organization_data_sample, baseline_config

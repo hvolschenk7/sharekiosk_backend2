@@ -306,7 +306,9 @@ class Contact(TimeStampedModel, DateFramedModel):
         ),
     )
 
-    alternate_contact = models.ForeignKey(AlternateContact, on_delete=models.SET_NULL, null=True)
+    alternate_contact = models.ForeignKey(
+        AlternateContact, on_delete=models.SET_NULL, null=True
+    )
 
     def get_full_name(self):
         """
@@ -475,14 +477,16 @@ class Individual(JuristicPersonModel):
         _("date of death"),
         null=True,
         blank=True,
-        help_text=_("For estates only: date on which this person died.")
+        help_text=_("For estates only: date on which this person died."),
     )
 
     date_of_insolvency = models.DateField(
         _("date of insolvency"),
         null=True,
         blank=True,
-        help_text=_("For insolvent estates only: date on which this person was declared insolvent.")
+        help_text=_(
+            "For insolvent estates only: date on which this person was declared insolvent."
+        ),
     )
 
     nationality = CountryField(
@@ -902,10 +906,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     )
 
     juristic_person_trust = models.OneToOneField(
-        Trust,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
+        Trust, null=True, blank=True, on_delete=models.PROTECT
     )
 
     terms_accepted = models.BooleanField(

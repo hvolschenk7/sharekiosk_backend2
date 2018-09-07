@@ -125,7 +125,10 @@ class NestedModelForm(django.forms.ModelForm):
             last_object = None
 
             def update_foreignkey_fields(form):
-                for foreign_class, foreign_key_relationships in foreign_instances.items():
+                for (
+                    foreign_class,
+                    foreign_key_relationships,
+                ) in foreign_instances.items():
                     if isinstance(form.instance, foreign_class):
 
                         for attr, instance in foreign_key_relationships.items():
@@ -138,7 +141,9 @@ class NestedModelForm(django.forms.ModelForm):
                     )
                     foreign_key_relationships[form.Meta.foreign_key_field] = last_object
 
-                    foreign_instances[form.Meta.parent_model] = foreign_key_relationships
+                    foreign_instances[
+                        form.Meta.parent_model
+                    ] = foreign_key_relationships
 
             # Create instances in reverse order, resolving foreign fields as necessary
             for form in reversed(forms.values()):

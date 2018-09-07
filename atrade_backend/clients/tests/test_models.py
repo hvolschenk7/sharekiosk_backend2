@@ -13,7 +13,8 @@ from .factories import (
     ClientGroupFactory,
     IndividualFactory,
     CompanyFactory,
-    CompanyClientFactory)
+    CompanyClientFactory,
+)
 from ..models import (
     Bank,
     BankAccount,
@@ -175,7 +176,9 @@ class TestContactModel:
 
 class TestAlternateContactModel:
     def test_string_representation(self):
-        nok = AlternateContact(name="Jane Doe", phone="+27123456789", relationship="Wife")
+        nok = AlternateContact(
+            name="Jane Doe", phone="+27123456789", relationship="Wife"
+        )
         assert str(nok) == "Jane Doe (Wife)"
 
     def test_clean(self):
@@ -260,7 +263,9 @@ class TestIndividualModel:
         assert proto_individual.is_insolvent is False
         assert proto_individual.name_prefix == ""
 
-        proto_individual.date_of_insolvency = datetime.strftime(datetime.now(), "%Y-%m-%d")
+        proto_individual.date_of_insolvency = datetime.strftime(
+            datetime.now(), "%Y-%m-%d"
+        )
 
         assert proto_individual.is_insolvent is True
         assert proto_individual.name_prefix.lower().startswith("insolvent estate")
@@ -269,7 +274,9 @@ class TestIndividualModel:
         proto_individual = IndividualFactory.build()
 
         proto_individual.date_of_death = datetime.strftime(datetime.now(), "%Y-%m-%d")
-        proto_individual.date_of_insolvency = datetime.strftime(datetime.now(), "%Y-%m-%d")
+        proto_individual.date_of_insolvency = datetime.strftime(
+            datetime.now(), "%Y-%m-%d"
+        )
 
         assert (
             "estate late" in proto_individual.name_prefix.lower()
@@ -305,8 +312,15 @@ class TestJuristicPersonMixin:
             "juristic_person_trust",
         ]
 
-        assert all([person_type in JuristicPersonMixin.get_configured_person_types() for person_type in configured_types ])
-        assert len(JuristicPersonMixin.get_configured_person_types()) == len(configured_types)
+        assert all(
+            [
+                person_type in JuristicPersonMixin.get_configured_person_types()
+                for person_type in configured_types
+            ]
+        )
+        assert len(JuristicPersonMixin.get_configured_person_types()) == len(
+            configured_types
+        )
 
     @pytest.mark.skip(reason="TODO: Not all person types have been configured yet.")
     def test_all_person_types_have_been_configured(self):
@@ -330,9 +344,7 @@ class TestJuristicPersonMixin:
 
         assert proto_client_individual.juristic_person is None
 
-    def test_juristic_person_setter_individual(
-        self, proto_client_individual
-    ):
+    def test_juristic_person_setter_individual(self, proto_client_individual):
         proto_client_individual.juristic_person = None
         proto_new_person = IndividualFactory.create()
 
@@ -344,9 +356,7 @@ class TestJuristicPersonMixin:
 
         assert proto_client_individual.type == "Individual"
 
-    def test_juristic_person_setter_company(
-        self, proto_client_company
-    ):
+    def test_juristic_person_setter_company(self, proto_client_company):
         proto_client_company.juristic_person = None
         proto_new_company = CompanyFactory.create()
 

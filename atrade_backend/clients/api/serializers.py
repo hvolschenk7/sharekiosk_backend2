@@ -16,7 +16,8 @@ from ...clients.models import (
     ClientGroup,
     IdentifierType,
     Bank,
-    JuristicPersonMixin)
+    JuristicPersonMixin,
+)
 from ...users.api.serializers import UserSerializer
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
@@ -49,9 +50,15 @@ def _validate_phone_number(value):
 def _get_organization_contact(serializer, data):
     first_name = serializer.root.initial_data.get("firstName", None)
     if first_name is not None and len(first_name) > 0:
-        raise ValueError(f"Found unexpected first name '{first_name}' assigned to this client.")
+        raise ValueError(
+            f"Found unexpected first name '{first_name}' assigned to this client."
+        )
 
-    new_names = [name for name in serializer.root.initial_data.get("nexofKin", "").split(" ") if name != ""]
+    new_names = [
+        name
+        for name in serializer.root.initial_data.get("nexofKin", "").split(" ")
+        if name != ""
+    ]
     while len(new_names) < 2:
         new_names.append(str(DEFAULT_NONE))
 
@@ -381,6 +388,7 @@ class AlternateContactSerializerV1(serializers.ModelSerializer):
     def validate_nextofKinPhone(self, value):
         return _validate_phone_number(value)
 
+
 class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
 
     contact = ContactSerializerV1()
@@ -520,9 +528,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
         label = self.root.initial_data.get("label", "").lower()
         if label.startswith("e/l") or label.startswith("estate late"):
             # Estate late, set a date of death
-            dod = (
-                datetime.now().strftime("%Y-%m-%d")
-            )
+            dod = datetime.now().strftime("%Y-%m-%d")
             data["date_of_death"] = dod
             redis_logger.info(
                 f"Set date of death for estate late {label}.",

@@ -5,7 +5,8 @@ from .factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     ClientGroupFactory,
-    IdentifierTypeFactory)
+    IdentifierTypeFactory,
+)
 
 
 @pytest.fixture
@@ -155,7 +156,7 @@ def zanibal_organization_data_sample():
         "setttlementBankName": "OTHERS BANKS",
         "taxIdNumber": "27-1234567",
         "termsAndCondAccepted": True,
-        "title": ""
+        "title": "",
     }
 
 
