@@ -288,8 +288,8 @@ class DocumentView(View):
         else:
             return self._save_changes(request, client)
 
-    @staticmethod
-    def _get_document_formset(client, request=None):
+    @classmethod
+    def _get_document_formset(cls, client, request=None):
 
         document_formset = modelformset_factory(
             Document,

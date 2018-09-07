@@ -290,8 +290,8 @@ class DocumentForm(ModelForm):
         model = Document
         fields = ("type", "file", "status")
 
-    @staticmethod
-    def type_limited_document_form_factory(client_type, prefix=None):
+    @classmethod
+    def type_limited_document_form_factory(cls, client_type, prefix=None):
 
         # Create Document form with document type choices limited to those of the current client's juristic person type
         class TypeLimitedDocumentForm(DocumentForm):
