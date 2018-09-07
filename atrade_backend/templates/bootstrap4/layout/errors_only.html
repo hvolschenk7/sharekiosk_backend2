@@ -1,0 +1,8 @@
+{# Based on crispy forms' bootstrap4/layout/help_text_and_errors.html #}
+{# Only show errors - no help text #}
+
+{% if error_text_inline %}
+    {% include 'bootstrap4/layout/field_errors.html' %}
+{% else %}
+    {% include 'bootstrap4/layout/field_errors_block.html' %}
+{% endif %}

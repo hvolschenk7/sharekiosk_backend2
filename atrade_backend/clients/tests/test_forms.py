@@ -10,7 +10,7 @@ from ...clients.tests.factories import (
 from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank
 
-from ...clients.forms import IndividualClientForm, DocumentForm
+from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
 from ...common.forms import NestedModelForm, Span
 
 
@@ -236,3 +236,12 @@ class TestDocumentForm:
         assert len(choices) == 3
         assert choices[-1][1].startswith(all_types.type)
         assert choices[-2][1].startswith(this_type.type)
+
+
+class TestDocumentFormHelper:
+
+    def test_form_helper_disables_fields_in_read_only_mode(self):
+
+        helper = DocumentFormHelper(read_only=True)
+        assert all(("disabled" in field.attrs for field in helper.layout.fields[0].fields))
+

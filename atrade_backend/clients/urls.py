@@ -9,5 +9,6 @@ urlpatterns = [
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
     path("update/<uuid:uuid>/", views.client_update_view, name="update"),
     path("create/<str:type>/", views.client_create_view, name="create"),
-    path("documents/<uuid:uuid>/", views.document_view, name="documents"),
+    path("documents/<uuid:uuid>/", views.document_detail_view, name="documents_detail"),
+    path("documents/update/<uuid:uuid>/", views.document_update_view, name="documents_update"),
 ]

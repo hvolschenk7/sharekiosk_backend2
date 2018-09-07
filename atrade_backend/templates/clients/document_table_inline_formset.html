@@ -1,3 +1,6 @@
+{# Based on crispy forms' bootstrap4/table_inline_formset.html #}
+{# Show field help text in table header. Add 'delete' columm. #}
+
 {% load crispy_forms_tags %}
 {% load crispy_forms_utils %}
 {% load crispy_forms_field %}
@@ -23,10 +26,13 @@
                         {% if field.label and not field|is_checkbox and not field.is_hidden %}
                             <th for="{{ field.auto_id }}" class="col-form-label {% if field.field.required %}requiredField{% endif %}">
                                 {{ field.label|safe }}{% if field.field.required %}<span class="asteriskField">*</span>{% endif %}
+                                {% include 'bootstrap4/layout/help_text.html' %}
                             </th>
                         {% endif %}
                     {% endfor %}
-                    <th>Delete</th>
+                    {% if request.resolver_match.url_name == 'documents_update' %}
+                        <th>Delete</th>
+                    {% endif %}
                 </tr>
             {% endif %}
         </thead>
@@ -47,7 +53,12 @@
     {% include "bootstrap4/inputs.html" %}
     <div class="form-group float-right">
         <div class="">
-            <input name="submit" value="Save" class="btn btn-primary" id="submit-id-submit" type="submit">
+            {% if request.resolver_match.url_name == 'documents_detail' %}
+                <a class="btn btn-primary" href="{% url 'clients:documents_update' object.uuid %}" role="button">Edit</a>
+            {% else %}
+                <a class="btn btn-outline-primary" href="{% url 'clients:documents_detail' object.uuid%}" role="button">Cancel</a>
+                <input name="submit" value="Save" class="btn btn-primary" id="submit-id-submit" type="submit">
+            {% endif %}
         </div>
     </div>
 

@@ -310,19 +310,24 @@ class DocumentForm(ModelForm):
 
 class DocumentFormHelper(FormHelper):
     def __init__(self, *args, **kwargs):
+        read_only = kwargs.pop("read_only", False)
         super().__init__(*args, **kwargs)
 
         # Display inline table rows
         self.template = "clients/document_table_inline_formset.html"
 
         # Set 'custom-select' bootstrap class
-        self.layout = Layout(
-            Fieldset(
+        field_set = Fieldset(
                 "Upload documents",
                 Field("type", css_class="custom-select"),
-                "file",
+                Field("file"),
                 Field("status", css_class="custom-select"),
             )
-        )
+
+        if read_only:
+            for field in field_set:
+                field.attrs["disabled"] = ""
+
+        self.layout = Layout(field_set)
 
         self.form_id = "document-list-form"

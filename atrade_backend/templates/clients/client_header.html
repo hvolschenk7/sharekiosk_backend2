@@ -25,7 +25,7 @@
                     <a class="nav-link {% if request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'update' %} active {% endif %}" href="{% url 'clients:detail' object.uuid %}">Overview</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'documents' %} active {% endif %}" href="{% url 'clients:documents' object.uuid %}">Documents</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'documents_detail' or request.resolver_match.url_name == 'documents_update' %} active {% endif %}" href="{% url 'clients:documents_detail' object.uuid %}">Documents</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Workflow</a>

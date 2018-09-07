@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 
+from django.conf import settings
 from django.core import validators
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -14,7 +15,6 @@ from django.utils.translation import ugettext_lazy as _
 
 from ..common.validators import isalnum, isdigit
 from ..common.models import UUIDModel, DateFramedModel
-from ..users.models import User
 
 
 def get_default_id_type():
@@ -814,7 +814,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     )
 
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         help_text=_("The user account that this account is linked to."),

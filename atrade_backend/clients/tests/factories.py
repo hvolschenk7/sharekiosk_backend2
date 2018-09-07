@@ -2,6 +2,7 @@ import uuid as uuid
 from factory import DjangoModelFactory, Faker, SubFactory, RelatedFactory
 from faker_e164.providers import E164Provider
 
+from ...users.admin import User
 from ...clients.models import (
     Client,
     Contact,
@@ -19,6 +20,14 @@ from ...clients.models import (
 )
 
 Faker.add_provider(E164Provider)
+
+
+class UserFactory(DjangoModelFactory):
+    username = Faker("word")
+    password = Faker("password")
+
+    class Meta:
+        model = User
 
 
 class BankFactory(DjangoModelFactory):

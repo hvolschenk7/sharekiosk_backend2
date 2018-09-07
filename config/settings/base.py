@@ -264,7 +264,7 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 ZANIBAL_API_USERNAME = env("ZANIBAL_API_USERNAME")
 ZANIBAL_API_PASSWORD = env("ZANIBAL_API_PASSWORD")
 ZANIBAL_API_ENDPOINT = env("ZANIBAL_API_ENDPOINT")
-DJANGO_TABLES2_TEMPLATE = "bootstrap4-responsive.html"
+DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap4-responsive.html"
 
 DATE_FORMAT = "D, N j, Y, G:i"
 SHORT_DATE_FORMAT = "d/m/y"

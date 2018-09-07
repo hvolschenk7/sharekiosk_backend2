@@ -4,7 +4,7 @@ import pytest
 from django.views import View
 
 from ...clients import views
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import IndividualClientFactory, UserFactory
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -17,7 +17,6 @@ from ...clients.views import (
     ClientView,
     ClientCreateView,
     ClientListView,
-    ClientDetailView,
 )
 from ...common.views import NestedFormView
 
@@ -119,13 +118,6 @@ class TestClientView:
         test_view = ClientTest()
         assert test_view.client_type == "company"
 
-    # @pytest.mark.django_db
-    # def test_client_type_property_by_kwargs2(self, rf):
-    #     request = rf.get("/clients/create/individual/")
-    #     test_view = ClientView()
-    #     response = test_view.get(request)
-    #     pass
-
     @pytest.mark.django_db
     def test_client_type_property_by_object(self, proto_client_individual):
         class ClientTest(ClientView, View):
@@ -193,27 +185,19 @@ class TestClientView:
 
 
 class TestClientDetailView:
-    @pytest.mark.skip(reason="Need to figure out how to test views")
+    @pytest.mark.skip(reason="TODO: test permissions")
     @pytest.mark.django_db
-    def test_get(self, rf, client, django_user_model):
+    def test_get(self, client):
+
         proto_client_individual = IndividualClientFactory.create()
-        django_user_model.objects.create_user(
-            username="test_user", password="test_password"
-        )
-        # proto_client_individual.user = user
 
-        client.login(username="test_user", password="test_password")
+        client.force_login(UserFactory.create())
+        response = client.get(f"/clients/", {"uuid": proto_client_individual.uuid})
 
-        test_view = ClientDetailView()
-        test_view.kwargs = {}
-        #     "object": proto_client_individual,
-        #     "uuid": proto_client_individual.uuid
-        # }
-        request = rf.get(f"/clients/{proto_client_individual.uuid}/")
-        test_view.request = request
-        response = test_view.get(request)
+        # request = rf.get(f"/clients/")
+        # response = ClientDetailView.as_view()(request, uuid=proto_client_individual.uuid)
 
-        print(response)
+        assert response.status_code == 200
 
         # assert "client_types" in test_view. et_context_data()
 

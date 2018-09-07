@@ -261,11 +261,34 @@ class DocumentView(View):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
-    def get(self, request, uuid):
+    @classmethod
+    def _get_document_formset(cls, client, request=None, read_only=False):
+
+        extra = 1 if read_only else 0
+
+        document_formset = modelformset_factory(
+            Document,
+            form=DocumentForm.type_limited_document_form_factory(client.type),
+            extra=extra,
+            can_delete=not read_only,
+        )
+
+        if request is None:
+            # Build formset containing all documents for this client
+            return document_formset(
+                queryset=client.juristic_person.documents.all().order_by("created")
+            )
+        else:
+            # Build document formset from request
+            return document_formset(request.POST, request.FILES)
+
+    def get(self, request, uuid, **kwargs):
 
         client = get_object_or_404(Client, uuid=uuid)
-        formset = self._get_document_formset(client)
-        helper = DocumentFormHelper()
+
+        read_only=kwargs.pop("read_only", False)
+        formset = self._get_document_formset(client, read_only=read_only)
+        helper = DocumentFormHelper(read_only=read_only)
 
         return render(
             self.request,
@@ -278,6 +301,24 @@ class DocumentView(View):
             },
         )
 
+
+class DocumentDetailView(DocumentView):
+    def get(self, request, uuid, **kwargs):
+        # Always retrieve form in read only mode
+        kwargs["read_only"] = True
+        return super().get(request, uuid, **kwargs)
+
+
+document_detail_view = DocumentDetailView.as_view()
+
+
+class DocumentUpdateView(DocumentView):
+
+    def get(self, request, uuid, **kwargs):
+        # Always retrieve form in editable mode
+        kwargs["read_only"] = False
+        return super().get(request, uuid, **kwargs)
+
     def post(self, request, *args, **kwargs):
 
         client = get_object_or_404(Client, uuid=kwargs["uuid"])
@@ -287,25 +328,6 @@ class DocumentView(View):
             return self._upload_files(request, client)
         else:
             return self._save_changes(request, client)
-
-    @classmethod
-    def _get_document_formset(cls, client, request=None):
-
-        document_formset = modelformset_factory(
-            Document,
-            form=DocumentForm.type_limited_document_form_factory(client.type),
-            extra=1,
-            can_delete=True,
-        )
-
-        if request is None:
-            # Build formset containing all documents for this client
-            return document_formset(
-                queryset=client.juristic_person.documents.all().order_by("created")
-            )
-        else:
-            # Build document formset from request
-            return document_formset(request.POST, request.FILES)
 
     def _save_changes(self, request, client):
 
@@ -414,4 +436,4 @@ class DocumentView(View):
         )
 
 
-document_view = DocumentView.as_view()
+document_update_view = DocumentUpdateView.as_view()
