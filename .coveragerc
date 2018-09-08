@@ -1,5 +1,6 @@
 [run]
 include = atrade_backend/*
 omit = *migrations*, *tests*
-plugins =
-    django_coverage_plugin
+# django_code_coverage does not seem to work? Always shows template coverage as 0%.
+#plugins =
+#    django_coverage_plugin

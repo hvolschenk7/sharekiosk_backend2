@@ -1,6 +1,6 @@
 from crispy_forms.utils import render_crispy_form
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import validators
 from django.forms import modelformset_factory, modelform_factory
 from django.http import JsonResponse
@@ -94,7 +94,9 @@ class ClientTable(tables.Table):
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
 
-class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
+class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView):
+
+    permission_required = "clients.view_client"
 
     search_fields = [
         "user__username",
@@ -120,7 +122,9 @@ class ClientListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
 client_list_view = ClientListView.as_view()
 
 
-class ClientView(LoginRequiredMixin, NestedFormView):
+class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
+
+    permission_required = "clients.view_client"
 
     form_mappings = {
         slugify(Individual._meta.verbose_name.title()): IndividualClientForm,
@@ -185,6 +189,8 @@ class ClientView(LoginRequiredMixin, NestedFormView):
 
 
 class ClientCreateView(ClientView, CreateView):
+
+    permission_required = "clients.add_client"
     model = Client
 
     @property
@@ -205,6 +211,8 @@ client_create_view = ClientCreateView.as_view()
 
 
 class ClientUpdateView(ClientView, UpdateView):
+
+    permission_required = "clients.change_client"
     model = Client
 
     slug_field = "uuid"
@@ -257,7 +265,9 @@ class ClientDetailView(ClientView, DetailView):
 client_detail_view = ClientDetailView.as_view()
 
 
-class DocumentView(View):
+class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
+
+    permission_required = "clients.view_document"
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
@@ -313,6 +323,8 @@ document_detail_view = DocumentDetailView.as_view()
 
 
 class DocumentUpdateView(DocumentView):
+
+    permission_required = "clients.change_document"
 
     def get(self, request, uuid, **kwargs):
         # Always retrieve form in editable mode

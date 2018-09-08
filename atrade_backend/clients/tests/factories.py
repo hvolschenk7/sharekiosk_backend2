@@ -1,5 +1,6 @@
 import uuid as uuid
-from factory import DjangoModelFactory, Faker, SubFactory, RelatedFactory
+
+from factory import DjangoModelFactory, Faker, SubFactory
 from faker_e164.providers import E164Provider
 
 from ...users.admin import User
@@ -15,7 +16,6 @@ from ...clients.models import (
     PostalAddress,
     ClientGroup,
     IdentifierType,
-    JuristicPersonType,
     DocumentType,
 )
 
@@ -44,16 +44,8 @@ class BankAccountFactory(DjangoModelFactory):
         model = BankAccount
 
 
-class JuristicPersonTypeFactory(DjangoModelFactory):
-    name = Faker("word")
-
-    class Meta:
-        model = JuristicPersonType
-
-
 class DocumentTypeFactory(DjangoModelFactory):
     type = Faker("word")
-    for_client_type = RelatedFactory(JuristicPersonTypeFactory)
 
     class Meta:
         model = DocumentType
@@ -133,6 +125,7 @@ class CompanyFactory(DjangoModelFactory):
 class IndividualClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
+    user = SubFactory(UserFactory)
     zanibal_id = Faker("pyint")
     zanibal_client_number = Faker("pystr", max_chars=10)
     juristic_person_individual = SubFactory(IndividualFactory)
@@ -147,6 +140,7 @@ class IndividualClientFactory(DjangoModelFactory):
 class CompanyClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
+    user = SubFactory(UserFactory)
     zanibal_id = Faker("pyint")
     zanibal_client_number = Faker("pystr", max_chars=10)
     juristic_person_company = SubFactory(CompanyFactory)

@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.core import validators
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -684,19 +685,6 @@ class Trust(JuristicPersonModel):
         return self.trust_number
 
 
-class JuristicPersonType(TimeStampedModel, DateFramedModel):
-
-    name = models.CharField(
-        _("name"),
-        unique=True,
-        max_length=150,
-        help_text=_("The juristic person type. Must be unique."),
-    )
-
-    def __str__(self):
-        return f"{self.name}"
-
-
 class JuristicPersonMixin:
 
     juristic_person_individual = None
@@ -1009,26 +997,26 @@ class DocumentType(TimeStampedModel, DateFramedModel):
         help_text=_("Required. Name for this document type."),
     )
 
-    for_client_type = models.ManyToManyField(
-        JuristicPersonType,
+    content_type = models.ManyToManyField(
+        ContentType,
         blank=True,
         help_text=_(
-            "The type of client account that this document is applicable for. Leave blank for 'All'."
+            "The model type that this document is applicable for. Leave blank for 'All'."
         ),
     )
 
     def __str__(self):
         string_representation = f"{self.type}"
 
-        for_clients = self.for_client_type.all()
+        content_types = self.content_type.all()
 
-        if len(for_clients) == 0:
+        if len(content_types) == 0:
             return string_representation
 
         string_representation += " ("
 
-        for client in for_clients:
-            string_representation += f"{client}, "
+        for content_type in content_types:
+            string_representation += f"{content_type}, "
 
         string_representation = string_representation[:-2]
         string_representation += ")"

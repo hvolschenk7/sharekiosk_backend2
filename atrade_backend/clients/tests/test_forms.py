@@ -1,14 +1,14 @@
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
 from ...clients.tests.factories import (
     IndividualClientFactory,
     DocumentTypeFactory,
-    JuristicPersonTypeFactory,
 )
 from ...common.api.serializers import NestingSerializerMixin
-from ...clients.models import Client, Individual, Contact, Bank
+from ...clients.models import Client, Individual, Contact, Bank, Company
 
 from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
 from ...common.forms import NestedModelForm, Span
@@ -206,7 +206,7 @@ class TestDocumentForm:
 
         client = IndividualClientFactory.create()
         all_types = DocumentTypeFactory.create(type="ID document")
-        all_types.for_client_type.set([])
+        all_types.content_type.set([])
 
         form = DocumentForm.type_limited_document_form_factory(client.type)()
         choices = list(form.fields["type"].choices)
@@ -218,17 +218,17 @@ class TestDocumentForm:
     def test_type_limited_document_form_factory_this_client_type_only(self):
 
         client = IndividualClientFactory.create()
-        individual_type = JuristicPersonTypeFactory.create(name="Individual")
-        company_type = JuristicPersonTypeFactory.create(name="Company")
+        individual_type = ContentType.objects.get_for_model(Individual)
+        company_type = ContentType.objects.get_for_model(Company)
 
         all_types = DocumentTypeFactory.create(type="ID document")
-        all_types.for_client_type.set([])
+        all_types.content_type.set([])
 
         this_type = DocumentTypeFactory.create(type="Address")
-        this_type.for_client_type.set([individual_type])
+        this_type.content_type.set([individual_type])
 
         another_type = DocumentTypeFactory.create(type="Tax doc")
-        another_type.for_client_type.set([company_type])
+        another_type.content_type.set([company_type])
 
         form = DocumentForm.type_limited_document_form_factory(client.type)()
         choices = list(form.fields["type"].choices)

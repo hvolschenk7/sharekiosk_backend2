@@ -2,11 +2,11 @@ import copy
 from datetime import datetime
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from .factories import (
-    JuristicPersonTypeFactory,
     IdentifierTypeFactory,
     IndividualClientFactory,
     DocumentTypeFactory,
@@ -26,7 +26,6 @@ from ..models import (
     Document,
     AddressModelMixin,
     IdentifierType,
-    JuristicPersonType,
     ClientGroup,
     JuristicPersonMixin,
     get_default_id_type,
@@ -124,14 +123,14 @@ class TestAddressModelMixin:
 
 class TestClientGroup:
     def test_string_representation(self):
-        group = ClientGroupFactory.build(name="Regular")
+        group = ClientGroupFactory.build(name="Some group")
 
-        assert str(group) == "Regular"
+        assert str(group) == "Some group"
 
     def test_string_representation_default(self):
-        group = ClientGroupFactory.build(name="Regular", default=True)
+        group = ClientGroupFactory.build(name="Some group", default=True)
 
-        assert str(group) == "Regular (default)"
+        assert str(group) == "Some group (default)"
 
     def test_save_sets_single_default(self):
         ClientGroupFactory.create(name="Orig group", default=True)
@@ -282,13 +281,6 @@ class TestIndividualModel:
             "estate late" in proto_individual.name_prefix.lower()
             and "insolvent estate" in proto_individual.name_prefix.lower()
         )
-
-
-class TestJuristicPersonType:
-    def test_string_representation(self):
-        jp = JuristicPersonType(name="Company")
-
-        assert str(jp) == "Company"
 
 
 class TestJuristicPersonMixin:
@@ -555,11 +547,11 @@ class TestDocumentTypeModel:
 
     def test_string_representation(self):
         proto_doc_type = DocumentTypeFactory.create()
-        proto_person_type = JuristicPersonTypeFactory.create()
-        proto_doc_type.for_client_type.set([proto_person_type.id])
+        content_type = ContentType.objects.get_for_model(Individual)
+        proto_doc_type.content_type.set([content_type])
 
         assert (
-            str(proto_doc_type) == f"{proto_doc_type.type} ({proto_person_type.name})"
+            str(proto_doc_type) == f"{proto_doc_type.type} ({content_type})"
         )
 
 

@@ -1,29 +1,70 @@
 import pytest
+from django.core.management import call_command
+from selenium import webdriver
 
+from atrade_backend.clients.models import ClientGroup, IdentifierType
 from .factories import (
-    BankFactory,
     IndividualClientFactory,
     CompanyClientFactory,
-    ClientGroupFactory,
-    IdentifierTypeFactory,
 )
+
+from faker import Faker
+
+
+fake = Faker()
 
 
 @pytest.fixture
-def baseline_config():
-    BankFactory.create(name="FNB")
+def django_db_setup(django_db_setup, django_db_blocker):
+    with django_db_blocker.unblock():
 
-    identifier_types = [
-        "Identity document",
-        "Driver's license",
-        "International passport",
-    ]
-    for id_type in identifier_types:
-        IdentifierTypeFactory.create(type=id_type)
+        # Populate test database with basic initial configuration
+        call_command("loaddata", "identifier_type.json")
+        call_command("loaddata", "client_group.json")
+        call_command("loaddata", "bank.json")
 
-    client_groups = ["Regular", "Private", "Institutional"]
-    for client_group in client_groups:
-        ClientGroupFactory.create(name=client_group)
+
+@pytest.fixture
+def logged_in_user(client, django_user_model):
+    username = fake.name()
+    password = fake.word()
+    user = django_user_model.objects.create_user(username=username, password=password)
+    client.login(username=username, password=password)
+
+    return user
+
+
+@pytest.fixture(scope="module")
+def browser(request):
+    """Provide a selenium webdriver instance."""
+    # SetUp
+    options = webdriver.FirefoxOptions()
+    options.headless = True
+
+    browser = webdriver.Firefox(firefox_options=options)
+
+    yield browser
+
+    # TearDown
+    browser.quit()
+
+
+@pytest.fixture
+def authenticated_browser(browser, client, live_server, logged_in_user):
+    """
+    Return a browser instance with logged-in user session.
+
+    see: https://flowfx.de/blog/test-django-with-selenium-pytest-and-user-authentication/
+
+    """
+
+    cookie = client.cookies['sessionid']
+
+    browser.get(live_server.url)
+    browser.add_cookie({'name': 'sessionid', 'value': cookie.value, 'secure': False, 'path': '/'})
+    browser.refresh()
+
+    return browser
 
 
 @pytest.fixture
@@ -162,8 +203,8 @@ def zanibal_organization_data_sample():
 
 @pytest.fixture
 def individual_client_form_data():
-    identifier_type = IdentifierTypeFactory.create(type="Identity document")
-    client_group = ClientGroupFactory.create(name="Regular")
+    identifier_type = IdentifierType.objects.get(type="Identity document")
+    client_group = ClientGroup.objects.get(name="Regular")
     return {
         "start": "2017-11-16",
         "channel": "E",

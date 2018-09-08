@@ -12,7 +12,8 @@ pytest-sugar==0.9.1  # https://github.com/Frozenball/pytest-sugar
 factory-boy==2.11.1  # https://github.com/FactoryBoy/factory_boy
 faker==0.9.0  # https://github.com/joke2k/faker/releases
 faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
-uuid===1.30  # http://zesty.ca/python/
+uuid==1.30  # http://zesty.ca/python/
+selenium==3.14.0  # http://www.seleniumhq.org/
 
 # Code quality
 # ------------------------------------------------------------------------------
@@ -24,5 +25,5 @@ black==18.6b4  # https://github.com/ambv/black
 # ------------------------------------------------------------------------------
 django-debug-toolbar==1.9.1  # https://github.com/jazzband/django-debug-toolbar
 django-extensions==2.0.7  # https://github.com/django-extensions/django-extensions
-django-coverage-plugin==1.5.0  # https://github.com/nedbat/django_coverage_plugin
+django-coverage-plugin==1.6.0  # https://github.com/nedbat/django_coverage_plugin
 pytest-django==3.3.2  # https://github.com/pytest-dev/pytest-django

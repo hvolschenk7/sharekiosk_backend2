@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.urls import reverse
 from django.views.generic import DetailView, RedirectView, UpdateView
 from django_tables2 import SingleTableView, tables, columns, A
@@ -22,21 +22,23 @@ class UserTable(tables.Table):
     created = columns.DateColumn(short=False, verbose_name="Joined")
 
 
-class UserDetailView(LoginRequiredMixin, DetailView):
+class UserView(LoginRequiredMixin, PermissionRequiredMixin):
+    permission_required = "users.view_user"
 
     model = User
     slug_field = "username"
     slug_url_kwarg = "username"
+
+
+class UserDetailView(UserView, DetailView):
+    pass
 
 
 user_detail_view = UserDetailView.as_view()
 
 
-class UserListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
+class UserListView(UserView, SearchableListMixin, SingleTableView):
     search_fields = ["username", "email"]
-    model = User
-    slug_field = "username"
-    slug_url_kwarg = "username"
 
     table_class = UserTable
 
@@ -44,9 +46,9 @@ class UserListView(LoginRequiredMixin, SearchableListMixin, SingleTableView):
 user_list_view = UserListView.as_view()
 
 
-class UserUpdateView(LoginRequiredMixin, UpdateView):
+class UserUpdateView(UserView, UpdateView):
 
-    model = User
+    permission_required = "users.change_user"
     fields = [
         "security_question",
         "security_answer",

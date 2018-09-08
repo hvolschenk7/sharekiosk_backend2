@@ -38,7 +38,7 @@
         <img class="d-none d-md-block" src="{% static 'images/brand_logo.png' %}" height="40" alt="A-Trade Logo" />
     </a>
     <div class="dropdown">
-        <a class="btn dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <a class="btn dropdown-toggle" href="#" role="button" id="nav-menu-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
             <button
                 class="navbar-toggler border-0"
                 type="button"
@@ -54,7 +54,7 @@
             </button>
         </a>
 
-        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuLink">
+        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="nav-menu-dropdown">
             <a class="dropdown-item" href="{% url 'users:detail' request.user %}">My Profile</a>
             <a class="dropdown-item" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
             <div class="dropdown-divider"></div>

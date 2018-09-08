@@ -301,8 +301,8 @@ class DocumentForm(ModelForm):
 
                 super().__init__(*args, **kwargs)
                 self.fields["type"].queryset = DocumentType.objects.filter(
-                    Q(for_client_type__name__iexact=client_type)
-                    | Q(for_client_type__exact=None)
+                    Q(content_type__model__iexact=client_type)
+                    | Q(content_type__exact=None)
                 )
 
         return TypeLimitedDocumentForm
