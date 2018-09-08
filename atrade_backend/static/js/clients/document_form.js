@@ -17,7 +17,6 @@ function hideProgressbar () {
 
 function configureFileUploadWidget () {
   if (undefined !== $('#document-list-form').data('blueimp-fileupload')) {
-    console.log('Resetting file upload plugin...')
     $('#document-list-form').fileupload('destroy')
   }
 
@@ -49,7 +48,7 @@ function configureFileUploadWidget () {
 
     done: function (e, data) {
       if (data.result.success) {
-        $('#document-list-form').html(data.result.data)
+        $('#document-list-form_table').html(data.result.data)
         messages.success(data.result.message, true)
       } else {
         messages.error(data.result.message + ': ' + JSON.stringify(data.result.data), true)
@@ -69,33 +68,33 @@ $(document).ready(function () {
 })
 
 // Submit post on submit
-$('#document-list-form').on('submit', function (event) {
-  $('body').removeClass('loaded')
-  event.preventDefault()
-
-  $.ajax({
-    url: window.location.pathname, // the endpoint
-    type: 'POST', // http method
-    data: $(this).serialize(), // data sent with the post request
-    dataType: 'json',
-
-    // handle a successful response
-    success: function (json) {
-      if (json.success) {
-        $('#document-list-form').html(json.data)
-        messages.success(json.message, true)
-      } else {
-        messages.error(json.message + ': ' + JSON.stringify(json.data), true)
-      }
-    },
-
-    // handle a non-successful response
-    error: function (xhr, errmsg, err) {
-      messages.error(xhr.status + ': ' + err, true)
-    }
-
-  }).then(function () {
-    $('body').addClass('loaded')
-    configureFileUploadWidget()
-  })
-})
+// $('#document-list-form').on('submit', function (event) {
+//   $('body').removeClass('loaded')
+//   event.preventDefault()
+//
+//   $.ajax({
+//     url: window.location.pathname, // the endpoint
+//     type: 'POST', // http method
+//     data: $(this).serialize(), // data sent with the post request
+//     dataType: 'json',
+//
+//     // handle a successful response
+//     success: function (json) {
+//       if (json.success) {
+//         $('#document-list-form').html(json.data)
+//         messages.success(json.message, true)
+//       } else {
+//         messages.error(json.message + ': ' + JSON.stringify(json.data), true)
+//       }
+//     },
+//
+//     // handle a non-successful response
+//     error: function (xhr, errmsg, err) {
+//       messages.error(xhr.status + ': ' + err, true)
+//     }
+//
+//   }).then(function () {
+//     $('body').addClass('loaded')
+//     configureFileUploadWidget()
+//   })
+// })

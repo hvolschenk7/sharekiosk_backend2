@@ -17,7 +17,7 @@ from ...clients.forms import (
     CompanyClientForm,
     AlternateContactForm,
 )
-from ...clients.models import Client, AlternateContact
+from ...clients.models import Client, AlternateContact, Document
 from ...clients.views import (
     ClientView,
     ClientCreateView,
@@ -123,7 +123,6 @@ class TestClientView:
         test_view = ClientTest()
         assert test_view.client_type == "company"
 
-    @pytest.mark.django_db
     def test_client_type_property_by_object(self, proto_client_individual):
         class ClientTest(ClientView, View):
             kwargs = {}
@@ -142,7 +141,6 @@ class TestClientView:
         test_view.kwargs["type"] = "individual"
         assert test_view.form_class == IndividualClientForm
 
-    @pytest.mark.django_db
     def test_form_class_property_by_object(
         self, proto_client_individual, proto_client_company
     ):
@@ -190,12 +188,12 @@ class TestClientView:
 
 
 class TestClientDetailView:
-    @pytest.mark.django_db
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/{IndividualClientFactory.create().uuid}/")
+            individual = IndividualClientFactory.create()
+            request = rf.get(f"/clients/{individual.uuid}/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+            ClientDetailView.as_view()(request, uuid=individual.uuid)
 
     @pytest.mark.webtest
     def test_get_authorized_view_does_not_show_edit_button(self, live_server, authenticated_browser, logged_in_user):
@@ -230,7 +228,6 @@ class TestClientDetailView:
 
 
 class TestClientListView:
-    @pytest.mark.django_db
     def test_get_context_data(self, rf):
         test_view = ClientListView()
         test_view.object_list = []
@@ -239,7 +236,6 @@ class TestClientListView:
 
         assert "client_types" in test_view.get_context_data()
 
-    @pytest.mark.django_db
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/clients/")
@@ -279,14 +275,12 @@ class TestClientListView:
 
 
 class TestClientCreateView:
-    @pytest.mark.django_db
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/clients/create/individual/", follow=False)
             request.user = logged_in_user
             ClientCreateView.as_view()(request)
 
-    @pytest.mark.django_db
     def test_get_authorized_add(self, client, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
 
@@ -337,14 +331,14 @@ class TestClientCreateView:
 
 
 class TestClientUpdateView:
-    @pytest.mark.django_db
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/update/{IndividualClientFactory.create().uuid}/")
-            request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+            individual = IndividualClientFactory.create()
 
-    @pytest.mark.django_db
+            request = rf.get(f"/clients/update/{individual.uuid}/")
+            request.user = logged_in_user
+            ClientDetailView.as_view()(request, uuid=individual.uuid)
+
     def test_get_authorized_change(self, rf, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
 
@@ -360,3 +354,48 @@ class TestClientUpdateView:
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/client_form.html"
+
+
+class TestDocumentDetailView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+
+            client = IndividualClientFactory.create()
+            request = rf.get(f"/clients/documents/{client.uuid}/")
+            request.user = logged_in_user
+            ClientDetailView.as_view()(request, uuid=client.uuid)
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_edit_button(self, live_server, authenticated_browser, logged_in_user):
+        with pytest.raises(NoSuchElementException):
+            content_type = ContentType.objects.get_for_model(Document)
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_document",
+                    content_type=content_type,
+                ),
+            )
+            authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
+            authenticated_browser.find_element_by_id("edit-button")
+
+    @pytest.mark.webtest
+    def test_get_authorized_change_shows_edit_button(self, live_server, authenticated_browser, logged_in_user):
+        content_type = ContentType.objects.get_for_model(Document)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="change_document",
+                content_type=content_type,
+            ),
+        )
+        authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
+        authenticated_browser.find_element_by_id("edit-button")
+
+    def test_no_docs_uploaded_shows_notification(self, client, admin_user):
+        client.force_login(admin_user)
+        response = client.get(f"/clients/documents/{IndividualClientFactory.create().uuid}/", follow=False)
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/document_form.html"
+        assert b"No documents uploaded yet" in response.content
+

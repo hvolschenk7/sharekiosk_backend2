@@ -3,9 +3,10 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import validators
 from django.forms import modelformset_factory, modelform_factory
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
+from django.urls import reverse
 from django.utils.text import slugify
 from django.views import View
 from django.views.generic import UpdateView, CreateView, DetailView
@@ -131,6 +132,9 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
         slugify(Company._meta.verbose_name.title()): CompanyClientForm,
         slugify(Trust._meta.verbose_name.title()): TrustClientForm,
     }
+
+    class Meta:
+        abstract = True
 
     @property
     def client_type(self):
@@ -271,16 +275,22 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
-    @classmethod
-    def _get_document_formset(cls, client, request=None, read_only=False):
+    class Meta:
+        abstract = True
 
-        extra = 1 if read_only else 0
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.read_only = True
+
+    def _get_document_formset(self, client, request=None):
+
+        extra = 0 if self.read_only else 1
 
         document_formset = modelformset_factory(
             Document,
             form=DocumentForm.type_limited_document_form_factory(client.type),
             extra=extra,
-            can_delete=not read_only,
+            can_delete=not self.read_only,
         )
 
         if request is None:
@@ -295,14 +305,12 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def get(self, request, uuid, **kwargs):
 
         client = get_object_or_404(Client, uuid=uuid)
-
-        read_only=kwargs.pop("read_only", False)
-        formset = self._get_document_formset(client, read_only=read_only)
-        helper = DocumentFormHelper(read_only=read_only)
+        formset = self._get_document_formset(client)
+        helper = DocumentFormHelper(read_only=self.read_only)
 
         return render(
             self.request,
-            "clients/document_upload.html",
+            "clients/document_form.html",
             {
                 "object": client,
                 "formset": formset,
@@ -313,10 +321,8 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 class DocumentDetailView(DocumentView):
-    def get(self, request, uuid, **kwargs):
-        # Always retrieve form in read only mode
-        kwargs["read_only"] = True
-        return super().get(request, uuid, **kwargs)
+    # Exactly the same as parent class
+    pass
 
 
 document_detail_view = DocumentDetailView.as_view()
@@ -326,13 +332,11 @@ class DocumentUpdateView(DocumentView):
 
     permission_required = "clients.change_document"
 
-    def get(self, request, uuid, **kwargs):
-        # Always retrieve form in editable mode
-        kwargs["read_only"] = False
-        return super().get(request, uuid, **kwargs)
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.read_only = False
 
     def post(self, request, *args, **kwargs):
-
         client = get_object_or_404(Client, uuid=kwargs["uuid"])
 
         if len(request.FILES) > 0:
@@ -356,20 +360,9 @@ class DocumentUpdateView(DocumentView):
                 deleted_message = _(f" Deleted {deleted} document(s).")
 
             formset.save()
+            messages.success(request, _(f"Saved changes to {saved} document(s).{deleted_message}"))
 
-            message = _(f"Saved changes to {saved} document(s).{deleted_message}")
-
-            # Use the recently saved document to display a new editable version of the form immediately
-            formset = self._get_document_formset(client)
-            helper = DocumentFormHelper()
-            context = {"object": client, "form_id": "document-list"}
-            context.update(csrf(request))
-
-            formset_html = render_crispy_form(formset, helper=helper, context=context)
-
-            return JsonResponse(
-                {"success": True, "message": message, "data": formset_html}
-            )
+            return HttpResponseRedirect(reverse("clients:documents_detail", kwargs={"uuid": client.uuid}))
 
         formset_errors = {}
 
@@ -430,7 +423,12 @@ class DocumentUpdateView(DocumentView):
 
             formset = self._get_document_formset(client)
             helper = DocumentFormHelper()
-            context = {"object": client, "form_id": "document-list"}
+            context = {
+                "object": client,
+                "formset": formset,
+                "helper": helper,
+                "form_id": "document-list",
+            }
             context.update(csrf(request))
 
             formset_html = render_crispy_form(formset, helper=helper, context=context)
