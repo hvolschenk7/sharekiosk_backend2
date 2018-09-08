@@ -9,7 +9,9 @@ from django.db import models
 from django.forms import modelform_factory
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
+from tenacity import RetryError
 
+from atrade_backend.common.utils import tenacious_get
 from config.settings.base import REDIS_LOGGER
 from ..common.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, CompanyClientForm, TrustClientForm
@@ -167,14 +169,18 @@ class ZanibalClientID(TimeStampedModel):
         )
 
     @classmethod
-    def sync_client_form_zanibal_backend(cls, id, api_client):
+    def sync_client_form_zanibal_backend(cls, id_, api_client):
         from atrade_backend.clients.api import serializers
 
-        redis_logger.info(f"Now syncing '{id}'...")
+        redis_logger.info(f"Now syncing '{id_}'...")
 
-        client_data = api_client.get(
-            f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id}", format="json"
-        )
+        try:
+            client_data = tenacious_get(api_client, f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id_}")
+        except RetryError:
+            redis_logger.error(
+                f"Error fetching '{id_}', maximum retries exceeded."
+            )
+            return
 
         errors = {}
         # Deserialize client
