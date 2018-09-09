@@ -283,6 +283,16 @@ class TestIndividualModel:
         )
 
 
+class TestJuristicPersonModel:
+
+    def test_get_documents_by_status(self, individual_client_with_docs):
+        assert len(individual_client_with_docs.juristic_person.get_documents_by_status([])) == 2
+        assert len(individual_client_with_docs.juristic_person.get_documents_by_status([Document.STATUS_CHOICES.N])) == 1
+
+    def test_get_outstanding_document_types(self, individual_client_with_docs):
+        assert len(individual_client_with_docs.juristic_person.get_outstanding_document_types()) == 1
+
+
 class TestJuristicPersonMixin:
     def test_type_individual(self, proto_client_individual):
         assert proto_client_individual.type == Individual._meta.verbose_name.title()
@@ -312,12 +322,6 @@ class TestJuristicPersonMixin:
         )
         assert len(JuristicPersonMixin.get_configured_person_types()) == len(
             configured_types
-        )
-
-    @pytest.mark.skip(reason="TODO: Not all person types have been configured yet.")
-    def test_all_person_types_have_been_configured(self):
-        assert len(JuristicPersonMixin.get_available_person_types()) == len(
-            JuristicPersonMixin.get_configured_person_types()
         )
 
     def test_juristic_person(self, proto_client_company, proto_client_individual):
@@ -455,7 +459,8 @@ class TestClientModel:
             == f"{proto_client_individual.id} - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
-    def test_string_representation_fallback_not_saved(self, proto_client_individual):
+    def test_string_representation_fallback_not_saved(self):
+        proto_client_individual = IndividualClientFactory.build()
         proto_client_individual.juristic_person_individual = None
 
         assert (

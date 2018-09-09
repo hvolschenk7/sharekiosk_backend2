@@ -16,13 +16,11 @@ Issues with the above approach:
 3. Really Unforgiving: No way to override this behavior
 4. Undocumented: No mention in the documentation, or it's too hard for me to find
 */
-$('.form-group').removeClass('row');
-
+$('.form-group').removeClass('row')
 
 var csrftoken = utils.getCookie('csrftoken')
 
 $(document).ready(function () {
-
   // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
   $.ajaxSetup({
     beforeSend: function (xhr, settings) {
@@ -33,11 +31,16 @@ $(document).ready(function () {
   })
 
   // Specify century to use for two-digit dates. See 'Parsing two digit years' section of http://momentjs.com/docs/#/parsing/string-format/
-  moment.parseTwoDigitYear = function(yearString) {
+  moment.parseTwoDigitYear = function (yearString) {
     if (parseInt(yearString) <= 15) {
-        return parseInt(yearString) + 2000
+      return parseInt(yearString) + 2000
     } else {
-        return parseInt(yearString) + 1900
+      return parseInt(yearString) + 1900
     }
   }
+
+  // Enable bootstrap popovers
+  $(function () {
+    $('[data-toggle="tooltip"]').tooltip()
+  })
 })

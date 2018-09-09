@@ -153,7 +153,12 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
     def get_context_data(self, **kwargs):
         kwargs["client_type_display"] = _get_client_type_options()[self.client_type]
         kwargs["client_type"] = self.client_type
-        return super().get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
+
+        if self.object is not None:
+            # Add FICA doc status so that badges can be rendered in the nav menu
+            context.update(**DocumentView.get_doc_status_context(self.object))
+        return context
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -304,6 +309,26 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
             # Build document formset from request
             return document_formset(request.POST, request.FILES)
 
+    @classmethod
+    def get_doc_status_context(cls, client):
+        has_docs = client.juristic_person.documents.count() > 0
+        outstanding_docs = client.juristic_person.get_outstanding_document_types()
+        unverified_docs = []
+
+        if has_docs:
+            unverified_docs = client.juristic_person.get_documents_by_status(
+                [Document.STATUS_CHOICES.N, Document.STATUS_CHOICES.P]
+            )
+
+        context = {
+            "has_docs": has_docs,
+            "outstanding_docs": outstanding_docs,
+            "outstanding_counter": len(outstanding_docs),
+            "unverified_docs": unverified_docs,
+            "unverified_counter": len(unverified_docs),
+        }
+        return context
+
     def get(self, request, uuid, **kwargs):
 
         client = get_object_or_404(Client, uuid=uuid)
@@ -318,6 +343,7 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "formset": formset,
                 "helper": helper,
                 "form_id": "document-list",
+                **self.get_doc_status_context(client),
             },
         )
 

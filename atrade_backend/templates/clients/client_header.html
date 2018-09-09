@@ -26,6 +26,12 @@
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.url_name == 'documents_detail' or request.resolver_match.url_name == 'documents_update' %} active {% endif %}" href="{% url 'clients:documents_detail' object.uuid %}">Documents</a>
+                    {% if outstanding_counter > 0 %}
+                        <span id="outstanding-badge" class="badge badge-danger ml-1" data-toggle="tooltip" title="{{ outstanding_counter }} outstanding">{{ outstanding_counter}}</span>
+                    {% endif %}
+                    {% if unverified_counter > 0 %}
+                        <span id="unverified-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="{{ unverified_counter }} unverified">{{ unverified_counter }}</span>
+                    {% endif %}
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Workflow</a>

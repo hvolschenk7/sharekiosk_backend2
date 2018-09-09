@@ -1,9 +1,10 @@
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from selenium import webdriver
 
-from atrade_backend.clients.models import ClientGroup, IdentifierType
-from .factories import IndividualClientFactory, CompanyClientFactory
+from atrade_backend.clients.models import ClientGroup, IdentifierType, Document, Individual, DocumentType
+from .factories import IndividualClientFactory, CompanyClientFactory, DocumentTypeFactory, DocumentFactory
 
 from faker import Faker
 
@@ -303,3 +304,31 @@ def valid_phone_numbers():
         ("+1 555 1234567", "+1 555-123-4567"),
         ("", ""),
     ]
+
+
+@pytest.fixture
+def individual_client_with_docs():
+    proto_client_individual = IndividualClientFactory.create()
+    # Create three new doc types for 'individual' type models
+    doc_types = {"Identity document": Document.STATUS_CHOICES.N, "Tax number": Document.STATUS_CHOICES.V,
+                 "Bank account": Document.STATUS_CHOICES.P}
+
+    docs = []
+    for doc_type, doc_status in doc_types.items():
+        proto_doc_type = DocumentTypeFactory.create(
+            type=doc_type
+        )
+        if doc_type != "Bank account":
+            # Keep 'bank account' as a generic type that can be linked to any model type.
+            proto_doc_type.content_type.set([ContentType.objects.get_for_model(Individual)])
+
+            docs.append(
+                DocumentFactory(
+                    type=DocumentType.objects.get(id=proto_doc_type.id),
+                    juristic_person_individual=Individual.objects.get(
+                        identifier=proto_client_individual.juristic_person.identifier),
+                    status=doc_status
+                )
+            )
+
+    return proto_client_individual

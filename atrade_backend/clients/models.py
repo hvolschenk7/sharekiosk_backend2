@@ -6,6 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core import validators
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models import Q
 from django.urls import reverse
 from django_countries.fields import CountryField
 from djangoyearlessdate.models import YearlessDateField
@@ -375,10 +376,24 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
     postal_address = models.ForeignKey(PostalAddress, on_delete=models.PROTECT)
 
     def get_short_name(self):
-        raise NotImplementedError("No implementation found for abstract method")
+        raise NotImplementedError("No implementation found for abstract method 'get_short_name'.")
 
     def get_full_name(self):
-        raise NotImplementedError("No implementation found for abstract method")
+        raise NotImplementedError("No implementation found for abstract method 'get_full_name'.")
+
+    def get_documents_by_status(self, status):
+        return [doc for doc in self.documents.all() if doc.status in status or len(status) == 0]
+
+    def get_outstanding_document_types(self):
+        current_doc_types = [doc.type for doc in self.get_documents_by_status([])]
+        content_type = ContentType.objects.get_for_model(type(self))
+
+        all_doc_types = DocumentType.objects.all().filter(
+            Q(content_type=content_type)
+            | Q(content_type__exact=None)
+        )
+
+        return [doc_type for doc_type in all_doc_types if doc_type not in current_doc_types]
 
     def __str__(self):
         return self.get_full_name()

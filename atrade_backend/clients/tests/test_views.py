@@ -30,7 +30,7 @@ from ...clients.views import (
     ClientListView,
     ClientDetailView,
     ClientUpdateView,
-)
+    DocumentView)
 from ...common.views import NestedFormView
 
 
@@ -594,6 +594,16 @@ class TestClientUpdateView:
         assert response.template_name[0] == "clients/client_form.html"
 
 
+class TestDocumentView:
+    @pytest.mark.django_db
+    def test_get_doc_status_context(self, individual_client_with_docs):
+        context = DocumentView.get_doc_status_context(individual_client_with_docs)
+
+        assert context["has_docs"] is True
+        assert context["outstanding_counter"] == 1
+        assert context["unverified_counter"] == 1
+
+
 class TestDocumentDetailView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
@@ -648,13 +658,10 @@ class TestDocumentDetailView:
         assert b"No documents uploaded yet" in response.content
 
     @pytest.mark.webtest
-    def test_ui_view(self, live_server, admin_browser):
-        individual_client = IndividualClientFactory.create()
-        DocumentFactory(juristic_person_individual=individual_client.juristic_person)
-        DocumentFactory(juristic_person_individual=individual_client.juristic_person)
+    def test_ui_view(self, live_server, admin_browser, individual_client_with_docs):
 
         admin_browser.get(
-            f"{live_server.url}/clients/documents/{individual_client.uuid}/"
+            f"{live_server.url}/clients/documents/{individual_client_with_docs.uuid}/"
         )
 
         # Shows edit button
@@ -663,6 +670,14 @@ class TestDocumentDetailView:
         # Shows the two documents
         admin_browser.find_element_by_id("id_form-0-status")
         status = admin_browser.find_element_by_id("id_form-1-status")
+
+        # Shows the outstanding docs badges
+        assert admin_browser.find_element_by_id("outstanding-badge").text == "1"
+        assert admin_browser.find_element_by_id("unverified-badge").text == "1"
+
+        # Shows the outstanding notification messages
+        assert admin_browser.find_element_by_xpath("//div[contains(text(), 'is outstanding')]")
+        assert admin_browser.find_element_by_xpath("//div[contains(text(), 'has not been verified')]")
 
         # Fields are disabled / read only
         assert status.get_attribute("disabled") == "true"

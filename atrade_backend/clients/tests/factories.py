@@ -53,15 +53,6 @@ class DocumentTypeFactory(DjangoModelFactory):
         model = DocumentType
 
 
-class DocumentFactory(DjangoModelFactory):
-
-    type = SubFactory(DocumentTypeFactory)
-    file = django.FileField(filename=f"{Faker('word')}_file.pdf")
-
-    class Meta:
-        model = Document
-
-
 class AlternateContactFactory(DjangoModelFactory):
     name = f"{Faker('first_name')} {Faker('last_name')}"
 
@@ -118,6 +109,16 @@ class IndividualFactory(DjangoModelFactory):
 
     class Meta:
         model = Individual
+
+
+class DocumentFactory(DjangoModelFactory):
+
+    type = SubFactory(DocumentTypeFactory)
+    file = django.FileField(filename=f"{Faker('word')}_file.pdf")
+    juristic_person_individual = SubFactory(IndividualFactory)
+
+    class Meta:
+        model = Document
 
 
 class CompanyFactory(DjangoModelFactory):
