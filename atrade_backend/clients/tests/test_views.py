@@ -10,8 +10,12 @@ from selenium.webdriver.common.keys import Keys
 
 from atrade_backend.conftest import wait_for_page_load
 from ...clients import views
-from ...clients.tests.factories import IndividualClientFactory, DocumentFactory, CompanyClientFactory, \
-    TrustClientFactory
+from ...clients.tests.factories import (
+    IndividualClientFactory,
+    DocumentFactory,
+    CompanyClientFactory,
+    TrustClientFactory,
+)
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -24,7 +28,9 @@ from ...clients.views import (
     ClientView,
     ClientCreateView,
     ClientListView,
-    ClientDetailView, ClientUpdateView)
+    ClientDetailView,
+    ClientUpdateView,
+)
 from ...common.views import NestedFormView
 
 
@@ -198,34 +204,35 @@ class TestClientDetailView:
             ClientDetailView.as_view()(request, uuid=individual.uuid)
 
     @pytest.mark.webtest
-    def test_get_authorized_view_does_not_show_edit_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_view_does_not_show_edit_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         with pytest.raises(NoSuchElementException):
             content_type = ContentType.objects.get_for_model(Client)
 
             logged_in_user.user_permissions.add(
                 Permission.objects.get(
-                    codename="view_client",
-                    content_type=content_type,
-                ),
+                    codename="view_client", content_type=content_type
+                )
             )
-            authenticated_browser.get(f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/")
+            authenticated_browser.get(
+                f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/"
+            )
             authenticated_browser.find_element_by_id("editbutton")
 
     @pytest.mark.webtest
-    def test_get_authorized_change_shows_edit_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_change_shows_edit_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         content_type = ContentType.objects.get_for_model(Client)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(
-                codename="view_client",
-                content_type=content_type,
-            ),
-            Permission.objects.get(
-                codename="change_client",
-                content_type=content_type,
-            )
+            Permission.objects.get(codename="view_client", content_type=content_type),
+            Permission.objects.get(codename="change_client", content_type=content_type),
         )
-        authenticated_browser.get(f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/")
+        authenticated_browser.get(
+            f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/"
+        )
         authenticated_browser.find_element_by_id("edit-button")
 
     @pytest.mark.webtest
@@ -237,10 +244,14 @@ class TestClientDetailView:
         admin_browser.find_element_by_id("edit-button")
 
         # Shows correct client
-        admin_browser.find_element_by_xpath(f"//span[text()='{individual_client.juristic_person.identifier}']")
+        admin_browser.find_element_by_xpath(
+            f"//span[text()='{individual_client.juristic_person.identifier}']"
+        )
 
         # 'Overview' nav link is active
-        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Overview']").get_attribute("class")
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='Overview']"
+        ).get_attribute("class")
 
 
 class TestClientListView:
@@ -256,35 +267,34 @@ class TestClientListView:
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/clients/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+            ClientDetailView.as_view()(
+                request, uuid=IndividualClientFactory.create().uuid
+            )
 
     @pytest.mark.webtest
-    def test_get_authorized_view_does_not_show_new_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_view_does_not_show_new_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         with pytest.raises(NoSuchElementException):
             content_type = ContentType.objects.get_for_model(Client)
 
             logged_in_user.user_permissions.add(
                 Permission.objects.get(
-                    codename="view_client",
-                    content_type=content_type,
-                ),
+                    codename="view_client", content_type=content_type
+                )
             )
             authenticated_browser.get(f"{live_server.url}/clients/")
             authenticated_browser.find_element_by_id("new-dropdown")
 
     @pytest.mark.webtest
-    def test_get_authorized_add_shows_new_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_add_shows_new_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         content_type = ContentType.objects.get_for_model(Client)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(
-                codename="view_client",
-                content_type=content_type,
-            ),
-            Permission.objects.get(
-                codename="add_client",
-                content_type=content_type,
-            )
+            Permission.objects.get(codename="view_client", content_type=content_type),
+            Permission.objects.get(codename="add_client", content_type=content_type),
         )
         authenticated_browser.get(f"{live_server.url}/clients/")
         authenticated_browser.find_element_by_id("new-dropdown")
@@ -296,7 +306,9 @@ class TestClientListView:
         admin_browser.get(f"{live_server.url}/clients/")
 
         # 'Clients' nav link is active
-        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Clients']").get_attribute("class")
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='Clients']"
+        ).get_attribute("class")
 
         # Shows the two clients
         admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
@@ -316,10 +328,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.contact.first_name, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -335,10 +353,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.contact.last_name, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -351,13 +375,21 @@ class TestClientListView:
 
         # Search by last name
         search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(str(client_1.juristic_person.contact.cell_phone), Keys.ENTER)
+        search_box.send_keys(
+            str(client_1.juristic_person.contact.cell_phone), Keys.ENTER
+        )
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -373,10 +405,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.contact.email_address, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -392,10 +430,16 @@ class TestClientListView:
         search_box.send_keys(client_1.user.username, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -411,10 +455,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -430,10 +480,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -449,10 +505,16 @@ class TestClientListView:
         search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
         with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{client_1.get_full_name()}']"
+            )
             try:
-                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
-                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+                admin_browser.find_element_by_xpath(
+                    f"//a[text()='{client_2.get_full_name()}']"
+                )
+                raise Exception(
+                    f"'{client_2.get_full_name()}' should not be in the search results."
+                )
             except NoSuchElementException:
                 # Good
                 assert True
@@ -469,10 +531,7 @@ class TestClientCreateView:
         content_type = ContentType.objects.get_for_model(Client)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(
-                codename="add_client",
-                content_type=content_type,
-            )
+            Permission.objects.get(codename="add_client", content_type=content_type)
         )
         response = client.get(f"/clients/create/individual/", follow=False)
 
@@ -497,10 +556,14 @@ class TestClientCreateView:
         assert contact_email.get_attribute("value") == "john.doe@nowhere.com"
 
         # Date is copied from ID
-        dob = admin_browser.find_element_by_id("id_juristic_person_individual-date_of_birth")
+        dob = admin_browser.find_element_by_id(
+            "id_juristic_person_individual-date_of_birth"
+        )
         assert dob.get_attribute("text") is None
 
-        id_ = admin_browser.find_element_by_id("id_juristic_person_individual-identifier")
+        id_ = admin_browser.find_element_by_id(
+            "id_juristic_person_individual-identifier"
+        )
         id_.send_keys("7703175014085", Keys.TAB)
 
         assert dob.get_attribute("value") == "1977-03-17"
@@ -519,14 +582,13 @@ class TestClientUpdateView:
         content_type = ContentType.objects.get_for_model(Client)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(
-                codename="change_client",
-                content_type=content_type,
-            )
+            Permission.objects.get(codename="change_client", content_type=content_type)
         )
         request = rf.get(f"/clients/update/", follow=False)
         request.user = logged_in_user
-        response = ClientUpdateView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+        response = ClientUpdateView.as_view()(
+            request, uuid=IndividualClientFactory.create().uuid
+        )
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/client_form.html"
@@ -542,39 +604,44 @@ class TestDocumentDetailView:
             ClientDetailView.as_view()(request, uuid=client.uuid)
 
     @pytest.mark.webtest
-    def test_get_authorized_view_does_not_show_edit_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_view_does_not_show_edit_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         with pytest.raises(NoSuchElementException):
             content_type = ContentType.objects.get_for_model(Document)
 
             logged_in_user.user_permissions.add(
                 Permission.objects.get(
-                    codename="view_document",
-                    content_type=content_type,
+                    codename="view_document", content_type=content_type
                 )
             )
-            authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
+            authenticated_browser.get(
+                f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/"
+            )
             authenticated_browser.find_element_by_id("edit-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_change_shows_edit_button(self, live_server, authenticated_browser, logged_in_user):
+    def test_get_authorized_change_shows_edit_button(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
         content_type = ContentType.objects.get_for_model(Document)
 
         logged_in_user.user_permissions.add(
+            Permission.objects.get(codename="view_document", content_type=content_type),
             Permission.objects.get(
-                codename="view_document",
-                content_type=content_type,
+                codename="change_document", content_type=content_type
             ),
-            Permission.objects.get(
-                codename="change_document",
-                content_type=content_type,
-            )
         )
-        authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
+        authenticated_browser.get(
+            f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/"
+        )
         authenticated_browser.find_element_by_id("edit-button")
 
     def test_no_docs_uploaded_shows_notification(self, client, admin_user):
         client.force_login(admin_user)
-        response = client.get(f"/clients/documents/{IndividualClientFactory.create().uuid}/", follow=False)
+        response = client.get(
+            f"/clients/documents/{IndividualClientFactory.create().uuid}/", follow=False
+        )
 
         assert response.status_code == 200
         assert response.templates[0].name == "clients/document_form.html"
@@ -586,7 +653,9 @@ class TestDocumentDetailView:
         DocumentFactory(juristic_person_individual=individual_client.juristic_person)
         DocumentFactory(juristic_person_individual=individual_client.juristic_person)
 
-        admin_browser.get(f"{live_server.url}/clients/documents/{individual_client.uuid}/")
+        admin_browser.get(
+            f"{live_server.url}/clients/documents/{individual_client.uuid}/"
+        )
 
         # Shows edit button
         admin_browser.find_element_by_id("edit-button")
@@ -599,4 +668,6 @@ class TestDocumentDetailView:
         assert status.get_attribute("disabled") == "true"
 
         # 'Documents' nav link is active
-        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Documents']").get_attribute("class")
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='Documents']"
+        ).get_attribute("class")

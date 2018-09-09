@@ -17,7 +17,9 @@ from ...clients.models import (
     ClientGroup,
     IdentifierType,
     DocumentType,
-    Document, Trust)
+    Document,
+    Trust,
+)
 
 Faker.add_provider(E164Provider)
 

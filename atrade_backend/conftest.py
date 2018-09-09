@@ -26,6 +26,6 @@ def request_factory() -> RequestFactory:
 
 @contextmanager
 def wait_for_page_load(browser, timeout=30):
-    old_page = browser.find_element_by_tag_name('html')
+    old_page = browser.find_element_by_tag_name("html")
     WebDriverWait(browser, timeout).until(staleness_of(old_page))
     yield

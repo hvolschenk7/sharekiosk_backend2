@@ -1027,10 +1027,7 @@ class DocumentType(TimeStampedModel, DateFramedModel):
 class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
 
     STATUS_CHOICES = Choices(
-        ("N", _("New")),
-        ("V", _("Verified")),
-        ("P", _("Pending")),
-        ("R", _("Rejected")),
+        ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
     )
 
     type = models.ForeignKey(

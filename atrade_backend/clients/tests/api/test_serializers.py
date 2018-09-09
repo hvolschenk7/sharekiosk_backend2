@@ -452,9 +452,7 @@ class TestIndividualSerializerV1:
         assert IdentifierType.objects.get(id=object_id).type == "International passport"
 
     @pytest.mark.django_db
-    def test_get_identifier_type_mapping_unknown_type_raises_exception(
-        self
-    ):
+    def test_get_identifier_type_mapping_unknown_type_raises_exception(self):
         with pytest.raises(ValidationError):
             IndividualSerializerV1._get_identifier_type_mapping("XYZ")
 
@@ -496,9 +494,7 @@ class TestIndividualSerializerV1:
             assert "date_of_death" in serializer.validated_data
 
     @pytest.mark.django_db
-    def test_to_internal_value_sets_birthdate(
-        self, zanibal_individual_data_sample
-    ):
+    def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
         serializer = IndividualSerializerV1(data={})
         zanibal_individual_data_sample.pop("birthDate")
         assert "date_of_birth" in serializer.to_internal_value(
@@ -599,9 +595,7 @@ class TestClientSerializerVersion1:
         assert serializer.validate_dWTExemptCd("824") == ""
 
     @pytest.mark.django_db
-    def test_validate_individual_fix_dwt(
-        self, zanibal_individual_data_sample
-    ):
+    def test_validate_individual_fix_dwt(self, zanibal_individual_data_sample):
 
         zanibal_individual_data_sample["dWTExemptCd"] = "123"
         zanibal_individual_data_sample["dWTOverridePerc"] = 0
@@ -614,9 +608,7 @@ class TestClientSerializerVersion1:
         assert attrs["dwt_percentage"] == 20
 
     @pytest.mark.django_db
-    def test_validate_company_fix_dwt(
-        self, zanibal_organization_data_sample
-    ):
+    def test_validate_company_fix_dwt(self, zanibal_organization_data_sample):
         serializer = ClientSerializerVersion1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
@@ -645,9 +637,7 @@ class TestClientSerializerVersion1:
         assert data["channel"] == "E"
 
     @pytest.mark.django_db
-    def test_to_internal_maps_group_and_channel(
-        self, zanibal_individual_data_sample
-    ):
+    def test_to_internal_maps_group_and_channel(self, zanibal_individual_data_sample):
 
         serializer = ClientSerializerVersion1(data=zanibal_individual_data_sample)
         serializer.is_valid(raise_exception=True)

@@ -550,9 +550,7 @@ class TestDocumentTypeModel:
         content_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.content_type.set([content_type])
 
-        assert (
-            str(proto_doc_type) == f"{proto_doc_type.type} ({content_type})"
-        )
+        assert str(proto_doc_type) == f"{proto_doc_type.type} ({content_type})"
 
 
 class TestDocumentModel:

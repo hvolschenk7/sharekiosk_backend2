@@ -318,11 +318,11 @@ class DocumentFormHelper(FormHelper):
 
         # Set 'custom-select' bootstrap class
         field_set = Fieldset(
-                "Upload documents",
-                Field("type", css_class="custom-select"),
-                Field("file"),
-                Field("status", css_class="custom-select"),
-            )
+            "Upload documents",
+            Field("type", css_class="custom-select"),
+            Field("file"),
+            Field("status", css_class="custom-select"),
+        )
 
         if read_only:
             for field in field_set:

@@ -95,7 +95,9 @@ class ClientTable(tables.Table):
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
 
-class ClientListView(LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView):
+class ClientListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
+):
 
     permission_required = "clients.view_client"
 
@@ -360,9 +362,13 @@ class DocumentUpdateView(DocumentView):
                 deleted_message = _(f" Deleted {deleted} document(s).")
 
             formset.save()
-            messages.success(request, _(f"Saved changes to {saved} document(s).{deleted_message}"))
+            messages.success(
+                request, _(f"Saved changes to {saved} document(s).{deleted_message}")
+            )
 
-            return HttpResponseRedirect(reverse("clients:documents_detail", kwargs={"uuid": client.uuid}))
+            return HttpResponseRedirect(
+                reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
+            )
 
         formset_errors = {}
 

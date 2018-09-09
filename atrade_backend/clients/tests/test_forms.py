@@ -3,10 +3,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
-from ...clients.tests.factories import (
-    IndividualClientFactory,
-    DocumentTypeFactory,
-)
+from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
 from ...common.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank, Company
 
@@ -239,9 +236,9 @@ class TestDocumentForm:
 
 
 class TestDocumentFormHelper:
-
     def test_form_helper_disables_fields_in_read_only_mode(self):
 
         helper = DocumentFormHelper(read_only=True)
-        assert all(("disabled" in field.attrs for field in helper.layout.fields[0].fields))
-
+        assert all(
+            ("disabled" in field.attrs for field in helper.layout.fields[0].fields)
+        )

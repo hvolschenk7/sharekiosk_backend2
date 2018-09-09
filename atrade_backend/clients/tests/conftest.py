@@ -3,10 +3,7 @@ from django.core.management import call_command
 from selenium import webdriver
 
 from atrade_backend.clients.models import ClientGroup, IdentifierType
-from .factories import (
-    IndividualClientFactory,
-    CompanyClientFactory,
-)
+from .factories import IndividualClientFactory, CompanyClientFactory
 
 from faker import Faker
 
@@ -58,10 +55,12 @@ def authenticated_browser(browser, client, live_server, logged_in_user):
 
     """
 
-    cookie = client.cookies['sessionid']
+    cookie = client.cookies["sessionid"]
 
     browser.get(live_server.url)
-    browser.add_cookie({'name': 'sessionid', 'value': cookie.value, 'secure': False, 'path': '/'})
+    browser.add_cookie(
+        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
+    )
     browser.refresh()
 
     return browser
@@ -70,10 +69,12 @@ def authenticated_browser(browser, client, live_server, logged_in_user):
 @pytest.fixture
 def admin_browser(browser, client, live_server, admin_user):
     client.force_login(admin_user)
-    cookie = client.cookies['sessionid']
+    cookie = client.cookies["sessionid"]
 
     browser.get(live_server.url)
-    browser.add_cookie({'name': 'sessionid', 'value': cookie.value, 'secure': False, 'path': '/'})
+    browser.add_cookie(
+        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
+    )
     browser.refresh()
 
     return browser
