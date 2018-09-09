@@ -479,3 +479,29 @@ class DocumentUpdateView(DocumentView):
 
 
 document_update_view = DocumentUpdateView.as_view()
+
+
+class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
+
+    permission_required = "clients.change_comment"
+    slug_field = "uuid"
+    slug_url_kwarg = "uuid"
+
+    class Meta:
+        abstract = True
+
+    def get(self, request, uuid, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+
+        return render(
+            self.request,
+            "clients/workflow_form.html",
+            {
+                "object": client,
+                **DocumentView.get_doc_status_context(client),
+            },
+        )
+
+
+workflow_view = WorkflowView.as_view()

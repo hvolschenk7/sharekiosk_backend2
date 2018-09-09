@@ -30,6 +30,10 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         validators=[username_validator],
         error_messages={"unique": _("A user with that username already exists.")},
     )
+
+    first_name = models.CharField(_("first name"), max_length=30, blank=True)
+    last_name = models.CharField(_("last name"), max_length=150, blank=True)
+
     email = models.EmailField(
         _("email address"),
         help_text=_(
@@ -89,6 +93,19 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
     class Meta:
         verbose_name = _("user")
         verbose_name_plural = _("users")
+
+    def get_full_name(self):
+        """
+        Return the first_name plus the last_name, with a space in between.
+        """
+        full_name = self.first_name if len(self.first_name) > 0 else "No names"
+        if len(self.last_name) > 0:
+            full_name += f" {self.last_name}"
+        return full_name.strip()
+
+    def get_short_name(self):
+        """Return the short name for the user."""
+        return self.first_name
 
     def clean(self):
         super().clean()

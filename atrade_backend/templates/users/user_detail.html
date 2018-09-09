@@ -15,7 +15,7 @@
     <div class="statcard statcard-primary p-3 text-xs-right">
         <h3 class="statcard-number">
             <span>
-                {{ object.username }}
+                {{ object.username }} ({{ object.get_full_name }})
             </span>
             {% if not user.is_active %}
                 <span class="badge badge-danger">DEACTIVATED</span>

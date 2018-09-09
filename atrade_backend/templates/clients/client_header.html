@@ -1,3 +1,4 @@
+{% load comments i18n %}
 <div class="dashhead pb-md-3">
     <div class="dashhead-titles">
         <h6 class="dashhead-subtitle">Brokerage</h6>
@@ -34,7 +35,11 @@
                     {% endif %}
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Workflow</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'workflow' %} active {% endif %}" href="{% url 'clients:workflow' object.uuid %}">Workflow</a>
+                    {% get_comment_count for object as comment_count %}
+                    {% if comment_count > 0 %}
+                        <span id="workflow-comments-badge" class="badge badge-secondary ml-1" data-toggle="tooltip" title="{{ comment_count }} comment">{{ comment_count }}</span>
+                    {% endif %}
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Components</a>

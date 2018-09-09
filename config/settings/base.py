@@ -64,8 +64,9 @@ DJANGO_APPS = [
     "django.contrib.sites",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # 'django.contrib.humanize', # Handy template tags
+    'django.contrib.humanize', # Handy template tags
     "django.contrib.admin",
+    "django_comments",
 ]
 THIRD_PARTY_APPS = [
     "crispy_forms",
@@ -82,11 +83,15 @@ LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
     "atrade_backend.common.apps.CommonAppConfig",
     "atrade_backend.clients.apps.ClientsAppConfig",
+    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
+# https://django-contrib-comments.readthedocs.io/en/latest/custom.html#customizing-the-comments-framework
+COMMENTS_APP = "atrade_backend.comments"
 
 # MIGRATIONS
 # ------------------------------------------------------------------------------

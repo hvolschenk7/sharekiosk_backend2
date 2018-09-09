@@ -1,0 +1,53 @@
+from django.conf import settings
+from django_comments.managers import CommentManager
+from model_utils.models import TimeStampedModel
+from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
+from django.db import models
+from django.utils.translation import ugettext_lazy as _
+
+
+class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("user"),
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="comments"
+    )
+
+    user_name = models.CharField(_("user's name"), max_length=50, blank=True)
+    user_email = models.EmailField(_("user's email address"), blank=True)
+
+    comment = models.TextField(_("comment"), max_length=COMMENT_MAX_LENGTH)
+
+    # Manager
+    objects = CommentManager()
+
+    class Meta:
+        ordering = ("-created",)
+        permissions = [("add_comment", "Can add comments")]
+        verbose_name = _("comment")
+        verbose_name_plural = _("comments")
+
+    def get_user_name(self):
+        if self.user:
+            return self.user.get_full_name()
+        else:
+            return self.user_name
+
+    def __str__(self):
+        return f"{self.user.get_username()}: {self.comment[:50]}..."
+
+    def get_absolute_url(self, anchor_pattern="#c%(id)s"):
+        return self.get_content_object_url() + (anchor_pattern % self.__dict__)
+
+    def get_as_text(self):
+        """
+        Return this comment as plain text.  Useful for emails.
+        """
+        d = {"domain": self.site.domain, "url": self.get_absolute_url()}
+
+        return _(
+            f"Posted by {self.user.get_username()} at {self.created}\n\n{self.comment}\n\nhttp://%(domain)s%(url)s"
+        )

@@ -12,7 +12,6 @@ from atrade_backend.conftest import wait_for_page_load
 from ...clients import views
 from ...clients.tests.factories import (
     IndividualClientFactory,
-    DocumentFactory,
     CompanyClientFactory,
     TrustClientFactory,
 )
@@ -30,7 +29,7 @@ from ...clients.views import (
     ClientListView,
     ClientDetailView,
     ClientUpdateView,
-    DocumentView)
+    DocumentView, WorkflowView)
 from ...common.views import NestedFormView
 
 
@@ -686,3 +685,28 @@ class TestDocumentDetailView:
         assert "active" in admin_browser.find_element_by_xpath(
             "//a[text()='Documents']"
         ).get_attribute("class")
+
+
+class TestWorkflowView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            individual = IndividualClientFactory.create()
+
+            request = rf.get(f"/clients/workflow/{individual.uuid}/")
+            request.user = logged_in_user
+            WorkflowView.as_view()(request, uuid=individual.uuid)
+
+    def test_get_authorized_change(self, rf, logged_in_user):
+        content_type = ContentType.objects.get_for_model(Client)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(codename="change_client", content_type=content_type)
+        )
+        request = rf.get(f"/clients/update/", follow=False)
+        request.user = logged_in_user
+        response = ClientUpdateView.as_view()(
+            request, uuid=IndividualClientFactory.create().uuid
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/workflow_form.html"

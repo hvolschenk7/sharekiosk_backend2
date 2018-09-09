@@ -50,6 +50,8 @@ class UserUpdateView(UserView, UpdateView):
 
     permission_required = "users.change_user"
     fields = [
+        "first_name",
+        "last_name",
         "security_question",
         "security_answer",
         "is_active",

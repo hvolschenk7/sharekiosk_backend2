@@ -15,4 +15,5 @@ urlpatterns = [
         views.document_update_view,
         name="documents_update",
     ),
+    path("workflow/<uuid:uuid>/", views.workflow_view, name="workflow"),
 ]

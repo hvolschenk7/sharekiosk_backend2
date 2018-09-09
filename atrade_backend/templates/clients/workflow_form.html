@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static compress %}
+{% load crispy_forms_tags %}
+{% load comments %}
+{% load humanize %}
+
+{% block title %}
+    {% if object %}
+        Client: {{ object.id }}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4">
+    {% include "clients/client_header.html" %}
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">ID Verification</h5>
+            <p class="card-text">
+                <div class="form-row">
+                    <label class="col-sm-3" for="email"><strong>Email:</strong></label>
+                    <a id="email" href="mailto:a{{ object.juristic_person.contact.email_address }}?subject=A-Trade service desk feedback">{{ object.juristic_person.contact.email_address }}</a>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="phone"><strong>Phone:</strong></label>
+                    <span id="phone">{{ object.juristic_person.contact.cell_phone }}</span>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="bank"><strong>Bank:</strong></label>
+                    <span id="bank">{{ object.juristic_person.bank_account.bank_name }}</span>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="address"><strong>Street address:</strong></label>
+                    <span id="address">{{ object.juristic_person.residential_address }}</span>
+                </div>
+                {% if object.user.secret_question %}
+                    <div class="form-row">
+                        <label class="col-sm-3" for="secret"><strong>Verification question:</strong></label>
+                        <span id="secret">{{ object.user.secret_question }} - {{ object.user.secret_answer }}</span>
+                    </div>
+                {% endif %}
+            </p>
+            <a href="#" class="btn btn-primary">Send OTP</a>
+        </div>
+    </div>
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Worflow notes</h5>
+            {% render_comment_form for object %}
+        </div>
+    </div>
+    <div class="row my-4">
+        <div class="col"><h5>Previous notes:</h5></div>
+    </div>
+    {% get_comment_list for clients.client object.pk as comment_list %}
+    {% if comment_list|length > 0 %}
+        <ul class="list-group list-group-flush">
+            {% for comment in comment_list %}
+                <li class="list-group-item">
+                    <div class="text-right">
+                        <span class="text-secondary">{{ comment.get_user_name }}</span>
+                        <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
+                    </div>
+                    <span class="font-italic">{{ comment.comment }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+{% endblock content %}
+
+{% block javascript %}
+    {% compress js %}
+        <script src="{% static 'js/clients/workflow_form.js' %}"></script>
+    {% endcompress %}
+
+{% endblock javascript %}
