@@ -369,11 +369,12 @@ class TestDocumentDetailView:
     def test_get_authorized_view_does_not_show_edit_button(self, live_server, authenticated_browser, logged_in_user):
         with pytest.raises(NoSuchElementException):
             content_type = ContentType.objects.get_for_model(Document)
+
             logged_in_user.user_permissions.add(
                 Permission.objects.get(
                     codename="view_document",
                     content_type=content_type,
-                ),
+                )
             )
             authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
             authenticated_browser.find_element_by_id("edit-button")
@@ -384,9 +385,13 @@ class TestDocumentDetailView:
 
         logged_in_user.user_permissions.add(
             Permission.objects.get(
-                codename="change_document",
+                codename="view_document",
                 content_type=content_type,
             ),
+            Permission.objects.get(
+                codename="change_document",
+                content_type=content_type,
+            )
         )
         authenticated_browser.get(f"{live_server.url}/clients/documents/{IndividualClientFactory.create().uuid}/")
         authenticated_browser.find_element_by_id("edit-button")
@@ -396,6 +401,6 @@ class TestDocumentDetailView:
         response = client.get(f"/clients/documents/{IndividualClientFactory.create().uuid}/", follow=False)
 
         assert response.status_code == 200
-        assert response.template_name[0] == "clients/document_form.html"
+        assert response.templates[0].name == "clients/document_form.html"
         assert b"No documents uploaded yet" in response.content
 

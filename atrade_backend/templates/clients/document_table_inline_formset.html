@@ -51,7 +51,7 @@
     </table>
 
     {% include "bootstrap4/inputs.html" %}
-    {% if perms.documents.change_document %}
+    {% if perms.clients.change_document %}
         <div class="form-group float-right">
             <div class="">
                 {% if request.resolver_match.url_name == 'documents_detail' %}
