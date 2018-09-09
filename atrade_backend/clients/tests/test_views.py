@@ -8,8 +8,10 @@ from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
 
+from atrade_backend.conftest import wait_for_page_load
 from ...clients import views
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import IndividualClientFactory, DocumentFactory, CompanyClientFactory, \
+    TrustClientFactory
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -226,6 +228,20 @@ class TestClientDetailView:
         authenticated_browser.get(f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/")
         authenticated_browser.find_element_by_id("edit-button")
 
+    @pytest.mark.webtest
+    def test_ui_view(self, live_server, admin_browser):
+        individual_client = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/{individual_client.uuid}/")
+
+        # Shows edit button
+        admin_browser.find_element_by_id("edit-button")
+
+        # Shows correct client
+        admin_browser.find_element_by_xpath(f"//span[text()='{individual_client.juristic_person.identifier}']")
+
+        # 'Overview' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Overview']").get_attribute("class")
+
 
 class TestClientListView:
     def test_get_context_data(self, rf):
@@ -273,6 +289,174 @@ class TestClientListView:
         authenticated_browser.get(f"{live_server.url}/clients/")
         authenticated_browser.find_element_by_id("new-dropdown")
 
+    @pytest.mark.webtest
+    def test_ui_view(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # 'Clients' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Clients']").get_attribute("class")
+
+        # Shows the two clients
+        admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+        admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+
+        # Shows new button
+        admin_browser.find_element_by_id("new-dropdown")
+
+    @pytest.mark.webtest
+    def test_search_first_name(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by first name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.contact.first_name, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_last_name(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.contact.last_name, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_cell_phone(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(str(client_1.juristic_person.contact.cell_phone), Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_email(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.contact.email_address, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_username(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.user.username, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_individual_id(self, live_server, admin_browser):
+        client_1 = IndividualClientFactory.create()
+        client_2 = IndividualClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_company_registration_number(self, live_server, admin_browser):
+        client_1 = CompanyClientFactory.create()
+        client_2 = CompanyClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
+    @pytest.mark.webtest
+    def test_search_trust_number(self, live_server, admin_browser):
+        client_1 = TrustClientFactory.create()
+        client_2 = TrustClientFactory.create()
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        # Search by last name
+        search_box = admin_browser.find_element_by_id("search-box")
+        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+
+        with wait_for_page_load(admin_browser, timeout=5):
+            admin_browser.find_element_by_xpath(f"//a[text()='{client_1.get_full_name()}']")
+            try:
+                admin_browser.find_element_by_xpath(f"//a[text()='{client_2.get_full_name()}']")
+                raise Exception(f"'{client_2.get_full_name()}' should not be in the search results.")
+            except NoSuchElementException:
+                # Good
+                assert True
+
 
 class TestClientCreateView:
     def test_get_unauthorized(self, rf, logged_in_user):
@@ -296,35 +480,27 @@ class TestClientCreateView:
         assert response.template_name[0] == "clients/client_form.html"
 
     @pytest.mark.webtest
-    def test_get_authorized_add_ui_checks(self, live_server, authenticated_browser, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Client)
-
-        logged_in_user.user_permissions.add(
-            Permission.objects.get(
-                codename="add_client",
-                content_type=content_type,
-            )
-        )
-        authenticated_browser.get(f"{live_server.url}/clients/create/individual/")
+    def test_ui(self, live_server, admin_browser):
+        admin_browser.get(f"{live_server.url}/clients/create/individual/")
 
         # Start date is read-only
-        start_date = authenticated_browser.find_element_by_id("id_client-start")
+        start_date = admin_browser.find_element_by_id("id_client-start")
         assert start_date.get_attribute("readonly")
 
         # Email address is copied from user
-        contact_email = authenticated_browser.find_element_by_id("id_contact-email_address")
+        contact_email = admin_browser.find_element_by_id("id_contact-email_address")
         assert contact_email.get_attribute("value") == ""
 
-        user_email = authenticated_browser.find_element_by_id("id_user-email")
+        user_email = admin_browser.find_element_by_id("id_user-email")
         user_email.send_keys("john.doe@nowhere.com", Keys.TAB)
 
         assert contact_email.get_attribute("value") == "john.doe@nowhere.com"
 
         # Date is copied from ID
-        dob = authenticated_browser.find_element_by_id("id_juristic_person_individual-date_of_birth")
+        dob = admin_browser.find_element_by_id("id_juristic_person_individual-date_of_birth")
         assert dob.get_attribute("text") is None
 
-        id_ = authenticated_browser.find_element_by_id("id_juristic_person_individual-identifier")
+        id_ = admin_browser.find_element_by_id("id_juristic_person_individual-identifier")
         id_.send_keys("7703175014085", Keys.TAB)
 
         assert dob.get_attribute("value") == "1977-03-17"
@@ -404,3 +580,23 @@ class TestDocumentDetailView:
         assert response.templates[0].name == "clients/document_form.html"
         assert b"No documents uploaded yet" in response.content
 
+    @pytest.mark.webtest
+    def test_ui_view(self, live_server, admin_browser):
+        individual_client = IndividualClientFactory.create()
+        DocumentFactory(juristic_person_individual=individual_client.juristic_person)
+        DocumentFactory(juristic_person_individual=individual_client.juristic_person)
+
+        admin_browser.get(f"{live_server.url}/clients/documents/{individual_client.uuid}/")
+
+        # Shows edit button
+        admin_browser.find_element_by_id("edit-button")
+
+        # Shows the two documents
+        admin_browser.find_element_by_id("id_form-0-status")
+        status = admin_browser.find_element_by_id("id_form-1-status")
+
+        # Fields are disabled / read only
+        assert status.get_attribute("disabled") == "true"
+
+        # 'Documents' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath("//a[text()='Documents']").get_attribute("class")

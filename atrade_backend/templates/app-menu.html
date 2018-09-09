@@ -56,10 +56,10 @@
                     <a class="nav-link" href="{% url 'home' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'clients:list' %}">Clients</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                  <li class="nav-item">
-                    <a class="nav-link" href="{% url 'users:list' %}">Users</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'users' %} active {% endif %}" href="{% url 'users:list' %}">Users</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Reports</a>

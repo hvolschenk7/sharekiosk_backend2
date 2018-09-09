@@ -586,9 +586,9 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 class TrustSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="trust_number")
-    label = serializers.CharField(source="trust_name")
+    label = serializers.CharField(source="name")
 
-    trust_tax_year_end = serializers.CharField(required=False)
+    tax_year_end = serializers.CharField(required=False)
 
     class Meta:
         model = models.Trust
@@ -603,7 +603,7 @@ class TrustSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
             "postal_address",
             "identifier",
             "label",
-            "trust_tax_year_end",
+            "tax_year_end",
         )
 
     def _pre_process_data(self, data):

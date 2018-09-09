@@ -68,6 +68,18 @@ def authenticated_browser(browser, client, live_server, logged_in_user):
 
 
 @pytest.fixture
+def admin_browser(browser, client, live_server, admin_user):
+    client.force_login(admin_user)
+    cookie = client.cookies['sessionid']
+
+    browser.get(live_server.url)
+    browser.add_cookie({'name': 'sessionid', 'value': cookie.value, 'secure': False, 'path': '/'})
+    browser.refresh()
+
+    return browser
+
+
+@pytest.fixture
 def zanibal_individual_data_sample():
     return {
         "accountOpened": 1510790400000,

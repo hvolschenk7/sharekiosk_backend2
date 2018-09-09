@@ -18,11 +18,11 @@
                 <div class="col-8"><!--intentionally left blank--></div>
                 <div class="col-4 float-right">
                     <div class="input-group mb-3">
-                        <input type="text" name="q" class="form-control" aria-label="Search" aria-describedby="button-addon"/>
+                        <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
                          <!-- Preserve sort order between searches -->
                         <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                         <div class="input-group-append">
-                            <button class="btn btn-outline-secondary" type="submit" id="button-addon">Search</button>
+                            <button id="search-button" class="btn btn-outline-secondary" type="submit">Search</button>
                         </div>
                     </div>
                 </div>

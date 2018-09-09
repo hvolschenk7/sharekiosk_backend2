@@ -211,8 +211,8 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
         model = Trust
         fields = [
             "trust_number",
-            "trust_name",
-            "trust_tax_year_end",
+            "name",
+            "tax_year_end",
             # JuristicPersonMixin
             "tax_number",
             "country_of_domicile",

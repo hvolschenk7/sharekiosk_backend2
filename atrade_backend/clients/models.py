@@ -654,13 +654,13 @@ class Trust(JuristicPersonModel):
         help_text=_("Required. Trust number. Must be unique."),
     )
 
-    trust_name = models.CharField(
+    name = models.CharField(
         _("trust name"),
         max_length=255,
         help_text=_("Required. Registered name of this trust."),
     )
 
-    trust_tax_year_end = YearlessDateField(
+    tax_year_end = YearlessDateField(
         _("tax year end"),
         blank=True,
         null=True,
@@ -675,8 +675,8 @@ class Trust(JuristicPersonModel):
         return self.get_full_name()
 
     def get_full_name(self):
-        if self.trust_name:
-            return self.trust_name
+        if self.name:
+            return self.name
         else:
             return JuristicPersonModel.DEFAULT_NAME
 
@@ -1029,7 +1029,6 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
     STATUS_CHOICES = Choices(
         ("N", _("New")),
         ("V", _("Verified")),
-        ("O", _("Outstanding")),
         ("P", _("Pending")),
         ("R", _("Rejected")),
     )

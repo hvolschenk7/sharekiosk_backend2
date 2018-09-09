@@ -256,8 +256,8 @@ class ZanibalClientID(TimeStampedModel):
             form_class = TrustClientForm
             # TODO: Create custom serializer for YearlessDateField?
             # Default blank values for company tax year end
-            data["juristic_person_trust-trust_tax_year_end_0"] = ""
-            data["juristic_person_trust-trust_tax_year_end_1"] = ""
+            data["juristic_person_trust-tax_year_end_0"] = ""
+            data["juristic_person_trust-tax_year_end_1"] = ""
 
         elif data.get("juristic_person_company-registration_number", None) is not None:
             form_class = CompanyClientForm

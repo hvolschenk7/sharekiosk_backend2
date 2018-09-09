@@ -1,6 +1,6 @@
 import uuid as uuid
 
-from factory import DjangoModelFactory, Faker, SubFactory
+from factory import DjangoModelFactory, Faker, SubFactory, django
 from faker_e164.providers import E164Provider
 
 from ...users.admin import User
@@ -17,7 +17,7 @@ from ...clients.models import (
     ClientGroup,
     IdentifierType,
     DocumentType,
-)
+    Document, Trust)
 
 Faker.add_provider(E164Provider)
 
@@ -49,6 +49,15 @@ class DocumentTypeFactory(DjangoModelFactory):
 
     class Meta:
         model = DocumentType
+
+
+class DocumentFactory(DjangoModelFactory):
+
+    type = SubFactory(DocumentTypeFactory)
+    file = django.FileField(filename=f"{Faker('word')}_file.pdf")
+
+    class Meta:
+        model = Document
 
 
 class AlternateContactFactory(DjangoModelFactory):
@@ -122,6 +131,19 @@ class CompanyFactory(DjangoModelFactory):
         model = Company
 
 
+class TrustFactory(DjangoModelFactory):
+    name = Faker("company")
+    tax_number = Faker("pystr", max_chars=20)
+    trust_number = Faker("pystr", max_chars=20)
+    bank_account = SubFactory(BankAccountFactory)
+    residential_address = SubFactory(ResidentialAddressFactory)
+    postal_address = SubFactory(PostalAddressFactory)
+    contact = SubFactory(ContactFactory)
+
+    class Meta:
+        model = Trust
+
+
 class IndividualClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
@@ -144,6 +166,21 @@ class CompanyClientFactory(DjangoModelFactory):
     zanibal_id = Faker("pyint")
     zanibal_client_number = Faker("pystr", max_chars=10)
     juristic_person_company = SubFactory(CompanyFactory)
+    client_group = SubFactory(ClientGroupFactory)
+    dwt_exemption_code = "64F(a)"
+    dwt_percentage = 0
+
+    class Meta:
+        model = Client
+
+
+class TrustClientFactory(DjangoModelFactory):
+
+    uuid = uuid.uuid4()
+    user = SubFactory(UserFactory)
+    zanibal_id = Faker("pyint")
+    zanibal_client_number = Faker("pystr", max_chars=10)
+    juristic_person_trust = SubFactory(TrustFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
