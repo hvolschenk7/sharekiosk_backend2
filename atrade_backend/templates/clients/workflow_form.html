@@ -40,18 +40,20 @@
                 {% endif %}
             </p>
             <div class="form-group float-right">
-                <a href="#" class="btn btn-primary">Send OTP</a>
+                <a id="otp-button" href="#" role="button" class="btn btn-primary{% if not perms.comments.add_workflowcomment %} disabled" aria-disabled="true"{% else %}"{% endif %}">Send OTP</a>
             </div>
         </div>
     </div>
-    <div class="card mt-4">
-        <div class="card-body">
-            <h5 class="card-title">Worflow notes</h5>
-            {% render_comment_form for object %}
+    {% if perms.comments.add_workflowcomment %}
+        <div id="add_comment-form" class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Worflow notes</h5>
+                {% render_comment_form for object %}
+            </div>
         </div>
-    </div>
+    {% endif %}
     <div class="row my-4">
-        <div class="col"><h5>Previous notes:</h5></div>
+        <div class="col"><h5>History:</h5></div>
     </div>
     {% render_comment_list for object %}
 </div>

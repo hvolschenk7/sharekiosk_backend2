@@ -8,7 +8,8 @@ from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
 
-from atrade_backend.conftest import wait_for_page_load
+from ...comments.models import WorkflowComment
+from ...conftest import wait_for_page_load
 from ...clients import views
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -571,11 +572,9 @@ class TestClientCreateView:
 class TestClientUpdateView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            individual = IndividualClientFactory.create()
-
-            request = rf.get(f"/clients/update/{individual.uuid}/")
+            request = rf.get(f"/clients/update/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=individual.uuid)
+            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
 
     def test_get_authorized_change(self, rf, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
@@ -607,10 +606,9 @@ class TestDocumentDetailView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
 
-            client = IndividualClientFactory.create()
-            request = rf.get(f"/clients/documents/{client.uuid}/")
+            request = rf.get(f"/clients/documents/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=client.uuid)
+            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
 
     @pytest.mark.webtest
     def test_get_authorized_view_does_not_show_edit_button(
@@ -690,23 +688,45 @@ class TestDocumentDetailView:
 class TestWorkflowView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            individual = IndividualClientFactory.create()
 
-            request = rf.get(f"/clients/workflow/{individual.uuid}/")
+            request = rf.get(f"/clients/workflow/")
             request.user = logged_in_user
-            WorkflowView.as_view()(request, uuid=individual.uuid)
+            WorkflowView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
 
-    def test_get_authorized_change(self, rf, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Client)
+    def test_get_authorized_view(self, rf, logged_in_user):
+        content_type = ContentType.objects.get_for_model(WorkflowComment)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="change_client", content_type=content_type)
+            Permission.objects.get(codename="view_workflowcomment", content_type=content_type)
         )
-        request = rf.get(f"/clients/update/", follow=False)
+        request = rf.get(f"/clients/workflow/", follow=False)
         request.user = logged_in_user
-        response = ClientUpdateView.as_view()(
+        response = WorkflowView.as_view()(
             request, uuid=IndividualClientFactory.create().uuid
         )
 
         assert response.status_code == 200
-        assert response.template_name[0] == "clients/workflow_form.html"
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_ui(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        content_type = ContentType.objects.get_for_model(WorkflowComment)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(codename="view_workflowcomment", content_type=content_type),
+        )
+        authenticated_browser.get(
+            f"{live_server.url}/clients/workflow/{IndividualClientFactory.create().uuid}/"
+        )
+
+        # Does not show 'add comment' form
+        try:
+            authenticated_browser.find_element_by_id("add_comment-form")
+            raise Exception("'add_comment-form' should not be rendered for users with 'view' only permissions.")
+        except NoSuchElementException:
+            # Good
+            assert True
+
+        # OTB button is disabled
+        assert "disabled" in authenticated_browser.find_element_by_id("otp-button").get_attribute("class")

@@ -483,7 +483,7 @@ document_update_view = DocumentUpdateView.as_view()
 
 class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
-    permission_required = "clients.view_workflow"
+    permission_required = "comments.view_workflowcomment"
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
