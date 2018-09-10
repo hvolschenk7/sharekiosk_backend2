@@ -45,8 +45,8 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         Get a URL suitable for redirecting to the content object.
         """
         # TODO: Remove hard-coding to 'clients' objects. django_comments uses the 'get_absolute_url' method of
-        # the object that the comment is linked to. Need to find a way to redirect to the 'worklflow' detail view even
-        # though the comment is attached to a 'client'.
+        # the object (via django.contrib.contenttypes.views.shortcut) that the comment is linked to. Need to find
+        # a way to redirect to the 'worklflow' detail view even though the comment is attached to a 'client'.
         # return reverse(
         #     "comments-url-redirect",
         #     args=(self.content_type_id, self.object_pk)
