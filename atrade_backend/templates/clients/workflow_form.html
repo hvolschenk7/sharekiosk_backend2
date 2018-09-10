@@ -2,7 +2,6 @@
 {% load static compress %}
 {% load crispy_forms_tags %}
 {% load comments %}
-{% load humanize %}
 
 {% block title %}
     {% if object %}
@@ -54,20 +53,7 @@
     <div class="row my-4">
         <div class="col"><h5>Previous notes:</h5></div>
     </div>
-    {% get_comment_list for clients.client object.pk as comment_list %}
-    {% if comment_list|length > 0 %}
-        <ul class="list-group list-group-flush">
-            {% for comment in comment_list %}
-                <li class="list-group-item">
-                    <div class="text-right">
-                        <span class="text-secondary">{{ comment.get_user_name }}</span>
-                        <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
-                    </div>
-                    <span class="font-italic">{{ comment.comment }}</span>
-                </li>
-            {% endfor %}
-        </ul>
-    {% endif %}
+    {% render_comment_list for object %}
 </div>
 
 {% endblock content %}

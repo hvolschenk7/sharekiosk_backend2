@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.urls import reverse
 from django_comments.managers import CommentManager
 from model_utils.models import TimeStampedModel
 from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
@@ -38,6 +39,22 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
 
     def __str__(self):
         return f"{self.user.get_username()}: {self.comment[:50]}..."
+
+    def get_content_object_url(self):
+        """
+        Get a URL suitable for redirecting to the content object.
+        """
+        # TODO: Remove hard-coding to 'clients' objects. django_comments uses the 'get_absolute_url' method of
+        # the object that the comment is linked to. Need to find a way to redirect to the 'worklflow' detail view even
+        # though the comment is attached to a 'client'.
+        # return reverse(
+        #     "comments-url-redirect",
+        #     args=(self.content_type_id, self.object_pk)
+        # )
+        return reverse(
+            "clients:workflow",
+            kwargs={"uuid": self.content_object.uuid}
+        )
 
     def get_absolute_url(self, anchor_pattern="#c%(id)s"):
         return self.get_content_object_url() + (anchor_pattern % self.__dict__)
