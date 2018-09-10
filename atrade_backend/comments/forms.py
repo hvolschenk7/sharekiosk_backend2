@@ -12,6 +12,7 @@ class WorkflowCommentForm(CommentSecurityForm, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        # Set dimensions of textarea used to enter comment text.
         comment_field = self.fields["comment"]
         comment_field.widget.attrs["cols"] = 75
         comment_field.widget.attrs["rows"] = 5
@@ -40,9 +41,7 @@ class WorkflowCommentForm(CommentSecurityForm, forms.ModelForm):
 
     def get_comment_model(self):
         """
-        Get the comment model to create with this form. Subclasses in custom
-        comment apps should override this, get_comment_create_data, and perhaps
-        check_for_duplicate_comment to provide custom comment models.
+        Get the comment model to create with this form.
         """
         return get_model()
 

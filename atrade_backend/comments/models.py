@@ -14,7 +14,7 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         blank=True,
         null=True,
         on_delete=models.SET_NULL,
-        related_name="comments"
+        related_name="comments",
     )
 
     user_name = models.CharField(_("user's name"), max_length=50, blank=True)
@@ -27,7 +27,10 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
 
     class Meta:
         ordering = ("-created",)
-        permissions = [("add_comment", "Can add comments")]
+        permissions = [
+            ("view_comment", "Can view comments"),
+            ("add_comment", "Can add comments"),
+        ]
         verbose_name = _("comment")
         verbose_name_plural = _("comments")
 
@@ -46,15 +49,12 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         """
         # TODO: Remove hard-coding to 'clients' objects. django_comments uses the 'get_absolute_url' method of
         # the object (via django.contrib.contenttypes.views.shortcut) that the comment is linked to. Need to find
-        # a way to redirect to the 'worklflow' detail view even though the comment is attached to a 'client'.
+        # a way to redirect to the 'workflow' detail view even though the comment is attached to a 'client'.
         # return reverse(
         #     "comments-url-redirect",
         #     args=(self.content_type_id, self.object_pk)
         # )
-        return reverse(
-            "clients:workflow",
-            kwargs={"uuid": self.content_object.uuid}
-        )
+        return reverse("clients:workflow", kwargs={"uuid": self.content_object.uuid})
 
     def get_absolute_url(self, anchor_pattern="#c%(id)s"):
         return self.get_content_object_url() + (anchor_pattern % self.__dict__)
@@ -63,8 +63,7 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         """
         Return this comment as plain text.  Useful for emails.
         """
-        d = {"domain": self.site.domain, "url": self.get_absolute_url()}
-
         return _(
-            f"Posted by {self.user.get_username()} at {self.created}\n\n{self.comment}\n\nhttp://%(domain)s%(url)s"
+            f"Posted by {self.user.get_username()} at {self.created}\n\n{self.comment}\n\n"
+            f"http://{self.site.domain}{self.get_absolute_url()}"
         )
