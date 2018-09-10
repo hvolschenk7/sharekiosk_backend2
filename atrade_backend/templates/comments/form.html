@@ -1,6 +1,7 @@
 {% load comments i18n %}
 <form action="{% comment_form_target %}" method="post">{% csrf_token %}
     <p class="card-text">
+        <div><input type="hidden" name="next" value="{% url 'clients:workflow' object.uuid %}"/></div>
         {% for field in form %}
             {% if field.is_hidden %}
                 <div>{{ field }}</div>
@@ -12,5 +13,7 @@
             {% endif %}
         {% endfor %}
     </p>
-    <input name="post" value="{% trans "Add" %}" class="btn btn-primary" id="submit-id-submit" type="submit">
+    <div class="form-group float-right">
+        <input name="post" value="{% trans "Add" %}" class="btn btn-primary" id="submit-id-submit" type="submit">
+    </div>
 </form>

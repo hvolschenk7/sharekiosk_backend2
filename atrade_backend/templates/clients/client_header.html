@@ -38,14 +38,14 @@
                     <a class="nav-link {% if request.resolver_match.url_name == 'workflow' %} active {% endif %}" href="{% url 'clients:workflow' object.uuid %}">Workflow</a>
                     {% get_comment_count for object as comment_count %}
                     {% if comment_count > 0 %}
-                        <span id="workflow-comments-badge" class="badge badge-secondary ml-1" data-toggle="tooltip" title="{{ comment_count }} comment">{{ comment_count }}</span>
+                        <span id="workflow-comments-badge" class="badge badge-secondary ml-1" data-toggle="tooltip" title="{{ comment_count }} notes">{{ comment_count }}</span>
                     {% endif %}
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Components</a>
+                    <a class="nav-link" href="#">Account</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Docs</a>
+                    <a class="nav-link" href="#">Portfolio</a>
                 </li>
             </ul>
         </div>
