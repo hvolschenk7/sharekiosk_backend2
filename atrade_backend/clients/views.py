@@ -505,3 +505,56 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 workflow_view = WorkflowView.as_view()
+
+
+class FicaTable(tables.Table):
+    class Meta:
+        model = Client
+        fields = ["channel"]
+        sequence = ("name", "channel", "created", "modified")
+        attrs = {"class": "table text-nowrap"}
+
+    name = columns.Column(
+        verbose_name="Name",
+        accessor="get_full_name",
+        order_by="juristic_person_individual__contact__first_name",
+        linkify=("clients:documents_detail", [A("uuid")]),
+    )
+
+    modified = columns.DateColumn(format="D, N j, Y, G:i")
+    created = columns.DateColumn(format="D, N j, Y, G:i")
+
+
+class FicaListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
+):
+
+    permission_required = "clients.view_client"
+
+    search_fields = [
+        "user__username",
+        "juristic_person_individual__identifier",
+        "juristic_person_company__registration_number",
+        "juristic_person_trust__trust_number",
+    ]
+
+    for person in JuristicPersonMixin.get_configured_person_types():
+        search_fields.append(f"{person}__contact__first_name")
+        search_fields.append(f"{person}__contact__last_name")
+        search_fields.append(f"{person}__contact__cell_phone")
+        search_fields.append(f"{person}__contact__email_address")
+
+    model = Client
+    table_class = FicaTable
+
+    template_name = "clients/fica_list.html"
+
+    def get_queryset(self):
+        return Client.objects.not_fica_compliant().order_by("created")
+
+    def get_context_data(self, **kwargs):
+        kwargs["client_types"] = _get_client_type_options()
+        return super().get_context_data(**kwargs)
+
+
+fica_list_view = FicaListView.as_view()

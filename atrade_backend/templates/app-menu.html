@@ -1,4 +1,5 @@
 {% load static i18n %}
+{% load client_extras %}
 {% if not request.user.is_authenticated or request.resolver_match.url_name == 'account_login'%}
 <div class="d-md-none col-md-3 sidebar">
     <nav class="sidebar-nav navbar-light">
@@ -56,7 +57,7 @@
                     <a class="nav-link" href="{% url 'home' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                  <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.app_name == 'users' %} active {% endif %}" href="{% url 'users:list' %}">Users</a>
@@ -68,7 +69,8 @@
                     <a class="nav-link" href="#">Billing</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'clients:list' %}">FIC / KYC Inbox <span class="badge badge-primary">8</span></a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">FIC Inbox<span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">{% not_fica_compliant_count %}</span>
+                    </a>
                 </li>
                 <li class="nav-header">Registry</li>
                 <li class="nav-item">

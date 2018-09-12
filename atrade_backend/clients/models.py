@@ -15,6 +15,7 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from ..clients.queries import ClientQueryset
 from ..common.validators import isalnum, isdigit
 from ..common.models import UUIDModel, DateFramedModel
 
@@ -920,6 +921,8 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
             "Should not be set manually unless a voice recording is also available."
         ),
     )
+
+    objects = ClientQueryset.as_manager()
 
     class Meta:
         verbose_name = _("client")

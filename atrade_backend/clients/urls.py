@@ -16,4 +16,5 @@ urlpatterns = [
         name="documents_update",
     ),
     path("workflow/<uuid:uuid>/", views.workflow_view, name="workflow"),
+    path("fica/", views.fica_list_view, name="fica_list"),
 ]

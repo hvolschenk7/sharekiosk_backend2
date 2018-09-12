@@ -210,5 +210,15 @@
             "type": "Partnership agreement",
             "content_type": []
         }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 22,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "type": "Client mandate",
+            "content_type": []
+        }
     }
 ]

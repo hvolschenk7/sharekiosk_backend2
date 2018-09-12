@@ -730,3 +730,36 @@ class TestWorkflowView:
 
         # OTB button is disabled
         assert "disabled" in authenticated_browser.find_element_by_id("otp-button").get_attribute("class")
+
+
+class TestFicaListView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(f"/clients/fica/")
+            request.user = logged_in_user
+            ClientDetailView.as_view()(request)
+
+    @pytest.mark.webtest
+    def test_ui_view(self, live_server, admin_browser):
+        not_fica_approved = IndividualClientFactory.create()
+        fica_approved = IndividualClientFactory.create()
+        fica_approved.juristic_person.fica_compliant = True
+        fica_approved.juristic_person.save()
+
+        admin_browser.get(f"{live_server.url}/clients/fica/")
+
+        # 'FIC Inbox' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='FIC Inbox']"
+        ).get_attribute("class")
+
+        # Shows the non-compliant client only
+        admin_browser.find_element_by_xpath(f"//a[text()='{not_fica_approved.get_full_name()}']")
+        try:
+            admin_browser.find_element_by_xpath(f"//a[text()='{fica_approved.get_full_name()}']")
+        except NoSuchElementException:
+            # Good
+            assert True
+
+        # Shows the non-compliant count badge
+        assert admin_browser.find_element_by_id("not_fica_compliant-badge").text == "1"
