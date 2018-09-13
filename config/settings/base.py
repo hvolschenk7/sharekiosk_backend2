@@ -276,3 +276,7 @@ SHORT_DATE_FORMAT = "d/m/y"
 
 REDIS_LOGGER = "redis_logger"
 
+# Clickatell SMS integration
+# https://www.clickatell.com/developers/platform/
+CLICKATELL_API_ENDPOINT = env("CLICKATELL_API_ENDPOINT")
+CLICKATELL_API_KEY = env("CLICKATELL_API_KEY")

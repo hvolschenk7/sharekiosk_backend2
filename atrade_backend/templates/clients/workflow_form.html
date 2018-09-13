@@ -14,6 +14,10 @@
     {% include "clients/client_header.html" %}
     <div class="card">
         <div class="card-body">
+            <div class="float-right">
+                <div class="float-left" id="clickatell"><a href="https://portal.clickatell.com/#/" target="_blank">Balance:</a></div>
+                <span id="account_balance" class="ml-1"></span><div id="account_balance-spinner" class="float-right spinner ml-1"></div>
+            </div>
             <h5 class="card-title">ID Verification</h5>
             <p class="card-text">
                 <div class="form-row">
@@ -22,7 +26,7 @@
                 </div>
                 <div class="form-row">
                     <label class="col-sm-3" for="phone"><strong>Phone:</strong></label>
-                    <span id="phone">{{ object.juristic_person.contact.cell_phone }}</span>
+                    <span id="phone">{{ object.juristic_person.contact.cell_phone.as_international }}</span>
                 </div>
                 <div class="form-row">
                     <label class="col-sm-3" for="bank"><strong>Bank:</strong></label>
@@ -40,7 +44,10 @@
                 {% endif %}
             </p>
             <div class="form-group float-right">
-                <a id="otp-button" href="#" role="button" class="btn btn-primary{% if not perms.comments.add_workflowcomment %} disabled" aria-disabled="true"{% else %}"{% endif %}">Send OTP</a>
+                <a id="otp-button" href="#" role="button" onclick="sendOTP('{{ object.uuid }}');" class="btn btn-primary{% if not perms.comments.add_workflowcomment %} disabled" aria-disabled="true"{% endif %}">
+                    <div class="float-left">Send OTP</div>
+                    <div id="otp_button-spinner" class="d-none"></div>
+                </a>
             </div>
         </div>
     </div>
