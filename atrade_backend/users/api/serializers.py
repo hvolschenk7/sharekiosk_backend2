@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import serializers
 
 from ..models import User
@@ -32,3 +33,10 @@ class UserSerializer(serializers.ModelSerializer):
             "secretAnswer",
             "forcePasswordReset",
         )
+
+    def validate(self, attrs):
+
+        if settings.ZANIBAL_DATA_SCRAMBLE is True:
+            attrs["email"] = "portal@atrade.co.za"
+
+        return attrs

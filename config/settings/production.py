@@ -40,3 +40,4 @@ X_FRAME_OPTIONS = "DENY"
 
 # Your stuff...
 # ------------------------------------------------------------------------------
+ZANIBAL_DATA_SCRAMBLE = False

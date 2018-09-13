@@ -1,6 +1,8 @@
 import phonenumbers
 import logging
 
+from django.conf import settings
+from faker import Faker
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
@@ -345,6 +347,14 @@ class ContactSerializerV1(serializers.ModelSerializer):
                 raise ValidationError(
                     f"User's email being re-directed to 'general@atrade.co.za' - no alternate email address found."
                 )
+
+        if settings.ZANIBAL_DATA_SCRAMBLE is True:
+            fake = Faker()
+
+            attrs["email_address"] = "portal@atrade.co.za"
+            attrs["cell_phone"] = "+27834477899"
+            attrs["first_name"] = fake.first_name()
+            attrs["last_name"] = fake.last_name()
 
         return attrs
 
