@@ -3,6 +3,7 @@ import logging
 
 from django.conf import settings
 from faker import Faker
+from faker_e164.providers import E164Provider
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
@@ -350,9 +351,10 @@ class ContactSerializerV1(serializers.ModelSerializer):
 
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
             fake = Faker()
+            fake.add_provider(E164Provider)
 
             attrs["email_address"] = "portal@atrade.co.za"
-            attrs["cell_phone"] = "+27834477899"
+            attrs["cell_phone"] = fake.e164()
             attrs["first_name"] = fake.first_name()
             attrs["last_name"] = fake.last_name()
 

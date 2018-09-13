@@ -54,7 +54,7 @@
             <ul class="nav nav-pills nav-stacked flex-column">
                 <li class="nav-header">Brokerage</li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Dashboard</a>
+                    <a class="nav-link text-secondary" href="{% url 'home' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
@@ -63,10 +63,10 @@
                     <a class="nav-link {% if request.resolver_match.app_name == 'users' %} active {% endif %}" href="{% url 'users:list' %}">Users</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Reports</a>
+                    <a class="nav-link text-secondary" href="#">Reports</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Billing</a>
+                    <a class="nav-link text-secondary" href="#">Billing</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">FIC Inbox<span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">{% not_fica_compliant_count %}</span>
@@ -74,26 +74,26 @@
                 </li>
                 <li class="nav-header">Registry</li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Holdings</a>
+                    <a class="nav-link text-secondary" href="#">Holdings</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Transactions</a>
+                    <a class="nav-link text-secondary" href="#">Transactions</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Eligibility</a>
+                    <a class="nav-link text-secondary" href="#">Eligibility</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Encumbrances</a>
+                    <a class="nav-link text-secondary" href="#">Encumbrances</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Book Overs</a>
+                    <a class="nav-link text-secondary" href="#">Book Overs</a>
                 </li>
                 <li class="nav-header">Exchange</li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Market Data</a>
+                    <a class="nav-link text-secondary" href="#">Market Data</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Orders <span class="badge badge-primary">12</span></a>
+                    <a class="nav-link  text-secondary" href="#">Orders <span class="badge badge-primary">12</span></a>
                 </li>
             </ul>
             <hr class="visible-xs mt-3">
