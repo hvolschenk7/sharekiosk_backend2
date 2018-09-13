@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pytest
+from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.tests.factories import BankFactory
@@ -362,6 +363,19 @@ class TestContactSerializerV1:
 
         for phone_number in valid_phone_numbers:
             assert serializer.validate_officePhone(phone_number[0]) == phone_number[1]
+
+    def test_scramble_data(self, zanibal_individual_data_sample):
+        settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = ContactSerializerV1(data=zanibal_individual_data_sample)
+        serializer.is_valid(raise_exception=True)
+
+        attrs = serializer.validated_data
+        attrs = serializer.validate(attrs)
+
+        assert attrs["email_address"] != zanibal_individual_data_sample["emailAddress1"]
+        assert attrs["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
+        assert attrs["first_name"] != zanibal_individual_data_sample["firstName"]
+        assert attrs["last_name"] != zanibal_individual_data_sample["lastName"]
 
 
 class TestAlternateContactSerializerV1:

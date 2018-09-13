@@ -93,6 +93,7 @@ Environment variables can be set at operating system level, or using ``.env`` fi
     REDIS_URL=redis://localhost:6379/0
     CELERY_BROKER_URL=redis://<host>:<port>/0
 
+    ZANIBAL_BACKEND_URL=<the base URL of the Zanibal backend system to use>
     ZANIBAL_API_ENDPOINT=<the Zanibal REST API endpoint for web service calls>
     ZANIBAL_API_USERNAME=<username for REST API calls>
     ZANIBAL_API_PASSWORD=<password for REST API calls>

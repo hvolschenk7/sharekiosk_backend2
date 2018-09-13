@@ -1,4 +1,5 @@
 from crispy_forms.utils import render_crispy_form
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import validators
@@ -158,6 +159,9 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
         if self.object is not None:
             # Add FICA doc status so that badges can be rendered in the nav menu
             context.update(**DocumentView.get_doc_status_context(self.object))
+
+            # Add Zanibal URL details so that link can be rendered in the client header
+            context["zanibal_url"] = f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={self.object.zanibal_id}"
         return context
 
     def get_form_kwargs(self):

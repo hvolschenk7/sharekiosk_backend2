@@ -177,7 +177,7 @@ class ZanibalClientID(TimeStampedModel):
         try:
             client_data = tenacious_get(
                 api_client,
-                f"{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id_}",
+                f"{settings.ZANIBAL_BACKEND_URL}{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{id_}",
             )
         except RetryError:
             redis_logger.error(f"Error fetching '{id_}', maximum retries exceeded.")

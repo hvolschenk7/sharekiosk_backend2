@@ -266,6 +266,7 @@ INSTALLED_APPS += ["compressor"]
 STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 # Your stuff...
 # ------------------------------------------------------------------------------
+ZANIBAL_BACKEND_URL = env("ZANIBAL_BACKEND_URL")
 ZANIBAL_API_USERNAME = env("ZANIBAL_API_USERNAME")
 ZANIBAL_API_PASSWORD = env("ZANIBAL_API_PASSWORD")
 ZANIBAL_API_ENDPOINT = env("ZANIBAL_API_ENDPOINT")

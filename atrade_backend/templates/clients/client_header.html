@@ -9,7 +9,7 @@
     <h3 class="statcard-number">
         <span>
             {% if object %}
-                {{ object.get_full_name }}
+                {{ object.get_full_name }}<a href="{{ zanibal_url }}" class="ml-1" target="_blank"><span class="icon text-secondary icon-popup" data-toggle="tooltip" title="View record in Zanibal"></span></a></span>
             {% else %}
                 New Client: {{ client_type_display }}
             {% endif %}
