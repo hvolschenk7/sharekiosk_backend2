@@ -53,7 +53,7 @@ def _validate_phone_number(value):
 def _get_organization_contact(serializer, data):
     first_name = serializer.root.initial_data.get("firstName", None)
     if first_name is not None and len(first_name) > 0:
-        raise ValueError(
+        raise ValidationError(
             f"Found unexpected first name '{first_name}' assigned to this client."
         )
 

@@ -81,7 +81,7 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
 def test_get_organization_contact_raises_exception_on_unexpected_first_name(
     zanibal_organization_data_sample
 ):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         zanibal_organization_data_sample["firstName"] = "I should not be here"
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
 
