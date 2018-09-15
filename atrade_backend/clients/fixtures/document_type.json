@@ -6,7 +6,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Identity document",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -16,7 +17,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Proof of address",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -26,7 +28,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Bank account details",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -36,7 +39,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Income tax number",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -46,7 +50,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Death certificate",
-            "content_type": []
+            "filter_string": "date_of_death",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -56,7 +62,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Letter of executorship",
-            "content_type": []
+            "filter_string": "date_of_death",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -66,7 +74,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Executor resolution",
-            "content_type": []
+            "filter_string": "date_of_death",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -76,7 +86,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Executor's ID",
-            "content_type": []
+            "filter_string": "date_of_death",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -86,7 +98,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Executor's proof of address",
-            "content_type": []
+            "filter_string": "date_of_death",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -96,7 +110,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Master appointment letter",
-            "content_type": []
+            "filter_string": "date_of_death, date_of_insolvency",
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -106,7 +122,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "CoR 14.3 - Certificate of registration",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -116,7 +134,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "CoR 21.1 - Notice of registered office",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -126,7 +146,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Certificate of recognition - CoR 18.1, 18.3, 15.1",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -136,19 +158,21 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Board resolution",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
         "model": "clients.documenttype",
         "pk": 15,
         "fields": {
-            "created": "2018-09-05T16:04:00.982Z",
-            "modified": "2018-09-07T15:45:52.534Z",
             "start": "2017-01-01",
             "end": null,
             "type": "Foreign company registration documents",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -158,7 +182,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Trust deed",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -168,7 +194,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Trustees resolution",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -178,7 +206,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Letter of authority",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -188,7 +217,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "CK1 - Founding statement",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -198,7 +229,9 @@
             "start": "2017-01-01",
             "end": null,
             "type": "CK2 - Certificate of incorporation",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": [
+            ]
         }
     },
     {
@@ -208,7 +241,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Partnership agreement",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     },
     {
@@ -218,7 +252,8 @@
             "start": "2017-01-01",
             "end": null,
             "type": "Client mandate",
-            "content_type": []
+            "filter_string": null,
+            "juristic_person_type": []
         }
     }
 ]

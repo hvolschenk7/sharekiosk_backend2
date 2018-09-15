@@ -320,7 +320,7 @@ def individual_client_with_docs():
         )
         if doc_type != "Bank account":
             # Keep 'bank account' as a generic type that can be linked to any model type.
-            proto_doc_type.content_type.set([ContentType.objects.get_for_model(Individual)])
+            proto_doc_type.juristic_person_type.set([ContentType.objects.get_for_model(Individual)])
 
             docs.append(
                 DocumentFactory(

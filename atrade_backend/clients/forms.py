@@ -286,12 +286,15 @@ class TrustClientForm(ClientForm):
 
 
 class DocumentForm(ModelForm):
+
+    BLANK_CHOICE = (('', '---------'),)
+
     class Meta:
         model = Document
         fields = ("type", "file", "status")
 
     @classmethod
-    def type_limited_document_form_factory(cls, client_type, prefix=None):
+    def type_limited_document_form_factory(cls, client, prefix=None):
 
         # Create Document form with document type choices limited to those of the current client's juristic person type
         class TypeLimitedDocumentForm(DocumentForm):
@@ -300,10 +303,9 @@ class DocumentForm(ModelForm):
                     kwargs.update({"prefix": prefix})
 
                 super().__init__(*args, **kwargs)
-                self.fields["type"].queryset = DocumentType.objects.filter(
-                    Q(content_type__model__iexact=client_type)
-                    | Q(content_type__exact=None)
-                )
+                doc_types = DocumentType.objects.get_document_types(client)
+                doc_type_choices = [(doc_type.id, doc_type.type) for doc_type in doc_types]
+                self.fields["type"].choices = self.BLANK_CHOICE + tuple(doc_type_choices)
 
         return TypeLimitedDocumentForm
 

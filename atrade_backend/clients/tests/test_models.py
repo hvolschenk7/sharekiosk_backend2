@@ -552,10 +552,10 @@ class TestDocumentTypeModel:
 
     def test_string_representation(self):
         proto_doc_type = DocumentTypeFactory.create()
-        content_type = ContentType.objects.get_for_model(Individual)
-        proto_doc_type.content_type.set([content_type])
+        juristic_person_type = ContentType.objects.get_for_model(Individual)
+        proto_doc_type.juristic_person_type.set([juristic_person_type])
 
-        assert str(proto_doc_type) == f"{proto_doc_type.type} ({content_type})"
+        assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type})"
 
 
 class TestDocumentModel:

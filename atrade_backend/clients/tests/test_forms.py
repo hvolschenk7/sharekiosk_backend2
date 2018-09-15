@@ -203,9 +203,9 @@ class TestDocumentForm:
 
         client = IndividualClientFactory.create()
         all_types = DocumentTypeFactory.create(type="ID document")
-        all_types.content_type.set([])
+        all_types.juristic_person_type.set([])
 
-        form = DocumentForm.type_limited_document_form_factory(client.type)()
+        form = DocumentForm.type_limited_document_form_factory(client)()
         choices = list(form.fields["type"].choices)
 
         assert len(choices) == 2
@@ -219,15 +219,15 @@ class TestDocumentForm:
         company_type = ContentType.objects.get_for_model(Company)
 
         all_types = DocumentTypeFactory.create(type="ID document")
-        all_types.content_type.set([])
+        all_types.juristic_person_type.set([])
 
         this_type = DocumentTypeFactory.create(type="Address")
-        this_type.content_type.set([individual_type])
+        this_type.juristic_person_type.set([individual_type])
 
         another_type = DocumentTypeFactory.create(type="Tax doc")
-        another_type.content_type.set([company_type])
+        another_type.juristic_person_type.set([company_type])
 
-        form = DocumentForm.type_limited_document_form_factory(client.type)()
+        form = DocumentForm.type_limited_document_form_factory(client.juristic_person)()
         choices = list(form.fields["type"].choices)
 
         assert len(choices) == 3

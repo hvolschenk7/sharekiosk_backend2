@@ -299,7 +299,7 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
         document_formset = modelformset_factory(
             Document,
-            form=DocumentForm.type_limited_document_form_factory(client.type),
+            form=DocumentForm.type_limited_document_form_factory(client.juristic_person),
             extra=extra,
             can_delete=not self.read_only,
         )
@@ -426,7 +426,7 @@ class DocumentUpdateView(DocumentView):
         document_form = modelform_factory(
             Document,
             form=DocumentForm.type_limited_document_form_factory(
-                client.type, prefix=prefix
+                client.juristic_person, prefix=prefix
             ),
         )
 

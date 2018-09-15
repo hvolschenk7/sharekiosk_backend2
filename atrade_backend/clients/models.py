@@ -15,7 +15,7 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from ..clients.queries import ClientQueryset
+from ..clients.queries import ClientQueryset, DocumentTypeQueryset
 from ..common.validators import isalnum, isdigit
 from ..common.models import UUIDModel, DateFramedModel
 
@@ -377,24 +377,29 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
     postal_address = models.ForeignKey(PostalAddress, on_delete=models.PROTECT)
 
     def get_short_name(self):
-        raise NotImplementedError("No implementation found for abstract method 'get_short_name'.")
-
-    def get_full_name(self):
-        raise NotImplementedError("No implementation found for abstract method 'get_full_name'.")
-
-    def get_documents_by_status(self, status):
-        return [doc for doc in self.documents.all() if doc.status in status or len(status) == 0]
-
-    def get_outstanding_document_types(self):
-        current_doc_types = [doc.type for doc in self.get_documents_by_status([])]
-        content_type = ContentType.objects.get_for_model(type(self))
-
-        all_doc_types = DocumentType.objects.all().filter(
-            Q(content_type=content_type)
-            | Q(content_type__exact=None)
+        raise NotImplementedError(
+            "No implementation found for abstract method 'get_short_name'."
         )
 
-        return [doc_type for doc_type in all_doc_types if doc_type not in current_doc_types]
+    def get_full_name(self):
+        raise NotImplementedError(
+            "No implementation found for abstract method 'get_full_name'."
+        )
+
+    def get_documents_by_status(self, status):
+        return [
+            doc
+            for doc in self.documents.all()
+            if doc.status in status or len(status) == 0
+        ]
+
+    def get_outstanding_document_types(self):
+
+        doc_types = DocumentType.objects.get_document_types(self)
+        current_doc_types = [doc.type for doc in self.documents.all()]
+        return [
+            doc_type for doc_type in doc_types if doc_type not in current_doc_types
+        ]
 
     def __str__(self):
         return self.get_full_name()
@@ -761,6 +766,10 @@ class JuristicPersonMixin:
     def is_company(self):
         return self.juristic_person_company is not None
 
+    @property
+    def is_trust(self):
+        return self.juristic_person_trust is not None
+
 
 class ClientGroup(DateFramedModel, TimeStampedModel):
 
@@ -1015,26 +1024,48 @@ class DocumentType(TimeStampedModel, DateFramedModel):
         help_text=_("Required. Name for this document type."),
     )
 
-    content_type = models.ManyToManyField(
+    juristic_person_type = models.ManyToManyField(
         ContentType,
         blank=True,
+        limit_choices_to=(
+            Q(
+                model__in=[
+                    model_name.split("_")[-1]
+                    for model_name in JuristicPersonMixin.get_configured_person_types()
+                ]
+            )
+        ),
         help_text=_(
             "The model type that this document is applicable for. Leave blank for 'All'."
         ),
     )
 
+    filter_string = models.CharField(
+        _("filter string"),
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_(
+            "Comma separated list of filters to apply in determining if the document type should be "
+            " a selectable option for the specified juristic person type(s). "
+            "Example: 'date_of_death' if the model should have a date_of_death field specified."
+        )
+    )
+
+    objects = DocumentTypeQueryset.as_manager()
+
     def __str__(self):
         string_representation = f"{self.type}"
 
-        content_types = self.content_type.all()
+        person_types = self.juristic_person_type.all()
 
-        if len(content_types) == 0:
+        if len(person_types) == 0:
             return string_representation
 
         string_representation += " ("
 
-        for content_type in content_types:
-            string_representation += f"{content_type}, "
+        for person_type in person_types:
+            string_representation += f"{person_type}, "
 
         string_representation = string_representation[:-2]
         string_representation += ")"

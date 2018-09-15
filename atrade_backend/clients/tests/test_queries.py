@@ -1,7 +1,10 @@
+from datetime import datetime
+
 import pytest
 
-from ...clients.models import Client
-from ...clients.tests.factories import IndividualClientFactory, CompanyClientFactory, TrustClientFactory
+from ...clients.models import Client, DocumentType
+from ...clients.tests.factories import IndividualClientFactory, CompanyClientFactory, TrustClientFactory, \
+    DocumentTypeFactory, IndividualFactory
 
 
 class TestClientQueryset:
@@ -23,3 +26,67 @@ class TestClientQueryset:
         CompanyClientFactory.create()
         TrustClientFactory.create()
         assert Client.objects.not_fica_compliant().count() == 5
+
+
+class TestDocumentTypeQueryset:
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_no_filter(self):
+        DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build()
+        assert len(DocumentType.objects.get_document_types(individual)) == 3
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_not_none_no_match(self):
+        doc_types = DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build()
+
+        doc_types[0].filter_string = "date_of_death"
+        doc_types[0].save()
+        assert len(DocumentType.objects.get_document_types(individual)) == 2
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_not_none_match(self):
+        doc_types = DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build(date_of_death=datetime.now())
+
+        doc_types[0].filter_string = "date_of_death"
+        doc_types[0].save()
+        assert len(DocumentType.objects.get_document_types(individual)) == 3
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_value_no_match(self):
+        doc_types = DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build(nationality="GB")
+
+        doc_types[0].filter_string = "nationality=ZA"
+        doc_types[0].save()
+        assert len(DocumentType.objects.get_document_types(individual)) == 2
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_value_match(self):
+        doc_types = DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build(nationality="ZA")
+
+        doc_types[0].filter_string = "nationality=ZA"
+        doc_types[0].save()
+        assert len(DocumentType.objects.get_document_types(individual)) == 3
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_value_multiple_match(self):
+        doc_types = DocumentTypeFactory.create_batch(3)
+        individual = IndividualFactory.build(date_of_death=datetime.now(), nationality="ZA")
+
+        doc_types[0].filter_string = "date_of_death,nationality=ZA"
+        doc_types[0].save()
+        assert len(DocumentType.objects.get_document_types(individual)) == 3
+
+    @pytest.mark.django_db
+    def test_apply_filter_string_value_multiple_match(self):
+        with pytest.raises(ValueError):
+            doc_types = DocumentTypeFactory.create_batch(3)
+            individual = IndividualFactory.build(date_of_death=datetime.now(), nationality="ZA")
+
+            doc_types[0].filter_string = "nationality=ZA=parse_error, date_of_death"
+            doc_types[0].save()
+            DocumentType.objects.get_document_types(individual)
