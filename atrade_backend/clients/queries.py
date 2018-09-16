@@ -1,6 +1,7 @@
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q
+from django.utils.encoding import force_text
 
 
 class ClientQueryset(models.QuerySet):
@@ -39,7 +40,7 @@ class DocumentTypeQueryset(models.QuerySet):
                     elif len(values) == 2:
                         key, value = values[0].strip(), values[1].strip().lower()
                         instance_value = getattr(juristic_person, key, None)
-                        if instance_value is not None and str(instance_value).strip().lower() == value:
+                        if instance_value is not None and force_text(instance_value).strip().lower() == value:
                             filtered_doc_types.append(doc_type)
                             break
                     else:

@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
+from django.utils.encoding import force_text
 from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
@@ -376,7 +377,7 @@ class TestClientListView:
         # Search by last name
         search_box = admin_browser.find_element_by_id("search-box")
         search_box.send_keys(
-            str(client_1.juristic_person.contact.cell_phone), Keys.ENTER
+            force_text(client_1.juristic_person.contact.cell_phone), Keys.ENTER
         )
 
         with wait_for_page_load(admin_browser, timeout=5):

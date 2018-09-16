@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.urls import reverse
+from django.utils.encoding import force_text
 from django_countries.fields import CountryField
 from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
@@ -137,12 +138,12 @@ class AddressModelMixin(TimeStampedModel, DateFramedModel):
 
     def __eq__(self, other):
         return (
-            str(self.line_1) == str(other.line_1)
-            and str(self.line_2) == str(other.line_2)
-            and str(self.province) == str(other.province)
-            and str(self.city) == str(other.city)
-            and str(self.post_code) == str(other.post_code)
-            and str(self.country) == str(other.country)
+            force_text(self.line_1) == force_text(other.line_1)
+            and force_text(self.line_2) == force_text(other.line_2)
+            and force_text(self.province) == force_text(other.province)
+            and force_text(self.city) == force_text(other.city)
+            and force_text(self.post_code) == force_text(other.post_code)
+            and force_text(self.country) == force_text(other.country)
         )
 
     def __str__(self):
@@ -553,7 +554,7 @@ class Individual(JuristicPersonModel):
         # SA ID Number has to be 13 digits long
         match = re.search(
             r"^(?P<year>\d{2})(?P<month>\d{2})(?P<day>\d{2})\d\d{6}$",
-            str(self.identifier),
+            force_text(self.identifier),
         )
         # match = pattern.match(str(self.identifier))
 
@@ -564,7 +565,7 @@ class Individual(JuristicPersonModel):
 
         # Check that the date is valid
         try:
-            datetime.strptime(str(self.identifier)[0:6], "%y%m%d")
+            datetime.strptime(force_text(self.identifier)[0:6], "%y%m%d")
         except ValueError:
             raise ValidationError(
                 _(f"Invalid ID number. {str(self.identifier)[0:6]} is not a valid date")
@@ -981,7 +982,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
 
         if self.is_company and not (
             self.dwt_exemption_code in validators.EMPTY_VALUES
-            or str(self.dwt_exemption_code).startswith("64F")
+            or force_text(self.dwt_exemption_code).startswith("64F")
         ):
             raise ValidationError(
                 _(

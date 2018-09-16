@@ -11,6 +11,7 @@ from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, path
 from django.utils import timezone
+from django.utils.encoding import force_text
 from redis import Redis
 
 from config.settings.base import REDIS_LOGGER
@@ -78,7 +79,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
 
     def upload_client_ids_from_selected_reports(self, request, queryset):
 
-        ids = (str(report.id) for report in queryset)
+        ids = (force_text(report.id) for report in queryset)
 
         return HttpResponseRedirect(
             reverse("admin:upload", kwargs={"ids": ",".join(ids)})
@@ -168,7 +169,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
 
     def sync_selected_clients(self, request, queryset):
 
-        ids = (str(client_id.id) for client_id in queryset)
+        ids = (force_text(client_id.id) for client_id in queryset)
 
         return HttpResponseRedirect(
             reverse("admin:sync", kwargs={"ids": ",".join(ids)})

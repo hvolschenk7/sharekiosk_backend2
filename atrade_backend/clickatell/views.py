@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 
+from atrade_backend.comments.models import WorkflowComment
 from .api.documents import ClickatellDocument
 from ..clickatell.api import transports
 from ..clients.models import Client
@@ -38,11 +39,12 @@ class OTPView(LoginRequiredMixin, APIView):
             ["messages"],
             params={
                 "content": f"A-Trade service desk: your one time pin is {otp}",
-                # "to": [f"{client.juristic_person.contact.cell_phone}"]
-                "to": ["+27834477899"]
+                "to": [f"{client.juristic_person.contact.cell_phone}"]
             }
         )
-        data["result"] = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
+        result = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
+        data["result"] = result
+        WorkflowComment.log_workflow_comment(request, client, result)
         return JsonResponse(data)
 
 

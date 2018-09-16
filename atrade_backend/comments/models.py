@@ -1,5 +1,7 @@
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
+from django.utils.encoding import force_text
 from django_comments.managers import CommentManager
 from model_utils.models import TimeStampedModel
 from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
@@ -63,3 +65,15 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
             f"Posted by {self.user.get_username()} at {self.created}\n\n{self.comment}\n\n"
             f"http://{self.site.domain}{self.get_absolute_url()}"
         )
+
+    @classmethod
+    def log_workflow_comment(cls, request, target_object, comment):
+        WorkflowComment(
+            content_type=ContentType.objects.get_for_model(target_object),
+            object_pk=force_text(target_object.pk),
+            site_id=getattr(settings, "SITE_ID", None),
+            user=request.user,
+            user_name=request.user.get_full_name(),
+            user_email=request.user.email,
+            comment=comment,
+        ).save()

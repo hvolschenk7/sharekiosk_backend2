@@ -9,7 +9,7 @@
                     <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
                     <br/><a name="c{{ comment.id }}"></a>
                     <a href="{% get_comment_permalink comment %}">
-                        permalink for comment #{{ forloop.revcounter }}
+                        permalink for entry #{{ forloop.revcounter }}
                     </a>
                 </div>
                 <span class="font-italic">{{ comment.comment }}</span>
