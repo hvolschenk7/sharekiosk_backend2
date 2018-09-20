@@ -1,85 +1,19 @@
 import pytest
 from django.contrib.contenttypes.models import ContentType
-from django.core.management import call_command
-from selenium import webdriver
 
-from atrade_backend.clients.models import ClientGroup, IdentifierType, Document, Individual, DocumentType
-from .factories import IndividualClientFactory, CompanyClientFactory, DocumentTypeFactory, DocumentFactory
-
-from faker import Faker
-
-
-fake = Faker()
-
-
-@pytest.fixture
-def django_db_setup(django_db_setup, django_db_blocker):
-    with django_db_blocker.unblock():
-
-        # Populate test database with basic initial configuration
-        call_command("loaddata", "identifier_type.json")
-        call_command("loaddata", "client_group.json")
-        call_command("loaddata", "bank.json")
-
-
-@pytest.fixture
-def logged_in_user(client, django_user_model):
-    username = fake.name()
-    password = fake.word()
-    user = django_user_model.objects.create_user(username=username, password=password)
-    client.login(username=username, password=password)
-
-    return user
-
-
-@pytest.fixture(scope="module")
-def browser(request):
-    """Provide a selenium webdriver instance."""
-    # SetUp
-    options = webdriver.FirefoxOptions()
-    options.headless = True
-
-    browser = webdriver.Firefox(firefox_options=options)
-
-    yield browser
-
-    # TearDown
-    browser.quit()
-
-
-@pytest.fixture
-def authenticated_browser(browser, client, live_server, logged_in_user):
-    """
-    Return a browser instance with logged-in user session.
-
-    see: https://flowfx.de/blog/test-django-with-selenium-pytest-and-user-authentication/
-
-    """
-
-    cookie = client.cookies["sessionid"]
-
-    browser.get(live_server.url)
-    browser.add_cookie(
-        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
-    )
-    browser.refresh()
-
-    return browser
-
-
-@pytest.fixture
-def admin_browser(browser, client, live_server, admin_user):
-    client.force_login(admin_user)
-    cookie = client.cookies["sessionid"]
-
-    browser.get(live_server.url)
-    browser.add_cookie(
-        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
-    )
-    browser.refresh()
-
-    return browser
-
+from ...clients.models import (
+    ClientGroup,
+    IdentifierType,
+    Document,
+    Individual,
+    DocumentType,
+)
+from .factories import (
+    IndividualClientFactory,
+    CompanyClientFactory,
+    DocumentTypeFactory,
+    DocumentFactory,
+)
 
 @pytest.fixture
 def zanibal_individual_data_sample():
@@ -310,24 +244,28 @@ def valid_phone_numbers():
 def individual_client_with_docs():
     proto_client_individual = IndividualClientFactory.create()
     # Create three new doc types for 'individual' type models
-    doc_types = {"Identity document": Document.STATUS_CHOICES.N, "Tax number": Document.STATUS_CHOICES.V,
-                 "Bank account": Document.STATUS_CHOICES.P}
+    doc_types = {
+        "Identity document": Document.STATUS_CHOICES.N,
+        "Tax number": Document.STATUS_CHOICES.V,
+        "Bank account": Document.STATUS_CHOICES.P,
+    }
 
     docs = []
     for doc_type, doc_status in doc_types.items():
-        proto_doc_type = DocumentTypeFactory.create(
-            type=doc_type
-        )
+        proto_doc_type = DocumentTypeFactory.create(type=doc_type)
         if doc_type != "Bank account":
             # Keep 'bank account' as a generic type that can be linked to any model type.
-            proto_doc_type.juristic_person_type.set([ContentType.objects.get_for_model(Individual)])
+            proto_doc_type.juristic_person_type.set(
+                [ContentType.objects.get_for_model(Individual)]
+            )
 
             docs.append(
                 DocumentFactory(
                     type=DocumentType.objects.get(id=proto_doc_type.id),
                     juristic_person_individual=Individual.objects.get(
-                        identifier=proto_client_individual.juristic_person.identifier),
-                    status=doc_status
+                        identifier=proto_client_individual.juristic_person.identifier
+                    ),
+                    status=doc_status,
                 )
             )
 

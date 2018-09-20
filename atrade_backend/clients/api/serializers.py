@@ -15,7 +15,7 @@ from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
 from ...clients.models import (
     Client,
-    AddressModelMixin,
+    AddressModel,
     ClientGroup,
     IdentifierType,
     Bank,
@@ -194,10 +194,10 @@ class AddressSerializerMixinV1:
 
     def _validate_state(self, value):
         try:
-            return AddressModelMixin.PROVINCE_CHOICES[value]
+            return AddressModel.PROVINCE_CHOICES[value]
         except KeyError:
             # Not a valid choice, check capitalization
-            for province in AddressModelMixin.PROVINCE_CHOICES:
+            for province in AddressModel.PROVINCE_CHOICES:
                 if value.lower() == province[0].lower():
                     redis_logger.info(
                         f"Fixed capitalization for province '{value}'.",

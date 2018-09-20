@@ -6,7 +6,32 @@ from django.test import RequestFactory
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
-from atrade_backend.users.tests.factories import UserFactory
+from .users.tests.factories import UserFactory
+from django.db.models.signals import post_save
+
+from .comments.signals import log_changes
+from .clients.models import (
+    AddressModel,
+    AlternateContact,
+    BankAccount,
+    Client,
+    Company,
+    Contact,
+    JuristicPersonModel,
+    PostalAddress,
+    Individual,
+    ResidentialAddress,
+    Trust,
+)
+
+from django.core.management import call_command
+from selenium import webdriver
+
+from .users.models import User
+
+from faker import Faker
+
+fake = Faker()
 
 
 @pytest.fixture(autouse=True)
@@ -29,3 +54,91 @@ def wait_for_page_load(browser, timeout=30):
     old_page = browser.find_element_by_tag_name("html")
     WebDriverWait(browser, timeout).until(staleness_of(old_page))
     yield
+
+
+def disconnect_signal_listeners():
+    # Disconnect all log_changes listeners that require a full Django client to be running
+    post_save.disconnect(log_changes, sender=User)
+    post_save.disconnect(log_changes, sender=Client)
+    post_save.disconnect(log_changes, sender=JuristicPersonModel)
+    post_save.disconnect(log_changes, sender=Individual)
+    post_save.disconnect(log_changes, sender=Company)
+    post_save.disconnect(log_changes, sender=Trust)
+    post_save.disconnect(log_changes, sender=Contact)
+    post_save.disconnect(log_changes, sender=AddressModel)
+    post_save.disconnect(log_changes, sender=PostalAddress)
+    post_save.disconnect(log_changes, sender=ResidentialAddress)
+    post_save.disconnect(log_changes, sender=BankAccount)
+    post_save.disconnect(log_changes, sender=AlternateContact)
+
+
+disconnect_signal_listeners()
+
+
+@pytest.fixture
+def django_db_setup(django_db_setup, django_db_blocker):
+    with django_db_blocker.unblock():
+
+        # Populate test database with basic initial configuration
+        call_command("loaddata", "identifier_type.json")
+        call_command("loaddata", "client_group.json")
+        call_command("loaddata", "bank.json")
+
+
+@pytest.fixture
+def logged_in_user(client, django_user_model):
+    username = fake.name()
+    password = fake.word()
+    user = django_user_model.objects.create_user(username=username, password=password)
+    client.login(username=username, password=password)
+
+    return user
+
+
+@pytest.fixture(scope="module")
+def browser(request):
+    """Provide a selenium webdriver instance."""
+    # SetUp
+    options = webdriver.FirefoxOptions()
+    options.headless = True
+
+    browser = webdriver.Firefox(firefox_options=options)
+
+    yield browser
+
+    # TearDown
+    browser.quit()
+
+
+@pytest.fixture
+def authenticated_browser(browser, client, live_server, logged_in_user):
+    """
+    Return a browser instance with logged-in user session.
+
+    see: https://flowfx.de/blog/test-django-with-selenium-pytest-and-user-authentication/
+
+    """
+
+    cookie = client.cookies["sessionid"]
+
+    browser.get(live_server.url)
+    browser.add_cookie(
+        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
+    )
+    browser.refresh()
+
+    return browser
+
+
+@pytest.fixture
+def admin_browser(browser, client, live_server, admin_user):
+    client.force_login(admin_user)
+    cookie = client.cookies["sessionid"]
+
+    browser.get(live_server.url)
+    browser.add_cookie(
+        {"name": "sessionid", "value": cookie.value, "secure": False, "path": "/"}
+    )
+    browser.refresh()
+
+    return browser

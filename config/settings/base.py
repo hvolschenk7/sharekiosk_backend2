@@ -66,7 +66,6 @@ DJANGO_APPS = [
     "django.contrib.staticfiles",
     'django.contrib.humanize', # Handy template tags
     "django.contrib.admin",
-    "django_comments",
 ]
 THIRD_PARTY_APPS = [
     "crispy_forms",
@@ -78,6 +77,7 @@ THIRD_PARTY_APPS = [
     "phonenumber_field",
     "django_tables2",
     "admin_honeypot",
+    "django_comments",
 ]
 LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
@@ -144,6 +144,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_currentuser.middleware.ThreadLocalUserMiddleware",
 ]
 
 # STATIC

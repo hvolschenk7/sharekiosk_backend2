@@ -8,6 +8,8 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from ..comments.models import WorkflowLogFieldTracker
+
 
 class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
     SECURITY_QUESTIONS = Choices(
@@ -83,6 +85,8 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
             "Un-select this instead of deleting accounts."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     objects = UserManager()
 

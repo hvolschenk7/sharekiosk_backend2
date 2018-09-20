@@ -16,6 +16,7 @@ from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from ..comments.models import WorkflowLogFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
 from ..common.validators import isalnum, isdigit
 from ..common.models import UUIDModel, DateFramedModel
@@ -88,6 +89,8 @@ class BankAccount(TimeStampedModel, DateFramedModel):
         help_text=_("The client's bank branch code. Digits only."),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     class Meta:
         unique_together = ("account_number", "bank_name")
 
@@ -95,7 +98,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
 
-class AddressModelMixin(TimeStampedModel, DateFramedModel):
+class AddressModel(TimeStampedModel, DateFramedModel):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
         "Free State",
@@ -133,6 +136,8 @@ class AddressModelMixin(TimeStampedModel, DateFramedModel):
         help_text=_("Required. Defaults to 'South Africa'."),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     class Meta:
         abstract = True
 
@@ -150,7 +155,7 @@ class AddressModelMixin(TimeStampedModel, DateFramedModel):
         return f"{self.line_1}, {self.city}"
 
 
-class ResidentialAddress(AddressModelMixin):
+class ResidentialAddress(AddressModel):
 
     line_1 = models.CharField(
         _("address line 1"),
@@ -168,15 +173,21 @@ class ResidentialAddress(AddressModelMixin):
 
     province = models.CharField(
         _("province"),
-        choices=AddressModelMixin.PROVINCE_CHOICES,
+        choices=AddressModel.PROVINCE_CHOICES,
         max_length=50,
         help_text=_(
             "Province or state for this address. Select 'Other' if not one of the available options."
         ),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
 
-class PostalAddress(AddressModelMixin):
+    class Meta:
+        verbose_name = _("residential address")
+        verbose_name_plural = _("residential addresses")
+
+
+class PostalAddress(AddressModel):
 
     line_1 = models.CharField(
         _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
@@ -192,7 +203,7 @@ class PostalAddress(AddressModelMixin):
 
     province = models.CharField(
         _("province"),
-        choices=AddressModelMixin.PROVINCE_CHOICES,
+        choices=AddressModel.PROVINCE_CHOICES,
         max_length=50,
         blank=True,
         null=True,
@@ -200,6 +211,12 @@ class PostalAddress(AddressModelMixin):
             "Province or state for this address. Select 'Other' if not one of the available options."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
+
+    class Meta:
+        verbose_name = _("postal address")
+        verbose_name_plural = _("postal addresses")
 
 
 class AlternateContact(TimeStampedModel, DateFramedModel):
@@ -245,6 +262,8 @@ class AlternateContact(TimeStampedModel, DateFramedModel):
         max_length=150,
         help_text=_("Information on how this person is related to the client."),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     class Meta:
         verbose_name = _("alternate contact")
@@ -311,8 +330,13 @@ class Contact(TimeStampedModel, DateFramedModel):
     )
 
     alternate_contact = models.ForeignKey(
-        AlternateContact, on_delete=models.SET_NULL, null=True
+        AlternateContact,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="contacts",
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     def get_full_name(self):
         """
@@ -338,6 +362,11 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
 
     RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
+
+    # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
+    contact = models.OneToOneField(
+        Contact, on_delete=models.PROTECT, related_name="%(class)s"
+    )
 
     tax_number = models.CharField(
         _("tax number"),
@@ -371,11 +400,22 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
         ),
     )
 
-    bank_account = models.ForeignKey(BankAccount, on_delete=models.PROTECT)
-    residential_address = models.ForeignKey(
-        ResidentialAddress, on_delete=models.PROTECT
+    # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
+    bank_account = models.ForeignKey(
+        BankAccount, on_delete=models.PROTECT, related_name="%(class)ss"
     )
-    postal_address = models.ForeignKey(PostalAddress, on_delete=models.PROTECT)
+
+    # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
+    residential_address = models.ForeignKey(
+        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)ss"
+    )
+
+    # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
+    postal_address = models.ForeignKey(
+        PostalAddress, on_delete=models.PROTECT, related_name="%(class)ss"
+    )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     def get_short_name(self):
         raise NotImplementedError(
@@ -398,9 +438,7 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
 
         doc_types = DocumentType.objects.get_document_types(self)
         current_doc_types = [doc.type for doc in self.documents.all()]
-        return [
-            doc_type for doc_type in doc_types if doc_type not in current_doc_types
-        ]
+        return [doc_type for doc_type in doc_types if doc_type not in current_doc_types]
 
     def __str__(self):
         return self.get_full_name()
@@ -473,8 +511,6 @@ class IdentifierType(TimeStampedModel, DateFramedModel):
 
 class Individual(JuristicPersonModel):
 
-    contact = models.OneToOneField(Contact, on_delete=models.PROTECT)
-
     identifier = models.CharField(
         _("identifier"),
         primary_key=True,
@@ -520,6 +556,8 @@ class Individual(JuristicPersonModel):
             "Required. The country of which this client is a naturalized citizen."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     class Meta:
         verbose_name = _("individual")
@@ -617,12 +655,6 @@ class Individual(JuristicPersonModel):
 
 class Company(JuristicPersonModel):
 
-    contact = models.ForeignKey(
-        Contact,
-        on_delete=models.PROTECT,
-        help_text=_("Required. The person that is the main contact for this company."),
-    )
-
     registration_number = models.CharField(
         _("registration number"),
         primary_key=True,
@@ -643,9 +675,15 @@ class Company(JuristicPersonModel):
         help_text=_("Financial year-end for this company. Usually 28 February"),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     class Meta:
         verbose_name = _("company")
         verbose_name_plural = _("company")
+
+    @property
+    def identifier(self):
+        return self.registration_number
 
     def get_short_name(self):
         return self.get_full_name()
@@ -656,18 +694,14 @@ class Company(JuristicPersonModel):
         else:
             return JuristicPersonModel.DEFAULT_NAME
 
-    @property
-    def identifier(self):
-        return self.registration_number
+
+# Only sane way to customize a field of the superclass.
+Company._meta.get_field("contact").help_text = _(
+    "Required. The person that is the main contact for this company."
+)
 
 
 class Trust(JuristicPersonModel):
-
-    contact = models.ForeignKey(
-        Contact,
-        on_delete=models.PROTECT,
-        help_text=_("Required. The person that is the main contact for this trust."),
-    )
 
     trust_number = models.CharField(
         _("trust number"),
@@ -689,6 +723,8 @@ class Trust(JuristicPersonModel):
         help_text=_("Financial year-end for this trust. Usually 28 February"),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     class Meta:
         verbose_name = _("trust")
         verbose_name_plural = _("trust")
@@ -707,8 +743,18 @@ class Trust(JuristicPersonModel):
         return self.trust_number
 
 
-class JuristicPersonMixin:
+# Customize field of a superclass.
+Trust._meta.get_field("contact").help_text = _(
+    "Required. The person that is the main contact for this trust."
+)
 
+
+class JuristicPersonMixin:
+    """
+    Convenience class for models that keep references to subclasses of JuristicPersonModel.
+
+    Useful for quickly determining which type of JuristicPerson has been set.
+    """
     juristic_person_individual = None
     juristic_person_company = None
     juristic_person_trust = None
@@ -831,6 +877,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
+        related_name="clients",
         help_text=_("The user account that this account is linked to."),
     )
 
@@ -912,15 +959,27 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     # TODO: Is there a better approach for referencing either an individual or organisation?
     # see: https://lukeplant.me.uk/blog/posts/avoid-django-genericforeignkey/
     juristic_person_individual = models.OneToOneField(
-        Individual, null=True, blank=True, on_delete=models.PROTECT
+        Individual,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="client",
     )
 
     juristic_person_company = models.OneToOneField(
-        Company, null=True, blank=True, on_delete=models.PROTECT
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="client",
     )
 
     juristic_person_trust = models.OneToOneField(
-        Trust, null=True, blank=True, on_delete=models.PROTECT
+        Trust,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="client",
     )
 
     terms_accepted = models.BooleanField(
@@ -931,6 +990,8 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
             "Should not be set manually unless a voice recording is also available."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     objects = ClientQueryset.as_manager()
 
@@ -1050,7 +1111,7 @@ class DocumentType(TimeStampedModel, DateFramedModel):
             "Comma separated list of filters to apply in determining if the document type should be "
             " a selectable option for the specified juristic person type(s). "
             "Example: 'date_of_death' if the model should have a date_of_death field specified."
-        )
+        ),
     )
 
     objects = DocumentTypeQueryset.as_manager()

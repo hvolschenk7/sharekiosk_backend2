@@ -1,15 +1,18 @@
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.urls import reverse
 from django.utils.encoding import force_text
-from django_comments.managers import CommentManager
+from model_utils import FieldTracker
 from model_utils.models import TimeStampedModel
 from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from ..comments.queries import WorkflowCommentQueryset
 
 
 class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
+    """
+    Stripped down version of django-contrib-comments CommentAbstractModel.
+    """
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name=_("user"),
@@ -25,7 +28,7 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
     comment = models.TextField(_("comment"), max_length=COMMENT_MAX_LENGTH)
 
     # Manager
-    objects = CommentManager()
+    objects = WorkflowCommentQueryset.as_manager()
 
     class Meta:
         ordering = ("-created",)
@@ -41,22 +44,6 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
     def __str__(self):
         return f"{self.user.get_username()}: {self.comment[:50]}..."
 
-    def get_content_object_url(self):
-        """
-        Get a URL suitable for redirecting to the content object.
-        """
-        # TODO: Remove hard-coding to 'clients' objects. django_comments uses the 'get_absolute_url' method of
-        # the object (via django.contrib.contenttypes.views.shortcut) that the comment is linked to. Need to find
-        # a way to redirect to the 'workflow' detail view even though the comment is attached to a 'client'.
-        # return reverse(
-        #     "comments-url-redirect",
-        #     args=(self.content_type_id, self.object_pk)
-        # )
-        return reverse("clients:workflow", kwargs={"uuid": self.content_object.uuid})
-
-    def get_absolute_url(self, anchor_pattern="#c%(id)s"):
-        return self.get_content_object_url() + (anchor_pattern % self.__dict__)
-
     def get_as_text(self):
         """
         Return this comment as plain text.  Useful for emails.
@@ -67,13 +54,31 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         )
 
     @classmethod
-    def log_workflow_comment(cls, request, target_object, comment):
-        WorkflowComment(
+    def log_workflow_comment(cls, user, target_object, comment):
+        """
+        Convenience method for logging a new workflow comment in the database.
+
+        :param user: The user that the comment should be logged as.
+        :param target_object: Target object that the comment should be linked to.
+        :param comment: The comment text
+        :return: The newly created comment.
+        """
+        comment = WorkflowComment(
             content_type=ContentType.objects.get_for_model(target_object),
             object_pk=force_text(target_object.pk),
             site_id=getattr(settings, "SITE_ID", None),
-            user=request.user,
-            user_name=request.user.get_full_name(),
-            user_email=request.user.email,
+            user=user,
+            user_name=user.get_full_name(),
+            user_email=user.email,
             comment=comment,
-        ).save()
+        )
+        comment.save()
+        return comment
+
+
+class WorkflowLogFieldTracker(FieldTracker):
+    """
+    Add this field to any models that should log field-level changes as part of the workflow history.
+    """
+    FIELD_NAME = "change_tracker"
+    pass

@@ -1,4 +1,4 @@
-{% load comments humanize %}
+{% load workflow_comments humanize %}
 
 {% if comment_list|length > 0 %}
     <ul id="comments" class="list-group list-group-flush">
@@ -8,11 +8,11 @@
                     <span class="text-secondary">{{ comment.get_user_name }}</span>
                     <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
                     <br/><a name="c{{ comment.id }}"></a>
-                    <a href="{% get_comment_permalink comment %}">
-                        permalink for entry #{{ forloop.revcounter }}
-                    </a>
+                     <a href="{% get_workflow_comment_permalink object comment %}">
+                         permalink for entry #{{ forloop.revcounter }}
+                     </a>
                 </div>
-                <span class="font-italic">{{ comment.comment }}</span>
+                <span class="font-italic">{{ comment.comment|linebreaks }}</span>
             </li>
         {% endfor %}
     </ul>

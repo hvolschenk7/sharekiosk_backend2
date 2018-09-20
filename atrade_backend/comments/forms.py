@@ -9,10 +9,13 @@ from . import get_model
 
 
 class WorkflowCommentForm(CommentSecurityForm, forms.ModelForm):
+    """
+    Stripped-down version of the django-contrib-comments comment form.
+    """
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Set dimensions of textarea used to enter comment text.
+        # Set dimensions of textarea used to enter comment text on screen.
         comment_field = self.fields["comment"]
         comment_field.widget.attrs["cols"] = 75
         comment_field.widget.attrs["rows"] = 5

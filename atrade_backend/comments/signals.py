@@ -1,0 +1,73 @@
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.utils.encoding import force_text
+from django_currentuser.middleware import get_current_authenticated_user
+
+from ..clients.models import (
+    Client,
+    JuristicPersonModel,
+    Individual,
+    Company,
+    Trust,
+    Contact,
+    AddressModel,
+    PostalAddress,
+    ResidentialAddress,
+    BankAccount,
+    AlternateContact,
+)
+from ..users.models import User
+from ..comments.models import WorkflowComment, WorkflowLogFieldTracker
+
+
+@receiver(post_save, sender=User)
+@receiver(post_save, sender=Client)
+@receiver(post_save, sender=JuristicPersonModel)
+@receiver(post_save, sender=Individual)
+@receiver(post_save, sender=Company)
+@receiver(post_save, sender=Trust)
+@receiver(post_save, sender=Contact)
+@receiver(post_save, sender=AddressModel)
+@receiver(post_save, sender=PostalAddress)
+@receiver(post_save, sender=ResidentialAddress)
+@receiver(post_save, sender=BankAccount)
+@receiver(post_save, sender=AlternateContact)
+def log_changes(sender, instance, **kwargs):
+    """
+    Log all changes that are made to the relevant sender model instances.
+
+    :param sender: The model that the 'post_save' signal listener was emitted for.
+    :param instance: The instance object of the model that was saved.
+    :param kwargs: Any additional keyword arguments (allows for future expansion).
+    :return: None.
+    """
+
+    # Models for which this post_save receiver has been registered must have a model_utils.FieldTracker field.
+    # Will raise an exception if this is not the case.
+    tracker = getattr(instance, WorkflowLogFieldTracker.FIELD_NAME)
+
+    changed_fields = tracker.changed()
+    try:
+        # Don't log changes that just consist of 'modified' field timestamps.
+        changed_fields.pop("modified")
+    except KeyError:
+        # 'modified' field not found, ignore
+        pass
+
+    if len(changed_fields) == 0:
+        return
+
+    instance_name = force_text(sender._meta.verbose_name).lower()
+    try:
+        if changed_fields["created"] is None:
+            # New instance was created
+            change_log = f"Created new {instance_name} '{str(instance)}'."
+    except KeyError:
+        # 'created' field not present, so must be an update to an existing record
+        change_log = f"Modified {instance_name} details:\n\n"
+        for field, value in changed_fields.items():
+            change_log += f"'{field.capitalize()}' from '{value}' to '{force_text(getattr(instance, field))}'\n"
+
+    WorkflowComment.log_workflow_comment(
+        get_current_authenticated_user(), instance, change_log
+    )

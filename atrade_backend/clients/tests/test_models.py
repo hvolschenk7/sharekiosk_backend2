@@ -24,7 +24,7 @@ from ..models import (
     JuristicPersonModel,
     AlternateContact,
     Document,
-    AddressModelMixin,
+    AddressModel,
     IdentifierType,
     ClientGroup,
     JuristicPersonMixin,
@@ -63,9 +63,9 @@ class TestBankAccountModel:
         assert str(bank_account) == "123, John Doe (Test bank)"
 
 
-class TestAddressModelMixin:
+class TestAddressModel:
     def test_string_representation(self):
-        class AddressTest(AddressModelMixin):
+        class AddressTest(AddressModel):
             line_1 = models.CharField("address line 1", max_length=150)
 
             line_2 = models.CharField(
@@ -73,20 +73,20 @@ class TestAddressModelMixin:
             )
 
             province = models.CharField(
-                "province", choices=AddressModelMixin.PROVINCE_CHOICES, max_length=50
+                "province", choices=AddressModel.PROVINCE_CHOICES, max_length=50
             )
 
         address = AddressTest(
             line_1="123 Sesame Street",
             line_2="",
             city="Old town",
-            province=AddressModelMixin.PROVINCE_CHOICES.Gauteng,
+            province=AddressModel.PROVINCE_CHOICES.Gauteng,
             post_code=123,
         )
         assert str(address) == "123 Sesame Street, Old town"
 
     def test_equality_operator(self):
-        class AddressTestCmp(AddressModelMixin):
+        class AddressTestCmp(AddressModel):
             line_1 = models.CharField("address line 1", max_length=150)
 
             line_2 = models.CharField(
@@ -94,14 +94,14 @@ class TestAddressModelMixin:
             )
 
             province = models.CharField(
-                "province", choices=AddressModelMixin.PROVINCE_CHOICES, max_length=50
+                "province", choices=AddressModel.PROVINCE_CHOICES, max_length=50
             )
 
         address1 = AddressTestCmp(
             line_1="123 Sesame Street",
             line_2="",
             city="Old town",
-            province=AddressModelMixin.PROVINCE_CHOICES.Gauteng,
+            province=AddressModel.PROVINCE_CHOICES.Gauteng,
             post_code=123,
         )
 

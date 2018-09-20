@@ -1,21 +1,20 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
 
 from ..models import ZanibalClientReport, ZanibalClientID
 
 
-class TestZanibalAgentReportModel(TestCase):
+class TestZanibalAgentReportModel:
     def test_string_representation(self):
 
         report = ZanibalClientReport(
             file=SimpleUploadedFile("test_file.csv", "file contents".encode()),
             notes="test notes",
         )
-        self.assertEqual(str(report), "test_file.csv (test notes)")
+        assert str(report) == "test_file.csv (test notes)"
 
 
-class TestZanibalClientIDModel(TestCase):
+class TestZanibalClientIDModel:
     def test_string_representation(self):
 
         client = ZanibalClientID(zanibal_id="123", label="test label")
-        self.assertEqual(str(client), "123 (test label)")
+        assert str(client) == "123 (test label)"

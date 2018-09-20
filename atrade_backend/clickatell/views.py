@@ -44,7 +44,7 @@ class OTPView(LoginRequiredMixin, APIView):
         )
         result = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
         data["result"] = result
-        WorkflowComment.log_workflow_comment(request, client, result)
+        WorkflowComment.log_workflow_comment(request.user, client, result)
         return JsonResponse(data)
 
 

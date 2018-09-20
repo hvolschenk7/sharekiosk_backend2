@@ -1,6 +1,8 @@
 import uuid as uuid
 
-from factory import DjangoModelFactory, Faker, SubFactory, django
+import factory
+from factory import DjangoModelFactory, SubFactory, django, Faker as Factory_Faker
+from faker import Faker as Faker
 from faker_e164.providers import E164Provider
 
 from ...users.admin import User
@@ -21,19 +23,20 @@ from ...clients.models import (
     Trust,
 )
 
-Faker.add_provider(E164Provider)
+Factory_Faker.add_provider(E164Provider)
+fake = Faker()
 
 
 class UserFactory(DjangoModelFactory):
-    username = Faker("word")
-    password = Faker("password")
+    username = factory.LazyAttribute(lambda p: '{}_{}'.format(fake.first_name(), fake.last_name()))
+    password = Factory_Faker("password")
 
     class Meta:
         model = User
 
 
 class BankFactory(DjangoModelFactory):
-    name = Faker("company")
+    name = Factory_Faker("company")
 
     class Meta:
         model = Bank
@@ -47,38 +50,38 @@ class BankAccountFactory(DjangoModelFactory):
 
 
 class DocumentTypeFactory(DjangoModelFactory):
-    type = Faker("word")
+    type = Factory_Faker("pystr", max_chars=20)
 
     class Meta:
         model = DocumentType
 
 
 class AlternateContactFactory(DjangoModelFactory):
-    name = f"{Faker('first_name')} {Faker('last_name')}"
+    name = factory.LazyAttribute(lambda p: '{} {}'.format(fake.first_name(), fake.last_name()))
 
     class Meta:
         model = AlternateContact
 
 
 class ResidentialAddressFactory(DjangoModelFactory):
-    line_1 = Faker("street_address")
+    line_1 = Factory_Faker("street_address")
 
     class Meta:
         model = ResidentialAddress
 
 
 class PostalAddressFactory(DjangoModelFactory):
-    line_1 = Faker("street_address")
+    line_1 = Factory_Faker("street_address")
 
     class Meta:
         model = PostalAddress
 
 
 class ContactFactory(DjangoModelFactory):
-    first_name = Faker("first_name")
-    last_name = Faker("last_name")
-    cell_phone = Faker("e164")
-    email_address = Faker("free_email")
+    first_name = Factory_Faker("first_name")
+    last_name = Factory_Faker("last_name")
+    cell_phone = Factory_Faker("e164")
+    email_address = Factory_Faker("free_email")
     alternate_contact = SubFactory(AlternateContactFactory)
 
     class Meta:
@@ -86,7 +89,7 @@ class ContactFactory(DjangoModelFactory):
 
 
 class ClientGroupFactory(DjangoModelFactory):
-    name = Faker("word")
+    name = Factory_Faker("pystr", max_chars=20)
 
     class Meta:
         model = ClientGroup
@@ -99,8 +102,8 @@ class IdentifierTypeFactory(DjangoModelFactory):
 
 class IndividualFactory(DjangoModelFactory):
     date_of_birth = "1977-03-17"
-    identifier = Faker("pystr", max_chars=10)
-    tax_number = Faker("pystr", max_chars=20)
+    identifier = Factory_Faker("pystr", max_chars=10)
+    tax_number = Factory_Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)
     residential_address = SubFactory(ResidentialAddressFactory)
     postal_address = SubFactory(PostalAddressFactory)
@@ -114,7 +117,7 @@ class IndividualFactory(DjangoModelFactory):
 class DocumentFactory(DjangoModelFactory):
 
     type = SubFactory(DocumentTypeFactory)
-    file = django.FileField(filename=f"{Faker('word')}_file.pdf")
+    file = django.FileField(filename=f"{Factory_Faker('word')}_file.pdf")
     juristic_person_individual = SubFactory(IndividualFactory)
 
     class Meta:
@@ -122,9 +125,9 @@ class DocumentFactory(DjangoModelFactory):
 
 
 class CompanyFactory(DjangoModelFactory):
-    company_name = Faker("company")
-    tax_number = Faker("pystr", max_chars=20)
-    registration_number = Faker("pystr", max_chars=20)
+    company_name = Factory_Faker("company")
+    tax_number = Factory_Faker("pystr", max_chars=20)
+    registration_number = Factory_Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)
     residential_address = SubFactory(ResidentialAddressFactory)
     postal_address = SubFactory(PostalAddressFactory)
@@ -135,9 +138,9 @@ class CompanyFactory(DjangoModelFactory):
 
 
 class TrustFactory(DjangoModelFactory):
-    name = Faker("company")
-    tax_number = Faker("pystr", max_chars=20)
-    trust_number = Faker("pystr", max_chars=20)
+    name = Factory_Faker("company")
+    tax_number = Factory_Faker("pystr", max_chars=20)
+    trust_number = Factory_Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)
     residential_address = SubFactory(ResidentialAddressFactory)
     postal_address = SubFactory(PostalAddressFactory)
@@ -151,8 +154,8 @@ class IndividualClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
     user = SubFactory(UserFactory)
-    zanibal_id = Faker("pyint")
-    zanibal_client_number = Faker("pystr", max_chars=10)
+    zanibal_id = Factory_Faker("pyint")
+    zanibal_client_number = Factory_Faker("pystr", max_chars=10)
     juristic_person_individual = SubFactory(IndividualFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = None
@@ -166,8 +169,8 @@ class CompanyClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
     user = SubFactory(UserFactory)
-    zanibal_id = Faker("pyint")
-    zanibal_client_number = Faker("pystr", max_chars=10)
+    zanibal_id = Factory_Faker("pyint")
+    zanibal_client_number = Factory_Faker("pystr", max_chars=10)
     juristic_person_company = SubFactory(CompanyFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"
@@ -181,8 +184,8 @@ class TrustClientFactory(DjangoModelFactory):
 
     uuid = uuid.uuid4()
     user = SubFactory(UserFactory)
-    zanibal_id = Faker("pyint")
-    zanibal_client_number = Faker("pystr", max_chars=10)
+    zanibal_id = Factory_Faker("pyint")
+    zanibal_client_number = Factory_Faker("pystr", max_chars=10)
     juristic_person_trust = SubFactory(TrustFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"
