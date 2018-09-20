@@ -50,6 +50,7 @@ class TestWorkflowCommentQueryset:
         # get_current_site operates.
         site_id = getattr(settings, "SITE_ID", None)
         client = IndividualClientFactory.create()
+        another_client = IndividualClientFactory.create()
 
         comments = []
         comments.append(
@@ -101,9 +102,15 @@ class TestWorkflowCommentQueryset:
             )
         )
 
+        comments.append(
+            WorkflowComment.log_workflow_comment(
+                logged_in_user, another_client.user, "Another user comment"
+            )
+        )
+
         comments_for_client = WorkflowComment.objects.for_client(client.id, site_id)
         assert len(comments_for_client) == 8
-        assert all([comment in comments_for_client for comment in comments])
+        assert all([comment in comments_for_client for comment in comments[:-1]])
 
     def test_for_client_site(self, logged_in_user):
 

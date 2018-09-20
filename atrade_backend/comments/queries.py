@@ -94,6 +94,6 @@ class WorkflowCommentQueryset(models.QuerySet):
         qs = self.filter(query)
 
         if site_id is not None:
-            qs = self.filter(site__pk=site_id)
+            qs = qs.filter(site__pk=site_id)
 
         return qs.order_by("-created")
