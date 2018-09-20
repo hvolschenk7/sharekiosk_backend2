@@ -8,11 +8,10 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
-from ..common.models import AuditedModel
 from ..common.fields import AuditedModelFieldTracker
 
 
-class User(AuditedModel, AbstractBaseUser, PermissionsMixin):
+class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
     SECURITY_QUESTIONS = Choices(
         "What city were you born in?",
         "What is the name of your first pet?",

@@ -3,19 +3,14 @@ from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 
-from django_comments.templatetags.comments import RenderCommentListNode
+from django_comments.templatetags.comments import RenderCommentListNode, CommentCountNode, BaseCommentNode
 
 from atrade_backend.comments.models import WorkflowComment
 
 register = template.Library()
 
 
-class RenderWorkflowCommentListNode(RenderCommentListNode):
-    """
-    Render the workflow comment list, using the client object as point of reference for retrieving comments
-    attached to all of the related objects.
-    """
-
+class BaseWorkflowCommentNode(BaseCommentNode):
     def get_queryset(self, context):
         ctype, object_pk = self.get_target_ctype_pk(context)
         if not object_pk:
@@ -40,6 +35,18 @@ class RenderWorkflowCommentListNode(RenderCommentListNode):
         return qs
 
 
+class RenderWorkflowCommentListNode(RenderCommentListNode, BaseWorkflowCommentNode):
+    """
+    Render the workflow comment list, using the client object as point of reference for retrieving comments
+    attached to all of the related objects.
+    """
+    pass
+
+
+class WorkflowCommentCountNode(CommentCountNode, BaseWorkflowCommentNode):
+    """Insert a count of comments into the context."""
+
+
 @register.tag
 def render_workflow_comment_list(parser, token):
     """
@@ -57,6 +64,28 @@ def render_workflow_comment_list(parser, token):
 
     """
     return RenderWorkflowCommentListNode.handle_token(parser, token)
+
+
+@register.tag
+def get_workflow_comment_count(parser, token):
+    """
+    Gets the comment count for the given params and populates the template
+    context with a variable containing that value, whose name is defined by the
+    'as' clause.
+
+    Syntax::
+
+        {% get_comment_count for [object] as [varname]  %}
+        {% get_comment_count for [app].[model] [object_id] as [varname]  %}
+
+    Example usage::
+
+        {% get_comment_count for event as comment_count %}
+        {% get_comment_count for calendar.event event.id as comment_count %}
+        {% get_comment_count for calendar.event 17 as comment_count %}
+
+    """
+    return WorkflowCommentCountNode.handle_token(parser, token)
 
 
 @register.simple_tag

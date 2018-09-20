@@ -44,7 +44,6 @@ class AutoCreatedByField(models.ForeignKey):
         )
 
     def pre_save(self, model_instance, add):
-
         tracker = getattr(model_instance, AuditedModelFieldTracker.FIELD_NAME)
 
         changed_fields = tracker.changed()
