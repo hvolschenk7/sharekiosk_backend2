@@ -1,11 +1,12 @@
 import datetime
 import uuid as uuid_lib
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
-from ..common.fields import AutoCreatedByField, AutoLastModifiedByField
+from ..common.fields import AutoCreatedByField, AutoLastModifiedByField, AuditedModelFieldTracker
 
 
 class UUIDModel(models.Model):
@@ -40,11 +41,14 @@ class DateFramedModel(models.Model):
         abstract = True
 
 
-class UserTimeStampedModel(TimeStampedModel):
+class AuditedModel(TimeStampedModel):
     """
     Based on model_utils.TimeStampedModel
 
-    Adds a link to the User that created the model instance, or modified it last.
+    Adds a reference to the User that created the model instance, or modified it last.
+
+    IMPORTANT: instances of AuditedModel MUST have a django-model-utils FieldTracker. This is used to determine
+               if the model has been saved before.
     """
 
     created_by = AutoCreatedByField()
@@ -52,3 +56,15 @@ class UserTimeStampedModel(TimeStampedModel):
 
     class Meta:
         abstract = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        try:
+            # Workaround to ensure that a django-model-utils FieldTracker is added to every AuditModel
+            # see: https://github.com/jazzband/django-model-utils/issues/155
+            getattr(self, AuditedModelFieldTracker.FIELD_NAME)
+        except AttributeError:
+            raise ImproperlyConfigured(
+                f"AuditedModel '{self.__class__.__name__}' must have "
+                f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
+            )

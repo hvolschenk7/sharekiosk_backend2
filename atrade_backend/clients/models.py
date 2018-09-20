@@ -15,10 +15,10 @@ from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from ..comments.models import WorkflowLogFieldTracker
+from ..common.fields import AuditedModelFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
 from ..common.validators import isalnum, isdigit
-from ..common.models import UUIDModel, DateFramedModel, UserTimeStampedModel
+from ..common.models import UUIDModel, DateFramedModel, AuditedModel
 
 
 def get_default_id_type():
@@ -35,7 +35,7 @@ def get_default_client_group():
         return None
 
 
-class Bank(UserTimeStampedModel, DateFramedModel):
+class Bank(AuditedModel, DateFramedModel):
 
     name = models.CharField(
         _("bank name"),
@@ -44,13 +44,13 @@ class Bank(UserTimeStampedModel, DateFramedModel):
         help_text=_("Required. The name of the bank / financial institution."),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):
         return self.name
 
 
-class BankAccount(UserTimeStampedModel, DateFramedModel):
+class BankAccount(AuditedModel, DateFramedModel):
 
     bank_name = models.ForeignKey(
         Bank,
@@ -90,7 +90,7 @@ class BankAccount(UserTimeStampedModel, DateFramedModel):
         help_text=_("The client's bank branch code. Digits only."),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         unique_together = ("account_number", "bank_name")
@@ -99,7 +99,7 @@ class BankAccount(UserTimeStampedModel, DateFramedModel):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
 
-class AddressModel(UserTimeStampedModel, DateFramedModel):
+class AddressModel(AuditedModel, DateFramedModel):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
         "Free State",
@@ -137,7 +137,7 @@ class AddressModel(UserTimeStampedModel, DateFramedModel):
         help_text=_("Required. Defaults to 'South Africa'."),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         abstract = True
@@ -181,7 +181,7 @@ class ResidentialAddress(AddressModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("residential address")
@@ -213,14 +213,14 @@ class PostalAddress(AddressModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("postal address")
         verbose_name_plural = _("postal addresses")
 
 
-class AlternateContact(UserTimeStampedModel, DateFramedModel):
+class AlternateContact(AuditedModel, DateFramedModel):
 
     name = models.CharField(
         _("name"),
@@ -264,7 +264,7 @@ class AlternateContact(UserTimeStampedModel, DateFramedModel):
         help_text=_("Information on how this person is related to the client."),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("alternate contact")
@@ -287,7 +287,7 @@ class AlternateContact(UserTimeStampedModel, DateFramedModel):
         return f"{self.name} ({self.relationship})"
 
 
-class Contact(UserTimeStampedModel, DateFramedModel):
+class Contact(AuditedModel, DateFramedModel):
 
     first_name = models.CharField(_("first name"), max_length=150)
 
@@ -334,7 +334,7 @@ class Contact(UserTimeStampedModel, DateFramedModel):
         AlternateContact, on_delete=models.SET_NULL, null=True, related_name="contacts"
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def get_full_name(self):
         """
@@ -356,7 +356,7 @@ class Contact(UserTimeStampedModel, DateFramedModel):
         return self.get_full_name()
 
 
-class JuristicPersonModel(UserTimeStampedModel, DateFramedModel):
+class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
@@ -413,7 +413,7 @@ class JuristicPersonModel(UserTimeStampedModel, DateFramedModel):
         PostalAddress, on_delete=models.PROTECT, related_name="%(class)ss"
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def get_short_name(self):
         raise NotImplementedError(
@@ -445,7 +445,7 @@ class JuristicPersonModel(UserTimeStampedModel, DateFramedModel):
         abstract = True
 
 
-class IdentifierType(UserTimeStampedModel, DateFramedModel):
+class IdentifierType(AuditedModel, DateFramedModel):
 
     type = models.CharField(
         _("identifier type"),
@@ -472,7 +472,7 @@ class IdentifierType(UserTimeStampedModel, DateFramedModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -557,7 +557,7 @@ class Individual(JuristicPersonModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("individual")
@@ -675,7 +675,7 @@ class Company(JuristicPersonModel):
         help_text=_("Financial year-end for this company. Usually 28 February"),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("company")
@@ -723,7 +723,7 @@ class Trust(JuristicPersonModel):
         help_text=_("Financial year-end for this trust. Usually 28 February"),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     class Meta:
         verbose_name = _("trust")
@@ -819,7 +819,7 @@ class JuristicPersonMixin:
         return self.juristic_person_trust is not None
 
 
-class ClientGroup(UserTimeStampedModel, DateFramedModel):
+class ClientGroup(AuditedModel, DateFramedModel):
 
     name = models.CharField(
         _("name"),
@@ -836,7 +836,7 @@ class ClientGroup(UserTimeStampedModel, DateFramedModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -870,7 +870,7 @@ class ClientGroup(UserTimeStampedModel, DateFramedModel):
         return string_representation
 
 
-class Client(UserTimeStampedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
+class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
@@ -986,7 +986,7 @@ class Client(UserTimeStampedModel, DateFramedModel, UUIDModel, JuristicPersonMix
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     objects = ClientQueryset.as_manager()
 
@@ -1072,7 +1072,7 @@ class Client(UserTimeStampedModel, DateFramedModel, UUIDModel, JuristicPersonMix
         return f"{identifier} - {name}"
 
 
-class DocumentType(UserTimeStampedModel, DateFramedModel):
+class DocumentType(AuditedModel, DateFramedModel):
 
     type = models.CharField(
         _("document type"),
@@ -1109,7 +1109,7 @@ class DocumentType(UserTimeStampedModel, DateFramedModel):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     objects = DocumentTypeQueryset.as_manager()
 
@@ -1132,7 +1132,7 @@ class DocumentType(UserTimeStampedModel, DateFramedModel):
         return string_representation
 
 
-class Document(JuristicPersonMixin, UserTimeStampedModel, UUIDModel):
+class Document(JuristicPersonMixin, AuditedModel, UUIDModel):
 
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
@@ -1188,7 +1188,7 @@ class Document(JuristicPersonMixin, UserTimeStampedModel, UUIDModel):
         help_text=_("The trust that this document is for."),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):
         return f"{self.file}"

@@ -8,8 +8,8 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
-from ..common.models import UserTimeStampedModel
-from ..comments.models import WorkflowLogFieldTracker
+from ..common.models import AuditedModel
+from ..common.fields import AuditedModelFieldTracker
 
 
 class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
@@ -87,7 +87,7 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         ),
     )
 
-    change_tracker = WorkflowLogFieldTracker()
+    change_tracker = AuditedModelFieldTracker()
 
     objects = UserManager()
 

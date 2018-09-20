@@ -6,6 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from ...common.fields import AuditedModelFieldTracker
 from .factories import (
     IdentifierTypeFactory,
     IndividualClientFactory,
@@ -76,6 +77,8 @@ class TestAddressModel:
                 "province", choices=AddressModel.PROVINCE_CHOICES, max_length=50
             )
 
+            change_tracker = AuditedModelFieldTracker()
+
         address = AddressTest(
             line_1="123 Sesame Street",
             line_2="",
@@ -96,6 +99,8 @@ class TestAddressModel:
             province = models.CharField(
                 "province", choices=AddressModel.PROVINCE_CHOICES, max_length=50
             )
+
+            change_tracker = AuditedModelFieldTracker()
 
         address1 = AddressTestCmp(
             line_1="123 Sesame Street",

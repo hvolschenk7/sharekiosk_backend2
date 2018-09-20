@@ -17,7 +17,8 @@ from ..clients.models import (
     AlternateContact,
 )
 from ..users.models import User
-from ..comments.models import WorkflowComment, WorkflowLogFieldTracker
+from ..comments.models import WorkflowComment
+from ..common.fields import AuditedModelFieldTracker
 
 
 @receiver(post_save, sender=User)
@@ -44,7 +45,7 @@ def log_changes(sender, instance, **kwargs):
 
     # Models for which this post_save receiver has been registered must have a model_utils.FieldTracker field.
     # Will raise an exception if this is not the case.
-    tracker = getattr(instance, WorkflowLogFieldTracker.FIELD_NAME)
+    tracker = getattr(instance, AuditedModelFieldTracker.FIELD_NAME)
 
     changed_fields = tracker.changed()
     try:

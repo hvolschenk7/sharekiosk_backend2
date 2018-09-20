@@ -2,8 +2,7 @@ from django.conf import settings
 from django.db import models
 from django_currentuser.middleware import get_current_authenticated_user
 from django.utils.translation import ugettext_lazy as _
-
-from atrade_backend.comments.models import WorkflowLogFieldTracker
+from model_utils import FieldTracker
 
 
 class AutoCreatedByField(models.ForeignKey):
@@ -46,7 +45,7 @@ class AutoCreatedByField(models.ForeignKey):
 
     def pre_save(self, model_instance, add):
 
-        tracker = getattr(model_instance, WorkflowLogFieldTracker.FIELD_NAME)
+        tracker = getattr(model_instance, AuditedModelFieldTracker.FIELD_NAME)
 
         changed_fields = tracker.changed()
         try:
@@ -108,3 +107,12 @@ class AutoLastModifiedByField(AutoCreatedByField):
         value = current_user.id
         setattr(model_instance, self.attname, value)
         return value
+
+
+class AuditedModelFieldTracker(FieldTracker):
+    """
+    This is a required field for AuditedModel instances, in order to track field changes.
+    """
+
+    FIELD_NAME = "change_tracker"
+    pass

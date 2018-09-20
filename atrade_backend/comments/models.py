@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.utils.encoding import force_text
-from model_utils import FieldTracker
 from model_utils.models import TimeStampedModel
 from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
 from django.db import models
@@ -83,10 +82,3 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
         return comment
 
 
-class WorkflowLogFieldTracker(FieldTracker):
-    """
-    Add this field to any models that should log field-level changes as part of the workflow history.
-    """
-
-    FIELD_NAME = "change_tracker"
-    pass
