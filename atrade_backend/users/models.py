@@ -8,6 +8,7 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from ..common.models import UserTimeStampedModel
 from ..comments.models import WorkflowLogFieldTracker
 
 
@@ -102,14 +103,21 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         """
         Return the first_name plus the last_name, with a space in between.
         """
-        full_name = self.first_name if len(self.first_name) > 0 else "No names"
+        full_name = self.first_name if len(self.first_name) > 0 else ""
+
         if len(self.last_name) > 0:
             full_name += f" {self.last_name}"
-        return full_name.strip()
+
+        full_name = full_name.strip()
+
+        if len(full_name) > 0:
+            return full_name
+
+        return None
 
     def get_short_name(self):
         """Return the short name for the user."""
-        return self.first_name
+        return self.first_name if len(self.first_name) > 0 else None
 
     def clean(self):
         super().clean()

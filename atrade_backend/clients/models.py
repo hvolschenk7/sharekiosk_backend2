@@ -12,14 +12,13 @@ from django.utils.encoding import force_text
 from django_countries.fields import CountryField
 from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
-from model_utils.models import TimeStampedModel
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
 from ..comments.models import WorkflowLogFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
 from ..common.validators import isalnum, isdigit
-from ..common.models import UUIDModel, DateFramedModel
+from ..common.models import UUIDModel, DateFramedModel, UserTimeStampedModel
 
 
 def get_default_id_type():
@@ -36,7 +35,7 @@ def get_default_client_group():
         return None
 
 
-class Bank(TimeStampedModel, DateFramedModel):
+class Bank(UserTimeStampedModel, DateFramedModel):
 
     name = models.CharField(
         _("bank name"),
@@ -45,11 +44,13 @@ class Bank(TimeStampedModel, DateFramedModel):
         help_text=_("Required. The name of the bank / financial institution."),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     def __str__(self):
         return self.name
 
 
-class BankAccount(TimeStampedModel, DateFramedModel):
+class BankAccount(UserTimeStampedModel, DateFramedModel):
 
     bank_name = models.ForeignKey(
         Bank,
@@ -98,7 +99,7 @@ class BankAccount(TimeStampedModel, DateFramedModel):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
 
-class AddressModel(TimeStampedModel, DateFramedModel):
+class AddressModel(UserTimeStampedModel, DateFramedModel):
     PROVINCE_CHOICES = Choices(
         "Eastern Cape",
         "Free State",
@@ -219,7 +220,7 @@ class PostalAddress(AddressModel):
         verbose_name_plural = _("postal addresses")
 
 
-class AlternateContact(TimeStampedModel, DateFramedModel):
+class AlternateContact(UserTimeStampedModel, DateFramedModel):
 
     name = models.CharField(
         _("name"),
@@ -286,7 +287,7 @@ class AlternateContact(TimeStampedModel, DateFramedModel):
         return f"{self.name} ({self.relationship})"
 
 
-class Contact(TimeStampedModel, DateFramedModel):
+class Contact(UserTimeStampedModel, DateFramedModel):
 
     first_name = models.CharField(_("first name"), max_length=150)
 
@@ -355,7 +356,7 @@ class Contact(TimeStampedModel, DateFramedModel):
         return self.get_full_name()
 
 
-class JuristicPersonModel(TimeStampedModel, DateFramedModel):
+class JuristicPersonModel(UserTimeStampedModel, DateFramedModel):
 
     RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
@@ -444,7 +445,7 @@ class JuristicPersonModel(TimeStampedModel, DateFramedModel):
         abstract = True
 
 
-class IdentifierType(TimeStampedModel, DateFramedModel):
+class IdentifierType(UserTimeStampedModel, DateFramedModel):
 
     type = models.CharField(
         _("identifier type"),
@@ -470,6 +471,8 @@ class IdentifierType(TimeStampedModel, DateFramedModel):
             "Specifies whether this value will be used as the default identifier type when creating new client accounts."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -816,7 +819,7 @@ class JuristicPersonMixin:
         return self.juristic_person_trust is not None
 
 
-class ClientGroup(DateFramedModel, TimeStampedModel):
+class ClientGroup(UserTimeStampedModel, DateFramedModel):
 
     name = models.CharField(
         _("name"),
@@ -832,6 +835,8 @@ class ClientGroup(DateFramedModel, TimeStampedModel):
             "Specifies whether this value will be used as the default client group when creating new client accounts."
         ),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -865,7 +870,7 @@ class ClientGroup(DateFramedModel, TimeStampedModel):
         return string_representation
 
 
-class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
+class Client(UserTimeStampedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
@@ -1067,7 +1072,7 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
         return f"{identifier} - {name}"
 
 
-class DocumentType(TimeStampedModel, DateFramedModel):
+class DocumentType(UserTimeStampedModel, DateFramedModel):
 
     type = models.CharField(
         _("document type"),
@@ -1104,6 +1109,8 @@ class DocumentType(TimeStampedModel, DateFramedModel):
         ),
     )
 
+    change_tracker = WorkflowLogFieldTracker()
+
     objects = DocumentTypeQueryset.as_manager()
 
     def __str__(self):
@@ -1125,7 +1132,7 @@ class DocumentType(TimeStampedModel, DateFramedModel):
         return string_representation
 
 
-class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
+class Document(JuristicPersonMixin, UserTimeStampedModel, UUIDModel):
 
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
@@ -1180,6 +1187,8 @@ class Document(JuristicPersonMixin, TimeStampedModel, UUIDModel):
         related_name="documents",
         help_text=_("The trust that this document is for."),
     )
+
+    change_tracker = WorkflowLogFieldTracker()
 
     def __str__(self):
         return f"{self.file}"

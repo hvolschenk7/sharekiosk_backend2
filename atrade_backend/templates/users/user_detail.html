@@ -15,7 +15,7 @@
     <div class="statcard statcard-primary p-3 text-xs-right">
         <h3 class="statcard-number">
             <span>
-                {{ object.username }} ({{ object.get_full_name }})
+                {{ object.username }} {% if object.get_full_name|length > 0 %}({{ object.get_full_name }} ){% endif %}
             </span>
             {% if not user.is_active %}
                 <span class="badge badge-danger">DEACTIVATED</span>
@@ -27,18 +27,29 @@
         <span class="statcard-desc">{{ object.email }}</span>
     </div>
     <div class="form-group">
-        <div class="float-left">
-            <label for="created" class="d-inline col-form-label">Joined: </label>
-            <span id="created" class="d-inline">{{ user.created }}</span>
+        <div class="form-row">
+            <span class="col-md-6 float-left">
+                <label for="created" class="d-inline col-form-label">Joined: </label>
+                <span id="created" class="d-inline">{{ user.created }}</span>
+            </span>
+            <span class="col-md-6 text-right float-right">
+                <label for="modified" class="d-inline col-form-label">Last modified: </label>
+                <span id="modified" class="d-inline">{{ user.modified }}</span>
+            </span>
         </div>
-        <div class="float-right">
-            <label for="modified" class="d-inline col-form-label">Last modified: </label>
-            <span id="modified" class="d-inline">{{ user.modified }}</span>
+        <div class="form-row">
+            <span class="col-md-6 float-left">
+                <label for="created_by" class="d-inline col-form-label">Created by: </label>
+                <span id="created_by" class="d-inline">{{ user.created_by|default_if_none:"system" }}</span>
+            </span>
+            <span class="col-md-6 text-right float-right">
+                <label for="modified_by" class="d-inline col-form-label">Modified by: </label>
+                <span id="modified_by" class="d-inline">{{ user.modified_by|default_if_none:"system" }}</span>
+            </span>
         </div>
-        <br/>
         <div class="float-right">
             <label for="login" class="d-inline col-form-label">Last login:</label>
-            <span id="login" class="d-inline">{{ user.last_login }}</span>
+            <span id="login" class="d-inline">{{ user.last_login|default_if_none:"never" }}</span>
         </div>
     </div>
     <div class="form-group">

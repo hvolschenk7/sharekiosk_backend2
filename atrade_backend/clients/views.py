@@ -352,6 +352,7 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "helper": helper,
                 "form_id": "document-list",
                 **self.get_doc_status_context(client),
+                "zanibal_url": f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={client.zanibal_id}",
             },
         )
 
@@ -505,7 +506,11 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return render(
             self.request,
             "clients/workflow_form.html",
-            {"object": client, **DocumentView.get_doc_status_context(client)},
+            {
+                "object": client,
+                **DocumentView.get_doc_status_context(client),
+                "zanibal_url": f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={client.zanibal_id}",
+            },
         )
 
 

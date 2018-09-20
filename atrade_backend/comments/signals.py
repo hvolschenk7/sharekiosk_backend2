@@ -55,13 +55,15 @@ def log_changes(sender, instance, **kwargs):
         pass
 
     if len(changed_fields) == 0:
+        # No other fields were modified - don't log.
         return
 
     instance_name = force_text(sender._meta.verbose_name).lower()
     try:
         if changed_fields["created"] is None:
-            # New instance was created
-            change_log = f"Created new {instance_name} '{str(instance)}'."
+            # New instance was created - don't log
+            return
+            # change_log = f"Created new {instance_name} '{str(instance)}'."
     except KeyError:
         # 'created' field not present, so must be an update to an existing record
         change_log = f"Modified {instance_name} details:\n\n"

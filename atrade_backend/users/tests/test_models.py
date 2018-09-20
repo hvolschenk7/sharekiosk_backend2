@@ -1,8 +1,36 @@
 import pytest
-from django.conf import settings
+
+from ...users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
-def test_user_get_absolute_url(user: settings.AUTH_USER_MODEL):
-    assert user.get_absolute_url() == f"/users/{user.username}/"
+class TestUser:
+
+    def test_user_get_absolute_url(self):
+        user = UserFactory.build()
+        assert user.get_absolute_url() == f"/users/{user.username}/"
+
+    def test_get_full_name(self):
+        user = UserFactory.build(first_name="John", last_name="Doe")
+        assert user.get_full_name() == "John Doe"
+
+    def test_get_full_name_none(self):
+        user = UserFactory.build()
+        assert user.get_full_name() is None
+
+    def test_get_full_name_first_only(self):
+        user = UserFactory.build(first_name="John")
+        assert user.get_full_name() == "John"
+
+    def test_get_full_name_last_only(self):
+        user = UserFactory.build(last_name="Doe")
+        assert user.get_full_name() == "Doe"
+
+    def test_get_short_name(self):
+        user = UserFactory.build(first_name="John")
+        assert user.get_short_name() == "John"
+
+    def test_get_short_name_last_only(self):
+        user = UserFactory.build(last_name="Doe")
+        assert user.get_short_name() is None

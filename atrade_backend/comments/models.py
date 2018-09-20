@@ -38,21 +38,19 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
 
     def get_user_name(self):
         if self.user:
-            return self.user.get_full_name()
+            full_name = self.user.get_full_name()
+            if full_name is not None and len(full_name) > 0:
+                return full_name
+            else:
+                return self.user.username
         else:
-            return self.user_name
+            return self.user_name if len(self.user_name) > 0 else None
 
     def __str__(self):
-        return f"{self.user.get_username()}: {self.comment[:50]}..."
-
-    def get_as_text(self):
-        """
-        Return this comment as plain text.  Useful for emails.
-        """
-        return _(
-            f"Posted by {self.user.get_username()} at {self.created}\n\n{self.comment}\n\n"
-            f"http://{self.site.domain}{self.get_absolute_url()}"
-        )
+        if len(self.comment) <= 50:
+            return f"{self.get_user_name()}: {self.comment}"
+        else:
+            return f"{self.get_user_name()}: {self.comment[:50]}..."
 
     @classmethod
     def log_workflow_comment(cls, user, target_object, comment):
@@ -68,11 +66,19 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
             content_type=ContentType.objects.get_for_model(target_object),
             object_pk=force_text(target_object.pk),
             site_id=getattr(settings, "SITE_ID", None),
-            user=user,
-            user_name=user.get_full_name(),
-            user_email=user.email,
             comment=comment,
         )
+
+        if user is not None and user.is_anonymous is False:
+            comment.user = user
+
+            user_name = user.get_full_name()
+            if user_name is None:
+                user_name = user.username
+
+            comment.user_name = user_name
+            comment.user_email = user.email
+
         comment.save()
         return comment
 

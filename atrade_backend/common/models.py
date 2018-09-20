@@ -3,6 +3,9 @@ import uuid as uuid_lib
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from model_utils.models import TimeStampedModel
+
+from ..common.fields import AutoCreatedByField, AutoLastModifiedByField
 
 
 class UUIDModel(models.Model):
@@ -32,6 +35,20 @@ class DateFramedModel(models.Model):
             "Date up until which this record was valid for. Blank if currently still active."
         ),
     )
+
+    class Meta:
+        abstract = True
+
+
+class UserTimeStampedModel(TimeStampedModel):
+    """
+    Based on model_utils.TimeStampedModel
+
+    Adds a link to the User that created the model instance, or modified it last.
+    """
+
+    created_by = AutoCreatedByField()
+    modified_by = AutoLastModifiedByField()
 
     class Meta:
         abstract = True

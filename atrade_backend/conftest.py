@@ -87,9 +87,14 @@ def django_db_setup(django_db_setup, django_db_blocker):
 
 @pytest.fixture
 def logged_in_user(client, django_user_model):
-    username = fake.name()
+
+    username = fake.pystr(max_chars=8)
     password = fake.word()
-    user = django_user_model.objects.create_user(username=username, password=password)
+    first_name = fake.first_name()
+    last_name = fake.last_name()
+    user = django_user_model.objects.create_user(
+        username=username, password=password, first_name=first_name, last_name=last_name
+    )
     client.login(username=username, password=password)
 
     return user
@@ -142,3 +147,19 @@ def admin_browser(browser, client, live_server, admin_user):
     browser.refresh()
 
     return browser
+
+
+@pytest.fixture(autouse=True)
+def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
+    """
+    Ensure that we always have a user available for the 'created_by' and 'changed_by' fields, even when
+    django_currentuser.middleware.ThreadLocalUserMiddleware middleware is not available.
+    """
+
+    def get_current_authenticated_user():
+        return logged_in_user
+
+    monkeypatch.setattr(
+        "atrade_backend.common.fields.get_current_authenticated_user",
+        get_current_authenticated_user,
+    )
