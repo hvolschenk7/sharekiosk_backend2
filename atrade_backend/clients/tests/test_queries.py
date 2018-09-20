@@ -3,8 +3,13 @@ from datetime import datetime
 import pytest
 
 from ...clients.models import Client, DocumentType
-from ...clients.tests.factories import IndividualClientFactory, CompanyClientFactory, TrustClientFactory, \
-    DocumentTypeFactory, IndividualFactory
+from ...clients.tests.factories import (
+    IndividualClientFactory,
+    CompanyClientFactory,
+    TrustClientFactory,
+    DocumentTypeFactory,
+    IndividualFactory,
+)
 
 
 class TestClientQueryset:
@@ -29,7 +34,6 @@ class TestClientQueryset:
 
 
 class TestDocumentTypeQueryset:
-
     @pytest.mark.django_db
     def test_apply_filter_string_no_filter(self):
         DocumentTypeFactory.create_batch(3)
@@ -75,7 +79,9 @@ class TestDocumentTypeQueryset:
     @pytest.mark.django_db
     def test_apply_filter_string_value_multiple_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
-        individual = IndividualFactory.build(date_of_death=datetime.now(), nationality="ZA")
+        individual = IndividualFactory.build(
+            date_of_death=datetime.now(), nationality="ZA"
+        )
 
         doc_types[0].filter_string = "date_of_death,nationality=ZA"
         doc_types[0].save()
@@ -85,7 +91,9 @@ class TestDocumentTypeQueryset:
     def test_apply_filter_string_value_multiple_match(self):
         with pytest.raises(ValueError):
             doc_types = DocumentTypeFactory.create_batch(3)
-            individual = IndividualFactory.build(date_of_death=datetime.now(), nationality="ZA")
+            individual = IndividualFactory.build(
+                date_of_death=datetime.now(), nationality="ZA"
+            )
 
             doc_types[0].filter_string = "nationality=ZA=parse_error, date_of_death"
             doc_types[0].save()

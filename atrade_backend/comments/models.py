@@ -13,6 +13,7 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
     """
     Stripped down version of django-contrib-comments CommentAbstractModel.
     """
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name=_("user"),
@@ -80,5 +81,6 @@ class WorkflowLogFieldTracker(FieldTracker):
     """
     Add this field to any models that should log field-level changes as part of the workflow history.
     """
+
     FIELD_NAME = "change_tracker"
     pass

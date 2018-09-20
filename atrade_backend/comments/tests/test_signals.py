@@ -11,7 +11,10 @@ from ...clients.tests.factories import IndividualClientFactory
 
 @pytest.mark.django_db
 def test_log_changes_logs_create(logged_in_user, monkeypatch):
-    with mock.patch("atrade_backend.comments.signals.get_current_authenticated_user", return_value=logged_in_user):
+    with mock.patch(
+        "atrade_backend.comments.signals.get_current_authenticated_user",
+        return_value=logged_in_user,
+    ):
         post_save.connect(log_changes, Client)
         client = IndividualClientFactory.create()
 
@@ -22,7 +25,10 @@ def test_log_changes_logs_create(logged_in_user, monkeypatch):
 
 @pytest.mark.django_db
 def test_log_changes_does_not_log_modified(logged_in_user, monkeypatch):
-    with mock.patch("atrade_backend.comments.signals.get_current_authenticated_user", return_value=logged_in_user):
+    with mock.patch(
+        "atrade_backend.comments.signals.get_current_authenticated_user",
+        return_value=logged_in_user,
+    ):
         post_save.connect(log_changes, Client)
         client = IndividualClientFactory.create()
 
@@ -34,7 +40,10 @@ def test_log_changes_does_not_log_modified(logged_in_user, monkeypatch):
 
 @pytest.mark.django_db
 def test_log_changes_logs_field_changes(logged_in_user, monkeypatch):
-    with mock.patch("atrade_backend.comments.signals.get_current_authenticated_user", return_value=logged_in_user):
+    with mock.patch(
+        "atrade_backend.comments.signals.get_current_authenticated_user",
+        return_value=logged_in_user,
+    ):
         post_save.connect(log_changes, Client)
         client = IndividualClientFactory.create()
 

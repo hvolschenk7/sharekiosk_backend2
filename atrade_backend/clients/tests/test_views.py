@@ -31,7 +31,9 @@ from ...clients.views import (
     ClientListView,
     ClientDetailView,
     ClientUpdateView,
-    DocumentView, WorkflowView)
+    DocumentView,
+    WorkflowView,
+)
 from ...common.views import NestedFormView
 
 
@@ -575,7 +577,9 @@ class TestClientUpdateView:
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/clients/update/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+            ClientDetailView.as_view()(
+                request, uuid=IndividualClientFactory.create().uuid
+            )
 
     def test_get_authorized_change(self, rf, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
@@ -609,7 +613,9 @@ class TestDocumentDetailView:
 
             request = rf.get(f"/clients/documents/")
             request.user = logged_in_user
-            ClientDetailView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
+            ClientDetailView.as_view()(
+                request, uuid=IndividualClientFactory.create().uuid
+            )
 
     @pytest.mark.webtest
     def test_get_authorized_view_does_not_show_edit_button(
@@ -674,8 +680,12 @@ class TestDocumentDetailView:
         assert admin_browser.find_element_by_id("unverified-badge").text == "1"
 
         # Shows the outstanding notification messages
-        assert admin_browser.find_element_by_xpath("//div[contains(text(), 'is outstanding')]")
-        assert admin_browser.find_element_by_xpath("//div[contains(text(), 'has not been verified')]")
+        assert admin_browser.find_element_by_xpath(
+            "//div[contains(text(), 'is outstanding')]"
+        )
+        assert admin_browser.find_element_by_xpath(
+            "//div[contains(text(), 'has not been verified')]"
+        )
 
         # Fields are disabled / read only
         assert status.get_attribute("disabled") == "true"
@@ -698,7 +708,9 @@ class TestWorkflowView:
         content_type = ContentType.objects.get_for_model(WorkflowComment)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_workflowcomment", content_type=content_type)
+            Permission.objects.get(
+                codename="view_workflowcomment", content_type=content_type
+            )
         )
         request = rf.get(f"/clients/workflow/", follow=False)
         request.user = logged_in_user
@@ -715,7 +727,9 @@ class TestWorkflowView:
         content_type = ContentType.objects.get_for_model(WorkflowComment)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_workflowcomment", content_type=content_type),
+            Permission.objects.get(
+                codename="view_workflowcomment", content_type=content_type
+            )
         )
         authenticated_browser.get(
             f"{live_server.url}/clients/workflow/{IndividualClientFactory.create().uuid}/"
@@ -724,13 +738,17 @@ class TestWorkflowView:
         # Does not show 'add comment' form
         try:
             authenticated_browser.find_element_by_id("add_comment-form")
-            raise Exception("'add_comment-form' should not be rendered for users with 'view' only permissions.")
+            raise Exception(
+                "'add_comment-form' should not be rendered for users with 'view' only permissions."
+            )
         except NoSuchElementException:
             # Good
             assert True
 
         # OTB button is disabled
-        assert "disabled" in authenticated_browser.find_element_by_id("otp-button").get_attribute("class")
+        assert "disabled" in authenticated_browser.find_element_by_id(
+            "otp-button"
+        ).get_attribute("class")
 
 
 class TestFicaListView:
@@ -755,9 +773,13 @@ class TestFicaListView:
         ).get_attribute("class")
 
         # Shows the non-compliant client only
-        admin_browser.find_element_by_xpath(f"//a[text()='{not_fica_approved.get_full_name()}']")
+        admin_browser.find_element_by_xpath(
+            f"//a[text()='{not_fica_approved.get_full_name()}']"
+        )
         try:
-            admin_browser.find_element_by_xpath(f"//a[text()='{fica_approved.get_full_name()}']")
+            admin_browser.find_element_by_xpath(
+                f"//a[text()='{fica_approved.get_full_name()}']"
+            )
         except NoSuchElementException:
             # Good
             assert True

@@ -30,6 +30,7 @@ class WorkflowCommentQueryset(models.QuerySet):
         :return: Queryset containing the relevant comments, ordered by date created.
         """
         from ..clients.models import Client
+
         client = Client.objects.select_related().get(pk=client_id)
 
         queries = [
@@ -46,29 +47,40 @@ class WorkflowCommentQueryset(models.QuerySet):
                 object_pk=smart_text(client.juristic_person.pk),
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(client.juristic_person.contact),
+                content_type=ContentType.objects.get_for_model(
+                    client.juristic_person.contact
+                ),
                 object_pk=smart_text(client.juristic_person.contact.pk),
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(client.juristic_person.residential_address),
+                content_type=ContentType.objects.get_for_model(
+                    client.juristic_person.residential_address
+                ),
                 object_pk=smart_text(client.juristic_person.residential_address.pk),
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(client.juristic_person.postal_address),
+                content_type=ContentType.objects.get_for_model(
+                    client.juristic_person.postal_address
+                ),
                 object_pk=smart_text(client.juristic_person.postal_address.pk),
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(client.juristic_person.bank_account),
+                content_type=ContentType.objects.get_for_model(
+                    client.juristic_person.bank_account
+                ),
                 object_pk=smart_text(client.juristic_person.bank_account.pk),
-            )
+            ),
         ]
 
         if client.juristic_person.contact.alternate_contact is not None:
             queries.append(
                 Q(
                     content_type=ContentType.objects.get_for_model(
-                        client.juristic_person.contact.alternate_contact),
-                    object_pk=smart_text(client.juristic_person.contact.alternate_contact.pk),
+                        client.juristic_person.contact.alternate_contact
+                    ),
+                    object_pk=smart_text(
+                        client.juristic_person.contact.alternate_contact.pk
+                    ),
                 )
             )
 

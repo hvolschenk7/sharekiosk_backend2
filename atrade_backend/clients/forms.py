@@ -287,7 +287,7 @@ class TrustClientForm(ClientForm):
 
 class DocumentForm(ModelForm):
 
-    BLANK_CHOICE = (('', '---------'),)
+    BLANK_CHOICE = (("", "---------"),)
 
     class Meta:
         model = Document
@@ -304,8 +304,12 @@ class DocumentForm(ModelForm):
 
                 super().__init__(*args, **kwargs)
                 doc_types = DocumentType.objects.get_document_types(client)
-                doc_type_choices = [(doc_type.id, doc_type.type) for doc_type in doc_types]
-                self.fields["type"].choices = self.BLANK_CHOICE + tuple(doc_type_choices)
+                doc_type_choices = [
+                    (doc_type.id, doc_type.type) for doc_type in doc_types
+                ]
+                self.fields["type"].choices = self.BLANK_CHOICE + tuple(
+                    doc_type_choices
+                )
 
         return TypeLimitedDocumentForm
 

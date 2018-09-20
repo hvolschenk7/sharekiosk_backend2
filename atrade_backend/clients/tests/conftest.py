@@ -15,6 +15,7 @@ from .factories import (
     DocumentFactory,
 )
 
+
 @pytest.fixture
 def zanibal_individual_data_sample():
     return {

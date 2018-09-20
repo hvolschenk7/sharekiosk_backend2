@@ -28,7 +28,9 @@ fake = Faker()
 
 
 class UserFactory(DjangoModelFactory):
-    username = factory.LazyAttribute(lambda p: '{}_{}'.format(fake.first_name(), fake.last_name()))
+    username = factory.LazyAttribute(
+        lambda p: "{}_{}".format(fake.first_name(), fake.last_name())
+    )
     password = Factory_Faker("password")
 
     class Meta:
@@ -57,7 +59,9 @@ class DocumentTypeFactory(DjangoModelFactory):
 
 
 class AlternateContactFactory(DjangoModelFactory):
-    name = factory.LazyAttribute(lambda p: '{} {}'.format(fake.first_name(), fake.last_name()))
+    name = factory.LazyAttribute(
+        lambda p: "{} {}".format(fake.first_name(), fake.last_name())
+    )
 
     class Meta:
         model = AlternateContact

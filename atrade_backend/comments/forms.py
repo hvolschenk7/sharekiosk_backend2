@@ -12,6 +12,7 @@ class WorkflowCommentForm(CommentSecurityForm, forms.ModelForm):
     """
     Stripped-down version of the django-contrib-comments comment form.
     """
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -67,10 +68,15 @@ class WorkflowCommentForm(CommentSecurityForm, forms.ModelForm):
         possible_duplicates = (
             self.get_comment_model()
             ._default_manager.using(self.target_object._state.db)
-            .filter(content_type=new_comment.content_type, object_pk=new_comment.object_pk)
+            .filter(
+                content_type=new_comment.content_type, object_pk=new_comment.object_pk
+            )
         )
         for existing_comment in possible_duplicates:
-            if existing_comment.created.date() == new_comment.created.date() and existing_comment.comment == new_comment.comment:
+            if (
+                existing_comment.created.date() == new_comment.created.date()
+                and existing_comment.comment == new_comment.comment
+            ):
                 return existing_comment
 
         return new_comment

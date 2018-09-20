@@ -24,8 +24,8 @@ class RenderWorkflowCommentListNode(RenderCommentListNode):
         # Explicit SITE_ID takes precedence over request. This is also how
         # get_current_site operates.
         site_id = getattr(settings, "SITE_ID", None)
-        if not site_id and ('request' in context):
-            site_id = get_current_site(context['request']).pk
+        if not site_id and ("request" in context):
+            site_id = get_current_site(context["request"]).pk
 
         # Use custom queryset to retrieve comments for all objects related to the given client root object.
         qs = WorkflowComment.objects.for_client(object_pk, site_id)
@@ -35,8 +35,8 @@ class RenderWorkflowCommentListNode(RenderCommentListNode):
         # be present on a custom comment model subclass. If they exist, we
         # should filter on them.
         field_names = [f.name for f in self.comment_model._meta.fields]
-        if 'user' in field_names:
-            qs = qs.select_related('user')
+        if "user" in field_names:
+            qs = qs.select_related("user")
         return qs
 
 
@@ -73,4 +73,6 @@ def get_workflow_comment_permalink(client, comment, anchor_pattern="#c%(id)s"):
     Example::
         {% get_workflow_comment_permalink object comment "#c%(id)s-by-%(user_name)s" %}
     """
-    return reverse("clients:workflow", kwargs={"uuid": client.uuid}) + (anchor_pattern % comment.__dict__)
+    return reverse("clients:workflow", kwargs={"uuid": client.uuid}) + (
+        anchor_pattern % comment.__dict__
+    )

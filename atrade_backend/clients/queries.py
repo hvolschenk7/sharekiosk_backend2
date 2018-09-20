@@ -5,7 +5,6 @@ from django.utils.encoding import force_text
 
 
 class ClientQueryset(models.QuerySet):
-
     def fica_compliant(self):
         return self.filter(
             Q(juristic_person_individual__fica_compliant=True)
@@ -22,7 +21,6 @@ class ClientQueryset(models.QuerySet):
 
 
 class DocumentTypeQueryset(models.QuerySet):
-
     def _apply_filter_string(self, doc_types, juristic_person):
 
         filtered_doc_types = []
@@ -34,13 +32,19 @@ class DocumentTypeQueryset(models.QuerySet):
                     values = filter_.split("=")
                     if len(values) == 1:
                         # Existence and not None check
-                        if getattr(juristic_person, values[0].strip(), None) is not None:
+                        if (
+                            getattr(juristic_person, values[0].strip(), None)
+                            is not None
+                        ):
                             filtered_doc_types.append(doc_type)
                             break
                     elif len(values) == 2:
                         key, value = values[0].strip(), values[1].strip().lower()
                         instance_value = getattr(juristic_person, key, None)
-                        if instance_value is not None and force_text(instance_value).strip().lower() == value:
+                        if (
+                            instance_value is not None
+                            and force_text(instance_value).strip().lower() == value
+                        ):
                             filtered_doc_types.append(doc_type)
                             break
                     else:

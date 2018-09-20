@@ -330,10 +330,7 @@ class Contact(TimeStampedModel, DateFramedModel):
     )
 
     alternate_contact = models.ForeignKey(
-        AlternateContact,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="contacts",
+        AlternateContact, on_delete=models.SET_NULL, null=True, related_name="contacts"
     )
 
     change_tracker = WorkflowLogFieldTracker()
@@ -755,6 +752,7 @@ class JuristicPersonMixin:
 
     Useful for quickly determining which type of JuristicPerson has been set.
     """
+
     juristic_person_individual = None
     juristic_person_company = None
     juristic_person_trust = None
@@ -967,19 +965,11 @@ class Client(JuristicPersonMixin, DateFramedModel, TimeStampedModel, UUIDModel):
     )
 
     juristic_person_company = models.OneToOneField(
-        Company,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="client",
+        Company, null=True, blank=True, on_delete=models.PROTECT, related_name="client"
     )
 
     juristic_person_trust = models.OneToOneField(
-        Trust,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="client",
+        Trust, null=True, blank=True, on_delete=models.PROTECT, related_name="client"
     )
 
     terms_accepted = models.BooleanField(

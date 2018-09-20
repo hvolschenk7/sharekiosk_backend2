@@ -5,6 +5,7 @@ from django.conf import settings
 
 class ClickatellDocument(coreapi.Document):
     """ See https://www.clickatell.com/developers/api-documentation/rest-api-request-parameters/ """
+
     def __init__(self):
         super().__init__(
             title="Clickatell SMS API",
@@ -109,7 +110,7 @@ class ClickatellDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Schedule your message to be delivered at a specified time. "
-                                        "Format: yyyy-MM-ddTHH:mm:ss+0200 (with +0200 representing the time zone)",
+                            "Format: yyyy-MM-ddTHH:mm:ss+0200 (with +0200 representing the time zone)",
                         ),
                         coreapi.Field(
                             name="userDataHeader",
@@ -124,9 +125,9 @@ class ClickatellDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Our system will attempt to resubmit unsuccessful messages for the duration "
-                                        "of the validity period. The request will be cancelled if it has not been "
-                                        "successfully processed once the validity period is exceeded. The "
-                                        "default period is 1440 minutes (1 day).",
+                            "of the validity period. The request will be cancelled if it has not been "
+                            "successfully processed once the validity period is exceeded. The "
+                            "default period is 1440 minutes (1 day).",
                         ),
                         coreapi.Field(
                             name="charset",
@@ -134,11 +135,12 @@ class ClickatellDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="ASCII, UCS2-BE, UTF-8, Windows-1252. If you do not specify the charset, "
-                                        "it will be treated as UTF-8 by default.",
+                            "it will be treated as UTF-8 by default.",
                         ),
                     ],
                     description="SMS messages are sent by making HTTP or HTTPS calls to the API. You can loop "
-                                "through your list of mobile numbers and make HTTPS requests to send SMS messages "
-                                "to them.",
-                )
-            })
+                    "through your list of mobile numbers and make HTTPS requests to send SMS messages "
+                    "to them.",
+                ),
+            },
+        )

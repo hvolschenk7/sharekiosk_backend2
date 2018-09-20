@@ -161,7 +161,9 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
             context.update(**DocumentView.get_doc_status_context(self.object))
 
             # Add Zanibal URL details so that link can be rendered in the client header
-            context["zanibal_url"] = f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={self.object.zanibal_id}"
+            context[
+                "zanibal_url"
+            ] = f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={self.object.zanibal_id}"
         return context
 
     def get_form_kwargs(self):
@@ -299,7 +301,9 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
         document_formset = modelformset_factory(
             Document,
-            form=DocumentForm.type_limited_document_form_factory(client.juristic_person),
+            form=DocumentForm.type_limited_document_form_factory(
+                client.juristic_person
+            ),
             extra=extra,
             can_delete=not self.read_only,
         )
@@ -501,10 +505,7 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return render(
             self.request,
             "clients/workflow_form.html",
-            {
-                "object": client,
-                **DocumentView.get_doc_status_context(client),
-            },
+            {"object": client, **DocumentView.get_doc_status_context(client)},
         )
 
 

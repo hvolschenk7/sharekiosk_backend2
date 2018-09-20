@@ -284,13 +284,27 @@ class TestIndividualModel:
 
 
 class TestJuristicPersonModel:
-
     def test_get_documents_by_status(self, individual_client_with_docs):
-        assert len(individual_client_with_docs.juristic_person.get_documents_by_status([])) == 2
-        assert len(individual_client_with_docs.juristic_person.get_documents_by_status([Document.STATUS_CHOICES.N])) == 1
+        assert (
+            len(individual_client_with_docs.juristic_person.get_documents_by_status([]))
+            == 2
+        )
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_documents_by_status(
+                    [Document.STATUS_CHOICES.N]
+                )
+            )
+            == 1
+        )
 
     def test_get_outstanding_document_types(self, individual_client_with_docs):
-        assert len(individual_client_with_docs.juristic_person.get_outstanding_document_types()) == 1
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 1
+        )
 
 
 class TestJuristicPersonMixin:
