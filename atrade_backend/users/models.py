@@ -12,7 +12,7 @@ from ..common.models import AuditedModel
 from ..common.fields import AuditedModelFieldTracker
 
 
-class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
+class User(AuditedModel, AbstractBaseUser, PermissionsMixin):
     SECURITY_QUESTIONS = Choices(
         "What city were you born in?",
         "What is the name of your first pet?",
