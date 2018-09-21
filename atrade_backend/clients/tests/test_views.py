@@ -248,7 +248,7 @@ class TestClientDetailView:
 
         # Shows correct client
         admin_browser.find_element_by_xpath(
-            f"//span[text()='{individual_client.juristic_person.identifier}']"
+            f"//p[contains(text(), '{individual_client.juristic_person.identifier}')]"
         )
 
         # 'Overview' nav link is active

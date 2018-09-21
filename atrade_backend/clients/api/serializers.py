@@ -563,9 +563,9 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
-    lastName = serializers.CharField(source="company_name")
+    lastName = serializers.CharField(source="name")
 
-    company_tax_year_end = serializers.CharField(required=False)
+    tax_year_end = serializers.CharField(required=False)
 
     class Meta:
         model = models.Company
@@ -580,7 +580,7 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
             "postal_address",
             "identifier",
             "lastName",
-            "company_tax_year_end",
+            "tax_year_end",
         )
 
     def _pre_process_data(self, data):

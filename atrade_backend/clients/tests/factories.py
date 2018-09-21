@@ -129,7 +129,7 @@ class DocumentFactory(DjangoModelFactory):
 
 
 class CompanyFactory(DjangoModelFactory):
-    company_name = Factory_Faker("company")
+    name = Factory_Faker("company")
     tax_number = Factory_Faker("pystr", max_chars=20)
     registration_number = Factory_Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)

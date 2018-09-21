@@ -256,18 +256,16 @@ class ClientUpdateView(ClientView, UpdateView):
 client_update_view = ClientUpdateView.as_view()
 
 
-class ClientDetailView(ClientView, DetailView):
+class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+
+    permission_required = "clients.view_client"
+
     model = Client
 
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
-    def get_forms(self, read_only=True):
-        # Get forms in read-only mode.
-        return super().get_forms(read_only=read_only)
-
     def get(self, request, *args, **kwargs):
-
         self.object = self.get_object()
 
         kwargs["has_identical_addresses"] = (

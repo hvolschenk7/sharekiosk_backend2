@@ -49,7 +49,7 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         max_length=255,
         blank=True,
         null=True,
-        help_text=_("Required. Used to verify user identity."),
+        help_text=_("Used to verify user identity."),
     )
 
     security_answer = models.CharField(
@@ -58,7 +58,7 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         blank=True,
         null=True,
         help_text=_(
-            "Required. The answer should only be known to the owner of this user account."
+            "The answer should only be known to the owner of this user account."
         ),
     )
 

@@ -32,6 +32,7 @@ class UserForm(NestedModelForm):
             "email",
             "security_question",
             "security_answer",
+            "is_active",
             "force_password_reset",
         ]
 
@@ -43,9 +44,9 @@ class BankAccountForm(NestedModelForm):
     class Meta:
         model = BankAccount
         fields = [
-            "bank_name",
             "account_holder",
             "account_number",
+            "bank_name",
             "branch",
             "branch_code",
         ]
@@ -153,16 +154,16 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
         model = Individual
         fields = [
-            "identifier",
             "identifier_type",
+            "identifier",
             "date_of_birth",
             "date_of_death",
             "date_of_insolvency",
             "nationality",
             # JuristicPersonMixin
-            "tax_number",
             "country_of_domicile",
             "resident_status",
+            "tax_number",
             "fica_compliant",
         ]
 
@@ -186,13 +187,13 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
         model = Company
         fields = [
+            "name",
             "registration_number",
-            "company_name",
-            "company_tax_year_end",
-            # JuristicPersonMixin
-            "tax_number",
             "country_of_domicile",
             "resident_status",
+            # JuristicPersonMixin
+            "tax_number",
+            "tax_year_end",
             "fica_compliant",
         ]
 
@@ -210,13 +211,13 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
         model = Trust
         fields = [
-            "trust_number",
             "name",
-            "tax_year_end",
-            # JuristicPersonMixin
-            "tax_number",
+            "trust_number",
             "country_of_domicile",
             "resident_status",
+            "tax_number",
+            "tax_year_end",
+            # JuristicPersonMixin
             "fica_compliant",
         ]
 
@@ -235,14 +236,14 @@ class ClientForm(NestedModelForm):
         model = Client
         fields = [
             # "user",
+            "client_group",
+            "channel",
             "start",
             "end",
-            "channel",
             "zanibal_id",
             "zanibal_client_number",
             "broker_account_id",
             "clearing_house_id",
-            "client_group",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",

@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load static %}
-{% load crispy_forms_tags %}
 
 {% block title %}Client: {{ object.id }}{% endblock %}
 
@@ -9,66 +8,197 @@
     {% include "clients/client_header.html" %}
 
     <div class="row">
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">User</h5>
-            {% crispy forms.user %}
-        </div>
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Client</h5>
-            {% crispy forms.client %}
-        </div>
-    </div>
-    <div class="row">
-        {% if forms.juristic_person_individual %}
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">Personal Information</h5>
-                {% crispy forms.juristic_person_individual %}
+        <div class="col-md-6">
+            <h5>User<span class="ml-1 align-baseline text-secondary icon {% if object.user.is_active %}icon-lock-open" title="Account is active"{% else %}icon-lock" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
+            <div class="form-group">
+                <p>
+                    <a href="{{ object.user.get_absolute_url }}">{{ object.user.username }}</a><br>
+                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a>
+                </p>
             </div>
-        {% elif forms.juristic_person_company %}
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">Company Information</h5>
-                {% crispy forms.juristic_person_company %}
+            <div class="form-group">
+                <strong>Security question</strong>
+                <p>{{ object.user.security_question|default_if_none:"None set" }}</p>
             </div>
-        {% elif forms.juristic_person_trust %}
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">Trust Information</h5>
-                {% crispy forms.juristic_person_trust %}
+            <div class="form-group">
+                <strong>Security answer</strong>
+                <p>{{ object.user.security_answer|default_if_none:"None provided" }}</p>
             </div>
-        {% endif %}
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Contact Details</h5>
-            {% crispy forms.contact %}
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Residential Address</h5>
-            {% crispy forms.residential_address %}
-        </div>
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Postal Address</h5>
-            {% if has_identical_addresses %}
-                <div class="form-row custom-control custom-checkbox">
-                  <input type="checkbox" class="custom-control-input" id="id_postal-checkbox" checked="checked" disabled>
-                  <label class="custom-control-label text-primary" for="id_postal-checkbox">Same as residential</label>
+            {% if object.user.force_password_reset %}
+                <div class="form-group">
+                    <span class="mr-1 align-baseline icon icon-warning text-warning"></span><strong>Password reset requested</strong>
                 </div>
             {% endif %}
+            {% if object.is_individual %}
+                <h5>
+                    Personal Information
+                    <span class="ml-1 align-baseline icon icon-fingerprint {% if object.juristic_person.fica_compliant %}text-success" title="FICA compliant"{% else %}text-danger" title="Not FICA compliant"{% endif %}" data-toggle="tooltip"></span>
+                </h5>
+                <div class="form-group">
+                    <strong>{{ object.juristic_person.get_full_name }}</strong>
+                </div>
+                <div class="form-group">
+                    <strong>Identifier</strong>
+                    <p>{{ object.juristic_person.identifier }} ({{ object.juristic_person.identifier_type.type }})</p>
+                </div>
+                <div class="form-group">
+                    <strong>Date of birth</strong>
+                    <p>{{ object.juristic_person.date_of_birth }}</p>
+                    {% if object.juristic_person.date_of_death %}
+                        <p>
+                            <span class="mr-1 align-baseline icon icon-warning text-danger"></span><strong>Deceased:</strong>
+                            {{ object.juristic_person.date_of_death }}
+                        </p>
+                    {% endif %}
+                    {% if object.juristic_person.date_of_insolvency %}
+                        <p>
+                            <span class="mr-1 align-baseline icon icon-creative-commons-noncommercial-us text-danger"></span><strong>Insolvent:</strong>
+                            {{ object.juristic_person.date_of_death }}
+                        </p>
+                    {% endif %}
+                </div>
+                {% if object.juristic_person.nationality == object.juristic_person.country_of_domicile %}
+                    <div class="form-group">
+                        <strong>Nationality and country of domicile</strong>
+                        <p>
+                            {{ object.juristic_person.nationality.name }}
+                            <img class="ml-1 align-baseline" src="{{ object.juristic_person.nationality.flag }}">
+                            <span>({{ object.juristic_person.get_resident_status_display|lower }})</span>
+                        </p>
+                    </div>
+                {% else %}
+                    <div class="form-group">
+                        <strong>Nationality</strong>
+                        <p>{{ object.juristic_person.nationality.name }} <img class="ml-1 align-baseline" src="{{ object.juristic_person.nationality.flag }}"></p>
+                    </div>
+                    <div class="form-group">
+                        <strong>Country of domicile</strong>
+                        <p>
+                            {{ object.juristic_person.country_of_domicile.name }}
+                            <img class="ml-1 align-baseline" src="{{ object.juristic_person.country_of_domicile.flag }}">
+                            <span class="ml-1">({{ object.juristic_person.get_resident_status_display|lower }})</span>
+                        </p>
+                    </div>
+                {% endif %}
+                <div class="form-group">
+                    <strong>Tax number</strong>
+                    <p>{{ object.juristic_person.tax_number }}</p>
+                </div>
+            {% else %}
+                <h5>
+                    {% if object.is_company %}Company{% else %}Trust{% endif %} Information
+                    <span class="ml-1 align-baseline icon icon-fingerprint {% if object.juristic_person.fica_compliant %}text-success" title="FICA compliant"{% else %}text-danger" title="Not FICA compliant"{% endif %}" data-toggle="tooltip"></span>
+                </h5>
+                <div class="form-group">
+                    <strong>{{ object.juristic_person.get_full_name }}</strong>
+                </div>
+                <div class="form-group">
+                    <strong>{% if object.is_company %}Registration{% else %}Trust{% endif %} number</strong>
+                    <p>{{ object.juristic_person.identifier }}</p>
+                </div>
+                <div class="form-group">
+                    <strong>Country of domicile</strong>
+                    <p>
+                        {{ object.juristic_person.country_of_domicile.name }}
+                        <img class="ml-1 align-baseline" src="{{ object.juristic_person.country_of_domicile.flag }}">
+                        <span class="ml-1">({{ object.juristic_person.get_resident_status_display|lower }})</span>
+                    </p>
+                </div>
+                <div class="form-group">
+                    <strong>Tax number</strong>
+                    <p>{{ object.juristic_person.tax_number }}</p>
+                </div>
+                <div class="form-group">
+                    <strong>Tax year-end</strong>
+                    <p>{{ object.juristic_person.tax_year_end }}</p>
+                </div>
+            {% endif %}
+            <h5>Bank Account</h5>
+            <div class="form-group">
+                <strong>{{ object.juristic_person.bank_account.account_holder }}</strong><br>
+                Acc #: {{ object.juristic_person.bank_account.account_number }}<br>
+                {{ object.juristic_person.bank_account.bank_name }}<br>
+                Branch: {{ object.juristic_person.bank_account.branch|default_if_none:"None provided" }} <br>
+                Branch code: {{ object.juristic_person.bank_account.branch_code|default_if_none:"None provided" }} <br>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <h5>
+                {{ object.client_group.name }} Client
+                <span class="ml-r align-baseline text-secondary icon
+                    {% if object.channel == "P" %}
+                        icon-phone
+                    {% elif object.channel == "E" %}
+                        icon-email
+                    {% elif object.channel == "W" %}
+                        icon-mouse
+                    {% else %}
+                        icon-controller-record
+                    {% endif %}
+                    " title="Registered via {{ object.get_channel_display|lower }}" data-toggle="tooltip"></span>
+            </h5>
+            <div class="form-group">
+                <strong>Validity date</strong>
+                <p>From {{ object.start }} to {{ object.end|default_if_none:"Today" }}</p>
+            </div>
+            <div class="form-group">
+                <strong>Zanibal ID / Client number</strong>
+                <p>{{ object.zanibal_id }} / {{ object.zanibal_client_number }}</p>
+            </div>
+            <div class="form-group">
+                <strong>Broker account / Clearing house ID</strong>
+                <p>{{ object.broker_account_id }} / {{ object.clearing_house_id }}</p>
+            </div>
+            <div class="form-group">
+                <strong>DWT exemption code / Percentage</strong>
+                <p>{{ object.dwt_exemption_code }} / {{ object.dwt_percentage }}%</p>
+            </div>
+            <div class="form-group">
+                <strong>Terms accepted</strong> <span class="ml-1 align-baseline icon {% if object.terms_accepted %}icon-check text-success{% else %}icon-cross text-danger{% endif %}"></span>
+            </div>
+             <h5>Contact Details</h5>
+            <div class="form-group">
+                <strong>{{ object.juristic_person.contact.first_name }} {{ object.juristic_person.contact.middle_name|default_if_none:"" }} {{ object.juristic_person.contact.last_name }}</strong><br>
+                <span class="mr-1 align-baseline icon icon-mobile text-secondary"></span>{{ object.juristic_person.contact.cell_phone.as_international }}<br>
+                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (h)</span>{% if object.juristic_person.contact.home_phone %}{{ object.juristic_person.contact.home_phone.as_international }}{% else %}None provided{% endif %}<br>
+                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (w)</span>{% if object.juristic_person.contact.work_phone %}{{ object.juristic_person.contact.work_phone.as_international }}{% else %}None provided{% endif %}<br>
+                <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.juristic_person.contact.email_address }}">{{ object.juristic_person.contact.email_address }}</a>
+            </div>
+            {% if object.juristic_person.contact.alternate_contact %}
+                <h5>Alternate Contact</h5>
+                <div class="form-group">
+                    <strong>{{ object.juristic_person.contact.alternate_contact.name }} {% if object.juristic_person.contact.alternate_contact.relationship %}({{ object.juristic_person.contact.alternate_contact.relationship }}){% endif %}</strong><br>
+                    <span class="mr-1 align-baseline icon icon-old-mobile text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.phone.as_international }}<br>
+                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.email }}<br>
+                    <span class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.address }}<br>
+                </div>
+            {% endif %}
+            <h5>Residential Address</h5>
+            <div class="form-group">
+                <address>
+                    {{ object.juristic_person.residential_address.line_1 }}<br>
+                    {% if object.juristic_person.residential_address.line_2 %}{{ object.juristic_person.residential_address.line_2 }}<br>{% endif %}
+                    {{ object.juristic_person.residential_address.city }}<br>
+                    {{ object.juristic_person.residential_address.province }}<br>
+                    {{ object.juristic_person.residential_address.post_code|default_if_none:"" }}<br>
+                </address>
+            </div>
+            <h5>Postal Address</h5>
+            {% if has_identical_addresses %}
+                Same as residential
+            {% endif %}
             <div id="id_postal-pane" class="{%if has_identical_addresses %}invisible{% endif %}">
-                {% crispy forms.postal_address %}
+                <div class="form-group">
+                    <address>
+                        {{ object.juristic_person.postal_address.line_1 }}<br>
+                        {% if object.juristic_person.postal_address.line_2 %}{{ object.juristic_person.postal_address.line_2 }}<br>{% endif %}
+                        {{ object.juristic_person.postal_address.city }}<br>
+                        {{ object.juristic_person.postal_address.province }}<br>
+                        {{ object.juristic_person.postal_address.post_code|default_if_none:"" }}<br>
+                    </address>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6 card-body">
-            <h5 class="card-title">Bank Account</h5>
-            {% crispy forms.bank_account %}
-        </div>
-        {% if forms.alternate_contact %}
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">Alternate Contact</h5>
-                {% crispy forms.alternate_contact %}
-            </div>
-        {% endif %}
     </div>
     {% if perms.clients.change_client %}
         <div class="form-group float-right">

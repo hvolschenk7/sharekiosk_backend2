@@ -403,7 +403,7 @@ class TestJuristicPersonMixin:
 
 class TestCompanyModel:
     def test_get_short_name(self):
-        company = Company(company_name="ACME (Pty) Ltd")
+        company = Company(name="ACME (Pty) Ltd")
 
         assert company.get_short_name() == "ACME (Pty) Ltd"
 
@@ -413,7 +413,7 @@ class TestCompanyModel:
         assert company.get_short_name() == JuristicPersonModel.DEFAULT_NAME
 
     def test_get_full_name(self):
-        company = Company(company_name="ACME (Pty) Ltd")
+        company = Company(name="ACME (Pty) Ltd")
 
         assert company.get_full_name() == "ACME (Pty) Ltd"
 
@@ -446,7 +446,7 @@ class TestClientModel:
 
         assert (
             proto_client_company.get_short_name()
-            == proto_client_company.juristic_person_company.company_name
+            == proto_client_company.juristic_person_company.name
         )
 
     def test_get_full_name_individual(self, proto_client_individual):
@@ -459,7 +459,7 @@ class TestClientModel:
         proto_client_company = CompanyClientFactory.build()
         assert (
             proto_client_company.get_full_name()
-            == proto_client_company.juristic_person_company.company_name
+            == proto_client_company.juristic_person_company.name
         )
 
     def test_string_representation(self):

@@ -164,7 +164,7 @@ class ZanibalClientID(TimeStampedModel):
                 )
         redis_logger.error(
             f"Error syncing {data['client-zanibal_id']} "
-            f"({data.get('juristic_person_company-company_name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
+            f"({data.get('juristic_person_company-name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
             extra={EVENT_TYPE: "client_id", RESULT: "sync error"},
         )
 
@@ -264,8 +264,8 @@ class ZanibalClientID(TimeStampedModel):
             form_class = CompanyClientForm
             # TODO: Create custom serializer for YearlessDateField?
             # Default blank values for company tax year end
-            data["juristic_person_company-company_tax_year_end_0"] = ""
-            data["juristic_person_company-company_tax_year_end_1"] = ""
+            data["juristic_person_company-tax_year_end_0"] = ""
+            data["juristic_person_company-tax_year_end_1"] = ""
         else:
             raise ValueError(
                 "Could not determine which type of form to use to create new client object."
