@@ -3,16 +3,25 @@
 {% if comment_list|length > 0 %}
     <ul id="comments" class="list-group list-group-flush">
         {% for comment in comment_list %}
-            <li id="c{{ comment.id }}" class="list-group-item">
+            <li id="c{{ comment.id }}" class="list-group-item p-0">
                 <div class="text-right">
-                    <span class="text-secondary">{% if comment.user %}<a href="{{ comment.user.get_absolute_url }}">{{ comment.get_user_name }}</a>{% else %}{{ comment.get_user_name }}{% endif %}</span>
+                    <span class="text-secondary">
+                        {% if comment.user %}
+                            <a href="{{ comment.user.get_absolute_url }}">{{ comment.get_user_name }}</a>
+                        {% else %}
+                            {{ comment.get_user_name }}
+                        {% endif %}
+                        {% if comment.user_email %}
+                            (<a href="mailto:{{ comment.user_email }}?subject=Changes to {{ comment.content_object }}&body=Your text here for http{% if request.is_secure %}s{% endif %}://{{ request.get_host }}{% get_workflow_comment_permalink object comment %}">{{ comment.user_email }}</a>)
+                        {% endif %}
+                    </span>
                     <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
                     <br/><a name="c{{ comment.id }}"></a>
                      <a href="{% get_workflow_comment_permalink object comment %}">
                          permalink for entry #{{ forloop.revcounter }}
                      </a>
                 </div>
-                <span class="font-italic">{{ comment.comment|linebreaks }}</span>
+                <span class="font-italic">{{ comment.comment|linebreaksbr }}</span>
             </li>
         {% endfor %}
     </ul>
