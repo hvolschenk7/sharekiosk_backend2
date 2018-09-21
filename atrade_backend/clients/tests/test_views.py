@@ -221,7 +221,7 @@ class TestClientDetailView:
             authenticated_browser.get(
                 f"{live_server.url}/clients/{IndividualClientFactory.create().uuid}/"
             )
-            authenticated_browser.find_element_by_id("editbutton")
+            authenticated_browser.find_element_by_id("edit-button")
 
     @pytest.mark.webtest
     def test_get_authorized_change_shows_edit_button(

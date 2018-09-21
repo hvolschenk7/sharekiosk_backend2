@@ -44,13 +44,14 @@ def user() -> settings.AUTH_USER_MODEL:
     return UserFactory()
 
 
-@pytest.fixture
-def request_factory() -> RequestFactory:
-    return RequestFactory()
-
-
 @contextmanager
 def wait_for_page_load(browser, timeout=30):
+    """
+    Used in Selenium tests to ensure that page load has been completed.
+    :param browser: The Selenium webdriver instance to use.
+    :param timeout: Maximum wait time before exception is raised.
+    :return:
+    """
     old_page = browser.find_element_by_tag_name("html")
     WebDriverWait(browser, timeout).until(staleness_of(old_page))
     yield

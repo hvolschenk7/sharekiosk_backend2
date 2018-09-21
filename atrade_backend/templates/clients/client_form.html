@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="col-md-9 content mt-md-4">
+<div class="col-md-9 content mt-md-4 mb-md-4">
     {% include "clients/client_header.html" %}
     {% if object %}
         <form id="id-client_form-update" action="{% url 'clients:update' object.uuid %}" method="post">

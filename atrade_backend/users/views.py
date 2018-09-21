@@ -15,7 +15,7 @@ class UserTable(tables.Table):
         sequence = ("username", "email", "last_login", "created")
 
     username = columns.Column(
-        verbose_name="User", linkify=("users:detail", [A("username")])
+        verbose_name="User", linkify=("users:detail", [A("uuid")])
     )
 
     last_login = columns.DateColumn(short=False)
@@ -26,8 +26,8 @@ class UserView(LoginRequiredMixin, PermissionRequiredMixin):
     permission_required = "users.view_user"
 
     model = User
-    slug_field = "username"
-    slug_url_kwarg = "username"
+    slug_field = "uuid"
+    slug_url_kwarg = "uuid"
 
 
 class UserDetailView(UserView, DetailView):
@@ -58,12 +58,6 @@ class UserUpdateView(UserView, UpdateView):
         "force_password_reset",
     ]
 
-    def get_success_url(self):
-        return reverse("users:detail", kwargs={"username": self.request.user.username})
-
-    def get_object(self):
-        return User.objects.get(username=self.request.user.username)
-
 
 user_update_view = UserUpdateView.as_view()
 
@@ -73,7 +67,7 @@ class UserRedirectView(LoginRequiredMixin, RedirectView):
     permanent = False
 
     def get_redirect_url(self):
-        return reverse("users:detail", kwargs={"username": self.request.user.username})
+        return reverse("users:detail", kwargs={"uuid": self.request.user.uuid})
 
 
 user_redirect_view = UserRedirectView.as_view()

@@ -55,7 +55,7 @@
         </a>
 
         <div class="dropdown-menu dropdown-menu-right" aria-labelledby="nav-menu-dropdown">
-            <a class="dropdown-item" href="{% url 'users:detail' request.user %}">My Profile</a>
+            <a class="dropdown-item" href="{% url 'users:detail' request.user.uuid %}">My Profile</a>
             <a class="dropdown-item" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
             <div class="dropdown-divider"></div>
             <a class="dropdown-item" href="{% url 'about' %}">About Us</a>

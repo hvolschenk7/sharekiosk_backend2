@@ -91,7 +91,7 @@ class ClientTable(tables.Table):
         verbose_name="Email", accessor="juristic_person.contact.email_address"
     )
 
-    user = columns.Column(linkify=("users:detail", [A("user")]))
+    user = columns.Column(linkify=("users:detail", [A("user.uuid")]))
 
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 

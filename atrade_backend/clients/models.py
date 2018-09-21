@@ -1132,7 +1132,7 @@ class DocumentType(AuditedModel, DateFramedModel):
         return string_representation
 
 
-class Document(JuristicPersonMixin, AuditedModel, UUIDModel):
+class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))

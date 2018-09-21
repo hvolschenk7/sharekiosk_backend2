@@ -1,16 +1,15 @@
 import pytest
-from django.conf import settings
 from django.urls import reverse, resolve
 
 pytestmark = pytest.mark.django_db
 
 
-def test_detail(user: settings.AUTH_USER_MODEL):
+def test_detail(user):
     assert (
-        reverse("users:detail", kwargs={"username": user.username})
-        == f"/users/{user.username}/"
+        reverse("users:detail", kwargs={"uuid": user.uuid})
+        == f"/users/{user.uuid}/"
     )
-    assert resolve(f"/users/{user.username}/").view_name == "users:detail"
+    assert resolve(f"/users/{user.uuid}/").view_name == "users:detail"
 
 
 def test_list():
@@ -18,9 +17,9 @@ def test_list():
     assert resolve("/users/").view_name == "users:list"
 
 
-def test_update():
-    assert reverse("users:update") == "/users/~update/"
-    assert resolve("/users/~update/").view_name == "users:update"
+def test_update(user):
+    assert reverse("users:update", kwargs={"uuid": user.uuid}) == f"/users/update/{user.uuid}/"
+    assert resolve(f"/users/update/{user.uuid}/").view_name == "users:update"
 
 
 def test_redirect():

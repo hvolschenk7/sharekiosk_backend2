@@ -7,16 +7,14 @@ pytestmark = pytest.mark.django_db
 
 class TestUser:
 
-    def test_user_get_absolute_url(self):
-        user = UserFactory.build()
-        assert user.get_absolute_url() == f"/users/{user.username}/"
+    def test_user_get_absolute_url(self, user):
+        assert user.get_absolute_url() == f"/users/{user.uuid}/"
 
     def test_get_full_name(self):
         user = UserFactory.build(first_name="John", last_name="Doe")
         assert user.get_full_name() == "John Doe"
 
-    def test_get_full_name_none(self):
-        user = UserFactory.build()
+    def test_get_full_name_none(self, user):
         assert user.get_full_name() is None
 
     def test_get_full_name_first_only(self):

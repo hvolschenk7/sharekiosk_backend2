@@ -5,7 +5,7 @@
 {% block title %}User: {{ object.username }}{% endblock %}
 
 {% block content %}
-<div class="col-md-9 content mt-md-4">
+<div class="col-md-9 content mt-md-4 mb-md-4">
     <div class="dashhead pb-md-3">
         <div class="dashhead-titles">
             <h6 class="dashhead-subtitle">Brokerage</h6>
@@ -15,65 +15,56 @@
     <div class="statcard statcard-primary p-3 text-xs-right">
         <h3 class="statcard-number">
             <span>
-                {{ object.username }} {% if object.get_full_name|length > 0 %}({{ object.get_full_name }} ){% endif %}
+                {{ object.username }}
             </span>
             {% if not user.is_active %}
-                <span class="badge badge-danger">DEACTIVATED</span>
-            {% endif %}
-            {% if user.force_password_reset %}
-                <span class="badge badge-warning">Reset Password</span>
+                <span class="icon icon-lock text-danger" title="Account deactivated" data-toggle="tooltip"></span>
+            {% else %}
+                 <span class="icon icon-lock-open text-secondary" title="Account is active" data-toggle="tooltip"></span>
             {% endif %}
         </h3>
         <span class="statcard-desc">{{ object.email }}</span>
     </div>
     <div class="form-group">
-        <div class="form-row">
-            <span class="col-md-6 float-left">
-                <label for="created" class="d-inline col-form-label">Joined: </label>
-                <span id="created" class="d-inline">{{ user.created }}</span>
-            </span>
-            <span class="col-md-6 text-right float-right">
-                <label for="modified" class="d-inline col-form-label">Last modified: </label>
-                <span id="modified" class="d-inline">{{ user.modified }}</span>
-            </span>
-        </div>
-        <div class="form-row">
-            <span class="col-md-6 float-left">
-                <label for="created_by" class="d-inline col-form-label">Created by: </label>
-                <span id="created_by" class="d-inline">{{ user.created_by|default_if_none:"system" }}</span>
-            </span>
-            <span class="col-md-6 text-right float-right">
-                <label for="modified_by" class="d-inline col-form-label">Modified by: </label>
-                <span id="modified_by" class="d-inline">{{ user.modified_by|default_if_none:"system" }}</span>
-            </span>
+        <div class="float-left">
+            <label for="created" class="d-inline col-form-label">Created: </label>
+            <span id="created" class="d-inline">{{ object.created }}</span>
         </div>
         <div class="float-right">
+            <label for="modified" class="d-inline col-form-label">Last modified: </label>
+            <span id="modified" class="d-inline">{{ object.modified }}</span>
+        </div><br/>
+        <div class="float-right">
             <label for="login" class="d-inline col-form-label">Last login:</label>
-            <span id="login" class="d-inline">{{ user.last_login|default_if_none:"never" }}</span>
+            <span id="login" class="d-inline">{{ object.last_login|default_if_none:"Never" }}</span>
         </div>
     </div>
-    <div class="form-group">
-        <label for="security-question" class="col-form-label">Security question</label>
-        <div class="">
-            <span id="security-question" class="text-monospace">{{ object.security_question }}</span>
-        </div>
-    </div>
-    <div class="form-group">
-        <label for="security-answer" class="col-form-label">Security answer</label>
-        <div class="">
-            <span id="security-answer" class="text-monospace">{{ object.security_answer }}</span>
+    <div class="row">
+        <div class="col">
+            <div class="form-group">
+                <h5>{{ object.get_full_name }}</h5>
+            </div>
+            <div class="form-group">
+                <strong>Security question</strong>
+                <p>{{ object.security_question|default_if_none:"None set" }}</p>
+            </div>
+            <div class="form-group">
+                <strong>Security answer</strong>
+                <p>{{ object.security_answer|default_if_none:"None provided" }}</p>
+            </div>
+            <div class="form-group">
+                {% if user.force_password_reset %}
+                    <span class="mr-1 align-baseline icon icon-warning text-warning"></span><strong>Password reset requested</strong>
+                {% endif %}
+            </div>
         </div>
     </div>
 
-    {% if object == request.user or request.user.is_superuser %}
-        <!-- Action buttons -->
+    {% if perms.users.change_user %}
         <div class="form-group float-right">
-            <a class="btn btn-primary" href="{% url 'users:update' %}" role="button">Edit</a>
+            <a id="edit-button" class="btn btn-primary" href="{% url 'users:update' object.uuid %}" role="button">Edit</a>
             <a class="btn btn-primary" href="{% url 'account_email' %}" role="button">E-Mail</a>
-            <!-- Your Stuff: Custom user template urls -->
         </div>
-
-        <!-- End Action buttons -->
     {% endif %}
 
 </div>

@@ -12,6 +12,9 @@ from ..common.fields import AutoCreatedByField, AutoLastModifiedByField, Audited
 class UUIDModel(models.Model):
     uuid = models.UUIDField(db_index=True, default=uuid_lib.uuid4, editable=False)
 
+    class Meta:
+        abstract = True
+
 
 class DateFramedModel(models.Model):
     """

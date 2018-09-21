@@ -4,7 +4,7 @@
 {% block title %}{{ user.username }}{% endblock %}
 
 {% block content %}
-<div class="col-md-9 content mt-md-4">
+<div class="col-md-9 content mt-md-4 mb-md-4">
     <div class="dashhead pb-md-3">
         <div class="dashhead-titles">
             <h6 class="dashhead-subtitle">Brokerage</h6>
@@ -30,16 +30,16 @@
         </div><br/>
         <div class="float-right">
             <label for="login" class="d-inline col-form-label">Last login:</label>
-            <span id="login" class="d-inline">{{ user.last_login }}</span>
+            <span id="login" class="d-inline">{{ user.last_login|default_if_none:"never" }}</span>
         </div>
     </div>
-    <form class="form-horizontal" method="post" action="{% url 'users:update' %}">
+    <form method="post" action="{% url 'users:update' object.uuid %}">
         {% csrf_token %}
         {{ form|crispy }}
         <div class="control-group float-right">
-            <div class="controls">
-                <button type="submit" class="btn">Update</button>
-            </div>
+             <a class="btn btn-outline-primary" href="{% url 'users:detail' object.uuid %}" role="button">Cancel</a>
+            <input name="submit" value="Save" class="btn btn-primary" id="submit-id-submit" type="submit">
         </div>
     </form>
+</div>
 {% endblock %}

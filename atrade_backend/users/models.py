@@ -8,10 +8,11 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from ..common.models import UUIDModel
 from ..common.fields import AuditedModelFieldTracker
 
 
-class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
+class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
     SECURITY_QUESTIONS = Choices(
         "What city were you born in?",
         "What is the name of your first pet?",
@@ -127,4 +128,4 @@ class User(TimeStampedModel, AbstractBaseUser, PermissionsMixin):
         send_mail(subject, message, from_email, [self.email], **kwargs)
 
     def get_absolute_url(self):
-        return reverse("users:detail", kwargs={"username": self.username})
+        return reverse("users:detail", kwargs={"uuid": self.uuid})
