@@ -9,7 +9,7 @@
 
     <div class="row">
         <div class="col-md-6">
-            <h5>User<span class="ml-1 align-baseline text-secondary icon {% if object.user.is_active %}icon-lock-open" title="Account is active"{% else %}icon-lock" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
+            <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
             <div class="form-group">
                 <p>
                     <a href="{{ object.user.get_absolute_url }}">{{ object.user.username }}</a><br>
