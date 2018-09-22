@@ -64,7 +64,7 @@ DJANGO_APPS = [
     "django.contrib.sites",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    'django.contrib.humanize', # Handy template tags
+    "django.contrib.humanize",  # Handy template tags
     "django.contrib.admin",
 ]
 THIRD_PARTY_APPS = [
@@ -78,6 +78,7 @@ THIRD_PARTY_APPS = [
     "django_tables2",
     "admin_honeypot",
     "django_comments",
+    "explorer",
 ]
 LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
@@ -284,3 +285,10 @@ REDIS_LOGGER = "redis_logger"
 # https://www.clickatell.com/developers/platform/
 CLICKATELL_API_ENDPOINT = env("CLICKATELL_API_ENDPOINT")
 CLICKATELL_API_KEY = env("CLICKATELL_API_KEY")
+
+# Explorer
+# https://github.com/groveco/django-sql-explorer#settings
+EXPLORER_CONNECTIONS = {"Default": "default"}
+EXPLORER_DEFAULT_CONNECTION = "default"
+EXPLORER_TOKEN_AUTH_ENABLED = True
+EXPLORER_TOKEN = "4f06da499af608fa22de620c54963ba1cbed245fcdb0fe72"

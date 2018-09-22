@@ -20,6 +20,7 @@ urlpatterns = [
     path("clients/", include("atrade_backend.clients.urls", namespace="clients")),
     path("comments/", include("django_comments.urls")),
     path("clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")),
+    path("explorer/", include("explorer.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.DEBUG:
