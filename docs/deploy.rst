@@ -6,6 +6,11 @@ Deployment checklist
 
 Django has a handy `checklist <https://docs.djangoproject.com/en/dev/howto/deployment/checklist/>`_ for checking system deployments.
 
+* Generate a new secret key and set it in the DJANGO_SECRET_KEY configuration or environment variable::
+
+    $ python manage.py shell -c 'import secrets; print(secrets.token_hex(24))'
+
+
 * Collect static files into directory where they will be served by nginx::
 
     $ python manage.py collectstatic
