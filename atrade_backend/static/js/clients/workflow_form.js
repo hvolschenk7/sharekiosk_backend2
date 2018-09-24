@@ -1,6 +1,6 @@
 /* eslint no-undef: "off" */
 
-function getBalance() {
+function getBalance () {
   $.ajax({
     url: '/clickatell/balance/',
     type: 'GET',
@@ -13,12 +13,12 @@ function getBalance() {
     },
 
     error: function (xhr, errmsg, err) {
-      messages.error(xhr.status + ': ' + err, true)
+      messages.error(xhr.status + ': ' + err, false)
     }
   })
 }
 
-function setWarningLevel(balanceRemaining) {
+function setWarningLevel (balanceRemaining) {
   var warningText = ''
   var warningLevel = ''
 
@@ -38,7 +38,7 @@ function setWarningLevel(balanceRemaining) {
   $('[data-toggle="tooltip"]').tooltip()
 }
 
-function sendOTP(clientUUID) {
+function sendOTP (clientUUID) {
   $('#otp_button-spinner').attr('class', 'float-right spinner ml-1')
   $.ajax({
     url: '/clickatell/otp/' + clientUUID + '/',
@@ -49,7 +49,7 @@ function sendOTP(clientUUID) {
     },
 
     error: function (xhr, errmsg, err) {
-      messages.error(xhr.status + ': ' + err, true)
+      messages.error(xhr.status + ': ' + err, false)
     }
   }).then(function () {
     $('#otp_button-spinner').attr('class', 'd-none')

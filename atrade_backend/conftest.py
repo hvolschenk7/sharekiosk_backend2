@@ -2,7 +2,6 @@ from contextlib import contextmanager
 
 import pytest
 from django.conf import settings
-from django.test import RequestFactory
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
@@ -45,7 +44,7 @@ def user() -> settings.AUTH_USER_MODEL:
 
 
 @contextmanager
-def wait_for_page_load(browser, timeout=30):
+def wait_for_page_load(browser, timeout=15):
     """
     Used in Selenium tests to ensure that page load has been completed.
     :param browser: The Selenium webdriver instance to use.
@@ -56,6 +55,22 @@ def wait_for_page_load(browser, timeout=30):
     WebDriverWait(browser, timeout).until(staleness_of(old_page))
     yield
 
+
+@contextmanager
+def wait_for_ajax(driver, timeout=15):
+    """
+    Used in Selenium tests to ensure that all Ajax calls have been completed.
+    :param browser: The Selenium webdriver instance to use.
+    :param timeout: Maximum wait time before exception is raised.
+    :return:
+    """
+    wait = WebDriverWait(driver, timeout)
+    try:
+        wait.until(lambda driver: driver.execute_script('return jQuery.active') == 0)
+        wait.until(lambda driver: driver.execute_script('return document.readyState') == 'complete')
+    except Exception as e:
+        pass
+    yield
 
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running

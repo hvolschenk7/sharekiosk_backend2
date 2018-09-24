@@ -2,11 +2,11 @@ from django.conf import settings
 from django.urls import include, path
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, RedirectView
 from django.views import defaults as default_views
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
+    path("", RedirectView.as_view(pattern_name="dashboards:overview"), name="home"),
     path(
         "about/", TemplateView.as_view(template_name="pages/about.html"), name="about"
     ),
@@ -21,6 +21,7 @@ urlpatterns = [
     path("comments/", include("django_comments.urls")),
     path("clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")),
     path("explorer/", include("explorer.urls")),
+    path("dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.DEBUG:

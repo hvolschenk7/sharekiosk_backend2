@@ -32,8 +32,48 @@
     csrfSafeMethod: function (method) {
       // these HTTP methods do not require CSRF protection
       return (/^(GET|HEAD|OPTIONS|TRACE)$/.test(method))
-    }
+    },
 
+    round: function (amt) {
+      return Number(Math.round(amt + 'e2') + 'e-2')
+    },
+
+    floor: function (amt) {
+      return Number(Math.floor(((amt + 'e2') * 100) / 100) + 'e-2')
+    },
+
+    thousandsSeparator: function (value, separator) {
+      var s = separator || ','
+      if (typeof value !== 'string') {
+        value = value.toString()
+      }
+      if (utils.decimalPlaces(value) > 2) {
+        value = parseFloat(value).toFixed(2)
+      }
+      value = value.replace(/\B(?=(\d{3})+(?!\d))/g, s)
+      return value
+    },
+
+    formatAmount: function (amt) {
+      if (amt === 0) {
+        return amt
+      }
+      amt = Number(Math.floor(amt + 'e2') + 'e-2').toFixed(2)
+      return utils.thousandsSeparator(amt)
+    },
+
+    decimalPlaces: function (num) {
+      var match = ('' + num).match(/(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/)
+      if (!match) {
+        return 0
+      }
+      return Math.max(
+        0,
+        // Number of digits right of decimal point.
+        (match[1] ? match[1].length : 0) -
+        // Adjust for scientific notation.
+        (match[2] ? +match[2] : 0))
+    }
   }
 
   return utils

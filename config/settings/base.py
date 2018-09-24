@@ -79,6 +79,7 @@ THIRD_PARTY_APPS = [
     "admin_honeypot",
     "django_comments",
     "explorer",
+    "chartjs",
 ]
 LOCAL_APPS = [
     "atrade_backend.users.apps.UsersAppConfig",
@@ -86,6 +87,7 @@ LOCAL_APPS = [
     "atrade_backend.clients.apps.ClientsAppConfig",
     "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
+    "atrade_backend.dashboards.apps.DashboardsAppConfig",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps

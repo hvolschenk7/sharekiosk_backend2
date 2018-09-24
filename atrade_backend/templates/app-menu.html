@@ -54,7 +54,7 @@
             <ul class="nav nav-pills nav-stacked flex-column">
                 <li class="nav-header">Brokerage</li>
                 <li class="nav-item">
-                    <a class="nav-link text-secondary" href="{% url 'home' %}">Dashboard</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'dashboards' %} active {% endif %}" href="{% url 'dashboards:overview' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>

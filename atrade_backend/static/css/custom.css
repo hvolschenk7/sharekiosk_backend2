@@ -1,9 +1,9 @@
 /* Only show login screen background image on large displays. */
 @media (min-width: 720px) {
     .background {
-          background: url('../images/background-wide.jpg');
-          background-repeat: no-repeat;
-          background-size: cover;
+        background: url('../images/background-wide.jpg');
+        background-repeat: no-repeat;
+        background-size: cover;
     }
 }
 
@@ -13,4 +13,38 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
 */
 .custom-checkbox .custom-control-input ~ .custom-control-label::before {
     background-color: lightgray;
+}
+
+.chart-container,
+.statcard-chart-container {
+    /* Ensure that the chart is responsive - see: http://www.chartjs.org/docs/latest/general/responsive.html */
+    position: relative;
+    margin: auto;
+}
+
+
+.statcard,
+.statcard-with-chart
+{
+    /* Intentionally left blank to facilitate inheritance of statcard-with-chart */
+}
+
+.statcard-with-chart {
+    /*
+    Don't round bottom corners if a chart will be displayed below the statcard.
+     */
+    border-radius: 3px 3px 0 0;
+}
+
+.statcard-chart-container {
+    /*
+    Styling for statcards that will display a chart at the bottom.
+
+    Add thin border to divide statcard and chart.
+    Round bottom corners.
+    Set maximum height.
+     */
+    border-top: rgb(105, 155, 216) solid 1px;
+    border-radius: 0 0 3px 3px;
+    height: 100px;
 }

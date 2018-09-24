@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static compress %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    <div class="col-md-9 content mt-md-4 mb-md-4">
+        <div class="dashhead pb-md-3">
+            <div class="dashhead-titles">
+                <h6 class="dashhead-subtitle">Brokerage</h6>
+                <h2 class="dashhead-title">Dashboard</h2>
+            </div>
+        </div>
+        <div class="hr-divider mb-3">
+            <h3 class="hr-divider-content hr-divider-heading">
+                90-day Quick Stats
+            </h3>
+        </div>
+        <div class="row">
+            {# Statcard with client statistics #}
+            <div id="client_stats" class="col-md-6 dashboard-statcard mb-2">
+                <div class="h-100 d-flex justify-content-center">
+                    <div class="spinner align-self-center"></div>
+                </div>
+                <div class="invisible statcard-with-chart statcard-primary p-3">
+                    <span class="statcard-desc">Total Clients</span>
+                    <h3 class="statcard-number"></h3>
+                </div>
+                <div class="invisible bg-primary statcard-chart-container">
+                    <canvas></canvas>
+                </div>
+            </div>
+            {# Statcard with client sign-up statistics #}
+            <div id="signup_stats" class="col-md-6 dashboard-statcard mb-2">
+                <div class="h-100 d-flex justify-content-center">
+                    <div class="spinner align-self-center"></div>
+                </div>
+                <div class="invisible statcard-with-chart statcard-primary p-3">
+                    <span class="statcard-desc">New Clients</span>
+                    <h3 class="statcard-number"></h3>
+                </div>
+                <div class="invisible bg-primary statcard-chart-container">
+                    <canvas></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="statcard statcard-light p-4 mb-2">
+                    <h3 class="statcard-number">
+                        0
+                        <small class="delta-indicator delta-positive">0%</small>
+                    </h3>
+                    <span class="statcard-desc">Trades (coming soon)</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="statcard statcard-light p-4 mb-2">
+                    <h3 class="statcard-number">
+                        0
+                        <small class="delta-indicator delta-positive">0%</small>
+                    </h3>
+                    <span class="statcard-desc">Commission (coming soon)</span>
+                </div>
+            </div>
+        </div>
+        <div class="hr-divider mb-3">
+            <h3 class="hr-divider-content hr-divider-heading">
+                Charts
+            </h3>
+        </div>
+        <div class="row">
+            {# Doughnut chart with client group breakdown #}
+            <div id="client_group_chart" class="col-md-6 p-0">
+                <div class="h-100 d-flex justify-content-center">
+                    <div class="spinner align-self-center"></div>
+                </div>
+                <div class="invisible chart-container">
+                    <canvas></canvas>
+                    <div class="text-center"></div>
+                </div>
+            </div>
+            {# Doughnut chart with fica compliance breakdown #}
+            <div id="fica_chart" class="col-md-6 p-0">
+                <div class="h-100 d-flex justify-content-center">
+                    <div class="spinner align-self-center"></div>
+                </div>
+                <div class="invisible chart-container">
+                    <canvas></canvas>
+                    <div class="text-center"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+
+{% block javascript %}
+
+    <script src="{% static 'vendor/color-scheme/color-scheme.min.js' %}"></script>
+    <script src="{% static 'vendor/chartjs/Chart.min.js' %}"></script>
+
+    {% compress js %}
+        <script src="{% static 'js/dashboards/overview.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+        $(document).ready(function () {
+            dashboardOverview.initDashboard()
+        })
+    </script>
+
+{% endblock javascript %}

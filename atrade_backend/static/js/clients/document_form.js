@@ -90,7 +90,7 @@ $(document).ready(function () {
 //
 //     // handle a non-successful response
 //     error: function (xhr, errmsg, err) {
-//       messages.error(xhr.status + ': ' + err, true)
+//       messages.error(xhr.status + ': ' + err, false)
 //     }
 //
 //   }).then(function () {
