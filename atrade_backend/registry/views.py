@@ -9,6 +9,9 @@ from .api import transports
 
 
 class AccountHoldingsView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
+
+    permission_required = "clients.view_client"
+
     def get(self, request, *args, **kwargs):
         auth = coreapi.auth.BasicAuthentication(
             username=settings.REGISTRY_API_USERNAME,
