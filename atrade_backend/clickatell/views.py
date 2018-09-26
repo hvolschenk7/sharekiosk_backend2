@@ -6,9 +6,9 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 
-from atrade_backend.comments.models import WorkflowComment
+from ..comments.models import WorkflowComment
 from .api.documents import ClickatellDocument
-from ..clickatell.api import transports
+from .api import transports
 from ..clients.models import Client
 
 

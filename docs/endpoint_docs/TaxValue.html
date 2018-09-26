@@ -1,0 +1,322 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title>Reference for  https://192.168.8.7:444/brokerapi/api/brokerapi/TaxValue</title>
+    <style>BODY { color: #000000; background-color: white; font-family: Verdana; margin-left: 0px; margin-top: 0px; } #content { margin-left: 30px; font-size: .70em; padding-bottom: 2em; } A:link { color: #336699; font-weight: bold; text-decoration: underline; } A:visited { color: #6699cc; font-weight: bold; text-decoration: underline; } A:active { color: #336699; font-weight: bold; text-decoration: underline; } .heading1 { background-color: #003366; border-bottom: #336699 6px solid; color: #ffffff; font-family: Tahoma; font-size: 26px; font-weight: normal;margin: 0em 0em 10px -20px; padding-bottom: 8px; padding-left: 30px;padding-top: 16px;} pre { font-size:small; background-color: #e5e5cc; padding: 5px; font-family: Courier New; margin-top: 0px; border: 1px #f0f0e0 solid; white-space: pre-wrap; white-space: -pre-wrap; word-wrap: break-word; } table { border-collapse: collapse; border-spacing: 0px; font-family: Verdana;} table th { border-right: 2px white solid; border-bottom: 2px white solid; font-weight: bold; background-color: #cecf9c;} table td { border-right: 2px white solid; border-bottom: 2px white solid; background-color: #e5e5cc;}</style>
+  </head>
+  <body>
+    <div id="content">
+      <p class="heading1">Reference for  https://192.168.8.7:444/brokerapi/api/brokerapi/TaxValue</p>
+      <p>Tax Value Request</p>
+      <p xmlns="http://www.w3.org/1999/xhtml">
+        <b>Url: </b>
+        <span class="uri-template">https://192.168.8.7:444/brokerapi/api/brokerapi/TaxValue</span>
+      </p>
+      <p xmlns="http://www.w3.org/1999/xhtml">
+        <b>HTTP Method: </b>
+        <span class="method">POST</span>
+      </p>
+      <table>
+        <tr>
+          <th>Message direction</th>
+          <th>Format</th>
+          <th>Body</th>
+        </tr>
+        <tr>
+          <td>Request</td>
+          <td>Xml</td>
+          <td>
+            <a href="#request-xml">Example</a>,<a href="#request-schema">Schema</a></td>
+        </tr>
+        <tr>
+          <td>Request</td>
+          <td>Json</td>
+          <td>
+            <a href="#request-json">Example</a>
+          </td>
+        </tr>
+        <tr>
+          <td>Response</td>
+          <td>Xml</td>
+          <td>
+            <a href="#response-xml">Example</a>,<a href="#response-schema">Schema</a></td>
+        </tr>
+        <tr>
+          <td>Response</td>
+          <td>Json</td>
+          <td>
+            <a href="#response-json">Example</a>
+          </td>
+        </tr>
+      </table>
+      <p>
+        <a name="request-xml">The following is an example request Xml body:</a>
+        <pre class="request-xml">&lt;TaxValue xmlns="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model"&gt;
+  &lt;ClientID&gt;String content&lt;/ClientID&gt;
+  &lt;Account&gt;String content&lt;/Account&gt;
+  &lt;Year&gt;String content&lt;/Year&gt;
+&lt;/TaxValue&gt;</pre>
+      </p>
+      <p>
+        <a name="request-json">The following is an example request Json body:</a>
+        <pre class="request-json">{
+	"ClientID":"String content",
+	"Account":"String content",
+	"Year":"String content"
+}</pre>
+      </p>
+      <p>
+        <a name="response-xml">The following is an example response Xml body:</a>
+        <pre class="response-xml">&lt;TaxValueResponse xmlns="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model"&gt;
+  &lt;TaxValueRequestResponse&gt;
+    &lt;ClientID&gt;String content&lt;/ClientID&gt;
+    &lt;Account&gt;String content&lt;/Account&gt;
+    &lt;BrokerID&gt;String content&lt;/BrokerID&gt;
+    &lt;LastUpdateTime&gt;1999-05-31T11:20:00&lt;/LastUpdateTime&gt;
+    &lt;FundName&gt;String content&lt;/FundName&gt;
+    &lt;SARSIncomeSourceCodes&gt;2147483647&lt;/SARSIncomeSourceCodes&gt;
+    &lt;SharesSold&gt;2147483647&lt;/SharesSold&gt;
+    &lt;WeightedAverageValue&gt;2147483647&lt;/WeightedAverageValue&gt;
+    &lt;ProceedsfromDisposal&gt;2147483647&lt;/ProceedsfromDisposal&gt;
+    &lt;NetGainorLoss&gt;2147483647&lt;/NetGainorLoss&gt;
+    &lt;UnitBalanceasat29Feb&gt;2147483647&lt;/UnitBalanceasat29Feb&gt;
+    &lt;WeightedAverageValueasat29Feb&gt;2147483647&lt;/WeightedAverageValueasat29Feb&gt;
+    &lt;ReturnSourceCodeLevelDataAsStored&gt;2147483647&lt;/ReturnSourceCodeLevelDataAsStored&gt;
+  &lt;/TaxValueRequestResponse&gt;
+  &lt;ResponseId&gt;2147483647&lt;/ResponseId&gt;
+  &lt;Result&gt;SUCCESS&lt;/Result&gt;
+  &lt;FailureReason&gt;String content&lt;/FailureReason&gt;
+&lt;/TaxValueResponse&gt;</pre>
+      </p>
+      <p>
+        <a name="response-json">The following is an example response Json body:</a>
+        <pre class="response-json">{
+	"TaxValueRequestResponse":{
+		"ClientID":"String content",
+		"Account":"String content",
+		"BrokerID":"String content",
+		"LastUpdateTime":"\/Date(928142400000+0200)\/",
+		"FundName":"String content",
+		"SARSIncomeSourceCodes":2147483647,
+		"SharesSold":2147483647,
+		"WeightedAverageValue":2147483647,
+		"ProceedsfromDisposal":2147483647,
+		"NetGainorLoss":2147483647,
+		"UnitBalanceasat29Feb":2147483647,
+		"WeightedAverageValueasat29Feb":2147483647,
+		"ReturnSourceCodeLevelDataAsStored":2147483647
+	},
+	"ResponseId":2147483647,
+	"Result":0,
+	"FailureReason":"String content"
+}</pre>
+      </p>
+      <p>
+        <a name="request-schema">The following is the request Xml Schema:</a>
+        <pre class="request-schema">&lt;xs:schema xmlns:tns="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" elementFormDefault="qualified" targetNamespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" xmlns:xs="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;xs:complexType name="TaxValue"&gt;
+    &lt;xs:complexContent mixed="false"&gt;
+      &lt;xs:extension base="tns:EntityBaseOfint"&gt;
+        &lt;xs:sequence&gt;
+          &lt;xs:element name="ClientID" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element name="Account" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element name="Year" nillable="true" type="xs:string" /&gt;
+        &lt;/xs:sequence&gt;
+      &lt;/xs:extension&gt;
+    &lt;/xs:complexContent&gt;
+  &lt;/xs:complexType&gt;
+  &lt;xs:element name="TaxValue" nillable="true" type="tns:TaxValue" /&gt;
+  &lt;xs:complexType name="EntityBaseOfint"&gt;
+    &lt;xs:annotation&gt;
+      &lt;xs:appinfo&gt;
+        &lt;GenericType Name="EntityBaseOf{0}{#}" Namespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" xmlns="http://schemas.microsoft.com/2003/10/Serialization/"&gt;
+          &lt;GenericParameter Name="int" Namespace="http://www.w3.org/2001/XMLSchema" /&gt;
+        &lt;/GenericType&gt;
+      &lt;/xs:appinfo&gt;
+    &lt;/xs:annotation&gt;
+    &lt;xs:sequence /&gt;
+  &lt;/xs:complexType&gt;
+  &lt;xs:element name="EntityBaseOfint" nillable="true" type="tns:EntityBaseOfint" /&gt;
+&lt;/xs:schema&gt;</pre>
+      </p>
+      <p>
+        <a name="request-schema">Additional request Xml Schemas:</a>
+        <pre class="request-schema">&lt;xs:schema xmlns:tns="http://schemas.microsoft.com/2003/10/Serialization/" attributeFormDefault="qualified" elementFormDefault="qualified" targetNamespace="http://schemas.microsoft.com/2003/10/Serialization/" xmlns:xs="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;xs:element name="anyType" nillable="true" type="xs:anyType" /&gt;
+  &lt;xs:element name="anyURI" nillable="true" type="xs:anyURI" /&gt;
+  &lt;xs:element name="base64Binary" nillable="true" type="xs:base64Binary" /&gt;
+  &lt;xs:element name="boolean" nillable="true" type="xs:boolean" /&gt;
+  &lt;xs:element name="byte" nillable="true" type="xs:byte" /&gt;
+  &lt;xs:element name="dateTime" nillable="true" type="xs:dateTime" /&gt;
+  &lt;xs:element name="decimal" nillable="true" type="xs:decimal" /&gt;
+  &lt;xs:element name="double" nillable="true" type="xs:double" /&gt;
+  &lt;xs:element name="float" nillable="true" type="xs:float" /&gt;
+  &lt;xs:element name="int" nillable="true" type="xs:int" /&gt;
+  &lt;xs:element name="long" nillable="true" type="xs:long" /&gt;
+  &lt;xs:element name="QName" nillable="true" type="xs:QName" /&gt;
+  &lt;xs:element name="short" nillable="true" type="xs:short" /&gt;
+  &lt;xs:element name="string" nillable="true" type="xs:string" /&gt;
+  &lt;xs:element name="unsignedByte" nillable="true" type="xs:unsignedByte" /&gt;
+  &lt;xs:element name="unsignedInt" nillable="true" type="xs:unsignedInt" /&gt;
+  &lt;xs:element name="unsignedLong" nillable="true" type="xs:unsignedLong" /&gt;
+  &lt;xs:element name="unsignedShort" nillable="true" type="xs:unsignedShort" /&gt;
+  &lt;xs:element name="char" nillable="true" type="tns:char" /&gt;
+  &lt;xs:simpleType name="char"&gt;
+    &lt;xs:restriction base="xs:int" /&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:element name="duration" nillable="true" type="tns:duration" /&gt;
+  &lt;xs:simpleType name="duration"&gt;
+    &lt;xs:restriction base="xs:duration"&gt;
+      &lt;xs:pattern value="\-?P(\d*D)?(T(\d*H)?(\d*M)?(\d*(\.\d*)?S)?)?" /&gt;
+      &lt;xs:minInclusive value="-P10675199DT2H48M5.4775808S" /&gt;
+      &lt;xs:maxInclusive value="P10675199DT2H48M5.4775807S" /&gt;
+    &lt;/xs:restriction&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:element name="guid" nillable="true" type="tns:guid" /&gt;
+  &lt;xs:simpleType name="guid"&gt;
+    &lt;xs:restriction base="xs:string"&gt;
+      &lt;xs:pattern value="[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}" /&gt;
+    &lt;/xs:restriction&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:attribute name="FactoryType" type="xs:QName" /&gt;
+  &lt;xs:attribute name="Id" type="xs:ID" /&gt;
+  &lt;xs:attribute name="Ref" type="xs:IDREF" /&gt;
+&lt;/xs:schema&gt;</pre>
+      </p>
+      <p>
+        <pre class="request-schema">&lt;tns:schema targetNamespace="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;tns:element name="schema"&gt;
+    &lt;tns:complexType /&gt;
+  &lt;/tns:element&gt;
+&lt;/tns:schema&gt;</pre>
+      </p>
+      <p>
+        <a name="response-schema">The following is the response Xml Schema:</a>
+        <pre class="response-schema">&lt;xs:schema xmlns:tns="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" elementFormDefault="qualified" targetNamespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" xmlns:xs="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;xs:import namespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Enumeration" /&gt;
+  &lt;xs:complexType name="TaxValueResponse"&gt;
+    &lt;xs:complexContent mixed="false"&gt;
+      &lt;xs:extension base="tns:EntityBaseOfint"&gt;
+        &lt;xs:sequence&gt;
+          &lt;xs:element name="TaxValueRequestResponse" nillable="true" type="tns:TaxValueRequestResponse" /&gt;
+          &lt;xs:element name="ResponseId" type="xs:int" /&gt;
+          &lt;xs:element name="Result" xmlns:q1="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Enumeration" type="q1:ResultType" /&gt;
+          &lt;xs:element minOccurs="0" name="FailureReason" nillable="true" type="xs:string" /&gt;
+        &lt;/xs:sequence&gt;
+      &lt;/xs:extension&gt;
+    &lt;/xs:complexContent&gt;
+  &lt;/xs:complexType&gt;
+  &lt;xs:element name="TaxValueResponse" nillable="true" type="tns:TaxValueResponse" /&gt;
+  &lt;xs:complexType name="EntityBaseOfint"&gt;
+    &lt;xs:annotation&gt;
+      &lt;xs:appinfo&gt;
+        &lt;GenericType Name="EntityBaseOf{0}{#}" Namespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Model" xmlns="http://schemas.microsoft.com/2003/10/Serialization/"&gt;
+          &lt;GenericParameter Name="int" Namespace="http://www.w3.org/2001/XMLSchema" /&gt;
+        &lt;/GenericType&gt;
+      &lt;/xs:appinfo&gt;
+    &lt;/xs:annotation&gt;
+    &lt;xs:sequence /&gt;
+  &lt;/xs:complexType&gt;
+  &lt;xs:element name="EntityBaseOfint" nillable="true" type="tns:EntityBaseOfint" /&gt;
+  &lt;xs:complexType name="TaxValueRequestResponse"&gt;
+    &lt;xs:complexContent mixed="false"&gt;
+      &lt;xs:extension base="tns:EntityBaseOfint"&gt;
+        &lt;xs:sequence&gt;
+          &lt;xs:element name="ClientID" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element name="Account" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element name="BrokerID" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element minOccurs="0" name="LastUpdateTime" nillable="true" type="xs:dateTime" /&gt;
+          &lt;xs:element minOccurs="0" name="FundName" nillable="true" type="xs:string" /&gt;
+          &lt;xs:element minOccurs="0" name="SARSIncomeSourceCodes" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="SharesSold" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="WeightedAverageValue" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="ProceedsfromDisposal" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="NetGainorLoss" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="UnitBalanceasat29Feb" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="WeightedAverageValueasat29Feb" nillable="true" type="xs:int" /&gt;
+          &lt;xs:element minOccurs="0" name="ReturnSourceCodeLevelDataAsStored" nillable="true" type="xs:int" /&gt;
+        &lt;/xs:sequence&gt;
+      &lt;/xs:extension&gt;
+    &lt;/xs:complexContent&gt;
+  &lt;/xs:complexType&gt;
+  &lt;xs:element name="TaxValueRequestResponse" nillable="true" type="tns:TaxValueRequestResponse" /&gt;
+&lt;/xs:schema&gt;</pre>
+      </p>
+      <p>
+        <a name="response-schema">Additional response Xml Schemas:</a>
+        <pre class="response-schema">&lt;xs:schema xmlns:tns="http://schemas.microsoft.com/2003/10/Serialization/" attributeFormDefault="qualified" elementFormDefault="qualified" targetNamespace="http://schemas.microsoft.com/2003/10/Serialization/" xmlns:xs="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;xs:element name="anyType" nillable="true" type="xs:anyType" /&gt;
+  &lt;xs:element name="anyURI" nillable="true" type="xs:anyURI" /&gt;
+  &lt;xs:element name="base64Binary" nillable="true" type="xs:base64Binary" /&gt;
+  &lt;xs:element name="boolean" nillable="true" type="xs:boolean" /&gt;
+  &lt;xs:element name="byte" nillable="true" type="xs:byte" /&gt;
+  &lt;xs:element name="dateTime" nillable="true" type="xs:dateTime" /&gt;
+  &lt;xs:element name="decimal" nillable="true" type="xs:decimal" /&gt;
+  &lt;xs:element name="double" nillable="true" type="xs:double" /&gt;
+  &lt;xs:element name="float" nillable="true" type="xs:float" /&gt;
+  &lt;xs:element name="int" nillable="true" type="xs:int" /&gt;
+  &lt;xs:element name="long" nillable="true" type="xs:long" /&gt;
+  &lt;xs:element name="QName" nillable="true" type="xs:QName" /&gt;
+  &lt;xs:element name="short" nillable="true" type="xs:short" /&gt;
+  &lt;xs:element name="string" nillable="true" type="xs:string" /&gt;
+  &lt;xs:element name="unsignedByte" nillable="true" type="xs:unsignedByte" /&gt;
+  &lt;xs:element name="unsignedInt" nillable="true" type="xs:unsignedInt" /&gt;
+  &lt;xs:element name="unsignedLong" nillable="true" type="xs:unsignedLong" /&gt;
+  &lt;xs:element name="unsignedShort" nillable="true" type="xs:unsignedShort" /&gt;
+  &lt;xs:element name="char" nillable="true" type="tns:char" /&gt;
+  &lt;xs:simpleType name="char"&gt;
+    &lt;xs:restriction base="xs:int" /&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:element name="duration" nillable="true" type="tns:duration" /&gt;
+  &lt;xs:simpleType name="duration"&gt;
+    &lt;xs:restriction base="xs:duration"&gt;
+      &lt;xs:pattern value="\-?P(\d*D)?(T(\d*H)?(\d*M)?(\d*(\.\d*)?S)?)?" /&gt;
+      &lt;xs:minInclusive value="-P10675199DT2H48M5.4775808S" /&gt;
+      &lt;xs:maxInclusive value="P10675199DT2H48M5.4775807S" /&gt;
+    &lt;/xs:restriction&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:element name="guid" nillable="true" type="tns:guid" /&gt;
+  &lt;xs:simpleType name="guid"&gt;
+    &lt;xs:restriction base="xs:string"&gt;
+      &lt;xs:pattern value="[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}" /&gt;
+    &lt;/xs:restriction&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:attribute name="FactoryType" type="xs:QName" /&gt;
+  &lt;xs:attribute name="Id" type="xs:ID" /&gt;
+  &lt;xs:attribute name="Ref" type="xs:IDREF" /&gt;
+&lt;/xs:schema&gt;</pre>
+      </p>
+      <p>
+        <pre class="response-schema">&lt;xs:schema xmlns:tns="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Enumeration" elementFormDefault="qualified" targetNamespace="http://schemas.datacontract.org/2004/07/AOS.BrokerAPI.Domain.Enumeration" xmlns:xs="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;xs:import namespace="http://schemas.microsoft.com/2003/10/Serialization/" /&gt;
+  &lt;xs:simpleType name="ResultType"&gt;
+    &lt;xs:restriction base="xs:string"&gt;
+      &lt;xs:enumeration value="SUCCESS"&gt;
+        &lt;xs:annotation&gt;
+          &lt;xs:appinfo&gt;
+            &lt;EnumerationValue xmlns="http://schemas.microsoft.com/2003/10/Serialization/"&gt;1&lt;/EnumerationValue&gt;
+          &lt;/xs:appinfo&gt;
+        &lt;/xs:annotation&gt;
+      &lt;/xs:enumeration&gt;
+      &lt;xs:enumeration value="FAILURE"&gt;
+        &lt;xs:annotation&gt;
+          &lt;xs:appinfo&gt;
+            &lt;EnumerationValue xmlns="http://schemas.microsoft.com/2003/10/Serialization/"&gt;0&lt;/EnumerationValue&gt;
+          &lt;/xs:appinfo&gt;
+        &lt;/xs:annotation&gt;
+      &lt;/xs:enumeration&gt;
+    &lt;/xs:restriction&gt;
+  &lt;/xs:simpleType&gt;
+  &lt;xs:element name="ResultType" nillable="true" type="tns:ResultType" /&gt;
+&lt;/xs:schema&gt;</pre>
+      </p>
+      <p>
+        <pre class="response-schema">&lt;tns:schema targetNamespace="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://www.w3.org/2001/XMLSchema"&gt;
+  &lt;tns:element name="schema"&gt;
+    &lt;tns:complexType /&gt;
+  &lt;/tns:element&gt;
+&lt;/tns:schema&gt;</pre>
+      </p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title>Operations at https://192.168.8.7:444/brokerapi/api/brokerapi</title>
+    <style>BODY { color: #000000; background-color: white; font-family: Verdana; margin-left: 0px; margin-top: 0px; } #content { margin-left: 30px; font-size: .70em; padding-bottom: 2em; } A:link { color: #336699; font-weight: bold; text-decoration: underline; } A:visited { color: #6699cc; font-weight: bold; text-decoration: underline; } A:active { color: #336699; font-weight: bold; text-decoration: underline; } .heading1 { background-color: #003366; border-bottom: #336699 6px solid; color: #ffffff; font-family: Tahoma; font-size: 26px; font-weight: normal;margin: 0em 0em 10px -20px; padding-bottom: 8px; padding-left: 30px;padding-top: 16px;} pre { font-size:small; background-color: #e5e5cc; padding: 5px; font-family: Courier New; margin-top: 0px; border: 1px #f0f0e0 solid; white-space: pre-wrap; white-space: -pre-wrap; word-wrap: break-word; } table { border-collapse: collapse; border-spacing: 0px; font-family: Verdana;} table th { border-right: 2px white solid; border-bottom: 2px white solid; font-weight: bold; background-color: #cecf9c;} table td { border-right: 2px white solid; border-bottom: 2px white solid; background-color: #e5e5cc;}</style>
+  </head>
+  <body>
+    <div id="content">
+      <p class="heading1">Operations at https://192.168.8.7:444/brokerapi/api/brokerapi</p>
+      <p>This page describes the service operations at this endpoint.</p>
+      <table>
+        <tr>
+          <th>Uri</th>
+          <th>Method</th>
+          <th>Description</th>
+        </tr>
+        <tr>
+          <td>AvailableElectionItemRequest</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/AvailableElectionItemRequest">
+            <a rel="operation" href="help/operations/ElectionInstructionList">POST</a>
+          </td>
+          <td>Allows for a request at broker firm level of all opening election items where the broker firm is eligible to vote i.e. discretionary mandate.</td>
+        </tr>
+        <tr>
+          <td>AvailableVotingItemRequest</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/AvailableVotingItemRequest">
+            <a rel="operation" href="help/operations/VotingInstructionList">POST</a>
+          </td>
+          <td>Allows for a request at broker firm level of all opening voting items where the broker firm is eligible to vote i.e. discretionary mandate.</td>
+        </tr>
+        <tr>
+          <td>BookOver</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/BookOver">
+            <a rel="operation" href="help/operations/BookOver">POST</a>
+          </td>
+          <td>A Book-Over instruction response allows for the Registry to confirm approval or rejection of a Book-over instruction</td>
+        </tr>
+        <tr>
+          <td>BrokerMandates</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/BrokerMandates">
+            <a rel="operation" href="help/operations/BrokerMandates">GET</a>
+          </td>
+          <td>Broker Client Mandate contains details of linked Registry clients and authorised 4AX broker firms</td>
+        </tr>
+        <tr>
+          <td>CashInstructionSave</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/CashInstructionSave">
+            <a rel="operation" href="help/operations/CashInstructionSave">POST</a>
+          </td>
+          <td>Cash Instruction allows for the submission of a cash movement instruction, either deposit or withdrawal</td>
+        </tr>
+        <tr>
+          <td>ElectionItemSubmission</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/ElectionItemSubmission">
+            <a rel="operation" href="help/operations/ElectionInstruction">POST</a>
+          </td>
+          <td>Allows for the submission of an Election by a broker firm on behalf of a share holder.</td>
+        </tr>
+        <tr>
+          <td>EligibilityStatus</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/EligibilityStatus">
+            <a rel="operation" href="help/operations/EligibilityStatus">GET</a>
+          </td>
+          <td>Eligibility Status reports the eligibility status as held in the 4AX Registry</td>
+        </tr>
+        <tr>
+          <td>EligibilitySubmission</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/EligibilitySubmission">
+            <a rel="operation" href="help/operations/EligibilitySubmission">POST</a>
+          </td>
+          <td>Eligibility Submission allows for the submission of an eligibility request together with supporting documentation</td>
+        </tr>
+        <tr>
+          <td>EncumbranceSubmission</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/EncumbranceSubmission">
+            <a rel="operation" href="help/operations/EncumbranceSubmission">POST</a>
+          </td>
+          <td>Encumbrance response allows for the Registry to confirm approval of a cash movement instruction, either deposit or withdrawal, for processing</td>
+        </tr>
+        <tr>
+          <td>InsertUpdateInvestor</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/InsertUpdateInvestor">
+            <a rel="operation" href="help/operations/InsertUpdateInvestor">POST</a>
+          </td>
+          <td>Create / update client allows for the submission of data to enable the creation of a new Registry Client account, the updating of an existing client account as well as the linking of an existing client account to a new broker</td>
+        </tr>
+        <tr>
+          <td>ProvideAccountHoldings</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/ProvideAccountHoldings">
+            <a rel="operation" href="help/operations/ProvideAccountHoldings">POST</a>
+          </td>
+          <td>Holdings Info contains full details of Registry client holdings, both cash and securities, by client / broker (Account)</td>
+        </tr>
+        <tr>
+          <td>ProvideTransactions</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/ProvideTransactions">
+            <a rel="operation" href="help/operations/ProvideTransactions">POST</a>
+          </td>
+          <td>Transaction Info contains full details of Registry client processed transactions by client / broker /security</td>
+        </tr>
+        <tr>
+          <td>TaxValue</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/TaxValue">
+            <a rel="operation" href="help/operations/TaxValue">POST</a>
+          </td>
+          <td>Tax Value Request</td>
+        </tr>
+        <tr>
+          <td>VotingItemSubmission</td>
+          <td title="https://192.168.8.7:444/brokerapi/api/brokerapi/VotingItemSubmission">
+            <a rel="operation" href="help/operations/VotingInstruction">POST</a>
+          </td>
+          <td>Allows for the submission of a Vote by a broker firm on behalf of a share holder.</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>

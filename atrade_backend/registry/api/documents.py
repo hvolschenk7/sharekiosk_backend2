@@ -1,0 +1,52 @@
+import coreapi
+import coreschema
+from django.conf import settings
+
+
+class RegistryDocument(coreapi.Document):
+    """ See /docs/endpoint_docs/help.html for details """
+
+    def __init__(self):
+        super().__init__(
+            title="4AX registry API",
+            url=f"{settings.REGISTRY_API_ENDPOINT}/",
+            content={
+                "GetHoldings": coreapi.Link(
+                    url=f"{settings.REGISTRY_API_ENDPOINT}/ProvideAccountHoldings",
+                    action="post",
+                    fields=[
+                        coreapi.Field(
+                            name="ClientID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="The client account ID number assigned by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="Account",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Account identifier issued by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="BrokerID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
+                                        "to (usually A_TRADE).",
+                        ),
+                        coreapi.Field(
+                            name="SecurityID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Identifier of the listed instrument to retrieve holdings for.",
+                        ),
+                    ],
+                    description="Contains full details of registry client holdings, both cash and securities, by "
+                                "client / broker (Account).",
+                ),
+            },
+        )

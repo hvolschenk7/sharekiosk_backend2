@@ -88,6 +88,7 @@ LOCAL_APPS = [
     "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     "atrade_backend.dashboards.apps.DashboardsAppConfig",
+    "atrade_backend.registry.apps.RegistryAppConfig",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -275,6 +276,10 @@ ZANIBAL_API_USERNAME = env("ZANIBAL_API_USERNAME")
 ZANIBAL_API_PASSWORD = env("ZANIBAL_API_PASSWORD")
 ZANIBAL_API_ENDPOINT = env("ZANIBAL_API_ENDPOINT")
 ZANIBAL_DATA_SCRAMBLE = True
+
+REGISTRY_API_ENDPOINT = env("REGISTRY_API_ENDPOINT")
+REGISTRY_API_USERNAME = env("REGISTRY_API_USERNAME")
+REGISTRY_API_PASSWORD = env("REGISTRY_API_PASSWORD")
 
 DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap4-responsive.html"
 

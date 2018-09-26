@@ -22,6 +22,7 @@ urlpatterns = [
     path("clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")),
     path("explorer/", include("explorer.urls")),
     path("dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")),
+    path("registry/", include("atrade_backend.registry.urls", namespace="registry")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.DEBUG:
