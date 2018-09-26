@@ -24,7 +24,7 @@ class AccountHoldingsView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
                 "Account": "3724631",
             },
         )
-        return JsonResponse(data)
+        return JsonResponse(data, safe=False)
 
 
 holdings_view = AccountHoldingsView.as_view()
