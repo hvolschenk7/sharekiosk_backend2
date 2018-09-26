@@ -13,13 +13,8 @@ class AccountHoldingsView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
     permission_required = "clients.view_client"
 
     def get(self, request, *args, **kwargs):
-        auth = coreapi.auth.BasicAuthentication(
-            username=settings.REGISTRY_API_USERNAME,
-            password=settings.REGISTRY_API_PASSWORD,
-        )
-
         api_client = coreapi.Client(
-            transports=[transports.RegistryHTTPTransport(auth=auth)]
+            transports=[transports.RegistryHTTPTransport()]
         )
 
         data = api_client.action(
