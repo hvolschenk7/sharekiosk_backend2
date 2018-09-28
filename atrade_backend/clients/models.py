@@ -372,9 +372,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         blank=True,
         null=True,
         max_length=20,
-        help_text=_(
-            "A valid tax number provided by a recognized tax authority."
-        ),
+        help_text=_("A valid tax number provided by a recognized tax authority."),
     )
 
     country_of_domicile = CountryField(

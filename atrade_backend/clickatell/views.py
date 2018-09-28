@@ -44,9 +44,7 @@ class OTPView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
         if data["messages"][0]["accepted"] is True and data["errorCode"] is None:
             result = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
         else:
-            result = f"Error sending message to {client.juristic_person.contact.cell_phone.as_international}: " \
-                     f"({data['errorCode']}) f{data['error']} - " \
-                     f"f{data['errorDescription']}."
+            result = f"Error sending message to {client.juristic_person.contact.cell_phone.as_international}: " f"({data['errorCode']}) f{data['error']} - " f"f{data['errorDescription']}."
         data["result"] = result
         WorkflowComment.log_workflow_comment(request.user, client, result)
         return JsonResponse(data)

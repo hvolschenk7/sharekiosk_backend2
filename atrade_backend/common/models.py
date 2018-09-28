@@ -6,7 +6,11 @@ from django.db import models
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 
-from ..common.fields import AutoCreatedByField, AutoLastModifiedByField, AuditedModelFieldTracker
+from ..common.fields import (
+    AutoCreatedByField,
+    AutoLastModifiedByField,
+    AuditedModelFieldTracker,
+)
 
 
 class UUIDModel(models.Model):

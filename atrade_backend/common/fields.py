@@ -30,7 +30,9 @@ class AutoCreatedByField(models.ForeignKey):
         to = to if to is not None else settings.AUTH_USER_MODEL
         kwargs.setdefault("editable", False)
         kwargs.setdefault("null", True)
-        kwargs.setdefault("help_text", _("The user account that was used to create this object."))
+        kwargs.setdefault(
+            "help_text", _("The user account that was used to create this object.")
+        )
         super().__init__(
             to=to,
             on_delete=on_delete,
@@ -86,7 +88,9 @@ class AutoLastModifiedByField(AutoCreatedByField):
     ):
         to = to if to is not None else settings.AUTH_USER_MODEL
         kwargs.setdefault("editable", False)
-        kwargs.setdefault("help_text", _("The user account that was used to modify this record last."))
+        kwargs.setdefault(
+            "help_text", _("The user account that was used to modify this record last.")
+        )
         super().__init__(
             to=to,
             on_delete=on_delete,

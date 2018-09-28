@@ -1,9 +1,4 @@
 import logging
-from random import randint
-from time import sleep
-
-import coreapi
-from coreapi import exceptions
 from django.conf import settings
 from django.contrib import admin
 from django.db import transaction
@@ -14,11 +9,11 @@ from django.utils import timezone
 from django.utils.encoding import force_text
 from redis import Redis
 
+from ..zanibal.tasks import sync_clients_from_zanibal_backend
 from config.settings.base import REDIS_LOGGER
 from . import models as zanibal_models
 from ..common.logging.redis import RedisHandler
 from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
-from .api import transports
 
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
@@ -107,14 +102,14 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     search_fields = ["zanibal_id", "label"]
     readonly_fields = ["from_report", "id", "last_synced_at"]
 
-    actions = ["sync_selected_clients"]
+    actions = ["sync_selected_clients", "sync_selected_clients_background"]
 
     def get_urls(self):
 
         urls = super().get_urls()
         client_id_urls = [
             path(
-                "sync?<str:ids>",
+                "sync?ids=<str:ids>&background=<int:background>",
                 self.admin_site.admin_view(self.sync_results_view),
                 name="sync",
             )
@@ -123,60 +118,56 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         return client_id_urls + urls
 
     @transaction.non_atomic_requests
-    def sync_results_view(self, request, ids):
-        ids = ids.split(",")
+    def sync_results_view(self, request, **kwargs):
+        ids = kwargs["ids"].split(",")
 
-        auth = coreapi.auth.BasicAuthentication(
-            username=settings.ZANIBAL_API_USERNAME,
-            password=settings.ZANIBAL_API_PASSWORD,
-        )
+        if kwargs["background"] == 1:
+            sync_clients_from_zanibal_backend.send(ids)
 
-        api_client = coreapi.Client(
-            transports=[transports.ZanibalHTTPTransport(auth=auth)]
-        )
+            context = dict(
+                self.admin_site.each_context(request),
+                title="Background sync",
+                num=len(ids),
+            )
+        else:
+            log_records = sync_clients_from_zanibal_backend(ids)
 
-        for client_id in zanibal_models.ZanibalClientID.objects.filter(
-            id__in=[int(id) for id in ids]
-        ):
-
-            # Wait a random length of time between to avoid overloading the Zanibal server
-            sleep(randint(250, 500) / 1000)
-            try:
-                zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
-                    client_id.zanibal_id, api_client
-                )
-            except exceptions.ErrorMessage as e:
-                redis_logger.error(
-                    f"Error retrieving client '{client_id}': {e.error['msgCode']}"
-                )
-
-        redis_client = Redis.from_url(settings.REDIS_URL)
-        handler = RedisHandler(redis=redis_client)
-        log_records = handler.flush()
-
-        context = dict(
-            # Include common variables for rendering the admin template.
-            self.admin_site.each_context(request),
-            num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
-            results=list(LogRecordUtils.enumerate_by(log_records, [RESULT]).items()),
-            event_log=log_records,
-            title="Sync results",
-        )
+            context = dict(
+                # Include common variables for rendering the admin template.
+                self.admin_site.each_context(request),
+                num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
+                results=list(
+                    LogRecordUtils.enumerate_by(log_records, [RESULT]).items()
+                ),
+                event_log=log_records,
+                title="Sync results",
+            )
 
         return TemplateResponse(
             request, "zanibal/zanibal_client_sync_results.html", context
         )
 
-    def sync_selected_clients(self, request, queryset):
-
+    def _sync_selected_clients(self, queryset, background=0):
         ids = (force_text(client_id.id) for client_id in queryset)
 
         return HttpResponseRedirect(
-            reverse("admin:sync", kwargs={"ids": ",".join(ids)})
+            reverse(
+                "admin:sync", kwargs={"ids": ",".join(ids), "background": background}
+            )
         )
+
+    def sync_selected_clients(self, request, queryset):
+        return self._sync_selected_clients(queryset)
 
     sync_selected_clients.short_description = (
         "Sync selected clients from Zanibal back-end"
+    )
+
+    def sync_selected_clients_background(self, request, queryset):
+        return self._sync_selected_clients(queryset, background=1)
+
+    sync_selected_clients_background.short_description = (
+        "Sync selected clients from Zanibal back-end (background)"
     )
 
 

@@ -6,7 +6,6 @@ pytestmark = pytest.mark.django_db
 
 
 class TestUser:
-
     def test_user_get_absolute_url(self, user):
         assert user.get_absolute_url() == f"/users/{user.uuid}/"
 

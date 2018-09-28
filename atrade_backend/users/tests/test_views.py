@@ -25,13 +25,9 @@ class TestUserDetailView:
             content_type = ContentType.objects.get_for_model(User)
 
             logged_in_user.user_permissions.add(
-                Permission.objects.get(
-                    codename="view_user", content_type=content_type
-                )
+                Permission.objects.get(codename="view_user", content_type=content_type)
             )
-            authenticated_browser.get(
-                f"{live_server.url}/users/{user.uuid}/"
-            )
+            authenticated_browser.get(f"{live_server.url}/users/{user.uuid}/")
             authenticated_browser.find_element_by_id("edit-button")
 
     @pytest.mark.webtest
@@ -44,9 +40,7 @@ class TestUserDetailView:
             Permission.objects.get(codename="view_user", content_type=content_type),
             Permission.objects.get(codename="change_user", content_type=content_type),
         )
-        authenticated_browser.get(
-            f"{live_server.url}/users/{user.uuid}/"
-        )
+        authenticated_browser.get(f"{live_server.url}/users/{user.uuid}/")
         authenticated_browser.find_element_by_id("edit-button")
 
     @pytest.mark.webtest
@@ -90,18 +84,14 @@ class TestUserUpdateView:
         )
         request = rf.get(f"/users/update/", follow=False)
         request.user = logged_in_user
-        response = UserUpdateView.as_view()(
-            request, uuid=user.uuid
-        )
+        response = UserUpdateView.as_view()(request, uuid=user.uuid)
 
         assert response.status_code == 200
         assert response.template_name[0] == "users/user_form.html"
 
 
 class TestUserRedirectView:
-    def test_get_redirect_url(
-        self, rf, logged_in_user
-    ):
+    def test_get_redirect_url(self, rf, logged_in_user):
         test_view = UserRedirectView()
         request = rf.get("/fake-url/")
         request.user = logged_in_user

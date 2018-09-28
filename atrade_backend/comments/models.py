@@ -80,5 +80,3 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
 
         comment.save()
         return comment
-
-

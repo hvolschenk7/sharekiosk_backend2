@@ -3,7 +3,11 @@ from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 
-from django_comments.templatetags.comments import RenderCommentListNode, CommentCountNode, BaseCommentNode
+from django_comments.templatetags.comments import (
+    RenderCommentListNode,
+    CommentCountNode,
+    BaseCommentNode,
+)
 
 from atrade_backend.comments.models import WorkflowComment
 
@@ -40,6 +44,7 @@ class RenderWorkflowCommentListNode(RenderCommentListNode, BaseWorkflowCommentNo
     Render the workflow comment list, using the client object as point of reference for retrieving comments
     attached to all of the related objects.
     """
+
     pass
 
 

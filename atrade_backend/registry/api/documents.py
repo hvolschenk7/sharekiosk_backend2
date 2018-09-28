@@ -35,7 +35,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
-                                        "to (usually A_TRADE).",
+                            "to (usually A_TRADE).",
                         ),
                         coreapi.Field(
                             name="SecurityID",
@@ -46,7 +46,7 @@ class RegistryDocument(coreapi.Document):
                         ),
                     ],
                     description="Contains full details of registry client holdings, both cash and securities, by "
-                                "client / broker (Account).",
-                ),
+                    "client / broker (Account).",
+                )
             },
         )

@@ -51,8 +51,7 @@
             "end": null,
             "type": "Death certificate",
             "filter_string": "date_of_death",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -63,8 +62,7 @@
             "end": null,
             "type": "Letter of executorship",
             "filter_string": "date_of_death",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -75,8 +73,7 @@
             "end": null,
             "type": "Executor resolution",
             "filter_string": "date_of_death",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -87,8 +84,7 @@
             "end": null,
             "type": "Executor's ID",
             "filter_string": "date_of_death",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -99,8 +95,7 @@
             "end": null,
             "type": "Executor's proof of address",
             "filter_string": "date_of_death",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -111,8 +106,7 @@
             "end": null,
             "type": "Master appointment letter",
             "filter_string": "date_of_death, date_of_insolvency",
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [29]
         }
     },
     {
@@ -123,8 +117,7 @@
             "end": null,
             "type": "CoR 14.3 - Certificate of registration",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -135,8 +128,7 @@
             "end": null,
             "type": "CoR 21.1 - Notice of registered office",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -147,8 +139,7 @@
             "end": null,
             "type": "Certificate of recognition - CoR 18.1, 18.3, 15.1",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -159,8 +150,7 @@
             "end": null,
             "type": "Board resolution",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -171,8 +161,7 @@
             "end": null,
             "type": "Foreign company registration documents",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -183,8 +172,7 @@
             "end": null,
             "type": "Trust deed",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [32]
         }
     },
     {
@@ -195,8 +183,7 @@
             "end": null,
             "type": "Trustees resolution",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [32]
         }
     },
     {
@@ -218,8 +205,7 @@
             "end": null,
             "type": "CK1 - Founding statement",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -230,8 +216,7 @@
             "end": null,
             "type": "CK2 - Certificate of incorporation",
             "filter_string": null,
-            "juristic_person_type": [
-            ]
+            "juristic_person_type": [24]
         }
     },
     {
@@ -242,7 +227,7 @@
             "end": null,
             "type": "Partnership agreement",
             "filter_string": null,
-            "juristic_person_type": []
+            "juristic_person_type": [24]
         }
     },
     {

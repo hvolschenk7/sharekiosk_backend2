@@ -6,9 +6,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 
-from ...clients.tests.factories import (
-    IndividualClientFactory,
-)
+from ...clients.tests.factories import IndividualClientFactory
 from ...conftest import wait_for_ajax
 from ...dashboards.views import (
     OverviewView,
@@ -42,8 +40,7 @@ class TestOverviewView:
     @pytest.mark.webtest
     def test_ui_view(self, live_server, admin_browser):
         IndividualClientFactory.create_batch(
-            3,
-            client_group=ClientGroup.objects.get(name="Regular"),
+            3, client_group=ClientGroup.objects.get(name="Regular")
         )  # Three clients registered today
         IndividualClientFactory.create(
             start=datetime.now() - timedelta(days=100),

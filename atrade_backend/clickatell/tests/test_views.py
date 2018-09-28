@@ -17,16 +17,20 @@ class TestBalanceView:
             request.user = logged_in_user
             BalanceView.as_view()(request)
 
-    def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user, balance_sample):
+    def test_get_authorized_view(
+        self, rf, authenticated_browser, logged_in_user, balance_sample
+    ):
         with mock.patch(
             "atrade_backend.clickatell.views.coreapi.Client.action",
             autospec=True,
-            return_value=balance_sample
+            return_value=balance_sample,
         ):
             content_type = ContentType.objects.get_for_model(WorkflowComment)
 
             logged_in_user.user_permissions.add(
-                Permission.objects.get(codename="view_workflowcomment", content_type=content_type)
+                Permission.objects.get(
+                    codename="view_workflowcomment", content_type=content_type
+                )
             )
 
             request = rf.get("/clickatell/balance/")
@@ -38,12 +42,14 @@ class TestBalanceView:
         with mock.patch(
             "atrade_backend.clickatell.views.coreapi.Client.action",
             autospec=True,
-            return_value=balance_sample
+            return_value=balance_sample,
         ):
             request = rf.get("/clickatell/balance/")
             request.user = admin_user
             response = BalanceView.as_view()(request)
-            assert b"83.67873" in response.content  # Confirm account balance forms part of reponse.
+            assert (
+                b"83.67873" in response.content
+            )  # Confirm account balance forms part of reponse.
 
 
 class TestOTPView:
@@ -54,16 +60,20 @@ class TestOTPView:
             request.user = logged_in_user
             OTPView.as_view()(request, uuid=test_client.uuid)
 
-    def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user, messages_sample):
+    def test_get_authorized_view(
+        self, rf, authenticated_browser, logged_in_user, messages_sample
+    ):
         with mock.patch(
             "atrade_backend.clickatell.views.coreapi.Client.action",
             autospec=True,
-            return_value=messages_sample
+            return_value=messages_sample,
         ):
             content_type = ContentType.objects.get_for_model(WorkflowComment)
 
             logged_in_user.user_permissions.add(
-                Permission.objects.get(codename="add_workflowcomment", content_type=content_type)
+                Permission.objects.get(
+                    codename="add_workflowcomment", content_type=content_type
+                )
             )
 
             test_client = IndividualClientFactory.create()
@@ -76,10 +86,12 @@ class TestOTPView:
         with mock.patch(
             "atrade_backend.clickatell.views.coreapi.Client.action",
             autospec=True,
-            return_value=messages_sample
+            return_value=messages_sample,
         ):
             test_client = IndividualClientFactory.create()
             request = rf.get("/clickatell/otp/")
             request.user = admin_user
             response = OTPView.as_view()(request, uuid=test_client.uuid)
-            assert b"Sent OTP" in response.content  # Confirm one-time-pin forms part of response.
+            assert (
+                b"Sent OTP" in response.content
+            )  # Confirm one-time-pin forms part of response.

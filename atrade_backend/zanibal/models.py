@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.forms import modelform_factory
+from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 from tenacity import RetryError
@@ -304,6 +305,8 @@ class ZanibalClientID(TimeStampedModel):
                     f"{action.capitalize()} {client.get_full_name()}",
                     extra={EVENT_TYPE: "client_id", RESULT: action},
                 )
+                client_id.last_synced_at = timezone.now()
+                client_id.save()
             except ValidationError as e:
                 redis_logger.error(
                     f"Error loading {data['client-zanibal_id']}: {json.dumps(e.messages, indent=1)}",

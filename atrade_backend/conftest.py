@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 
+import dramatiq
 import pytest
 from django.conf import settings
 from pytest_socket import socket_allow_hosts
@@ -79,8 +80,11 @@ def wait_for_ajax(driver, timeout=15):
     """
     wait = WebDriverWait(driver, timeout)
     try:
-        wait.until(lambda driver: driver.execute_script('return jQuery.active') == 0)
-        wait.until(lambda driver: driver.execute_script('return document.readyState') == 'complete')
+        wait.until(lambda driver: driver.execute_script("return jQuery.active") == 0)
+        wait.until(
+            lambda driver: driver.execute_script("return document.readyState")
+            == "complete"
+        )
     except Exception as e:
         pass
     yield
@@ -190,3 +194,26 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
         "atrade_backend.common.fields.get_current_authenticated_user",
         get_current_authenticated_user,
     )
+
+
+@pytest.fixture
+def broker():
+    """
+    Broker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
+    :return:
+    """
+    broker = dramatiq.get_broker()
+    broker.flush_all()
+    return broker
+
+
+@pytest.fixture
+def worker(broker):
+    """
+    Worker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
+    :return:
+    """
+    worker = dramatiq.Worker(broker, worker_timeout=100)
+    worker.start()
+    yield worker
+    worker.stop()

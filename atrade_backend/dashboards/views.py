@@ -319,14 +319,20 @@ class ClientGroupChartView(
     @cached_property
     def data(self):
 
-        groups = Client.objects.values("client_group").order_by("client_group").annotate(num=Count("client_group"))
+        groups = (
+            Client.objects.values("client_group")
+            .order_by("client_group")
+            .annotate(num=Count("client_group"))
+        )
         return groups
 
     def get_providers(self):
         return ["Client groups"]
 
     def get_labels(self):
-        groups = ClientGroup.objects.filter(id__in=[item["client_group"] for item in self.data])
+        groups = ClientGroup.objects.filter(
+            id__in=[item["client_group"] for item in self.data]
+        )
         return [item.name for item in groups.iterator()]
 
     def get_data(self):
