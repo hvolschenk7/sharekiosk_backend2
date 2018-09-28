@@ -120,6 +120,13 @@ class BankSerializerV1(serializers.ModelSerializer):
             )
             return "FNB"
 
+        if low_value == "rmb":
+            redis_logger.info(
+                f"Mapped bank name from '{value}' to 'RMB Private Bank'.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            return "RMB Private Bank"
+
         if low_value == "others banks":
             redis_logger.info(
                 f"Mapped bank name from '{value}' to 'Other'.",
