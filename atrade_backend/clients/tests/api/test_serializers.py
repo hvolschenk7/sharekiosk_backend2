@@ -404,7 +404,7 @@ class TestJuristicPersonMixinV1:
 
     def test_validate_taxIdNumber_set_blank_if_no_tax_number(self):
         serializer = self.PersonSerializer()
-        assert serializer.validate_taxIdNumber(0) is ""
+        assert serializer.validate_taxIdNumber("0") is ""
         assert serializer.validate_taxIdNumber("N/A") is ""
 
 

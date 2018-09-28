@@ -451,7 +451,7 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
         )
 
     def validate_taxIdNumber(self, attrs):
-        if attrs == 0 or not attrs.replace("/", "").isdigit():
+        if attrs == "0" or not attrs.replace("/", "").isdigit():
             redis_logger.info(
                 f"Set blank tax number '{attrs}' to ''.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
