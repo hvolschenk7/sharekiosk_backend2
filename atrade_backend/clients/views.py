@@ -274,6 +274,7 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
         )
 
         context = self.get_context_data(**kwargs)
+        context.update(**DocumentView.get_doc_status_context(self.object))
         return self.render_to_response(context)
 
 
@@ -518,8 +519,8 @@ workflow_view = WorkflowView.as_view()
 class FicaTable(tables.Table):
     class Meta:
         model = Client
-        fields = ["channel"]
-        sequence = ("name", "channel", "created", "modified")
+        fields = ["channel", "start"]
+        sequence = ("name", "channel", "start", "modified")
         attrs = {"class": "table text-nowrap"}
 
     name = columns.Column(
@@ -529,8 +530,12 @@ class FicaTable(tables.Table):
         linkify=("clients:documents_detail", [A("uuid")]),
     )
 
+    start = columns.DateColumn(
+        verbose_name="Registered",
+        format="D, N j, Y",
+        order_by="start"
+    )
     modified = columns.DateColumn(format="D, N j, Y, G:i")
-    created = columns.DateColumn(format="D, N j, Y, G:i")
 
 
 class FicaListView(
@@ -558,7 +563,7 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-        return Client.objects.not_fica_compliant().order_by("created")
+        return Client.objects.not_fica_compliant().order_by("start")
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()
