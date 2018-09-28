@@ -122,12 +122,13 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         ids = kwargs["ids"].split(",")
 
         if kwargs["background"] == 1:
-            sync_clients_from_zanibal_backend.send(ids)
+            message_id = sync_clients_from_zanibal_backend.send(ids).message_id
 
             context = dict(
                 self.admin_site.each_context(request),
                 title="Background sync",
                 num=len(ids),
+                message_id=message_id
             )
         else:
             log_records = sync_clients_from_zanibal_backend(ids)
