@@ -31,4 +31,5 @@ class RegistryHTTPTransport(HTTPTransport):
             response_callback=None,
         )
 
+        # TODO: Enable SSL certificate check on production?
         self._session.verify = False
