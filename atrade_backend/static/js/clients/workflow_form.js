@@ -45,7 +45,11 @@ function sendOTP (clientUUID) {
     type: 'GET',
 
     success: function (data) {
-      messages.info(data.result)
+      if (data.errorCode === null) {
+        messages.info(data.result)
+      } else {
+        messages.error(data.result)
+      }
     },
 
     error: function (xhr, errmsg, err) {
