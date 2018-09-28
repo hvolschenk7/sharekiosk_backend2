@@ -369,9 +369,11 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     tax_number = models.CharField(
         _("tax number"),
         unique=True,
+        blank=True,
+        null=True,
         max_length=20,
         help_text=_(
-            "Required. A valid tax number provided by a recognized tax authority."
+            "A valid tax number provided by a recognized tax authority."
         ),
     )
 

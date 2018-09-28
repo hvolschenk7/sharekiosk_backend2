@@ -51,12 +51,6 @@ def _validate_phone_number(value):
 
 
 def _get_organization_contact(serializer, data):
-    first_name = serializer.root.initial_data.get("firstName", None)
-    if first_name is not None and len(first_name) > 0:
-        raise ValidationError(
-            f"Found unexpected first name '{first_name}' assigned to this client."
-        )
-
     new_names = [
         name
         for name in serializer.root.initial_data.get("nexofKin", "").split(" ")
@@ -76,6 +70,14 @@ def _get_organization_contact(serializer, data):
         extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
     )
 
+    return data
+
+
+def _validate_label(serializer, data):
+    if data["label"].lower() != serializer.root.initial_data.get("lastName", "").lower():
+        raise ValidationError(
+            f"Company has 'lastName' field that does not match 'label'."
+        )
     return data
 
 
@@ -360,10 +362,26 @@ class ContactSerializerV1(serializers.ModelSerializer):
             fake = Faker()
             fake.add_provider(E164Provider)
 
-            attrs["email_address"] = "portal@atrade.co.za"
-            attrs["cell_phone"] = fake.e164()
-            attrs["first_name"] = fake.first_name()
-            attrs["last_name"] = fake.last_name()
+            scramble_mapping = {
+                "first_name": (attrs["first_name"], fake.first_name()),
+                "last_name": (attrs["last_name"], fake.last_name()),
+                "email_address": (attrs["email_address"], "portal@atrade.co.za"),
+                "cell_phone": (attrs["cell_phone"], fake.e164()),
+            }
+
+            for key, mapping in list(scramble_mapping.items()):
+                attrs[key] = mapping[1]
+
+            log_message = f"Anonymized client account: {scramble_mapping['first_name'][0]} " \
+                          f"{scramble_mapping['last_name'][0]} -> {scramble_mapping['first_name'][1]} " \
+                          f"{scramble_mapping['last_name'][1]}, {scramble_mapping['email_address'][0]} -> " \
+                          f"{scramble_mapping['email_address'][1]}, {scramble_mapping['cell_phone'][0]} -> " \
+                          f"{scramble_mapping['cell_phone'][1]}"
+
+            redis_logger.info(
+                log_message[:-2],
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
 
         return attrs
 
@@ -440,6 +458,16 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
             "postal_address",
         )
 
+    def validate_taxIdNumber(self, attrs):
+        if attrs == 0 or not attrs.isalpha():
+            redis_logger.info(
+                f"Set blank tax number '{attrs}' to ''.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            attrs = ""
+
+        return attrs
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
@@ -486,7 +514,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
         try:
             if (
                 data.get("birthDate", None) is None
-                and data["identifierType"] == "I"
+                and (data["identifierType"] == "I" or data["identifierType"] == "R")
                 and data["nationality"] == "ZA"
             ):
                 # Try to derive date of birth from ID number (if available)
@@ -570,7 +598,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
 class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
-    lastName = serializers.CharField(source="name")
+    label = serializers.CharField(source="name")
 
     tax_year_end = serializers.CharField(required=False)
 
@@ -586,12 +614,12 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
             "residential_address",
             "postal_address",
             "identifier",
-            "lastName",
+            "label",
             "tax_year_end",
         )
 
     def _pre_process_data(self, data):
-
+        data = _validate_label(self, data)
         data = _get_organization_contact(self, data)
         return data
 

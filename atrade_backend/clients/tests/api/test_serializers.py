@@ -78,21 +78,6 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
     assert processed_data["contact"]["lastName"] == serializers.DEFAULT_NONE
 
 
-def test_get_organization_contact_raises_exception_on_unexpected_first_name(
-    zanibal_organization_data_sample
-):
-    with pytest.raises(ValidationError):
-        zanibal_organization_data_sample["firstName"] = "I should not be here"
-        serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
-
-        # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-        data = NestingSerializerMixin.nest_json_data(
-            serializer, zanibal_organization_data_sample
-        )
-
-        serializers._get_organization_contact(serializer, data)
-
-
 class TestAccountDateFrameSerializerMixinV1:
     def test_validate_accountOpened(self):
         date = datetime.now()
@@ -245,6 +230,20 @@ class TestCompanySerializerV1:
 
         assert data["contact"]["first_name"] == first_name
         assert data["contact"]["last_name"] == last_name
+
+    @pytest.mark.django_db
+    def test_validate_label_flags_different_last_name(
+        self, zanibal_organization_data_sample
+    ):
+        with pytest.raises(ValidationError):
+            zanibal_organization_data_sample["lastName"] = "Historic company name"
+            serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+            # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
+            data = NestingSerializerMixin.nest_json_data(
+                serializer, zanibal_organization_data_sample
+            )
+
+            serializer.to_internal_value(data)
 
 
 class TestTrustSerializerV1:
@@ -413,6 +412,12 @@ class TestJuristicPersonMixinV1:
             == address_info["residential_address"]
         )
 
+    def test_validate_taxIdNumber(self):
+        serializer = self.PersonSerializer()
+        assert serializer.validate_taxIdNumber(0) is ""
+        assert serializer.validate_taxIdNumber("N/A") is ""
+
+
 
 class TestIndividualSerializerV1:
 
@@ -436,6 +441,17 @@ class TestIndividualSerializerV1:
             serializer._generate_date_of_birth_from_id(self.individual_info)
             == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
         )
+
+    def test_generate_date_of_birth_from_drivers_license(self):
+        serializer = IndividualSerializerV1()
+        self.individual_info["identifierType"] = "R"
+
+        assert (
+            serializer._generate_date_of_birth_from_id(self.individual_info)
+            == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
+        )
+
+        self.individual_info["identifierType"] = "I"
 
     def test_generate_date_of_birth_from_id_no_info(self):
         serializer = IndividualSerializerV1()
