@@ -27,7 +27,6 @@ class TestOverviewView:
             request.user = logged_in_user
             OverviewView.as_view()(request)
 
-    @pytest.mark.webtest
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
 
@@ -328,7 +327,6 @@ class TestFicaComplianceChartView:
             request.user = logged_in_user
             FicaComplianceChartView.as_view()(request)
 
-    @pytest.mark.webtest
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
 
@@ -368,7 +366,6 @@ class TestClientGroupChartView:
             request.user = logged_in_user
             ClientGroupChartView.as_view()(request)
 
-    @pytest.mark.webtest
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
         content_type = ContentType.objects.get_for_model(Client)
 
