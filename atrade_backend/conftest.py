@@ -2,6 +2,7 @@ from contextlib import contextmanager
 
 import pytest
 from django.conf import settings
+from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
@@ -31,6 +32,18 @@ from .users.models import User
 from faker import Faker
 
 fake = Faker()
+
+
+def pytest_runtest_setup():
+    # Restrict all socket calls in order to prevent unintended web traffic during test runs. Use
+    # @pytest.mark.enable_socket to enable socket connections on a per-test basis, or
+    # @pytest.mark.allow_hosts(['<ip address>]) to allow connections to specific hosts.
+    #
+    # See: https://github.com/miketheman/pytest-socket for details.
+    socket_allow_hosts(allowed=["localhost", "127.0.0.1", "::1"])
+
+    # Disconnect listeners that require a full django client to be running
+    disconnect_signal_listeners()
 
 
 @pytest.fixture(autouse=True)
@@ -72,6 +85,7 @@ def wait_for_ajax(driver, timeout=15):
         pass
     yield
 
+
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running
     post_save.disconnect(log_changes, sender=User)
@@ -86,9 +100,6 @@ def disconnect_signal_listeners():
     post_save.disconnect(log_changes, sender=ResidentialAddress)
     post_save.disconnect(log_changes, sender=BankAccount)
     post_save.disconnect(log_changes, sender=AlternateContact)
-
-
-disconnect_signal_listeners()
 
 
 @pytest.fixture
