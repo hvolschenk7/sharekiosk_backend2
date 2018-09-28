@@ -73,14 +73,6 @@ def _get_organization_contact(serializer, data):
     return data
 
 
-def _validate_label(serializer, data):
-    if data["label"].lower() != serializer.root.initial_data.get("lastName", "").lower():
-        raise ValidationError(
-            f"Company has 'lastName' field that does not match 'label'."
-        )
-    return data
-
-
 class AccountDateFrameSerializerMixinV1(serializers.Serializer):
     accountOpened = serializers.IntegerField(source="start")
     active = serializers.BooleanField(source="end")
@@ -459,7 +451,7 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
         )
 
     def validate_taxIdNumber(self, attrs):
-        if attrs == 0 or not attrs.isalpha():
+        if attrs == 0 or not attrs.replace("/", "").isdigit():
             redis_logger.info(
                 f"Set blank tax number '{attrs}' to ''.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
@@ -619,7 +611,6 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
         )
 
     def _pre_process_data(self, data):
-        data = _validate_label(self, data)
         data = _get_organization_contact(self, data)
         return data
 

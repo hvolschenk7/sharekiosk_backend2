@@ -231,20 +231,6 @@ class TestCompanySerializerV1:
         assert data["contact"]["first_name"] == first_name
         assert data["contact"]["last_name"] == last_name
 
-    @pytest.mark.django_db
-    def test_validate_label_flags_different_last_name(
-        self, zanibal_organization_data_sample
-    ):
-        with pytest.raises(ValidationError):
-            zanibal_organization_data_sample["lastName"] = "Historic company name"
-            serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
-            # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-            data = NestingSerializerMixin.nest_json_data(
-                serializer, zanibal_organization_data_sample
-            )
-
-            serializer.to_internal_value(data)
-
 
 class TestTrustSerializerV1:
     @pytest.mark.django_db
@@ -414,9 +400,12 @@ class TestJuristicPersonMixinV1:
 
     def test_validate_taxIdNumber(self):
         serializer = self.PersonSerializer()
+        assert serializer.validate_taxIdNumber("086/234/65/81") is "086/234/65/81"
+
+    def test_validate_taxIdNumber_set_blank_if_no_tax_number(self):
+        serializer = self.PersonSerializer()
         assert serializer.validate_taxIdNumber(0) is ""
         assert serializer.validate_taxIdNumber("N/A") is ""
-
 
 
 class TestIndividualSerializerV1:

@@ -4,6 +4,7 @@ import json
 import logging
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.forms import modelform_factory
@@ -293,15 +294,21 @@ class ZanibalClientID(TimeStampedModel):
         if errors:
             cls._log_form_errors(errors, data)
         else:
-            client = NestedModelForm.save_forms(forms)
-            user = client.user
-            user.set_password(forms["user"].data["user-password"])
-            user.save()
+            try:
+                client = NestedModelForm.save_forms(forms)
+                user = client.user
+                user.set_password(forms["user"].data["user-password"])
+                user.save()
 
-            redis_logger.info(
-                f"{action.capitalize()} {client.get_full_name()}",
-                extra={EVENT_TYPE: "client_id", RESULT: action},
-            )
+                redis_logger.info(
+                    f"{action.capitalize()} {client.get_full_name()}",
+                    extra={EVENT_TYPE: "client_id", RESULT: action},
+                )
+            except ValidationError as e:
+                redis_logger.error(
+                    f"Error loading {data['client-zanibal_id']}: {json.dumps(e.messages, indent=1)}",
+                    extra={EVENT_TYPE: "line_item", RESULT: "error"},
+                )
 
     def __str__(self):
         return f"{self.zanibal_id} ({self.label})"
