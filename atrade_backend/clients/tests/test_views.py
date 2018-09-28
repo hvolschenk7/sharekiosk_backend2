@@ -1,9 +1,11 @@
 from collections import OrderedDict
 
 import pytest
+import uuid
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.utils.encoding import force_text
 from django.views import View
 from selenium.common.exceptions import NoSuchElementException
@@ -719,6 +721,12 @@ class TestWorkflowView:
         )
 
         assert response.status_code == 200
+
+    def test_get_404(self, rf, admin_browser, admin_user):
+        with pytest.raises(Http404):
+            request = rf.get(f"/clients/workflow/")
+            request.user = admin_user
+            WorkflowView.as_view()(request, uuid=uuid.uuid4())
 
     @pytest.mark.webtest
     def test_get_authorized_view_ui(
