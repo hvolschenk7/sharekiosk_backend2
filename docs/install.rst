@@ -91,12 +91,25 @@ Environment variables can be set at operating system level, or using ``.env`` fi
 
     DATABASE_URL=postgres://<username>:<password>@<host>:<port>/<database_name>
     REDIS_URL=redis://localhost:6379/0
-    CELERY_BROKER_URL=redis://<host>:<port>/0
+    SENTRY_DSN=<DSN for the Sentry monitoring service>
+
+    CLICKATELL_API_ENDPOINT=<the Clickatell REST API endpoint for web service calls>
+    CLICKATELL_API_KEY=<Clickatell API key>
 
     ZANIBAL_BACKEND_URL=<the base URL of the Zanibal backend system to use>
     ZANIBAL_API_ENDPOINT=<the Zanibal REST API endpoint for web service calls>
     ZANIBAL_API_USERNAME=<username for REST API calls>
     ZANIBAL_API_PASSWORD=<password for REST API calls>
+
+    REGISTRY_API_ENDPOINT=<the base URL of the Registry backend system to use>
+    REGISTRY_API_USERNAME=<password for REST API calls>
+    REGISTRY_API_PASSWORD=<password for REST API calls>
+
+    EMAIL_HOST=smtp.office365.com
+    EMAIL_PORT=587
+    EMAIL_HOST_USER=portal@atrade.co.za
+    EMAIL_HOST_PASSWORD=<password for the account used for email correspondence>
+    EMAIL_USE_TLS=True
 
 Migrations
 ^^^^^^^^^^
@@ -105,8 +118,7 @@ Migrations
 
     $ workon <project_name>
 
-
-* Run the Django migrations::
+* Run the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
 
     $ python manage.py makemigrations
     $ python manage.py migrate

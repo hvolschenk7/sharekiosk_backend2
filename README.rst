@@ -53,4 +53,5 @@ Moved to `Live reloading and SASS compilation`_.
 .. _`Live reloading and SASS compilation`: http://cookiecutter-django.readthedocs.io/en/latest/live-reloading-and-sass-compilation.html
 
 
-Start the application by running ``python manage.py runserver``.
+Ensure that redis is running (``redis-server /usr/local/etc/redis.conf``) and then start the application by running
+``python manage.py runserver``.

@@ -10,14 +10,22 @@ Django has a handy `checklist <https://docs.djangoproject.com/en/dev/howto/deplo
 
     $ python manage.py shell -c 'import secrets; print(secrets.token_hex(24))'
 
-
 * Collect static files into directory where they will be served by nginx::
 
     $ python manage.py collectstatic
 
-
 * Configure 'django.contrib.site' using the django administration console. The domain name of the 'Sites' object needs to correspond with the domain of the site that the application is being deployed to (e.g. atrade.co.za).
 
+
+Starting
+--------
+
+To start the application, make sure that the required services are running before starting the webserver::
+
+    $ systemctl start redis
+    $ systemctl start nginx
+    $ python manage.py rundramatiq
+    $ supervisorctl start atrade_backend
 
 Maintenance mode
 ----------------
