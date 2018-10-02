@@ -130,6 +130,9 @@ LOGGING = {
         },
         "basic": {
             "format": "[%(asctime)s] %(levelname)s: %(message)s"
+        },
+        "csv": {
+            "format": "[%(asctime)s], %(levelname)8s, %(message)s"
         }
     },
     "handlers": {
