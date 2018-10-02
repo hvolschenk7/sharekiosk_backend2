@@ -148,6 +148,12 @@ LOGGING = {
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
+        "csv_file": {
+            "level": "DEBUG",
+            "class": "logging.FileHandler",
+            "formatter": "csv",
+            "filename": "django.csv",
+        }
     },
     "loggers": {
         "django.db.backends": {
@@ -167,7 +173,7 @@ LOGGING = {
             "propagate": False,
         },
         "atrade_backend": {"handlers": ["console", "sentry"], "level": "ERROR"},
-        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
+        REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
     },
 }
 
