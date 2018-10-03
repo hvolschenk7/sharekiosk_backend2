@@ -1,9 +1,9 @@
 from random import randint
 
 import coreapi
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
 
 from ..comments.models import WorkflowComment
@@ -12,8 +12,8 @@ from .api import transports
 from ..clients.models import Client
 
 
-class BalanceView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
-    permission_required = "comments.view_workflowcomment"
+class BalanceView(APIView):
+    permission_classes = (IsAdminUser,)
 
     def get(self, request, *args, **kwargs):
         api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
@@ -24,8 +24,8 @@ class BalanceView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
 balance_view = BalanceView.as_view()
 
 
-class OTPView(LoginRequiredMixin, PermissionRequiredMixin, APIView):
-    permission_required = "comments.add_workflowcomment"
+class OTPView(APIView):
+    permission_classes = (IsAdminUser,)
 
     def get(self, request, uuid, **kwargs):
         client = get_object_or_404(Client, uuid=uuid)

@@ -101,7 +101,9 @@ Environment variables can be set at operating system level, or using ``.env`` fi
     ZANIBAL_API_USERNAME=<username for REST API calls>
     ZANIBAL_API_PASSWORD=<password for REST API calls>
 
-    REGISTRY_API_ENDPOINT=<the base URL of the Registry backend system to use>
+    REGISTRY_API_HOST=<IP address or host name of the registry server>
+    REGISTRY_API_PORT=<port number for API calls>
+    REGISTRY_API_ENDPOINT=<the base URL for REST API endpoints on the Registry backend system>
     REGISTRY_API_USERNAME=<password for REST API calls>
     REGISTRY_API_PASSWORD=<password for REST API calls>
 

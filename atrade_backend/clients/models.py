@@ -234,7 +234,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         _("phone"),
         null=True,
         blank=True,
-        max_length=15,
+        max_length=16,
         help_text=_(
             "Required if an email address is not provided. Must be provided in international "
             "format (e.g. +27 83 123 4567)"
@@ -300,7 +300,7 @@ class Contact(AuditedModel, DateFramedModel):
     cell_phone = PhoneNumberField(
         _("cell phone"),
         unique=True,
-        max_length=15,
+        max_length=16,
         help_text=_(
             "Required. Must be unique to this client and provided in international "
             "format (e.g. +27 83 123 4567)."
@@ -311,7 +311,7 @@ class Contact(AuditedModel, DateFramedModel):
         _("home phone"),
         blank=True,
         null=True,
-        max_length=15,
+        max_length=16,
         help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
     )
 
@@ -319,7 +319,7 @@ class Contact(AuditedModel, DateFramedModel):
         _("work phone"),
         blank=True,
         null=True,
-        max_length=15,
+        max_length=16,
         help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
     )
 
@@ -899,15 +899,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ),
     )
 
-    broker_account_id = models.CharField(
-        _("broker account ID"),
+    account_id = models.CharField(
+        _("registry account ID"),
         unique=True,
         max_length=10,
         blank=True,
         null=True,
         validators=[isdigit],
         help_text=_(
-            "The unique broker account number that was assigned by the registry."
+            "The unique account identifier that was assigned by the registry."
         ),
     )
 
@@ -919,15 +919,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text=_("The channel that this client used to register their account."),
     )
 
-    clearing_house_id = models.CharField(
-        _("clearing house ID"),
+    client_id = models.CharField(
+        _("registry client ID"),
         unique=True,
         max_length=10,
         blank=True,
         null=True,
         validators=[isdigit],
         help_text=_(
-            "The unique clearing house number that was assigned by the registry."
+            "The unique client identifier that was assigned by the registry."
         ),
     )
 

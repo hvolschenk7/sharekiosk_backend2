@@ -1,11 +1,14 @@
 import datetime
 import uuid as uuid_lib
+import socket
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from ..common import utils
 from ..common.fields import (
     AutoCreatedByField,
     AutoLastModifiedByField,
@@ -75,3 +78,109 @@ class AuditedModel(TimeStampedModel):
                 f"AuditedModel '{self.__class__.__name__}' must have "
                 f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
             )
+
+
+class ConnectionStatus(TimeStampedModel):
+    STATUS_CHOICES = Choices(
+        ("offline", _("Online")), ("online", _("Offline")), ("timeout", _("Timeout"))
+    )
+
+    host = models.CharField(
+        _("host"), max_length=15, editable=False, help_text=_("Required. Host name or IP address of the server."),
+    )
+
+    port = models.IntegerField(
+        _("port number"), editable=False, help_text=_("Required. Port number of the server."),
+    )
+
+    alias = models.CharField(
+        _("alias"),
+        max_length=15,
+        null=True,
+        blank=True,
+        help_text=_("Human-friendly name for this connection."),
+    )
+
+    status = models.CharField(
+        _("status"),
+        max_length=15,
+        choices=STATUS_CHOICES,
+        default=STATUS_CHOICES.offline,
+        editable=False,
+        help_text=_("Required. Connection status. Defaults to 'offline'."),
+    )
+
+    exception = models.CharField(
+        _("exception"),
+        max_length=1000,
+        editable=False,
+        null=True,
+        blank=True,
+        help_text=_("The exception that was raised when the connection was checked."),
+    )
+
+    traceback = models.TextField(
+        _("traceback"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=_("The exception traceback."),
+    )
+
+    class Meta:
+        verbose_name = _("connection status")
+        verbose_name_plural = _("connection statuses")
+        unique_together = ("host", "port")
+        db_table = "connection_status"
+
+    @classmethod
+    def _get_status(cls, host, port):
+        can_connect, exception = utils.can_connect(host, port)
+        if can_connect is True:
+            return ConnectionStatus.STATUS_CHOICES.online, exception
+        else:
+            if type(exception) is socket.timeout:
+                return ConnectionStatus.STATUS_CHOICES.timeout, exception
+            elif type(exception) is ConnectionRefusedError:
+                return ConnectionStatus.STATUS_CHOICES.offline, exception
+            else:
+                raise exception
+
+    @classmethod
+    def get_or_create(cls, host, port, status=None):
+        try:
+            connection = ConnectionStatus.objects.get(host=host, port=port)
+
+            exception = None
+            if status is None:
+                status, exception = cls._get_status(host, port)
+            if status.lower() != connection.status.lower():
+                connection.status = status
+                connection.exception = str(exception) if exception is not None else None
+                connection.traceback = str(exception.__traceback__) if exception is not None else None
+                connection.save()
+
+        except ConnectionStatus.DoesNotExist:
+            status, exception = cls._get_status(host, port)
+            tb = exception.__traceback__ if exception is not None else None
+            connection = ConnectionStatus(
+                host=host, port=port, status=status, exception=str(exception), traceback=str(tb)
+            )
+            connection.save()
+
+        return connection
+
+    def __str__(self):
+        string_representation = ""
+        if self.alias is not None and len(self.alias) > 0:
+            string_representation += self.alias
+        else:
+            string_representation += f"{self.host}:{self.port}"
+
+        return f"{string_representation} - {self.get_status_display()} ({self.exception})"
+
+
+# Only sane way to customize a field of the superclass.
+ConnectionStatus._meta.get_field("modified").verbose_name = _(
+    "Status changed"
+)

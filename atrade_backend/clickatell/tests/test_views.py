@@ -1,9 +1,6 @@
 from unittest import mock
 
-import pytest
-from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import PermissionDenied
 
 from ...clients.tests.factories import IndividualClientFactory
 from ...comments.models import WorkflowComment
@@ -12,10 +9,10 @@ from ...clickatell.views import BalanceView, OTPView
 
 class TestBalanceView:
     def test_get_unauthorized(self, rf, logged_in_user):
-        with pytest.raises(PermissionDenied):
-            request = rf.get("/clickatell/balance/")
-            request.user = logged_in_user
-            BalanceView.as_view()(request)
+        request = rf.get("/clickatell/balance/")
+        request.user = logged_in_user
+        response = BalanceView.as_view()(request)
+        assert response.status_code == 403
 
     def test_get_authorized_view(
         self, rf, authenticated_browser, logged_in_user, balance_sample
@@ -25,13 +22,9 @@ class TestBalanceView:
             autospec=True,
             return_value=balance_sample,
         ):
-            content_type = ContentType.objects.get_for_model(WorkflowComment)
+            ContentType.objects.get_for_model(WorkflowComment)
 
-            logged_in_user.user_permissions.add(
-                Permission.objects.get(
-                    codename="view_workflowcomment", content_type=content_type
-                )
-            )
+            logged_in_user.is_staff = True
 
             request = rf.get("/clickatell/balance/")
             request.user = logged_in_user
@@ -54,11 +47,11 @@ class TestBalanceView:
 
 class TestOTPView:
     def test_get_unauthorized(self, rf, logged_in_user):
-        with pytest.raises(PermissionDenied):
-            test_client = IndividualClientFactory.create()
-            request = rf.get("/clickatell/otp/")
-            request.user = logged_in_user
-            OTPView.as_view()(request, uuid=test_client.uuid)
+        test_client = IndividualClientFactory.create()
+        request = rf.get("/clickatell/otp/")
+        request.user = logged_in_user
+        response = OTPView.as_view()(request, uuid=test_client.uuid)
+        assert response.status_code == 403
 
     def test_get_authorized_view(
         self, rf, authenticated_browser, logged_in_user, messages_sample
@@ -68,13 +61,9 @@ class TestOTPView:
             autospec=True,
             return_value=messages_sample,
         ):
-            content_type = ContentType.objects.get_for_model(WorkflowComment)
+            ContentType.objects.get_for_model(WorkflowComment)
 
-            logged_in_user.user_permissions.add(
-                Permission.objects.get(
-                    codename="add_workflowcomment", content_type=content_type
-                )
-            )
+            logged_in_user.is_staff = True
 
             test_client = IndividualClientFactory.create()
             request = rf.get("/clickatell/otp/")

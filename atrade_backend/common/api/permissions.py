@@ -1,0 +1,17 @@
+from rest_framework.permissions import BasePermission, DjangoModelPermissions
+
+
+class IsSuperUser(BasePermission):
+    """
+    Allows access only to super users.
+    """
+    def has_permission(self, request, view):
+        return request.user is not None and request.user.is_active and request.user.is_superuser
+
+
+class ModelPermissions(DjangoModelPermissions):
+    """
+    Adds the 'view' permission
+    """
+    def __init__(self):
+        self.perms_map["GET"] = ['%(app_label)s.view_%(model_name)s']

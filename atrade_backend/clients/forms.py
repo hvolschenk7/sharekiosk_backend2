@@ -1,7 +1,6 @@
 import django
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field
-from django.db.models import Q
 from django.forms import ModelForm
 from django.forms.utils import ErrorList
 
@@ -242,8 +241,8 @@ class ClientForm(NestedModelForm):
             "end",
             "zanibal_id",
             "zanibal_client_number",
-            "broker_account_id",
-            "clearing_house_id",
+            "account_id",
+            "client_id",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",

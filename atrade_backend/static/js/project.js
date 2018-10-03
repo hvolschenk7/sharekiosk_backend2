@@ -43,4 +43,9 @@ $(document).ready(function () {
   $(function () {
     $('[data-toggle="tooltip"]').tooltip()
   })
+
+  connections.updateRegistryConnectionStatus()
+  let handler = setInterval(connections.updateRegistryConnectionStatus, 60000)
+  connections.setRegistryStatusHandler(handler)
+
 })

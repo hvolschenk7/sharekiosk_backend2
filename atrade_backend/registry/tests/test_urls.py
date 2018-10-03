@@ -13,3 +13,14 @@ def test_holdings():
         resolve(f"/registry/holdings/{test_client.uuid}/").view_name
         == "registry:holdings"
     )
+
+
+def test_connection_status():
+    assert (
+        reverse("registry:connection_status")
+        == f"/registry/connection_status/"
+    )
+    assert (
+        resolve(f"/registry/connection_status/").view_name
+        == "registry:connection_status"
+    )

@@ -46,8 +46,8 @@ class ZanibalClientReport(TimeStampedModel):
             fieldnames=[
                 "zanibal_id",
                 "zanibal_client_number",
-                "broker_account_id",
-                "clearing_house_id",
+                "account_id",
+                "client_id",
                 "label",
             ],
             delimiter=";",
@@ -274,8 +274,8 @@ class ZanibalClientID(TimeStampedModel):
             )
 
         client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
-        data["client-broker_account_id"] = client_id.broker_account_id
-        data["client-clearing_house_id"] = client_id.clearing_house_id
+        data["client-account_id"] = client_id.broker_account_id
+        data["client-client_id"] = client_id.clearing_house_id
 
         # Simulate selecting the bank name from the dropdown
         data["bank_account-bank_name"] = data["bank_name-name"]

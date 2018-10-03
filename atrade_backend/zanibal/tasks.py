@@ -1,5 +1,3 @@
-from __future__ import absolute_import, unicode_literals
-
 import logging
 from random import randint
 from time import sleep
@@ -12,8 +10,8 @@ from django.conf import settings
 from django.db import transaction
 from redis import Redis
 
-from atrade_backend.common.logging.redis import RedisHandler
-from atrade_backend.zanibal.api import transports
+from ..common.logging.redis import RedisHandler
+from ..zanibal.api import transports
 from config.settings.base import REDIS_LOGGER
 from . import models as zanibal_models
 
@@ -21,12 +19,12 @@ logger = logging.getLogger(__name__)
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
-def should_retry(retries_so_far, exception):
-    # tenacious will take care of retries, so always abandon a sync if an exception is raised.
+def never_retry(retries_so_far, exception):
+    # tenacity will take care of retries, so always abandon the task if an exception is raised.
     return False
 
 
-@dramatiq.actor(retry_when=should_retry, time_limit=900000)
+@dramatiq.actor(retry_when=never_retry, time_limit=900000)
 @transaction.non_atomic_requests
 def sync_clients_from_zanibal_backend(ids):
     auth = coreapi.auth.BasicAuthentication(

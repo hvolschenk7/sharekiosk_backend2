@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from rest_framework.serializers import Serializer
 
+from ...common.models import ConnectionStatus
+
 
 class NestingSerializerMixin(serializers.Serializer):
     def to_internal_value(self, data):
@@ -74,3 +76,9 @@ class NestingSerializerMixin(serializers.Serializer):
             return field_data
 
         return nest(serializer, data)
+
+
+class ConnectionStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConnectionStatus
+        fields = ("host", "port", "status", "exception", "traceback", "modified")

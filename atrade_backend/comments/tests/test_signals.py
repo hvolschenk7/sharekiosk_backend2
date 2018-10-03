@@ -10,7 +10,7 @@ from ...clients.tests.factories import IndividualClientFactory
 
 
 @pytest.mark.django_db
-def test_log_changes_does_not_log_create(logged_in_user, monkeypatch):
+def test_log_changes_does_not_log_create(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",
         return_value=logged_in_user,
@@ -25,7 +25,7 @@ def test_log_changes_does_not_log_create(logged_in_user, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_log_changes_does_not_log_modified(logged_in_user, monkeypatch):
+def test_log_changes_does_not_log_modified(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",
         return_value=logged_in_user,
@@ -41,7 +41,7 @@ def test_log_changes_does_not_log_modified(logged_in_user, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_log_changes_logs_field_changes(logged_in_user, monkeypatch):
+def test_log_changes_logs_field_changes(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",
         return_value=logged_in_user,
@@ -49,7 +49,7 @@ def test_log_changes_logs_field_changes(logged_in_user, monkeypatch):
         post_save.connect(log_changes, sender=Client)
         client = IndividualClientFactory.create()
 
-        client.broker_account_id = "1234567890"
+        client.account_id = "1234567890"
         client.save()  # Save client to generate a new 'modified' timestamp.
 
         comments = WorkflowComment.objects.for_client(client.id)

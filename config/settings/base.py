@@ -81,6 +81,7 @@ THIRD_PARTY_APPS = [
     "django_comments",
     "explorer",
     "chartjs",
+    "django_apscheduler",
 ]
 LOCAL_APPS = [
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
@@ -271,6 +272,17 @@ SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
 # https://django-compressor.readthedocs.io/en/latest/quickstart/#installation
 INSTALLED_APPS += ["compressor"]
 STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
+
+
+# django-rest-framework
+# ------------------------------------------------------------------------------
+# http://www.django-rest-framework.org/api-guide/permissions/#permissions
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': (
+        'atrade_backend.common.api.permissions.IsSuperUser',
+    )
+}
+
 # Your stuff...
 # ------------------------------------------------------------------------------
 ZANIBAL_BACKEND_URL = env("ZANIBAL_BACKEND_URL")
@@ -279,6 +291,8 @@ ZANIBAL_API_PASSWORD = env("ZANIBAL_API_PASSWORD")
 ZANIBAL_API_ENDPOINT = env("ZANIBAL_API_ENDPOINT")
 ZANIBAL_DATA_SCRAMBLE = True
 
+REGISTRY_API_HOST = env("REGISTRY_API_HOST")
+REGISTRY_API_PORT = env("REGISTRY_API_PORT")
 REGISTRY_API_ENDPOINT = env("REGISTRY_API_ENDPOINT")
 REGISTRY_API_USERNAME = env("REGISTRY_API_USERNAME")
 REGISTRY_API_PASSWORD = env("REGISTRY_API_PASSWORD")

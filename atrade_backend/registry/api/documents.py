@@ -7,12 +7,14 @@ class RegistryDocument(coreapi.Document):
     """ See /docs/endpoint_docs/help.html for details """
 
     def __init__(self):
+        registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}" \
+                       f"{settings.REGISTRY_API_ENDPOINT}"
         super().__init__(
             title="4AX registry API",
-            url=f"{settings.REGISTRY_API_ENDPOINT}/",
+            url=f"{registry_url}/",
             content={
                 "GetHoldings": coreapi.Link(
-                    url=f"{settings.REGISTRY_API_ENDPOINT}/ProvideAccountHoldings",
+                    url=f"{registry_url}/ProvideAccountHoldings",
                     action="post",
                     fields=[
                         coreapi.Field(
