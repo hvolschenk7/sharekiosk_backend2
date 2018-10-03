@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.views.generic.edit import ModelFormMixin
 
-from atrade_backend.common.forms import NestedModelForm
+from atrade_backend.core.forms import NestedModelForm
 
 
 class NestedFormView(ModelFormMixin):

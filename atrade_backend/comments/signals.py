@@ -18,7 +18,7 @@ from ..clients.models import (
 )
 from ..users.models import User
 from ..comments.models import WorkflowComment
-from ..common.fields import AuditedModelFieldTracker
+from ..core.fields import AuditedModelFieldTracker
 
 
 @receiver(post_save, sender=User)

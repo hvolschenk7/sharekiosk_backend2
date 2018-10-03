@@ -12,8 +12,8 @@ from redis import Redis
 from ..zanibal.tasks import sync_clients_from_zanibal_backend
 from config.settings.base import REDIS_LOGGER
 from . import models as zanibal_models
-from ..common.logging.redis import RedisHandler
-from ..common.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
+from ..core.logging.redis import RedisHandler
+from ..core.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
 
 
 redis_logger = logging.getLogger(REDIS_LOGGER)

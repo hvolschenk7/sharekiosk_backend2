@@ -2,9 +2,9 @@ from django.conf import settings
 from rest_framework.generics import RetrieveAPIView
 
 from ...registry.api.serializers import HoldingsSerializer
-from ...common.api.permissions import ModelPermissions
+from ...core.api.permissions import ModelPermissions
 from ...registry.models import Holdings
-from ...common.api.views import ConnectionStatusAPIView
+from ...core.api.views import ConnectionStatusAPIView
 
 
 class AccountHoldingsView(RetrieveAPIView):

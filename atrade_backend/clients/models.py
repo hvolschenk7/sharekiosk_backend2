@@ -15,10 +15,10 @@ from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
-from ..common.fields import AuditedModelFieldTracker
+from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
-from ..common.validators import isalnum, isdigit
-from ..common.models import UUIDModel, DateFramedModel, AuditedModel
+from ..core.validators import isalnum, isdigit
+from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
 
 def get_default_id_type():

@@ -3,7 +3,7 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
-from atrade_backend.common.validators import isdigit
+from atrade_backend.core.validators import isdigit
 
 
 class Holdings(TimeStampedModel):

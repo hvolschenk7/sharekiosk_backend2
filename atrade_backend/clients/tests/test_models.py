@@ -6,7 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from ...common.fields import AuditedModelFieldTracker
+from ...core.fields import AuditedModelFieldTracker
 from .factories import (
     IdentifierTypeFactory,
     IndividualClientFactory,

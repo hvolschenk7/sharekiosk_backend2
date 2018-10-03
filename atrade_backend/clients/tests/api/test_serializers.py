@@ -6,7 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.tests.factories import BankFactory
 from ....clients.api import serializers
-from ....common.api.serializers import NestingSerializerMixin
+from ....core.api.serializers import NestingSerializerMixin
 from ...models import Client, IdentifierType, ClientGroup, Bank
 from ...api.serializers import (
     AccountDateFrameSerializerMixinV1,

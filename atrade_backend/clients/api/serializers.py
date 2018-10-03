@@ -8,10 +8,10 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 
-from ...common.api.serializers import NestingSerializerMixin
+from ...core.api.serializers import NestingSerializerMixin
 from config.settings.base import REDIS_LOGGER
-from ...common.templatetags.logging_extras import SUCCESS, DANGER
-from ...common.logging.utils import EVENT_TYPE, EVENT_COLOR
+from ...core.templatetags.logging_extras import SUCCESS, DANGER
+from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...clients import models
 from ...clients.models import (
     Client,

@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from rest_framework.serializers import Serializer
 
-from ...common.models import ConnectionStatus
+from ...core.models import ConnectionStatus
 
 
 class NestingSerializerMixin(serializers.Serializer):

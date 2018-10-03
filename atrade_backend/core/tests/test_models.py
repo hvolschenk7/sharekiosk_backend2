@@ -37,7 +37,7 @@ class TestAuditedModel:
             return another_logged_in_user
 
         monkeypatch.setattr(
-            "atrade_backend.common.fields.get_current_authenticated_user",
+            "atrade_backend.core.fields.get_current_authenticated_user",
             get_current_authenticated_user,
         )
         client.account_id = "1234567890"
@@ -50,7 +50,7 @@ class TestAuditedModel:
 class TestConnectionStatus:
     def test_get_status(self):
         with mock.patch(
-            "atrade_backend.common.models.utils.can_connect", return_value=(True, None)
+            "atrade_backend.core.models.utils.can_connect", return_value=(True, None)
         ):
             result, exception = ConnectionStatus._get_status("mock_ip", 80)
             assert result == ConnectionStatus.STATUS_CHOICES.online
@@ -58,7 +58,7 @@ class TestConnectionStatus:
 
     def test_get_status_timeout(self):
         with mock.patch(
-            "atrade_backend.common.models.utils.can_connect",
+            "atrade_backend.core.models.utils.can_connect",
             return_value=(False, socket.timeout("timedout")),
         ):
             result, exception = ConnectionStatus._get_status("mock_ip", 80)
@@ -67,7 +67,7 @@ class TestConnectionStatus:
 
     def test_get_status_offline(self):
         with mock.patch(
-            "atrade_backend.common.models.utils.can_connect",
+            "atrade_backend.core.models.utils.can_connect",
             return_value=(False, ConnectionRefusedError("refused")),
         ):
             result, exception = ConnectionStatus._get_status("mock_ip", 80)
@@ -77,14 +77,14 @@ class TestConnectionStatus:
     def test_get_status_unknown_error(self):
         with pytest.raises(Exception):
             with mock.patch(
-                "atrade_backend.common.models.utils.can_connect",
+                "atrade_backend.core.models.utils.can_connect",
                 return_value=(False, Exception("unhandled exception")),
             ):
                 ConnectionStatus._get_status("mock_ip", 80)
 
     def test_get_or_create_does_not_exist(self):
         with mock.patch(
-            "atrade_backend.common.models.utils.can_connect", return_value=(True, None)
+            "atrade_backend.core.models.utils.can_connect", return_value=(True, None)
         ):
             assert len(ConnectionStatus.objects.all()) == 0
             ConnectionStatus.get_or_create("mock_ip", 80)
@@ -92,7 +92,7 @@ class TestConnectionStatus:
 
     def test_get_or_create_refresh(self):
         with mock.patch(
-            "atrade_backend.common.models.utils.can_connect",
+            "atrade_backend.core.models.utils.can_connect",
             return_value=(False, socket.timeout("timedout")),
         ):
             ConnectionStatusFactory.create(

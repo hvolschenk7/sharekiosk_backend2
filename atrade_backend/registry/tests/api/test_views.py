@@ -6,8 +6,8 @@ from django.contrib.contenttypes.models import ContentType
 from ...models import Holdings
 from ...tests.factories import HoldingsFactory
 from ...api.views import AccountHoldingsView, RegistryConnectionStatusView
-from ....common.models import ConnectionStatus
-from ....common.tests.factories import ConnectionStatusFactory
+from ....core.models import ConnectionStatus
+from ....core.tests.factories import ConnectionStatusFactory
 from ....clients.tests.factories import IndividualClientFactory
 
 

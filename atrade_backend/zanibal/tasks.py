@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import transaction
 from redis import Redis
 
-from ..common.logging.redis import RedisHandler
+from ..core.logging.redis import RedisHandler
 from ..zanibal.api import transports
 from config.settings.base import REDIS_LOGGER
 from . import models as zanibal_models

@@ -7,7 +7,7 @@ from ..registry.api.serializers import HoldingsSerializer
 from ..clients.models import Client
 from ..registry.api import transports
 from ..registry.api.documents import RegistryDocument
-from ..common.models import ConnectionStatus
+from ..core.models import ConnectionStatus
 
 
 def never_retry(retries_so_far, exception):

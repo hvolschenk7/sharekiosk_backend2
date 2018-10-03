@@ -8,8 +8,8 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
-from ..common.models import UUIDModel
-from ..common.fields import AuditedModelFieldTracker
+from ..core.models import UUIDModel
+from ..core.fields import AuditedModelFieldTracker
 
 
 class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):

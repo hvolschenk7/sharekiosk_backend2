@@ -4,11 +4,11 @@ from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
 from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
-from ...common.api.serializers import NestingSerializerMixin
+from ...core.api.serializers import NestingSerializerMixin
 from ...clients.models import Client, Individual, Contact, Bank, Company
 
 from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
-from ...common.forms import NestedModelForm, Span
+from ...core.forms import NestedModelForm, Span
 
 
 class NestedContactFormMock(NestedModelForm):

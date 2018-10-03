@@ -101,7 +101,7 @@ LOGGING = {
         },
         "redis": {
             "level": "INFO",
-            "class": "atrade_backend.common.logging.redis.RedisHandler",
+            "class": "atrade_backend.core.logging.redis.RedisHandler",
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },

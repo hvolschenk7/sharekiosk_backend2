@@ -3,7 +3,7 @@ import collections
 import pytest
 from rest_framework import serializers
 
-from atrade_backend.common.api.serializers import NestingSerializerMixin
+from atrade_backend.core.api.serializers import NestingSerializerMixin
 
 
 class NestedSerializer(serializers.Serializer):

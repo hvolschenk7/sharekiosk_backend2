@@ -86,7 +86,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
     "atrade_backend.users.apps.UsersAppConfig",
-    "atrade_backend.common.apps.CommonAppConfig",
+    "atrade_backend.core.apps.CoreAppConfig",
     "atrade_backend.clients.apps.ClientsAppConfig",
     "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
@@ -279,7 +279,7 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 # http://www.django-rest-framework.org/api-guide/permissions/#permissions
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
-        'atrade_backend.common.api.permissions.IsSuperUser',
+        'atrade_backend.core.api.permissions.IsSuperUser',
     )
 }
 

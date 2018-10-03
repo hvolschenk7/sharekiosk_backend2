@@ -15,7 +15,7 @@ from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
-from ..common.views import NestedFormView
+from ..core.views import NestedFormView
 from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
 from .forms import (
     IndividualClientForm,

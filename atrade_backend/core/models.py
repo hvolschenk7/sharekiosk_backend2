@@ -8,8 +8,8 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
-from ..common import utils
-from ..common.fields import (
+from ..core import utils
+from ..core.fields import (
     AutoCreatedByField,
     AutoLastModifiedByField,
     AuditedModelFieldTracker,

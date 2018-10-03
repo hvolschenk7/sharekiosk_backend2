@@ -13,13 +13,13 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils.models import TimeStampedModel
 from tenacity import RetryError
 
-from atrade_backend.common.utils import tenacious_get
+from atrade_backend.core.utils import tenacious_get
 from config.settings.base import REDIS_LOGGER
-from ..common.forms import NestedModelForm
+from ..core.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, CompanyClientForm, TrustClientForm
-from ..common.api.serializers import NestingSerializerMixin
+from ..core.api.serializers import NestingSerializerMixin
 from ..clients.models import Client, Bank
-from ..common.logging.utils import EVENT_TYPE, RESULT
+from ..core.logging.utils import EVENT_TYPE, RESULT
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
 

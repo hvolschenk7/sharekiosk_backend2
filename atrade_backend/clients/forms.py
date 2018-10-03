@@ -4,7 +4,7 @@ from crispy_forms.layout import Layout, Fieldset, Field
 from django.forms import ModelForm
 from django.forms.utils import ErrorList
 
-from atrade_backend.common.forms import NestedModelForm
+from atrade_backend.core.forms import NestedModelForm
 from .models import (
     Client,
     Contact,

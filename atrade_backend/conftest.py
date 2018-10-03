@@ -191,7 +191,7 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
         return logged_in_user
 
     monkeypatch.setattr(
-        "atrade_backend.common.fields.get_current_authenticated_user",
+        "atrade_backend.core.fields.get_current_authenticated_user",
         get_current_authenticated_user,
     )
 

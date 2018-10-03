@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 
 import pytest
 
-from atrade_backend.common.validators import isalnum, isdigit
+from atrade_backend.core.validators import isalnum, isdigit
 
 
 def test_isdigit_success():

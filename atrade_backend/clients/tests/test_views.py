@@ -36,7 +36,7 @@ from ...clients.views import (
     DocumentView,
     WorkflowView,
 )
-from ...common.views import NestedFormView
+from ...core.views import NestedFormView
 
 
 def test_get_client_type_options():
