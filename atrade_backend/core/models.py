@@ -1,4 +1,6 @@
 import datetime
+import logging
+import traceback
 import uuid as uuid_lib
 import socket
 
@@ -14,6 +16,8 @@ from ..core.fields import (
     AutoLastModifiedByField,
     AuditedModelFieldTracker,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class UUIDModel(models.Model):
@@ -86,11 +90,16 @@ class ConnectionStatus(TimeStampedModel):
     )
 
     host = models.CharField(
-        _("host"), max_length=15, editable=False, help_text=_("Required. Host name or IP address of the server."),
+        _("host"),
+        max_length=15,
+        editable=False,
+        help_text=_("Required. Host name or IP address of the server."),
     )
 
     port = models.IntegerField(
-        _("port number"), editable=False, help_text=_("Required. Port number of the server."),
+        _("port number"),
+        editable=False,
+        help_text=_("Required. Port number of the server."),
     )
 
     alias = models.CharField(
@@ -135,13 +144,17 @@ class ConnectionStatus(TimeStampedModel):
 
     @classmethod
     def _get_status(cls, host, port):
+        logger.info(f"Attempting connection to {host}:{port}...")
         can_connect, exception = utils.can_connect(host, port)
         if can_connect is True:
+            logger.info("Connection established!")
             return ConnectionStatus.STATUS_CHOICES.online, exception
         else:
             if type(exception) is socket.timeout:
+                logger.warning("Connection timed out!")
                 return ConnectionStatus.STATUS_CHOICES.timeout, exception
             elif type(exception) is ConnectionRefusedError:
+                logger.warning("Connection refused!")
                 return ConnectionStatus.STATUS_CHOICES.offline, exception
             else:
                 raise exception
@@ -149,6 +162,7 @@ class ConnectionStatus(TimeStampedModel):
     @classmethod
     def get_or_create(cls, host, port, status=None):
         try:
+            logger.info(f"Looking for '{host}:{port}' connection history in database...")
             connection = ConnectionStatus.objects.get(host=host, port=port)
 
             exception = None
@@ -157,15 +171,25 @@ class ConnectionStatus(TimeStampedModel):
             if status.lower() != connection.status.lower():
                 connection.status = status
                 connection.exception = str(exception) if exception is not None else None
-                connection.traceback = str(exception.__traceback__) if exception is not None else None
+                connection.traceback = (
+                    str(exception.__traceback__) if exception is not None else None
+                )
                 connection.save()
 
         except ConnectionStatus.DoesNotExist:
+            logger.info("Connection history not found!")
             status, exception = cls._get_status(host, port)
             tb = exception.__traceback__ if exception is not None else None
             connection = ConnectionStatus(
-                host=host, port=port, status=status, exception=str(exception), traceback=str(tb)
+                host=host,
+                port=port,
+                status=status,
+                exception=str(exception),
+                traceback=str(
+                    traceback.format_exception(type(exception), exception, tb)
+                ),
             )
+            logger.info(f"Saving connection history: {connection}.")
             connection.save()
 
         return connection
@@ -177,10 +201,10 @@ class ConnectionStatus(TimeStampedModel):
         else:
             string_representation += f"{self.host}:{self.port}"
 
-        return f"{string_representation} - {self.get_status_display()} ({self.exception})"
+        return (
+            f"{string_representation} - {self.get_status_display()} ({self.exception})"
+        )
 
 
 # Only sane way to customize a field of the superclass.
-ConnectionStatus._meta.get_field("modified").verbose_name = _(
-    "Status changed"
-)
+ConnectionStatus._meta.get_field("modified").verbose_name = _("Status changed")

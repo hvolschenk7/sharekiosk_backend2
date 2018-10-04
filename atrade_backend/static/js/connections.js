@@ -12,10 +12,9 @@
 
   var connections = {
 
-    // TODO: Replace this with socket connections to eliminate expensive continuous polling.
     updateRegistryConnectionStatus: function () {
       $.ajax({
-        url: '/api/v1/registry/connection_status/',
+        url: '/registry/api/v1/connection_status/',
         type: 'GET',
 
         success: function (data) {

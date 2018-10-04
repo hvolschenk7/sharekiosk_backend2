@@ -45,6 +45,7 @@ $(document).ready(function () {
   })
 
   connections.updateRegistryConnectionStatus()
+  // TODO: Replace interval with socket connections to eliminate expensive continuous polling.
   let handler = setInterval(connections.updateRegistryConnectionStatus, 60000)
   connections.setRegistryStatusHandler(handler)
 
