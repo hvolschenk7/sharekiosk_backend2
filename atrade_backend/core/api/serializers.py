@@ -78,7 +78,7 @@ class NestingSerializerMixin(serializers.Serializer):
         return nest(serializer, data)
 
 
-class ConnectionStatusSerializer(serializers.ModelSerializer):
+class ConnectionStatusSerializerV1(serializers.ModelSerializer):
     class Meta:
         model = ConnectionStatus
         fields = ("host", "port", "status", "exception", "traceback", "modified")

@@ -5,17 +5,17 @@ from django.contrib.contenttypes.models import ContentType
 
 from ...models import Holdings
 from ...tests.factories import HoldingsFactory
-from ...api.views import AccountHoldingsView, RegistryConnectionStatusView
+from ...api.views import AccountHoldingsViewV1, RegistryConnectionStatusViewV1
 from ....core.models import ConnectionStatus
 from ....core.tests.factories import ConnectionStatusFactory
 from ....clients.tests.factories import IndividualClientFactory
 
 
-class TestAccountHoldingsView:
+class TestAccountHoldingsViewV1:
     def test_get_unauthorized(self, rf, logged_in_user):
-        request = rf.get("/registry/holdings/")
+        request = rf.get("/api/v1/registry/holdings/")
         request.user = logged_in_user
-        response = AccountHoldingsView.as_view()(
+        response = AccountHoldingsViewV1.as_view()(
             request, uuid=IndividualClientFactory.create().uuid
         )
         assert response.status_code == 403
@@ -29,60 +29,60 @@ class TestAccountHoldingsView:
         )
 
         holdings = HoldingsFactory.create()
-        request = rf.get(f"/registry/holdings/")
+        request = rf.get(f"/api/v1/registry/holdings/")
         request.user = logged_in_user
-        response = AccountHoldingsView.as_view()(
+        response = AccountHoldingsViewV1.as_view()(
             request, account_id=holdings.account_id
         )
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user, get_holdings_sample):
-        request = rf.get(f"/registry/holdings/")
+        request = rf.get(f"/api/v1/registry/holdings/")
         request.user = admin_user
-        response = AccountHoldingsView.as_view()(request, account_id='1234')
+        response = AccountHoldingsViewV1.as_view()(request, account_id='1234')
         assert response.status_code == 404
 
 
 class TestRegistryConnectionStatusView:
     def test_get_404(self, rf, admin_user):
         ConnectionStatusFactory.create(status=ConnectionStatus.STATUS_CHOICES.online)
-        request = rf.get(f"/registry/connection_status/")
+        request = rf.get(f"/api/v1/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusView.as_view()(request)
+        response = RegistryConnectionStatusViewV1.as_view()(request)
         assert response.status_code == 404
 
     def test_get_online(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusView.host,
-            port=RegistryConnectionStatusView.port,
+            host=RegistryConnectionStatusViewV1.host,
+            port=RegistryConnectionStatusViewV1.port,
             status=ConnectionStatus.STATUS_CHOICES.online,
         )
-        request = rf.get(f"/registry/connection_status/")
+        request = rf.get(f"/api/v1/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusView.as_view()(request)
+        response = RegistryConnectionStatusViewV1.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "online"
 
     def test_get_offline(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusView.host,
-            port=RegistryConnectionStatusView.port,
+            host=RegistryConnectionStatusViewV1.host,
+            port=RegistryConnectionStatusViewV1.port,
             status=ConnectionStatus.STATUS_CHOICES.offline,
         )
-        request = rf.get(f"/registry/connection_status/")
+        request = rf.get(f"/api/v1/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusView.as_view()(request)
+        response = RegistryConnectionStatusViewV1.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "offline"
 
     def test_get_timeout(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusView.host,
-            port=RegistryConnectionStatusView.port,
+            host=RegistryConnectionStatusViewV1.host,
+            port=RegistryConnectionStatusViewV1.port,
             status=ConnectionStatus.STATUS_CHOICES.timeout,
         )
-        request = rf.get(f"/registry/connection_status/")
+        request = rf.get(f"/api/v1/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusView.as_view()(request)
+        response = RegistryConnectionStatusViewV1.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "timeout"

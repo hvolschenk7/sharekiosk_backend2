@@ -6,13 +6,13 @@ from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
 
-from ..comments.models import WorkflowComment
-from .api.documents import ClickatellDocument
-from .api import transports
-from ..clients.models import Client
+from ...comments.models import WorkflowComment
+from ..api.documents import ClickatellDocument
+from ..api import transports
+from ...clients.models import Client
 
 
-class BalanceView(APIView):
+class BalanceViewV1(APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, *args, **kwargs):
@@ -21,10 +21,10 @@ class BalanceView(APIView):
         return JsonResponse(data)
 
 
-balance_view = BalanceView.as_view()
+balance_view_v1 = BalanceViewV1.as_view()
 
 
-class OTPView(APIView):
+class OTPViewV1(APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, uuid, **kwargs):
@@ -50,4 +50,4 @@ class OTPView(APIView):
         return JsonResponse(data)
 
 
-otp_view = OTPView.as_view()
+otp_view_v1 = OTPViewV1.as_view()

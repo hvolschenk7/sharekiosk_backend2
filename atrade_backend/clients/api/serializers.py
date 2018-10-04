@@ -21,7 +21,7 @@ from ...clients.models import (
     Bank,
     JuristicPersonMixin,
 )
-from ...users.api.serializers import UserSerializer
+from ...users.api.serializers import UserSerializerV1
 from ...zanibal.utils import get_date_string_from_zanibal_timestamp
 from django.utils.translation import ugettext_lazy as _
 from django.core.cache import cache
@@ -658,7 +658,7 @@ class ClientSerializerVersion1(
 
     channel = serializers.CharField()
 
-    user = UserSerializer()
+    user = UserSerializerV1()
 
     id = serializers.CharField(source="zanibal_id")
     name = serializers.CharField(source="zanibal_client_number")

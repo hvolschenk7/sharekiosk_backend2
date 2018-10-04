@@ -3,7 +3,7 @@ import dramatiq
 from django.conf import settings
 from django.db import transaction
 
-from ..registry.api.serializers import HoldingsSerializer
+from ..registry.api.serializers import HoldingsSerializerV1
 from ..clients.models import Client
 from ..registry.api import transports
 from ..registry.api.documents import RegistryDocument
@@ -39,7 +39,7 @@ def pull_holdings():
 
     for id in ids:
         for holdings in api_client.action(RegistryDocument(), ["GetHoldings"], params={"Account": id}):
-            serializer = HoldingsSerializer(data=holdings)
+            serializer = HoldingsSerializerV1(data=holdings)
             serializer.is_valid(raise_exception=True)
             serializer.save()
 

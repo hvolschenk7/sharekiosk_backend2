@@ -5,7 +5,7 @@ from rest_framework import serializers
 from ...registry.models import Holdings
 
 
-class HoldingsSerializer(serializers.ModelSerializer):
+class HoldingsSerializerV1(serializers.ModelSerializer):
     ClientID = serializers.CharField(source="account_id")
     Account = serializers.CharField(source="client_id")
     BrokerID = serializers.CharField(source="broker_id")

@@ -4,7 +4,7 @@ from rest_framework import serializers
 from ..models import User
 
 
-class UserSerializer(serializers.ModelSerializer):
+class UserSerializerV1(serializers.ModelSerializer):
 
     active = serializers.BooleanField(source="is_active")
 

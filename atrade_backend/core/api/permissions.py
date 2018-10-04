@@ -9,7 +9,7 @@ class IsSuperUser(BasePermission):
         return request.user is not None and request.user.is_active and request.user.is_superuser
 
 
-class ModelPermissions(DjangoModelPermissions):
+class ModelPermissionsWithView(DjangoModelPermissions):
     """
     Adds the 'view' permission
     """
