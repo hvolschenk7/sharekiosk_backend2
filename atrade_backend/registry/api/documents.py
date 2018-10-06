@@ -49,6 +49,36 @@ class RegistryDocument(coreapi.Document):
                     ],
                     description="Contains full details of registry client holdings, both cash and securities, by "
                     "client / broker (Account).",
-                )
+                ),
+                "GetTransactions": coreapi.Link(
+                    url=f"{registry_url}/ProvideTransactions",
+                    action="post",
+                    fields=[
+                        coreapi.Field(
+                            name="ClientID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="The client account ID number assigned by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="Account",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Account identifier issued by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="BrokerID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
+                                        "to.",
+                        ),
+                    ],
+                    description="Contains full details of registry client processed transactions by "
+                                "client / broker / security.",
+                ),
             },
         )

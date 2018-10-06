@@ -15,6 +15,18 @@ def test_holdings():
     )
 
 
+def test_transactions():
+    test_client = IndividualClientFactory.create()
+    assert (
+        reverse("registry:transactions", kwargs={"uuid": test_client.uuid})
+        == f"/registry/api/v1/transactions/{test_client.uuid}/"
+    )
+    assert (
+        resolve(f"/registry/api/v1/transactions/{test_client.uuid}/").view_name
+        == "registry:transactions"
+    )
+
+
 def test_connection_status():
     assert (
         reverse("registry:connection_status")

@@ -33,7 +33,7 @@ class Holdings(TimeStampedModel):
         _("registry broker ID"),
         max_length=32,
         help_text=_(
-            "The unique client identifier that was assigned by the registry."
+            "The exchange-issued identifier of the brokerage firm that the account belongs to."
         ),
     )
 
@@ -53,21 +53,21 @@ class Holdings(TimeStampedModel):
 
     cash_balance = models.DecimalField(
         _("total cash"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Total cash balance."),
     )
 
     available_cash = models.DecimalField(
         _("available cash"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Total cash available."),
     )
 
     locked_cash = models.DecimalField(
         _("locked cash"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Total locked cash (unavailable)."),
     )
@@ -86,21 +86,21 @@ class Holdings(TimeStampedModel):
 
     security_balance = models.DecimalField(
         _("security balance"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Total security holding (available + locked).")
     )
 
     available_security = models.DecimalField(
         _("available securities"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Available security holding.")
     )
 
     locked_security = models.DecimalField(
         _("locked securities"),
-        decimal_places=2,
+        decimal_places=6,
         max_digits=12,
         help_text=_("Unavailable (locked) security holding.")
     )
@@ -109,3 +109,117 @@ class Holdings(TimeStampedModel):
         verbose_name = _("holdings")
         verbose_name_plural = _("holdings")
         unique_together = ("account_id", "client_id", "broker_id", "security_id")
+
+
+class Transaction(TimeStampedModel):
+    TYPE_CHOICES = Choices(
+        (1, _("Inflow")), (2, _("Outflow")), (3, _("Switch")), (4, _("Transfer"))
+    )
+
+    REPORTING_CODE_CHOICES = Choices(
+        ("redemption", _("Redemption")), ("investment", _("Investment"))
+    )
+
+    account_id = models.CharField(
+        _("registry account ID"),
+        max_length=32,
+        validators=[isdigit],
+        help_text=_(
+            "The unique account identifier that was assigned by the registry."
+        ),
+    )
+
+    client_id = models.CharField(
+        _("registry client ID"),
+        max_length=32,
+        validators=[isdigit],
+        help_text=_(
+            "The unique client identifier that was assigned by the registry."
+        ),
+    )
+
+    broker_id = models.CharField(
+        _("registry broker ID"),
+        max_length=32,
+        help_text=_(
+            "The exchange-issued identifier of the brokerage firm that the account belongs to."
+        ),
+    )
+
+    broker_rep_id = models.CharField(
+        _("registry broker representative ID"),
+        max_length=32,
+        help_text=_(
+            "The exchange-issued identifier of the broker representative associated with the transaction."
+        ),
+    )
+
+    last_update_time = models.DateTimeField(
+        _("last update time"),
+        help_text=_(
+            "Last time the account was updated by the registry."
+        ),
+    )
+
+    security_id = models.CharField(
+        _("security ID"),
+        max_length=32,
+        help_text=_("Unique security identifier.")
+    )
+
+    symbol = models.CharField(
+        _("symbol"),
+        max_length=32,
+        help_text=_("Asset name.")
+    )
+
+    transaction_type = models.IntegerField(
+        _("transaction type"),
+        choices=TYPE_CHOICES,
+        help_text=_("The registry code for the transaction type processed.")
+    )
+
+    reporting_code = models.CharField(
+        _("reporting code"),
+        max_length=32,
+        choices=REPORTING_CODE_CHOICES,
+        help_text=_("The registry description code for the transaction processed.")
+    )
+
+    description = models.CharField(
+        _("description"),
+        max_length=32,
+        help_text=_("The description of the transaction processed.")
+    )
+
+    date = models.DateTimeField(
+        _("date"),
+        help_text=_(
+            "The date of the transaction."
+        ),
+    )
+
+    quantity = models.DecimalField(
+        _("quantity"),
+        decimal_places=6,
+        max_digits=12,
+        help_text=_("Indicates the transaction size."),
+    )
+
+    price = models.DecimalField(
+        _("quantity"),
+        decimal_places=6,
+        max_digits=12,
+        help_text=_("Indicates the price at which the transaction was processed."),
+    )
+
+    trade_id = models.CharField(
+        _("trade ID"),
+        max_length=32,
+        help_text=_("A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
+                    "will be provided.")
+    )
+
+    class Meta:
+        verbose_name = _("transaction")
+        verbose_name_plural = _("transactions")

@@ -3,9 +3,9 @@ import json
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 
-from ...models import Holdings
-from ...tests.factories import HoldingsFactory
-from ...api.views import AccountHoldingsViewV1, RegistryConnectionStatusViewV1
+from ...models import Holdings, Transaction
+from ...tests.factories import HoldingsFactory, TransactionFactory
+from ...api.views import AccountHoldingsViewV1, RegistryConnectionStatusViewV1, TransactionsViewV1
 from ....core.models import ConnectionStatus
 from ....core.tests.factories import ConnectionStatusFactory
 from ....clients.tests.factories import IndividualClientFactory
@@ -40,6 +40,38 @@ class TestAccountHoldingsViewV1:
         request = rf.get(f"/api/v1/registry/holdings/")
         request.user = admin_user
         response = AccountHoldingsViewV1.as_view()(request, account_id='1234')
+        assert response.status_code == 404
+
+
+class TestTransactionsViewV1:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        request = rf.get("/api/v1/registry/transactions/")
+        request.user = logged_in_user
+        response = TransactionsViewV1.as_view()(
+            request, uuid=IndividualClientFactory.create().uuid
+        )
+        assert response.status_code == 403
+
+    def test_get_authorized_view(self, rf, logged_in_user):
+        content_type = ContentType.objects.get_for_model(Transaction)
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_transaction", content_type=content_type
+            )
+        )
+
+        transaction = TransactionFactory.create()
+        request = rf.get(f"/api/v1/registry/transactions/")
+        request.user = logged_in_user
+        response = TransactionsViewV1.as_view()(
+            request, account_id=transaction.account_id
+        )
+        assert response.status_code == 200
+
+    def test_get_404(self, rf, admin_user, get_transactions_sample):
+        request = rf.get(f"/api/v1/registry/transactions/")
+        request.user = admin_user
+        response = TransactionsViewV1.as_view()(request, account_id='1234')
         assert response.status_code == 404
 
 

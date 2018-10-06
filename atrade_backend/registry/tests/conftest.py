@@ -50,3 +50,41 @@ def get_holdings_sample():
             "LockedSecurityBalance": 0,
         },
     ]
+
+
+@pytest.fixture
+def get_transactions_sample():
+    return [
+        {
+            "ClientID": "1116538",
+            "Account": "3732492",
+            "BrokerID": "11339",
+            "BrokerRepID": "11339",
+            "LastUpdateTime": "\/Date(1531744788000)\/",
+            "SecurityID": "CASHFUND",
+            "Symbol": "Cash Fund",
+            "TransactionTypeID": 1,
+            "ReportingCode": "Investment",
+            "TransactionDescription": "Cash Deposit",
+            "TransactionDate": "\/Date(1531692000000)\/",
+            "TransactionQunatity": 150000.000000,
+            "TransactionPrice": 1.000000,
+            "TradeID": "0000013740",
+        },
+        {
+            "ClientID": "1116538",
+            "Account": "3732492",
+            "BrokerID": "11339",
+            "BrokerRepID": "11341",
+            "LastUpdateTime": "\/Date(1531744788000)\/",
+            "SecurityID": "CASHFUND",
+            "Symbol": "Cash Fund",
+            "TransactionTypeID": 1,
+            "ReportingCode": "Redemption",
+            "TransactionDescription": "Security Sale Proceeds",
+            "TransactionDate": "\/Date(1533074400000)\/",
+            "TransactionQunatity": 20.000000,
+            "TransactionPrice": 1.000000,
+            "TradeID": "1282",
+        },
+    ]
