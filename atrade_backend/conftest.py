@@ -138,7 +138,7 @@ def browser(request):
     options = webdriver.FirefoxOptions()
     options.headless = True
 
-    browser = webdriver.Firefox(firefox_options=options)
+    browser = webdriver.Firefox(options=options)
 
     yield browser
 
