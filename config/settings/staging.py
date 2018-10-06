@@ -155,7 +155,7 @@ LOGGING = {
             "level": "DEBUG",
             "class": "logging.FileHandler",
             "formatter": "csv",
-            "filename": "django.csv",
+            "filename": f"{ROOT_DIR}/django.csv",
         }
     },
     "loggers": {
