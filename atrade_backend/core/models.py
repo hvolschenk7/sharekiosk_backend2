@@ -164,6 +164,7 @@ class ConnectionStatus(TimeStampedModel):
         try:
             logger.info(f"Looking for '{host}:{port}' connection history in database...")
             connection = ConnectionStatus.objects.get(host=host, port=port)
+            logger.info(f"Connection status was last changed on {connection.modified}.")
 
             exception = None
             if status is None:
