@@ -20,7 +20,7 @@ $('.form-group').removeClass('row')
 
 var csrftoken = utils.getCookie('csrftoken')
 
-$(document).ready(function () {
+$(function () {
   // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
   $.ajaxSetup({
     beforeSend: function (xhr, settings) {
@@ -48,5 +48,4 @@ $(document).ready(function () {
   // TODO: Replace interval with socket connections to eliminate expensive continuous polling.
   let handler = setInterval(connections.updateRegistryConnectionStatus, 60000)
   connections.setRegistryStatusHandler(handler)
-
 })

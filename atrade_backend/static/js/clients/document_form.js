@@ -57,7 +57,7 @@ function configureFileUploadWidget () {
   }).prop('disabled', !$.support.fileInput).parent().addClass($.support.fileInput ? undefined : 'disabled')
 }
 
-$(document).ready(function () {
+$(function () {
   configureFileUploadWidget()
 
   // Disable default drag and drop behaviour to enable file upload dropzone

@@ -60,6 +60,6 @@ function sendOTP (clientUUID) {
   })
 }
 
-$(document).ready(function () {
+$(function () {
   getBalance()
 })
