@@ -38,6 +38,7 @@ user_detail_view = UserDetailView.as_view()
 
 
 class UserListView(UserView, SearchableListMixin, SingleTableView):
+    ordering = "username"
     search_fields = ["username", "email", "first_name", "last_name"]
 
     table_class = UserTable
