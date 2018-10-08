@@ -1,8 +1,9 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.views.generic.edit import ModelFormMixin
+from django.http import JsonResponse
 
-from atrade_backend.core.forms import NestedModelForm
+from .forms import NestedModelForm
 
 
 class NestedFormView(ModelFormMixin):
@@ -18,7 +19,7 @@ class NestedFormView(ModelFormMixin):
 
     def get_forms(self, read_only=False):
         """
-           Starting at the parent form instance, try to instantiate each nested form recursively.
+        Starting at the parent form instance, try to instantiate each nested form recursively.
         """
         form_kwargs = self.get_form_kwargs()
         form_kwargs["read_only"] = read_only
@@ -79,3 +80,26 @@ class NestedFormView(ModelFormMixin):
         self.object = NestedModelForm.save_forms(forms)
 
         return HttpResponseRedirect(self.get_success_url())
+
+
+class JsonResponseResultMixin:
+    """
+    A simple wrapper around the standard JsonResponse. Provides a predictable response structure that also indicates
+    whether the call was successful or not, and contains a user-friendly message that can be displayed on-screen.
+    """
+
+    @classmethod
+    def get_result(cls, success, message, data=None):
+        """
+        Given the input parameters, return a new JsonResponse.
+        :param success: Whether the request was successful or not (True / False).
+        :param message: A user-friendly application message that can be shown on-screen.
+        :param data: The actual result of the response. Must be a serializable dictionary.
+        :return: A response structure containing the above parameters.
+        """
+        if data is None:
+            data = {}
+
+        return JsonResponse(
+            {"success": success, "message": message, "data": data}
+        )

@@ -81,7 +81,7 @@
                     <span id="registry_connection-status" class="ml-3 text-secondary">Checking status...</span>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-secondary" href="#">Holdings</a>
+                    <a class="nav-link  {% if request.resolver_match.url_name == 'holdings' %} active {% endif %}" href="{% url 'registry:holdings' %}">Holdings</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Transactions</a>

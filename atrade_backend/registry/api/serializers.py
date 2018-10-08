@@ -6,6 +6,13 @@ from ...registry.models import Holdings, Transaction
 
 
 def _get_date_from_registry_date_string(date_string):
+    """
+    Registry seems to serialize dates to a bespoke string representation. This function converts the string to
+    a Python date.datetime.
+
+    :param date_string: Date string using format '/Date(time_in_millis_times_1000)/'
+    :return: The timezone-aware datetime.datetime object for the date.
+    """
     date_string = date_string.replace("/Date(", "").replace(")/", "")
     milliseconds = int(date_string) / 1000
     date = make_aware(datetime.fromtimestamp(milliseconds))
@@ -13,6 +20,10 @@ def _get_date_from_registry_date_string(date_string):
 
 
 class HoldingsSerializerV1(serializers.ModelSerializer):
+    """
+    Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
+    format.
+    """
     ClientID = serializers.CharField(source="account_id")
     Account = serializers.CharField(source="client_id")
     BrokerID = serializers.CharField(source="broker_id")
@@ -57,7 +68,7 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
             "SecurityID",
             "Symbol",
             "TotalSecurityBalance",
-            "AvailableSecuirtyBalance",
+            "AvailableSecuirtyBalance",  # Typo in registry API
             "LockedSecurityBalance",
         )
 
@@ -71,7 +82,35 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
     #     instance
 
 
+class HoldingsSerializerV2(serializers.ModelSerializer):
+    """
+    Version 2 of the Holdings serializer - outputs JSON in the same format as stored internally in for the 'Holdings'
+    model.
+    """
+    class Meta:
+        model = Holdings
+        fields = (
+            "client_id",
+            "account_id",
+            "broker_id",
+            "last_update_time",
+            "status",
+            "cash_balance",
+            "available_cash",
+            "locked_cash",
+            "security_id",
+            "symbol",
+            "security_balance",
+            "available_security",
+            "locked_security",
+        )
+
+
 class TransactionSerializerV1(serializers.ModelSerializer):
+    """
+    Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
+    format.
+    """
     ClientID = serializers.CharField(source="account_id")
     Account = serializers.CharField(source="client_id")
     BrokerID = serializers.CharField(source="broker_id")

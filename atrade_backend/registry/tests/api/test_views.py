@@ -37,7 +37,7 @@ class TestAccountHoldingsViewV1:
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user, get_holdings_sample):
-        request = rf.get(f"/api/v1/registry/holdings/")
+        request = rf.get(f"/api/v1/registry/holdings/12345/")
         request.user = admin_user
         response = AccountHoldingsViewV1.as_view()(request, account_id='1234')
         assert response.status_code == 404

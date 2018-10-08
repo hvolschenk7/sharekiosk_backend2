@@ -22,10 +22,8 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
     margin: auto;
 }
 
-
 .statcard,
-.statcard-with-chart
-{
+.statcard-with-chart {
     /* Intentionally left blank to facilitate inheritance of statcard-with-chart */
 }
 
@@ -47,4 +45,28 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
     border-top: rgb(105, 155, 216) solid 1px;
     border-radius: 0 0 3px 3px;
     height: 100px;
+}
+
+.select2-selection {
+    /* The default select-2 height of 28px causes rendering issues in crispy forms */
+    height: calc(2.25rem + 2px) !important;
+    line-height: 1.5 !important;
+    font-weight: 400;
+    padding-left: .75em !important;
+}
+
+.select2-selection .select2-selection--single {
+    padding-left: initial !important;
+}
+
+.select2-selection__rendered {
+    padding-left: initial !important;
+    line-height: 1.6 !important;
+    /*padding-right: initial !important;*/
+}
+
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+	height: calc(2.25rem + 2px) !important;
+	/*top: 0 !important;*/
 }

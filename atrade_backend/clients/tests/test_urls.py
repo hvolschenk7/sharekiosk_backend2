@@ -36,6 +36,14 @@ def test_create():
     assert resolve("/clients/create/individual/").view_name == "clients:create"
 
 
+def test_autocomplete():
+    assert (
+        reverse("clients:autocomplete")
+        == "/clients/autocomplete/"
+    )
+    assert resolve("/clients/autocomplete/").view_name == "clients:autocomplete"
+
+
 def test_documents_detail(proto_client_individual):
     assert (
         reverse(

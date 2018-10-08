@@ -77,7 +77,21 @@
 
     upperCase: function (string) {
       return string.charAt(0).toUpperCase() + string.slice(1)
-    }
+    },
+
+    showEmptyTableMessage: function (element, message) {
+      if (typeof message === 'undefined') {
+        message = 'No data to display'
+      }
+      element.html('<div class="text-primary text-center">' + message + '</div>')
+    },
+
+    showSpinnerFor: function (element) {
+      element.html(
+        '<div class="spinner-container h-100 d-flex justify-content-center">' +
+        '<div class="spinner align-self-center"></div></div>'
+      )
+    },
   }
 
   return utils

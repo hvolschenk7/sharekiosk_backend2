@@ -1,8 +1,10 @@
 from crispy_forms.utils import render_crispy_form
+from dal import autocomplete
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import validators
+from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
 from django.http import JsonResponse, HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
@@ -68,14 +70,13 @@ def _get_client_type_options():
 class ClientTable(tables.Table):
     class Meta:
         model = Client
-        fields = ["user"]
-        sequence = ("name", "identifier", "phone", "email", "user", "modified")
+        fields = ("name", "identifier", "phone", "email", "user", "modified")
+        sequence = fields
         attrs = {"class": "table text-nowrap"}
 
     name = columns.Column(
         verbose_name="Name",
         accessor="get_full_name",
-        order_by="juristic_person_individual__contact__first_name",
         linkify=("clients:detail", [A("uuid")]),
     )
 
@@ -101,6 +102,7 @@ class ClientListView(
 ):
 
     permission_required = "clients.view_client"
+    ordering = "start"
 
     search_fields = [
         "user__username",
@@ -124,6 +126,46 @@ class ClientListView(
 
 
 client_list_view = ClientListView.as_view()
+
+
+class ClientAutoCompleteView(
+    LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
+):
+    permission_required = "clients.view_client"
+
+    def get_result_value(self, result: Client):
+        """Returns the client UUID as the result."""
+        return str(result.uuid)
+
+    def get_queryset(self):
+        qs = Client.objects.none()
+        if self.q:
+            if self.q.isdigit():
+                # Should be an account ID number - try that first as query is a lot less expensive.
+                qs = Client.objects.filter(account_id__istartswith=self.q)
+
+                if len(qs) > 0:
+                    return qs
+
+            queries = [
+                Q(juristic_person_individual__contact__first_name__istartswith=self.q),
+                Q(juristic_person_individual__contact__last_name__istartswith=self.q),
+                Q(juristic_person_company__name__istartswith=self.q),
+                Q(juristic_person_trust__name__istartswith=self.q)
+            ]
+            # Take one Q object from the list
+            query = queries.pop()
+
+            # 'or' the Q object with the ones remaining in the list
+            for item in queries:
+                query |= item
+
+            qs = Client.objects.filter(query)
+
+        return qs
+
+
+client_autocomplete_view = ClientAutoCompleteView.as_view()
 
 
 class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):

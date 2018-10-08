@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from time import sleep
 
 import pytest
 import uuid
@@ -18,7 +19,7 @@ from ...clients.tests.factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     TrustClientFactory,
-)
+    IndividualFactory, ContactFactory, CompanyFactory, TrustFactory)
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -35,7 +36,7 @@ from ...clients.views import (
     ClientUpdateView,
     DocumentView,
     WorkflowView,
-)
+    ClientAutoCompleteView)
 from ...core.views import NestedFormView
 
 
@@ -126,6 +127,79 @@ class TestNestedFormView:
             view.error_message
             == "Error creating new Client - please review validation errors for details."
         )
+
+
+class TestClientAutoCompleteView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(f"/clients/autocomplete/")
+            request.user = logged_in_user
+            ClientAutoCompleteView.as_view()(request)
+
+    def test_get_authorized(self, rf, logged_in_user):
+        content_type = ContentType.objects.get_for_model(Client)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(codename="view_client", content_type=content_type)
+        )
+        request = rf.get(f"/clients/autocomplete/", follow=False)
+        request.user = logged_in_user
+        response = ClientAutoCompleteView.as_view()(request)
+
+        assert response.status_code == 200
+
+    def test_get_result_value(self):
+        client = IndividualClientFactory.build()
+        assert ClientAutoCompleteView().get_result_value(client) == str(client.uuid)
+
+    def test_get_queryset_none(self):
+        test_view = ClientAutoCompleteView()
+        test_view.q = None
+
+        assert len(test_view.get_queryset()) == 0
+
+    def test_get_queryset_individual(self):
+        test_view = ClientAutoCompleteView()
+
+        contact = ContactFactory.create(first_name="w31rd", last_name="n@m3")
+        individual = IndividualFactory.create(contact=contact)
+        IndividualClientFactory.create(juristic_person_individual=individual)
+        IndividualClientFactory.create_batch(2)
+
+        test_view.q = "w3"  # Test first name
+        assert list(test_view.get_queryset())[0].get_full_name().endswith("w31rd n@m3")
+
+        test_view.q = "n@"  # Test last name
+        assert list(test_view.get_queryset())[0].get_full_name().endswith("w31rd n@m3")
+
+    def test_get_queryset_company(self):
+        test_view = ClientAutoCompleteView()
+
+        company = CompanyFactory.create(name="w31rd n@m3")
+        CompanyClientFactory.create(juristic_person_company=company)
+        CompanyClientFactory.create_batch(2)
+
+        test_view.q = "w3"  # Test first name
+        assert list(test_view.get_queryset())[0].get_full_name().endswith("w31rd n@m3")
+
+    def test_get_queryset_trust(self):
+        test_view = ClientAutoCompleteView()
+
+        trust = TrustFactory.create(name="w31rd n@m3")
+        TrustClientFactory.create(juristic_person_trust=trust)
+        TrustClientFactory.create_batch(2)
+
+        test_view.q = "w3"  # Test first name
+        assert list(test_view.get_queryset())[0].get_full_name().endswith("w31rd n@m3")
+
+    def test_get_queryset_account_id(self):
+        test_view = ClientAutoCompleteView()
+
+        company = CompanyClientFactory.create(account_id=12345)
+        CompanyClientFactory.create_batch(5)
+
+        test_view.q = "123"  # Test first name
+        assert list(test_view.get_queryset())[0].get_full_name().endswith(company.get_full_name())
 
 
 class TestClientView:
@@ -558,6 +632,7 @@ class TestClientCreateView:
         user_email = admin_browser.find_element_by_id("id_user-email")
         user_email.send_keys("john.doe@nowhere.com", Keys.TAB)
 
+        sleep(0.1)  # Give Javascript some time to execute
         assert contact_email.get_attribute("value") == "john.doe@nowhere.com"
 
         # Date is copied from ID
@@ -571,6 +646,7 @@ class TestClientCreateView:
         )
         id_.send_keys("7703175014085", Keys.TAB)
 
+        sleep(0.1)  # Give Javascript some time to execute
         assert dob.get_attribute("value") == "1977-03-17"
 
 

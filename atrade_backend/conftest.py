@@ -71,18 +71,18 @@ def wait_for_page_load(browser, timeout=15):
 
 
 @contextmanager
-def wait_for_ajax(driver, timeout=15):
+def wait_for_ajax(browser, timeout=15):
     """
     Used in Selenium tests to ensure that all Ajax calls have been completed.
     :param browser: The Selenium webdriver instance to use.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    wait = WebDriverWait(driver, timeout)
+    wait = WebDriverWait(browser, timeout)
     try:
-        wait.until(lambda driver: driver.execute_script("return jQuery.active") == 0)
+        wait.until(lambda browser: browser.execute_script("return jQuery.active") == 0)
         wait.until(
-            lambda driver: driver.execute_script("return document.readyState")
+            lambda browser: browser.execute_script("return document.readyState")
             == "complete"
         )
     except Exception as e:

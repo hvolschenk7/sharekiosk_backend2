@@ -11,6 +11,9 @@ class Holdings(TimeStampedModel):
         (0, _("Disabled (inactive)")), (1, _("Enabled (active)")), (2, _("Liquidation only"))
     )
 
+    CASH_SYMBOL = "CashFund"
+    CASH_ID = CASH_SYMBOL.upper()
+
     account_id = models.CharField(
         _("registry account ID"),
         max_length=32,
@@ -109,6 +112,26 @@ class Holdings(TimeStampedModel):
         verbose_name = _("holdings")
         verbose_name_plural = _("holdings")
         unique_together = ("account_id", "client_id", "broker_id", "security_id")
+
+    @property
+    def is_cash(self):
+        return self.security_id == self.CASH_ID
+
+    @property
+    def is_security(self):
+        return not self.is_cash
+
+    def __str__(self):
+        if self.is_cash:
+            return f"Cash - " \
+                   f"{format(self.available_cash, '.2f')} / " \
+                   f"{format(self.locked_cash, '.2f')} / " \
+                   f"{format(self.cash_balance, '.2f')}"
+        else:
+            return f"{self.symbol} - " \
+                   f"{format(self.available_security, '.2f')} / " \
+                   f"{format(self.locked_security, '.2f')} / " \
+                   f"{format(self.security_balance, '.2f')}"
 
 
 class Transaction(TimeStampedModel):

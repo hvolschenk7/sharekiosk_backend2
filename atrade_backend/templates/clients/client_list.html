@@ -12,7 +12,7 @@
         </div>
     </div>
     <form action="" method="GET">
-        <div class="form-group">
+        <div class="form-group mb-0">
             <div class="form-row justify-content-between">
                 <div class="col-8"><!--intentionally left blank--></div>
                 <div class="col-4 float-right">
@@ -26,26 +26,26 @@
                     </div>
                 </div>
             </div>
-            <div class="row">
-                <div class="col">
-                    {% render_table table %}
-                </div>
-            </div>
-            {% if perms.clients.add_client %}
-                <div class="form-group float-right">
-                    <div class="dropdown show">
-                        <a class="btn btn-primary dropdown-toggle" href="#" role="button" id="new-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            New
-                        </a>
-                        <div class="dropdown-menu" aria-labelledby="new-dropdown">
-                            {% for key, value in client_types.items %}
-                                <a class="dropdown-item" href="{% url 'clients:create' key %}">{{ value }}</a>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
         </div>
     </form>
+    <div class="row">
+        <div class="col">
+            {% render_table table %}
+        </div>
+    </div>
+    {% if perms.clients.add_client %}
+        <div class="form-group float-right">
+            <div class="dropdown show">
+                <a class="btn btn-primary dropdown-toggle" href="#" role="button" id="new-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    New
+                </a>
+                <div class="dropdown-menu" aria-labelledby="new-dropdown">
+                    {% for key, value in client_types.items %}
+                        <a class="dropdown-item" href="{% url 'clients:create' key %}">{{ value }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
 </div>
 {% endblock content %}

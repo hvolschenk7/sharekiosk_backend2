@@ -160,6 +160,7 @@ class IndividualClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    account_id = Factory_Faker("pyint")
     juristic_person_individual = SubFactory(IndividualFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = None
@@ -175,6 +176,7 @@ class CompanyClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    account_id = Factory_Faker("pyint")
     juristic_person_company = SubFactory(CompanyFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"
@@ -190,6 +192,7 @@ class TrustClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    account_id = Factory_Faker("pyint")
     juristic_person_trust = SubFactory(TrustFactory)
     client_group = SubFactory(ClientGroupFactory)
     dwt_exemption_code = "64F(a)"

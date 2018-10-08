@@ -1,20 +1,19 @@
 from collections.__init__ import OrderedDict
 
-import django
+from django import forms
 from crispy_forms.helper import FormHelper
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
-from django.forms import MultiWidget
 from django.forms.utils import ErrorList
 
 from .utils import rgetattr
 
 
-class Span(django.forms.Widget):
-    template_name = "forms/widgets/span.html"
+class Span(forms.Widget):
+    template_name = "/forms/widgets/span.html"
 
 
-class NestedModelForm(django.forms.ModelForm):
+class NestedModelForm(forms.ModelForm):
     def __init__(
         self,
         data=None,
@@ -68,6 +67,7 @@ class NestedModelForm(django.forms.ModelForm):
 
         self.parent_instance = parent_instance
         self.helper = FormHelper()
+        self.helper.html5_required = True  # Ensures that the 'required' HTML attribute is set - used by select2.js
         self.configure_form(read_only=read_only)
 
     def configure_form(self, read_only=False):

@@ -1,10 +1,13 @@
 import django
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field
-from django.forms import ModelForm
+from dal import autocomplete
+from django.forms import Form, ModelForm, ModelChoiceField
 from django.forms.utils import ErrorList
+from django.urls import reverse
+from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.core.forms import NestedModelForm
+from ..core.forms import NestedModelForm
 from .models import (
     Client,
     Contact,
@@ -23,6 +26,25 @@ from .models import (
 from ..users.models import User
 
 
+class AutoFillClientSearchForm(Form):
+    query_string = ModelChoiceField(
+        queryset=Client.objects.none(),
+        widget=autocomplete.ModelSelect2(attrs={"data-placeholder": _("Enter client name or account ID")}),
+        required=False
+    )
+
+    def __init__(self, *args, **kwargs):
+        """
+        Wait until the form is being constructed before setting the widget URL.
+
+        Avoids referential import issues on 'reverse' method call.
+        :param args: The standard form arguments.
+        :param kwargs: The standard form keyword arguments.
+        """
+        super().__init__(*args, **kwargs)
+        self.fields["query_string"].widget.url = reverse("clients:autocomplete")
+
+
 class UserForm(NestedModelForm):
     class Meta:
         model = User
@@ -37,6 +59,10 @@ class UserForm(NestedModelForm):
 
         parent_model = Client
         foreign_key_field = "user"
+
+        widgets = {
+            "security_question": autocomplete.ListSelect2(),
+        }
 
 
 class BankAccountForm(NestedModelForm):
@@ -55,6 +81,10 @@ class BankAccountForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "bank_account"
 
+        widgets = {
+            "bank_name": autocomplete.ListSelect2(),
+        }
+
 
 class ResidentialAddressForm(NestedModelForm):
     class Meta:
@@ -64,6 +94,10 @@ class ResidentialAddressForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "residential_address"
 
+        widgets = {
+            "province": autocomplete.ListSelect2(),
+        }
+
 
 class PostalAddressForm(NestedModelForm):
     class Meta:
@@ -72,6 +106,10 @@ class PostalAddressForm(NestedModelForm):
 
         parent_model = JuristicPersonModel
         foreign_key_field = "postal_address"
+
+        widgets = {
+            "province": autocomplete.ListSelect2(),
+        }
 
 
 class AlternateContactForm(NestedModelForm):
@@ -170,6 +208,10 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "date_of_birth": django.forms.TextInput(attrs={"type": "date"}),
             "date_of_death": django.forms.TextInput(attrs={"type": "date"}),
             "date_of_insolvency": django.forms.TextInput(attrs={"type": "date"}),
+            "identifier_type": autocomplete.ListSelect2(),
+            "nationality": autocomplete.ListSelect2(),
+            "country_of_domicile": autocomplete.ListSelect2(),
+            "resident_status": autocomplete.ListSelect2(),
         }
 
         parent_model = Client
@@ -257,6 +299,8 @@ class ClientForm(NestedModelForm):
                 attrs={"type": "date", "readonly": "readonly"}
             ),
             "end": django.forms.TextInput(attrs={"type": "date"}),
+            "client_group": autocomplete.ListSelect2(),
+            "channel": autocomplete.ListSelect2(),
         }
 
     def clean_start(self):
