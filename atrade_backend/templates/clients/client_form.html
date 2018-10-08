@@ -102,7 +102,9 @@
     {% endcompress %}
 
     <script>
+        // Alias for $(document).ready()
         $(function () {
+            // Initialize the form fields as soon as the page has loaded.
             clientForm.initFields('{{ client_type }}')
         })
     </script>

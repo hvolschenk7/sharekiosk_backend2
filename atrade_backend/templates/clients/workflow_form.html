@@ -82,4 +82,12 @@
         <script src="{% static 'js/clients/workflow_form.js' %}"></script>
     {% endcompress %}
 
+    <script>
+        // Alias for $(document).ready()
+        $(function () {
+            // Retrieve the current account balance as soon as the page has loaded.
+            workflow.getBalance()
+        })
+    </script>
+
 {% endblock javascript %}

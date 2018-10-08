@@ -12,38 +12,43 @@
 
   var connections = {
 
+    /**
+     * Check the status of the connection to the 4AX registry.
+     */
     updateRegistryConnectionStatus: function () {
-      $.ajax({
+      let ajaxCall = $.ajax({
         url: '/registry/api/v1/connection_status/',
-        type: 'GET',
+        type: 'GET'
+      })
 
-        success: function (data) {
-          if (data['status'] !== registryStatus) {
-            // Status changed, update everything
-            registryStatusChange = data['modified']
-            registryStatus = data['status']
+      ajaxCall.done(function (data) {
+        if (data['status'] !== registryStatus) {
+          // Status changed, update everything
+          registryStatusChange = data['modified']
+          registryStatus = data['status']
 
-            var icon = $('#registry_connection-icon')
-            icon.removeClass('invisible').prop('title', utils.upperCase(registryStatus))
-            if (registryStatus === utils.upperCase('online')) {
-              icon.addClass('icon-record text-success')
-            } else {
-              icon.addClass('icon-warning text-warning')
-            }
-            icon.popover()
+          var icon = $('#registry_connection-icon')
+          icon.removeClass('invisible').prop('title', utils.upperCase(registryStatus))
+          if (registryStatus === utils.upperCase('online')) {
+            icon.addClass('icon-record text-success')
+          } else {
+            icon.addClass('icon-warning text-warning')
           }
-          var time = moment(registryStatusChange).calendar()
-          $('#registry_connection-status').removeClass('ml-3').text(time)
-        },
-
-        error: function (xhr, errmsg, err) {
-          messages.error('Error checking registry status - ' + xhr.status + ': ' + err, false)
-          clearInterval(registryStatusHandler)
+          icon.popover()
         }
-      }).then(function () {
-        // Hide loading spinner and show the statcard and chart.
+        var time = moment(registryStatusChange).calendar()
+        $('#registry_connection-status').removeClass('ml-3').text(time)
+      })
+
+      ajaxCall.fail(function (xhr, errmsg, err) {
+        messages.error('Error checking registry status - ' + xhr.status + ': ' + err, false)
+        // Stop polling after the first AJAX failure.
+        clearInterval(registryStatusHandler)
       })
     },
+
+    // Clumsy way of setting a specific interval handler that can be used in this module.
+    // TODO: find a better way for dealing with interval handlers on a per-module basis.
     setRegistryStatusHandler: function (handler) {
       registryStatusHandler = handler
     }

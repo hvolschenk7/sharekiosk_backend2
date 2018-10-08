@@ -2,50 +2,69 @@
 
 var timeoutID
 
+/**
+ * Hide the progress bar after a brief delay.
+ */
 function hideProgressbar () {
   $('#upload-progress').addClass('invisible')
-  $('#upload-progress .progress-bar').css(
+  let $uploadProgressbar = $('#upload-progress .progress-bar')
+
+  $uploadProgressbar.css(
     'width',
     '0%'
   )
-  $('#upload-progress .progress-bar').attr(
+
+  $uploadProgressbar.attr(
     'aria-valuenow',
     0
   )
+
   window.clearTimeout(timeoutID)
 }
 
+/**
+ * Configure the file upload widget - mainly involves responding to the widget state (e.g. start, stop, progress, etc.)
+ */
 function configureFileUploadWidget () {
-  if (undefined !== $('#document-list-form').data('blueimp-fileupload')) {
-    $('#document-list-form').fileupload('destroy')
+  let $documentListForm = $('#document-list-form')
+
+  if (undefined !== $documentListForm.data('blueimp-fileupload')) {
+    $documentListForm.fileupload('destroy')
   }
 
-  $('#document-list-form').fileupload({
+  $documentListForm.fileupload({
     dataType: 'json',
     dropZone: $('#upload-dropzone'),
     sequentialUploads: true,
 
     start: function (e) {
+      // Show upload progress bar.
       $('#upload-progress').removeClass('invisible')
     },
 
     stop: function (e) {
+      // Hide progress bar after brief delay.
       timeoutID = window.setTimeout(hideProgressbar, 800)
       configureFileUploadWidget()
     },
 
+    // Update file upload progress.
     progressall: function (e, data) {
-      var progress = parseInt(data.loaded / data.total * 100, 10)
-      $('#upload-progress .progress-bar').css(
+      let progress = parseInt(data.loaded / data.total * 100, 10)
+
+      let $uploadProgressbar = $('#upload-progress .progress-bar')
+      $uploadProgressbar.css(
         'width',
         progress + '%'
       )
-      $('#upload-progress .progress-bar').attr(
+
+      $uploadProgressbar.attr(
         'aria-valuenow',
         progress
       )
     },
 
+    // Render table and show upload results.
     done: function (e, data) {
       if (data.result.success) {
         $('#document-list-form_table').html(data.result.data)
@@ -57,7 +76,9 @@ function configureFileUploadWidget () {
   }).prop('disabled', !$.support.fileInput).parent().addClass($.support.fileInput ? undefined : 'disabled')
 }
 
+// Alias for $(document).ready()
 $(function () {
+  // Configure the file upload widget as soon as the page loads.
   configureFileUploadWidget()
 
   // Disable default drag and drop behaviour to enable file upload dropzone
@@ -66,35 +87,3 @@ $(function () {
     e.preventDefault()
   })
 })
-
-// Submit post on submit
-// $('#document-list-form').on('submit', function (event) {
-//   $('body').removeClass('loaded')
-//   event.preventDefault()
-//
-//   $.ajax({
-//     url: window.location.pathname, // the endpoint
-//     type: 'POST', // http method
-//     data: $(this).serialize(), // data sent with the post request
-//     dataType: 'json',
-//
-//     // handle a successful response
-//     success: function (json) {
-//       if (json.success) {
-//         $('#document-list-form').html(json.data)
-//         messages.success(json.message, true)
-//       } else {
-//         messages.error(json.message + ': ' + JSON.stringify(json.data), true)
-//       }
-//     },
-//
-//     // handle a non-successful response
-//     error: function (xhr, errmsg, err) {
-//       messages.error(xhr.status + ': ' + err, false)
-//     }
-//
-//   }).then(function () {
-//     $('body').addClass('loaded')
-//     configureFileUploadWidget()
-//   })
-// })

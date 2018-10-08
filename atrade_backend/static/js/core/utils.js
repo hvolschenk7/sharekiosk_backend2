@@ -12,7 +12,11 @@
 
   var utils = {
 
-    // using jQuery
+    /**
+     * Enable CSRF protection for AJAX calls.
+     *
+     * See: https://docs.djangoproject.com/en/2.1/ref/csrf/#ajax
+     */
     getCookie: function (name) {
       var cookieValue = null
       if (document.cookie && document.cookie !== '') {
@@ -34,14 +38,30 @@
       return (/^(GET|HEAD|OPTIONS|TRACE)$/.test(method))
     },
 
+    /**
+     * Round the float to two decimal places.
+     * @param amt {float} - The number to round.
+     * @returns {number} - amt, rounded to two decimal places.
+     */
     round: function (amt) {
       return Number(Math.round(amt + 'e2') + 'e-2')
     },
 
+    /**
+     * Floor function for rounding numbers to two decimal places. Same as round but will always round down.
+     * @param amt {float} - The number to round.
+     * @returns {number} - amd, rounded down to two decimal places.
+     */
     floor: function (amt) {
       return Number(Math.floor(((amt + 'e2') * 100) / 100) + 'e-2')
     },
 
+    /**
+     * Adds thousands separators to a string representing some number.
+     * @param value - A string or number to add the separators to.
+     * @param separator - The separator character to use. Defaults to ','.
+     * @returns {*} - The value in the format xxx,xxx,xxx.xx
+     */
     thousandsSeparator: function (value, separator) {
       var s = separator || ','
       if (typeof value !== 'string') {
@@ -54,6 +74,12 @@
       return value
     },
 
+    /**
+     * Convenience method for formatting amounts.
+     * @param amt {number} - The amount to format.
+     * @returns {*} - The amount rounded down to two decimal places, with thousands separator added, in the
+     * format xxx,xxx,xxx.xx.
+     */
     formatAmount: function (amt) {
       if (amt === 0) {
         return amt
@@ -62,6 +88,11 @@
       return utils.thousandsSeparator(amt)
     },
 
+    /**
+     * Counts the number of decimal places that the number has.
+     * @param num - The number to count the decimal places for.
+     * @returns {number} - The number of decimal places (e.g. xxx.xxx would return 3).
+     */
     decimalPlaces: function (num) {
       var match = ('' + num).match(/(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/)
       if (!match) {
@@ -75,23 +106,67 @@
         (match[2] ? +match[2] : 0))
     },
 
+    /**
+     * Converts the first character of a string to uppercase.
+     * @param string - The string to convert.
+     * @returns {string} - string with the first character converted to uppercase.
+     */
     upperCase: function (string) {
       return string.charAt(0).toUpperCase() + string.slice(1)
     },
 
-    showEmptyTableMessage: function (element, message) {
+    /**
+     * Can be used to allow django-tables2 to simulate the output of charts.js when the dataset is empty: will
+     * display 'No data to display' instead of rendering the usual table HTML fragment.
+     *
+     * See: 'utils.registerNoDataHandler'.
+     *
+     * @param $element - The jQuery object that the table is linked to. Will usually be an empty div used as the table
+     * container.
+     *
+     * @param message - The message to display. Defaults to 'No data to display'.
+     */
+    showEmptyTableMessage: function ($element, message) {
       if (typeof message === 'undefined') {
         message = 'No data to display'
       }
-      element.html('<div class="text-primary text-center">' + message + '</div>')
+      $element.html('<div class="text-primary text-center">' + message + '</div>')
     },
 
-    showSpinnerFor: function (element) {
-      element.html(
+    /**
+      * Add placeholder message in case no data is available for the chart.
+      */
+    registerNoDataHandler: function () {
+      Chart.plugins.register({
+        afterDraw: function (chart) {
+          if (chart.data.datasets.length === 1 && chart.data.datasets[0].data[0] === 0) {
+            // No data is present
+            var ctx = chart.chart.ctx
+            var width = chart.chart.width
+            var height = chart.chart.height
+            chart.clear()
+
+            ctx.save()
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText('No data to display', width / 2, height / 2)
+            ctx.restore()
+          }
+        }
+      })
+    },
+
+    /**
+     * Can be used to show a spinner icon while an HTML fragment is being retrieved from the Django application.
+     *
+     * @param $element - The jQuery element object that the icon should be displayed in - usually an empty div.
+     */
+    showSpinnerFor: function ($element) {
+      $element.html(
         '<div class="spinner-container h-100 d-flex justify-content-center">' +
         '<div class="spinner align-self-center"></div></div>'
       )
-    },
+    }
   }
 
   return utils

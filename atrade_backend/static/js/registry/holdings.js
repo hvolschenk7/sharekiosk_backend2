@@ -12,18 +12,23 @@
 
   var holdings = {
 
+    /**
+     * Initialize the user interface for the registry holdings page.
+     */
     initUI: function () {
       let holdingsTableElement = $('#holdings_table')
       // Use django-autocomplete-light's jQuery instance for registering the event listeners.
       // See: https://django-autocomplete-light.readthedocs.io/en/master/install.html?highlight=jquery#configuration
       // See: https://github.com/yourlabs/django-autocomplete-light/blob/af721ca54c75625d80b22007db70c93ca096b81c/src/dal/static/autocomplete_light/jquery.init.js
-      let selectElement = yl.jQuery('.modelselect2')
+      let $selectElement = yl.jQuery('.modelselect2')
 
-      selectElement.on('select2:select', function (e) {
+      // Listen for changes to the current select2 selection.
+      $selectElement.on('select2:select', function (e) {
         let data = e.params.data
         if (data.id.length > 0) {
           holdings.updateHoldingsTable(holdingsTableElement, data.id)
         } else {
+          // Shortcut to avoid expense request: without an account ID we won't be able to find holdings.
           messages.error(
             'Cannot retrieve holdings. Client ' + data.text + 'does not yet have a registry ' +
             'account ID assigned.'
@@ -32,15 +37,26 @@
         }
       })
 
-      selectElement.on('select2:unselect', function (e) {
+      // Listen for events where user clears the current selection.
+      $selectElement.on('select2:unselect', function (e) {
+        // Retrieve all available holdings.
         holdings.updateHoldingsTable(holdingsTableElement)
       })
 
+      // Show all holdings as soon as the page loads.
       holdings.updateHoldingsTable(holdingsTableElement)
     },
 
-    updateHoldingsTable: function (element, clientUUID) {
-      utils.showSpinnerFor(element)
+    /**
+     * Perform AJAX call to dynamically update the holdings table.
+     *
+     * @param $element - The jQuery object to append the table to. Will usually be an empty div.
+     *
+     * @param clientUUID {string}- Optional. The UUID of the client to retrieve the holdings for. Will select all
+     * available holdings if omitted or an empty string.
+     */
+    updateHoldingsTable: function ($element, clientUUID) {
+      utils.showSpinnerFor($element)
 
       let uuidSuffix = ''
       if (typeof (clientUUID) === 'undefined') {
@@ -58,16 +74,16 @@
 
       ajaxCall.done(function (result) {
         if (result.success) {
-          element.html(result.data)
+          $element.html(result.data)
         } else {
-          messages.error(result.message, true)
-          utils.showEmptyTableMessage(element)
+          messages.error(result.message, false)
+          utils.showEmptyTableMessage($element)
         }
       })
 
       ajaxCall.fail(function (jqXHR, textStatus, errorThrown) {
         messages.error('Error retrieving holdings - ' + jqXHR.status + ': ' + errorThrown, false)
-        utils.showEmptyTableMessage(element)
+        utils.showEmptyTableMessage($element)
       })
     }
   }

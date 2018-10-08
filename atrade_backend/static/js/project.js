@@ -20,8 +20,11 @@ $('.form-group').removeClass('row')
 
 var csrftoken = utils.getCookie('csrftoken')
 
+/**
+ * Global configuration for all Javascript elements and libraries.
+ */
 $(function () {
-  // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/es/2.0/ref/csrf/#ajax
+  // Set CSRF token header for AJAX requests. See: https://docs.djangoproject.com/en/2.1/ref/csrf/#ajax
   $.ajaxSetup({
     beforeSend: function (xhr, settings) {
       if (!utils.csrfSafeMethod(settings.type) && !this.crossDomain) {
@@ -30,7 +33,8 @@ $(function () {
     }
   })
 
-  // Specify century to use for two-digit dates. See 'Parsing two digit years' section of http://momentjs.com/docs/#/parsing/string-format/
+  // Specify century to use for two-digit dates.
+  // See 'Parsing two digit years' section of http://momentjs.com/docs/#/parsing/string-format/
   moment.parseTwoDigitYear = function (yearString) {
     if (parseInt(yearString) <= 15) {
       return parseInt(yearString) + 2000
@@ -39,11 +43,12 @@ $(function () {
     }
   }
 
-  // Enable bootstrap popovers
+  // Enable bootstrap popovers for all HTML tags that have the 'data-toggle="tooltip"' attribute.
   $(function () {
     $('[data-toggle="tooltip"]').tooltip()
   })
 
+  // Set polling of registry connection status every 60 seconds.
   connections.updateRegistryConnectionStatus()
   // TODO: Replace interval with socket connections to eliminate expensive continuous polling.
   let handler = setInterval(connections.updateRegistryConnectionStatus, 60000)

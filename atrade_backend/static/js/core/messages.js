@@ -12,6 +12,16 @@
 
   var messages = {
 
+    /**
+     * Add a message to Django's 'messages' container.
+     *
+     * @param level {string} - The message level (e.g. 'info', 'success', 'warning', or 'error'. Should correspond with
+     * Bootstrap's alert levels - see: https://getbootstrap.com/docs/4.1/utilities/colors/
+     *
+     * @param message {string} - The message to display.
+     * @param overwrite {boolean} - Set this to 'true' to remove previously rendered messages and onlly display the
+     * current message
+     */
     addMessage: function (level, message, overwrite) {
       if (typeof overwrite === 'undefined') {
         overwrite = false

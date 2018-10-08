@@ -12,6 +12,11 @@
 
   var clientForm = {
 
+    /**
+     * Initialize the form fields. Sets form defaults for different types of juristic persons.
+     *
+     * @param clientType {string} - The type of client that the form should be initialized for.
+     */
     initFields: function (clientType) {
       // Replace hyphens in slug with underscores
       clientType = clientType.replace('-', '_')
@@ -23,6 +28,7 @@
         // Set date of birth from ID number
         $('#id_juristic_person_individual-identifier').on('change', function () {
           if ($('#id_juristic_person_individual-identifier_type').find(':selected').text().includes('(checked)')) {
+
             var date = new moment($(this).val().substring(0, 6), 'YYMMDD').toDate()
             $('#id_juristic_person_individual-date_of_birth').val(moment(date).format('YYYY-MM-DD'))
           }
@@ -35,23 +41,26 @@
         $('.select-dateinyear-day').val('28')
         $('.select-dateinyear-month').val('2')
       } else {
-        console.error('Unknown client type ' + clientType)
+        messages.error('Unknown client type ' + clientType)
       }
 
+      // Copy user's email address to the contact's email address by default.
       $('#id_user-email').one('change', function () {
         $('#id_contact-email_address').val($(this).val())
       })
 
+      // Checkbox for copying residential address to postal address.
       $('#id_postal-checkbox').on('change', function () {
+        let $paneElement = $('#id_postal-pane')
         if ($(this).is(':checked')) {
-          $('#id_postal-pane').fadeOut('slow', function () {
-            $('#id_postal-pane').addClass('invisible')
+          $paneElement.fadeOut('slow', function () {
+            $paneElement.addClass('invisible')
             $('#id_postal_address-line_1').removeAttr('required')
             $('#id_postal_address-city').removeAttr('required')
           })
         } else {
-          $('#id_postal-pane').removeClass('invisible')
-          $('#id_postal-pane').fadeIn('slow')
+          $paneElement.removeClass('invisible')
+          $paneElement.fadeIn('slow')
           $('#id_postal_address-line_1').attr('required')
           $('#id_postal_address-city').attr('required')
         }

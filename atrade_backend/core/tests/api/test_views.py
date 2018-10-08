@@ -12,7 +12,7 @@ class ConnectionStatusAPIViewV1Mock(ConnectionStatusAPIViewV1):
 class TestConnectionStatusAPIViewV1:
 
     def test_get_unauthorized(self, rf, logged_in_user):
-        request = rf.get("connection_status/api/v1/")
+        request = rf.get("api/v1/connection_status/")
         request.user = logged_in_user
         response = ConnectionStatusAPIViewV1Mock.as_view()(request)
         assert response.status_code == 403
@@ -22,7 +22,7 @@ class TestConnectionStatusAPIViewV1:
             host=ConnectionStatusAPIViewV1Mock.host,
             port=ConnectionStatusAPIViewV1Mock.port
         )
-        request = rf.get("connection_status/api/v1/")
+        request = rf.get("api/v1/connection_status/")
         request.user = admin_user
         response = ConnectionStatusAPIViewV1Mock.as_view()(request)
         assert response.status_code == 200
@@ -32,7 +32,7 @@ class TestConnectionStatusAPIViewV1:
             host="localhost",
             port=80
         )
-        request = rf.get("connection_status/api/v1/")
+        request = rf.get("api/v1/connection_status/")
         request.user = admin_user
         response = ConnectionStatusAPIViewV1Mock.as_view()(request)
         assert response.status_code == 404
@@ -42,7 +42,7 @@ class TestConnectionStatusAPIViewV1:
             host=ConnectionStatusAPIViewV1Mock.host,
             port=ConnectionStatusAPIViewV1Mock.port
         )
-        request = rf.get("connection_status/api/v1/")
+        request = rf.get("api/v1/connection_status/")
         request.user = admin_user
         response = ConnectionStatusAPIViewV1Mock.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
