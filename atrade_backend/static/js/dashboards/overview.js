@@ -37,8 +37,10 @@
         targetID = targetURL
       }
 
-      var target = $('#' + targetID)
-      var url = '/dashboards/' + targetURL + '/' + periodDays + '/'
+      let $target = $('#' + targetID)
+      utils.showSpinnerFor($target)
+
+      let url = '/dashboards/' + targetURL + '/' + periodDays + '/'
       if (compare === true) {
         url += 'compare/'
       }
@@ -50,8 +52,8 @@
 
       ajaxCall.done(function (data) {
         // Format change percentage and indicator.
-        var change = data['change']
-        var changeIndicator = '<small class="pl-3 delta-indicator delta-'
+        let change = data['change']
+        let changeIndicator = '<small class="pl-3 delta-indicator delta-'
         if (change > 0) {
           changeIndicator += 'positive'
         } else {
@@ -59,11 +61,11 @@
         }
         changeIndicator += '">' + utils.formatAmount(change) + '%</small>'
 
-        target.find('h3').append('<span>' + data['count'] + '</span>' + changeIndicator)
+        $target.find('h3').append('<span>' + data['count'] + '</span>' + changeIndicator)
 
-        var ctx = target.find('canvas').get(0).getContext('2d')
-        var datasets = data['datasets']
-        for (var i = 0; i < datasets.length; i++) {
+        let ctx = $target.find('canvas').get(0).getContext('2d')
+        let datasets = data['datasets']
+        for (let i = 0; i < datasets.length; i++) {
           datasets[i].borderColor = 'rgba(255,255,255,.65)'
           datasets[i].pointRadius = 0
           datasets[i].backgroundColor = 'rgb(105,155,216)'
@@ -106,8 +108,9 @@
 
       ajaxCall.always(function () {
         // Hide loading spinner and show the statcard and chart.
-        target.children(':first').removeClass('d-flex').addClass('d-none')
-        target.children('.invisible').removeClass('invisible')
+        // target.children(':first').removeClass('d-flex').addClass('d-none')
+        utils.hideSpinnerFor($target)
+        $target.children('.invisible').removeClass('invisible')
       })
     },
 
@@ -123,8 +126,10 @@
         targetID = targetURL
       }
 
-      var target = $('#' + targetID)
-      var url = '/dashboards/' + targetURL + '/'
+      let $target = $('#' + targetID)
+      utils.showSpinnerFor($target)
+
+      let url = '/dashboards/' + targetURL + '/'
 
       let ajaxCall = $.ajax({
         url: url,
@@ -132,27 +137,27 @@
       })
 
       ajaxCall.done(function (data) {
-        var scheme = new ColorScheme
+        let scheme = new ColorScheme()
         scheme.from_hex('3e6ea9') // Start the scheme
           .scheme('analogic')
           .variation('light')
 
-        var colors = scheme.colors()
-        var chartColours = []
+        let colors = scheme.colors()
+        let chartColours = []
 
-        for (var i = 0; i < data.datasets.length; i++) {
+        for (let i = 0; i < data.datasets.length; i++) {
           chartColours = []
-          for (var j = 0; j < data.datasets[i].data.length; j++) {
+          for (let j = 0; j < data.datasets[i].data.length; j++) {
             chartColours.push('#' + colors[Math.min(j, colors.length - 1)])
             data.datasets[i].backgroundColor = chartColours
           }
         }
 
         // Add custom label below the chart instead of using chart.js label features.
-        var label = '<span>' + data['datasets'][0]['label'] + '</span>' + '<h6>' + data['labels'].join(', ') + '</h6>'
-        target.find('div .text-center').append(label)
+        let label = '<span>' + data['datasets'][0]['label'] + '</span>' + '<h6>' + data['labels'].join(', ') + '</h6>'
+        $target.find('div .text-center').append(label)
 
-        var ctx = target.find('canvas').get(0).getContext('2d')
+        let ctx = $target.find('canvas').get(0).getContext('2d')
 
         new Chart(ctx, { // eslint-disable-line no-new
           type: 'doughnut',
@@ -170,14 +175,14 @@
             tooltips: {
               callbacks: {
                 label: function (tooltipItem, data) {
-                  var allData = data.datasets[tooltipItem.datasetIndex].data
-                  var tooltipLabel = data.labels[tooltipItem.index]
-                  var tooltipData = allData[tooltipItem.index]
-                  var total = 0
-                  for (var i in allData) {
+                  let allData = data.datasets[tooltipItem.datasetIndex].data
+                  let tooltipLabel = data.labels[tooltipItem.index]
+                  let tooltipData = allData[tooltipItem.index]
+                  let total = 0
+                  for (let i in allData) {
                     total += allData[i]
                   }
-                  var tooltipPercentage = (tooltipData / total) * 100
+                  let tooltipPercentage = (tooltipData / total) * 100
                   return tooltipLabel + ': ' + utils.thousandsSeparator(tooltipData) +
                     ' (' + utils.formatAmount(tooltipPercentage) + '%)'
                 }
@@ -193,8 +198,8 @@
 
       ajaxCall.always(function () {
         // Hide loading spinner and show the statcard and chart.
-        target.children(':first').removeClass('d-flex').addClass('d-none')
-        target.children('.invisible').removeClass('invisible')
+        utils.hideSpinnerFor($target)
+        $target.children('.invisible').removeClass('invisible')
       })
     }
   }

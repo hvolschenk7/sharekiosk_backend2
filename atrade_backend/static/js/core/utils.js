@@ -134,8 +134,8 @@
     },
 
     /**
-      * Add placeholder message in case no data is available for the chart.
-      */
+     * Add placeholder message in case no data is available for the chart.
+     */
     registerNoDataHandler: function () {
       Chart.plugins.register({
         afterDraw: function (chart) {
@@ -159,13 +159,49 @@
     /**
      * Can be used to show a spinner icon while an HTML fragment is being retrieved from the Django application.
      *
-     * @param $element - The jQuery element object that the icon should be displayed in - usually an empty div.
+     * @param $element {jQuery} - The jQuery element object that the icon should be displayed in - usually an empty div.
+     * @param inline {boolean} - Optional. 'false' if the spinner should be shown below $element (default). Setting this
+     * value to 'true' will cause the spinner to be rendered to the right of $element.
      */
-    showSpinnerFor: function ($element) {
-      $element.html(
-        '<div class="spinner-container h-100 d-flex justify-content-center">' +
-        '<div class="spinner align-self-center"></div></div>'
-      )
+    showSpinnerFor: function ($element, inline) {
+      if (typeof inline === 'undefined') {
+        inline = false
+      }
+
+      let $spinner = null
+      if (inline === true) {
+        // Check if a spinner was added to this element before.
+        $spinner = $element.siblings('.spinner-container')
+        if ($spinner.length > 0) {
+          // Just display existing spinner.
+          $spinner.addClass('d-flex').removeClass('d-none')
+        } else {
+          // Add a new spinner.
+          $element.after(
+            '<div class="spinner-container spinner d-flex float-right ml-1"></div>'
+          )
+        }
+      } else {
+        // Spinner displayed below $element
+        $spinner = $element.children('.spinner-container')
+        if ($spinner.length > 0) {
+          $spinner.addClass('d-flex').removeClass('d-none')
+        } else {
+          $element.prepend(
+            '<div class="spinner-container h-100 d-flex justify-content-center">' +
+            '<div class="spinner align-self-center"></div></div>'
+          )
+        }
+      }
+    },
+
+    /**
+     * Hide a spinner that was previously attached to an element, either as a sibling or a child.
+     * @param $element {jQuery} - The element that the spinner is attached to.
+     */
+    hideSpinnerFor: function ($element) {
+      $element.siblings('.spinner-container').addClass('d-none').removeClass('d-flex')
+      $element.children('.spinner-container').addClass('d-none').removeClass('d-flex')
     }
   }
 

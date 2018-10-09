@@ -16,6 +16,9 @@
      * Get the current clickatell account balance.
      */
     getBalance: function () {
+      let $accountBalance = $('#account_balance')
+      utils.showSpinnerFor($accountBalance, true)
+
       let ajaxCall = $.ajax({
         url: '/clickatell/api/v1/balance/',
         type: 'GET'
@@ -23,8 +26,9 @@
 
       ajaxCall.done(function (data) {
         // Update balance displayed on-screen
-        $('#account_balance-spinner').removeClass('spinner')
-        $('#account_balance').text('R ' + data.balance.toFixed(2))
+        utils.hideSpinnerFor($accountBalance)
+
+        $accountBalance.text('R ' + data.balance.toFixed(2))
         workflow.setWarningLevel(data.balance)
       })
 
@@ -62,7 +66,8 @@
      * @param clientUUID {string} - The UUID of the client record to send the pin to.
      */
     sendOTP: function (clientUUID) {
-      $('#otp_button-spinner').attr('class', 'float-right spinner ml-1')
+      let $buttonText = $('#otp_button-text')
+      utils.showSpinnerFor($buttonText, true)
 
       let ajaxCall = $.ajax({
         url: '/clickatell/api/v1/otp/' + clientUUID + '/',
@@ -82,7 +87,7 @@
       })
 
       ajaxCall.always(function () {
-        $('#otp_button-spinner').attr('class', 'd-none')
+        utils.hideSpinnerFor($buttonText)
       })
     }
   }
