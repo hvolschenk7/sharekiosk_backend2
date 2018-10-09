@@ -466,25 +466,25 @@ class TestClientModel:
         proto_client_individual = IndividualClientFactory.create()
         assert (
             str(proto_client_individual)
-            == f"{proto_client_individual.id} - {proto_client_individual.juristic_person_individual.get_full_name()}"
+            == f"{proto_client_individual.account_id} - {proto_client_individual.juristic_person_individual.get_full_name()}"
         )
 
     def test_string_representation_fallback(self):
-        proto_client_individual = IndividualClientFactory.create()
+        proto_client_individual = IndividualClientFactory.create(account_id=None)
         proto_client_individual.juristic_person_individual = None
 
         assert (
             str(proto_client_individual)
-            == f"{proto_client_individual.id} - {JuristicPersonModel.DEFAULT_NAME}"
+            == f"(Unlinked) - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
     def test_string_representation_fallback_not_saved(self):
-        proto_client_individual = IndividualClientFactory.build()
+        proto_client_individual = IndividualClientFactory.build(account_id=None)
         proto_client_individual.juristic_person_individual = None
 
         assert (
             str(proto_client_individual)
-            == f"Unknown - {JuristicPersonModel.DEFAULT_NAME}"
+            == f"(Unlinked) - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
     def test_get_absolute_url(self, proto_client_individual):

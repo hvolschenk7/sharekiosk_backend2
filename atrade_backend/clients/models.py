@@ -906,6 +906,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         blank=True,
         null=True,
         validators=[isdigit],
+        db_index=True,
         help_text=_(
             "The unique account identifier that was assigned by the registry."
         ),
@@ -1063,13 +1064,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         )
 
     def __str__(self):
-        identifier = "Unknown" if self.id is None else self.id
         name = (
             JuristicPersonModel.DEFAULT_NAME
             if self.juristic_person is None
             else self.get_full_name()
         )
-        return f"{identifier} - {name}"
+        if self.account_id is not None:
+            return f"{self.account_id} - {name}"
+        else:
+            return f"(Unlinked) - {name}"
 
 
 class DocumentType(AuditedModel, DateFramedModel):
