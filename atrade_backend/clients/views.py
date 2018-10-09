@@ -70,9 +70,14 @@ def _get_client_type_options():
 class ClientTable(tables.Table):
     class Meta:
         model = Client
-        fields = ("name", "identifier", "phone", "email", "user", "modified")
+        fields = ("account_id", "name", "identifier", "phone", "email", "user", "modified")
         sequence = fields
         attrs = {"class": "table text-nowrap"}
+
+    account_id = columns.Column(
+        verbose_name="Account ID",
+        accessor="account_id",
+    )
 
     name = columns.Column(
         verbose_name="Name",
