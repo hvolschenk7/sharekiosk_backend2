@@ -62,7 +62,17 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
 .select2-selection__rendered {
     padding-left: initial !important;
     line-height: 1.6 !important;
-    /*padding-right: initial !important;*/
+}
+
+
+/* Could not find a way to set 'query_string' container to 100% using crispy forms :( */
+#div_id_query_string {
+    width: 100%;
+}
+
+.select2-container {
+    float: right !important;
+    width: 100% !important;
 }
 
 
