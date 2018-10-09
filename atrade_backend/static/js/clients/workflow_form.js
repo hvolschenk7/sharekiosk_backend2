@@ -24,12 +24,12 @@
         type: 'GET'
       })
 
-      ajaxCall.done(function (data) {
+      ajaxCall.done(function (result) {
         // Update balance displayed on-screen
         utils.hideSpinnerFor($accountBalance)
 
-        $accountBalance.text('R ' + data.balance.toFixed(2))
-        workflow.setWarningLevel(data.balance)
+        $accountBalance.text('R ' + result.data.balance.toFixed(2))
+        workflow.setWarningLevel(result.data.balance)
       })
 
       ajaxCall.fail(function (xhr, errmsg, err) {
@@ -74,11 +74,11 @@
         type: 'GET'
       })
 
-      ajaxCall.done(function (data) {
-        if (data.errorCode === null) {
-          messages.info(data.result)
+      ajaxCall.done(function (result) {
+        if (result.success) {
+          messages.info(result.message)
         } else {
-          messages.error(data.result)
+          messages.error(result.message)
         }
       })
 

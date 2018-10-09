@@ -6,7 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core import validators
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
-from django.http import JsonResponse, HttpResponseRedirect
+from django.http import HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.urls import reverse
@@ -17,7 +17,7 @@ from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
-from ..core.views import NestedFormView
+from ..core.views import NestedFormView, JsonResponseResultMixin
 from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
 from .forms import (
     IndividualClientForm,
@@ -406,7 +406,7 @@ class DocumentDetailView(DocumentView):
 document_detail_view = DocumentDetailView.as_view()
 
 
-class DocumentUpdateView(DocumentView):
+class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
 
     permission_required = "clients.change_document"
 
@@ -452,13 +452,7 @@ class DocumentUpdateView(DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return JsonResponse(
-            {
-                "success": False,
-                "message": _(f"Error saving changes"),
-                "data": formset_errors,
-            }
-        )
+        return self.get_result(False, _(f"Error saving changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
@@ -515,17 +509,9 @@ class DocumentUpdateView(DocumentView):
 
             formset_html = render_crispy_form(formset, helper=helper, context=context)
 
-            return JsonResponse(
-                {"success": True, "message": message, "data": formset_html}
-            )
+            return self.get_result(True, message, formset_html)
 
-        return JsonResponse(
-            {
-                "success": False,
-                "message": _(f"Error uploading documents"),
-                "data": form.errors.get_json_data(),
-            }
-        )
+        return self.get_result(False, _(f"Error uploading documents"), form.errors.get_json_data())
 
 
 document_update_view = DocumentUpdateView.as_view()
