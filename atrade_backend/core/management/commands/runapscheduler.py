@@ -30,7 +30,7 @@ class Command(BaseCommand):
 
         scheduler.add_job(
             check_registry_connection_job,
-            trigger=IntervalTrigger(seconds=5),
+            trigger=IntervalTrigger(seconds=60),
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True

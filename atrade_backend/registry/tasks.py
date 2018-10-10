@@ -25,10 +25,10 @@ def check_registry_connection():
     Check the status of the connection to the 4AX registry.
 
     Will update the relevant ConnectionStatus database entry.
-    :return: None.
+    :return: The newly created or updated ConnectionStatus object for the registry system.
     """
 
-    ConnectionStatus.get_or_create(
+    return ConnectionStatus.get_or_create(
         settings.REGISTRY_API_HOST, int(settings.REGISTRY_API_PORT)
     )
 
@@ -47,7 +47,7 @@ def pull_holdings(broker_id=None, ids=None):
     Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
     input parameters are provided then holdings will be pulled for all existing Client objects in the database.
 
-    Will create or update the relevant Holdings database entries.
+    This function will create or update the relevant Holdings database entries.
 
     :param broker_id: The registry-assigned broker ID to retrieve holdings for.
     :param ids: A list of Client.account_ids to pull holdings for.
