@@ -36,7 +36,7 @@ class Holdings(TimeStampedModel):
         _("registry broker ID"),
         max_length=32,
         help_text=_(
-            "The exchange-issued identifier of the brokerage firm that the account belongs to."
+            "The registry-issued identifier of the brokerage firm that the account belongs to."
         ),
     )
 

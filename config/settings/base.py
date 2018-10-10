@@ -94,6 +94,7 @@ LOCAL_APPS = [
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     "atrade_backend.dashboards.apps.DashboardsAppConfig",
     "atrade_backend.registry.apps.RegistryAppConfig",
+    "atrade_backend.brokers.apps.BrokersAppConfig",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps

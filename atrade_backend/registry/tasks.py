@@ -23,7 +23,9 @@ def never_retry(retries_so_far, exception):
 def check_registry_connection():
     """
     Check the status of the connection to the 4AX registry.
-    :return: None
+
+    Will update the relevant ConnectionStatus database entry.
+    :return: None.
     """
 
     ConnectionStatus.get_or_create(
@@ -31,23 +33,41 @@ def check_registry_connection():
     )
 
 
+def _save_holdings(holdings):
+    for holdings_entry in holdings:
+        serializer = HoldingsSerializerV1(data=holdings_entry)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+
 @dramatiq.actor(retry_when=never_retry, time_limit=900000)
 @transaction.non_atomic_requests
-def pull_holdings():
+def pull_holdings(broker_id=None, ids=None):
     """
-    Pull holdings for every client that has a registry-assigned account number.
-    :return: None
-    """
-    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-    ids = Client.objects.values_list("account_id", flat=True)
-    document = RegistryDocument()
-    logger.info(f"Pulling holdings for {len(ids)} clients...")
+    Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
+    input parameters are provided then holdings will be pulled for all existing Client objects in the database.
 
-    for id in ids:
-        for holdings in api_client.action(document, ["GetHoldings"], params={"Account": id}):
-            serializer = HoldingsSerializerV1(data=holdings)
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
+    Will create or update the relevant Holdings database entries.
+
+    :param broker_id: The registry-assigned broker ID to retrieve holdings for.
+    :param ids: A list of Client.account_ids to pull holdings for.
+    :return: None.
+    """
+    if broker_id is None and (ids is None or len(ids) == 0):
+        logger.warning(f"No broker ID or client IDs specified. Pulling holdings for all existing clients.")
+        ids = Client.objects.values_list("account_id", flat=True)
+
+    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
+    document = RegistryDocument()
+
+    if ids is None or len(ids) == 0:
+        logger.info(f"Pulling holdings for all '{broker_id}' clients...")
+        holdings = api_client.action(document, ["GetHoldings"], params={"BrokerID": broker_id})
+        _save_holdings(holdings)
+    else:
+        logger.info(f"Pulling holdings for {len(ids)} clients...")
+        for account_id in ids:
+            holdings = api_client.action(document, ["GetHoldings"], params={"Account": account_id})
+            _save_holdings(holdings)
 
     logger.info(f"All holdings pulled successfully!")
-

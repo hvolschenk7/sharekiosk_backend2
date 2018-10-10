@@ -17,7 +17,7 @@ def check_registry_connection_job():
 
 
 def pull_holdings_job():
-    pull_holdings.send()
+    pull_holdings.send(broker_id="A_TRADE")
 
 
 class Command(BaseCommand):

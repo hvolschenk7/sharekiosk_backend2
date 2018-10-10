@@ -1,0 +1,15 @@
+[
+    {
+        "model": "brokers.broker",
+        "pk": 1,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "created_by": 1,
+            "modified_by": 1,
+            "name": "A-Trade",
+            "registry_id": "11339",
+            "exchange_id": "11339"
+        }
+    }
+]
