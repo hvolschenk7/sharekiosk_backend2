@@ -27,7 +27,7 @@
           registryStatusChange = data['modified']
           registryStatus = data['status']
 
-          var icon = $('#registry_connection-icon')
+          let icon = $('#registry_connection-icon')
           icon.removeClass('invisible').prop('title', utils.upperCase(registryStatus))
           if (registryStatus === utils.upperCase('online')) {
             icon.addClass('icon-record text-success')
@@ -36,7 +36,7 @@
           }
           icon.popover()
         }
-        var time = moment(registryStatusChange).calendar()
+        let time = moment(registryStatusChange).calendar()
         $('#registry_connection-status').removeClass('ml-3').text(time)
       })
 
@@ -57,6 +57,6 @@
   return connections
 })); // eslint-disable-line semi
 
-var registryStatusHandler = null
-var registryStatus = 'online'
-var registryStatusChange = 0
+var registryStatusHandler
+var registryStatus
+var registryStatusChange
