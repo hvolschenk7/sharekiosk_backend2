@@ -86,7 +86,7 @@ class AuditedModel(TimeStampedModel):
 
 class ConnectionStatus(TimeStampedModel):
     STATUS_CHOICES = Choices(
-        ("offline", _("Online")), ("online", _("Offline")), ("timeout", _("Timeout"))
+        ("online", _("Online")), ("offline", _("Offline")), ("timeout", _("Timeout"))
     )
 
     host = models.CharField(
@@ -169,7 +169,7 @@ class ConnectionStatus(TimeStampedModel):
             exception = None
             if status is None:
                 status, exception = cls._get_status(host, port)
-            if status.lower() != connection.status.lower():
+            if status != connection.status:
                 logger.info(f"Status has changed from '{connection.status}' to '{status}'.")
                 connection.status = status
                 connection.exception = str(exception) if exception is not None else None

@@ -88,7 +88,9 @@ class TestConnectionStatus:
         ):
             assert len(ConnectionStatus.objects.all()) == 0
             ConnectionStatus.get_or_create("mock_ip", 80)
-            assert len(ConnectionStatus.objects.all()) == 1
+
+            connection = ConnectionStatus.get_or_create("mock_ip", 80)
+            assert connection.status == ConnectionStatus.STATUS_CHOICES.online
 
     def test_get_or_create_refresh(self):
         with mock.patch(
