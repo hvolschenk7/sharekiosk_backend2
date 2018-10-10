@@ -29,7 +29,7 @@
 
           let icon = $('#registry_connection-icon')
           icon.removeClass('invisible').prop('title', utils.upperCase(registryStatus))
-          if (registryStatus === utils.upperCase('online')) {
+          if (registryStatus === 'online') {
             icon.addClass('icon-record text-success')
           } else {
             icon.addClass('icon-warning text-warning')
