@@ -17,7 +17,7 @@
      */
     getBalance: function () {
       let $accountBalance = $('#account_balance')
-      utils.showSpinnerFor($accountBalance, true)
+      utils.showSpinnerFor($accountBalance, 'right')
 
       let ajaxCall = $.ajax({
         url: '/clickatell/api/v1/balance/',
@@ -67,7 +67,7 @@
      */
     sendOTP: function (clientUUID) {
       let $buttonText = $('#otp_button-text')
-      utils.showSpinnerFor($buttonText, true)
+      utils.showSpinnerFor($buttonText, 'right')
 
       let ajaxCall = $.ajax({
         url: '/clickatell/api/v1/otp/' + clientUUID + '/',

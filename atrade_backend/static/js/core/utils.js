@@ -160,38 +160,34 @@
      * Can be used to show a spinner icon while an HTML fragment is being retrieved from the Django application.
      *
      * @param $element {jQuery} - The jQuery element object that the icon should be displayed in - usually an empty div.
-     * @param inline {boolean} - Optional. 'false' if the spinner should be shown below $element (default). Setting this
-     * value to 'true' will cause the spinner to be rendered to the right of $element.
+     * @param pos {string} - Optional. 'left' or 'right' depending on if the spinner should be shown to the left or
+     * right of $element. Omitting this parameter will cause the spinner to appear below $element (default)
      */
-    showSpinnerFor: function ($element, inline) {
-      if (typeof inline === 'undefined') {
-        inline = false
+    showSpinnerFor: function ($element, pos) {
+      let $spinner = $element.find('.spinner-container')
+      if ($spinner.length > 0) {
+        // Spinner was added before, just show it again.
+        $spinner.removeClass('d-none')
+        return
       }
 
-      let $spinner = null
-      if (inline === true) {
-        // Check if a spinner was added to this element before.
-        $spinner = $element.siblings('.spinner-container')
-        if ($spinner.length > 0) {
-          // Just display existing spinner.
-          $spinner.addClass('d-flex').removeClass('d-none')
-        } else {
-          // Add a new spinner.
-          $element.after(
-            '<div class="spinner-container spinner d-flex float-right ml-1"></div>'
-          )
-        }
-      } else {
+      if (typeof pos === 'undefined') {
         // Spinner displayed below $element
-        $spinner = $element.children('.spinner-container')
-        if ($spinner.length > 0) {
-          $spinner.addClass('d-flex').removeClass('d-none')
-        } else {
-          $element.prepend(
-            '<div class="spinner-container h-100 d-flex justify-content-center">' +
-            '<div class="spinner align-self-center"></div></div>'
-          )
-        }
+        $element.prepend(
+          '<div class="spinner-container h-100 d-flex justify-content-center">' +
+          '<div class="spinner align-self-center"></div></div>'
+        )
+      } else if (pos === 'left') {
+        // Add a new spinner to the left of $element.
+        $element.before(
+          '<div class="spinner-container spinner float-left mr-1"></div>'
+        )
+      } else if (pos === 'right') {
+        $element.after(
+          '<div class="spinner-container spinner float-right ml-1"></div>'
+        )
+      } else {
+        throw new Error('Unknown value provided for \'pos\'; should be either \'left\' or \'right\'.')
       }
     },
 
@@ -200,8 +196,7 @@
      * @param $element {jQuery} - The element that the spinner is attached to.
      */
     hideSpinnerFor: function ($element) {
-      $element.siblings('.spinner-container').addClass('d-none').removeClass('d-flex')
-      $element.children('.spinner-container').addClass('d-none').removeClass('d-flex')
+      $element.parent().find('.spinner-container').addClass('d-none').removeClass('d-flex')
     }
   }
 

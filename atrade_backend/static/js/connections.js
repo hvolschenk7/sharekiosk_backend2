@@ -16,6 +16,9 @@
      * Check the status of the connection to the 4AX registry.
      */
     updateRegistryConnectionStatus: function () {
+      let $iconElement = $('#registry_connection-icon')
+      let $statusElement = $('#registry_connection-status')
+
       let ajaxCall = $.ajax({
         url: '/registry/api/v1/connection_status/',
         type: 'GET'
@@ -27,17 +30,19 @@
           registryStatusChange = data['modified']
           registryStatus = data['status']
 
-          let icon = $('#registry_connection-icon')
-          icon.removeClass('invisible').prop('title', utils.upperCase(registryStatus))
+          $iconElement.prop('title', utils.upperCase(registryStatus))
+
           if (registryStatus === 'online') {
-            icon.addClass('icon-record text-success')
+            $iconElement.removeClass('icon-warning text-warning')
+            $iconElement.addClass('icon-controller-record text-success')
           } else {
-            icon.addClass('icon-warning text-warning')
+            $iconElement.removeClass('icon-controller-record text-success')
+            $iconElement.addClass('icon-warning text-warning')
           }
-          icon.popover()
+          $iconElement.popover()
         }
         let time = moment(registryStatusChange).calendar()
-        $('#registry_connection-status').removeClass('ml-3').text(time)
+        $statusElement.text(time)
       })
 
       ajaxCall.fail(function (xhr, errmsg, err) {
