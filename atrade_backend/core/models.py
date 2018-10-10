@@ -170,11 +170,13 @@ class ConnectionStatus(TimeStampedModel):
             if status is None:
                 status, exception = cls._get_status(host, port)
             if status.lower() != connection.status.lower():
+                logger.info(f"Status has changed from '{connection.status}' to '{status}'.")
                 connection.status = status
                 connection.exception = str(exception) if exception is not None else None
                 connection.traceback = (
                     str(exception.__traceback__) if exception is not None else None
                 )
+                logger.info(f"Saving new connection status to database: {connection}.")
                 connection.save()
 
         except ConnectionStatus.DoesNotExist:
@@ -190,7 +192,7 @@ class ConnectionStatus(TimeStampedModel):
                     traceback.format_exception(type(exception), exception, tb)
                 ),
             )
-            logger.info(f"Saving connection history: {connection}.")
+            logger.info(f"Saving initial connection history: {connection}.")
             connection.save()
 
         return connection
