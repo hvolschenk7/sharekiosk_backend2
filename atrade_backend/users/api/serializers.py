@@ -38,5 +38,6 @@ class UserSerializerV1(serializers.ModelSerializer):
 
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
             attrs["email"] = "portal@atrade.co.za"
+            attrs["password"] = "!Password123#"
 
         return attrs
