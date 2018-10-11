@@ -67,7 +67,9 @@ class NestedModelForm(forms.ModelForm):
 
         self.parent_instance = parent_instance
         self.helper = FormHelper()
-        self.helper.html5_required = True  # Ensures that the 'required' HTML attribute is set - used by select2.js
+        self.helper.html5_required = (
+            True
+        )  # Ensures that the 'required' HTML attribute is set - used by select2.js
         self.configure_form(read_only=read_only)
 
     def configure_form(self, read_only=False):

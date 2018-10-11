@@ -16,7 +16,10 @@ class TestHTMLFragmentView:
             def _get_html_fragment(self, request, *args, **kwargs):
                 return "<div>this is a test</div>"
 
-        assert HTMLFragmentViewMock()._get_html_fragment(rf.get("/")) == "<div>this is a test</div>"
+        assert (
+            HTMLFragmentViewMock()._get_html_fragment(rf.get("/"))
+            == "<div>this is a test</div>"
+        )
 
     def test_get(self, rf):
         class HTMLFragmentViewMock(HTMLFragmentView):
@@ -24,4 +27,7 @@ class TestHTMLFragmentView:
                 return "<div>this is a test</div>"
 
         response = HTMLFragmentViewMock().get(rf.get("/"))
-        assert response.content == b'{"success": false, "message": null, "data": "<div>this is a test</div>"}'
+        assert (
+            response.content
+            == b'{"success": false, "message": null, "data": "<div>this is a test</div>"}'
+        )

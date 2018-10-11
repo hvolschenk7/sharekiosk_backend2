@@ -19,7 +19,11 @@ from ...clients.tests.factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     TrustClientFactory,
-    IndividualFactory, ContactFactory, CompanyFactory, TrustFactory)
+    IndividualFactory,
+    ContactFactory,
+    CompanyFactory,
+    TrustFactory,
+)
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -36,7 +40,8 @@ from ...clients.views import (
     ClientUpdateView,
     DocumentView,
     WorkflowView,
-    ClientAutoCompleteView)
+    ClientAutoCompleteView,
+)
 from ...core.views import NestedFormView
 
 
@@ -199,7 +204,11 @@ class TestClientAutoCompleteView:
         CompanyClientFactory.create_batch(5)
 
         test_view.q = "123"  # Test first name
-        assert list(test_view.get_queryset())[0].get_full_name().endswith(company.get_full_name())
+        assert (
+            list(test_view.get_queryset())[0]
+            .get_full_name()
+            .endswith(company.get_full_name())
+        )
 
 
 class TestClientView:

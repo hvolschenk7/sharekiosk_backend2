@@ -14,9 +14,7 @@ class TestBalanceViewV1:
 
         assert response.status_code == 403
 
-    def test_get_authorized_view(
-        self, rf, admin_user, balance_sample
-    ):
+    def test_get_authorized_view(self, rf, admin_user, balance_sample):
         with mock.patch(
             "atrade_backend.clickatell.api.views.coreapi.Client.action",
             autospec=True,
@@ -51,9 +49,7 @@ class TestOTPViewV1:
 
         assert response.status_code == 403
 
-    def test_get_authorized_view(
-        self, rf, logged_in_user, messages_sample
-    ):
+    def test_get_authorized_view(self, rf, logged_in_user, messages_sample):
         with mock.patch(
             "atrade_backend.clickatell.api.views.coreapi.Client.action",
             autospec=True,

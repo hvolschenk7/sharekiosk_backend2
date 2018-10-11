@@ -29,8 +29,10 @@ from ..users.models import User
 class AutoFillClientSearchForm(Form):
     query_string = ModelChoiceField(
         queryset=Client.objects.none(),
-        widget=autocomplete.ModelSelect2(attrs={"data-placeholder": _("Enter client name or account ID")}),
-        required=False
+        widget=autocomplete.ModelSelect2(
+            attrs={"data-placeholder": _("Enter client name or account ID")}
+        ),
+        required=False,
     )
 
     def __init__(self, *args, **kwargs):
@@ -60,9 +62,7 @@ class UserForm(NestedModelForm):
         parent_model = Client
         foreign_key_field = "user"
 
-        widgets = {
-            "security_question": autocomplete.ListSelect2(),
-        }
+        widgets = {"security_question": autocomplete.ListSelect2()}
 
 
 class BankAccountForm(NestedModelForm):
@@ -81,9 +81,7 @@ class BankAccountForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "bank_account"
 
-        widgets = {
-            "bank_name": autocomplete.ListSelect2(),
-        }
+        widgets = {"bank_name": autocomplete.ListSelect2()}
 
 
 class ResidentialAddressForm(NestedModelForm):
@@ -94,9 +92,7 @@ class ResidentialAddressForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "residential_address"
 
-        widgets = {
-            "province": autocomplete.ListSelect2(),
-        }
+        widgets = {"province": autocomplete.ListSelect2()}
 
 
 class PostalAddressForm(NestedModelForm):
@@ -107,9 +103,7 @@ class PostalAddressForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "postal_address"
 
-        widgets = {
-            "province": autocomplete.ListSelect2(),
-        }
+        widgets = {"province": autocomplete.ListSelect2()}
 
 
 class AlternateContactForm(NestedModelForm):

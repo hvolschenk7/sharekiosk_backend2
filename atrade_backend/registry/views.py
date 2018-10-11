@@ -15,13 +15,13 @@ class HoldingsTable(tables.Table):
     available = columns.Column()
     locked = columns.Column()
     balance = columns.Column()
-    last_update_time = columns.DateColumn(verbose_name="Last Registry Change", format="D, N j, Y, G:i")
+    last_update_time = columns.DateColumn(
+        verbose_name="Last Registry Change", format="D, N j, Y, G:i"
+    )
     modified = columns.DateColumn(verbose_name="Last Synced", format="D, N j, Y, G:i")
 
 
-class HoldingsView(
-    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
-):
+class HoldingsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = "registry.view_holdings"
 
     template_name = "registry/holdings.html"

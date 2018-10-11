@@ -64,15 +64,21 @@ class TestHoldingsView:
             last_update_time=now - timedelta(days=5),
         )
         cash_x = HoldingsFactory(
-            symbol=Holdings.CASH_SYMBOL, account_id=client_x.account_id, last_update_time=now - timedelta(days=4),
+            symbol=Holdings.CASH_SYMBOL,
+            account_id=client_x.account_id,
+            last_update_time=now - timedelta(days=4),
         )
 
         client_y = IndividualClientFactory.create(account_id="YYY")
         security_y = HoldingsFactory.create(
-            symbol="YAA", account_id=client_y.account_id, last_update_time=now - timedelta(days=3),
+            symbol="YAA",
+            account_id=client_y.account_id,
+            last_update_time=now - timedelta(days=3),
         )
         cash_y = HoldingsFactory(
-            symbol=Holdings.CASH_SYMBOL, account_id=client_y.account_id, last_update_time=now - timedelta(days=2),
+            symbol=Holdings.CASH_SYMBOL,
+            account_id=client_y.account_id,
+            last_update_time=now - timedelta(days=2),
         )
 
         admin_browser.get(f"{live_server.url}/registry/holdings/")
@@ -80,10 +86,20 @@ class TestHoldingsView:
             # We have at least two AJAX calls on this page (including one to check registry connection)
 
             with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(f"//table[@class='table text-nowrap']")
+                table = admin_browser.find_element_by_xpath(
+                    f"//table[@class='table text-nowrap']"
+                )
                 table_rows = table.find_elements_by_tag_name("tr")
 
-                assert table_rows[1].text.startswith(f"{client_y.account_id} {cash_y.symbol}")
-                assert table_rows[2].text.startswith(f"{client_y.account_id} {security_y.symbol}")
-                assert table_rows[3].text.startswith(f"{client_x.account_id} {cash_x.symbol}")
-                assert table_rows[4].text.startswith(f"{client_x.account_id} {security_x.symbol}")
+                assert table_rows[1].text.startswith(
+                    f"{client_y.account_id} {cash_y.symbol}"
+                )
+                assert table_rows[2].text.startswith(
+                    f"{client_y.account_id} {security_y.symbol}"
+                )
+                assert table_rows[3].text.startswith(
+                    f"{client_x.account_id} {cash_x.symbol}"
+                )
+                assert table_rows[4].text.startswith(
+                    f"{client_x.account_id} {security_x.symbol}"
+                )

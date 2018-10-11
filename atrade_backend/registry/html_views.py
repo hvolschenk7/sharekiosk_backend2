@@ -14,9 +14,7 @@ from .models import Holdings
 from .views import HoldingsTable
 
 
-class HoldingsTableHTMLView(
-    HTMLFragmentView, SingleTableMixin, BaseListView
-):
+class HoldingsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView):
     template_name_suffix = ""  # Don't use usual '_list' suffix.
     permission_required = "holdings.view_holdings"
 
@@ -92,8 +90,7 @@ class HoldingsTableHTMLView(
 
             if client.account_id is None or len(client.account_id) == 0:
                 self.success = False
-                self.message = f"Cannot retrieve holdings. Client '{client}' does not yet have a registry " \
-                               f"account ID assigned."
+                self.message = f"Cannot retrieve holdings. Client '{client}' does not yet have a registry " f"account ID assigned."
                 return None
 
             self.queryset = self.model.objects.filter(account_id=client.account_id)
@@ -105,14 +102,17 @@ class HoldingsTableHTMLView(
             # When pagination is enabled and object_list is a queryset,
             # it's better to do a cheap query than to load the unpaginated
             # queryset in memory.
-            if self.get_paginate_by(self.object_list) is not None and hasattr(self.object_list, 'exists'):
+            if self.get_paginate_by(self.object_list) is not None and hasattr(
+                self.object_list, "exists"
+            ):
                 is_empty = not self.object_list.exists()
             else:
                 is_empty = not self.object_list
             if is_empty:
-                raise Http404(_("Empty list and '%(class_name)s.allow_empty' is False.") % {
-                    'class_name': self.__class__.__name__,
-                })
+                raise Http404(
+                    _("Empty list and '%(class_name)s.allow_empty' is False.")
+                    % {"class_name": self.__class__.__name__}
+                )
         context = self.get_context_data()
         fragment = utils.get_django_tables2_html(Context(dict_=context), request)
         self.success = True

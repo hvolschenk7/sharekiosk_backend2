@@ -70,14 +70,19 @@ def _get_client_type_options():
 class ClientTable(tables.Table):
     class Meta:
         model = Client
-        fields = ("account_id", "name", "identifier", "phone", "email", "user", "modified")
+        fields = (
+            "account_id",
+            "name",
+            "identifier",
+            "phone",
+            "email",
+            "user",
+            "modified",
+        )
         sequence = fields
         attrs = {"class": "table text-nowrap"}
 
-    account_id = columns.Column(
-        verbose_name="Account ID",
-        accessor="account_id",
-    )
+    account_id = columns.Column(verbose_name="Account ID", accessor="account_id")
 
     name = columns.Column(
         verbose_name="Name",
@@ -157,7 +162,7 @@ class ClientAutoCompleteView(
                 Q(juristic_person_individual__contact__first_name__istartswith=self.q),
                 Q(juristic_person_individual__contact__last_name__istartswith=self.q),
                 Q(juristic_person_company__name__istartswith=self.q),
-                Q(juristic_person_trust__name__istartswith=self.q)
+                Q(juristic_person_trust__name__istartswith=self.q),
             ]
             # Take one Q object from the list
             query = queries.pop()
@@ -517,7 +522,9 @@ class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
 
             return self.get_result(True, message, formset_html)
 
-        return self.get_result(False, _(f"Error uploading documents"), form.errors.get_json_data())
+        return self.get_result(
+            False, _(f"Error uploading documents"), form.errors.get_json_data()
+        )
 
 
 document_update_view = DocumentUpdateView.as_view()
@@ -565,9 +572,7 @@ class FicaTable(tables.Table):
     )
 
     start = columns.DateColumn(
-        verbose_name="Registered",
-        format="D, N j, Y",
-        order_by="start"
+        verbose_name="Registered", format="D, N j, Y", order_by="start"
     )
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 

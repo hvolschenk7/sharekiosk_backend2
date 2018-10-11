@@ -162,7 +162,9 @@ class ConnectionStatus(TimeStampedModel):
     @classmethod
     def get_or_create(cls, host, port, status=None):
         try:
-            logger.info(f"Looking for '{host}:{port}' connection history in database...")
+            logger.info(
+                f"Looking for '{host}:{port}' connection history in database..."
+            )
             connection = ConnectionStatus.objects.get(host=host, port=port)
             logger.info(f"Connection status was last changed on {connection.modified}.")
 
@@ -170,7 +172,9 @@ class ConnectionStatus(TimeStampedModel):
             if status is None:
                 status, exception = cls._get_status(host, port)
             if status != connection.status:
-                logger.info(f"Status has changed from '{connection.status}' to '{status}'.")
+                logger.info(
+                    f"Status has changed from '{connection.status}' to '{status}'."
+                )
                 connection.status = status
                 connection.exception = str(exception) if exception is not None else None
                 connection.traceback = (

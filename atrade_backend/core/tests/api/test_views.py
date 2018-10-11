@@ -10,7 +10,6 @@ class ConnectionStatusAPIViewV1Mock(ConnectionStatusAPIViewV1):
 
 
 class TestConnectionStatusAPIViewV1:
-
     def test_get_unauthorized(self, rf, logged_in_user):
         request = rf.get("api/v1/connection_status/")
         request.user = logged_in_user
@@ -20,7 +19,7 @@ class TestConnectionStatusAPIViewV1:
     def test_get_authorized(self, rf, admin_user):
         ConnectionStatusFactory.create(
             host=ConnectionStatusAPIViewV1Mock.host,
-            port=ConnectionStatusAPIViewV1Mock.port
+            port=ConnectionStatusAPIViewV1Mock.port,
         )
         request = rf.get("api/v1/connection_status/")
         request.user = admin_user
@@ -28,10 +27,7 @@ class TestConnectionStatusAPIViewV1:
         assert response.status_code == 200
 
     def test_get_object_404(self, rf, admin_user):
-        ConnectionStatusFactory.create(
-            host="localhost",
-            port=80
-        )
+        ConnectionStatusFactory.create(host="localhost", port=80)
         request = rf.get("api/v1/connection_status/")
         request.user = admin_user
         response = ConnectionStatusAPIViewV1Mock.as_view()(request)
@@ -40,7 +36,7 @@ class TestConnectionStatusAPIViewV1:
     def test_get_object(self, rf, admin_user):
         ConnectionStatusFactory.create(
             host=ConnectionStatusAPIViewV1Mock.host,
-            port=ConnectionStatusAPIViewV1Mock.port
+            port=ConnectionStatusAPIViewV1Mock.port,
         )
         request = rf.get("api/v1/connection_status/")
         request.user = admin_user

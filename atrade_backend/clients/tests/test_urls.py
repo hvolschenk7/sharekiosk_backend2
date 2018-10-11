@@ -37,10 +37,7 @@ def test_create():
 
 
 def test_autocomplete():
-    assert (
-        reverse("clients:autocomplete")
-        == "/clients/autocomplete/"
-    )
+    assert reverse("clients:autocomplete") == "/clients/autocomplete/"
     assert resolve("/clients/autocomplete/").view_name == "clients:autocomplete"
 
 

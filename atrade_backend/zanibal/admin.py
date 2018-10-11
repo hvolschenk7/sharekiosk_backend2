@@ -128,7 +128,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
                 self.admin_site.each_context(request),
                 title="Background sync",
                 num=len(ids),
-                message_id=message_id
+                message_id=message_id,
             )
         else:
             log_records = sync_clients_from_zanibal_backend(ids)

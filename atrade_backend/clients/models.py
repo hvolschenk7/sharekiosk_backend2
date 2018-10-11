@@ -907,9 +907,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         null=True,
         validators=[isdigit],
         db_index=True,
-        help_text=_(
-            "The unique account identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique account identifier that was assigned by the registry."),
     )
 
     channel = models.CharField(
@@ -927,9 +925,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         blank=True,
         null=True,
         validators=[isdigit],
-        help_text=_(
-            "The unique client identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique client identifier that was assigned by the registry."),
     )
 
     client_group = models.ForeignKey(

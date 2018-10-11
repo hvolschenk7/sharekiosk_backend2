@@ -33,7 +33,7 @@ class Command(BaseCommand):
             trigger=IntervalTrigger(seconds=60),
             id="check_registry_connection",
             max_instances=1,
-            replace_existing=True
+            replace_existing=True,
         )
         logger.info("Added job 'check_registry_connection'.")
 
@@ -42,7 +42,7 @@ class Command(BaseCommand):
             trigger=CronTrigger(day_of_week="mon-fri", hour=9, minute=45),
             id="pull_holdings",
             max_instances=1,
-            replace_existing=True
+            replace_existing=True,
         )
         logger.info("Added job 'pull holdings'.")
 

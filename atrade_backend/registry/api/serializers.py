@@ -24,6 +24,7 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
     Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
     format.
     """
+
     ClientID = serializers.CharField(source="client_id")
     Account = serializers.CharField(source="account_id")
     BrokerID = serializers.CharField(source="broker_id")
@@ -87,6 +88,7 @@ class HoldingsSerializerV2(serializers.ModelSerializer):
     Version 2 of the Holdings serializer - outputs JSON in the same format as stored internally in for the 'Holdings'
     model.
     """
+
     class Meta:
         model = Holdings
         fields = (
@@ -111,6 +113,7 @@ class TransactionSerializerV1(serializers.ModelSerializer):
     Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
     format.
     """
+
     ClientID = serializers.CharField(source="account_id")
     Account = serializers.CharField(source="client_id")
     BrokerID = serializers.CharField(source="broker_id")
@@ -121,13 +124,21 @@ class TransactionSerializerV1(serializers.ModelSerializer):
     SecurityID = serializers.CharField(source="security_id")
     Symbol = serializers.CharField(source="symbol")
 
-    TransactionTypeID = serializers.ChoiceField(source="transaction_type", choices=Transaction.TYPE_CHOICES)
-    ReportingCode = serializers.ChoiceField(source="reporting_code", choices=Transaction.REPORTING_CODE_CHOICES)
+    TransactionTypeID = serializers.ChoiceField(
+        source="transaction_type", choices=Transaction.TYPE_CHOICES
+    )
+    ReportingCode = serializers.ChoiceField(
+        source="reporting_code", choices=Transaction.REPORTING_CODE_CHOICES
+    )
 
     TransactionDescription = serializers.CharField(source="description")
     TransactionDate = serializers.CharField(source="date")
-    TransactionQunatity = serializers.DecimalField(source="quantity", decimal_places=6, max_digits=12)
-    TransactionPrice = serializers.DecimalField(source="price", decimal_places=6, max_digits=12)
+    TransactionQunatity = serializers.DecimalField(
+        source="quantity", decimal_places=6, max_digits=12
+    )
+    TransactionPrice = serializers.DecimalField(
+        source="price", decimal_places=6, max_digits=12
+    )
     TradeID = serializers.CharField(source="trade_id")
 
     class Meta:

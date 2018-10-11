@@ -13,28 +13,106 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-    ]
+    dependencies = [migrations.swappable_dependency(settings.AUTH_USER_MODEL)]
 
     operations = [
         migrations.CreateModel(
-            name='Broker',
+            name="Broker",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('start', models.DateField(blank=True, default=datetime.date.today, help_text='Read-only. Date on which this record was created.', null=True, verbose_name='start')),
-                ('end', models.DateField(blank=True, help_text='Date up until which this record was valid for. Blank if currently still active.', null=True, verbose_name='end')),
-                ('name', models.CharField(help_text='Required. The name of this brokerage.', max_length=150, unique=True, verbose_name='name')),
-                ('registry_id', models.CharField(help_text='Required. The registry-issued identifier of the brokerage firm that the account belongs to.', max_length=32, verbose_name='registry broker ID')),
-                ('exchange_id', models.CharField(help_text='Required. The exchange-issued identifier of the brokerage firm that the account belongs to.', max_length=32, verbose_name='exchange broker ID')),
-                ('created_by', atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_brokers', to=settings.AUTH_USER_MODEL)),
-                ('modified_by', atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_brokers', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "start",
+                    models.DateField(
+                        blank=True,
+                        default=datetime.date.today,
+                        help_text="Read-only. Date on which this record was created.",
+                        null=True,
+                        verbose_name="start",
+                    ),
+                ),
+                (
+                    "end",
+                    models.DateField(
+                        blank=True,
+                        help_text="Date up until which this record was valid for. Blank if currently still active.",
+                        null=True,
+                        verbose_name="end",
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(
+                        help_text="Required. The name of this brokerage.",
+                        max_length=150,
+                        unique=True,
+                        verbose_name="name",
+                    ),
+                ),
+                (
+                    "registry_id",
+                    models.CharField(
+                        help_text="Required. The registry-issued identifier of the brokerage firm that the account belongs to.",
+                        max_length=32,
+                        verbose_name="registry broker ID",
+                    ),
+                ),
+                (
+                    "exchange_id",
+                    models.CharField(
+                        help_text="Required. The exchange-issued identifier of the brokerage firm that the account belongs to.",
+                        max_length=32,
+                        verbose_name="exchange broker ID",
+                    ),
+                ),
+                (
+                    "created_by",
+                    atrade_backend.core.fields.AutoCreatedByField(
+                        editable=False,
+                        help_text="The user account that was used to create this object.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="created_brokers",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "modified_by",
+                    atrade_backend.core.fields.AutoLastModifiedByField(
+                        editable=False,
+                        help_text="The user account that was used to modify this record last.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="modified_brokers",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.AlterUniqueTogether(
-            name='broker',
-            unique_together={('registry_id', 'exchange_id')},
+            name="broker", unique_together={("registry_id", "exchange_id")}
         ),
     ]

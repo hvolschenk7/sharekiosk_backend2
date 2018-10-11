@@ -7,7 +7,11 @@ from rest_framework.renderers import JSONRenderer
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.api.views import ConnectionStatusAPIViewV1
 
-from .serializers import HoldingsSerializerV1, TransactionSerializerV1, HoldingsSerializerV2
+from .serializers import (
+    HoldingsSerializerV1,
+    TransactionSerializerV1,
+    HoldingsSerializerV2,
+)
 from ..models import Holdings, Transaction
 
 
@@ -16,6 +20,7 @@ class AccountHoldingsViewV1(ListAPIView):
     Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
     serializer.
     """
+
     permission_classes = (ModelPermissionsWithView,)
     renderer_classes = (JSONRenderer,)
 
@@ -27,7 +32,9 @@ class AccountHoldingsViewV1(ListAPIView):
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
         if len(queryset) == 0:
-            raise Http404(f"No holdings found for account ID '{kwargs[self.lookup_url_kwarg]}'.")
+            raise Http404(
+                f"No holdings found for account ID '{kwargs[self.lookup_url_kwarg]}'."
+            )
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -46,6 +53,7 @@ class AccountHoldingsViewV2(AccountHoldingsViewV1):
     Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
     serializer.
     """
+
     serializer_class = HoldingsSerializerV2
 
 
@@ -57,6 +65,7 @@ class TransactionsViewV1(RetrieveAPIView):
     Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
     serializer.
     """
+
     permission_classes = (ModelPermissionsWithView,)
     lookup_field = lookup_url_kwarg = "account_id"
     queryset = Transaction.objects.all()
@@ -72,6 +81,7 @@ class RegistryConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     Returns the last known 4AX registry connection status in JSON format. The host and port information is read
     directly from the Django configuration settings via 'REGISTRY_API_HOST' and 'REGISTRY_API_PORT' respectively.
     """
+
     host = settings.REGISTRY_API_HOST
     port = int(settings.REGISTRY_API_PORT)
 

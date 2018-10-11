@@ -14,7 +14,9 @@ class HoldingsFactory(DjangoModelFactory):
     security_id = Faker("pystr", min_chars=12, max_chars=12)
     symbol = Faker("pystr", min_chars=6, max_chars=6)
 
-    cash_balance = available_cash = locked_cash = security_balance = available_security = locked_security = 0.00
+    cash_balance = (
+        available_cash
+    ) = locked_cash = security_balance = available_security = locked_security = 0.00
 
     class Meta:
         model = Holdings

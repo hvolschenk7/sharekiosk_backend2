@@ -7,8 +7,7 @@ class RegistryDocument(coreapi.Document):
     """ See /docs/endpoint_docs/help.html for details """
 
     def __init__(self):
-        registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}" \
-                       f"{settings.REGISTRY_API_ENDPOINT}"
+        registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}" f"{settings.REGISTRY_API_ENDPOINT}"
         super().__init__(
             title="4AX registry API",
             url=f"{registry_url}/",
@@ -74,11 +73,11 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
-                                        "to.",
+                            "to.",
                         ),
                     ],
                     description="Contains full details of registry client processed transactions by "
-                                "client / broker / security.",
+                    "client / broker / security.",
                 ),
             },
         )

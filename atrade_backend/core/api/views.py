@@ -16,7 +16,11 @@ class ConnectionStatusAPIViewV1(RetrieveAPIView):
 
     def get_object(self):
         if self.host is None or self.port is None:
-            raise ValueError(_("Must provide both a host name / IP and port number in order to check "
-                               "connection status."))
+            raise ValueError(
+                _(
+                    "Must provide both a host name / IP and port number in order to check "
+                    "connection status."
+                )
+            )
 
         return get_object_or_404(ConnectionStatus, host=self.host, port=self.port)

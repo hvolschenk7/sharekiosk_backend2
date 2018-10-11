@@ -10,63 +10,310 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Holdings',
+            name="Holdings",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('account_id', models.CharField(help_text='The unique account identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry account ID')),
-                ('client_id', models.CharField(help_text='The unique client identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry client ID')),
-                ('broker_id', models.CharField(help_text='The registry-issued identifier of the brokerage firm that the account belongs to.', max_length=32, verbose_name='registry broker ID')),
-                ('last_update_time', models.DateTimeField(help_text='Last time the account was updated by the registry.', verbose_name='last update time')),
-                ('status', models.IntegerField(choices=[(0, 'Disabled (inactive)'), (1, 'Enabled (active)'), (2, 'Liquidation only')], default=0, help_text='Status of this account (e.g. active, inactive, liquidation only).', verbose_name='account status')),
-                ('cash_balance', models.DecimalField(decimal_places=6, help_text='Total cash balance.', max_digits=12, verbose_name='total cash')),
-                ('available_cash', models.DecimalField(decimal_places=6, help_text='Total cash available.', max_digits=12, verbose_name='available cash')),
-                ('locked_cash', models.DecimalField(decimal_places=6, help_text='Total locked cash (unavailable).', max_digits=12, verbose_name='locked cash')),
-                ('security_id', models.CharField(help_text='Unique security identifier.', max_length=32, verbose_name='security ID')),
-                ('symbol', models.CharField(help_text='Asset name.', max_length=32, verbose_name='symbol')),
-                ('security_balance', models.DecimalField(decimal_places=6, help_text='Total security holding (available + locked).', max_digits=12, verbose_name='security balance')),
-                ('available_security', models.DecimalField(decimal_places=6, help_text='Available security holding.', max_digits=12, verbose_name='available securities')),
-                ('locked_security', models.DecimalField(decimal_places=6, help_text='Unavailable (locked) security holding.', max_digits=12, verbose_name='locked securities')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "account_id",
+                    models.CharField(
+                        help_text="The unique account identifier that was assigned by the registry.",
+                        max_length=32,
+                        validators=[atrade_backend.core.validators.isdigit],
+                        verbose_name="registry account ID",
+                    ),
+                ),
+                (
+                    "client_id",
+                    models.CharField(
+                        help_text="The unique client identifier that was assigned by the registry.",
+                        max_length=32,
+                        validators=[atrade_backend.core.validators.isdigit],
+                        verbose_name="registry client ID",
+                    ),
+                ),
+                (
+                    "broker_id",
+                    models.CharField(
+                        help_text="The registry-issued identifier of the brokerage firm that the account belongs to.",
+                        max_length=32,
+                        verbose_name="registry broker ID",
+                    ),
+                ),
+                (
+                    "last_update_time",
+                    models.DateTimeField(
+                        help_text="Last time the account was updated by the registry.",
+                        verbose_name="last update time",
+                    ),
+                ),
+                (
+                    "status",
+                    models.IntegerField(
+                        choices=[
+                            (0, "Disabled (inactive)"),
+                            (1, "Enabled (active)"),
+                            (2, "Liquidation only"),
+                        ],
+                        default=0,
+                        help_text="Status of this account (e.g. active, inactive, liquidation only).",
+                        verbose_name="account status",
+                    ),
+                ),
+                (
+                    "cash_balance",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Total cash balance.",
+                        max_digits=12,
+                        verbose_name="total cash",
+                    ),
+                ),
+                (
+                    "available_cash",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Total cash available.",
+                        max_digits=12,
+                        verbose_name="available cash",
+                    ),
+                ),
+                (
+                    "locked_cash",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Total locked cash (unavailable).",
+                        max_digits=12,
+                        verbose_name="locked cash",
+                    ),
+                ),
+                (
+                    "security_id",
+                    models.CharField(
+                        help_text="Unique security identifier.",
+                        max_length=32,
+                        verbose_name="security ID",
+                    ),
+                ),
+                (
+                    "symbol",
+                    models.CharField(
+                        help_text="Asset name.", max_length=32, verbose_name="symbol"
+                    ),
+                ),
+                (
+                    "security_balance",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Total security holding (available + locked).",
+                        max_digits=12,
+                        verbose_name="security balance",
+                    ),
+                ),
+                (
+                    "available_security",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Available security holding.",
+                        max_digits=12,
+                        verbose_name="available securities",
+                    ),
+                ),
+                (
+                    "locked_security",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Unavailable (locked) security holding.",
+                        max_digits=12,
+                        verbose_name="locked securities",
+                    ),
+                ),
             ],
-            options={
-                'verbose_name': 'holdings',
-                'verbose_name_plural': 'holdings',
-            },
+            options={"verbose_name": "holdings", "verbose_name_plural": "holdings"},
         ),
         migrations.CreateModel(
-            name='Transaction',
+            name="Transaction",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('account_id', models.CharField(help_text='The unique account identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry account ID')),
-                ('client_id', models.CharField(help_text='The unique client identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry client ID')),
-                ('broker_id', models.CharField(help_text='The exchange-issued identifier of the brokerage firm that the account belongs to.', max_length=32, verbose_name='registry broker ID')),
-                ('broker_rep_id', models.CharField(help_text='The exchange-issued identifier of the broker representative associated with the transaction.', max_length=32, verbose_name='registry broker representative ID')),
-                ('last_update_time', models.DateTimeField(help_text='Last time the account was updated by the registry.', verbose_name='last update time')),
-                ('security_id', models.CharField(help_text='Unique security identifier.', max_length=32, verbose_name='security ID')),
-                ('symbol', models.CharField(help_text='Asset name.', max_length=32, verbose_name='symbol')),
-                ('transaction_type', models.IntegerField(choices=[(1, 'Inflow'), (2, 'Outflow'), (3, 'Switch'), (4, 'Transfer')], help_text='The registry code for the transaction type processed.', verbose_name='transaction type')),
-                ('reporting_code', models.CharField(choices=[('redemption', 'Redemption'), ('investment', 'Investment')], help_text='The registry description code for the transaction processed.', max_length=32, verbose_name='reporting code')),
-                ('description', models.CharField(help_text='The description of the transaction processed.', max_length=32, verbose_name='description')),
-                ('date', models.DateTimeField(help_text='The date of the transaction.', verbose_name='date')),
-                ('quantity', models.DecimalField(decimal_places=6, help_text='Indicates the transaction size.', max_digits=12, verbose_name='quantity')),
-                ('price', models.DecimalField(decimal_places=6, help_text='Indicates the price at which the transaction was processed.', max_digits=12, verbose_name='quantity')),
-                ('trade_id', models.CharField(help_text='A unique trade identifier; where transaction is registry-initiated a registry transaction ID will be provided.', max_length=32, verbose_name='trade ID')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "account_id",
+                    models.CharField(
+                        help_text="The unique account identifier that was assigned by the registry.",
+                        max_length=32,
+                        validators=[atrade_backend.core.validators.isdigit],
+                        verbose_name="registry account ID",
+                    ),
+                ),
+                (
+                    "client_id",
+                    models.CharField(
+                        help_text="The unique client identifier that was assigned by the registry.",
+                        max_length=32,
+                        validators=[atrade_backend.core.validators.isdigit],
+                        verbose_name="registry client ID",
+                    ),
+                ),
+                (
+                    "broker_id",
+                    models.CharField(
+                        help_text="The exchange-issued identifier of the brokerage firm that the account belongs to.",
+                        max_length=32,
+                        verbose_name="registry broker ID",
+                    ),
+                ),
+                (
+                    "broker_rep_id",
+                    models.CharField(
+                        help_text="The exchange-issued identifier of the broker representative associated with the transaction.",
+                        max_length=32,
+                        verbose_name="registry broker representative ID",
+                    ),
+                ),
+                (
+                    "last_update_time",
+                    models.DateTimeField(
+                        help_text="Last time the account was updated by the registry.",
+                        verbose_name="last update time",
+                    ),
+                ),
+                (
+                    "security_id",
+                    models.CharField(
+                        help_text="Unique security identifier.",
+                        max_length=32,
+                        verbose_name="security ID",
+                    ),
+                ),
+                (
+                    "symbol",
+                    models.CharField(
+                        help_text="Asset name.", max_length=32, verbose_name="symbol"
+                    ),
+                ),
+                (
+                    "transaction_type",
+                    models.IntegerField(
+                        choices=[
+                            (1, "Inflow"),
+                            (2, "Outflow"),
+                            (3, "Switch"),
+                            (4, "Transfer"),
+                        ],
+                        help_text="The registry code for the transaction type processed.",
+                        verbose_name="transaction type",
+                    ),
+                ),
+                (
+                    "reporting_code",
+                    models.CharField(
+                        choices=[
+                            ("redemption", "Redemption"),
+                            ("investment", "Investment"),
+                        ],
+                        help_text="The registry description code for the transaction processed.",
+                        max_length=32,
+                        verbose_name="reporting code",
+                    ),
+                ),
+                (
+                    "description",
+                    models.CharField(
+                        help_text="The description of the transaction processed.",
+                        max_length=32,
+                        verbose_name="description",
+                    ),
+                ),
+                (
+                    "date",
+                    models.DateTimeField(
+                        help_text="The date of the transaction.", verbose_name="date"
+                    ),
+                ),
+                (
+                    "quantity",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Indicates the transaction size.",
+                        max_digits=12,
+                        verbose_name="quantity",
+                    ),
+                ),
+                (
+                    "price",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Indicates the price at which the transaction was processed.",
+                        max_digits=12,
+                        verbose_name="quantity",
+                    ),
+                ),
+                (
+                    "trade_id",
+                    models.CharField(
+                        help_text="A unique trade identifier; where transaction is registry-initiated a registry transaction ID will be provided.",
+                        max_length=32,
+                        verbose_name="trade ID",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'transaction',
-                'verbose_name_plural': 'transactions',
+                "verbose_name": "transaction",
+                "verbose_name_plural": "transactions",
             },
         ),
         migrations.AlterUniqueTogether(
-            name='holdings',
-            unique_together={('account_id', 'client_id', 'broker_id', 'security_id')},
+            name="holdings",
+            unique_together={("account_id", "client_id", "broker_id", "security_id")},
         ),
     ]

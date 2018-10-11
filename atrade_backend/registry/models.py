@@ -8,7 +8,9 @@ from atrade_backend.core.validators import isdigit
 
 class Holdings(TimeStampedModel):
     STATUS_CHOICES = Choices(
-        (0, _("Disabled (inactive)")), (1, _("Enabled (active)")), (2, _("Liquidation only"))
+        (0, _("Disabled (inactive)")),
+        (1, _("Enabled (active)")),
+        (2, _("Liquidation only")),
     )
 
     CASH_SYMBOL = "CashFund"
@@ -18,18 +20,14 @@ class Holdings(TimeStampedModel):
         _("registry account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_(
-            "The unique account identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique account identifier that was assigned by the registry."),
     )
 
     client_id = models.CharField(
         _("registry client ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_(
-            "The unique client identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique client identifier that was assigned by the registry."),
     )
 
     broker_id = models.CharField(
@@ -42,16 +40,16 @@ class Holdings(TimeStampedModel):
 
     last_update_time = models.DateTimeField(
         _("last update time"),
-        help_text=_(
-            "Last time the account was updated by the registry."
-        ),
+        help_text=_("Last time the account was updated by the registry."),
     )
 
     status = models.IntegerField(
         _("account status"),
         choices=STATUS_CHOICES,
         default=0,
-        help_text=_("Status of this account (e.g. active, inactive, liquidation only).")
+        help_text=_(
+            "Status of this account (e.g. active, inactive, liquidation only)."
+        ),
     )
 
     cash_balance = models.DecimalField(
@@ -76,36 +74,30 @@ class Holdings(TimeStampedModel):
     )
 
     security_id = models.CharField(
-        _("security ID"),
-        max_length=32,
-        help_text=_("Unique security identifier.")
+        _("security ID"), max_length=32, help_text=_("Unique security identifier.")
     )
 
-    symbol = models.CharField(
-        _("symbol"),
-        max_length=32,
-        help_text=_("Asset name.")
-    )
+    symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
 
     security_balance = models.DecimalField(
         _("security balance"),
         decimal_places=6,
         max_digits=12,
-        help_text=_("Total security holding (available + locked).")
+        help_text=_("Total security holding (available + locked)."),
     )
 
     available_security = models.DecimalField(
         _("available securities"),
         decimal_places=6,
         max_digits=12,
-        help_text=_("Available security holding.")
+        help_text=_("Available security holding."),
     )
 
     locked_security = models.DecimalField(
         _("locked securities"),
         decimal_places=6,
         max_digits=12,
-        help_text=_("Unavailable (locked) security holding.")
+        help_text=_("Unavailable (locked) security holding."),
     )
 
     class Meta:
@@ -123,15 +115,9 @@ class Holdings(TimeStampedModel):
 
     def __str__(self):
         if self.is_cash:
-            return f"Cash - " \
-                   f"{format(self.available_cash, '.2f')} / " \
-                   f"{format(self.locked_cash, '.2f')} / " \
-                   f"{format(self.cash_balance, '.2f')}"
+            return f"Cash - " f"{format(self.available_cash, '.2f')} / " f"{format(self.locked_cash, '.2f')} / " f"{format(self.cash_balance, '.2f')}"
         else:
-            return f"{self.symbol} - " \
-                   f"{format(self.available_security, '.2f')} / " \
-                   f"{format(self.locked_security, '.2f')} / " \
-                   f"{format(self.security_balance, '.2f')}"
+            return f"{self.symbol} - " f"{format(self.available_security, '.2f')} / " f"{format(self.locked_security, '.2f')} / " f"{format(self.security_balance, '.2f')}"
 
 
 class Transaction(TimeStampedModel):
@@ -147,18 +133,14 @@ class Transaction(TimeStampedModel):
         _("registry account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_(
-            "The unique account identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique account identifier that was assigned by the registry."),
     )
 
     client_id = models.CharField(
         _("registry client ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_(
-            "The unique client identifier that was assigned by the registry."
-        ),
+        help_text=_("The unique client identifier that was assigned by the registry."),
     )
 
     broker_id = models.CharField(
@@ -179,48 +161,35 @@ class Transaction(TimeStampedModel):
 
     last_update_time = models.DateTimeField(
         _("last update time"),
-        help_text=_(
-            "Last time the account was updated by the registry."
-        ),
+        help_text=_("Last time the account was updated by the registry."),
     )
 
     security_id = models.CharField(
-        _("security ID"),
-        max_length=32,
-        help_text=_("Unique security identifier.")
+        _("security ID"), max_length=32, help_text=_("Unique security identifier.")
     )
 
-    symbol = models.CharField(
-        _("symbol"),
-        max_length=32,
-        help_text=_("Asset name.")
-    )
+    symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
 
     transaction_type = models.IntegerField(
         _("transaction type"),
         choices=TYPE_CHOICES,
-        help_text=_("The registry code for the transaction type processed.")
+        help_text=_("The registry code for the transaction type processed."),
     )
 
     reporting_code = models.CharField(
         _("reporting code"),
         max_length=32,
         choices=REPORTING_CODE_CHOICES,
-        help_text=_("The registry description code for the transaction processed.")
+        help_text=_("The registry description code for the transaction processed."),
     )
 
     description = models.CharField(
         _("description"),
         max_length=32,
-        help_text=_("The description of the transaction processed.")
+        help_text=_("The description of the transaction processed."),
     )
 
-    date = models.DateTimeField(
-        _("date"),
-        help_text=_(
-            "The date of the transaction."
-        ),
-    )
+    date = models.DateTimeField(_("date"), help_text=_("The date of the transaction."))
 
     quantity = models.DecimalField(
         _("quantity"),
@@ -239,8 +208,10 @@ class Transaction(TimeStampedModel):
     trade_id = models.CharField(
         _("trade ID"),
         max_length=32,
-        help_text=_("A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
-                    "will be provided.")
+        help_text=_(
+            "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
+            "will be provided."
+        ),
     )
 
     class Meta:

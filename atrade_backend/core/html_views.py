@@ -4,7 +4,9 @@ from django.views.generic.base import View
 from .views import JsonResponseResultMixin
 
 
-class HTMLFragmentView(LoginRequiredMixin, PermissionRequiredMixin, JsonResponseResultMixin, View):
+class HTMLFragmentView(
+    LoginRequiredMixin, PermissionRequiredMixin, JsonResponseResultMixin, View
+):
     """
     Secured base class for views that return HTML fragments that can be injected directly into templates that were
     rendered by other views.
@@ -19,7 +21,9 @@ class HTMLFragmentView(LoginRequiredMixin, PermissionRequiredMixin, JsonResponse
     html_fragment = ""
 
     def _get_html_fragment(self, request, *args, **kwargs):
-        raise NotImplementedError("No implementation provided for getting the HTML fragment.")
+        raise NotImplementedError(
+            "No implementation provided for getting the HTML fragment."
+        )
 
     def get(self, request, *args, **kwargs):
         self.html_fragment = self._get_html_fragment(request, *args, **kwargs)

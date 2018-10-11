@@ -58,7 +58,9 @@ def pull_holdings(broker_id=None, account_ids=None):
     :return: None.
     """
     if broker_id is None and (account_ids is None or len(account_ids) == 0):
-        logger.warning(f"No broker ID or client IDs specified. Pulling holdings for all existing clients.")
+        logger.warning(
+            f"No broker ID or client IDs specified. Pulling holdings for all existing clients."
+        )
         account_ids = Client.objects.values_list("account_id", flat=True)
 
     api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
@@ -67,12 +69,16 @@ def pull_holdings(broker_id=None, account_ids=None):
     count = 0
     if account_ids is None or len(account_ids) == 0:
         logger.info(f"Pulling holdings for all '{broker_id}' clients...")
-        holdings = api_client.action(document, ["GetHoldings"], params={"BrokerID": broker_id})
+        holdings = api_client.action(
+            document, ["GetHoldings"], params={"BrokerID": broker_id}
+        )
         count = _save_holdings(holdings)
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} clients...")
         for account_id in account_ids:
-            holdings = api_client.action(document, ["GetHoldings"], params={"Account": account_id})
+            holdings = api_client.action(
+                document, ["GetHoldings"], params={"Account": account_id}
+            )
             count += _save_holdings(holdings)
 
     logger.info(f"Successfully pulled holdings for {count} clients!")

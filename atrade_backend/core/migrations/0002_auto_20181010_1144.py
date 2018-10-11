@@ -5,14 +5,23 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('core', '0001_initial'),
-    ]
+    dependencies = [("core", "0001_initial")]
 
     operations = [
         migrations.AlterField(
-            model_name='connectionstatus',
-            name='status',
-            field=models.CharField(choices=[('online', 'Online'), ('offline', 'Offline'), ('timeout', 'Timeout')], default='offline', editable=False, help_text="Required. Connection status. Defaults to 'offline'.", max_length=15, verbose_name='status'),
-        ),
+            model_name="connectionstatus",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("online", "Online"),
+                    ("offline", "Offline"),
+                    ("timeout", "Timeout"),
+                ],
+                default="offline",
+                editable=False,
+                help_text="Required. Connection status. Defaults to 'offline'.",
+                max_length=15,
+                verbose_name="status",
+            ),
+        )
     ]

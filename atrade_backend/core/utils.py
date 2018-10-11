@@ -35,7 +35,7 @@ def log_before_sleep(retry_state):
     wait=wait_exponential(multiplier=1, min=2, max=5),
     stop=stop_after_attempt(5),
     before_sleep=log_before_sleep,
-    reraise=True
+    reraise=True,
 )
 def tenacious_get(api_client, url, format_="json", force_codec=False):
     return api_client.get(url, format=format_, force_codec=force_codec)
@@ -45,7 +45,7 @@ def tenacious_get(api_client, url, format_="json", force_codec=False):
     wait=wait_exponential(multiplier=1, min=2, max=5),
     stop=stop_after_attempt(5),
     before_sleep=log_before_sleep,
-    reraise=True
+    reraise=True,
 )
 def tenacious_action(
     api_client,
@@ -74,7 +74,7 @@ def tenacious_action(
     wait=wait_exponential(multiplier=1, min=2, max=5),
     stop=stop_after_attempt(3),
     before_sleep=log_before_sleep,
-    reraise=True
+    reraise=True,
 )
 def _tenacious_check_connection(host, port):
     client_socket = socket.socket(AF_INET, SOCK_STREAM)

@@ -11,9 +11,7 @@ class Broker(AuditedModel, DateFramedModel):
         _("name"),
         unique=True,
         max_length=150,
-        help_text=_(
-            "Required. The name of this brokerage."
-        ),
+        help_text=_("Required. The name of this brokerage."),
     )
 
     registry_id = models.CharField(

@@ -100,6 +100,4 @@ class JsonResponseResultMixin:
         if data is None:
             data = {}
 
-        return JsonResponse(
-            {"success": success, "message": message, "data": data}
-        )
+        return JsonResponse({"success": success, "message": message, "data": data})

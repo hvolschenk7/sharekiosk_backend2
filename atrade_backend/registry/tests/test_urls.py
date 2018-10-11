@@ -65,7 +65,9 @@ def test_holdings():
 def test_holdings_table_detail():
     test_client = IndividualClientFactory.create()
     assert (
-        reverse("registry:holdings_html_table_detail", kwargs={"uuid": test_client.uuid})
+        reverse(
+            "registry:holdings_html_table_detail", kwargs={"uuid": test_client.uuid}
+        )
         == f"/registry/html/holdings/table/{test_client.uuid}/"
     )
     assert (
