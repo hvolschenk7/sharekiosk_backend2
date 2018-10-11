@@ -16,19 +16,38 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "registry_id",
-            nargs=1,
+            "--account_id",
+            metavar="ID",
+            nargs="+",
+            help="A list of account ID's to pull holdings for."
+        )
+        parser.add_argument(
+            "--broker",
+            dest="broker_id",
             help="The registry-assigned ID for the broker to pull holdings for.",
         )
 
     def handle(self, *args, **options):
-        try:
-            registry_id = options["registry_id"][0]
-            broker = Broker.objects.get(registry_id=registry_id)
-            pull_holdings(broker_id=broker.registry_id)
-        except Broker.DoesNotExist:
-            raise CommandError(f"Broker '{registry_id}' does not exist.")
+        params = {}
+        broker_id = options["broker_id"]
+        if broker_id is not None:
+            try:
+                broker = Broker.objects.get(registry_id=broker_id)
+                params["broker_id"] = broker.registry_id
+            except Broker.DoesNotExist:
+                raise CommandError(f"Broker '{broker_id}' does not exist!")
 
-        self.stdout.write(
-            self.style.SUCCESS(f"Successfully pulled holdings for '{broker}'.")
-        )
+        account_ids = options["account_id"]
+        if account_ids is not None and len(account_ids) > 0:
+            params["account_ids"] = account_ids
+
+        count = pull_holdings(**params)
+
+        if count == 0:
+            self.stdout.write(
+                self.style.ERROR("No holdings found for the inputs provided!")
+            )
+        else:
+            self.stdout.write(
+                self.style.SUCCESS("Holdings updated!")
+            )

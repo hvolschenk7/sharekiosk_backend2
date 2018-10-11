@@ -24,8 +24,8 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
     Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
     format.
     """
-    ClientID = serializers.CharField(source="account_id")
-    Account = serializers.CharField(source="client_id")
+    ClientID = serializers.CharField(source="client_id")
+    Account = serializers.CharField(source="account_id")
     BrokerID = serializers.CharField(source="broker_id")
 
     LastUpdateTime = serializers.CharField(source="last_update_time")
