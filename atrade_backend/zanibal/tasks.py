@@ -37,7 +37,7 @@ def sync_clients_from_zanibal_backend(ids):
         id__in=[int(id) for id in ids]
     ).values_list("zanibal_id", flat=True):
 
-        # Wait a random length of time between to avoid overloading the Zanibal server
+        # Wait a random length of time to avoid overloading the Zanibal server
         sleep(randint(250, 500) / 1000)
         try:
             zanibal_models.ZanibalClientID.sync_client_form_zanibal_backend(
