@@ -30,7 +30,7 @@
           registryStatusChange = data['modified']
           registryStatus = data['status']
 
-          $iconElement.prop('title', utils.upperCase(registryStatus))
+          $iconElement.attr('data-original-title', utils.upperCase(registryStatus))
 
           if (registryStatus === 'online') {
             $iconElement.removeClass('icon-warning text-warning')
