@@ -165,10 +165,11 @@ class ConnectionStatus(TimeStampedModel):
             logger.info(
                 f"Looking for '{host}:{port}' connection history in database..."
             )
-            connection = ConnectionStatus.objects.select_for_update().get(host=host, port=port)
-            logger.info(f"Connection status was last changed on {connection.modified}.")
 
             with transaction.atomic():
+                connection = ConnectionStatus.objects.select_for_update().get(host=host, port=port)
+                logger.info(f"Connection status was last changed on {connection.modified}.")
+
                 exception = None
                 if status is None:
                     status, exception = cls._get_status(host, port)
