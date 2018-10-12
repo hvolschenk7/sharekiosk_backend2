@@ -46,8 +46,8 @@ class ZanibalClientReport(TimeStampedModel):
             fieldnames=[
                 "zanibal_id",
                 "zanibal_client_number",
-                "account_id",
-                "client_id",
+                "broker_account_id",
+                "clearing_house_id",
                 "label",
             ],
             delimiter=";",
