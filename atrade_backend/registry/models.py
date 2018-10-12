@@ -55,21 +55,21 @@ class Holdings(TimeStampedModel):
     cash_balance = models.DecimalField(
         _("total cash"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Total cash balance."),
     )
 
     available_cash = models.DecimalField(
         _("available cash"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Total cash available."),
     )
 
     locked_cash = models.DecimalField(
         _("locked cash"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Total locked cash (unavailable)."),
     )
 
@@ -82,21 +82,21 @@ class Holdings(TimeStampedModel):
     security_balance = models.DecimalField(
         _("security balance"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Total security holding (available + locked)."),
     )
 
     available_security = models.DecimalField(
         _("available securities"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Available security holding."),
     )
 
     locked_security = models.DecimalField(
         _("locked securities"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Unavailable (locked) security holding."),
     )
 
@@ -194,14 +194,14 @@ class Transaction(TimeStampedModel):
     quantity = models.DecimalField(
         _("quantity"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Indicates the transaction size."),
     )
 
     price = models.DecimalField(
         _("quantity"),
         decimal_places=6,
-        max_digits=12,
+        max_digits=18,
         help_text=_("Indicates the price at which the transaction was processed."),
     )
 

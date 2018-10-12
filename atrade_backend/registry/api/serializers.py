@@ -13,7 +13,7 @@ def _get_date_from_registry_date_string(date_string):
     :param date_string: Date string using format '/Date(time_in_millis_times_1000)/'
     :return: The timezone-aware datetime.datetime object for the date.
     """
-    date_string = date_string.replace("/Date(", "").replace(")/", "")
+    date_string = date_string.replace("\/Date(", "").replace(")\/", "")
     milliseconds = int(date_string) / 1000
     date = make_aware(datetime.fromtimestamp(milliseconds))
     return date
@@ -33,26 +33,26 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
     Status = serializers.ChoiceField(source="status", choices=Holdings.STATUS_CHOICES)
 
     CashBalance = serializers.DecimalField(
-        source="cash_balance", decimal_places=2, max_digits=12
+        source="cash_balance", decimal_places=2, max_digits=18
     )
     AvailableCash = serializers.DecimalField(
-        source="available_cash", decimal_places=2, max_digits=12
+        source="available_cash", decimal_places=2, max_digits=18
     )
     LockedCash = serializers.DecimalField(
-        source="locked_cash", decimal_places=2, max_digits=12
+        source="locked_cash", decimal_places=2, max_digits=18
     )
 
     SecurityID = serializers.CharField(source="security_id")
     Symbol = serializers.CharField(source="symbol")
 
     TotalSecurityBalance = serializers.DecimalField(
-        source="security_balance", decimal_places=2, max_digits=12
+        source="security_balance", decimal_places=2, max_digits=18
     )
     AvailableSecuirtyBalance = serializers.DecimalField(
-        source="available_security", decimal_places=2, max_digits=12
+        source="available_security", decimal_places=2, max_digits=18
     )
     LockedSecurityBalance = serializers.DecimalField(
-        source="locked_security", decimal_places=2, max_digits=12
+        source="locked_security", decimal_places=2, max_digits=18
     )
 
     class Meta:
@@ -134,10 +134,10 @@ class TransactionSerializerV1(serializers.ModelSerializer):
     TransactionDescription = serializers.CharField(source="description")
     TransactionDate = serializers.CharField(source="date")
     TransactionQunatity = serializers.DecimalField(
-        source="quantity", decimal_places=6, max_digits=12
+        source="quantity", decimal_places=6, max_digits=18
     )
     TransactionPrice = serializers.DecimalField(
-        source="price", decimal_places=6, max_digits=12
+        source="price", decimal_places=6, max_digits=18
     )
     TradeID = serializers.CharField(source="trade_id")
 
