@@ -2,6 +2,7 @@ from django.utils.datetime_safe import datetime
 from django.utils.timezone import make_aware
 from rest_framework import serializers
 
+from atrade_backend.core.api.serializers import UpdateOrCreateSerializer
 from ...registry.models import Holdings, Transaction
 
 
@@ -19,7 +20,7 @@ def _get_date_from_registry_date_string(date_string):
     return date
 
 
-class HoldingsSerializerV1(serializers.ModelSerializer):
+class HoldingsSerializerV1(UpdateOrCreateSerializer):
     """
     Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
     format.
@@ -76,14 +77,8 @@ class HoldingsSerializerV1(serializers.ModelSerializer):
     def validate_LastUpdateTime(self, value):
         return _get_date_from_registry_date_string(value)
 
-    def create(self, validated_data):
-        return Holdings.objects.create(**validated_data)
 
-    # def update(self, instance, validated_data):
-    #     instance
-
-
-class HoldingsSerializerV2(serializers.ModelSerializer):
+class HoldingsSerializerV2(UpdateOrCreateSerializer):
     """
     Version 2 of the Holdings serializer - outputs JSON in the same format as stored internally in for the 'Holdings'
     model.
@@ -108,7 +103,7 @@ class HoldingsSerializerV2(serializers.ModelSerializer):
         )
 
 
-class TransactionSerializerV1(serializers.ModelSerializer):
+class TransactionSerializerV1(UpdateOrCreateSerializer):
     """
     Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
     format.

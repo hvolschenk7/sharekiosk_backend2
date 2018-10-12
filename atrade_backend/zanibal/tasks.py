@@ -90,7 +90,7 @@ def sync_clients_from_zanibal_backend(ids):
 #             ZanibalClientID._log_serialization_errors(errors, client_data)
 #             return
 #
-#     flat_data = NestingSerializerMixin.flatten_json_data(
+#     flat_data = NestingSerializer.flatten_json_data(
 #         validated_data, root_prefix="client"
 #     )
 #

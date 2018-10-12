@@ -5,7 +5,7 @@ import uuid as uuid_lib
 import socket
 
 from django.core.exceptions import ImproperlyConfigured
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
@@ -160,28 +160,29 @@ class ConnectionStatus(TimeStampedModel):
                 raise exception
 
     @classmethod
-    def get_or_create(cls, host, port, status=None):
+    def update_or_create(cls, host, port, status=None):
         try:
             logger.info(
                 f"Looking for '{host}:{port}' connection history in database..."
             )
-            connection = ConnectionStatus.objects.get(host=host, port=port)
+            connection = ConnectionStatus.objects.select_for_update().get(host=host, port=port)
             logger.info(f"Connection status was last changed on {connection.modified}.")
 
-            exception = None
-            if status is None:
-                status, exception = cls._get_status(host, port)
-            if status != connection.status:
-                logger.info(
-                    f"Status has changed from '{connection.status}' to '{status}'."
-                )
-                connection.status = status
-                connection.exception = str(exception) if exception is not None else None
-                connection.traceback = (
-                    str(exception.__traceback__) if exception is not None else None
-                )
-                logger.info(f"Saving new connection status to database: {connection}.")
-                connection.save()
+            with transaction.atomic():
+                exception = None
+                if status is None:
+                    status, exception = cls._get_status(host, port)
+                if status != connection.status:
+                    logger.info(
+                        f"Status has changed from '{connection.status}' to '{status}'."
+                    )
+                    connection.status = status
+                    connection.exception = str(exception) if exception is not None else None
+                    connection.traceback = (
+                        str(exception.__traceback__) if exception is not None else None
+                    )
+                    logger.info(f"Saving new connection status to database: {connection}.")
+                    connection.save()
 
         except ConnectionStatus.DoesNotExist:
             logger.info("Connection history not found!")

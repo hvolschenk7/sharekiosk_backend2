@@ -3,10 +3,16 @@ import collections
 import pytest
 from rest_framework import serializers
 
-from atrade_backend.core.api.serializers import NestingSerializerMixin
+from atrade_backend.clients.models import Bank
+from atrade_backend.clients.tests.factories import BankFactory
+from atrade_backend.core.models import ConnectionStatus
+from atrade_backend.core.tests.factories import ConnectionStatusFactory
+from atrade_backend.users.models import User
+from atrade_backend.users.tests.factories import UserFactory
+from ...api.serializers import NestingSerializer, UpdateOrCreateSerializer
 
 
-class NestedSerializer(serializers.Serializer):
+class NestedSerializerMock(serializers.Serializer):
     nested_attr_1 = serializers.CharField()
     nested_attr_2 = serializers.CharField()
 
@@ -14,10 +20,10 @@ class NestedSerializer(serializers.Serializer):
         fields = ("nested_attr_1", "nested_attr_2")
 
 
-class NestingSerializer(NestingSerializerMixin):
+class NestingSerializerMock(NestingSerializer):
     nesting_attr_1 = serializers.CharField()
     nesting_attr_2 = serializers.CharField()
-    nested = NestedSerializer()
+    nested = NestedSerializerMock()
 
     class Meta:
         fields = (
@@ -29,7 +35,7 @@ class NestingSerializer(NestingSerializerMixin):
         )
 
 
-class TestNestingSerializerMixin:
+class TestNestingSerializer:
     @pytest.fixture
     def flattened_data(self):
         return {
@@ -51,8 +57,8 @@ class TestNestingSerializerMixin:
         }
 
     def test_nest_json_data(self, flattened_data):
-        serializer = NestingSerializer()
-        data = NestingSerializerMixin.nest_json_data(serializer, flattened_data)
+        serializer = NestingSerializerMock()
+        data = NestingSerializer.nest_json_data(serializer, flattened_data)
 
         assert "nested" in data.keys()
         assert isinstance(data["nested"], dict)
@@ -60,9 +66,9 @@ class TestNestingSerializerMixin:
         assert data["nested"]["nested_attr_1"] == "nested_value_1"
 
     def test_nest_already_nested_json_data(self, flattened_data):
-        serializer = NestingSerializer()
-        nested_data = NestingSerializerMixin.nest_json_data(serializer, flattened_data)
-        data = NestingSerializerMixin.nest_json_data(serializer, nested_data)
+        serializer = NestingSerializerMock()
+        nested_data = NestingSerializer.nest_json_data(serializer, flattened_data)
+        data = NestingSerializer.nest_json_data(serializer, nested_data)
 
         assert "nested" in data.keys()
         assert isinstance(data["nested"], dict)
@@ -70,14 +76,14 @@ class TestNestingSerializerMixin:
         assert data["nested"]["nested_attr_1"] == "nested_value_1"
 
     def test_nest_json_data_prune(self, flattened_data):
-        serializer = NestingSerializer()
-        data = NestingSerializerMixin.nest_json_data(
+        serializer = NestingSerializerMock()
+        data = NestingSerializer.nest_json_data(
             serializer, flattened_data, prune_data=True
         )
         assert len(flattened_data) < len(data)
 
     def test_flatten_json_data(self, nested_data):
-        serializer = NestingSerializer()
+        serializer = NestingSerializerMock()
         data = serializer.flatten_json_data(nested_data)
 
         assert "nested" not in data.keys()
@@ -85,14 +91,14 @@ class TestNestingSerializerMixin:
         assert data["nested_attr_1"] == "nested_value_1"
 
     def test_flatten_json_data_prefix(self, nested_data):
-        serializer = NestingSerializer()
+        serializer = NestingSerializerMock()
         data = serializer.flatten_json_data(nested_data, root_prefix="root")
 
         assert data["root-nesting_attr_1"] == "nesting_value_1"
         assert data["nested-nested_attr_1"] == "nested_value_1"
 
     def test_to_internal_value(self, flattened_data, nested_data):
-        serializer = NestingSerializer(data=flattened_data)
+        serializer = NestingSerializerMock(data=flattened_data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
@@ -115,7 +121,87 @@ class TestNestingSerializerMixin:
             nesting_attr_2="nesting_value_2",
             nested=nested_instance,
         )
-        serializer = NestingSerializer(nesting_instance)
+        serializer = NestingSerializerMock(nesting_instance)
         data = serializer.data
 
         assert data == flattened_data
+
+
+class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
+    """
+    Test class for serializing various models.
+    """
+    class Meta:
+        fields = "__all__"
+
+
+class TestUpdateOrCreateSerializer:
+
+    def test_get_primary(self):
+        test_serializer = UpdateOrCreateSerializerMock()
+        test_serializer.Meta.model = User  # Can use any random model to test
+
+        assert test_serializer._get_primary().name == "id"
+
+    def test_get_effective_key(self):
+        conn_status = ConnectionStatusFactory.build()
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(conn_status))
+        test_serializer.Meta.model = ConnectionStatus  # Can use any model with 'unique_together' constraint to test
+
+        test_serializer.is_valid()
+
+        expected_keys = ["host", "port"]
+        assert all(key in test_serializer._get_effective_key() for key in expected_keys)
+
+    def test_get_effective_key_no_unique_together(self):
+        bank = BankFactory.build()
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
+        test_serializer.Meta.model = Bank  # Can use any model without 'unique_together' and primary key that is not Autofield to test
+        test_serializer.is_valid()
+
+        assert "name" in test_serializer._get_effective_key()
+
+    def test_get_effective_key_primary_key_not_in_data(self):
+        with pytest.raises(ValueError):
+            user = UserFactory.build()
+            test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
+            test_serializer.Meta.model = User  # Can use any model without 'unique_together' constraint and AutoField to test
+            test_serializer.is_valid()
+
+            test_serializer._get_effective_key()
+
+    def test_get_instance(self):
+        user = UserFactory.create()
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
+        test_serializer.Meta.model = User  # Can use any random model to test
+
+        assert test_serializer._get_instance({"id": user.id}).id == user.id
+
+    def test_get_instance_does_not_exist(self):
+        user = UserFactory.build()
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
+        test_serializer.Meta.model = User  # Can use any random model to test
+
+        assert test_serializer._get_instance({"id": "12345"}) is None
+
+    def test_save_create_new(self):
+        bank = BankFactory.build()
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
+        test_serializer.Meta.model = Bank
+        test_serializer.is_valid()
+
+        saved_instance = test_serializer.save()
+        assert saved_instance.name == bank.name
+        assert Bank.objects.get(name=bank.name) == saved_instance
+
+    def test_save_update_existing(self):
+        bank = BankFactory.create()
+        bank.name = "new_name"
+
+        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
+        test_serializer.Meta.model = Bank
+        test_serializer.is_valid()
+
+        saved_instance = test_serializer.save()
+        assert saved_instance.name == "new_name"
+        assert Bank.objects.get(name="new_name") == saved_instance

@@ -6,15 +6,15 @@ from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.tests.factories import BankFactory
 from ....clients.api import serializers
-from ....core.api.serializers import NestingSerializerMixin
-from ...models import Client, IdentifierType, ClientGroup, Bank
+from ....core.api.serializers import NestingSerializer
+from ...models import IdentifierType, ClientGroup, Bank
 from ...api.serializers import (
     AccountDateFrameSerializerMixinV1,
     ClientSerializerVersion1,
     BankAccountSerializerV1,
     ContactSerializerV1,
     IndividualSerializerV1,
-    JuristicPersonMixinV1,
+    JuristicPersonSerializerV1,
     AddressSerializerMixinV1,
     ResidentialAddressSerializerV1,
     PostalAddressSerializerV1,
@@ -36,8 +36,8 @@ def test_get_organization_contact_sets_first_and_last_name(
 ):
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
 
-    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-    data = NestingSerializerMixin.nest_json_data(
+    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
+    data = NestingSerializer.nest_json_data(
         serializer, zanibal_organization_data_sample
     )
 
@@ -51,8 +51,8 @@ def test_get_organization_contact_handles_long_names(zanibal_organization_data_s
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
     zanibal_organization_data_sample["nexofKin"] = "John van der Meer"
 
-    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-    data = NestingSerializerMixin.nest_json_data(
+    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
+    data = NestingSerializer.nest_json_data(
         serializer, zanibal_organization_data_sample
     )
 
@@ -67,8 +67,8 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
     zanibal_organization_data_sample.pop("nexofKin")
     serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
 
-    # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-    data = NestingSerializerMixin.nest_json_data(
+    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
+    data = NestingSerializer.nest_json_data(
         serializer, zanibal_organization_data_sample
     )
 
@@ -220,8 +220,8 @@ class TestCompanySerializerV1:
         self, zanibal_organization_data_sample
     ):
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
-        # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-        data = NestingSerializerMixin.nest_json_data(
+        # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
+        data = NestingSerializer.nest_json_data(
             serializer, zanibal_organization_data_sample
         )
 
@@ -240,8 +240,8 @@ class TestTrustSerializerV1:
         zanibal_organization_data_sample["label"] += " Trust"
 
         serializer = TrustSerializerV1(data=zanibal_organization_data_sample)
-        # Simulate NestingSerializerMixin's 'to_internal_value' which would have run by this point
-        data = NestingSerializerMixin.nest_json_data(
+        # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
+        data = NestingSerializer.nest_json_data(
             serializer, zanibal_organization_data_sample
         )
 
@@ -376,7 +376,7 @@ class TestAlternateContactSerializerV1:
 class TestJuristicPersonMixinV1:
 
     # Class to instantiate abstract model
-    class PersonSerializer(JuristicPersonMixinV1):
+    class PersonSerializer(JuristicPersonSerializerV1):
         pass
 
     def test_validate_no_postal_address(self):

@@ -82,17 +82,16 @@ class TestConnectionStatus:
             ):
                 ConnectionStatus._get_status("mock_ip", 80)
 
-    def test_get_or_create_does_not_exist(self):
+    def test_update_or_create_does_not_exist(self):
         with mock.patch(
             "atrade_backend.core.models.utils.can_connect", return_value=(True, None)
         ):
             assert len(ConnectionStatus.objects.all()) == 0
-            ConnectionStatus.get_or_create("mock_ip", 80)
 
-            connection = ConnectionStatus.get_or_create("mock_ip", 80)
+            connection = ConnectionStatus.update_or_create("mock_ip", 80)
             assert connection.status == ConnectionStatus.STATUS_CHOICES.online
 
-    def test_get_or_create_refresh(self):
+    def test_update_or_create_refresh(self):
         with mock.patch(
             "atrade_backend.core.models.utils.can_connect",
             return_value=(False, socket.timeout("timedout")),
@@ -100,18 +99,18 @@ class TestConnectionStatus:
             ConnectionStatusFactory.create(
                 host="mock_ip", port=80, status=ConnectionStatus.STATUS_CHOICES.online
             )
-            ConnectionStatus.get_or_create("mock_ip", 80)
+            ConnectionStatus.update_or_create("mock_ip", 80)
 
             assert len(ConnectionStatus.objects.all()) == 1
             connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
             assert connection.status == ConnectionStatus.STATUS_CHOICES.timeout
             assert connection.exception == "timedout"
 
-    def test_get_or_create_status_changed(self):
+    def test_update_or_create_status_changed(self):
         ConnectionStatusFactory.create(
             host="mock_ip", port=80, status=ConnectionStatus.STATUS_CHOICES.online
         )
-        ConnectionStatus.get_or_create(
+        ConnectionStatus.update_or_create(
             "mock_ip", 80, status=ConnectionStatus.STATUS_CHOICES.offline
         )
 

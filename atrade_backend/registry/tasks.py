@@ -28,7 +28,7 @@ def check_registry_connection():
     :return: The newly created or updated ConnectionStatus object for the registry system.
     """
 
-    return ConnectionStatus.get_or_create(
+    return ConnectionStatus.update_or_create(
         settings.REGISTRY_API_HOST, int(settings.REGISTRY_API_PORT)
     )
 

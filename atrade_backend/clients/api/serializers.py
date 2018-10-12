@@ -8,7 +8,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 
-from ...core.api.serializers import NestingSerializerMixin
+from ...core.api.serializers import NestingSerializer
 from config.settings.base import REDIS_LOGGER
 from ...core.templatetags.logging_extras import SUCCESS, DANGER
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
@@ -143,7 +143,7 @@ class BankSerializerV1(serializers.ModelSerializer):
         raise ValidationError(f"Unknown bank name '{value}'.")
 
 
-class BankAccountSerializerV1(NestingSerializerMixin, serializers.ModelSerializer):
+class BankAccountSerializerV1(NestingSerializer, serializers.ModelSerializer):
 
     bank_name = BankSerializerV1()
     setttlementBankAccountName = serializers.CharField(
@@ -413,7 +413,7 @@ class AlternateContactSerializerV1(serializers.ModelSerializer):
         return _validate_phone_number(value)
 
 
-class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
+class JuristicPersonSerializerV1(NestingSerializer):
 
     contact = ContactSerializerV1()
 
@@ -469,7 +469,7 @@ class JuristicPersonMixinV1(NestingSerializerMixin, serializers.Serializer):
         return attrs
 
 
-class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
+class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField()
     identifierType = serializers.CharField(source="identifier_type")
@@ -582,7 +582,7 @@ class IndividualSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer)
         return get_date_string_from_zanibal_timestamp(value)
 
 
-class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
+class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
     label = serializers.CharField(source="name")
@@ -616,7 +616,7 @@ class CompanySerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
         return data
 
 
-class TrustSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
+class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
 
     identifier = serializers.CharField(source="trust_number")
     label = serializers.CharField(source="name")
@@ -652,7 +652,7 @@ class TrustSerializerV1(JuristicPersonMixinV1, serializers.ModelSerializer):
 
 class ClientSerializerVersion1(
     AccountDateFrameSerializerMixinV1,
-    NestingSerializerMixin,
+    NestingSerializer,
     serializers.ModelSerializer,
 ):
 
