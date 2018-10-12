@@ -112,7 +112,7 @@ class ClientListView(
 ):
 
     permission_required = "clients.view_client"
-    ordering = "start"
+    ordering = "-modified"
 
     search_fields = [
         "user__username",
