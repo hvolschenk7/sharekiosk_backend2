@@ -33,7 +33,7 @@
       })
 
       ajaxCall.fail(function (xhr, errmsg, err) {
-        messages.error(xhr.status + ': ' + err, false)
+        messages.error('Error getting Clickatell balance - ' + xhr.status + ': ' + err, false)
       })
     },
 
@@ -83,7 +83,7 @@
       })
 
       ajaxCall.fail(function (xhr, errmsg, err) {
-        messages.error(xhr.status + ': ' + err, false)
+        messages.error('Error sending one-time-pin - ' + xhr.status + ': ' + err, false)
       })
 
       ajaxCall.always(function () {
