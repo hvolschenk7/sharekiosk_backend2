@@ -171,7 +171,7 @@ class Transaction(TimeStampedModel):
         _("security ID"), max_length=32, help_text=_("Unique security identifier.")
     )
 
-    symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
+    symbol = models.CharField(_("symbol"), max_length=150, help_text=_("Asset name."))
 
     transaction_type = models.IntegerField(
         _("transaction type"),
