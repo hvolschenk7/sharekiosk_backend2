@@ -49,7 +49,7 @@ class RegistryTaskCommand(BaseCommand):
             try:
                 broker = Broker.objects.get(registry_id=broker_id)
                 params["broker_id"] = broker.registry_id
-                params["broker_id"] = broker.exchange_id
+                params["exchange_id"] = broker.exchange_id
             except Broker.DoesNotExist:
                 raise CommandError(f"Broker '{broker_id}' does not exist!")
 
