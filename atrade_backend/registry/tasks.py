@@ -88,7 +88,7 @@ def pull_holdings(broker_id=None, account_ids=None):
 
 @dramatiq.actor(retry_when=never_retry, time_limit=900000)
 @transaction.non_atomic_requests
-def get_transactions(broker_id=None, account_ids=None):
+def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
     """
     Get transaction information from the 4AX registry using either the broker_id or specific list of client ids. If
     neither of these input parameters are provided then transactions will be retrieved for all existing Client objects
@@ -114,7 +114,7 @@ def get_transactions(broker_id=None, account_ids=None):
         logger.info(f"Getting transactions for all '{broker_id}' clients...")
         transactions = api_client.action(
             document, ["GetTransactions"], params={
-                "BrokerID": broker_id,
+                "BrokerID": exchange_id,
                 "TransactionTypeID": 1
             }
         )
