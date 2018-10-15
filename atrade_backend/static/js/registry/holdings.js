@@ -68,9 +68,11 @@
       }
 
       let ajaxCall = $.ajax({
-        url: '/registry/html/holdings/table/' + uuidSuffix,
+        url: '/registry/html/holdings/table/' + uuidSuffix + window.location.search,
         type: 'GET'
       })
+
+      console.log(window.location.search)
 
       ajaxCall.done(function (result) {
         if (result.success) {
