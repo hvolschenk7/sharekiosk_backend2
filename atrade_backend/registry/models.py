@@ -122,11 +122,15 @@ class Holdings(TimeStampedModel):
 
 class Transaction(TimeStampedModel):
     TYPE_CHOICES = Choices(
-        (1, _("Inflow")), (2, _("Outflow")), (3, _("Switch")), (4, _("Transfer"))
+        (1, "inflow", _("Inflow")),
+        (2, "outflow", _("Outflow")),
+        (3, "switch", _("Switch")),
+        (4, "transfer", _("Transfer")),
     )
 
     REPORTING_CODE_CHOICES = Choices(
-        ("Redemption", _("Redemption")), ("Investment", _("Investment"))
+        ("Redemption", "redemption", _("Redemption")),
+        ("Investment", "investment", _("Investment")),
     )
 
     CASH_SYMBOL = "CashFund"
@@ -220,4 +224,10 @@ class Transaction(TimeStampedModel):
     class Meta:
         verbose_name = _("transaction")
         verbose_name_plural = _("transactions")
-        unique_together = ("account_id", "client_id", "broker_id", "security_id", "trade_id")
+        unique_together = (
+            "account_id",
+            "client_id",
+            "broker_id",
+            "security_id",
+            "trade_id",
+        )

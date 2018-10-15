@@ -66,8 +66,8 @@ DJANGO_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",  # Handy template tags
-    "dal",
-    "dal_select2",
+    "dal",  # This, and the below dal_select2, needs to appear before django.contrib.admin
+    "dal_select2",  # See: https://django-autocomplete-light.readthedocs.io/en/master/install.html#configuration
     "django.contrib.admin",
 ]
 THIRD_PARTY_APPS = [
@@ -84,6 +84,7 @@ THIRD_PARTY_APPS = [
     "explorer",
     "chartjs",
     "django_apscheduler",
+    "django_filters",
 ]
 LOCAL_APPS = [
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
@@ -279,10 +280,14 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 
 # django-rest-framework
 # ------------------------------------------------------------------------------
-# http://www.django-rest-framework.org/api-guide/permissions/#permissions
+# https://www.django-rest-framework.org/api-guide/permissions/#permissions
+# https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'atrade_backend.core.api.permissions.IsSuperUser',
+    ),
+    'DEFAULT_FILTER_BACKENDS': (
+        'django_filters.rest_framework.DjangoFilterBackend',
     )
 }
 

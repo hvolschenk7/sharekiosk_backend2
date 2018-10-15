@@ -153,24 +153,24 @@ class TestTransactionsView:
         security_x = TransactionFactory.create(
             symbol="XAA",
             account_id=client_x.account_id,
-            last_update_time=now - timedelta(days=5),
+            date=now - timedelta(days=5),
         )
-        cash_x = HoldingsFactory(
-            symbol=Holdings.CASH_SYMBOL,
+        cash_x = TransactionFactory(
+            symbol=Transaction.CASH_SYMBOL,
             account_id=client_x.account_id,
-            last_update_time=now - timedelta(days=4),
+            date=now - timedelta(days=4),
         )
 
         client_y = IndividualClientFactory.create(account_id="YYY")
         security_y = TransactionFactory.create(
             symbol="YAA",
             account_id=client_y.account_id,
-            last_update_time=now - timedelta(days=3),
+            date=now - timedelta(days=3),
         )
         cash_y = TransactionFactory.create(
             symbol=Transaction.CASH_SYMBOL,
             account_id=client_y.account_id,
-            last_update_time=now - timedelta(days=2),
+            date=now - timedelta(days=2),
         )
 
         admin_browser.get(f"{live_server.url}/registry/transactions/")

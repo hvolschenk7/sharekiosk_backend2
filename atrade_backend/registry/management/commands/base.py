@@ -12,13 +12,14 @@ class RegistryTaskCommand(BaseCommand):
     """
     Base class for management commands that run tasks that interact with the 4AX Registry.
 
-    To use:
-    1. set the help text.
-    2. specify the task callable that should be executed when this command is run.
+    To implement, do the following in the sub class:
+    1. Set the help text.
+    2. Specify the task callable that should be executed when this command is run.
     """
 
     help = None
     task = None
+    broker = None
 
     def __init__(self, stdout=None, stderr=None, no_color=False):
         if self.help is None:
@@ -42,14 +43,13 @@ class RegistryTaskCommand(BaseCommand):
             help="The registry-assigned ID for the broker to run the task for.",
         )
 
-    def handle(self, *args, **options):
+    def _get_params(self, **options):
         params = {}
-        broker_id = options["broker_id"]
+        broker_id = options.get("broker_id", None)
         if broker_id is not None:
             try:
-                broker = Broker.objects.get(registry_id=broker_id)
-                params["broker_id"] = broker.registry_id
-                params["exchange_id"] = broker.exchange_id
+                self.broker = Broker.objects.get(registry_id=broker_id)
+                params["broker_id"] = self.broker.registry_id
             except Broker.DoesNotExist:
                 raise CommandError(f"Broker '{broker_id}' does not exist!")
 
@@ -57,6 +57,10 @@ class RegistryTaskCommand(BaseCommand):
         if account_ids is not None and len(account_ids) > 0:
             params["account_ids"] = account_ids
 
+        return params
+
+    def handle(self, *args, **options):
+        params = self._get_params(**options)
         count = self.task(**params)
 
         if count == 0:

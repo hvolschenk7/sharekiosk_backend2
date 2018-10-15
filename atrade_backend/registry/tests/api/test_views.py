@@ -20,7 +20,7 @@ class TestAccountHoldingsViewV1:
         request = rf.get("/api/v1/registry/holdings/")
         request.user = logged_in_user
         response = AccountHoldingsViewV1.as_view()(
-            request, uuid=IndividualClientFactory.create().uuid
+            request, account_id=IndividualClientFactory.create().account_id
         )
         assert response.status_code == 403
 
@@ -50,7 +50,7 @@ class TestTransactionsViewV1:
         request = rf.get("/api/v1/registry/transactions/")
         request.user = logged_in_user
         response = TransactionsViewV1.as_view()(
-            request, uuid=IndividualClientFactory.create().uuid
+            request, account_id=IndividualClientFactory.create().account_id
         )
         assert response.status_code == 403
 
