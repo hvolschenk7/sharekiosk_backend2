@@ -70,7 +70,7 @@ class HoldingsSerializerV1(UpdateOrCreateSerializer):
             "SecurityID",
             "Symbol",
             "TotalSecurityBalance",
-            "AvailableSecuirtyBalance",  # Typo in registry API
+            "AvailableSecuirtyBalance",  # Typo in registry API.
             "LockedSecurityBalance",
         )
 
@@ -150,7 +150,7 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
             "ReportingCode",
             "TransactionDescription",
             "TransactionDate",
-            "TransactionQunatity",
+            "TransactionQunatity",  # Typo in registry API.
             "TransactionPrice",
             "TradeID",
         )
