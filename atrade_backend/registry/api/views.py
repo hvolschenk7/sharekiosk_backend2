@@ -31,6 +31,9 @@ class RegistryListView(ListAPIView):
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
+        account_id_filter = kwargs.get("account_id", None)
+        if filter is not None:
+            queryset.filter(account_id=account_id_filter)
         if len(queryset) == 0:
             raise Http404(
                 f"No registry record found for account ID '{kwargs[self.lookup_url_kwarg]}'."

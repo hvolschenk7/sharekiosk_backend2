@@ -75,6 +75,20 @@ class RegistryDocument(coreapi.Document):
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
                             "to.",
                         ),
+                        coreapi.Field(
+                            name="SecurityID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Identifier of the listed instrument to retrieve holdings for.",
+                        ),
+                        coreapi.Field(
+                            name="TransactionTypeID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Registry code for transaction type processed.",
+                        ),
                     ],
                     description="Contains full details of registry client processed transactions by "
                     "client / broker / security.",
