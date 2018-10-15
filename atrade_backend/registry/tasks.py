@@ -5,6 +5,7 @@ import dramatiq
 from django.conf import settings
 from django.db import transaction
 
+from atrade_backend.registry.models import Transaction
 from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
 from ..clients.models import Client
 from ..registry.api import transports
@@ -112,7 +113,10 @@ def get_transactions(broker_id=None, account_ids=None):
     if account_ids is None or len(account_ids) == 0:
         logger.info(f"Getting transactions for all '{broker_id}' clients...")
         transactions = api_client.action(
-            document, ["GetTransactions"], params={"BrokerID": broker_id}
+            document, ["GetTransactions"], params={
+                "BrokerID": broker_id,
+                "TransactionTypeID": 1
+            }
         )
         count = _save_records(transactions, TransactionSerializerV1)
     else:
