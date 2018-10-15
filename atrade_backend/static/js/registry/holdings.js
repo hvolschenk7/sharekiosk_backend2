@@ -72,8 +72,6 @@
         type: 'GET'
       })
 
-      console.log(window.location.search)
-
       ajaxCall.done(function (result) {
         if (result.success) {
           $element.html(result.data)

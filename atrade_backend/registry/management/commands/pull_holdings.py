@@ -10,10 +10,10 @@ logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     """
-    Management command for pulling holdings for the specified broker.
+    Management command for pulling holdings from the 4AX Registry.
     """
 
-    help = "Pull holdings for the specified broker from the 4AX registry."
+    help = "Pull holdings for the specified broker or account ID from the 4AX registry."
 
     def add_arguments(self, parser):
         parser.add_argument(

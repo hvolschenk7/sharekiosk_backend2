@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static i18n compress%}
+{% load django_tables2 %}
+{% load crispy_forms_tags %}
+{% block title %}Transactions{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Registry</h6>
+            <h2 class="dashhead-title">Transactions</h2>
+        </div>
+    </div>
+    <form action="" method="GET">
+        <div class="form-row justify-content-between">
+            <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
+            <div class="col-sm-12 col-md-6">
+                {% crispy search_form helper %}
+                 <!-- Preserve sort order between searches -->
+                <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+            </div>
+        </div>
+    </form>
+    <div class="row mt-4">
+        <div id="transactions_table" class="col">
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/registry/transactions.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        // Initialize the user interface as soon as the page is ready.
+        transactions.initUI()
+    })
+    </script>
+
+{% endblock javascript %}

@@ -60,17 +60,34 @@ class AccountHoldingsViewV2(AccountHoldingsViewV1):
 holdings_view_v2 = AccountHoldingsViewV2.as_view()
 
 
-class TransactionsViewV1(RetrieveAPIView):
+class TransactionsViewV1(ListAPIView):
     """
     Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
     serializer.
     """
 
     permission_classes = (ModelPermissionsWithView,)
+    renderer_classes = (JSONRenderer,)
+
     lookup_field = lookup_url_kwarg = "account_id"
     queryset = Transaction.objects.all()
 
     serializer_class = TransactionSerializerV1
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        if len(queryset) == 0:
+            raise Http404(
+                f"No transactions found for account ID '{kwargs[self.lookup_url_kwarg]}'."
+            )
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
 
 transactions_view_v1 = TransactionsViewV1.as_view()
