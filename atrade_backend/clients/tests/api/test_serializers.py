@@ -43,8 +43,8 @@ def test_get_organization_contact_sets_first_and_last_name(
 
     processed_data = serializers._get_organization_contact(serializer, data)
 
-    assert processed_data["contact"]["firstName"] == "Jane"
-    assert processed_data["contact"]["lastName"] == "Doe"
+    assert processed_data["contact"]["first_name"] == "Jane"
+    assert processed_data["contact"]["last_name"] == "Doe"
 
 
 def test_get_organization_contact_handles_long_names(zanibal_organization_data_sample):
@@ -58,8 +58,8 @@ def test_get_organization_contact_handles_long_names(zanibal_organization_data_s
 
     processed_data = serializers._get_organization_contact(serializer, data)
 
-    assert processed_data["contact"]["firstName"] == "John"
-    assert processed_data["contact"]["lastName"] == "van der Meer"
+    assert processed_data["contact"]["first_name"] == "John"
+    assert processed_data["contact"]["last_name"] == "van der Meer"
 
 
 def test_get_organization_contact_defaults_contact(zanibal_organization_data_sample):
@@ -74,8 +74,8 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
 
     processed_data = serializers._get_organization_contact(serializer, data)
 
-    assert processed_data["contact"]["firstName"] == serializers.DEFAULT_NONE
-    assert processed_data["contact"]["lastName"] == serializers.DEFAULT_NONE
+    assert processed_data["contact"]["first_name"] == serializers.DEFAULT_NONE
+    assert processed_data["contact"]["last_name"] == serializers.DEFAULT_NONE
 
 
 class TestAccountDateFrameSerializerMixinV1:
@@ -231,6 +231,13 @@ class TestCompanySerializerV1:
         assert data["contact"]["first_name"] == first_name
         assert data["contact"]["last_name"] == last_name
 
+    def test_scramble_data(self, zanibal_organization_data_sample):
+        settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+        serializer.is_valid(raise_exception=True)
+
+        assert serializer.validated_data["name"] != zanibal_organization_data_sample["label"]
+
 
 class TestTrustSerializerV1:
     @pytest.mark.django_db
@@ -250,6 +257,13 @@ class TestTrustSerializerV1:
 
         assert data["contact"]["first_name"] == first_name
         assert data["contact"]["last_name"] == last_name
+
+    def test_scramble_data(self, zanibal_organization_data_sample):
+        settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
+        serializer.is_valid(raise_exception=True)
+
+        assert serializer.validated_data["name"] != zanibal_organization_data_sample["label"]
 
 
 class TestPostalAddressSerializerV1:

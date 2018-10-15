@@ -63,7 +63,7 @@ def _get_organization_contact(serializer, data):
         new_names[1] = " ".join(new_names[1:])
         del new_names[2:]
 
-    data["contact"]["firstName"], data["contact"]["lastName"] = new_names
+    data["contact"]["first_name"], data["contact"]["last_name"] = new_names
 
     redis_logger.info(
         f"Set company contact names to '{new_names}'.",
@@ -605,15 +605,33 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
             "tax_year_end",
         )
 
-    def _pre_process_data(self, data):
+    def _post_process_data(self, data):
         data = _get_organization_contact(self, data)
         return data
 
     def to_internal_value(self, data):
-        data = self._pre_process_data(data)
         data = super().to_internal_value(data)
+        data = self._post_process_data(data)
+
 
         return data
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if settings.ZANIBAL_DATA_SCRAMBLE is True:
+            fake = Faker()
+
+            original_name = attrs["name"]
+            attrs["name"] = fake.company()
+
+            log_message = f"Anonymized company name: {original_name} -> {attrs['name']}."
+
+            redis_logger.info(
+                log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
+            )
+
+        return attrs
 
 
 class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
@@ -639,13 +657,13 @@ class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer)
             "tax_year_end",
         )
 
-    def _pre_process_data(self, data):
+    def _post_process_data(self, data):
         data = _get_organization_contact(self, data)
         return data
 
     def to_internal_value(self, data):
-        data = self._pre_process_data(data)
         data = super().to_internal_value(data)
+        data = self._post_process_data(data)
 
         return data
 
