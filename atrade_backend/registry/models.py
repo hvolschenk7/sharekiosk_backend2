@@ -129,6 +129,9 @@ class Transaction(TimeStampedModel):
         ("redemption", _("Redemption")), ("investment", _("Investment"))
     )
 
+    CASH_SYMBOL = "CashFund"
+    CASH_ID = CASH_SYMBOL.upper()
+
     account_id = models.CharField(
         _("registry account ID"),
         max_length=32,
@@ -217,3 +220,4 @@ class Transaction(TimeStampedModel):
     class Meta:
         verbose_name = _("transaction")
         verbose_name_plural = _("transactions")
+        unique_together = ("account_id", "client_id", "broker_id", "security_id", "trade_id")

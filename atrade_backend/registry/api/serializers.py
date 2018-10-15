@@ -160,6 +160,3 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
 
     def validate_TransactionDate(self, value):
         return _get_date_from_registry_date_string(value)
-
-    def create(self, validated_data):
-        return Holdings.objects.create(**validated_data)

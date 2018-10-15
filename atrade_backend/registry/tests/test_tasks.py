@@ -1,12 +1,13 @@
 from unittest import mock
 
+from ..api.serializers import HoldingsSerializerV1
 from ...registry.models import Holdings
 from ...clients.tests.factories import IndividualClientFactory
 from ...registry import tasks
 
 
-def test_save_holdings(get_holdings_sample):
-    count = tasks._save_holdings(get_holdings_sample)
+def test_save_records(get_holdings_sample):
+    count = tasks._save_records(get_holdings_sample, HoldingsSerializerV1)
     assert count == 1
     assert Holdings.objects.all().count() == 3
 

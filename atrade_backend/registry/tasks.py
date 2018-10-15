@@ -33,21 +33,10 @@ def check_registry_connection():
     )
 
 
-def _save_holdings(holdings):
+def _save_records(records, serializer_class):
     unique_clients = set()
-    for holdings_entry in holdings:
-        serializer = HoldingsSerializerV1(data=holdings_entry)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        unique_clients.add(serializer.validated_data["account_id"])
-
-    return len(unique_clients)
-
-
-def _save_transactions(transactions):
-    unique_clients = set()
-    for transaction_entry in transactions:
-        serializer = TransactionSerializerV1(data=transaction_entry)
+    for entry in records:
+        serializer = serializer_class(data=entry)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         unique_clients.add(serializer.validated_data["account_id"])
@@ -83,14 +72,14 @@ def pull_holdings(broker_id=None, account_ids=None):
         holdings = api_client.action(
             document, ["GetHoldings"], params={"BrokerID": broker_id}
         )
-        count = _save_holdings(holdings)
+        count = _save_records(holdings, HoldingsSerializerV1)
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} clients...")
         for account_id in account_ids:
             holdings = api_client.action(
                 document, ["GetHoldings"], params={"Account": account_id}
             )
-            count += _save_holdings(holdings)
+            count += _save_records(holdings, HoldingsSerializerV1)
 
     logger.info(f"Successfully pulled holdings for {count} clients!")
     return count
@@ -125,14 +114,14 @@ def get_transactions(broker_id=None, account_ids=None):
         transactions = api_client.action(
             document, ["GetTransactions"], params={"BrokerID": broker_id}
         )
-        count = _save_transactions(transactions)
+        count = _save_records(transactions, TransactionSerializerV1)
     else:
         logger.info(f"Getting transactions for {len(account_ids)} clients...")
         for account_id in account_ids:
             transactions = api_client.action(
                 document, ["GetTransactions"], params={"Account": account_id}
             )
-            count += _save_transactions(transactions)
+            count += _save_records(transactions, TransactionSerializerV1)
 
     logger.info(f"Successfully retrieved transactions for {count} clients!")
     return count

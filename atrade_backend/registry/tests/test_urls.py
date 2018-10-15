@@ -62,6 +62,11 @@ def test_holdings():
     assert resolve(f"/registry/holdings/").view_name == "registry:holdings"
 
 
+def test_transactions():
+    assert reverse("registry:transactions") == f"/registry/transactions/"
+    assert resolve(f"/registry/transactions/").view_name == "registry:transactions"
+
+
 def test_holdings_table_detail():
     test_client = IndividualClientFactory.create()
     assert (
@@ -83,4 +88,28 @@ def test_holdings_table_all():
     assert (
         resolve(f"/registry/html/holdings/table/").view_name
         == "registry:holdings_html_table_all"
+    )
+
+
+def test_transactions_table_detail():
+    test_client = IndividualClientFactory.create()
+    assert (
+        reverse(
+            "registry:transactions_html_table_detail", kwargs={"uuid": test_client.uuid}
+        )
+        == f"/registry/html/transactions/table/{test_client.uuid}/"
+    )
+    assert (
+        resolve(f"/registry/html/transactions/table/{test_client.uuid}/").view_name
+        == "registry:transactions_html_table_detail"
+    )
+
+
+def test_transactions_table_all():
+    assert (
+        reverse("registry:transactions_html_table_all") == f"/registry/html/transactions/table/"
+    )
+    assert (
+        resolve(f"/registry/html/transactions/table/").view_name
+        == "registry:transactions_html_table_all"
     )
