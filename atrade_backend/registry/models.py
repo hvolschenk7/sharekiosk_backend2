@@ -131,7 +131,8 @@ class Transaction(TimeStampedModel):
     REPORTING_CODE_CHOICES = Choices(
         ("Redemption", "redemption", _("Redemption")),
         ("Investment", "investment", _("Investment")),
-        ("Interest Allocation", "interest", _("Interest Allocation")),
+        ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
+        ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee"))
     )
 
     CASH_SYMBOL = "CashFund"

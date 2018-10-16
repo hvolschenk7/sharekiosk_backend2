@@ -18,7 +18,7 @@
                 <div class="form-row justify-content-between">
                     <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
                     <div class="col-sm-12 col-md-6">
-                        {% crispy search_form helper %}
+                        {% crispy filter_form filter_form_helper %}
                          <!-- Preserve sort order between searches -->
                         <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                     </div>
