@@ -135,7 +135,8 @@ class Transaction(TimeStampedModel):
         ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
         ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee")),
         ("Client Transfer In", "transfer_in", _("Client Transfer In")),
-        ("Off Market Transafer In", "off_market_in", _("Off Market Transfer In"))  # Typo in registry API
+        ("Client Transfer Out", "transfer_out", _("Client Transfer Out")),
+        ("Off Market Transafer In", "off_market_in", _("Off Market Transfer In")),  # Typo in registry API
     )
 
     CASH_SYMBOL = "CashFund"
