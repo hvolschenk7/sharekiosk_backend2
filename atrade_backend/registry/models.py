@@ -137,6 +137,7 @@ class Transaction(TimeStampedModel):
         ("Client Transfer In", "transfer_in", _("Client Transfer In")),
         ("Client Transfer Out", "transfer_out", _("Client Transfer Out")),
         ("Off Market Transafer In", "off_market_in", _("Off Market Transfer In")),  # Typo in registry API
+        ("Off Market Transafer Out", "off_market_out", _("Off Market Transfer Out")),  # Typo in registry API
     )
 
     CASH_SYMBOL = "CashFund"
