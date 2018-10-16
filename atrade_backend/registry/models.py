@@ -132,7 +132,8 @@ class Transaction(TimeStampedModel):
         ("Redemption", "redemption", _("Redemption")),
         ("Investment", "investment", _("Investment")),
         ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
-        ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee"))
+        ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee")),
+        ("Client Transfer In", "transfer_in", _("Client Transfer In"))
     )
 
     CASH_SYMBOL = "CashFund"
