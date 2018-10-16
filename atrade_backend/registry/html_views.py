@@ -146,6 +146,7 @@ class TransactionsTable(tables.Table):
         attrs = {"class": "table text-nowrap"}
 
     account_id = columns.Column(verbose_name="Account ID")
+    trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()
     transaction_type = columns.Column()
     reporting_code = columns.Column()
@@ -185,9 +186,10 @@ class TransactionsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView
             data.append(
                 {
                     "account_id": transaction.account_id,
+                    "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
-                    "transaction_type": transaction.transaction_type,
-                    "reporting_code": transaction.reporting_code,
+                    "transaction_type": Transaction.TYPE_CHOICES[transaction.transaction_type],
+                    "reporting_code": Transaction.REPORTING_CODE_CHOICES.__getattr__(transaction.reporting_code),
                     "description": transaction.description,
                     "quantity": transaction.quantity,
                     "price": transaction.price,
