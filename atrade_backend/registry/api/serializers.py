@@ -112,7 +112,7 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
     ClientID = serializers.CharField(source="account_id")
     Account = serializers.CharField(source="client_id")
     BrokerID = serializers.CharField(source="broker_id")
-    BrokerRepID = serializers.CharField(source="broker_rep_id")
+    BrokerRepID = serializers.CharField(source="broker_rep_id", allow_blank=True)
 
     LastUpdateTime = serializers.CharField(source="last_update_time")
 
