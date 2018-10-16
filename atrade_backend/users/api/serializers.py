@@ -12,7 +12,7 @@ class UserSerializerV1(serializers.ModelSerializer):
     portalUserName = serializers.CharField(
         allow_blank=False, required=True, source="username"
     )
-    portalPassword = serializers.CharField(source="password")
+    portalPassword = serializers.CharField(source="password", required=False)
 
     secretQuestion = serializers.CharField(source="security_question", required=False)
     secretAnswer = serializers.CharField(source="security_answer", required=False)
