@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load static i18n compress%}
-{% load django_tables2 %}
 {% load crispy_forms_tags %}
 {% block title %}Holdings{% endblock %}
 
@@ -12,18 +11,24 @@
             <h2 class="dashhead-title">Holdings</h2>
         </div>
     </div>
-    <form action="" method="GET">
-        <div class="form-row justify-content-between">
-            <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
-            <div class="col-sm-12 col-md-6">
-                {% crispy search_form helper %}
-                 <!-- Preserve sort order between searches -->
-                <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
-            </div>
+    <div class="card">
+        <div class="card-body p-2">
+            <h6 class="card-subtitle text-muted">Filter table by:</h6>
+            <form action="" method="GET">
+                <div class="form-row justify-content-between">
+                    <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
+                    <div class="col-sm-12 col-md-6">
+                        {% crispy search_form helper %}
+                         <!-- Preserve sort order between searches -->
+                        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+                    </div>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
     <div class="row mt-4">
-        <div id="holdings_table" class="col">
+        <div class="col">
+            <div id="holdings_table"></div>
         </div>
     </div>
 </div>

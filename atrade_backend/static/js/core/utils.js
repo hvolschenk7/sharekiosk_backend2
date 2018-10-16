@@ -167,7 +167,7 @@
       let $spinner = $element.find('.spinner-container')
       if ($spinner.length > 0) {
         // Spinner was added before, just show it again.
-        $spinner.removeClass('d-none')
+        $spinner.removeClass('d-none').addClass('d-flex')
         return
       }
 

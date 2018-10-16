@@ -30,7 +30,7 @@ class AutoFillClientSearchForm(Form):
     query_string = ModelChoiceField(
         queryset=Client.objects.none(),
         widget=autocomplete.ModelSelect2(
-            attrs={"data-placeholder": _("Enter client name or account ID")}
+            attrs={"data-placeholder": _("Client name or account ID")}
         ),
         required=False,
     )

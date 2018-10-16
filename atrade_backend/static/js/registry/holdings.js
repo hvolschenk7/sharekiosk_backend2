@@ -56,7 +56,9 @@
      * available holdings if omitted or an empty string.
      */
     updateHoldingsTable: function ($element, clientUUID) {
-      utils.showSpinnerFor($element)
+      let $parentDiv = $element.parent('div')
+      $element.addClass('d-none')
+      utils.showSpinnerFor($parentDiv)
 
       let uuidSuffix = ''
       if (typeof (clientUUID) === 'undefined') {
@@ -84,6 +86,11 @@
       ajaxCall.fail(function (jqXHR, textStatus, errorThrown) {
         messages.error('Error retrieving holdings - ' + jqXHR.status + ': ' + errorThrown, false)
         utils.showEmptyTableMessage($element)
+      })
+
+      ajaxCall.always(function () {
+        utils.hideSpinnerFor($parentDiv)
+        $element.removeClass('d-none')
       })
     }
   }

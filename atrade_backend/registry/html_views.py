@@ -56,7 +56,8 @@ class HoldingsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView):
                 break
 
         new_list = sorted(list_, key=itemgetter("symbol"))
-        new_list.append(cash_value)
+        if cash_value is not None:
+            new_list.append(cash_value)
 
         return new_list
 
