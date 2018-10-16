@@ -126,6 +126,7 @@ class Transaction(TimeStampedModel):
         (2, "outflow", _("Outflow")),
         (3, "switch", _("Switch")),
         (4, "transfer", _("Transfer")),
+        (8, "off_market_transfer", _("Off-market transfer"))
     )
 
     REPORTING_CODE_CHOICES = Choices(
@@ -133,7 +134,8 @@ class Transaction(TimeStampedModel):
         ("Investment", "investment", _("Investment")),
         ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
         ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee")),
-        ("Client Transfer In", "transfer_in", _("Client Transfer In"))
+        ("Client Transfer In", "transfer_in", _("Client Transfer In")),
+        ("Off Market Transafer In", "off_market_in", _("Off Market Transfer In"))  # Typo in registry API
     )
 
     CASH_SYMBOL = "CashFund"
