@@ -189,7 +189,7 @@ class TransactionsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView
                     "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
                     "transaction_type": Transaction.TYPE_CHOICES[transaction.transaction_type],
-                    "reporting_code": Transaction.REPORTING_CODE_CHOICES.__getattr__(transaction.reporting_code),
+                    "reporting_code": Transaction.REPORTING_CODE_CHOICES[transaction.reporting_code],
                     "description": transaction.description,
                     "quantity": transaction.quantity,
                     "price": transaction.price,
