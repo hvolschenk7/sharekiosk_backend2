@@ -131,6 +131,7 @@ class Transaction(TimeStampedModel):
     REPORTING_CODE_CHOICES = Choices(
         ("Redemption", "redemption", _("Redemption")),
         ("Investment", "investment", _("Investment")),
+        ("Interest Allocation", "interest", _("Interest Allocation")),
     )
 
     CASH_SYMBOL = "CashFund"
@@ -161,6 +162,7 @@ class Transaction(TimeStampedModel):
     broker_rep_id = models.CharField(
         _("registry broker representative ID"),
         max_length=32,
+        blank=True,
         help_text=_(
             "The exchange-issued identifier of the broker representative associated with the transaction."
         ),
