@@ -109,8 +109,8 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
     format.
     """
 
-    ClientID = serializers.CharField(source="account_id")
-    Account = serializers.CharField(source="client_id")
+    ClientID = serializers.CharField(source="client_id")
+    Account = serializers.CharField(source="account_id")
     BrokerID = serializers.CharField(source="broker_id")
     BrokerRepID = serializers.CharField(source="broker_rep_id", allow_blank=True)
 

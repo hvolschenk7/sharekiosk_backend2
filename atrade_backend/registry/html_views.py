@@ -114,7 +114,7 @@ class HoldingsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView):
 
         if not allow_empty:
             # When pagination is enabled and object_list is a queryset,
-            # it's better to do a cheap query than to load the unpaginated
+            # it's better to do a cheap query than to load the un-paginated
             # queryset in memory.
             if self.get_paginate_by(self.object_list) is not None and hasattr(
                 self.object_list, "exists"
@@ -156,7 +156,7 @@ class TransactionsTable(tables.Table):
     quantity = columns.Column()
     price = columns.Column()
     last_update_time = columns.DateColumn(
-        verbose_name="Last Synced", format="D, N j, Y, G:i"
+        verbose_name="Last Updated", format="D, N j, Y, G:i"
     )
 
 
@@ -218,7 +218,7 @@ class TransactionsTableHTMLView(HTMLFragmentView, SingleTableMixin, BaseListView
 
         if not allow_empty:
             # When pagination is enabled and object_list is a queryset,
-            # it's better to do a cheap query than to load the unpaginated
+            # it's better to do a cheap query than to load the un-paginated
             # queryset in memory.
             if self.get_paginate_by(self.object_list) is not None and hasattr(
                 self.object_list, "exists"

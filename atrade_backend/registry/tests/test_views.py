@@ -36,11 +36,11 @@ class TestHoldingsView:
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
         context = HoldingsView().get_context_data()
-        assert "search_form" in context
-        assert "helper" in context
+        assert "filter_form" in context
+        assert "filter_form_helper" in context
 
-        assert context["helper"].html5_required is True
-        assert context["helper"].form_show_labels is False
+        assert context["filter_form_helper"].html5_required is True
+        assert context["filter_form_helper"].form_show_labels is False
 
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
@@ -128,11 +128,11 @@ class TestTransactionsView:
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
         context = TransactionsView().get_context_data()
-        assert "search_form" in context
-        assert "helper" in context
+        assert "filter_form" in context
+        assert "filter_form_helper" in context
 
-        assert context["helper"].html5_required is True
-        assert context["helper"].form_show_labels is False
+        assert context["filter_form_helper"].html5_required is True
+        assert context["filter_form_helper"].form_show_labels is False
 
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
