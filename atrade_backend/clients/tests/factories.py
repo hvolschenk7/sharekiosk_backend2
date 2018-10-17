@@ -1,4 +1,5 @@
 import uuid as uuid
+from datetime import datetime
 
 import factory
 from factory import DjangoModelFactory, SubFactory, django, Faker as Factory_Faker
@@ -105,7 +106,7 @@ class IdentifierTypeFactory(DjangoModelFactory):
 
 
 class IndividualFactory(DjangoModelFactory):
-    date_of_birth = "1977-03-17"
+    date_of_birth = datetime.strptime("1977-03-17", "%Y-%m-%d").date()
     identifier = Factory_Faker("pystr", max_chars=10)
     tax_number = Factory_Faker("pystr", max_chars=20)
     bank_account = SubFactory(BankAccountFactory)

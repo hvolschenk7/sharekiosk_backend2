@@ -69,7 +69,7 @@ def sync_clients_from_zanibal_backend(ids):
 #
 #     errors = {}
 #     # Deserialize client
-#     serializer = serializers.ClientSerializerVersion1(data=client_data)
+#     serializer = serializers.ClientSerializerV1(data=client_data)
 #
 #     if serializer.is_valid():
 #         validated_data = serializer.validated_data

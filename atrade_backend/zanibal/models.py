@@ -187,7 +187,7 @@ class ZanibalClientID(TimeStampedModel):
 
         errors = {}
         # Deserialize client
-        client_serializer = serializers.ClientSerializerVersion1(data=client_data)
+        client_serializer = serializers.ClientSerializerV1(data=client_data)
 
         if client_serializer.is_valid():
 

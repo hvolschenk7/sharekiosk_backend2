@@ -1,10 +1,23 @@
 from django.urls import path
 
 from . import views
+from .api import views as api_views
 
 app_name = "clients"
 
 urlpatterns = [
+    # APIs
+    path(
+        "api/v1/client/<uuid:uuid>/",
+        view=api_views.client_view_v1,
+        name="client_api_v1",
+    ),
+    path(
+        "api/v2/client/<uuid:uuid>/",
+        view=api_views.client_view_v2,
+        name="client_api_v2",
+    ),
+    # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
     path("update/<uuid:uuid>/", views.client_update_view, name="update"),

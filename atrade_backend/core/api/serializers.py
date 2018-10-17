@@ -1,17 +1,44 @@
+from collections import OrderedDict
+
 from rest_framework import serializers
 from rest_framework.serializers import Serializer
 
 from ...core.models import ConnectionStatus
 
 
+class NoNoneFieldsModelSerializer(serializers.ModelSerializer):
+    """
+    Prevents any fields that have 'None' values from being serialized. Should probably only be used for the legacy
+    Zanibal serializers where 'blank' and 'None' are more or less equivalent and can be ignored.
+    """
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret = OrderedDict(list(filter(lambda x: x[1] is not None, ret.items())))
+
+        return ret
+
+
 class NestingSerializer(serializers.Serializer):
+    """
+    This serializer can be used to covert between flat and nested JSON structures. Probably only useful for mimicking
+    the legacy Zanibal system's predominantly flat JSON API structures.
+    """
     def to_internal_value(self, data):
+        """
+        Nest JSON data if this serializer contains fields that are themselves Serializers.
+        """
         data = self.nest_json_data(self, data)
         return super().to_internal_value(data)
 
     def to_representation(self, instance):
+        """
+        Flatten the JSON representation produced by this serializer.
+        :param instance: The instance that that the representation should be produced for.
+        :return: A flat (un-nested) JSON for the serialized instance.
+        """
         ret = super().to_representation(instance)
-        return self.flatten_json_data(ret)
+        flat = self.flatten_json_data(ret)
+        return flat
 
     @classmethod
     def flatten_json_data(cls, data, root_prefix=None):
@@ -42,9 +69,9 @@ class NestingSerializer(serializers.Serializer):
                     i += 1
             else:
                 if prefix is not None and len(prefix) > 0:
-                    instance_data[f"{prefix}-{name}"] = str(data_field)
+                    instance_data[f"{prefix}-{name}"] = data_field
                 else:
-                    instance_data[name] = str(data_field)
+                    instance_data[name] = data_field
 
         flatten(data, prefix=root_prefix)
         return instance_data

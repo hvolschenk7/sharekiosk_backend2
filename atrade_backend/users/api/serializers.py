@@ -41,3 +41,23 @@ class UserSerializerV1(serializers.ModelSerializer):
             attrs["password"] = "!Password123#"
 
         return attrs
+
+
+class UserSerializerV2(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+
+        fields = (
+            "uuid",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "security_question",
+            "security_answer",
+            "force_password_reset",
+            "is_staff",
+            "is_active",
+            "last_login",
+        )

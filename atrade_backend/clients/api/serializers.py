@@ -2,13 +2,14 @@ import phonenumbers
 import logging
 
 from django.conf import settings
+from django_countries.serializers import CountryFieldMixin
 from faker import Faker
 from faker_e164.providers import E164Provider
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
 
-from ...core.api.serializers import NestingSerializer
+from ...core.api.serializers import NestingSerializer, NoNoneFieldsModelSerializer
 from config.settings.base import REDIS_LOGGER
 from ...core.templatetags.logging_extras import SUCCESS, DANGER
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
@@ -21,8 +22,8 @@ from ...clients.models import (
     Bank,
     JuristicPersonMixin,
 )
-from ...users.api.serializers import UserSerializerV1
-from ...zanibal.utils import get_date_string_from_zanibal_timestamp
+from ...users.api.serializers import UserSerializerV1, UserSerializerV2
+from ...zanibal.utils import get_date_string_from_zanibal_timestamp, set_zanibal_timestamp_from_date
 from django.utils.translation import ugettext_lazy as _
 from django.core.cache import cache
 from datetime import datetime
@@ -33,7 +34,11 @@ redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
 def _validate_phone_number(value):
-    # Convert national phone numbers to international phone numbers
+    """
+    Convert national phone numbers to international phone numbers
+    :param value: Phone number
+    :return: The phone number in international format, with country dialing codes added etc.
+    """
     if len(value) == 0:
         return value
 
@@ -51,6 +56,15 @@ def _validate_phone_number(value):
 
 
 def _get_organization_contact(serializer, data):
+    """
+    The details of the main contact person for an 'organization' type client is stored in the next of kin fields
+    on the legacy Zanibal system. This function moves the contact details to the 'contacts' field so that they can be
+    serialized correctly.
+
+    :param serializer: The serializer being used for this client (usually a 'organization' or 'trust').
+    :param data: The data to be serialized.
+    :return: A data structure with the contact details moved from 'nexofKin' to 'contact'.
+    """
     new_names = [
         name
         for name in serializer.root.initial_data.get("nexofKin", "").split(" ")
@@ -74,6 +88,9 @@ def _get_organization_contact(serializer, data):
 
 
 class AccountDateFrameSerializerMixinV1(serializers.Serializer):
+    """
+    Serializer mixin for setting a start date and client status based on legacy Zanibal data fields.
+    """
     accountOpened = serializers.IntegerField(source="start")
     active = serializers.BooleanField(source="end")
 
@@ -82,13 +99,27 @@ class AccountDateFrameSerializerMixinV1(serializers.Serializer):
         fields = ("active", "accountOpened")
 
     def validate_accountOpened(self, value):
+        """
+        Convert the Zanibal timestamp to a datetime.date object.
+        """
         return get_date_string_from_zanibal_timestamp(value)
 
     def validate_active(self, value):
+        """
+        Set the 'end' date for a client record if it is no longer active.
+        """
         if value is True:
             return None
         else:
+            # Since we don't know when the client record was marked inactive we just set the end date to today.
             return datetime.now().strftime("%Y-%m-%d")
+
+    def to_representation(self, instance):
+        """
+        Convert back to the legacy Zanibal format, converting dates to milliseconds.
+        """
+        instance.start = set_zanibal_timestamp_from_date(instance.start)
+        return super().to_representation(instance)
 
 
 class BankSerializerV1(serializers.ModelSerializer):
@@ -100,10 +131,18 @@ class BankSerializerV1(serializers.ModelSerializer):
 
     @classmethod
     def _generate_bank_names(cls):
+        """
+        Convenience method for generating and caching a list of all of the available bank names. Improves performance
+        during data migrations.
+        """
         bank_names = [bank.name for bank in Bank.objects.all()]
         cache.set("bank_names", bank_names, 300)
 
     def validate_setttlementBankName(self, value):
+        """
+        Tries to correct the various duplicate bank names stored on the legacy Zanibal system by converting them to
+        one of the unique names that have been created in the database.
+        """
         bank_names = cache.get("bank_names", self._generate_bank_names())
 
         low_value = value.lower()
@@ -143,7 +182,25 @@ class BankSerializerV1(serializers.ModelSerializer):
         raise ValidationError(f"Unknown bank name '{value}'.")
 
 
-class BankAccountSerializerV1(NestingSerializer, serializers.ModelSerializer):
+class BankSerializerV2(serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.Bank
+        fields = (
+            "start",
+            "end",
+            "name",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class BankAccountSerializerV1(NestingSerializer, NoNoneFieldsModelSerializer):
 
     bank_name = BankSerializerV1()
     setttlementBankAccountName = serializers.CharField(
@@ -189,11 +246,38 @@ class BankAccountSerializerV1(NestingSerializer, serializers.ModelSerializer):
         return attrs
 
 
+class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
+
+    bank_name = BankSerializerV2()
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.BankAccount
+        fields = (
+            "start",
+            "end",
+            "bank_name",
+            "account_holder",
+            "account_number",
+            "branch",
+            "branch_code",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
 class AddressSerializerMixinV1:
     class Meta:
         abstract = True
 
     def _validate_state(self, value):
+        """
+        Tries to fix provinces stored on legacy Zanibal system.
+        """
         try:
             return AddressModel.PROVINCE_CHOICES[value]
         except KeyError:
@@ -209,6 +293,9 @@ class AddressSerializerMixinV1:
         raise ValidationError(f"Invalid province '{value.lower()}'.")
 
     def _validate_country(self, value):
+        """
+        Replace country names stored on legacy Zanibal system with the equivalent 2-digit country code.
+        """
         if value.lower() == "south africa":
             redis_logger.info(
                 f"Replaced country string '{value}' with code 'ZA'",
@@ -218,8 +305,11 @@ class AddressSerializerMixinV1:
 
 
 class ResidentialAddressSerializerV1(
-    AddressSerializerMixinV1, serializers.ModelSerializer
+    AddressSerializerMixinV1, NoNoneFieldsModelSerializer
 ):
+    """
+    Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
+    """
     primaryAddress1 = serializers.CharField(source="line_1")
     primaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -259,7 +349,33 @@ class ResidentialAddressSerializerV1(
         return self._validate_country(value)
 
 
-class PostalAddressSerializerV1(AddressSerializerMixinV1, serializers.ModelSerializer):
+class ResidentialAddressSerializerV2(serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.ResidentialAddress
+        fields = (
+            "start",
+            "end",
+            "line_1",
+            "line_2",
+            "province",
+            "city",
+            "post_code",
+            "country",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class PostalAddressSerializerV1(AddressSerializerMixinV1, NoNoneFieldsModelSerializer):
+    """
+    Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
+    """
     secondaryAddress1 = serializers.CharField(source="line_1", required=False)
     secondaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -300,7 +416,83 @@ class PostalAddressSerializerV1(AddressSerializerMixinV1, serializers.ModelSeria
         return self._validate_country(value)
 
 
-class ContactSerializerV1(serializers.ModelSerializer):
+class PostalAddressSerializerV2(serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.PostalAddress
+        fields = (
+            "start",
+            "end",
+            "line_1",
+            "line_2",
+            "province",
+            "city",
+            "post_code",
+            "country",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class AlternateContactSerializerV1(NoNoneFieldsModelSerializer):
+    nexofKin = serializers.CharField(source="name")
+    nexofKinEmailAddress = serializers.CharField(
+        source="email", required=False, allow_blank=True
+    )
+
+    nextofKinAddress = serializers.CharField(
+        source="address", required=False, allow_blank=True
+    )
+    nextofKinPhone = serializers.CharField(
+        source="phone", required=False, allow_blank=True
+    )
+
+    nextofKinRelationship = serializers.CharField(
+        source="relationship", required=False, allow_blank=True
+    )
+
+    class Meta:
+        model = models.AlternateContact
+        fields = (
+            "nexofKin",
+            "nexofKinEmailAddress",
+            "nextofKinAddress",
+            "nextofKinPhone",
+            "nextofKinRelationship",
+        )
+
+    def validate_nextofKinPhone(self, value):
+        return _validate_phone_number(value)
+
+
+class AlternateContactSerializerV2(serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.AlternateContact
+        fields = (
+            "start",
+            "end",
+            "name",
+            "phone",
+            "email",
+            "address",
+            "relationship",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class ContactSerializerV1(NoNoneFieldsModelSerializer, NestingSerializer):
 
     EMAIL_PLACEHOLDER = "general@atrade.co.za"
 
@@ -320,6 +512,8 @@ class ContactSerializerV1(serializers.ModelSerializer):
 
     emailAddress1 = serializers.EmailField(source="email_address")
 
+    alternate_contact = AlternateContactSerializerV1()
+
     class Meta:
         model = models.Contact
         fields = (
@@ -330,9 +524,17 @@ class ContactSerializerV1(serializers.ModelSerializer):
             "homePhone",
             "officePhone",
             "emailAddress1",
+            "alternate_contact"
         )
 
     def validate(self, attrs):
+        """
+        Ensures that a valid address has been set for the contact on the legacy Zanibal system. If
+        'general@atrade.co.za' is currently being used then use the alternate email instead (if available).
+
+        Developer Note: at this stage the intention is to use the email address linked to the User object, not Contact,
+        for all outbound client communication - so the email address stored here should just be fore reference purposes.
+        """
 
         attrs = super().validate(attrs)
 
@@ -351,6 +553,7 @@ class ContactSerializerV1(serializers.ModelSerializer):
                 )
 
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
+            # Scramble personal contact details for testing and dry runs.
             fake = Faker()
             fake.add_provider(E164Provider)
 
@@ -382,38 +585,34 @@ class ContactSerializerV1(serializers.ModelSerializer):
         return _validate_phone_number(value)
 
 
-class AlternateContactSerializerV1(serializers.ModelSerializer):
-    nexofKin = serializers.CharField(source="name")
-    nexofKinEmailAddress = serializers.CharField(
-        source="email", required=False, allow_blank=True
-    )
+class ContactSerializerV2(serializers.ModelSerializer):
 
-    nextofKinAddress = serializers.CharField(
-        source="address", required=False, allow_blank=True
-    )
-    nextofKinPhone = serializers.CharField(
-        source="phone", required=False, allow_blank=True
-    )
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
-    nextofKinRelationship = serializers.CharField(
-        source="relationship", required=False, allow_blank=True
-    )
+    alternate_contact = AlternateContactSerializerV2()
 
     class Meta:
-        model = models.AlternateContact
+        model = models.Contact
         fields = (
-            "nexofKin",
-            "nexofKinEmailAddress",
-            "nextofKinAddress",
-            "nextofKinPhone",
-            "nextofKinRelationship",
+            "start",
+            "end",
+            "first_name",
+            "middle_name",
+            "last_name",
+            "cell_phone",
+            "home_phone",
+            "work_phone",
+            "email_address",
+            "alternate_contact",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
         )
 
-    def validate_nextofKinPhone(self, value):
-        return _validate_phone_number(value)
 
-
-class JuristicPersonSerializerV1(NestingSerializer):
+class JuristicPersonSerializerV1(CountryFieldMixin, NestingSerializer):
 
     contact = ContactSerializerV1()
 
@@ -446,6 +645,10 @@ class JuristicPersonSerializerV1(NestingSerializer):
         )
 
     def validate_taxIdNumber(self, attrs):
+        """
+        A value of '0' is stored on the legacy Zanibal system if a client does not have a tax number. This causes
+        Django's uniqueness checks to fail - use an empty string instead.
+        """
         if attrs == "0" or not attrs.replace("/", "").isdigit():
             redis_logger.info(
                 f"Set blank tax number '{attrs}' to ''.",
@@ -456,9 +659,11 @@ class JuristicPersonSerializerV1(NestingSerializer):
         return attrs
 
     def validate(self, attrs):
+        """
+        Replicates the residential address if no postal address was provided.
+        """
         attrs = super().validate(attrs)
 
-        # Replicate the residential address if no postal address was provided.
         if len(attrs.get("postal_address", [])) == 0:
             attrs["postal_address"] = attrs["residential_address"]
             redis_logger.info(
@@ -468,8 +673,43 @@ class JuristicPersonSerializerV1(NestingSerializer):
 
         return attrs
 
+    def to_representation(self, instance):
+        """
+        FICA status is saved as using yes/no fields on the legacy Zanibal system, instead of True/False.
+        """
+        ret = super().to_representation(instance)
 
-class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
+        if instance.fica_compliant is True:
+            ret["ficaCompliant"] = "Y"
+        else:
+            ret["ficaCompliant"] = "N"
+
+        return ret
+
+
+class JuristicPersonSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
+
+    contact = ContactSerializerV2()
+
+    bank_account = BankAccountSerializerV2()
+    residential_address = ResidentialAddressSerializerV2()
+    postal_address = PostalAddressSerializerV2(allow_null=True)
+
+    class Meta:
+        abstract = True
+        fields = (
+            "contact",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+        )
+
+
+class IndividualSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerializer):
 
     identifier = serializers.CharField()
     identifierType = serializers.CharField(source="identifier_type")
@@ -496,7 +736,9 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
     @classmethod
     def _generate_date_of_birth_from_id(cls, data):
-        # Copy date of birth from a valid ID number (if available)
+        """
+        Derives the client's date of birth from a valid ID number (if available).
+        """
         dob = None
         try:
             if (
@@ -526,11 +768,18 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
     @classmethod
     def _generate_identifier_type_mappings(cls):
+        """
+        Cache identifier types the have been configured in the database to speed up migrations.
+        """
+
+        id_doc = IdentifierType.objects.get(type__startswith="Identity")
+        drivers_license = IdentifierType.objects.get(type__startswith="Driver")
+        passport = IdentifierType.objects.get(type__endswith="passport")
 
         identifier_type_mappings = {
-            "I": IdentifierType.objects.get(type__startswith="Identity").id,
-            "R": IdentifierType.objects.get(type__startswith="Driver").id,
-            "P": IdentifierType.objects.get(type__endswith="passport").id,
+            "I": (id_doc.id, id_doc.type),
+            "R": (drivers_license.id, drivers_license.type),
+            "P": (passport.id, passport.type)
         }
 
         cache.set("identifier_type_mappings", identifier_type_mappings, 300)
@@ -538,23 +787,60 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
     @classmethod
     def _get_identifier_type_mapping(cls, id_type):
+        """
+        Converts legacy Zanibal 'I', 'R', 'P', identifiers to the relevant object ID of the matching IdentifierType that
+        has been configured in the database.
+        """
         identifier_type_mappings = cache.get(
             "identifier_type_mappings", cls._generate_identifier_type_mappings()
         )
 
         try:
-            return identifier_type_mappings[id_type]
+            return identifier_type_mappings[id_type][0]
         except KeyError:
             raise ValidationError(_(f"Unknown identifier type '{id_type}."))
 
+    @classmethod
+    def _get_identifier_type_mapping_reverse(cls, id_object):
+        """
+        Given an IdentifierType object, map it back to the relevant Zanibal indentifierType character.
+        :param id_object: The IdentifierType object linked to this client.
+        :return: 'I', 'R', or 'P, depending on whether the IdentifierType is an Identity document, driver's license, or
+        passport.
+        """
+        identifier_type_mappings = cache.get(
+            "identifier_type_mappings", cls._generate_identifier_type_mappings()
+        )
+
+        for key, value in identifier_type_mappings.items():
+            if value[1].lower() == id_object.type.lower():
+                return key
+
+        # Not found, use as-is
+        return id_object.type
+
     def _pre_process_data(self, data):
+        """
+        Generate missing date of birth from ID number.
+        """
         data["birthDate"] = data.get(
             "birthDate", self._generate_date_of_birth_from_id(data)
         )
 
         return data
 
+    def _pre_process_instance(self, instance):
+        """
+        Convert date of birth back into milliseconds to match legacy Zanibal format.
+        """
+        instance.date_of_birth = set_zanibal_timestamp_from_date(instance.date_of_birth)
+
+        return instance
+
     def _post_process_data(self, data):
+        """
+        Get object IDs for identifier types and sets a date of death for estate lates.
+        """
         data["identifier_type"] = self._get_identifier_type_mapping(
             data["identifier_type"]
         )
@@ -571,6 +857,11 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
         return data
 
+    def _post_process_instance(self, instance, ret):
+        ret["identifierType"] = self._get_identifier_type_mapping_reverse(instance.identifier_type)
+
+        return ret
+
     def to_internal_value(self, data):
         data = self._pre_process_data(data)
         data = super().to_internal_value(data)
@@ -581,8 +872,46 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
     def validate_birthDate(self, value):
         return get_date_string_from_zanibal_timestamp(value)
 
+    def to_representation(self, instance):
+        instance = self._pre_process_instance(instance)
+        ret = super().to_representation(instance)
+        ret = self._post_process_instance(instance, ret)
 
-class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
+        return ret
+
+
+class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.Individual
+        fields = (
+            "start",
+            "end",
+            "contact",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+            "identifier",
+            "identifier_type",
+            "date_of_birth",
+            "date_of_death",
+            "date_of_insolvency",
+            "nationality",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class CompanySerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerializer):
 
     identifier = serializers.CharField(source="registration_number")
     label = serializers.CharField(source="name")
@@ -613,7 +942,6 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         data = super().to_internal_value(data)
         data = self._post_process_data(data)
 
-
         return data
 
     def validate(self, attrs):
@@ -634,7 +962,28 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         return attrs
 
 
-class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
+class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
+
+    class Meta:
+        model = models.Company
+        fields = (
+            "start",
+            "end",
+            "contact",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+            "identifier",
+            "label",
+            "tax_year_end",
+        )
+
+
+class TrustSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerializer):
 
     identifier = serializers.CharField(source="trust_number")
     label = serializers.CharField(source="name")
@@ -668,11 +1017,40 @@ class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer)
         return data
 
 
-class ClientSerializerVersion1(
+class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.Trust
+        fields = (
+            "start",
+            "end",
+            "contact",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+            "identifier",
+            "label",
+            "tax_year_end",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by"
+        )
+
+
+class ClientSerializerV1(
     AccountDateFrameSerializerMixinV1,
     NestingSerializer,
-    serializers.ModelSerializer,
+    NoNoneFieldsModelSerializer,
 ):
+    CHANNEL_MAPPINGS = {"OFFICE": "E", "WEB": "W"}
 
     channel = serializers.CharField()
 
@@ -724,7 +1102,8 @@ class ClientSerializerVersion1(
         client_group_mappings = {}
 
         for group in ClientGroup.objects.all():
-            client_group_mappings[group.name[0]] = group.id
+            # TODO: Handle collisions that could occur if multiple client group names start with the same letter.
+            client_group_mappings[group.name[0]] = (group.id, group.name)
 
         cache.set("client_group_mappings", client_group_mappings, 300)
         return client_group_mappings
@@ -736,25 +1115,64 @@ class ClientSerializerVersion1(
         )
 
         try:
-            return client_group_mappings[group]
+            return client_group_mappings[group][0]
         except KeyError:
             raise ValidationError(_(f"Unknown client group '{group}."))
 
     @classmethod
-    def _get_channel_mapping(cls, channel):
-        channel_mappings = {"OFFICE": "E", "WEB": "W"}
+    def _get_client_group_mapping_reverse(cls, group_object):
+        client_group_mappings = cache.get(
+            "client_group_mappings", cls._generate_client_group_mappings()
+        )
 
-        if channel in channel_mappings:
-            return Client.CHANNEL_CHOICES[channel_mappings[channel]][0]
+        for key, value in client_group_mappings.items():
+            if value[1].lower() == group_object.name.lower():
+                return key
+
+        # Not found, use as-is
+        return group_object.name
+
+    @classmethod
+    def _get_channel_mapping(cls, channel):
+
+        if channel in cls.CHANNEL_MAPPINGS:
+            return Client.CHANNEL_CHOICES[cls.CHANNEL_MAPPINGS[channel]][0]
         else:
             raise ValidationError(_(f"Unknown channel '{channel}."))
 
-    def _post_process_data(self, data):
+    @classmethod
+    def _get_channel_mapping_reverse(cls, channel_value):
 
+        for key, value in cls.CHANNEL_MAPPINGS.items():
+            if value.lower() == channel_value.lower():
+                return key
+
+        # Not found, use as-is
+        return channel_value
+
+    def _post_process_data(self, data):
         data["client_group"] = self._get_client_group_mapping(data["client_group"])
         data["channel"] = self._get_channel_mapping(data["channel"])
 
         return data
+
+    def _post_process_instance(self, instance, ret):
+        """
+        Final touches for converting Client to legacy Zanibal format. Some fields need to be injected as part of the
+        post-processing as we no longer store them in the database (e.g. label).
+        """
+        ret["customerGroupName"] = self._get_client_group_mapping_reverse(instance.client_group)
+        ret["channel"] = self._get_channel_mapping_reverse(instance.channel)
+        ret["id"] = int(ret["id"])
+        ret["label"] = instance.get_full_name()
+
+        if instance.is_individual:
+            ret["partnerType"] = "INDIVIDUAL"
+        else:
+            ret["partnerType"] = "COMPANY"
+
+        # TODO: Also need to set customerType once broker features are available.
+        return ret
 
     def to_internal_value(self, data):
         data = super().to_internal_value(data)
@@ -762,7 +1180,17 @@ class ClientSerializerVersion1(
 
         return data
 
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret = self._post_process_instance(instance, ret)
+
+        return ret
+
     def validate_dWTExemptCd(self, value):
+        """
+        The legacy Zanibal system stored some strange defaults for dividend tax withholding codes. This method cleans
+        them all up by replacing them with an empty string instead.
+        """
         try:
             if int(value) == 0 or int(value) == 824:
                 redis_logger.info(
@@ -777,6 +1205,9 @@ class ClientSerializerVersion1(
         return value
 
     def validate(self, attrs):
+        """
+        Perform some basic dividend withholding tax code checks based on the client type.
+        """
         attrs = super().validate(attrs)
 
         if attrs.get("juristic_person_individual", None) is not None:
@@ -810,6 +1241,9 @@ class ClientSerializerVersion1(
         return attrs
 
     def set_client_type(self, data):
+        """
+        Tries to figure out what type of client can best be used to represent this client in the new system.
+        """
         unselected_types = JuristicPersonMixin.get_configured_person_types()
 
         if data.get("partnerType", "individual").lower() == "individual":
@@ -822,3 +1256,41 @@ class ClientSerializerVersion1(
                 unselected_types.remove("juristic_person_company")
 
         all(map(self.fields.pop, unselected_types))
+
+
+class ClientSerializerV2(serializers.ModelSerializer):
+    """
+    Version 2 of the Client serializer - outputs JSON in the same format as stored internally in for the 'Client'
+    model.
+    """
+
+    user = UserSerializerV2()
+    juristic_person_individual = IndividualSerializerV2(allow_null=True, required=False)
+    juristic_person_company = CompanySerializerV2(allow_null=True, required=False)
+    juristic_person_trust = TrustSerializerV2(allow_null=True, required=False)
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.Client
+        fields = (
+            "uuid",
+            "start",
+            "end",
+            "user",
+            "account_id",
+            "client_id",
+            "channel",
+            "client_group",
+            "dwt_exemption_code",
+            "dwt_percentage",
+            "juristic_person_individual",
+            "juristic_person_company",
+            "juristic_person_trust",
+            "terms_accepted",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+        )
