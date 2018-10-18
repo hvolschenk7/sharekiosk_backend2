@@ -152,8 +152,8 @@ class Transaction(TimeStampedModel):
         ),  # Typo in registry API
     )
 
-    CASH_SYMBOL = "CashFund"
-    CASH_ID = CASH_SYMBOL.upper()
+    CASH_SYMBOL = "Cash Fund"
+    CASH_ID = "CASHFUND"
 
     account_id = models.CharField(
         _("registry account ID"),
