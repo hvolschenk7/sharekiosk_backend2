@@ -177,6 +177,7 @@ class TransactionsTable(tables.Table):
     transaction_type = columns.Column()
     quantity = columns.Column()
     price = columns.Column()
+    total = columns.Column()
     reporting_code = columns.Column()
     description = columns.Column()
     date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y, G:i")
@@ -190,14 +191,17 @@ class TransactionsTable(tables.Table):
     def render_quantity(self, record, value):
         if record["symbol"] == Transaction.CASH_SYMBOL:
             # Don't show quantities for cash rows
-            return ""
+            return "-"
         return render_value(value)
 
     def render_price(self, record, value):
         if record["symbol"] == Transaction.CASH_SYMBOL:
-            # Show cash value in price column
-            return render_value(record["quantity"], is_cash_value=True)
+            # Don't show price for cash rows
+            return "-"
 
+        return render_value(value, is_cash_value=True)
+
+    def render_total(self, record, value):
         return render_value(value, is_cash_value=True)
 
 
@@ -223,6 +227,11 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
         data = []
 
         for transaction in self.object_list:
+            if transaction.symbol == Transaction.CASH_SYMBOL:
+                total = transaction.quantity
+            else:
+                total = transaction.quantity * transaction.price
+
             data.append(
                 {
                     "account_id": transaction.account_id,
@@ -237,6 +246,7 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
                     "description": transaction.description,
                     "quantity": transaction.quantity,
                     "price": transaction.price,
+                    "total": total,
                     "date": transaction.date,
                     "last_update_time": transaction.last_update_time,
                 }
