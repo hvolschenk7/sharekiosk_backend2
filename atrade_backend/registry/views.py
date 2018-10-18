@@ -8,16 +8,16 @@ from atrade_backend.clients.forms import AutoFillClientSearchForm
 
 class RegistryTableFilterView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = None
-    template_name = None
+    template_name = "registry/records-table.html"
 
     def __init__(self, *args, **kwargs):
         if self.permission_required is None:
             raise ImproperlyConfigured("No permissions provided for this registry table view.")
 
-        if self.template_name is None:
-            raise ImproperlyConfigured("No template name specified for this registry table view.")
-
         super().__init__(*args, **kwargs)
+
+    class Meta:
+        abstract = True
 
     def get_context_data(self, **kwargs):
         """
@@ -40,7 +40,12 @@ class RegistryTableFilterView(LoginRequiredMixin, PermissionRequiredMixin, Templ
 
 class HoldingsView(RegistryTableFilterView):
     permission_required = "registry.view_holdings"
-    template_name = "registry/holdings.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["table_type"] = "Holdings"
+
+        return context
 
 
 holdings_view = HoldingsView.as_view()
@@ -48,7 +53,12 @@ holdings_view = HoldingsView.as_view()
 
 class TransactionsView(RegistryTableFilterView):
     permission_required = "registry.view_transaction"
-    template_name = "registry/transactions.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["table_type"] = "Transactions"
+
+        return context
 
 
 transactions_view = TransactionsView.as_view()

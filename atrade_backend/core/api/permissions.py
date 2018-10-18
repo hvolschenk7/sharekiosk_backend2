@@ -1,14 +1,14 @@
 from rest_framework.permissions import BasePermission, DjangoModelPermissions
 
 
-class IsSuperUser(BasePermission):
+class IsAuthenticatedSuperUser(BasePermission):
     """
-    Allows access only to super users.
+    Allows access only to authenticated super users.
     """
-
     def has_permission(self, request, view):
         return (
             request.user is not None
+            and request.user.is_authenticated
             and request.user.is_active
             and request.user.is_superuser
         )

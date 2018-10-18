@@ -1,5 +1,3 @@
-import uuid
-
 import pytest
 from django.http import Http404
 
@@ -42,30 +40,33 @@ class TestHoldingsTableHTMLView:
     def test_get_html_fragment_404(self, rf):
         with pytest.raises(Http404):
             test_view = HoldingsTableHTMLView()
-            test_view._get_html_fragment(rf.get("/"), uuid=uuid.uuid4())
+            request = rf.get("/")
+            test_view.request = request
+            test_view._get_html_fragment(rf.get("/"))
 
-    def test_get_html_fragment_no_account_id(self, rf):
-        client = IndividualClientFactory.create(account_id=None)
+    def test_get_html_fragment_no_filter(self, rf):
+        holdings = HoldingsFactory.create()
 
         test_view = HoldingsTableHTMLView()
         request = rf.get("/")
         test_view.request = request
-        fragment = test_view._get_html_fragment(request, uuid=client.uuid)
+        fragment = test_view._get_html_fragment(request)
 
-        assert fragment is None
-        assert test_view.success is False
-        assert test_view.message.startswith("Cannot retrieve holdings")
+        assert test_view.success is True
+        assert str(holdings.account_id) in fragment
+        assert test_view.message is None
 
-    def test_get_html_fragment(self, rf):
+    def test_get_html_fragment_account_id_filter(self, rf):
         client = IndividualClientFactory.create(account_id="12345")
+        holdings = HoldingsFactory.create(account_id=client.account_id)
+        filtered_holdings = HoldingsFactory.create()
 
         test_view = HoldingsTableHTMLView()
-        request = rf.get("/")
+        request = rf.get(f"/?account_id={client.account_id}")
         test_view.request = request
-        fragment = test_view._get_html_fragment(request, uuid=client.uuid)
+        fragment = test_view._get_html_fragment(request)
 
-        assert (
-            '<div class="table-container' in fragment
-        )  # Just check that the fragment contains some django-tables2 html
         assert test_view.success is True
         assert test_view.message is None
+        assert str(holdings.account_id) in fragment
+        assert str(filtered_holdings.account_id) not in fragment

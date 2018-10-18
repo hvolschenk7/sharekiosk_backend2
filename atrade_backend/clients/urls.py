@@ -17,6 +17,11 @@ urlpatterns = [
         view=api_views.client_view_v2,
         name="client_api_v2",
     ),
+    path(
+        "api/v1/client_name/<str:account_id>/",
+        view=api_views.client_name_view_v1,
+        name="client_name_api_v1",
+    ),
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),

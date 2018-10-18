@@ -284,7 +284,7 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
-        'atrade_backend.core.api.permissions.IsSuperUser',
+        'atrade_backend.core.api.permissions.IsAuthenticatedSuperUser',
     ),
     'DEFAULT_FILTER_BACKENDS': (
         'django_filters.rest_framework.DjangoFilterBackend',

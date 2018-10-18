@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load static i18n compress%}
 {% load crispy_forms_tags %}
-{% block title %}Holdings{% endblock %}
+{% block title %}{{ table_type }}{% endblock %}
 
 {% block content %}
 <div class="col-md-9 content mt-md-4 mb-md-4">
     <div class="dashhead pb-md-3">
         <div class="dashhead-titles">
             <h6 class="dashhead-subtitle">Registry</h6>
-            <h2 class="dashhead-title">Holdings</h2>
+            <h2 class="dashhead-title">{{ table_type }}</h2>
         </div>
     </div>
     <div class="card">
@@ -28,7 +28,7 @@
     </div>
     <div class="row mt-4">
         <div class="col">
-            <div id="holdings_table"></div>
+            <div id="records_table" class="col"></div>
         </div>
     </div>
 </div>
@@ -37,14 +37,14 @@
 {% block javascript %}
 
     {% compress js %}
-        <script src="{% static 'js/registry/holdings.js' %}"></script>
+        <script src="{% static 'js/registry/records_table.js' %}"></script>
     {% endcompress %}
 
     <script>
     // Alias for $(document).ready()
     $(function () {
         // Initialize the user interface as soon as the page is ready.
-        holdings.initUI()
+        recordsTable.initUI('{{ table_type }}')
     })
     </script>
 

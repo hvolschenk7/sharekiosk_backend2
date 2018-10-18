@@ -184,14 +184,14 @@ class TestTransactionsView:
                 table_rows = table.find_elements_by_tag_name("tr")
 
                 assert table_rows[1].text.startswith(
-                    f"{client_y.account_id} {cash_y.symbol}"
+                    f"{client_y.account_id} {cash_y.trade_id} {cash_y.symbol}"
                 )
                 assert table_rows[2].text.startswith(
-                    f"{client_y.account_id} {security_y.symbol}"
+                    f"{client_y.account_id} {security_y.trade_id} {security_y.symbol}"
                 )
                 assert table_rows[3].text.startswith(
-                    f"{client_x.account_id} {cash_x.symbol}"
+                    f"{client_x.account_id} {cash_x.trade_id} {cash_x.symbol}"
                 )
                 assert table_rows[4].text.startswith(
-                    f"{client_x.account_id} {security_x.symbol}"
+                    f"{client_x.account_id} {security_x.trade_id} {security_x.symbol}"
                 )

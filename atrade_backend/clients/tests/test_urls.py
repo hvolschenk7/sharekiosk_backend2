@@ -1,6 +1,39 @@
 from django.urls import reverse, resolve
 
 
+def test_client_api_v1(proto_client_individual):
+    assert (
+        reverse("clients:client_api_v1", kwargs={"uuid": proto_client_individual.uuid})
+        == f"/clients/api/v1/client/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/client/{proto_client_individual.uuid}/").view_name
+        == "clients:client_api_v1"
+    )
+
+
+def test_client_api_v2(proto_client_individual):
+    assert (
+        reverse("clients:client_api_v2", kwargs={"uuid": proto_client_individual.uuid})
+        == f"/clients/api/v2/client/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(f"/clients/api/v2/client/{proto_client_individual.uuid}/").view_name
+        == "clients:client_api_v2"
+    )
+
+
+def test_client_api_client_name_v1(proto_client_individual):
+    assert (
+        reverse("clients:client_name_api_v1", kwargs={"account_id": proto_client_individual.account_id})
+        == f"/clients/api/v1/client_name/{proto_client_individual.account_id}/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/client_name/{proto_client_individual.account_id}/").view_name
+        == "clients:client_name_api_v1"
+    )
+
+
 def test_detail(proto_client_individual):
     assert (
         reverse("clients:detail", kwargs={"uuid": proto_client_individual.uuid})

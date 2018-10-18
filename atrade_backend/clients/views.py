@@ -145,8 +145,8 @@ class ClientAutoCompleteView(
     permission_required = "clients.view_client"
 
     def get_result_value(self, result: Client):
-        """Returns the client UUID as the result."""
-        return str(result.uuid)
+        """Returns the client account_id as the result."""
+        return str(result.account_id)
 
     def get_queryset(self):
         qs = Client.objects.none()
