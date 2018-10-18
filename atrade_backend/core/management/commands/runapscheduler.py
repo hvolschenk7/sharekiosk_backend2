@@ -27,7 +27,7 @@ class Command(BaseCommand):
 
         scheduler.add_job(
             check_registry_connection_job,
-            trigger=CronTrigger(day_of_week="mon-fri", hour=8-17, minute="*"),  # Every minute 08:00 - 17:00 on weekdays
+            trigger=CronTrigger(day_of_week="mon-fri", hour="8-17", minute="*"),  # Every minute 08:00 - 17:00 on weekdays
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
@@ -36,7 +36,7 @@ class Command(BaseCommand):
 
         scheduler.add_job(
             pull_holdings_job,
-            trigger=CronTrigger(day_of_week="mon-fri", hour=9, minute=30),  # 9:30 on weekdays
+            trigger=CronTrigger(day_of_week="mon-fri", hour="9", minute="30"),  # 9:30 on weekdays
             id="pull_holdings",
             max_instances=1,
             replace_existing=True,
