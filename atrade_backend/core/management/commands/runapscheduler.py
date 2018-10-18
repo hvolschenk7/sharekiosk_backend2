@@ -1,9 +1,7 @@
 import logging
 
-from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
-from apscheduler.triggers.interval import IntervalTrigger
 from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
@@ -25,12 +23,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         scheduler = BlockingScheduler()
-        BackgroundScheduler()
         scheduler.add_jobstore(DjangoJobStore(), "default")
 
         scheduler.add_job(
             check_registry_connection_job,
-            trigger=IntervalTrigger(seconds=60),
+            trigger=CronTrigger(day_of_week="mon-fri", hour=8-17, minute="*"),  # Every minute 08:00 - 17:00 on weekdays
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
@@ -39,7 +36,7 @@ class Command(BaseCommand):
 
         scheduler.add_job(
             pull_holdings_job,
-            trigger=CronTrigger(day_of_week="mon-fri", hour=9, minute=45),
+            trigger=CronTrigger(day_of_week="mon-fri", hour=9, minute=30),  # 9:30 on weekdays
             id="pull_holdings",
             max_instances=1,
             replace_existing=True,

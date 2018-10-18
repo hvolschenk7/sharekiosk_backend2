@@ -19,12 +19,7 @@ logger = logging.getLogger(__name__)
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
-def never_retry(retries_so_far, exception):
-    # tenacity will take care of retries, so always abandon the task if an exception is raised.
-    return False
-
-
-@dramatiq.actor(retry_when=never_retry, time_limit=900000)
+@dramatiq.actor(max_retries=0, time_limit=1800000)  # Timeout after 30 mins
 @transaction.non_atomic_requests
 def sync_clients_from_zanibal_backend(ids):
     auth = coreapi.auth.BasicAuthentication(
@@ -52,48 +47,3 @@ def sync_clients_from_zanibal_backend(ids):
     handler = RedisHandler(redis=redis_client)
     log_records = handler.flush()
     return log_records
-
-
-# @app.task(bind=True)
-# def sync_client_form_zanibal_backend(self, client_id, api_client):
-#
-#     wait_time = randint(100, 500) / 1000
-#     logger.info(f"Waiting {wait_time} milliseconds...")
-#     sleep(wait_time)
-#
-#     logger.info(f"Getting data for client {client_id}")
-#     client_data = api_client.get(
-#         f"{settings.ZANIBAL_BACKEND_URL}{settings.ZANIBAL_API_ENDPOINT}/security/customer/id/{client_id}",
-#         format="json",
-#     )
-#
-#     errors = {}
-#     # Deserialize client
-#     serializer = serializers.ClientSerializerV1(data=client_data)
-#
-#     if serializer.is_valid():
-#         validated_data = serializer.validated_data
-#     else:
-#         errors[serializer.__class__.__name__] = serializer.errors
-#         validated_data = {}
-#
-#     if "nexofKin" in client_data:
-#         # Deserialize alternate contact
-#         serializer = serializers.AlternateContactSerializerV1(data=client_data)
-#         if serializer.is_valid():
-#             validated_data["alternate_contact"] = {**serializer.validated_data}
-#         else:
-#             errors[serializer.__class__.__name__] = serializer.errors
-#             validated_data = {}
-#
-#         if errors:
-#             ZanibalClientID._log_serialization_errors(errors, client_data)
-#             return
-#
-#     flat_data = NestingSerializer.flatten_json_data(
-#         validated_data, root_prefix="client"
-#     )
-#
-#     logger.info("Updating database...")
-#     ZanibalClientID.validated_client_upsert(flat_data)
-#     logger.info("Done!")
