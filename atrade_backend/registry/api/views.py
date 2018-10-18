@@ -25,6 +25,7 @@ class RegistryListView(ListAPIView):
     2. Specify the serializer_class to use for de-serializing the objects from the database.
     3. Provide the name of the field that should be used to look up specific records (defaults to 'account_id').
     """
+
     permission_classes = (ModelPermissionsWithView,)
     renderer_classes = (JSONRenderer,)
 
@@ -40,7 +41,9 @@ class RegistryListView(ListAPIView):
             raise ImproperlyConfigured("No model provided for this registry list view.")
 
         if self.serializer_class is None:
-            raise ImproperlyConfigured("No serializer class provided for this registry list view.")
+            raise ImproperlyConfigured(
+                "No serializer class provided for this registry list view."
+            )
 
     def get_queryset(self):
         """

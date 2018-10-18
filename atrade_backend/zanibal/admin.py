@@ -93,11 +93,29 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     fieldsets = [
         (
             None,
-            {"fields": ["from_report", "id", "zanibal_id", "broker_account_id", "clearing_house_id", "label", "last_synced_at"]},
+            {
+                "fields": [
+                    "from_report",
+                    "id",
+                    "zanibal_id",
+                    "broker_account_id",
+                    "clearing_house_id",
+                    "label",
+                    "last_synced_at",
+                ]
+            },
         )
     ]
 
-    list_display = ("zanibal_id", "broker_account_id", "clearing_house_id", "label", "from_report", "created", "last_synced_at")
+    list_display = (
+        "zanibal_id",
+        "broker_account_id",
+        "clearing_house_id",
+        "label",
+        "from_report",
+        "created",
+        "last_synced_at",
+    )
     list_filter = ["from_report", "last_synced_at"]
     search_fields = ["zanibal_id", "broker_account_id", "clearing_house_id", "label"]
     readonly_fields = ["from_report", "id", "last_synced_at"]

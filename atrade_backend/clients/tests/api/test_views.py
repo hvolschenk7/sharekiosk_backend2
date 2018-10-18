@@ -5,7 +5,11 @@ from django.contrib.contenttypes.models import ContentType
 
 from ...models import Client
 from ..factories import IndividualClientFactory
-from ...api.views import RetrieveClientAPIViewV1, RetrieveClientAPIViewV2, RetrieveClientNameAPIViewV1
+from ...api.views import (
+    RetrieveClientAPIViewV1,
+    RetrieveClientAPIViewV2,
+    RetrieveClientNameAPIViewV1,
+)
 
 
 class TestRetrieveClientAPIViewV1:
@@ -26,9 +30,7 @@ class TestRetrieveClientAPIViewV1:
         client = IndividualClientFactory.create()
         request = rf.get(f"/api/v1/client/")
         request.user = logged_in_user
-        response = RetrieveClientAPIViewV1.as_view()(
-            request, uuid=client.uuid
-        )
+        response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user):
@@ -41,9 +43,7 @@ class TestRetrieveClientAPIViewV1:
         client = IndividualClientFactory.create()
         request = rf.get(f"/api/v1/client/")
         request.user = admin_user
-        response = RetrieveClientAPIViewV1.as_view()(
-            request, uuid=client.uuid
-        )
+        response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
 
         assert response.data["identifier"] == client.juristic_person.identifier
 
@@ -66,9 +66,7 @@ class TestRetrieveClientAPIViewV2:
         client = IndividualClientFactory.create()
         request = rf.get(f"/api/v2/client/")
         request.user = logged_in_user
-        response = RetrieveClientAPIViewV2.as_view()(
-            request, uuid=client.uuid
-        )
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user):
@@ -81,9 +79,7 @@ class TestRetrieveClientAPIViewV2:
         client = IndividualClientFactory.create()
         request = rf.get(f"/api/v2/client/")
         request.user = admin_user
-        response = RetrieveClientAPIViewV2.as_view()(
-            request, uuid=client.uuid
-        )
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
 
         assert response.data["uuid"] == str(client.uuid)
 

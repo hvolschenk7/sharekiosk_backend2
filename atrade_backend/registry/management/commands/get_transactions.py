@@ -11,7 +11,9 @@ class Command(RegistryTaskCommand):
     Management command for getting transaction records from the 4AX Registry.
     """
 
-    help = "Get transactions for the specified broker or account ID from the 4AX registry."
+    help = (
+        "Get transactions for the specified broker or account ID from the 4AX registry."
+    )
     task = get_transactions
 
     def _get_params(self, **options):

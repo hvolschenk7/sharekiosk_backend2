@@ -5,19 +5,24 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0003_auto_20181015_1522'),
-    ]
+    dependencies = [("registry", "0003_auto_20181015_1522")]
 
     operations = [
         migrations.AlterField(
-            model_name='transaction',
-            name='reporting_code',
-            field=models.CharField(choices=[('Redemption', 'Redemption'), ('Investment', 'Investment')], help_text='The registry description code for the transaction processed.', max_length=32, verbose_name='reporting code'),
+            model_name="transaction",
+            name="reporting_code",
+            field=models.CharField(
+                choices=[("Redemption", "Redemption"), ("Investment", "Investment")],
+                help_text="The registry description code for the transaction processed.",
+                max_length=32,
+                verbose_name="reporting code",
+            ),
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='symbol',
-            field=models.CharField(help_text='Asset name.', max_length=150, verbose_name='symbol'),
+            model_name="transaction",
+            name="symbol",
+            field=models.CharField(
+                help_text="Asset name.", max_length=150, verbose_name="symbol"
+            ),
         ),
     ]

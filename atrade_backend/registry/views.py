@@ -6,13 +6,17 @@ from django.views.generic.base import TemplateView
 from atrade_backend.clients.forms import AutoFillClientSearchForm
 
 
-class RegistryTableFilterView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+class RegistryTableFilterView(
+    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
+):
     permission_required = None
     template_name = "registry/records-table.html"
 
     def __init__(self, *args, **kwargs):
         if self.permission_required is None:
-            raise ImproperlyConfigured("No permissions provided for this registry table view.")
+            raise ImproperlyConfigured(
+                "No permissions provided for this registry table view."
+            )
 
         super().__init__(*args, **kwargs)
 

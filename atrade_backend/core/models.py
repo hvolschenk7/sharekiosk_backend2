@@ -167,8 +167,12 @@ class ConnectionStatus(TimeStampedModel):
             )
 
             with transaction.atomic():
-                connection = ConnectionStatus.objects.select_for_update().get(host=host, port=port)
-                logger.info(f"Connection status was last changed on {connection.modified}.")
+                connection = ConnectionStatus.objects.select_for_update().get(
+                    host=host, port=port
+                )
+                logger.info(
+                    f"Connection status was last changed on {connection.modified}."
+                )
 
                 exception = None
                 if status is None:
@@ -178,11 +182,15 @@ class ConnectionStatus(TimeStampedModel):
                         f"Status has changed from '{connection.status}' to '{status}'."
                     )
                     connection.status = status
-                    connection.exception = str(exception) if exception is not None else None
+                    connection.exception = (
+                        str(exception) if exception is not None else None
+                    )
                     connection.traceback = (
                         str(exception.__traceback__) if exception is not None else None
                     )
-                    logger.info(f"Saving new connection status to database: {connection}.")
+                    logger.info(
+                        f"Saving new connection status to database: {connection}."
+                    )
                     connection.save()
 
         except ConnectionStatus.DoesNotExist:

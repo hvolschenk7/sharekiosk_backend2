@@ -23,7 +23,10 @@ from ...clients.models import (
     JuristicPersonMixin,
 )
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
-from ...zanibal.utils import get_date_string_from_zanibal_timestamp, set_zanibal_timestamp_from_date
+from ...zanibal.utils import (
+    get_date_string_from_zanibal_timestamp,
+    set_zanibal_timestamp_from_date,
+)
 from django.utils.translation import ugettext_lazy as _
 from django.core.cache import cache
 from datetime import datetime
@@ -91,6 +94,7 @@ class AccountDateFrameSerializerMixinV1(serializers.Serializer):
     """
     Serializer mixin for setting a start date and client status based on legacy Zanibal data fields.
     """
+
     accountOpened = serializers.IntegerField(source="start")
     active = serializers.BooleanField(source="end")
 
@@ -196,7 +200,7 @@ class BankSerializerV2(serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -266,7 +270,7 @@ class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -310,6 +314,7 @@ class ResidentialAddressSerializerV1(
     """
     Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
     """
+
     primaryAddress1 = serializers.CharField(source="line_1")
     primaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -368,7 +373,7 @@ class ResidentialAddressSerializerV2(serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -376,6 +381,7 @@ class PostalAddressSerializerV1(AddressSerializerMixinV1, NoNoneFieldsModelSeria
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
     """
+
     secondaryAddress1 = serializers.CharField(source="line_1", required=False)
     secondaryAddress2 = serializers.CharField(
         allow_blank=True, required=False, source="line_2"
@@ -435,7 +441,7 @@ class PostalAddressSerializerV2(serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -488,7 +494,7 @@ class AlternateContactSerializerV2(serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -524,7 +530,7 @@ class ContactSerializerV1(NoNoneFieldsModelSerializer, NestingSerializer):
             "homePhone",
             "officePhone",
             "emailAddress1",
-            "alternate_contact"
+            "alternate_contact",
         )
 
     def validate(self, attrs):
@@ -608,7 +614,7 @@ class ContactSerializerV2(serializers.ModelSerializer):
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -779,7 +785,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerial
         identifier_type_mappings = {
             "I": (id_doc.id, id_doc.type),
             "R": (drivers_license.id, drivers_license.type),
-            "P": (passport.id, passport.type)
+            "P": (passport.id, passport.type),
         }
 
         cache.set("identifier_type_mappings", identifier_type_mappings, 300)
@@ -858,7 +864,9 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerial
         return data
 
     def _post_process_instance(self, instance, ret):
-        ret["identifierType"] = self._get_identifier_type_mapping_reverse(instance.identifier_type)
+        ret["identifierType"] = self._get_identifier_type_mapping_reverse(
+            instance.identifier_type
+        )
 
         return ret
 
@@ -907,7 +915,7 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
@@ -953,7 +961,9 @@ class CompanySerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerialize
             original_name = attrs["name"]
             attrs["name"] = fake.company()
 
-            log_message = f"Anonymized company name: {original_name} -> {attrs['name']}."
+            log_message = (
+                f"Anonymized company name: {original_name} -> {attrs['name']}."
+            )
 
             redis_logger.info(
                 log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
@@ -963,7 +973,6 @@ class CompanySerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerialize
 
 
 class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
-
     class Meta:
         model = models.Company
         fields = (
@@ -1041,14 +1050,12 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
             "created",
             "created_by",
             "modified",
-            "modified_by"
+            "modified_by",
         )
 
 
 class ClientSerializerV1(
-    AccountDateFrameSerializerMixinV1,
-    NestingSerializer,
-    NoNoneFieldsModelSerializer,
+    AccountDateFrameSerializerMixinV1, NestingSerializer, NoNoneFieldsModelSerializer
 ):
     CHANNEL_MAPPINGS = {"OFFICE": "E", "WEB": "W"}
 
@@ -1161,7 +1168,9 @@ class ClientSerializerV1(
         Final touches for converting Client to legacy Zanibal format. Some fields need to be injected as part of the
         post-processing as we no longer store them in the database (e.g. label).
         """
-        ret["customerGroupName"] = self._get_client_group_mapping_reverse(instance.client_group)
+        ret["customerGroupName"] = self._get_client_group_mapping_reverse(
+            instance.client_group
+        )
         ret["channel"] = self._get_channel_mapping_reverse(instance.channel)
         ret["id"] = int(ret["id"])
         ret["label"] = instance.get_full_name()

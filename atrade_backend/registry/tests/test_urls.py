@@ -68,9 +68,7 @@ def test_transactions():
 
 
 def test_holdings_table():
-    assert (
-        reverse("registry:holdings_html_table") == f"/registry/html/holdings/table/"
-    )
+    assert reverse("registry:holdings_html_table") == f"/registry/html/holdings/table/"
     assert (
         resolve(f"/registry/html/holdings/table/").view_name
         == "registry:holdings_html_table"
@@ -79,7 +77,8 @@ def test_holdings_table():
 
 def test_transactions_table():
     assert (
-        reverse("registry:transactions_html_table") == f"/registry/html/transactions/table/"
+        reverse("registry:transactions_html_table")
+        == f"/registry/html/transactions/table/"
     )
     assert (
         resolve(f"/registry/html/transactions/table/").view_name

@@ -5,20 +5,34 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0005_auto_20181016_1107'),
-    ]
+    dependencies = [("registry", "0005_auto_20181016_1107")]
 
     operations = [
         migrations.AlterField(
-            model_name='transaction',
-            name='broker_rep_id',
-            field=models.CharField(blank=True, default='', help_text='The exchange-issued identifier of the broker representative associated with the transaction.', max_length=32, verbose_name='registry broker representative ID'),
+            model_name="transaction",
+            name="broker_rep_id",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="The exchange-issued identifier of the broker representative associated with the transaction.",
+                max_length=32,
+                verbose_name="registry broker representative ID",
+            ),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='reporting_code',
-            field=models.CharField(choices=[('Redemption', 'Redemption'), ('Investment', 'Investment'), ('Interest Allocation', 'Interest Allocation'), ('Broker Administration Fee', 'Broker Administration Fee')], help_text='The registry description code for the transaction processed.', max_length=32, verbose_name='reporting code'),
+            model_name="transaction",
+            name="reporting_code",
+            field=models.CharField(
+                choices=[
+                    ("Redemption", "Redemption"),
+                    ("Investment", "Investment"),
+                    ("Interest Allocation", "Interest Allocation"),
+                    ("Broker Administration Fee", "Broker Administration Fee"),
+                ],
+                help_text="The registry description code for the transaction processed.",
+                max_length=32,
+                verbose_name="reporting code",
+            ),
         ),
     ]

@@ -5,14 +5,18 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0004_auto_20181015_1608'),
-    ]
+    dependencies = [("registry", "0004_auto_20181015_1608")]
 
     operations = [
         migrations.AlterField(
-            model_name='transaction',
-            name='broker_rep_id',
-            field=models.CharField(blank=True, help_text='The exchange-issued identifier of the broker representative associated with the transaction.', max_length=32, null=True, verbose_name='registry broker representative ID'),
-        ),
+            model_name="transaction",
+            name="broker_rep_id",
+            field=models.CharField(
+                blank=True,
+                help_text="The exchange-issued identifier of the broker representative associated with the transaction.",
+                max_length=32,
+                null=True,
+                verbose_name="registry broker representative ID",
+            ),
+        )
     ]

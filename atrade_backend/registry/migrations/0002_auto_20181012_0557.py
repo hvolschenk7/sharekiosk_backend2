@@ -5,49 +5,87 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0001_initial'),
-    ]
+    dependencies = [("registry", "0001_initial")]
 
     operations = [
         migrations.AlterField(
-            model_name='holdings',
-            name='available_cash',
-            field=models.DecimalField(decimal_places=6, help_text='Total cash available.', max_digits=18, verbose_name='available cash'),
+            model_name="holdings",
+            name="available_cash",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Total cash available.",
+                max_digits=18,
+                verbose_name="available cash",
+            ),
         ),
         migrations.AlterField(
-            model_name='holdings',
-            name='available_security',
-            field=models.DecimalField(decimal_places=6, help_text='Available security holding.', max_digits=18, verbose_name='available securities'),
+            model_name="holdings",
+            name="available_security",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Available security holding.",
+                max_digits=18,
+                verbose_name="available securities",
+            ),
         ),
         migrations.AlterField(
-            model_name='holdings',
-            name='cash_balance',
-            field=models.DecimalField(decimal_places=6, help_text='Total cash balance.', max_digits=18, verbose_name='total cash'),
+            model_name="holdings",
+            name="cash_balance",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Total cash balance.",
+                max_digits=18,
+                verbose_name="total cash",
+            ),
         ),
         migrations.AlterField(
-            model_name='holdings',
-            name='locked_cash',
-            field=models.DecimalField(decimal_places=6, help_text='Total locked cash (unavailable).', max_digits=18, verbose_name='locked cash'),
+            model_name="holdings",
+            name="locked_cash",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Total locked cash (unavailable).",
+                max_digits=18,
+                verbose_name="locked cash",
+            ),
         ),
         migrations.AlterField(
-            model_name='holdings',
-            name='locked_security',
-            field=models.DecimalField(decimal_places=6, help_text='Unavailable (locked) security holding.', max_digits=18, verbose_name='locked securities'),
+            model_name="holdings",
+            name="locked_security",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Unavailable (locked) security holding.",
+                max_digits=18,
+                verbose_name="locked securities",
+            ),
         ),
         migrations.AlterField(
-            model_name='holdings',
-            name='security_balance',
-            field=models.DecimalField(decimal_places=6, help_text='Total security holding (available + locked).', max_digits=18, verbose_name='security balance'),
+            model_name="holdings",
+            name="security_balance",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Total security holding (available + locked).",
+                max_digits=18,
+                verbose_name="security balance",
+            ),
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='price',
-            field=models.DecimalField(decimal_places=6, help_text='Indicates the price at which the transaction was processed.', max_digits=18, verbose_name='quantity'),
+            model_name="transaction",
+            name="price",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Indicates the price at which the transaction was processed.",
+                max_digits=18,
+                verbose_name="quantity",
+            ),
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='quantity',
-            field=models.DecimalField(decimal_places=6, help_text='Indicates the transaction size.', max_digits=18, verbose_name='quantity'),
+            model_name="transaction",
+            name="quantity",
+            field=models.DecimalField(
+                decimal_places=6,
+                help_text="Indicates the transaction size.",
+                max_digits=18,
+                verbose_name="quantity",
+            ),
         ),
     ]

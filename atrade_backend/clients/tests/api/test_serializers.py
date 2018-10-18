@@ -5,8 +5,12 @@ from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.forms import IndividualClientForm
-from atrade_backend.clients.tests.factories import BankFactory, IndividualClientFactory, IndividualFactory, \
-    IdentifierTypeFactory
+from atrade_backend.clients.tests.factories import (
+    BankFactory,
+    IndividualClientFactory,
+    IndividualFactory,
+    IdentifierTypeFactory,
+)
 from atrade_backend.core.forms import NestedModelForm
 from atrade_backend.zanibal.utils import set_zanibal_timestamp_from_date
 from ....clients.api import serializers
@@ -26,7 +30,8 @@ from ...api.serializers import (
     _validate_phone_number,
     BankSerializerV1,
     CompanySerializerV1,
-    TrustSerializerV1)
+    TrustSerializerV1,
+)
 
 
 def test_validate_phone_number(valid_phone_numbers):
@@ -102,7 +107,9 @@ class TestAccountDateFrameSerializerMixinV1:
         bank = BankFactory.build()
         start_date = bank.start
 
-        assert serializer.to_representation(bank)["accountOpened"] == set_zanibal_timestamp_from_date(start_date)
+        assert serializer.to_representation(bank)[
+            "accountOpened"
+        ] == set_zanibal_timestamp_from_date(start_date)
 
 
 class TestBankSerializerV1:
@@ -246,7 +253,10 @@ class TestCompanySerializerV1:
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
 
-        assert serializer.validated_data["name"] != zanibal_organization_data_sample["label"]
+        assert (
+            serializer.validated_data["name"]
+            != zanibal_organization_data_sample["label"]
+        )
 
 
 class TestTrustSerializerV1:
@@ -273,7 +283,10 @@ class TestTrustSerializerV1:
         serializer = CompanySerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
 
-        assert serializer.validated_data["name"] != zanibal_organization_data_sample["label"]
+        assert (
+            serializer.validated_data["name"]
+            != zanibal_organization_data_sample["label"]
+        )
 
 
 class TestPostalAddressSerializerV1:
@@ -511,22 +524,34 @@ class TestIndividualSerializerV1:
     @pytest.mark.django_db
     def test_get_identifier_type_mapping_reverse_driver(self):
         id_object = IdentifierType.objects.get(type="Driver's license")
-        assert IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object) == "R"
+        assert (
+            IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object)
+            == "R"
+        )
 
     @pytest.mark.django_db
     def test_get_identifier_type_mapping_reverse_id(self):
         id_object = IdentifierType.objects.get(type="Identity document")
-        assert IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object) == "I"
+        assert (
+            IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object)
+            == "I"
+        )
 
     @pytest.mark.django_db
     def test_get_identifier_type_mapping_reverse_passport(self):
         id_object = IdentifierType.objects.get(type="International passport")
-        assert IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object) == "P"
+        assert (
+            IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object)
+            == "P"
+        )
 
     @pytest.mark.django_db
     def test_get_identifier_type_mapping_unknown_type_no_op(self):
         id_object = IdentifierTypeFactory.build(type="some new type")
-        assert IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object) == "some new type"
+        assert (
+            IndividualSerializerV1._get_identifier_type_mapping_reverse(id_object)
+            == "some new type"
+        )
 
     def test_pre_process_data_sets_birth_date(self, zanibal_individual_data_sample):
         serializer = IndividualSerializerV1()
@@ -541,7 +566,9 @@ class TestIndividualSerializerV1:
         individual = IndividualFactory.build()
 
         assert not isinstance(individual.date_of_birth, int)
-        assert isinstance(serializer._pre_process_instance(individual).date_of_birth, int)
+        assert isinstance(
+            serializer._pre_process_instance(individual).date_of_birth, int
+        )
 
     @pytest.mark.django_db
     def test_post_process_data_maps_identifier_type(
@@ -575,9 +602,13 @@ class TestIndividualSerializerV1:
     @pytest.mark.django_db
     def test_post_process_instance_converts_identifier_type(self):
         serializer = IndividualSerializerV1()
-        individual = IndividualFactory.build(identifier_type=IdentifierType.objects.get(type="Identity document"))
+        individual = IndividualFactory.build(
+            identifier_type=IdentifierType.objects.get(type="Identity document")
+        )
 
-        assert serializer._post_process_instance(individual, {})["identifierType"] == "I"
+        assert (
+            serializer._post_process_instance(individual, {})["identifierType"] == "I"
+        )
 
     @pytest.mark.django_db
     def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample):
@@ -804,7 +835,9 @@ class TestClientSerializerV1:
 
     @pytest.mark.django_db
     def test_to_representation_sets_legacy_fields(self):
-        client = IndividualClientFactory.create(client_group=ClientGroup.objects.get(name="Regular"))
+        client = IndividualClientFactory.create(
+            client_group=ClientGroup.objects.get(name="Regular")
+        )
         serializer = ClientSerializerV1(client)
 
         ret = serializer.to_representation(client)
@@ -835,7 +868,9 @@ class TestClientSerializerV1:
             == zanibal_individual_data_sample["setttlementBankName"]
         )
 
-    def test_conversion_between_zanibal_and_internal_formats(self, zanibal_individual_data_sample):
+    def test_conversion_between_zanibal_and_internal_formats(
+        self, zanibal_individual_data_sample
+    ):
         # Use sample Zanibal REST API data to create a new client instance
         serializer = ClientSerializerV1(data=zanibal_individual_data_sample)
         client = save_client_instance(serializer, zanibal_individual_data_sample)
@@ -849,6 +884,8 @@ class TestClientSerializerV1:
         exclude = ["portalPassword", "label", "nextofKinPhone"]
 
         # Make sure fields are identical
-        fields_to_compare = set(zanibal_individual_data_sample.keys()).intersection(set(data.keys())) - set(exclude)
+        fields_to_compare = set(zanibal_individual_data_sample.keys()).intersection(
+            set(data.keys())
+        ) - set(exclude)
         for key in fields_to_compare:
             assert zanibal_individual_data_sample[key] == data[key]

@@ -16,7 +16,9 @@ def test_set_zanibal_timestamp_from_date():
     today = date.today()
     timestamp = utils.set_zanibal_timestamp_from_date(today)
 
-    assert datetime.fromtimestamp(timestamp / 1000).strftime("%Y-%m-%d") == today.strftime("%Y-%m-%d")
+    assert datetime.fromtimestamp(timestamp / 1000).strftime(
+        "%Y-%m-%d"
+    ) == today.strftime("%Y-%m-%d")
 
 
 def test_conversion_to_and_from_zanibal_format_is_identical():

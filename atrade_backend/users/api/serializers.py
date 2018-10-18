@@ -44,7 +44,6 @@ class UserSerializerV1(serializers.ModelSerializer):
 
 
 class UserSerializerV2(serializers.ModelSerializer):
-
     class Meta:
         model = User
 

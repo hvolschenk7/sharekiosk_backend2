@@ -25,11 +25,16 @@ def test_client_api_v2(proto_client_individual):
 
 def test_client_api_client_name_v1(proto_client_individual):
     assert (
-        reverse("clients:client_name_api_v1", kwargs={"account_id": proto_client_individual.account_id})
+        reverse(
+            "clients:client_name_api_v1",
+            kwargs={"account_id": proto_client_individual.account_id},
+        )
         == f"/clients/api/v1/client_name/{proto_client_individual.account_id}/"
     )
     assert (
-        resolve(f"/clients/api/v1/client_name/{proto_client_individual.account_id}/").view_name
+        resolve(
+            f"/clients/api/v1/client_name/{proto_client_individual.account_id}/"
+        ).view_name
         == "clients:client_name_api_v1"
     )
 

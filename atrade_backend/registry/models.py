@@ -126,18 +126,30 @@ class Transaction(TimeStampedModel):
         (2, "outflow", _("Outflow")),
         (3, "switch", _("Switch")),
         (4, "transfer", _("Transfer")),
-        (8, "off_market_transfer", _("Off-market transfer"))
+        (8, "off_market_transfer", _("Off-market transfer")),
     )
 
     REPORTING_CODE_CHOICES = Choices(
         ("Redemption", "redemption", _("Redemption")),
         ("Investment", "investment", _("Investment")),
         ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
-        ("Broker Administration Fee", "broker_admin_fee", _("Broker Administration Fee")),
+        (
+            "Broker Administration Fee",
+            "broker_admin_fee",
+            _("Broker Administration Fee"),
+        ),
         ("Client Transfer In", "transfer_in", _("Client Transfer In")),
         ("Client Transfer Out", "transfer_out", _("Client Transfer Out")),
-        ("Off Market Transafer In", "off_market_in", _("Off Market Transfer In")),  # Typo in registry API
-        ("Off Market Transafer Out", "off_market_out", _("Off Market Transfer Out")),  # Typo in registry API
+        (
+            "Off Market Transafer In",
+            "off_market_in",
+            _("Off Market Transfer In"),
+        ),  # Typo in registry API
+        (
+            "Off Market Transafer Out",
+            "off_market_out",
+            _("Off Market Transfer Out"),
+        ),  # Typo in registry API
     )
 
     CASH_SYMBOL = "CashFund"

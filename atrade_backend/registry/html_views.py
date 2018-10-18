@@ -32,8 +32,9 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
         else:
             self.object_list = self.filterset.queryset.none()
 
-        context = self.get_context_data(filter=self.filterset,
-                                        object_list=self.object_list)
+        context = self.get_context_data(
+            filter=self.filterset, object_list=self.object_list
+        )
         allow_empty = self.get_allow_empty()
 
         if not allow_empty:
@@ -158,9 +159,7 @@ class TransactionsTable(tables.Table):
     transaction_type = columns.Column()
     reporting_code = columns.Column()
     description = columns.Column()
-    date = columns.DateColumn(
-        verbose_name="Transaction Date", format="D, N j, Y, G:i"
-    )
+    date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y, G:i")
     quantity = columns.Column()
     price = columns.Column()
     last_update_time = columns.DateColumn(
@@ -195,8 +194,12 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
                     "account_id": transaction.account_id,
                     "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
-                    "transaction_type": Transaction.TYPE_CHOICES[transaction.transaction_type],
-                    "reporting_code": Transaction.REPORTING_CODE_CHOICES[transaction.reporting_code],
+                    "transaction_type": Transaction.TYPE_CHOICES[
+                        transaction.transaction_type
+                    ],
+                    "reporting_code": Transaction.REPORTING_CODE_CHOICES[
+                        transaction.reporting_code
+                    ],
                     "description": transaction.description,
                     "quantity": transaction.quantity,
                     "price": transaction.price,

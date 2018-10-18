@@ -131,12 +131,12 @@ class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
     """
     Test class for serializing various models.
     """
+
     class Meta:
         fields = "__all__"
 
 
 class TestUpdateOrCreateSerializer:
-
     def test_get_primary(self):
         test_serializer = UpdateOrCreateSerializerMock()
         test_serializer.Meta.model = User  # Can use any random model to test
@@ -146,7 +146,9 @@ class TestUpdateOrCreateSerializer:
     def test_get_effective_key(self):
         conn_status = ConnectionStatusFactory.build()
         test_serializer = UpdateOrCreateSerializerMock(data=vars(conn_status))
-        test_serializer.Meta.model = ConnectionStatus  # Can use any model with 'unique_together' constraint to test
+        test_serializer.Meta.model = (
+            ConnectionStatus
+        )  # Can use any model with 'unique_together' constraint to test
 
         test_serializer.is_valid()
 
@@ -156,7 +158,9 @@ class TestUpdateOrCreateSerializer:
     def test_get_effective_key_no_unique_together(self):
         bank = BankFactory.build()
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
-        test_serializer.Meta.model = Bank  # Can use any model without 'unique_together' and primary key that is not Autofield to test
+        test_serializer.Meta.model = (
+            Bank
+        )  # Can use any model without 'unique_together' and primary key that is not Autofield to test
         test_serializer.is_valid()
 
         assert "name" in test_serializer._get_effective_key()
@@ -165,7 +169,9 @@ class TestUpdateOrCreateSerializer:
         with pytest.raises(ValueError):
             user = UserFactory.build()
             test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
-            test_serializer.Meta.model = User  # Can use any model without 'unique_together' constraint and AutoField to test
+            test_serializer.Meta.model = (
+                User
+            )  # Can use any model without 'unique_together' constraint and AutoField to test
             test_serializer.is_valid()
 
             test_serializer._get_effective_key()

@@ -23,7 +23,9 @@ class RegistryTaskCommand(BaseCommand):
 
     def __init__(self, stdout=None, stderr=None, no_color=False):
         if self.help is None:
-            raise ImproperlyConfigured("No help text provided for this registry command.")
+            raise ImproperlyConfigured(
+                "No help text provided for this registry command."
+            )
 
         if self.task is None:
             raise ImproperlyConfigured("No task specified for this registry command.")
@@ -68,4 +70,6 @@ class RegistryTaskCommand(BaseCommand):
                 self.style.ERROR("No records found for the inputs provided!")
             )
         else:
-            self.stdout.write(self.style.SUCCESS("Registry task completed successfully!"))
+            self.stdout.write(
+                self.style.SUCCESS("Registry task completed successfully!")
+            )

@@ -11,6 +11,7 @@ class NoNoneFieldsModelSerializer(serializers.ModelSerializer):
     Prevents any fields that have 'None' values from being serialized. Should probably only be used for the legacy
     Zanibal serializers where 'blank' and 'None' are more or less equivalent and can be ignored.
     """
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
         ret = OrderedDict(list(filter(lambda x: x[1] is not None, ret.items())))
@@ -23,6 +24,7 @@ class NestingSerializer(serializers.Serializer):
     This serializer can be used to covert between flat and nested JSON structures. Probably only useful for mimicking
     the legacy Zanibal system's predominantly flat JSON API structures.
     """
+
     def to_internal_value(self, data):
         """
         Nest JSON data if this serializer contains fields that are themselves Serializers.
@@ -110,6 +112,7 @@ class UpdateOrCreateSerializer(serializers.ModelSerializer):
     A ModelSerializer that tries to update matching existing instances in the database if they exist, or
     create new instances otherwise.
     """
+
     def get_validators(self):
         """
         Overrides serializers.ModelSerializer.get_validators to disable 'unique_together' validation.
@@ -118,14 +121,12 @@ class UpdateOrCreateSerializer(serializers.ModelSerializer):
         as part of the 'save' implementation.
         """
         # If the validators have been declared explicitly then use that.
-        validators = getattr(getattr(self, 'Meta', None), 'validators', None)
+        validators = getattr(getattr(self, "Meta", None), "validators", None)
         if validators is not None:
             return validators[:]
 
         # Otherwise use the default set of validators.
-        return (
-            self.get_unique_for_date_validators()
-        )
+        return self.get_unique_for_date_validators()
 
     def _get_effective_key(self):
         """
@@ -143,7 +144,9 @@ class UpdateOrCreateSerializer(serializers.ModelSerializer):
             primary_key = self._get_primary().name
             value = self.validated_data.get(primary_key)
             if value is None:
-                raise ValueError(f"Serialized data does not contain a value for key '{primary_key}'.")
+                raise ValueError(
+                    f"Serialized data does not contain a value for key '{primary_key}'."
+                )
             return {primary_key: value}
 
     def _get_primary(self):

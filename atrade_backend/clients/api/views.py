@@ -58,11 +58,7 @@ class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):
         return self.get_result(
             True,
             f"Successfully retrieved client with account_id '{account_id}'.",
-            {
-                "uuid": client.uuid,
-                "account_id": client.account_id,
-                "name": str(client),
-            }
+            {"uuid": client.uuid, "account_id": client.account_id, "name": str(client)},
         )
 
 

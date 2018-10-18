@@ -116,7 +116,9 @@ class TestTransactionsView:
         content_type = ContentType.objects.get_for_model(Transaction)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_transaction", content_type=content_type)
+            Permission.objects.get(
+                codename="view_transaction", content_type=content_type
+            )
         )
         request = rf.get(f"/registry/transactions/", follow=False)
         request.user = logged_in_user
@@ -151,9 +153,7 @@ class TestTransactionsView:
 
         client_x = IndividualClientFactory.create(account_id="XXX")
         security_x = TransactionFactory.create(
-            symbol="XAA",
-            account_id=client_x.account_id,
-            date=now - timedelta(days=5),
+            symbol="XAA", account_id=client_x.account_id, date=now - timedelta(days=5)
         )
         cash_x = TransactionFactory(
             symbol=Transaction.CASH_SYMBOL,
@@ -163,9 +163,7 @@ class TestTransactionsView:
 
         client_y = IndividualClientFactory.create(account_id="YYY")
         security_y = TransactionFactory.create(
-            symbol="YAA",
-            account_id=client_y.account_id,
-            date=now - timedelta(days=3),
+            symbol="YAA", account_id=client_y.account_id, date=now - timedelta(days=3)
         )
         cash_y = TransactionFactory.create(
             symbol=Transaction.CASH_SYMBOL,

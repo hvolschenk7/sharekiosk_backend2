@@ -5,6 +5,7 @@ class IsAuthenticatedSuperUser(BasePermission):
     """
     Allows access only to authenticated super users.
     """
+
     def has_permission(self, request, view):
         return (
             request.user is not None

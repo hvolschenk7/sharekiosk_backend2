@@ -155,7 +155,9 @@ class TestClientAutoCompleteView:
 
     def test_get_result_value(self):
         client = IndividualClientFactory.build()
-        assert ClientAutoCompleteView().get_result_value(client) == str(client.account_id)
+        assert ClientAutoCompleteView().get_result_value(client) == str(
+            client.account_id
+        )
 
     def test_get_queryset_none(self):
         test_view = ClientAutoCompleteView()
