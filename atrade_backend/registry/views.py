@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core.exceptions import ImproperlyConfigured
 from django.views.generic.base import TemplateView
 
-from atrade_backend.clients.forms import AutoFillClientSearchForm
+from atrade_backend.clients.forms import ClientAutoCompleteForm
 
 
 class RegistryTableFilterView(
@@ -31,7 +31,7 @@ class RegistryTableFilterView(
         :return: Context with 'filter_form' added to it.
         """
         context = super().get_context_data(**kwargs)
-        filter_form = AutoFillClientSearchForm()
+        filter_form = ClientAutoCompleteForm()
 
         helper = FormHelper()
         helper.html5_required = True

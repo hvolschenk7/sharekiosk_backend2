@@ -138,3 +138,16 @@ def get_django_tables2_html(context, request, template_name=None):
         return template.render(context={"table": table}, request=request)
     finally:
         del table.context
+
+
+def render_value(value, is_cash_value=False):
+    """
+    Add thousands separator and set precision for decimal values to be rendered in the table.
+    :param value: The value being rendered in the current column.
+    :param is_cash_value: Whether formatting should be applied for displaying cash values.
+    :return: The value with thousands separator added, and two decimals for cash values.
+    """
+    if is_cash_value:
+        return '{:0,.2f}'.format(value)
+
+    return '{:0,.0f}'.format(value)

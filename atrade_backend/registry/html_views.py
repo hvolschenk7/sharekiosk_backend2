@@ -3,11 +3,12 @@ from operator import itemgetter
 from django.http import Http404
 from django.template import Context
 from django_filters.views import FilterView
-from django_tables2 import SingleTableMixin, tables, columns
+from django_tables2 import SingleTableMixin, tables, columns, A
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLFragmentView
+from atrade_backend.core.utils import render_value
 from .models import Holdings, Transaction
 
 
@@ -63,10 +64,11 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
 
 
 class HoldingsTable(tables.Table):
-    class Meta:
-        attrs = {"class": "table text-nowrap"}
 
-    account_id = columns.Column(verbose_name="Account ID")
+    account_id = columns.Column(
+        verbose_name="Account ID",
+        linkify=("clients:account_id_redirect", [A("account_id")]),
+    )
     symbol = columns.Column()
     available = columns.Column()
     locked = columns.Column()
@@ -74,6 +76,21 @@ class HoldingsTable(tables.Table):
     last_update_time = columns.DateColumn(
         verbose_name="Last Synced", format="D, N j, Y, G:i"
     )
+
+    class Meta:
+        attrs = {"class": "table text-nowrap"}
+
+    def render_available(self, record, value):
+        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
+        return render_value(value, is_cash_value=is_cash_value)
+
+    def render_locked(self, record, value):
+        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
+        return render_value(value, is_cash_value=is_cash_value)
+
+    def render_balance(self, record, value):
+        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
+        return render_value(value, is_cash_value=is_cash_value)
 
 
 class HoldingsTableHTMLView(RegistryTableHTMLView):
@@ -150,21 +167,31 @@ holdings_table_view = HoldingsTableHTMLView.as_view()
 
 
 class TransactionsTable(tables.Table):
-    class Meta:
-        attrs = {"class": "table text-nowrap"}
 
-    account_id = columns.Column(verbose_name="Account ID")
-    trade_id = columns.Column(verbose_name="Trade ID")
+    account_id = columns.Column(
+        verbose_name="Account ID",
+        linkify=("clients:account_id_redirect", [A("account_id")]),
+    )
+    trade_id = columns.Column(verbose_name="Trade ID",)
     symbol = columns.Column()
     transaction_type = columns.Column()
+    quantity = columns.Column()
+    price = columns.Column()
     reporting_code = columns.Column()
     description = columns.Column()
     date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y, G:i")
-    quantity = columns.Column()
-    price = columns.Column()
     last_update_time = columns.DateColumn(
         verbose_name="Last Updated", format="D, N j, Y, G:i"
     )
+
+    class Meta:
+        attrs = {"class": "table text-nowrap"}
+
+    def render_quantity(self, value):
+        return render_value(value, )
+
+    def render_price(self, value):
+        return render_value(value, is_cash_value=True)
 
 
 class TransactionsTableHTMLView(RegistryTableHTMLView):

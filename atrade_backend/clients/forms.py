@@ -26,7 +26,10 @@ from .models import (
 from ..users.models import User
 
 
-class AutoFillClientSearchForm(Form):
+class ClientAutoCompleteForm(Form):
+    """
+    django-autocomplete-light form that does auto-completion based on a Client's account_id or name.
+    """
     query_string = ModelChoiceField(
         queryset=Client.objects.none(),
         widget=autocomplete.ModelSelect2(

@@ -12,7 +12,7 @@ from django.template.context_processors import csrf
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views import View
-from django.views.generic import UpdateView, CreateView, DetailView
+from django.views.generic import UpdateView, CreateView, DetailView, RedirectView
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
@@ -98,11 +98,11 @@ class ClientTable(tables.Table):
         verbose_name="Cell", accessor="juristic_person.contact.cell_phone"
     )
 
-    email = columns.Column(
+    email = columns.EmailColumn(
         verbose_name="Email", accessor="juristic_person.contact.email_address"
     )
 
-    user = columns.Column(linkify=("users:detail", [A("user.uuid")]))
+    user = columns.RelatedLinkColumn()
 
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -139,13 +139,31 @@ class ClientListView(
 client_list_view = ClientListView.as_view()
 
 
+class ClientAccountIDRedirectView(RedirectView):
+    """
+    Given an account ID, redirect to the detail page of the corresponding Client.
+    """
+
+    def get_redirect_url(self, *args, **kwargs):
+        account_id = kwargs["account_id"]
+        client = get_object_or_404(Client, account_id=account_id)
+
+        return reverse("clients:detail", kwargs={"uuid": client.uuid})
+
+
+client_account_id_redirect_view = ClientAccountIDRedirectView.as_view()
+
+
 class ClientAutoCompleteView(
     LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
 ):
+    """
+    django-autocomplete-light view that performs queries based on a Client's account_id or name.
+    """
     permission_required = "clients.view_client"
 
     def get_result_value(self, result: Client):
-        """Returns the client account_id as the result."""
+        """Returns the Client account_id as the result."""
         return str(result.account_id)
 
     def get_queryset(self):

@@ -41,7 +41,7 @@ from ...clients.views import (
     DocumentView,
     WorkflowView,
     ClientAutoCompleteView,
-)
+    ClientAccountIDRedirectView)
 from ...core.views import NestedFormView
 
 
@@ -132,6 +132,18 @@ class TestNestedFormView:
             view.error_message
             == "Error creating new Client - please review validation errors for details."
         )
+
+
+class TestClientAccountIDRedirectView:
+    def test_get_redirect_url_404(self, rf, logged_in_user):
+        with pytest.raises(Http404):
+            test_view = ClientAccountIDRedirectView()
+            test_view.get_redirect_url(account_id="12345")
+
+    def test_get_redirect_url(self, rf, logged_in_user):
+        client = IndividualClientFactory.create()
+        test_view = ClientAccountIDRedirectView()
+        assert test_view.get_redirect_url(account_id=client.account_id) == f"/clients/{client.uuid}/"
 
 
 class TestClientAutoCompleteView:
@@ -809,7 +821,7 @@ class TestWorkflowView:
 
         assert response.status_code == 200
 
-    def test_get_404(self, rf, admin_browser, admin_user):
+    def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
             request = rf.get(f"/clients/workflow/")
             request.user = admin_user
