@@ -446,7 +446,10 @@ class PostalAddressSerializerV2(serializers.ModelSerializer):
 
 
 class AlternateContactSerializerV1(NoNoneFieldsModelSerializer):
-    nexofKin = serializers.CharField(source="name")
+    nexofKin = serializers.CharField(
+        source="name", required=False, allow_blank=True
+    )
+
     nexofKinEmailAddress = serializers.CharField(
         source="email", required=False, allow_blank=True
     )
@@ -518,7 +521,7 @@ class ContactSerializerV1(NoNoneFieldsModelSerializer, NestingSerializer):
 
     emailAddress1 = serializers.EmailField(source="email_address")
 
-    alternate_contact = AlternateContactSerializerV1()
+    alternate_contact = AlternateContactSerializerV1(required=False)
 
     class Meta:
         model = models.Contact
@@ -596,7 +599,7 @@ class ContactSerializerV2(serializers.ModelSerializer):
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
-    alternate_contact = AlternateContactSerializerV2()
+    alternate_contact = AlternateContactSerializerV2(required=False)
 
     class Meta:
         model = models.Contact
