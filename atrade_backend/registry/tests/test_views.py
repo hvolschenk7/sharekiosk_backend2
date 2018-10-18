@@ -31,7 +31,7 @@ class TestHoldingsView:
         response = HoldingsView.as_view()(request)
 
         assert response.status_code == 200
-        assert response.template_name[0] == "registry/holdings.html"
+        assert response.template_name[0] == "registry/records-table.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
@@ -125,7 +125,7 @@ class TestTransactionsView:
         response = TransactionsView.as_view()(request)
 
         assert response.status_code == 200
-        assert response.template_name[0] == "registry/transactions.html"
+        assert response.template_name[0] == "registry/records-table.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
