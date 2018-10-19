@@ -178,9 +178,10 @@ def update_registry_client_record(client_id):
     params = {
         "ClientID": client.client_id,
         "Account": client.account_id,
-        "BrokerID": list(Broker.objects.all())[
-            0
-        ].registry_id,  # TODO: Assumes only one broker in table.
+        "BrokerID": None,
+        # "BrokerID": list(Broker.objects.all())[
+        #     0
+        # ].registry_id,  # TODO: Assumes only one broker in table.
         "ClientType": "I" if client.is_individual else "C",
         # TODO: Only works for currently configured client groups: Institutional, Private, Regular.
         "ClientGroupCode": client.client_group.name[0].upper(),
