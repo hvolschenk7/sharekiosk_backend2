@@ -215,4 +215,4 @@ def update_registry_client_record(client_id):
         pass
     else:
         logger.error(f"Error updating registry client record for {client}: "
-                     f"{response['ResponseID']} - {response['Reason']}.")
+                     f"{response['ResponseId']} - {response['Reason']}.")
