@@ -4,7 +4,7 @@ from django.conf import settings
 
 
 class RegistryDocument(coreapi.Document):
-    """ See /docs/endpoint_docs/help.html for details """
+    """ Registry API endpoints. See /docs/endpoint_docs/help.html for details """
 
     def __init__(self):
         registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}{settings.REGISTRY_API_ENDPOINT}"
@@ -92,6 +92,243 @@ class RegistryDocument(coreapi.Document):
                     ],
                     description="Contains full details of registry client processed transactions by "
                     "client / broker / security.",
+                ),
+                "CreateUpdateClient": coreapi.Link(
+                    url=f"{registry_url}/InsertUpdateInvestor",
+                    action="post",
+                    fields=[
+                        coreapi.Field(
+                            name="ClientID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="The client account ID number assigned by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="Account",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Account identifier issued by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="BrokerID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
+                                        "to.",
+                        ),
+                        coreapi.Field(
+                            name="ClientType",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(min_length=1, max_length=1),
+                            description="Type of client. I = Individual; C = Corporate",
+                        ),
+                        coreapi.Field(
+                            name="ClientGroupCode",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(min_length=1, max_length=1),
+                            description="Account level identifier provided by Broker, used by Exchange to determine "
+                                        "broker fee structure. P = Private; R = Retail; I = Institution.",
+                        ),
+                        coreapi.Field(
+                            name="FirstName",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client. Not Required for ClientType 'C'.",
+                        ),
+                        coreapi.Field(
+                            name="Surname",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client. For ClientType 'C' = Company Name.",
+                        ),
+                        coreapi.Field(
+                            name="ContactPerson",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Only applicable for ClientType 'C'.",
+                        ),
+                        coreapi.Field(
+                            name="DateOfBirth",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client. Not Required for ClientType 'C'.",
+                        ),
+                        coreapi.Field(
+                            name="IdentificationType",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="I = ID Document; R = Registration; P = Passport.",
+                        ),
+                        coreapi.Field(
+                            name="IdentitificationNumber",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client. For ClientType 'C' = Company registration number.",
+                        ),
+                        coreapi.Field(
+                            name="Nationality",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client. Not Required for ClientType 'C'.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentStatus",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(min_length=1, max_length=1),
+                            description="Of the affected client. Not Required for ClientType 'C'. R = Resident;"
+                                        "N = Non Resident.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentialAddressLine1",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentialAddressLine2",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentialAddressLine3",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentialCity",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="ResidentialPostalCode",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="PostalAddressLine1",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="PostalAddressLine2",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="PostalAddressLine3",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="PostalCity",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="PostalCode",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="CountryOfDomicile",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="Email",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="Cell",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+                        coreapi.Field(
+                            name="FICACompliant",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(min_length=1, max_length=1),
+                            description="As determined by the brokerage as an accountable institution. Y; N.",
+                        ),
+                        coreapi.Field(
+                            name="DWTExcemptCd",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Dividend withholding tax exemption code.",
+                        ),
+                        coreapi.Field(
+                            name="DWTOverridePerc",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Dividend withholding tax override percentage.",
+                        ),
+                        coreapi.Field(
+                            name="IWTExemptCd",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Interest withholding tax exemption code.",
+                        ),
+                        coreapi.Field(
+                            name="IWTOverridePerc",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Interest withholding tax override percentage.",
+                        ),
+                        coreapi.Field(
+                            name="TaxID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Of the affected client.",
+                        ),
+
+                    ],
+                    description="Create / update client allows for the submission of data to enable the creation of a"
+                                "new Registry Client account, the updating of an existing client account as well as"
+                                "the linking of an existing client account to a new broker.",
                 ),
             },
         )

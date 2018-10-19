@@ -5,6 +5,8 @@ import dramatiq
 from django.conf import settings
 from django.db import transaction
 
+from atrade_backend.brokers.models import Broker
+from atrade_backend.registry import utils
 from atrade_backend.registry.models import Transaction
 from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
 from ..clients.models import Client
@@ -15,12 +17,7 @@ from ..core.models import ConnectionStatus
 logger = logging.getLogger(__name__)
 
 
-def never_retry(retries_so_far, exception):
-    # tenacity will take care of retries, so always abandon the task if an exception is raised.
-    return False
-
-
-@dramatiq.actor(retry_when=never_retry, time_limit=900000)
+@dramatiq.actor(max_retries=0, time_limit=10000)
 def check_registry_connection():
     """
     Check the status of the connection to the 4AX registry.
@@ -45,7 +42,7 @@ def _save_records(records, serializer_class):
     return len(unique_clients)
 
 
-@dramatiq.actor(retry_when=never_retry, time_limit=900000)
+@dramatiq.actor(max_retries=0, time_limit=60000)
 @transaction.non_atomic_requests
 def pull_holdings(broker_id=None, account_ids=None):
     """
@@ -86,7 +83,7 @@ def pull_holdings(broker_id=None, account_ids=None):
     return count
 
 
-@dramatiq.actor(retry_when=never_retry, time_limit=900000)
+@dramatiq.actor(max_retries=0, time_limit=60000)
 @transaction.non_atomic_requests
 def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
     """
@@ -131,3 +128,82 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
 
     logger.info(f"Successfully retrieved transactions for {count} clients!")
     return count
+
+
+@dramatiq.actor(max_retries=0, time_limit=60000)
+def update_registry_client_record(client_id):
+    """
+    Update or create a Client record at the registry.
+    :param client: The Client instance to replicate to the registry.
+    :return:
+    """
+
+    client = Client.objects.get(id=client_id)
+    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
+    document = RegistryDocument()
+
+    surname = ""
+    extra = {}
+
+    if client.is_individual:
+        surname = client.juristic_person_individual.contact.last_name
+
+        extra["FirstName"] = client.juristic_person_individual.get_short_name()
+        extra["DateOfBirth"] = utils.get_registry_date_string_from_date(
+            client.juristic_person_individual.date_of_birth
+        )
+
+        # TODO: This might break if the type names are ever changed in the database.
+        identifier_type_mappings = {
+            "identity document": "I",
+            "international passport": "P",
+            "driver's license": "R",
+        }
+
+        extra["IdentificationType"] = identifier_type_mappings[
+            client.juristic_person_individual.identifier_type.type.lower()
+        ]
+
+        extra["Nationality"] = str(client.juristic_person_individual.nationality)
+        extra["ResidentStatus"] = client.juristic_person_individual.resident_status
+
+    if client.is_company:
+        surname = client.get_full_name()
+        extra["ContactPerson"] = client.juristic_person.contact.get_full_name()
+
+    params = {
+        "ClientID": client.client_id,
+        "Account": client.account_id,
+        "BrokerID": list(Broker.objects.all())[
+            0
+        ].registry_id,  # TODO: Assumes only one broker in table.
+        "ClientType": "I" if client.is_individual else "C",
+        # TODO: Only works for currently configured client groups: Institutional, Private, Regular.
+        "ClientGroupCode": client.client_group.name[1].upper(),
+        "Surname": surname,
+        "IdentitificationNumber": client.juristic_person.identifier,
+        "ResidentialAddressLine1": client.juristic_person.residential_address.line_1,
+        "ResidentialAddressLine2": client.juristic_person.residential_address.line_2,
+        # "ResidentialAddressLine2": Not used at present
+        "ResidentialCity": client.juristic_person.residential_address.city,
+        "ResidentialPostalCode": client.juristic_person.residential_address.post_code,
+        "PostalAddressLine1": client.juristic_person.postal_address.line_1,
+        "PostalAddressLine2": client.juristic_person.postal_address.line_2,
+        # "PostalAddressLine3": Not used at present
+        "PostalCity": client.juristic_person.postal_address.city,
+        "PostalCode": client.juristic_person.postal_address.post_code,
+        "CountryOfDomicile": str(client.juristic_person.country_of_domicile),
+        "Email": client.juristic_person.contact.email_address,
+        "Cell": str(client.juristic_person.contact.cell_phone),
+        "FICACompliant": "Y" if client.juristic_person.fica_compliant is True else "N",
+        "DWTExcemptCd": client.dwt_exemption_code,
+        "DWTOverridePerc": client.dwt_percentage,
+        # "IWTExemptCd": Not used at present
+        # "IWTOverridePerc": Not used at present
+        "TaxID": client.juristic_person.tax_number,
+    }
+
+    params = {**params, **extra}
+
+    # TODO: check if registry has assigned a client and account ID?
+    api_result = api_client.action(document, ["CreateUpdateClient"], params)

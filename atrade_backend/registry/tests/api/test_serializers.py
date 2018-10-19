@@ -5,11 +5,6 @@ from django.utils.timezone import make_aware
 from ...api import serializers
 
 
-def test_get_date_from_registry_date_string():
-    date = serializers._get_date_from_registry_date_string("\/Date(1537961150000)\/")
-    assert date == make_aware(datetime.fromtimestamp(1537961150))
-
-
 class TestHoldingsSerializerV1:
     def test_validate_LastUpdateTime(self):
         serializer = serializers.HoldingsSerializerV1()

@@ -1,28 +1,8 @@
-from django.utils.datetime_safe import datetime
-from django.utils.timezone import make_aware
 from rest_framework import serializers
 
 from atrade_backend.core.api.serializers import UpdateOrCreateSerializer
+from atrade_backend.registry.utils import get_date_from_registry_date_string
 from ...registry.models import Holdings, Transaction
-
-
-def _get_date_from_registry_date_string(date_string):
-    """
-    Registry seems to serialize dates to a bespoke string representation. This function converts the string to
-    a Python date.datetime.
-
-    :param date_string: Date string using format '\/Date(time_in_millis_times_1000)\/'
-    :return: The timezone-aware datetime.datetime object for the date.
-    """
-    date_string = (
-        date_string.replace("\/Date(", "")
-        .replace(")\/", "")
-        .replace("/Date(", "")
-        .replace(")/", "")
-    )
-    milliseconds = int(date_string) / 1000
-    date = make_aware(datetime.fromtimestamp(milliseconds))
-    return date
 
 
 class HoldingsSerializerV1(UpdateOrCreateSerializer):
@@ -80,7 +60,7 @@ class HoldingsSerializerV1(UpdateOrCreateSerializer):
         )
 
     def validate_LastUpdateTime(self, value):
-        return _get_date_from_registry_date_string(value)
+        return get_date_from_registry_date_string(value)
 
 
 class HoldingsSerializerV2(UpdateOrCreateSerializer):
@@ -161,7 +141,7 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
         )
 
     def validate_LastUpdateTime(self, value):
-        return _get_date_from_registry_date_string(value)
+        return get_date_from_registry_date_string(value)
 
     def validate_TransactionDate(self, value):
-        return _get_date_from_registry_date_string(value)
+        return get_date_from_registry_date_string(value)
