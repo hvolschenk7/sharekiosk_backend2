@@ -154,23 +154,23 @@ def update_registry_client_record(client_id):
         time = datetime.combine(client.juristic_person_individual.date_of_birth, datetime.min.time())
         extra["DateOfBirth"] = utils.get_registry_date_string_from_datetime(time)
 
-        # TODO: This might break if the type names are ever changed in the database.
-        identifier_type_mappings = {
-            "identity document": "I",
-            "international passport": "P",
-            "driver's license": "R",
-        }
-
-        extra["IdentificationType"] = identifier_type_mappings[
-            client.juristic_person_individual.identifier_type.type.lower()
-        ]
-
         extra["Nationality"] = str(client.juristic_person_individual.nationality)
         extra["ResidentStatus"] = client.juristic_person_individual.resident_status
 
     if client.is_company:
         surname = client.get_full_name()
         extra["ContactPerson"] = client.juristic_person.contact.get_full_name()
+
+    # TODO: This might break if the type names are ever changed in the database.
+    identifier_type_mappings = {
+        "identity document": "I",
+        "international passport": "P",
+        "driver's license": "R",
+    }
+
+    extra["IdentificationType"] = identifier_type_mappings[
+        client.juristic_person_individual.identifier_type.type.lower()
+    ]
 
     params = {
         "ClientID": client.client_id,
