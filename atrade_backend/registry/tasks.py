@@ -211,8 +211,8 @@ def update_registry_client_record(client_id):
 
     if response["Result"] == 1:
         # Success
-        # TODO: update client and account IDs for new client?
-        pass
+        logger.info(f"Updated registry client record for {client}. ClientID: "
+                     f"{response['ClientID']}, Account: {response['Account']}, BrokerID: {response['BrokerID']}.")
     else:
         logger.error(f"Error updating registry client record for {client}: "
                      f"{response['ResponseId']} - {response['Reason']}.")
