@@ -113,6 +113,9 @@ Environment variables can be set at operating system level, or using ``.env`` fi
     EMAIL_HOST_PASSWORD=<password for the account used for email correspondence>
     EMAIL_USE_TLS=True
 
+    MARKET_OPEN=8:30
+    MARKET_CLOSE=16:30
+
 Migrations
 ^^^^^^^^^^
 

@@ -1,4 +1,5 @@
 from _socket import timeout
+from datetime import datetime
 from unittest import mock
 
 from .. import utils
@@ -41,3 +42,112 @@ def test_render_value_amount():
     assert utils.render_value(1000, is_cash_value=True) == "1,000.00"
     assert utils.render_value(10000, is_cash_value=True) == "10,000.00"
     assert utils.render_value(10000.125000, is_cash_value=True) == "10,000.12"
+
+
+# Assumes market hours is 8:30 to 16:30
+def test_delay_to_market_hours_intra_day():
+    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+
+        mock_date.now.return_value = datetime(
+            2018, 10, 18, 9, 0, 0, 0
+        )  # 9am on a Thursday
+        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+        assert utils.delay_to_market_hours() == 0
+
+
+# Assumes market hours is 8:30 to 16:30
+def test_delay_to_market_hours_weekend():
+    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+
+        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+
+        market_open_monday = datetime(
+            2018, 10, 22, 8, 30, 0, 0
+        )  # Market opens 8:30 on Monday morning
+
+        for calendar_day in [20, 21]:  # Saturday and Sunday
+            reference_date = datetime(2018, 10, calendar_day, 6, 0, 0, 0)  # 6am
+            mock_date.now.return_value = reference_date
+
+            wait_until = datetime.fromtimestamp(
+                reference_date.timestamp() + utils.delay_to_market_hours()
+            )
+
+            assert wait_until == market_open_monday
+
+            reference_date = datetime(2018, 10, calendar_day, 9, 0, 0, 0)  # 9am
+            mock_date.now.return_value = reference_date
+
+            wait_until = datetime.fromtimestamp(
+                reference_date.timestamp() + utils.delay_to_market_hours()
+            )
+
+            assert wait_until == market_open_monday
+
+            reference_date = datetime(2018, 10, calendar_day, 9, 0, 0, 0)  # 9pm
+            mock_date.now.return_value = reference_date
+
+            wait_until = datetime.fromtimestamp(
+                reference_date.timestamp() + utils.delay_to_market_hours()
+            )
+
+            assert wait_until == market_open_monday
+
+
+# Assumes market hours is 8:30 to 16:30
+def test_delay_to_market_hours_too_early():
+    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+
+        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+
+        reference_date = datetime(2018, 10, 18, 6, 0, 0, 0)  # 6am on a Thursday
+        mock_date.now.return_value = reference_date
+
+        wait_until = datetime.fromtimestamp(
+            reference_date.timestamp() + utils.delay_to_market_hours()
+        )
+
+        assert wait_until == datetime(2018, 10, 18, 8, 30, 0, 0)
+
+        # Too early due to offset
+        reference_date = datetime(2018, 10, 18, 9, 0, 0, 0)  # 9am on a Thursday
+        mock_date.now.return_value = reference_date
+
+        earliest_date = datetime.fromtimestamp(
+            reference_date.timestamp()
+            + utils.delay_to_market_hours(
+                market_open_offset=+1000 * 60 * 45,  # 45 mins after market opens
+                market_close_offset=0,
+            )
+        )
+
+        assert earliest_date == datetime(2018, 10, 18, 9, 15, 0, 0)
+
+
+# Assumes market hours is 8:30 to 16:30
+def test_delay_to_market_hours_too_late():
+    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+
+        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+        reference_date = datetime(2018, 10, 18, 18, 0, 0, 0)  # 6pm on a Thursday
+        mock_date.now.return_value = reference_date
+
+        wait_until = datetime.fromtimestamp(
+            reference_date.timestamp() + utils.delay_to_market_hours()
+        )
+
+        assert wait_until == datetime(2018, 10, 19, 8, 30, 0, 0)  # Market open on the next day
+
+        # Too late due to offset
+        reference_date = datetime(2018, 10, 18, 16, 0, 0, 0)  # 4pm on a Thursday
+        mock_date.now.return_value = reference_date
+
+        earliest_date = datetime.fromtimestamp(
+            reference_date.timestamp()
+            + utils.delay_to_market_hours(
+                market_open_offset=0,
+                market_close_offset=-1000 * 60 * 45,  # 45 mins before market closes,
+            )
+        )
+
+        assert earliest_date == datetime(2018, 10, 19, 8, 30, 0, 0)  # Market open on the next day

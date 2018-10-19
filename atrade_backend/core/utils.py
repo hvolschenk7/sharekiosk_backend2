@@ -2,12 +2,15 @@ import functools
 import logging
 import socket
 from contextlib import closing
+from datetime import datetime, timedelta
 from socket import AF_INET, SOCK_STREAM
 
+from django.conf import settings
 from django.template.loader import get_template, select_template
 from django.utils import six
 from django_tables2 import tables
 from tenacity import retry, wait_exponential, stop_after_attempt
+
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +151,65 @@ def render_value(value, is_cash_value=False):
     :return: The value with thousands separator added, and two decimals for cash values.
     """
     if is_cash_value:
-        return '{:0,.2f}'.format(value)
+        return "{:0,.2f}".format(value)
 
-    return '{:0,.0f}'.format(value)
+    return "{:0,.0f}".format(value)
+
+
+def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
+    """
+    Utility method for scheduling Dramatiq tasks.
+
+    The offsets can be used to move market hours earlier (a negative offset) or later (a positive offset). This is
+    useful if a long running task should only be started if there is enough time to complete it before the market
+    closes, for example.
+
+    :param market_open_offset: Time in milliseconds to offset market opening hours.
+    :param market_close_offset: Time in milliseconds to offset market closing hours.
+    :return: Time in milliseconds until the market will be open again. Returns 0 if market is currently open.
+    """
+    open_hour, open_minute = settings.MARKET_OPEN.split(":")
+    close_hour, close_minute = settings.MARKET_CLOSE.split(":")
+
+    open_hour = int(open_hour)
+    open_minute = int(open_minute)
+    close_hour = int(close_hour)
+    close_minute = int(close_minute)
+
+    now = datetime.now()
+
+    if now.isoweekday() in [6, 7]:
+        # Weekend, wait until next Monday
+        market_open = now + timedelta(days=8 - now.isoweekday())
+    else:
+        # Market should be open today
+        # TODO: cater for public holidays?
+        market_open = now
+
+    # Factor in offsets.
+    market_open = market_open.replace(
+        hour=open_hour, minute=open_minute
+    ) + timedelta(milliseconds=market_open_offset)
+
+    market_close = market_open.replace(
+        hour=close_hour, minute=close_minute
+    ) + timedelta(milliseconds=market_close_offset)
+
+    if market_open <= now <= market_close:
+        # Intra day, don't wait
+        return 0
+
+    if now < market_open:
+        # Too early, wait until market opens
+        return market_open.timestamp() - now.timestamp()
+
+    if now > market_close:
+        # Missed it, market already closed!
+        if now.isoweekday() == 5:
+            # Friday, wait until next Monday
+            market_open += timedelta(days=3)
+        else:
+            # Wait until market opens tomorrow
+            market_open += timedelta(days=1)
+
+        return market_open.timestamp() - now.timestamp()

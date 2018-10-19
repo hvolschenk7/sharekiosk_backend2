@@ -331,6 +331,7 @@ DRAMATIQ_BROKER = {
         "connection_pool": redis.ConnectionPool.from_url(REDIS_URL),
     },
     "MIDDLEWARE": [
+        "atrade_backend.taskapp.middleware.LoggingMiddleware",
         "dramatiq.middleware.AgeLimit",
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",
@@ -339,3 +340,6 @@ DRAMATIQ_BROKER = {
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ]
 }
+
+MARKET_OPEN = env("MARKET_OPEN")
+MARKET_CLOSE = env("MARKET_CLOSE")
