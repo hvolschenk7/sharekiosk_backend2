@@ -192,6 +192,8 @@ class ConnectionStatus(TimeStampedModel):
                         f"Saving new connection status to database: {connection}."
                     )
                     connection.save()
+                else:
+                    logger.info("Connection status has not changed.")
 
         except ConnectionStatus.DoesNotExist:
             logger.info("Connection history not found!")

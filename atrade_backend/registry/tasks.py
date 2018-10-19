@@ -18,7 +18,7 @@ from ..core.models import ConnectionStatus
 logger = logging.getLogger(__name__)
 
 
-@dramatiq.actor(max_retries=0, time_limit=10000)
+@dramatiq.actor(max_retries=0, time_limit=30000)
 def check_registry_connection():
     """
     Check the status of the connection to the 4AX registry.
