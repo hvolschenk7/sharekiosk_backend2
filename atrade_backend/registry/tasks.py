@@ -185,12 +185,12 @@ def update_registry_client_record(client_id):
         "IdentitificationNumber": client.juristic_person.identifier,
         "ResidentialAddressLine1": client.juristic_person.residential_address.line_1,
         "ResidentialAddressLine2": client.juristic_person.residential_address.line_2,
-        # "ResidentialAddressLine2": Not used at present
+        "ResidentialAddressLine3": "",  # Not used at the moment.
         "ResidentialCity": client.juristic_person.residential_address.city,
         "ResidentialPostalCode": client.juristic_person.residential_address.post_code,
         "PostalAddressLine1": client.juristic_person.postal_address.line_1,
         "PostalAddressLine2": client.juristic_person.postal_address.line_2,
-        # "PostalAddressLine3": Not used at present
+        "PostalAddressLine3": "",  # Not used at the moment.
         "PostalCity": client.juristic_person.postal_address.city,
         "PostalCode": client.juristic_person.postal_address.post_code,
         "CountryOfDomicile": str(client.juristic_person.country_of_domicile),
@@ -199,8 +199,8 @@ def update_registry_client_record(client_id):
         "FICACompliant": "Y" if client.juristic_person.fica_compliant is True else "N",
         "DWTExcemptCd": client.dwt_exemption_code,
         "DWTOverridePerc": client.dwt_percentage,
-        # "IWTExemptCd": Not used at present
-        # "IWTOverridePerc": Not used at present
+        "IWTExemptCd": "",  # Not used at the moment.
+        "IWTOverridePerc": "",  # Not used at the moment.
         "TaxID": client.juristic_person.tax_number,
     }
 
