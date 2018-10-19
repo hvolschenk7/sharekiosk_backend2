@@ -14,4 +14,4 @@ def get_time_from_registry_date_string(date_string):
 
 
 def get_registry_date_string_from_datetime(date: datetime):
-    return f"\\/Date({int(date.timestamp() * 1000)})\\/"
+    return f"/Date({int(date.timestamp() * 1000)})/"
