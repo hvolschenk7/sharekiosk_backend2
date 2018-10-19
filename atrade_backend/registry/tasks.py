@@ -200,7 +200,7 @@ def update_registry_client_record(client_id):
         "DWTExcemptCd": client.dwt_exemption_code,
         "DWTOverridePerc": client.dwt_percentage,
         "IWTExemptCd": "",  # Not used at the moment.
-        "IWTOverridePerc": "",  # Not used at the moment.
+        "IWTOverridePerc": 0,  # Not used at the moment.
         "TaxID": client.juristic_person.tax_number,
     }
 
