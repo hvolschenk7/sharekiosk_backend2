@@ -180,17 +180,17 @@ def update_registry_client_record(client_id):
         ].registry_id,  # TODO: Assumes only one broker in table.
         "ClientType": "I" if client.is_individual else "C",
         # TODO: Only works for currently configured client groups: Institutional, Private, Regular.
-        "ClientGroupCode": client.client_group.name[1].upper(),
+        "ClientGroupCode": client.client_group.name[0].upper(),
         "Surname": surname,
         "IdentitificationNumber": client.juristic_person.identifier,
         "ResidentialAddressLine1": client.juristic_person.residential_address.line_1,
         "ResidentialAddressLine2": client.juristic_person.residential_address.line_2,
-        "ResidentialAddressLine3": "",  # Not used at the moment.
+        "ResidentialAddressLine3": None,  # Not used at the moment.
         "ResidentialCity": client.juristic_person.residential_address.city,
         "ResidentialPostalCode": client.juristic_person.residential_address.post_code,
         "PostalAddressLine1": client.juristic_person.postal_address.line_1,
         "PostalAddressLine2": client.juristic_person.postal_address.line_2,
-        "PostalAddressLine3": "",  # Not used at the moment.
+        "PostalAddressLine3": None,  # Not used at the moment.
         "PostalCity": client.juristic_person.postal_address.city,
         "PostalCode": client.juristic_person.postal_address.post_code,
         "CountryOfDomicile": str(client.juristic_person.country_of_domicile),
@@ -199,14 +199,20 @@ def update_registry_client_record(client_id):
         "FICACompliant": "Y" if client.juristic_person.fica_compliant is True else "N",
         "DWTExcemptCd": client.dwt_exemption_code,
         "DWTOverridePerc": client.dwt_percentage,
-        "IWTExemptCd": "",  # Not used at the moment.
-        "IWTOverridePerc": 0,  # Not used at the moment.
+        "IWTExemptCd": None,  # Not used at the moment.
+        "IWTOverridePerc": None,  # Not used at the moment.
         "TaxID": client.juristic_person.tax_number,
     }
 
     params = {**params, **extra}
 
     # TODO: check if registry has assigned a client and account ID?
-    api_result = api_client.action(document, ["CreateUpdateClient"], params)
+    response = api_client.action(document, ["CreateUpdateClient"], params)
 
-    logger.info(f"Updated registry client record: {api_result}.")
+    if response["Result"] == 1:
+        # Success
+        # TODO: update client and account IDs for new client?
+        pass
+    else:
+        logger.error(f"Error updating registry client record for {client}: "
+                     f"{response['ResponseID']} - {response['Reason']}.")
