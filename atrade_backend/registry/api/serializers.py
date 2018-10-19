@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from atrade_backend.core.api.serializers import UpdateOrCreateSerializer
-from atrade_backend.registry.utils import get_date_from_registry_date_string
+from atrade_backend.registry.utils import get_time_from_registry_date_string
 from ...registry.models import Holdings, Transaction
 
 
@@ -60,7 +60,7 @@ class HoldingsSerializerV1(UpdateOrCreateSerializer):
         )
 
     def validate_LastUpdateTime(self, value):
-        return get_date_from_registry_date_string(value)
+        return get_time_from_registry_date_string(value)
 
 
 class HoldingsSerializerV2(UpdateOrCreateSerializer):
@@ -141,7 +141,7 @@ class TransactionSerializerV1(UpdateOrCreateSerializer):
         )
 
     def validate_LastUpdateTime(self, value):
-        return get_date_from_registry_date_string(value)
+        return get_time_from_registry_date_string(value)
 
     def validate_TransactionDate(self, value):
-        return get_date_from_registry_date_string(value)
+        return get_time_from_registry_date_string(value)

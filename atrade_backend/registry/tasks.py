@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 
 import coreapi
 import dramatiq
@@ -149,9 +150,9 @@ def update_registry_client_record(client_id):
         surname = client.juristic_person_individual.contact.last_name
 
         extra["FirstName"] = client.juristic_person_individual.get_short_name()
-        extra["DateOfBirth"] = utils.get_registry_date_string_from_date(
-            client.juristic_person_individual.date_of_birth
-        )
+
+        time = datetime.combine(client.juristic_person_individual.date_of_birth, datetime.min.time())
+        extra["DateOfBirth"] = utils.get_registry_date_string_from_datetime(time)
 
         # TODO: This might break if the type names are ever changed in the database.
         identifier_type_mappings = {
