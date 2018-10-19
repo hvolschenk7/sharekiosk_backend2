@@ -208,3 +208,5 @@ def update_registry_client_record(client_id):
 
     # TODO: check if registry has assigned a client and account ID?
     api_result = api_client.action(document, ["CreateUpdateClient"], params)
+
+    logger.info(f"Updated registry client record: {api_result}.")
