@@ -180,7 +180,7 @@ class TransactionsTable(tables.Table):
     total = columns.Column()
     reporting_code = columns.Column()
     description = columns.Column()
-    date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y, G:i")
+    date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y")
     last_update_time = columns.DateColumn(
         verbose_name="Last Updated", format="D, N j, Y, G:i"
     )
