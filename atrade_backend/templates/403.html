@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Forbidden{% endblock %}
+
+{% block content %}
+    <div class="col-md-9 content mt-md-4 mb-md-4">
+        <div class="row mt-3">
+            <div class="col">
+                <p><h5>403: Forbidden.</h5></p>
+                <p>
+                    You are not authorised to view this page.
+                </p>
+                <p>
+                    If you think this is a server error, please contact our client service desk at
+                    {% if request.sentry.id %}
+                        <a href="mailto:general@atrade.co.za?subject=User error report - Sentry ID: {{ request.sentry.id }}">general@atrade.co.za</a>
+                        and reference this error ID: <span class="text-primary font-weight-bold">{{ request.sentry.id }}</span>.
+                    {% else %}
+                        <a href="mailto:general@atrade.co.za?subject=User error report - {{ exception }}">general@atrade.co.za</a>.
+                    {% endif %}
+                </p>
+                <p>{% now "D, N j, Y, G:i" %}</p>
+                <p><a href="{% url 'home' %}" class="btn btn-primary px-5">Back to home page</a></p>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

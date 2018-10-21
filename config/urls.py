@@ -5,6 +5,8 @@ from django.contrib import admin
 from django.views.generic import TemplateView, RedirectView
 from django.views import defaults as default_views
 
+from atrade_backend.core import error_views
+
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="dashboards:overview"), name="home"),
     path(
@@ -19,11 +21,19 @@ urlpatterns = [
     # Your stuff: custom urls includes go here
     path("clients/", include("atrade_backend.clients.urls", namespace="clients")),
     path("comments/", include("django_comments.urls")),
-    path("clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")),
+    path(
+        "clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")
+    ),
     path("explorer/", include("explorer.urls")),
-    path("dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")),
+    path(
+        "dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")
+    ),
     path("registry/", include("atrade_backend.registry.urls", namespace="registry")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+handler403 = "atrade_backend.core.error_views.permission_denied"
+handler404 = "atrade_backend.core.error_views.page_not_found"
+handler500 = "atrade_backend.core.error_views.server_error"
 
 if settings.DEBUG:
     # This allows the error pages to be debugged during development, just visit
@@ -36,15 +46,15 @@ if settings.DEBUG:
         ),
         path(
             "403/",
-            default_views.permission_denied,
+            error_views.permission_denied,
             kwargs={"exception": Exception("Permission Denied")},
         ),
         path(
             "404/",
-            default_views.page_not_found,
+            error_views.page_not_found,
             kwargs={"exception": Exception("Page not Found")},
         ),
-        path("500/", default_views.server_error),
+        path("500/", error_views.server_error),
     ]
     if "debug_toolbar" in settings.INSTALLED_APPS:
         import debug_toolbar
