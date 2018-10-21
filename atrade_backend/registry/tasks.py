@@ -95,6 +95,7 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
     This function will create or update the relevant Transaction database entries.
 
     :param broker_id: The registry-assigned broker ID to get transactions for.
+    :param exchange_id: The exchange-assigned broker ID to get the transactions for.
     :param account_ids: A list of Client.account_ids to get transactions for.
     :return: None.
     """
@@ -135,7 +136,7 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
 def update_registry_client_record(client_id):
     """
     Update or create a Client record at the registry.
-    :param client: The Client instance to replicate to the registry.
+    :param client_id: The 'id' of the Client instance to replicate to the registry.
     :return:
     """
 

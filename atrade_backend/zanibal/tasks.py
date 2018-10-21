@@ -29,7 +29,7 @@ def sync_clients_from_zanibal_backend(ids):
     api_client = coreapi.Client(transports=[transports.ZanibalHTTPTransport(auth=auth)])
 
     for zanibal_id in zanibal_models.ZanibalClientID.objects.filter(
-        id__in=[int(id) for id in ids]
+        id__in=[int(id_) for id_ in ids]
     ).values_list("zanibal_id", flat=True):
 
         # Wait a random length of time to avoid overloading the Zanibal server

@@ -131,14 +131,14 @@ class UserAdmin(admin.ModelAdmin):
         return super().add_view(request, form_url, extra_context)
 
     @auth_admin.sensitive_post_parameters_m
-    def user_change_password(self, request, id, form_url=""):
+    def user_change_password(self, request, id_, form_url=""):
         if not self.has_change_permission(request):
             raise PermissionDenied
-        user = self.get_object(request, unquote(id))
+        user = self.get_object(request, unquote(id_))
         if user is None:
             raise Http404(
                 _("%(name)s object with primary key %(key)r does not exist.")
-                % {"name": self.model._meta.verbose_name, "key": escape(id)}
+                % {"name": self.model._meta.verbose_name, "key": escape(id_)}
             )
         if request.method == "POST":
             form = self.change_password_form(user, request.POST)

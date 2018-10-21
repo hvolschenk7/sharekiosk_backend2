@@ -44,7 +44,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
         ids = ids.split(",")
 
         for report in zanibal_models.ZanibalClientReport.objects.filter(
-            id__in=[int(id) for id in ids]
+            id__in=[int(id_) for id_ in ids]
         ):
 
             zanibal_models.ZanibalClientReport.upload_client_ids_from_report(report)

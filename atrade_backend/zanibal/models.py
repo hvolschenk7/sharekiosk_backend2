@@ -235,7 +235,6 @@ class ZanibalClientID(TimeStampedModel):
         Insert / update the Zanibal client record, using a dynamic form to validate the data first.
 
         :param data: The data for the new / updated record
-        :param report: The report file that this ID was read from
         :return:
         """
 

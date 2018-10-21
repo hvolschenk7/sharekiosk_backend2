@@ -7,6 +7,7 @@ from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
+from atrade_backend.registry.signals import update_registry_client_record
 from .users.tests.factories import UserFactory
 from django.db.models.signals import post_save
 
@@ -104,6 +105,9 @@ def disconnect_signal_listeners():
     post_save.disconnect(log_changes, sender=ResidentialAddress)
     post_save.disconnect(log_changes, sender=BankAccount)
     post_save.disconnect(log_changes, sender=AlternateContact)
+
+    # Disconnect signal listener for updating registry Client records.
+    post_save.disconnect(update_registry_client_record, sender=Client)
 
 
 @pytest.fixture

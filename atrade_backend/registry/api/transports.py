@@ -23,12 +23,12 @@ class RegistryHTTPTransport(HTTPTransport):
             )
 
         super().__init__(
-            credentials=None,
-            headers=None,
+            credentials=credentials,
+            headers=headers,
             auth=auth,
-            session=None,
-            request_callback=None,
-            response_callback=None,
+            session=session,
+            request_callback=request_callback,
+            response_callback=response_callback,
         )
 
         # TODO: Enable SSL certificate check on production?

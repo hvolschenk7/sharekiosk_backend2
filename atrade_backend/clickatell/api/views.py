@@ -47,7 +47,7 @@ class OTPViewV1(JsonResponseResultMixin, APIView):
             message = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
         else:
             success = False
-            message = f"Error sending message to {client.juristic_person.contact.cell_phone.as_international}: " f"({data['errorCode']}) f{data['error']} - " f"f{data['errorDescription']}."
+            message = f"Error sending message to {client.juristic_person.contact.cell_phone.as_international}: ({data['errorCode']}) f{data['error']} - " f"f{data['errorDescription']}."
         WorkflowComment.log_workflow_comment(request.user, client, message)
         return self.get_result(success, message, data)
 

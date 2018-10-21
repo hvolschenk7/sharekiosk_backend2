@@ -52,61 +52,43 @@ class TestWorkflowCommentQueryset:
         client = IndividualClientFactory.create()
         another_client = IndividualClientFactory.create()
 
-        comments = []
-        comments.append(
+        comments = [
             WorkflowComment.log_workflow_comment(
                 logged_in_user, client.user, "User comment"
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user, client, "Client comment"
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user, client.juristic_person, "Juristic person comment"
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user, client.juristic_person.contact, "Contact comment"
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user,
                 client.juristic_person.residential_address,
                 "Residential address comment",
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user,
                 client.juristic_person.postal_address,
                 "Postal address comment",
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user,
                 client.juristic_person.bank_account,
                 "Bank account comment",
-            )
-        )
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user,
                 client.juristic_person.contact.alternate_contact,
                 "Alternate contact comment",
-            )
-        )
-
-        comments.append(
+            ),
             WorkflowComment.log_workflow_comment(
                 logged_in_user, another_client.user, "Another user comment"
-            )
-        )
+            ),
+        ]
 
         comments_for_client = WorkflowComment.objects.for_client(client.id, site_id)
         assert len(comments_for_client) == 8
