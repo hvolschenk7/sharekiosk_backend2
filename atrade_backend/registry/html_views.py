@@ -33,9 +33,15 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
         else:
             self.object_list = self.filterset.queryset.none()
 
+        extra = {}
+        account_id = request.GET.get("account_id", None)
+        if account_id is not None:
+            extra["account_id"] = account_id
+
         context = self.get_context_data(
-            filter=self.filterset, object_list=self.object_list
+            filter=self.filterset, object_list=self.object_list, **extra
         )
+
         allow_empty = self.get_allow_empty()
 
         if not allow_empty:

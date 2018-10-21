@@ -28,7 +28,7 @@
       $selectElement.on('select2:select', function (e) {
         let data = e.params.data
         if (data.id.length > 0) {
-          recordsTable.updateTable(recordsTableElement, data.id)
+          recordsTable.updateTable(recordsTableElement, 'account_id=' + data.id)
         } else {
           // Shortcut to avoid expense request: without an account ID we won't be able to find the record.
           messages.error(
@@ -42,7 +42,7 @@
       // Listen for events where user clears the current selection.
       $selectElement.on('select2:unselect', function (e) {
         // Retrieve all available records.
-        recordsTable.updateTable(recordsTableElement, null)
+        recordsTable.updateTable(recordsTableElement, 'account_id=')
       })
 
       recordsTable.preSelectClientFilter($selectElement)
@@ -90,22 +90,16 @@
       }
     },
 
-    updateURLParams: function (accountID) {
+    getURLParams: function (url) {
       /**
-       * Update the filters in the URL based on the provided accountID.
+       * Remove 'account_id' from the url parameters if it is not defined.
        * @type {URLSearchParams}
        */
-      let urlParams = new URLSearchParams(window.location.search)
-      if (typeof (accountID) === 'undefined') {
-        // No account ID provided, fall back to URL parameters
-        accountID = urlParams.get('account_id')
-      }
+      let urlParams = new URLSearchParams(url)
+      let accountID = urlParams.get('account_id')
       if (accountID === null || accountID.length === 0) {
         // No account ID available, clear filter.
         urlParams.delete('account_id')
-      } else {
-        // Update account ID filter
-        urlParams.set('account_id', accountID)
       }
       return urlParams
     },
@@ -115,18 +109,26 @@
      *
      * @param $element - The jQuery object to append the table to. Will usually be an empty div.
      *
-     * @param accountID {string}- Optional. The account_id of the client to retrieve the records for. Will select all
-     * available records if omitted or an empty string.
+     * @param url {string}- Optional. A url containing the account_id of the client to retrieve the records for.
+     *                      Will select all available records if omitted or an empty string.
      */
-    updateTable: function ($element, accountID) {
+    updateTable: function ($element, url) {
       let $parentDiv = $element.parent('div')
       $element.addClass('d-none')
       utils.showSpinnerFor($parentDiv)
 
-      let urlParams = recordsTable.updateURLParams(accountID)
+      let urlSuffix = ''
+      if (typeof url !== 'undefined') {
+        let urlParams = recordsTable.getURLParams(url)
+        urlSuffix = urlParams.toString()
+
+        if (urlSuffix.length > 0) {
+          urlSuffix = '?' + urlSuffix
+        }
+      }
 
       let ajaxCall = $.ajax({
-        url: '/registry/html/' + type + '/table/?' + urlParams.toString(),
+        url: '/registry/html/' + type + '/table/' + urlSuffix,
         type: 'GET'
       })
 

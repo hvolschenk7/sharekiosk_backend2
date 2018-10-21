@@ -1,18 +1,18 @@
 {# Based on django_tables2/bootstrap-responsive #}
 {# Extends the correct bootstrap4 parent, and add 'table-sm' to make tables smaller #}
 
-{% extends 'django_tables2/bootstrap4.html' %}
+{% extends 'django_tables2/bootstrap4-ajax.html' %}
 
 {% block table-wrapper %}
-<div class="table-container table-sm table-responsive">
-    {% block table %}
-    {{ block.super }}
-    {% endblock table %}
+    <div class="table-container table-sm table-responsive">
+        {% block table %}
+            {{ block.super }}
+        {% endblock table %}
 
-    {% if table.page and table.paginator.num_pages > 1 %}
-    {% block pagination %}
-    {{ block.super }}
-    {% endblock pagination %}
-    {% endif %}
-</div>
+        {% if table.page and table.paginator.num_pages > 1 %}
+            {% block pagination %}
+                {{ block.super }}
+            {% endblock pagination %}
+        {% endif %}
+    </div>
 {% endblock table-wrapper %}

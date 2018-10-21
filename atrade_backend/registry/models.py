@@ -226,7 +226,7 @@ class Transaction(TimeStampedModel):
     )
 
     price = models.DecimalField(
-        _("quantity"),
+        _("price"),
         decimal_places=6,
         max_digits=18,
         help_text=_("Indicates the price at which the transaction was processed."),
