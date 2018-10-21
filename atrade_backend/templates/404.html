@@ -3,7 +3,33 @@
 {% block title %}Page not found{% endblock %}
 
 {% block content %}
-<h1>Page not found</h1>
-
-<p>This is not the page you were looking for.</p>
+    <div class="col-md-9 content mt-md-4 mb-md-4">
+        <div class="row">
+            <div class="col">
+                <img src="" class="rounded mx-auto d-block img-fluid w-100"
+                     alt="404 Error">
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col">
+                <p><h5>404: {{ exception }}.</h5></p>
+                <p>
+                    The requested URL '{{ request_path }}' was not found on this server.
+                    If you entered the URL manually please check your spelling and try again.
+                </p>
+                {{ request.META.HTTP_X_SENTRY_ID }}
+                <p>
+                    If you think this is a server error, please contact our client service desk at
+                    {% if request.META.HTTP_X_SENTRY_ID %}
+                        <a href="mailto:general@atrade.co.za?subject=User error report - Sentry ID: %%ErrorId%%">general@atrade.co.za</a>
+                        and reference this error ID: <span class="text-primary font-weight-bold">{{ request.HTTP_X_SENTRY_ID }}</span>.
+                    {% else %}
+                        <a href="mailto:general@atrade.co.za?subject=User error report - {{ exception }}">general@atrade.co.za</a>
+                    {% endif %}
+                </p>
+                <p>{% now "D, N j, Y, G:i" %}</p>
+                <p><a href="{% url 'home' %}" class="btn btn-primary px-5">Back to home page</a></p>
+            </div>
+        </div>
+    </div>
 {% endblock content %}
