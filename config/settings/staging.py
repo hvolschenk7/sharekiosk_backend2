@@ -112,10 +112,10 @@ COMPRESS_ENABLED = env.bool("COMPRESS_ENABLED", default=True)
 # https://docs.sentry.io/clients/python/integrations/django/
 INSTALLED_APPS += ["raven.contrib.django.raven_compat"]  # noqa F405
 MIDDLEWARE = [
-# https://docs.sentry.io/clients/python/integrations/django/#logging
-    "raven.contrib.django.raven_compat.middleware.Sentry404CatchMiddleware",
 # https://docs.sentry.io/clients/python/integrations/django/#message-references
     "raven.contrib.django.raven_compat.middleware.SentryResponseErrorIdMiddleware",
+# https://docs.sentry.io/clients/python/integrations/django/#logging
+    "raven.contrib.django.raven_compat.middleware.Sentry404CatchMiddleware",
 ] + MIDDLEWARE
 
 # Sentry
