@@ -333,9 +333,30 @@ class TestJuristicPersonModel:
             == 1
         )
 
-    def test_get_outstanding_document_types_filter_match(self, individual_client_with_docs):
+    def test_get_outstanding_document_types_filter_not_none(self, individual_client_with_docs):
         DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
         individual_client_with_docs.juristic_person_individual.date_of_death = datetime.now()
+        individual_client_with_docs.juristic_person_individual.save()
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 2
+        )
+
+    def test_get_outstanding_document_types_filter_equals_value(self, individual_client_with_docs):
+        DocumentTypeFactory.create(type="Foreign co. docs", required=True, filter_string="resident_status=N")
+        individual_client_with_docs.juristic_person_individual.save()
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 1
+        )
+
+        individual_client_with_docs.juristic_person_individual.resident_status = "N"
         individual_client_with_docs.juristic_person_individual.save()
 
         assert (
