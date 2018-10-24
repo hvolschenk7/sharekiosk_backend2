@@ -11,13 +11,18 @@
                     Looks like something went wrong!
                 </p>
                 <p>
-                    <p>We track these errors automatically, but if the problem persists feel free to contact our client service desk at
+                    We track these errors automatically, but if the problem persists please feel free to contact the
+                    {{ broker.name }} client service desk at
                     {% if request.sentry.id %}
-                        <a href="mailto:general@atrade.co.za?subject=User error report - Sentry ID: {{ request.sentry.id }}">general@atrade.co.za</a>
+                        <a href="mailto:{{ broker.support_email }}?subject=User error report - Sentry ID: {{ request.sentry.id }}">{{ broker.support_email }}</a>
+                        or {{ broker.support_phone.as_international }}
                         and reference this error ID: <span class="text-primary font-weight-bold">{{ request.sentry.id }}</span>.
                     {% else %}
-                        <a href="mailto:general@atrade.co.za?subject=User error report - {{ exception }}">general@atrade.co.za</a>.
+                        <a href="mailto:{{ broker.support_email }}?subject=User error report - {{ exception }}">{{ broker.support_email }}</a>
+                        or {{ broker.support_phone.as_international }}.
                     {% endif %}
+                </p>
+                <p>
                     In the meantime, try refreshing.
                 </p>
                 <p>{% now "D, N j, Y, G:i" %}</p>

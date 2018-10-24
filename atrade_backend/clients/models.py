@@ -1092,7 +1092,7 @@ class DocumentType(AuditedModel, DateFramedModel):
             )
         ),
         help_text=_(
-            "The model type that this document is applicable for. Leave blank for 'All'."
+            "The client type that this document is applicable for. Leave blank for 'All'."
         ),
     )
 
@@ -1103,7 +1103,7 @@ class DocumentType(AuditedModel, DateFramedModel):
         max_length=150,
         help_text=_(
             "Comma separated list of filters to apply in determining if the document type should be "
-            " a selectable option for the specified juristic person type(s). "
+            " a selectable option for the specified client type(s). "
             "Example: 'date_of_death' if the model should have a date_of_death field specified."
         ),
     )
@@ -1111,6 +1111,11 @@ class DocumentType(AuditedModel, DateFramedModel):
     required = models.BooleanField(
         _("required"),
         default=False,
+        help_text=_(
+            "Specifies if this type of document is required for the specified client types(s). This check will be "
+            "performed together with 'filter string' above (i.e. 'required' will have no effect if the filter check "
+            "is not successful as well)."
+        )
     )
 
     change_tracker = AuditedModelFieldTracker()

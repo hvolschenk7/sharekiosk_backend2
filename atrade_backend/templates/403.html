@@ -11,13 +11,21 @@
                     You are not authorised to view this page.
                 </p>
                 <p>
-                    If you think this is a server error, please contact our client service desk at
+                    If you are a {{ broker.name }} client wanting to view your portfolio, or trade shares on the
+                    exchange, then you may be looking for our client trading portal instead:
+                    <a href="{{ broker.trading_url }}">{{ broker.trading_url }}</a>.
+                </p>
+                <p>
+                    If you think this is a server error, or if you are a {{ broker.name }} team member logging in for
+                    the first time, then please contact the system administrators at
                     {% if request.sentry.id %}
-                        <a href="mailto:general@atrade.co.za?subject=User error report - Sentry ID: {{ request.sentry.id }}">general@atrade.co.za</a>
-                        and reference this error ID: <span class="text-primary font-weight-bold">{{ request.sentry.id }}</span>.
+                        <a href="mailto:{{ broker.support_email }}?subject=Missing authorisations - Sentry ID: {{ request.sentry.id }}">{{ broker.support_email }}</a>
+                        or {{ broker.support_phone.as_international }} and reference this error ID: <span class="text-primary font-weight-bold">{{ request.sentry.id }}</span>
                     {% else %}
-                        <a href="mailto:general@atrade.co.za?subject=User error report - {{ exception }}">general@atrade.co.za</a>.
+                        <a href="mailto:{{ broker.support_email }}?subject=Missing authorisations - {{ exception }}">{{ broker.support_email }}</a>
+                        or {{ broker.support_phone.as_international }}
                     {% endif %}
+                    so that they can assign the correct authorisation profile to your user account.
                 </p>
                 <p>{% now "D, N j, Y, G:i" %}</p>
                 <p><a href="{% url 'home' %}" class="btn btn-primary px-5">Back to home page</a></p>
