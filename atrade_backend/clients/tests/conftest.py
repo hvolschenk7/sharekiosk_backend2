@@ -250,23 +250,21 @@ def individual_client_with_docs():
         "Bank account": Document.STATUS_CHOICES.P,
     }
 
-    docs = []
     for doc_type, doc_status in doc_types.items():
-        proto_doc_type = DocumentTypeFactory.create(type=doc_type)
+        proto_doc_type = DocumentTypeFactory.create(type=doc_type, required=True)
         if doc_type != "Bank account":
             # Keep 'bank account' as a generic type that can be linked to any model type.
             proto_doc_type.juristic_person_type.set(
                 [ContentType.objects.get_for_model(Individual)]
             )
 
-            docs.append(
-                DocumentFactory(
-                    type=DocumentType.objects.get(id=proto_doc_type.id),
-                    juristic_person_individual=Individual.objects.get(
-                        identifier=proto_client_individual.juristic_person.identifier
-                    ),
-                    status=doc_status,
-                )
+            # Attach ID and tax number document
+            DocumentFactory.create(
+                type=DocumentType.objects.get(id=proto_doc_type.id),
+                juristic_person_individual=Individual.objects.get(
+                    identifier=proto_client_individual.juristic_person.identifier
+                ),
+                status=doc_status,
             )
 
     return proto_client_individual

@@ -5,8 +5,11 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Identity document",
             "filter_string": null,
+            "required": true,
             "juristic_person_type": []
         }
     },
@@ -16,8 +19,11 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Proof of address",
             "filter_string": null,
+            "required": true,
             "juristic_person_type": []
         }
     },
@@ -27,8 +33,11 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Bank account details",
             "filter_string": null,
+            "required": true,
             "juristic_person_type": []
         }
     },
@@ -38,8 +47,11 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": null,
             "type": "Income tax number",
             "filter_string": null,
+            "required": false,
             "juristic_person_type": []
         }
     },
@@ -49,9 +61,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Death certificate",
             "filter_string": "date_of_death",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -60,9 +75,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Letter of executorship",
             "filter_string": "date_of_death",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -71,9 +89,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Executor resolution",
             "filter_string": "date_of_death",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -82,9 +103,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Executor's ID",
             "filter_string": "date_of_death",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -93,9 +117,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Executor's proof of address",
             "filter_string": "date_of_death",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -104,9 +131,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Master appointment letter",
             "filter_string": "date_of_death, date_of_insolvency",
-            "juristic_person_type": [29]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -115,9 +145,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "CoR 14.3 - Certificate of registration",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -126,9 +159,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "CoR 21.1 - Notice of registered office",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -137,9 +173,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Certificate of recognition - CoR 18.1, 18.3, 15.1",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -148,9 +187,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Board resolution",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -159,9 +201,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Foreign company registration documents",
-            "filter_string": null,
-            "juristic_person_type": [24]
+            "filter_string": "resident_status=N",
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -170,9 +215,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Trust deed",
             "filter_string": null,
-            "juristic_person_type": [32]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -181,9 +229,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Trustees resolution",
             "filter_string": null,
-            "juristic_person_type": [32]
+            "required": true,
+            "juristic_person_type": []
         }
     },
     {
@@ -192,8 +243,11 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Letter of authority",
             "filter_string": null,
+            "required": false,
             "juristic_person_type": []
         }
     },
@@ -203,9 +257,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "CK1 - Founding statement",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -214,9 +271,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "CK2 - Certificate of incorporation",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -225,9 +285,12 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Partnership agreement",
             "filter_string": null,
-            "juristic_person_type": [24]
+            "required": false,
+            "juristic_person_type": []
         }
     },
     {
@@ -236,8 +299,25 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
+            "created_by": null,
+            "modified_by": 1,
             "type": "Client mandate",
             "filter_string": null,
+            "required": true,
+            "juristic_person_type": []
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 23,
+        "fields": {
+            "start": "2018-10-24",
+            "end": null,
+            "created_by": 1,
+            "modified_by": 1,
+            "type": "Minimum disclosure document",
+            "filter_string": null,
+            "required": false,
             "juristic_person_type": []
         }
     }

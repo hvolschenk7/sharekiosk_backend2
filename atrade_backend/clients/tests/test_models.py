@@ -31,7 +31,7 @@ from ..models import (
     JuristicPersonMixin,
     get_default_id_type,
     get_default_client_group,
-)
+    DocumentType)
 
 pytestmark = pytest.mark.django_db
 
@@ -303,12 +303,46 @@ class TestJuristicPersonModel:
             == 1
         )
 
-    def test_get_outstanding_document_types(self, individual_client_with_docs):
+    def test_get_outstanding_document_types_required(self, individual_client_with_docs):
         assert (
             len(
                 individual_client_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 1
+        )
+
+    def test_get_outstanding_document_types_optional(self, individual_client_with_docs):
+        bank_doc = DocumentType.objects.get(type="Bank account")
+        bank_doc.required = False
+        bank_doc.save()
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 0
+        )
+
+    def test_get_outstanding_document_types_filter_no_match(self, individual_client_with_docs):
+        DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 1
+        )
+
+    def test_get_outstanding_document_types_filter_match(self, individual_client_with_docs):
+        DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
+        individual_client_with_docs.juristic_person_individual.date_of_death = datetime.now()
+        individual_client_with_docs.juristic_person_individual.save()
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 2
         )
 
 
@@ -575,6 +609,20 @@ class TestDocumentTypeModel:
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 
         assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type})"
+
+    def test_string_representation_with_filter(self):
+        proto_doc_type = DocumentTypeFactory.create(filter_string="date_of_death")
+        juristic_person_type = ContentType.objects.get_for_model(Individual)
+        proto_doc_type.juristic_person_type.set([juristic_person_type])
+
+        assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type} if date_of_death)"
+
+    def test_string_representation_required(self):
+        proto_doc_type = DocumentTypeFactory.create(required=True)
+        juristic_person_type = ContentType.objects.get_for_model(Individual)
+        proto_doc_type.juristic_person_type.set([juristic_person_type])
+
+        assert str(proto_doc_type) == f"{proto_doc_type.type} (required) ({juristic_person_type})"
 
 
 class TestDocumentModel:

@@ -436,7 +436,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
         doc_types = DocumentType.objects.get_document_types(self)
         current_doc_types = [doc.type for doc in self.documents.all()]
-        return [doc_type for doc_type in doc_types if doc_type not in current_doc_types]
+        return [doc_type for doc_type in doc_types if doc_type not in current_doc_types and doc_type.required]
 
     def __str__(self):
         return self.get_full_name()
@@ -1108,6 +1108,11 @@ class DocumentType(AuditedModel, DateFramedModel):
         ),
     )
 
+    required = models.BooleanField(
+        _("required"),
+        default=False,
+    )
+
     change_tracker = AuditedModelFieldTracker()
 
     objects = DocumentTypeQueryset.as_manager()
@@ -1115,18 +1120,25 @@ class DocumentType(AuditedModel, DateFramedModel):
     def __str__(self):
         string_representation = f"{self.type}"
 
-        person_types = self.juristic_person_type.all()
-
-        if len(person_types) == 0:
-            return string_representation
+        if self.required:
+            string_representation += " (required)"
 
         string_representation += " ("
 
+        person_types = self.juristic_person_type.all()
         for person_type in person_types:
             string_representation += f"{person_type}, "
 
+        if self.filter_string and len(self.filter_string) > 0:
+            string_representation = string_representation[:-2]
+            string_representation += f" if {self.filter_string}  "
+
+        # Remove placeholders
         string_representation = string_representation[:-2]
-        string_representation += ")"
+
+        if string_representation.find("(") != -1 and string_representation[-1] != ")":
+            # Close brackets
+            string_representation += ")"
 
         return string_representation
 
