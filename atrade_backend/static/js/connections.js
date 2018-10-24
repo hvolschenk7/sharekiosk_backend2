@@ -46,7 +46,9 @@
       })
 
       ajaxCall.fail(function (xhr, errmsg, err) {
-        messages.error('Error checking registry status - ' + xhr.status + ': ' + err, false)
+        if (xhr.status !== 403) { // Mute permission denied errors for status checks
+          messages.error('Error checking registry status - ' + xhr.status + ': ' + err, false)
+        }
         // Stop polling after the first AJAX failure.
         clearInterval(registryStatusHandler)
       })
