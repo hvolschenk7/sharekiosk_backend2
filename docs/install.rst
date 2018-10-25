@@ -126,11 +126,15 @@ Migrations
 * Run the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
 
     $ python manage.py makemigrations
-    $ python manage.py migrate
+    $ python manage.py migrate_schemas
+
+* Create the first tenant::
+
+    $ python manage.py create_tenant
 
 * Create the first database admin user::
 
-    $ python manage.py createsuperuser
+    $ python manage.py create_tenant_superuser
 
 * Populate the database with some initial configuration entries::
 
