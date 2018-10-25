@@ -126,7 +126,7 @@ Migrations
 * Run the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
 
     $ python manage.py makemigrations
-    $ python manage.py migrate_schemas
+    $ python manage.py migrate_schemas --shared
 
 * Create the first tenant::
 

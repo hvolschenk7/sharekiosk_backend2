@@ -68,10 +68,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 SHARED_APPS = (
     "django_tenants",  # Mandatory
     "atrade_backend.brokers.apps.BrokersAppConfig",  # The app that the tenant model resides in
-    "django.contrib.contenttypes",
     # Django apps
     # -------------------------------------------------------------------------
+    # https://github.com/Corvia/django-tenant-users#basic-settings
     "django.contrib.auth",
+    "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.sites",
     "django.contrib.messages",
@@ -99,15 +100,36 @@ SHARED_APPS = (
     # Local apps
     # -------------------------------------------------------------------------
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
-    "atrade_backend.users.apps.UsersAppConfig",
     "atrade_backend.core.apps.CoreAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     "atrade_backend.dashboards.apps.DashboardsAppConfig",
     "atrade_backend.clickatell.apps.ClickatellAppConfig",
+    "atrade_backend.users.apps.UsersAppConfig",
+    "atrade_backend.clients.apps.ClientsAppConfig",
+    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
+    "atrade_backend.registry.apps.RegistryAppConfig",
 )
 
 TENANT_APPS = (
+    # Django apps
+    # -------------------------------------------------------------------------
+    "django.contrib.auth",
     "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.sites",
+    "django.contrib.admin",
+    # 3rd party apps
+    # -------------------------------------------------------------------------
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "admin_honeypot",
+    "django_comments",
+    "django_apscheduler",
+    "explorer",
+    # Local apps
+    # -------------------------------------------------------------------------
+    "atrade_backend.users.apps.UsersAppConfig",
     "atrade_backend.clients.apps.ClientsAppConfig",
     "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.registry.apps.RegistryAppConfig",
@@ -180,21 +202,31 @@ MIDDLEWARE = [
 # STATIC
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-root
-STATIC_ROOT = str(ROOT_DIR("staticfiles"))
+# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-aware-tenant
+STATIC_ROOT = str(ROOT_DIR("public/staticfiles"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-url
 STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
 STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#staticfiles-finders
 STATICFILES_FINDERS = [
+    # https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
+    "django_tenants.staticfiles.finders.TenantFileSystemFinder",  # Must be first
     "django.contrib.staticfiles.finders.FileSystemFinder",
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+]
+STATICFILES_STORAGE = "django_tenants.staticfiles.storage.TenantStaticFilesStorage"
+DEFAULT_FILE_STORAGE = "django_tenants.files.storages.TenantFileSystemStorage"
+
+MULTITENANT_STATICFILES_DIRS = [
+    str(ROOT_DIR("tenants/%s/staticfiles"))
 ]
 
 # MEDIA
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-root
-MEDIA_ROOT = str(APPS_DIR("media"))
+# https://django-tenants.readthedocs.io/en/latest/static.html#media-files-aware-tenant
+MEDIA_ROOT = str(APPS_DIR("public/media"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
 

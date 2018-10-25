@@ -62,6 +62,9 @@ CELERY_TASK_ALWAYS_EAGER = True
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#task-eager-propagates
 CELERY_TASK_EAGER_PROPAGATES = True
 
+# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
+CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public"  # Needed to serve static files locally in multi-tenant setup.
+
 # LOGGING
 # ------------------------------------------------------------------------------
 LOGGING = {
