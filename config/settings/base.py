@@ -40,9 +40,15 @@ USE_TZ = True
 # DATABASES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
-
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
+# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
+DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
+
+# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
+DATABASE_ROUTERS = (
+    'django_tenants.routers.TenantSyncRouter',
+)
 
 # REDIS
 # ------------------------------------------------------------------------------
@@ -58,9 +64,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # APPS
 # ------------------------------------------------------------------------------
-DJANGO_APPS = [
-    "django.contrib.auth",
+# https://django-tenants.readthedocs.io/en/latest/install.html#configure-tenant-and-shared-applications
+SHARED_APPS = (
+    "django_tenants",  # Mandatory
+    "atrade_backend.brokers.apps.BrokersAppConfig",  # The app that the tenant model resides in
     "django.contrib.contenttypes",
+    # Django apps
+    # -------------------------------------------------------------------------
+    "django.contrib.auth",
     "django.contrib.sessions",
     "django.contrib.sites",
     "django.contrib.messages",
@@ -69,8 +80,8 @@ DJANGO_APPS = [
     "dal",  # This, and the below dal_select2, needs to appear before django.contrib.admin
     "dal_select2",  # See: https://django-autocomplete-light.readthedocs.io/en/master/install.html#configuration
     "django.contrib.admin",
-]
-THIRD_PARTY_APPS = [
+    # 3rd party apps
+    # -------------------------------------------------------------------------
     "crispy_forms",
     "allauth",
     "allauth.account",
@@ -85,21 +96,28 @@ THIRD_PARTY_APPS = [
     "chartjs",
     "django_apscheduler",
     "django_filters",
-]
-LOCAL_APPS = [
+    # Local apps
+    # -------------------------------------------------------------------------
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
     "atrade_backend.users.apps.UsersAppConfig",
     "atrade_backend.core.apps.CoreAppConfig",
-    "atrade_backend.clients.apps.ClientsAppConfig",
-    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.zanibal.apps.ZanibalAppConfig",
     "atrade_backend.dashboards.apps.DashboardsAppConfig",
+    "atrade_backend.clickatell.apps.ClickatellAppConfig",
+)
+
+TENANT_APPS = (
+    "django.contrib.contenttypes",
+    "atrade_backend.clients.apps.ClientsAppConfig",
+    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.registry.apps.RegistryAppConfig",
-    "atrade_backend.brokers.apps.BrokersAppConfig",
-    # Your stuff: custom apps go here
-]
+
+)
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
-INSTALLED_APPS = ["django_dramatiq"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+INSTALLED_APPS = ["django_dramatiq"] + list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
+
+TENANT_MODEL = "brokers.Broker"
+TENANT_DOMAIN_MODEL = "brokers.Domain"
 
 # https://django-contrib-comments.readthedocs.io/en/latest/custom.html#customizing-the-comments-framework
 COMMENTS_APP = "atrade_backend.comments"
@@ -148,6 +166,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#middleware
 MIDDLEWARE = [
+    "django_tenants.middleware.main.TenantMainMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

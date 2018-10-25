@@ -1,13 +1,14 @@
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from django_tenants.models import TenantMixin, DomainMixin
 from phonenumber_field.modelfields import PhoneNumberField
 
 from atrade_backend.core.fields import AuditedModelFieldTracker
 from atrade_backend.core.models import AuditedModel, DateFramedModel
 
 
-class Broker(AuditedModel, DateFramedModel):
+class Broker(TenantMixin, AuditedModel, DateFramedModel):
     name = models.CharField(
         _("name"),
         unique=True,
@@ -70,3 +71,7 @@ class Broker(AuditedModel, DateFramedModel):
 
     def __str__(self):
         return f"{self.name}"
+
+
+class Domain(DomainMixin):
+    pass
