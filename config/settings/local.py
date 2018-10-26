@@ -12,7 +12,7 @@ SECRET_KEY = env(
     default="KJgfzul0NPjOLA33YTp4DJzwIxHvAhx94T1jedaHfM8f9VtQ2GDpF1C9FH0X0PX1",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1"]
+ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "dev.backend.atrade.co.za"]
 
 # CACHES
 # ------------------------------------------------------------------------------
@@ -73,6 +73,7 @@ LOGGING = {
     "filters": {
         "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
         "require_debug_true": {"()": "django.utils.log.RequireDebugTrue"},
+        "tenant_context": {"()": "django_tenants.log.TenantContextFilter"},
     },
     "formatters": {
         "django.server": {
@@ -88,11 +89,14 @@ LOGGING = {
         },
         "csv": {
             "format": "[%(asctime)s], %(levelname)8s, %(message)s"
-        }
+        },
+        "tenant_context": {
+            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s",
+        },
     },
     "handlers": {
         "console": {
-            "filters": ["require_debug_true"],
+            "filters": ["require_debug_true", "tenant_context"],
             "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",

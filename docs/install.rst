@@ -116,6 +116,16 @@ Environment variables can be set at operating system level, or using ``.env`` fi
     MARKET_OPEN=8:30
     MARKET_CLOSE=16:30
 
+
+Multi-tenant domains
+^^^^^^^^^^^^^^^^^^^^^
+
+In order to simulate multiple tenants in the development environment, you will need to add additional entries to your
+hosts file (e.g. /etc/hosts on OSX and Linux):
+
+    $ 127.0.0.1	dev.backend.atrade.co.za
+
+
 Migrations
 ^^^^^^^^^^
 
@@ -123,12 +133,18 @@ Migrations
 
     $ workon <project_name>
 
+* Temporarily disable multi-tenant static files to be able to build migrations (see: https://github.com/tomturner/django-tenants/issues/188)::
+
+    $ comment out "django_tenants.staticfiles.finders.TenantFileSystemFinder" in base.py
+    $ comment out CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public" in local.py
+
 * Run the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
 
     $ python manage.py makemigrations
+    $ manually correct atrade_backend/clients/migrations/0002_* by moving 'identifiertype' definitions to top.
     $ python manage.py migrate_schemas --shared
 
-* Create the first tenant::
+* Create the first tenant, using the domain(s) defined in /etc/hosts above when prompted for a 'domain'::
 
     $ python manage.py create_tenant
 
@@ -140,3 +156,4 @@ Migrations
 
     $ utility/init_db.sh
 
+* Uncomment the two lines related to the tenant static file finders above.

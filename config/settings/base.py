@@ -66,6 +66,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 # ------------------------------------------------------------------------------
 # https://django-tenants.readthedocs.io/en/latest/install.html#configure-tenant-and-shared-applications
 SHARED_APPS = (
+    "django_dramatiq",
     "django_tenants",  # Mandatory
     "atrade_backend.brokers.apps.BrokersAppConfig",  # The app that the tenant model resides in
     # Django apps
@@ -125,7 +126,6 @@ TENANT_APPS = (
     "allauth.socialaccount",
     "admin_honeypot",
     "django_comments",
-    "django_apscheduler",
     "explorer",
     # Local apps
     # -------------------------------------------------------------------------
@@ -136,7 +136,7 @@ TENANT_APPS = (
 
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
-INSTALLED_APPS = ["django_dramatiq"] + list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
+INSTALLED_APPS = list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
 
 TENANT_MODEL = "brokers.Broker"
 TENANT_DOMAIN_MODEL = "brokers.Domain"
