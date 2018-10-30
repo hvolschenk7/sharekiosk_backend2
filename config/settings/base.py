@@ -226,7 +226,7 @@ MULTITENANT_STATICFILES_DIRS = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-root
 # https://django-tenants.readthedocs.io/en/latest/static.html#media-files-aware-tenant
-MEDIA_ROOT = str(APPS_DIR("public/media"))
+MEDIA_ROOT = str(APPS_DIR("media"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
 
