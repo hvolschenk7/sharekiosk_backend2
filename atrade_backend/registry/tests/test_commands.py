@@ -3,8 +3,8 @@ from unittest import mock
 
 import pytest
 from django.core.management import call_command, CommandError
+from django.db import connection
 
-from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clients.tests.factories import IndividualClientFactory
 
 
@@ -33,15 +33,17 @@ class TestPullHoldings:
             call_command("pull_holdings", account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
+    @pytest.mark.django_db
     def test_pull_holdings_by_broker_id(self, get_holdings_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",
             autospec=True,
             return_value=get_holdings_sample,
         ):
-            BrokerFactory.create(registry_id="SOME_BROKER")
+            broker = connection.get_tenant()
+
             out = StringIO()
-            call_command("pull_holdings", broker_id="SOME_BROKER", stdout=out)
+            call_command("pull_holdings", broker_id=broker.registry_id, stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_pull_holdings_invalid_broker(self):
@@ -84,15 +86,16 @@ class TestGetTransactions:
             call_command("get_transactions", account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
+    @pytest.mark.django_db
     def test_get_transactions_by_broker_id(self, get_transactions_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",
             autospec=True,
             return_value=get_transactions_sample,
         ):
-            BrokerFactory.create(registry_id="SOME_BROKER")
+            broker = connection.get_tenant()
             out = StringIO()
-            call_command("get_transactions", broker_id="SOME_BROKER", stdout=out)
+            call_command("get_transactions", broker_id=broker.registry_id, stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_get_transactions_invalid_broker(self):

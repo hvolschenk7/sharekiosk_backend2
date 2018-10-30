@@ -6,7 +6,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import IndividualClientFactory, ClientGroupFactory
 from ...conftest import wait_for_ajax
 from ...dashboards.views import (
     OverviewView,
@@ -15,7 +15,7 @@ from ...dashboards.views import (
     FicaComplianceChartView,
     ClientGroupChartView,
 )
-from ...clients.models import Client, ClientGroup
+from ...clients.models import Client
 
 
 class TestOverviewView:
@@ -40,11 +40,11 @@ class TestOverviewView:
     @pytest.mark.webtest
     def test_ui_view(self, live_server, admin_browser):
         IndividualClientFactory.create_batch(
-            3, client_group=ClientGroup.objects.get(name="Regular")
+            3, client_group=ClientGroupFactory.create(name="Regular")
         )  # Three clients registered today
         IndividualClientFactory.create(
             start=datetime.now() - timedelta(days=100),
-            client_group=ClientGroup.objects.get(name="Private"),
+            client_group=ClientGroupFactory.create(name="Private"),
         )  # One client registered 100 days ago.
 
         admin_browser.get(f"{live_server.url}/dashboards/")
@@ -377,10 +377,10 @@ class TestClientGroupChartView:
 
     def test_get(self, rf, admin_user):
         IndividualClientFactory.create_batch(
-            2, client_group=ClientGroup.objects.get(name="Regular")
+            2, client_group=ClientGroupFactory.create(name="Regular")
         )
         IndividualClientFactory.create_batch(
-            1, client_group=ClientGroup.objects.get(name="Private")
+            1, client_group=ClientGroupFactory.create(name="Private")
         )
         test_view = ClientGroupChartView()
 

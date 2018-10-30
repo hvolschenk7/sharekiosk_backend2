@@ -1,6 +1,7 @@
 """
 With these settings, tests run faster.
 """
+from django_tenants.test.cases import TenantTestCase
 
 from .base import *  # noqa
 from .base import env
@@ -74,3 +75,6 @@ DRAMATIQ_BROKER = {
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ]
 }
+
+# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
+CURRENT_SCHEMA_TO_SERVER_STATICFILES = TenantTestCase.get_test_schema_name()  # Needed to serve static files locally in multi-tenant setup.

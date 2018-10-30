@@ -3,13 +3,16 @@
         "model": "brokers.broker",
         "pk": 1,
         "fields": {
-            "start": "2017-01-01",
+            "schema_name": "public",
+            "start": "2018-10-26",
             "end": null,
-            "created_by": 1,
-            "modified_by": 1,
             "name": "A-Trade",
-            "registry_id": "11339",
-            "exchange_id": "11339"
+            "registry_id": "A_TRADE",
+            "exchange_id": "11339",
+            "website_url": "atrade.co.za",
+            "trading_url": "platform.atrade.co.za",
+            "support_email": "general@atrade.co.za",
+            "support_phone": "+27870953359"
         }
     }
 ]

@@ -130,6 +130,9 @@ SENTRY_CLIENT = env(
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": True,
+    "filters": {
+            "tenant_context": {"()": "django_tenants.log.TenantContextFilter"},
+        },
     "root": {"level": "WARNING", "handlers": ["sentry"]},
     "formatters": {
         "verbose": {
@@ -138,6 +141,9 @@ LOGGING = {
         },
         "basic": {"format": "[%(asctime)s] %(levelname)s: %(message)s"},
         "csv": {"format": "[%(asctime)s], %(levelname)8s, %(message)s"},
+        "tenant_context": {
+            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s",
+        },
     },
     "handlers": {
         "sentry": {
@@ -145,6 +151,7 @@ LOGGING = {
             "class": "raven.contrib.django.raven_compat.handlers.SentryHandler",
         },
         "console": {
+            "filters": ["tenant_context"],
             "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",

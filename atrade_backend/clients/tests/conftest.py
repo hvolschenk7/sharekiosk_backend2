@@ -149,75 +149,76 @@ def zanibal_organization_data_sample():
     }
 
 
-@pytest.fixture
-def individual_client_form_data():
-    identifier_type = IdentifierType.objects.get(type="Identity document")
-    client_group = ClientGroup.objects.get(name="Regular")
-    return {
-        "start": "2017-11-16",
-        "channel": "E",
-        "user": {
-            "is_active": True,
-            "email": "john.doe@nowhere.com",
-            "username": "jdoe",
-            "password": "1234pass!",
-            "security_question": "What is the make of your first car?",
-            "security_answer": "Ford",
-            "force_password_reset": False,
-        },
-        "zanibal_id": "1264885",
-        "zanibal_client_number": "0000012526",
-        "client_group": client_group.id,
-        "dwt_exemption_code": "",
-        "dwt_percentage": "20",
-        "terms_accepted": False,
-        "juristic_person_individual": {
-            "contact": {
-                "first_name": "John",
-                "middle_name": "",
-                "last_name": "Doe",
-                "cell_phone": "+27831234567",
-                "home_phone": "+27123456789",
-                "work_phone": "+27123456789",
-                "email_address": "john.doe@nowhere.com",
+@pytest.fixture(scope="module")
+def individual_client_form_data(django_db_blocker, identifier_types, client_groups):
+    with django_db_blocker.unblock():
+        identifier_type = IdentifierType.objects.get(type="Identity document")
+        client_group = ClientGroup.objects.get(name="Regular")
+        return {
+            "start": "2017-11-16",
+            "channel": "E",
+            "user": {
+                "is_active": True,
+                "email": "john.doe@nowhere.com",
+                "username": "jdoe",
+                "password": "1234pass!",
+                "security_question": "What is the make of your first car?",
+                "security_answer": "Ford",
+                "force_password_reset": False,
             },
-            "tax_number": "1234",
-            "country_of_domicile": "ZA",
-            "resident_status": "N",
-            "fica_compliant": True,
-            "bank_account": {
-                "bank_name": {"name": "FNB"},
-                "account_holder": "Mr John Doe",
-                "account_number": 12345678900,
-                "branch_code": "0824",
-                "branch": "Sandton",
+            "zanibal_id": "1264885",
+            "zanibal_client_number": "0000012526",
+            "client_group": client_group.id,
+            "dwt_exemption_code": "",
+            "dwt_percentage": "20",
+            "terms_accepted": False,
+            "juristic_person_individual": {
+                "contact": {
+                    "first_name": "John",
+                    "middle_name": "",
+                    "last_name": "Doe",
+                    "cell_phone": "+27831234567",
+                    "home_phone": "+27123456789",
+                    "work_phone": "+27123456789",
+                    "email_address": "john.doe@nowhere.com",
+                },
+                "tax_number": "1234",
+                "country_of_domicile": "ZA",
+                "resident_status": "N",
+                "fica_compliant": True,
+                "bank_account": {
+                    "bank_name": {"name": "FNB"},
+                    "account_holder": "Mr John Doe",
+                    "account_number": 12345678900,
+                    "branch_code": "0824",
+                    "branch": "Sandton",
+                },
+                "residential_address": {
+                    "line_1": "123 Some Street\r\nSome City",
+                    "line_2": "Some City",
+                    "city": "Pretoria",
+                    "province": "Gauteng",
+                    "post_code": "0081",
+                },
+                "postal_address": {
+                    "line_1": "P.O. Box 123",
+                    "city": "Pretoria",
+                    "province": "Gauteng",
+                    "post_code": "0081",
+                },
+                "identifier": "7703175014085",
+                "identifier_type": identifier_type.id,
+                "date_of_birth": "1977-03-17",
+                "nationality": "ZA",
             },
-            "residential_address": {
-                "line_1": "123 Some Street\r\nSome City",
-                "line_2": "Some City",
-                "city": "Pretoria",
-                "province": "Gauteng",
-                "post_code": "0081",
+            "alternate_contact": {
+                "name": "Jane Doe",
+                "email": "jane.doe@nowhere.com",
+                "address": "Some City",
+                "phone": "+27821234567",
+                "relationship": "Wife",
             },
-            "postal_address": {
-                "line_1": "P.O. Box 123",
-                "city": "Pretoria",
-                "province": "Gauteng",
-                "post_code": "0081",
-            },
-            "identifier": "7703175014085",
-            "identifier_type": identifier_type.id,
-            "date_of_birth": "1977-03-17",
-            "nationality": "ZA",
-        },
-        "alternate_contact": {
-            "name": "Jane Doe",
-            "email": "jane.doe@nowhere.com",
-            "address": "Some City",
-            "phone": "+27821234567",
-            "relationship": "Wife",
-        },
-    }
+        }
 
 
 @pytest.fixture

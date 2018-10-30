@@ -1,0 +1,11 @@
+[
+    {
+        "model": "brokers.domain",
+        "pk": 1,
+        "fields": {
+            "domain": "dev.backend.atrade.co.za",
+            "tenant": 1,
+            "is_primary": true
+        }
+    }
+]

@@ -21,7 +21,7 @@ class TestRetrieveClientAPIViewV1:
         )
         assert response.status_code == 403
 
-    def test_get_authorized_view(self, rf, logged_in_user):
+    def test_get_authorized_view(self, rf, logged_in_user, identifier_types):
         content_type = ContentType.objects.get_for_model(Client)
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -39,7 +39,7 @@ class TestRetrieveClientAPIViewV1:
         response = RetrieveClientAPIViewV1.as_view()(request, uuid="1234")
         assert response.status_code == 404
 
-    def test_get(self, rf, admin_user):
+    def test_get(self, rf, admin_user, identifier_types):
         client = IndividualClientFactory.create()
         request = rf.get(f"/api/v1/client/")
         request.user = admin_user
