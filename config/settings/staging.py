@@ -127,6 +127,10 @@ SENTRY_DSN = env("SENTRY_DSN")
 SENTRY_CLIENT = env(
     "DJANGO_SENTRY_CLIENT", default="raven.contrib.django.raven_compat.DjangoClient"
 )
+
+# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
+CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public"  # Needed to serve static files locally in multi-tenant setup.
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": True,
