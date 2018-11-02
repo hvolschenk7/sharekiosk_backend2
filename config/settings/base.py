@@ -268,14 +268,6 @@ TEMPLATES = [
 # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#specializing-templates-based-on-tenants
 MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR.path("tenants/%s/templates"))]
 
-# https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#multitenant-aware-filesystem-template-loader
-# TEMPLATE_LOADERS = (
-#     ('django_tenants.template_loaders.CachedLoader', (
-#      'django_tenants.template_loaders.FilesystemLoader',
-#      'django.template.loaders.filesystem.Loader',
-#      'django.template.loaders.app_directories.Loader')),
-# )
-
 # http://django-crispy-forms.readthedocs.io/en/latest/install.html#template-packs
 CRISPY_TEMPLATE_PACK = "bootstrap4"
 
