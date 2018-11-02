@@ -222,6 +222,8 @@ MULTITENANT_STATICFILES_DIRS = [
     STATIC_ROOT + "/tenants/%s"
 ]
 
+MULTITENANT_RELATIVE_STATIC_ROOT = "%s"
+
 # MEDIA
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-root
