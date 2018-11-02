@@ -35,7 +35,7 @@ def check_registry_connection():
 def _save_records(records, serializer_class):
     unique_clients = set()
     for entry in records:
-        logger.info("Now saving record: {entry}")
+        logger.info(f"Now saving record: {entry}.")
         serializer = serializer_class(data=entry)
         serializer.is_valid(raise_exception=True)
         serializer.save()
