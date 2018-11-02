@@ -219,7 +219,7 @@ STATICFILES_STORAGE = "django_tenants.staticfiles.storage.TenantStaticFilesStora
 DEFAULT_FILE_STORAGE = "django_tenants.files.storages.TenantFileSystemStorage"
 
 MULTITENANT_STATICFILES_DIRS = [
-    str(ROOT_DIR("tenants/%s"))
+    STATIC_ROOT + "/tenants/%s"
 ]
 
 # MEDIA
