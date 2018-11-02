@@ -222,7 +222,7 @@ MULTITENANT_STATICFILES_DIRS = [
     STATIC_ROOT + "/tenants/%s"
 ]
 
-MULTITENANT_RELATIVE_STATIC_ROOT = "%s"
+MULTITENANT_RELATIVE_STATIC_ROOT = ""
 
 # MEDIA
 # ------------------------------------------------------------------------------
