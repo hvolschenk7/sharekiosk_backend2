@@ -246,14 +246,9 @@ TEMPLATES = [
             # https://docs.djangoproject.com/en/dev/ref/templates/api/#loader-types
             # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#multitenant-aware-filesystem-template-loader
             "loaders": [
-                (
-                    "django_tenants.template.loaders.cached.Loader",
-                    [
-                        "django_tenants.template.loaders.filesystem.Loader",
-                        "django.template.loaders.filesystem.Loader",
-                        "django.template.loaders.app_directories.Loader",
-                    ],
-                )
+                "django_tenants.template.loaders.filesystem.Loader",
+                "django.template.loaders.filesystem.Loader",
+                "django.template.loaders.app_directories.Loader",
             ],
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-context-processors
             "context_processors": [
