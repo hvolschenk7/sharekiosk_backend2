@@ -46,9 +46,7 @@ DATABASES["default"]["ATOMIC_REQUESTS"] = True
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
-DATABASE_ROUTERS = (
-    'django_tenants.routers.TenantSyncRouter',
-)
+DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
 
 # REDIS
 # ------------------------------------------------------------------------------
@@ -133,10 +131,11 @@ TENANT_APPS = (
     "atrade_backend.clients.apps.ClientsAppConfig",
     "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
     "atrade_backend.registry.apps.RegistryAppConfig",
-
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
-INSTALLED_APPS = list(SHARED_APPS) + [app for app in TENANT_APPS if app not in SHARED_APPS]
+INSTALLED_APPS = list(SHARED_APPS) + [
+    app for app in TENANT_APPS if app not in SHARED_APPS
+]
 
 TENANT_MODEL = "brokers.Broker"
 TENANT_DOMAIN_MODEL = "brokers.Domain"
@@ -207,7 +206,10 @@ STATIC_ROOT = str(ROOT_DIR("staticfiles"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-url
 STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
-STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
+# STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
+
+MULTITENANT_STATICFILES_DIRS = [str(APPS_DIR.path("tenants/%s/static"))]
+
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#staticfiles-finders
 STATICFILES_FINDERS = [
     # https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
@@ -218,11 +220,7 @@ STATICFILES_FINDERS = [
 STATICFILES_STORAGE = "django_tenants.staticfiles.storage.TenantStaticFilesStorage"
 DEFAULT_FILE_STORAGE = "django_tenants.files.storages.TenantFileSystemStorage"
 
-MULTITENANT_STATICFILES_DIRS = [
-    STATIC_ROOT + "/tenants/%s"
-]
-
-MULTITENANT_RELATIVE_STATIC_ROOT = "%s"
+MULTITENANT_RELATIVE_STATIC_ROOT = "tenants"
 
 # MEDIA
 # ------------------------------------------------------------------------------
@@ -240,15 +238,22 @@ TEMPLATES = [
         # https://docs.djangoproject.com/en/dev/ref/settings/#std:setting-TEMPLATES-BACKEND
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         # https://docs.djangoproject.com/en/dev/ref/settings/#template-dirs
-        "DIRS": [str(APPS_DIR.path("templates"))],
+        # "DIRS": [str(APPS_DIR.path("templates"))],
         "OPTIONS": {
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-debug
             "debug": DEBUG,
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-loaders
             # https://docs.djangoproject.com/en/dev/ref/templates/api/#loader-types
+            # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#multitenant-aware-filesystem-template-loader
             "loaders": [
-                "django.template.loaders.filesystem.Loader",
-                "django.template.loaders.app_directories.Loader",
+                (
+                    "django_tenants.template.loaders.cached.Loader",
+                    [
+                        "django_tenants.template.loaders.filesystem.Loader",
+                        "django.template.loaders.filesystem.Loader",
+                        "django.template.loaders.app_directories.Loader",
+                    ],
+                )
             ],
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-context-processors
             "context_processors": [
@@ -264,6 +269,18 @@ TEMPLATES = [
         },
     }
 ]
+
+# https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#specializing-templates-based-on-tenants
+MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR.path("tenants/%s/templates"))]
+
+# https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#multitenant-aware-filesystem-template-loader
+# TEMPLATE_LOADERS = (
+#     ('django_tenants.template_loaders.CachedLoader', (
+#      'django_tenants.template_loaders.FilesystemLoader',
+#      'django.template.loaders.filesystem.Loader',
+#      'django.template.loaders.app_directories.Loader')),
+# )
+
 # http://django-crispy-forms.readthedocs.io/en/latest/install.html#template-packs
 CRISPY_TEMPLATE_PACK = "bootstrap4"
 
@@ -336,12 +353,10 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 # https://www.django-rest-framework.org/api-guide/permissions/#permissions
 # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': (
-        'atrade_backend.core.api.permissions.IsAuthenticatedSuperUser',
+    "DEFAULT_PERMISSION_CLASSES": (
+        "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
-    'DEFAULT_FILTER_BACKENDS': (
-        'django_filters.rest_framework.DjangoFilterBackend',
-    )
+    "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
 }
 
 # Your stuff...
@@ -380,9 +395,7 @@ EXPLORER_TOKEN = "4f06da499af608fa22de620c54963ba1cbed245fcdb0fe72"
 # https://github.com/Bogdanp/django_dramatiq
 DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.redis.RedisBroker",
-    "OPTIONS": {
-        "connection_pool": redis.ConnectionPool.from_url(REDIS_URL),
-    },
+    "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_URL)},
     "MIDDLEWARE": [
         "atrade_backend.taskapp.middleware.LoggingMiddleware",
         "dramatiq.middleware.AgeLimit",
@@ -391,7 +404,7 @@ DRAMATIQ_BROKER = {
         # "dramatiq.middleware.Callbacks",
         "django_dramatiq.middleware.AdminMiddleware",
         "django_dramatiq.middleware.DbConnectionsMiddleware",
-    ]
+    ],
 }
 
 MARKET_OPEN = env("MARKET_OPEN")
