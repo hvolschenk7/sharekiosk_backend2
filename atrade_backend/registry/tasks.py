@@ -124,7 +124,12 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
         logger.info(f"Getting transactions for {len(account_ids)} clients...")
         for account_id in account_ids:
             transactions = api_client.action(
-                document, ["GetTransactions"], params={"Account": account_id}
+                document,
+                ["GetTransactions"],
+                params={
+                    "Account": account_id,
+                    "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
+                }
             )
             count += _save_records(transactions, TransactionSerializerV1)
 
