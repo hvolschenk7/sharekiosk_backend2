@@ -249,5 +249,6 @@ class Transaction(TimeStampedModel):
             "client_id",
             "broker_id",
             "security_id",
+            "description",
             "trade_id",
         )
