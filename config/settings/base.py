@@ -203,7 +203,7 @@ MIDDLEWARE = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-root
 # https://django-tenants.readthedocs.io/en/latest/static.html#static-files-aware-tenant
-STATIC_ROOT = str(ROOT_DIR("staticfiles/public"))
+STATIC_ROOT = str(ROOT_DIR("staticfiles"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-url
 STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
@@ -219,7 +219,7 @@ STATICFILES_STORAGE = "django_tenants.staticfiles.storage.TenantStaticFilesStora
 DEFAULT_FILE_STORAGE = "django_tenants.files.storages.TenantFileSystemStorage"
 
 MULTITENANT_STATICFILES_DIRS = [
-    str(ROOT_DIR("tenants/%s/staticfiles"))
+    str(ROOT_DIR("tenants/%s"))
 ]
 
 # MEDIA
