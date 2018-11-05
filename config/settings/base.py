@@ -206,9 +206,11 @@ STATIC_ROOT = str(ROOT_DIR("staticfiles"))
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-url
 STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
-# STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
+STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
 
-MULTITENANT_STATICFILES_DIRS = [str(APPS_DIR.path("tenants/%s/static"))]
+MULTITENANT_STATICFILES_DIRS = [
+    str(APPS_DIR.path("tenants/%s/static")),
+]
 
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#staticfiles-finders
 STATICFILES_FINDERS = [
@@ -218,9 +220,9 @@ STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 ]
 STATICFILES_STORAGE = "django_tenants.staticfiles.storage.TenantStaticFilesStorage"
-DEFAULT_FILE_STORAGE = "django_tenants.files.storages.TenantFileSystemStorage"
+DEFAULT_FILE_STORAGE = "django_tenants.files.storage.TenantFileSystemStorage"
 
-MULTITENANT_RELATIVE_STATIC_ROOT = "tenants"
+MULTITENANT_RELATIVE_STATIC_ROOT = "tenants/%s"
 
 # MEDIA
 # ------------------------------------------------------------------------------
@@ -238,7 +240,7 @@ TEMPLATES = [
         # https://docs.djangoproject.com/en/dev/ref/settings/#std:setting-TEMPLATES-BACKEND
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         # https://docs.djangoproject.com/en/dev/ref/settings/#template-dirs
-        # "DIRS": [str(APPS_DIR.path("templates"))],
+        "DIRS": [str(APPS_DIR.path("templates"))],
         "OPTIONS": {
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-debug
             "debug": DEBUG,
@@ -266,7 +268,9 @@ TEMPLATES = [
 ]
 
 # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#specializing-templates-based-on-tenants
-MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR.path("tenants/%s/templates"))]
+MULTITENANT_TEMPLATE_DIRS = [
+    str(APPS_DIR.path("tenants/%s/templates")),
+]
 
 # http://django-crispy-forms.readthedocs.io/en/latest/install.html#template-packs
 CRISPY_TEMPLATE_PACK = "bootstrap4"

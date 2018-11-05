@@ -190,7 +190,7 @@ def browser(request):
     """Provide a selenium webdriver instance."""
     # SetUp
     options = webdriver.FirefoxOptions()
-    options.headless = True
+    # options.headless = True
 
     browser = webdriver.Firefox(options=options)
 

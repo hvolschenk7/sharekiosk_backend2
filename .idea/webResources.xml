@@ -5,7 +5,7 @@
       <entry url="file://$PROJECT_DIR$">
         <entryData>
           <resourceRoots>
-            <path value="file://$PROJECT_DIR$/atrade_backend/tenants/public/static" />
+            <path value="file://$PROJECT_DIR$/atrade_backend/static" />
           </resourceRoots>
         </entryData>
       </entry>
