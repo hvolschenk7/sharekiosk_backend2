@@ -7,7 +7,7 @@ from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
-from ....registry.tasks import check_registry_connection, pull_holdings
+from ....registry.tasks import check_registry_connection, pull_holdings, get_transactions
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +18,10 @@ def check_registry_connection_job():
 
 def pull_holdings_job():
     pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
+
+
+def get_transactions_job():
+    get_transactions.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
 
 
 def daily_jobs():
@@ -38,8 +42,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_registry_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="8-17", minute="*"
-            ),  # Every minute 08:00 - 17:00 on weekdays
+                day_of_week="mon-fri", hour="7-21", minute="*"
+            ),  # Every minute 07:00 - 21:00 on weekdays
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
@@ -49,8 +53,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             pull_holdings_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="9", minute="30"
-            ),  # 9:30 on weekdays
+                day_of_week="mon-fri", hour="8", minute="10"
+            ),  # 8:10 on weekdays
             id="pull_holdings",
             max_instances=1,
             replace_existing=True,
@@ -58,10 +62,21 @@ class Command(BaseCommand):
         logger.info("Added job 'pull_holdings'.")
 
         scheduler.add_job(
+            get_transactions_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="8", minute="10"
+            ),  # 8:10 on weekdays
+            id="get_transactions",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'get_transactions'.")
+
+        scheduler.add_job(
             daily_jobs,
             trigger=CronTrigger(
-                day_of_week="fri", hour="16", minute="0"
-            ),  # 16:00 on Fridays after the market closes.
+                day_of_week="fri", hour="20", minute="30"
+            ),  # 20:30 on Fridays after the market closes.
             id="weekly_jobs",
             max_instances=1,
             replace_existing=True,
