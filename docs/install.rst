@@ -148,6 +148,10 @@ Migrations
 
     $ python manage.py create_tenant
 
+* Add the tenant's domain name to the ALLOWED_HOSTS setting, e.g.::
+
+    $ ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "new_tenant_domain_name"]
+
 * Create the first database admin user::
 
     $ python manage.py create_tenant_superuser
