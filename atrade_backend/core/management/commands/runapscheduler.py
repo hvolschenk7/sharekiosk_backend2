@@ -42,8 +42,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_registry_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="7-21", minute="*"
-            ),  # Every minute 07:00 - 21:00 on weekdays
+                day_of_week="mon-fri", hour="6-22", minute="*"
+            ),  # Every minute 06:00 - 22:00 on weekdays
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
