@@ -75,12 +75,20 @@ def test_remove_alternate_contact_if_empty():
 def test_delete_alternate_contact_instance_if_empty():
     with pytest.raises(AlternateContact.DoesNotExist):
         client = IndividualClientFactory.create()
-        altrnate_contact_id = client.juristic_person.contact.alternate_contact.id
+        alternate_contact_id = client.juristic_person.contact.alternate_contact.id
         forms = {"client": IndividualClientForm(instance=client)}
 
-        assert AlternateContact.objects.get(id=altrnate_contact_id)
+        # Check that alternate contact exists
+        assert AlternateContact.objects.get(id=alternate_contact_id)
+
         views._delete_alternate_contact_instance_if_empty(forms)
-        assert AlternateContact.objects.get(id=altrnate_contact_id)
+
+        # Make sure reference is removed
+        client = Client.objects.get(id=client.id)
+        assert client.juristic_person.contact.alternate_contact is None
+
+        # Ensure that object was deleted
+        assert AlternateContact.objects.get(id=alternate_contact_id)
 
 
 def test_remove_alternate_contact_if_empty_not_empty():
