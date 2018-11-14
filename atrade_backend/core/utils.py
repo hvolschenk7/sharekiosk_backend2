@@ -303,3 +303,7 @@ def get_latest_modified_time(instance):
         return latest_modified
 
     return _check_modified_related(instance, latest_modified)
+
+
+def value_or_empty(value):
+    return value if value is not None else ""
