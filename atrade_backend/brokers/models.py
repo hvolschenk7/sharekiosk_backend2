@@ -35,33 +35,24 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
     website_url = models.URLField(
         _("home page URL"),
         max_length=50,
-        help_text=_(
-            "Required. Link to the broker's main website."
-        )
+        help_text=_("Required. Link to the broker's main website."),
     )
 
     trading_url = models.URLField(
         _("trading portal URL"),
         max_length=50,
-        help_text=_(
-            "Required. Link to the broker's client trading portal."
-        )
-
+        help_text=_("Required. Link to the broker's client trading portal."),
     )
 
     support_email = models.EmailField(
         _("support email"),
-        help_text=_(
-            "Required. Email address for obtaining end-user support."
-        )
+        help_text=_("Required. Email address for obtaining end-user support."),
     )
 
     support_phone = PhoneNumberField(
         _("support phone number"),
         max_length=16,
-        help_text=_(
-            "Required. Phone number for obtaining end-user support."
-        )
+        help_text=_("Required. Phone number for obtaining end-user support."),
     )
 
     change_tracker = AuditedModelFieldTracker()

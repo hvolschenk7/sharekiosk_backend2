@@ -5,14 +5,16 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0003_client_registry_sync_time'),
-    ]
+    dependencies = [("clients", "0003_client_registry_sync_time")]
 
     operations = [
         migrations.AddField(
-            model_name='client',
-            name='registry_sync_active',
-            field=models.BooleanField(default=False, help_text='Indicates whether this client record should be synced with the registry. WARNING: will overwrite ALL client information at registry if active!', verbose_name='registry sync active'),
-        ),
+            model_name="client",
+            name="registry_sync_active",
+            field=models.BooleanField(
+                default=False,
+                help_text="Indicates whether this client record should be synced with the registry. WARNING: will overwrite ALL client information at registry if active!",
+                verbose_name="registry sync active",
+            ),
+        )
     ]

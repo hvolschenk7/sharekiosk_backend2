@@ -280,7 +280,9 @@ def get_latest_modified_time(instance):
 
         if len(foreign_fields) > 1:
             # Optimization: pre-fetch fields
-            instance = instance.__class__.objects.select_related(*foreign_fields).get(pk=instance.pk)
+            instance = instance.__class__.objects.select_related(*foreign_fields).get(
+                pk=instance.pk
+            )
 
         for field_name in foreign_fields:
             related_objects = getattr(instance, field_name)
@@ -295,7 +297,8 @@ def get_latest_modified_time(instance):
             objects_to_check = [
                 related_object
                 for related_object in related_objects
-                if related_object is not None and related_object not in checked_instances
+                if related_object is not None
+                and related_object not in checked_instances
             ]
             for check_object in objects_to_check:
                 latest_modified = _check_modified_related(check_object, latest_modified)

@@ -9,31 +9,108 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='ConnectionStatus',
+            name="ConnectionStatus",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('host', models.CharField(editable=False, help_text='Required. Host name or IP address of the server.', max_length=15, verbose_name='host')),
-                ('port', models.IntegerField(editable=False, help_text='Required. Port number of the server.', verbose_name='port number')),
-                ('alias', models.CharField(blank=True, help_text='Human-friendly name for this connection.', max_length=15, null=True, verbose_name='alias')),
-                ('status', models.CharField(choices=[('online', 'Online'), ('offline', 'Offline'), ('timeout', 'Timeout')], default='offline', editable=False, help_text="Required. Connection status. Defaults to 'offline'.", max_length=15, verbose_name='status')),
-                ('exception', models.CharField(blank=True, editable=False, help_text='The exception that was raised when the connection was checked.', max_length=1000, null=True, verbose_name='exception')),
-                ('traceback', models.TextField(blank=True, editable=False, help_text='The exception traceback.', null=True, verbose_name='traceback')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "host",
+                    models.CharField(
+                        editable=False,
+                        help_text="Required. Host name or IP address of the server.",
+                        max_length=15,
+                        verbose_name="host",
+                    ),
+                ),
+                (
+                    "port",
+                    models.IntegerField(
+                        editable=False,
+                        help_text="Required. Port number of the server.",
+                        verbose_name="port number",
+                    ),
+                ),
+                (
+                    "alias",
+                    models.CharField(
+                        blank=True,
+                        help_text="Human-friendly name for this connection.",
+                        max_length=15,
+                        null=True,
+                        verbose_name="alias",
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("online", "Online"),
+                            ("offline", "Offline"),
+                            ("timeout", "Timeout"),
+                        ],
+                        default="offline",
+                        editable=False,
+                        help_text="Required. Connection status. Defaults to 'offline'.",
+                        max_length=15,
+                        verbose_name="status",
+                    ),
+                ),
+                (
+                    "exception",
+                    models.CharField(
+                        blank=True,
+                        editable=False,
+                        help_text="The exception that was raised when the connection was checked.",
+                        max_length=1000,
+                        null=True,
+                        verbose_name="exception",
+                    ),
+                ),
+                (
+                    "traceback",
+                    models.TextField(
+                        blank=True,
+                        editable=False,
+                        help_text="The exception traceback.",
+                        null=True,
+                        verbose_name="traceback",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'connection status',
-                'verbose_name_plural': 'connection statuses',
-                'db_table': 'connection_status',
+                "verbose_name": "connection status",
+                "verbose_name_plural": "connection statuses",
+                "db_table": "connection_status",
             },
         ),
         migrations.AlterUniqueTogether(
-            name='connectionstatus',
-            unique_together={('host', 'port')},
+            name="connectionstatus", unique_together={("host", "port")}
         ),
     ]

@@ -15,7 +15,7 @@ def get_time_from_registry_date_string(date_string: str):
     if date_string.startswith("\\"):
         offset = 1
 
-    milliseconds = float(date_string[6 + offset: - (2 + offset)]) / 1000
+    milliseconds = float(date_string[6 + offset : -(2 + offset)]) / 1000
     return datetime.fromtimestamp(int(milliseconds), tz=timezone.utc)
 
 

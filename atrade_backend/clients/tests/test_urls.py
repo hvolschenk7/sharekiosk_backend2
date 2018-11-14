@@ -52,7 +52,10 @@ def test_detail(proto_client_individual):
 
 def test_account_id_redirect(proto_client_individual):
     assert (
-        reverse("clients:account_id_redirect", kwargs={"account_id": proto_client_individual.account_id})
+        reverse(
+            "clients:account_id_redirect",
+            kwargs={"account_id": proto_client_individual.account_id},
+        )
         == f"/clients/account_id/{proto_client_individual.account_id}/"
     )
     assert (

@@ -5,14 +5,12 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0002_auto_20181026_0840'),
-    ]
+    dependencies = [("clients", "0002_auto_20181026_0840")]
 
     operations = [
         migrations.AddField(
-            model_name='client',
-            name='registry_sync_time',
+            model_name="client",
+            name="registry_sync_time",
             field=models.DateTimeField(editable=False, null=True),
-        ),
+        )
     ]

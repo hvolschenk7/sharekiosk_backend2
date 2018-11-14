@@ -178,7 +178,7 @@ class TransactionsTable(tables.Table):
         verbose_name="Account ID",
         linkify=("clients:account_id_redirect", [A("account_id")]),
     )
-    trade_id = columns.Column(verbose_name="Trade ID",)
+    trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()
     transaction_type = columns.Column()
     quantity = columns.Column()

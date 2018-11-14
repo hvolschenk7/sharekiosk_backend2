@@ -11,10 +11,19 @@ def test_get_time_from_registry_date_string():
 
 
 def test_get_registry_date_string_from_datetime():
-    time = datetime.fromtimestamp((int(timezone.now().timestamp())), tz=timezone.utc)  # Get integer timestamp for comparison
-    assert utils.get_registry_date_string_from_datetime(time) == f"/Date({int(time.timestamp() * 1000)})/"
+    time = datetime.fromtimestamp(
+        (int(timezone.now().timestamp())), tz=timezone.utc
+    )  # Get integer timestamp for comparison
+    assert (
+        utils.get_registry_date_string_from_datetime(time)
+        == f"/Date({int(time.timestamp() * 1000)})/"
+    )
 
 
 def test_conversion_is_commutative():
-    time = datetime.fromtimestamp((int(timezone.now().timestamp())), tz=timezone.utc)  # Get integer timestamp for comparison
-    assert time == utils.get_time_from_registry_date_string(utils.get_registry_date_string_from_datetime(time))
+    time = datetime.fromtimestamp(
+        (int(timezone.now().timestamp())), tz=timezone.utc
+    )  # Get integer timestamp for comparison
+    assert time == utils.get_time_from_registry_date_string(
+        utils.get_registry_date_string_from_datetime(time)
+    )

@@ -132,14 +132,18 @@ def test_delay_to_market_hours_too_late():
     with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
-        reference_date = timezone.datetime(2018, 10, 18, 18, 0, 0, 0)  # 6pm on a Thursday
+        reference_date = timezone.datetime(
+            2018, 10, 18, 18, 0, 0, 0
+        )  # 6pm on a Thursday
         mock_date.now.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
             reference_date.timestamp() + utils.delay_to_market_hours()
         )
 
-        assert wait_until == datetime(2018, 10, 19, 8, 30, 0, 0)  # Market open on the next day
+        assert wait_until == datetime(
+            2018, 10, 19, 8, 30, 0, 0
+        )  # Market open on the next day
 
         # Too late due to offset
         reference_date = datetime(2018, 10, 18, 16, 0, 0, 0)  # 4pm on a Thursday
@@ -153,7 +157,9 @@ def test_delay_to_market_hours_too_late():
             )
         )
 
-        assert earliest_date == datetime(2018, 10, 19, 8, 30, 0, 0)  # Market open on the next day
+        assert earliest_date == datetime(
+            2018, 10, 19, 8, 30, 0, 0
+        )  # Market open on the next day
 
 
 def test_get_foreign_fields():

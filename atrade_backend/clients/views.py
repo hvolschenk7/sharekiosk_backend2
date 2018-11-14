@@ -160,6 +160,7 @@ class ClientAutoCompleteView(
     """
     django-autocomplete-light view that performs queries based on a Client's account_id or name.
     """
+
     permission_required = "clients.view_client"
 
     def get_result_value(self, result: Client):

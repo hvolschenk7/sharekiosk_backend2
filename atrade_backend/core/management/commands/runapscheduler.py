@@ -7,7 +7,11 @@ from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
-from ....registry.tasks import check_registry_connection, pull_holdings, get_transactions
+from ....registry.tasks import (
+    check_registry_connection,
+    pull_holdings,
+    get_transactions,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +25,9 @@ def pull_holdings_job():
 
 
 def get_transactions_job():
-    get_transactions.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
+    get_transactions.send_with_options(
+        kwargs={"broker_id": "A_TRADE"}, log_failures=True
+    )
 
 
 def daily_jobs():

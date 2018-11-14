@@ -518,7 +518,9 @@ class TestIndividualSerializerV1:
         assert IdentifierType.objects.get(id=object_id).type == "International passport"
 
     @pytest.mark.django_db
-    def test_get_identifier_type_mapping_unknown_type_raises_exception(self, identifier_types):
+    def test_get_identifier_type_mapping_unknown_type_raises_exception(
+        self, identifier_types
+    ):
         with pytest.raises(ValidationError):
             IndividualSerializerV1._get_identifier_type_mapping("XYZ")
 
@@ -612,7 +614,9 @@ class TestIndividualSerializerV1:
         )
 
     @pytest.mark.django_db
-    def test_to_internal_value_sets_birthdate(self, zanibal_individual_data_sample, identifier_types):
+    def test_to_internal_value_sets_birthdate(
+        self, zanibal_individual_data_sample, identifier_types
+    ):
         serializer = IndividualSerializerV1(data={})
         zanibal_individual_data_sample.pop("birthDate")
         assert "date_of_birth" in serializer.to_internal_value(
@@ -777,7 +781,9 @@ class TestClientSerializerV1:
         assert serializer.validate_dWTExemptCd("824") == ""
 
     @pytest.mark.django_db
-    def test_validate_individual_fix_dwt(self, zanibal_individual_data_sample, client_groups, identifier_types):
+    def test_validate_individual_fix_dwt(
+        self, zanibal_individual_data_sample, client_groups, identifier_types
+    ):
 
         zanibal_individual_data_sample["dWTExemptCd"] = "123"
         zanibal_individual_data_sample["dWTOverridePerc"] = 0
@@ -790,7 +796,9 @@ class TestClientSerializerV1:
         assert attrs["dwt_percentage"] == 20
 
     @pytest.mark.django_db
-    def test_validate_company_fix_dwt(self, zanibal_organization_data_sample, client_groups):
+    def test_validate_company_fix_dwt(
+        self, zanibal_organization_data_sample, client_groups
+    ):
         serializer = ClientSerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
@@ -823,7 +831,9 @@ class TestClientSerializerV1:
         assert data["channel"] == "E"
 
     @pytest.mark.django_db
-    def test_to_internal_maps_group_and_channel(self, zanibal_individual_data_sample, client_groups, identifier_types):
+    def test_to_internal_maps_group_and_channel(
+        self, zanibal_individual_data_sample, client_groups, identifier_types
+    ):
 
         serializer = ClientSerializerV1(data=zanibal_individual_data_sample)
         serializer.is_valid(raise_exception=True)
@@ -835,7 +845,9 @@ class TestClientSerializerV1:
         assert serializer.validated_data["channel"] == "E"
 
     @pytest.mark.django_db
-    def test_to_representation_sets_legacy_fields(self, client_groups, identifier_types):
+    def test_to_representation_sets_legacy_fields(
+        self, client_groups, identifier_types
+    ):
         client = IndividualClientFactory.create(
             client_group=ClientGroup.objects.get(name="Regular")
         )
@@ -850,7 +862,9 @@ class TestClientSerializerV1:
         assert ret["partnerType"] == "INDIVIDUAL"
 
     @pytest.mark.django_db
-    def test_deserialization(self, zanibal_individual_data_sample, client_groups, identifier_types):
+    def test_deserialization(
+        self, zanibal_individual_data_sample, client_groups, identifier_types
+    ):
 
         serializer = ClientSerializerV1(data=zanibal_individual_data_sample)
 

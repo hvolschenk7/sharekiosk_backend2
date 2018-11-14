@@ -5,13 +5,20 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0001_initial'),
-    ]
+    dependencies = [("registry", "0001_initial")]
 
     operations = [
         migrations.AlterUniqueTogether(
-            name='transaction',
-            unique_together={('account_id', 'client_id', 'broker_id', 'security_id', 'description', 'trade_id')},
-        ),
+            name="transaction",
+            unique_together={
+                (
+                    "account_id",
+                    "client_id",
+                    "broker_id",
+                    "security_id",
+                    "description",
+                    "trade_id",
+                )
+            },
+        )
     ]

@@ -99,9 +99,7 @@ def test_update_registry_client_record_first_sync(create_update_client_success):
 
         # New client that has never been synced.
         client = IndividualClientFactory.create(
-            client_id=None,
-            account_id=None,
-            registry_sync_active=True,
+            client_id=None, account_id=None, registry_sync_active=True
         )
 
         assert client.client_id is None
@@ -134,7 +132,7 @@ def test_update_registry_client_record_subsequent_sync(create_update_client_succ
             client_id=registry_client["ClientID"],
             account_id=registry_client["Account"],
             registry_sync_active=True,
-            registry_sync_time=sync_time  # Simulate sync is out of date (i.e. < modified)
+            registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
         )
 
         tasks.update_registry_client_record(client.id, broker.registry_id)

@@ -32,7 +32,9 @@ from ..models import (
     JuristicPersonMixin,
     get_default_id_type,
     get_default_client_group,
-    DocumentType, Client)
+    DocumentType,
+    Client,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -324,8 +326,12 @@ class TestJuristicPersonModel:
             == 0
         )
 
-    def test_get_outstanding_document_types_filter_no_match(self, individual_client_with_docs):
-        DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
+    def test_get_outstanding_document_types_filter_no_match(
+        self, individual_client_with_docs
+    ):
+        DocumentTypeFactory.create(
+            type="Executor letter", required=True, filter_string="date_of_death"
+        )
 
         assert (
             len(
@@ -334,9 +340,15 @@ class TestJuristicPersonModel:
             == 1
         )
 
-    def test_get_outstanding_document_types_filter_not_none(self, individual_client_with_docs):
-        DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
-        individual_client_with_docs.juristic_person_individual.date_of_death = timezone.now()
+    def test_get_outstanding_document_types_filter_not_none(
+        self, individual_client_with_docs
+    ):
+        DocumentTypeFactory.create(
+            type="Executor letter", required=True, filter_string="date_of_death"
+        )
+        individual_client_with_docs.juristic_person_individual.date_of_death = (
+            timezone.now()
+        )
         individual_client_with_docs.juristic_person_individual.save()
 
         assert (
@@ -346,8 +358,12 @@ class TestJuristicPersonModel:
             == 2
         )
 
-    def test_get_outstanding_document_types_filter_equals_value(self, individual_client_with_docs):
-        DocumentTypeFactory.create(type="Foreign co. docs", required=True, filter_string="resident_status=N")
+    def test_get_outstanding_document_types_filter_equals_value(
+        self, individual_client_with_docs
+    ):
+        DocumentTypeFactory.create(
+            type="Foreign co. docs", required=True, filter_string="resident_status=N"
+        )
         individual_client_with_docs.juristic_person_individual.save()
 
         assert (
@@ -635,7 +651,9 @@ class TestClientModel:
 
     def test_has_been_synced_self_modified(self):
         sync_timestamp = timezone.now()
-        proto_client_company = CompanyClientFactory.create(registry_sync_time=sync_timestamp)
+        proto_client_company = CompanyClientFactory.create(
+            registry_sync_time=sync_timestamp
+        )
 
         proto_client_company.refresh_from_db()
 
@@ -675,14 +693,20 @@ class TestDocumentTypeModel:
         juristic_person_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 
-        assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type} if date_of_death)"
+        assert (
+            str(proto_doc_type)
+            == f"{proto_doc_type.type} ({juristic_person_type} if date_of_death)"
+        )
 
     def test_string_representation_required(self):
         proto_doc_type = DocumentTypeFactory.create(required=True)
         juristic_person_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 
-        assert str(proto_doc_type) == f"{proto_doc_type.type} (required) ({juristic_person_type})"
+        assert (
+            str(proto_doc_type)
+            == f"{proto_doc_type.type} (required) ({juristic_person_type})"
+        )
 
 
 class TestDocumentModel:

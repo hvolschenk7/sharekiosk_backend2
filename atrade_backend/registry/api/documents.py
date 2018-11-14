@@ -7,8 +7,7 @@ class RegistryDocument(coreapi.Document):
     """ Registry API endpoints. See /docs/endpoint_docs/help.html for details """
 
     def __init__(self):
-        registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}" \
-                       f"{settings.REGISTRY_API_ENDPOINT}"
+        registry_url = f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}" f"{settings.REGISTRY_API_ENDPOINT}"
         super().__init__(
             title="4AX registry API",
             url=f"{registry_url}/",
@@ -118,7 +117,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
-                                        "to.",
+                            "to.",
                         ),
                         coreapi.Field(
                             name="ClientType",
@@ -133,7 +132,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(min_length=1, max_length=1),
                             description="Account level identifier provided by Broker, used by Exchange to determine "
-                                        "broker fee structure. P = Private; R = Retail; I = Institution.",
+                            "broker fee structure. P = Private; R = Retail; I = Institution.",
                         ),
                         coreapi.Field(
                             name="FirstName",
@@ -190,7 +189,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(min_length=1, max_length=1),
                             description="Of the affected client. Not Required for ClientType 'C'. R = Resident;"
-                                        "N = Non Resident.",
+                            "N = Non Resident.",
                         ),
                         coreapi.Field(
                             name="ResidentialAddressLine1",
@@ -325,11 +324,10 @@ class RegistryDocument(coreapi.Document):
                             schema=coreschema.String(),
                             description="Of the affected client.",
                         ),
-
                     ],
                     description="Create / update client allows for the submission of data to enable the creation of a"
-                                "new Registry Client account, the updating of an existing client account as well as"
-                                "the linking of an existing client account to a new broker.",
+                    "new Registry Client account, the updating of an existing client account as well as"
+                    "the linking of an existing client account to a new broker.",
                 ),
             },
         )

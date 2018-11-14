@@ -16,5 +16,7 @@ def update_registry_client_record(sender, instance: Client, created, **kwargs):
     """
     broker = Broker.objects.get(schema_name=connection.schema_name)
     tasks.update_registry_client_record.send_with_options(
-        args=(instance.id, broker.registry_id,), delay=utils.delay_to_market_hours(), log_failures=True
+        args=(instance.id, broker.registry_id),
+        delay=utils.delay_to_market_hours(),
+        log_failures=True,
     )

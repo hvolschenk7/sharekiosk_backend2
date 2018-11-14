@@ -1,6 +1,4 @@
-from django.http import (
-    HttpResponseBadRequest,
-)
+from django.http import HttpResponseBadRequest
 from django.template import TemplateDoesNotExist, loader
 from django.template.response import TemplateResponse
 from django.views.decorators.csrf import requires_csrf_token
@@ -40,7 +38,9 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
         if isinstance(message, str):
             exception_repr = message
 
-    broker = Broker.objects.get(id=1)  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+    broker = Broker.objects.get(
+        id=1
+    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
     context = {
         "request": request,
         "broker": broker,
@@ -58,7 +58,9 @@ def server_error(request, template_name=ERROR_500_TEMPLATE_NAME):
     Templates: :template:`500.html`
     Context: None
     """
-    broker = Broker.objects.get(id=1)  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+    broker = Broker.objects.get(
+        id=1
+    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
     context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)
 
@@ -95,9 +97,8 @@ def permission_denied(request, exception, template_name=ERROR_403_TEMPLATE_NAME)
     Templates: :template:`403.html`
     Context: None
     """
-    broker = Broker.objects.get(id=1)  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
-    context = {
-        "request": request,
-        "broker": broker,
-    }
+    broker = Broker.objects.get(
+        id=1
+    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+    context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)

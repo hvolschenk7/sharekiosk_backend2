@@ -16,7 +16,9 @@ class BrokerFactory(DjangoModelFactory):
 
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
-        raise NotImplementedError("Creating brokers on the fly that have been initialised properly with a complete"
-                                  "schema is tricky. As a result, this method has not been implemented yet. Use"
-                                  "'build' instead or retrieve the default test broker tenant using "
-                                  "'connection.get_tenant'.")
+        raise NotImplementedError(
+            "Creating brokers on the fly that have been initialised properly with a complete"
+            "schema is tricky. As a result, this method has not been implemented yet. Use"
+            "'build' instead or retrieve the default test broker tenant using "
+            "'connection.get_tenant'."
+        )

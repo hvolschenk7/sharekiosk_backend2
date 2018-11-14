@@ -25,7 +25,11 @@ urlpatterns = [
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
-    path("account_id/<str:account_id>/", views.client_account_id_redirect_view, name="account_id_redirect"),
+    path(
+        "account_id/<str:account_id>/",
+        views.client_account_id_redirect_view,
+        name="account_id_redirect",
+    ),
     path("update/<uuid:uuid>/", views.client_update_view, name="update"),
     path("create/<str:type>/", views.client_create_view, name="create"),
     path("autocomplete/", view=views.client_autocomplete_view, name="autocomplete"),

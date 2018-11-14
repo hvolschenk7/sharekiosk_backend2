@@ -447,9 +447,7 @@ class PostalAddressSerializerV2(serializers.ModelSerializer):
 
 
 class AlternateContactSerializerV1(NoNoneFieldsModelSerializer):
-    nexofKin = serializers.CharField(
-        source="name", required=False, allow_blank=True
-    )
+    nexofKin = serializers.CharField(source="name", required=False, allow_blank=True)
 
     nexofKinEmailAddress = serializers.CharField(
         source="email", required=False, allow_blank=True

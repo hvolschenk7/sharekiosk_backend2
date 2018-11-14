@@ -41,7 +41,8 @@ from ...clients.views import (
     DocumentView,
     WorkflowView,
     ClientAutoCompleteView,
-    ClientAccountIDRedirectView)
+    ClientAccountIDRedirectView,
+)
 from ...core.views import NestedFormView
 
 
@@ -151,7 +152,10 @@ class TestClientAccountIDRedirectView:
     def test_get_redirect_url(self, rf, logged_in_user):
         client = IndividualClientFactory.create()
         test_view = ClientAccountIDRedirectView()
-        assert test_view.get_redirect_url(account_id=client.account_id) == f"/clients/{client.uuid}/"
+        assert (
+            test_view.get_redirect_url(account_id=client.account_id)
+            == f"/clients/{client.uuid}/"
+        )
 
 
 class TestClientAutoCompleteView:
