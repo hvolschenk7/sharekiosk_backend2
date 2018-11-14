@@ -46,6 +46,7 @@ django-filter==2.0.0  # https://github.com/carltongibson/django-filter
 # TODO: Revert to official branch of django-tenants once https://github.com/tomturner/django-tenants/issues/197 is fixed & merged.
 # django-tenants==2.0.0  # https://github.com/tomturner/django-tenants
 git+git://github.com/tomturner/django-tenants
+django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
 
 # Django REST Framework
 djangorestframework==3.8.2  # https://github.com/encode/django-rest-framework

@@ -48,6 +48,24 @@ DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
 
+# CACHES
+# ------------------------------------------------------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": env("REDIS_URL"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            # Mimicing memcache behavior.
+            # http://niwinz.github.io/django-redis/latest/#_memcached_exceptions_behavior
+            "IGNORE_EXCEPTIONS": True,
+        },
+        # https://django-tenants.readthedocs.io/en/latest/install.html#caching
+        "KEY_FUNCTION": "django_tenants.cache.make_key",
+        "REVERSE_KEY_FUNCTION": "django_tenants.cache.reverse_key",
+    }
+}
+
 # REDIS
 # ------------------------------------------------------------------------------
 # https://github.com/andymccurdy/redis-py
@@ -96,6 +114,7 @@ SHARED_APPS = (
     "chartjs",
     "django_apscheduler",
     "django_filters",
+    "cachalot",
     # Local apps
     # -------------------------------------------------------------------------
     "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",

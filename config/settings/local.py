@@ -12,17 +12,13 @@ SECRET_KEY = env(
     default="KJgfzul0NPjOLA33YTp4DJzwIxHvAhx94T1jedaHfM8f9VtQ2GDpF1C9FH0X0PX1",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "dev.backend.atrade.co.za", "dev.backend.cratoscapital.co.za"]
-
-# CACHES
-# ------------------------------------------------------------------------------
-# https://docs.djangoproject.com/en/dev/ref/settings/#caches
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "",
-    }
-}
+ALLOWED_HOSTS = [
+    "localhost",
+    "0.0.0.0",
+    "127.0.0.1",
+    "dev.backend.atrade.co.za",
+    "dev.backend.cratoscapital.co.za",
+]
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
@@ -47,6 +43,22 @@ DEBUG_TOOLBAR_CONFIG = {
     "DISABLE_PANELS": ["debug_toolbar.panels.redirects.RedirectsPanel"],
     "SHOW_TEMPLATE_CONTEXT": True,
 }
+# https://django-debug-toolbar.readthedocs.io/en/latest/configuration.html#debug-toolbar-panels
+DEBUG_TOOLBAR_PANELS = [
+    "debug_toolbar.panels.versions.VersionsPanel",
+    "debug_toolbar.panels.timer.TimerPanel",
+    "debug_toolbar.panels.settings.SettingsPanel",
+    "debug_toolbar.panels.headers.HeadersPanel",
+    "debug_toolbar.panels.request.RequestPanel",
+    "debug_toolbar.panels.sql.SQLPanel",
+    "debug_toolbar.panels.staticfiles.StaticFilesPanel",
+    "debug_toolbar.panels.templates.TemplatesPanel",
+    "debug_toolbar.panels.cache.CachePanel",
+    "debug_toolbar.panels.signals.SignalsPanel",
+    "debug_toolbar.panels.logging.LoggingPanel",
+    "debug_toolbar.panels.redirects.RedirectsPanel",
+    "cachalot.panels.CachalotPanel",
+]
 # https://django-debug-toolbar.readthedocs.io/en/latest/installation.html#internal-ips
 INTERNAL_IPS = ["127.0.0.1", "10.0.2.2"]
 
@@ -63,7 +75,9 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 
 # https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
-CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public"  # Needed to serve static files locally in multi-tenant setup.
+CURRENT_SCHEMA_TO_SERVER_STATICFILES = (
+    "public"
+)  # Needed to serve static files locally in multi-tenant setup.
 
 # LOGGING
 # ------------------------------------------------------------------------------
@@ -84,14 +98,10 @@ LOGGING = {
             "format": "%(levelname)s %(asctime)s %(module)s "
             "%(process)d %(thread)d %(message)s"
         },
-        "basic": {
-            "format": "[%(asctime)s] %(levelname)s: %(message)s"
-        },
-        "csv": {
-            "format": "[%(asctime)s], %(levelname)8s, %(message)s"
-        },
+        "basic": {"format": "[%(asctime)s] %(levelname)s: %(message)s"},
+        "csv": {"format": "[%(asctime)s], %(levelname)8s, %(message)s"},
         "tenant_context": {
-            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s",
+            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s"
         },
     },
     "handlers": {
@@ -117,7 +127,7 @@ LOGGING = {
             "class": "logging.FileHandler",
             "formatter": "csv",
             "filename": f"{ROOT_DIR}/django.csv",
-        }
+        },
     },
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO"},
