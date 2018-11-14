@@ -14,6 +14,10 @@ Django has a handy `checklist <https://docs.djangoproject.com/en/dev/howto/deplo
 
     $ python manage.py collectstatic_schemas --schema=public
 
+* Reset the django-cachalot cache::
+
+    $ python manage.py invalidate_cachalot
+
 * Configure 'django.contrib.site' using the django administration console. The domain name of the 'Sites' object needs to correspond with the domain of the site that the application is being deployed to (e.g. atrade.co.za).
 
 
