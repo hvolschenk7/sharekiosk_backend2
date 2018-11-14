@@ -398,3 +398,5 @@ DRAMATIQ_BROKER = {
 
 MARKET_OPEN = env("MARKET_OPEN")
 MARKET_CLOSE = env("MARKET_CLOSE")
+
+COUNTRIES_FLAG_URL = 'public/flags/{code}.gif'
