@@ -147,8 +147,6 @@ class TestNestedModelForm:
         test_form = IndividualClientForm(**form_kwargs)
         forms = test_form.get_nested_forms(**form_kwargs)
 
-        assert all(form.is_valid() for form in forms.values())
-
         test_client = NestedModelForm.save_forms(forms)
         assert test_client.juristic_person_individual.contact.first_name == "John"
 

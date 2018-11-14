@@ -565,74 +565,74 @@ class TestClientModel:
             == f"/clients/{proto_client_individual.uuid}/"
         )
 
-    def test_save_checks_juristic_person_is_set(self, proto_client_individual):
+    def test_clean_checks_juristic_person_is_set(self, proto_client_individual):
         with pytest.raises(ValidationError):
             proto_client_individual.juristic_person = None
 
-            proto_client_individual.save()
+            proto_client_individual.clean()
 
-    def test_save_checks_dividend_withholding_tax_individual(self):
+    def test_clean_checks_dividend_withholding_tax_individual(self):
         proto_client_individual = IndividualClientFactory.create()
         proto_client_individual.dwt_exemption_code = ""
         proto_client_individual.dwt_percentage = 20
 
-        proto_client_individual.save()
+        proto_client_individual.clean()
 
-    def test_save_checks_dividend_withholding_tax_individual_invalid_code(
+    def test_clean_checks_dividend_withholding_tax_individual_invalid_code(
         self, proto_client_individual
     ):
         with pytest.raises(ValidationError):
             proto_client_individual.dwt_exemption_code = "64F(a)"
             proto_client_individual.dwt_percentage = 20
 
-            proto_client_individual.save()
+            proto_client_individual.clean()
 
-    def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(
+    def test_clean_checks_dividend_withholding_tax_individual_percentage_not_20(
         self, proto_client_individual
     ):
         with pytest.raises(ValidationError):
             proto_client_individual.dwt_exemption_code = ""
             proto_client_individual.dwt_percentage = 0
 
-            proto_client_individual.save()
+            proto_client_individual.clean()
 
-    def test_save_checks_dividend_withholding_tax_company(self):
+    def test_clean_checks_dividend_withholding_tax_company(self):
         proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_exemption_code = "64F(a)"
         proto_client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+        proto_client_company.clean()
 
-    def test_save_checks_dividend_withholding_tax_company_no_code(self):
+    def test_clean_checks_dividend_withholding_tax_company_no_code(self):
         proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+        proto_client_company.clean()
 
-    def test_save_checks_dividend_withholding_tax_company_empty_code(self):
+    def test_clean_checks_dividend_withholding_tax_company_empty_code(self):
         proto_client_company = CompanyClientFactory.create()
         proto_client_company.dwt_exemption_code = ""
         proto_client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+        proto_client_company.clean()
 
-    def test_save_checks_dividend_withholding_tax_company_wrong_code(
+    def test_clean_checks_dividend_withholding_tax_company_wrong_code(
         self, proto_client_company
     ):
         with pytest.raises(ValidationError):
             proto_client_company.dwt_exemption_code = "123"
             proto_client_company.dwt_percentage = 0
 
-            proto_client_company.save()
+            proto_client_company.clean()
 
-    def test_save_checks_dividend_withholding_tax_company_percentage_not_0(
+    def test_clean_checks_dividend_withholding_tax_company_percentage_not_0(
         self, proto_client_company
     ):
         with pytest.raises(ValidationError):
             proto_client_company.dwt_exemption_code = "64F(a)"
             proto_client_company.dwt_percentage = 20
 
-            proto_client_company.save()
+            proto_client_company.clean()
 
     def test_has_been_synced_not_modified(self):
         proto_client_company = CompanyClientFactory.create()
