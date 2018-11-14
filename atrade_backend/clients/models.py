@@ -1094,22 +1094,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 )
             )
 
-    # def save(
-    #     self, force_insert=False, force_update=False, using=None, update_fields=None
-    # ):
-    #     super().save(
-    #         force_insert=force_insert,
-    #         force_update=force_update,
-    #         using=using,
-    #         update_fields=update_fields,
-    #     )
-    #
-    #     try:
-    #         del self.has_been_synced  # Always re-compute has_been_synced after save.
-    #     except AttributeError:
-    #         # Already deleted, ignore
-    #         pass
-
     def __str__(self):
         name = (
             JuristicPersonModel.DEFAULT_NAME
