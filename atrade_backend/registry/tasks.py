@@ -4,10 +4,12 @@ from datetime import datetime
 import coreapi
 import dramatiq
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
-from atrade_backend.brokers.models import Broker
 from atrade_backend.registry import utils
+from atrade_backend.core import utils as core_utils
 from atrade_backend.registry.models import Transaction
 from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
 from ..clients.models import Client
@@ -18,6 +20,7 @@ from ..core.models import ConnectionStatus
 logger = logging.getLogger(__name__)
 
 
+# Don't retry - next scheduled check should only be 60 seconds away
 @dramatiq.actor(max_retries=0, time_limit=30000)
 def check_registry_connection():
     """
@@ -32,7 +35,7 @@ def check_registry_connection():
     )
 
 
-def _save_records(records, serializer_class):
+def _save_registry_records(records, serializer_class):
     unique_clients = set()
     for entry in records:
         serializer = serializer_class(data=entry)
@@ -43,7 +46,8 @@ def _save_records(records, serializer_class):
     return len(unique_clients)
 
 
-@dramatiq.actor(max_retries=0, time_limit=60000)
+# Retry while market is open, timeout after 5 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300000)
 @transaction.non_atomic_requests
 def pull_holdings(broker_id=None, account_ids=None):
     """
@@ -71,20 +75,21 @@ def pull_holdings(broker_id=None, account_ids=None):
         holdings = api_client.action(
             document, ["GetHoldings"], params={"BrokerID": broker_id}
         )
-        count = _save_records(holdings, HoldingsSerializerV1)
+        count = _save_registry_records(holdings, HoldingsSerializerV1)
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
         for account_id in account_ids:
             holdings = api_client.action(
                 document, ["GetHoldings"], params={"Account": account_id}
             )
-            count += _save_records(holdings, HoldingsSerializerV1)
+            count += _save_registry_records(holdings, HoldingsSerializerV1)
 
     logger.info(f"Successfully pulled holdings for {count} client(s)!")
     return count
 
 
-@dramatiq.actor(max_retries=0, time_limit=60000)
+# Retry while market is open, timeout after 5 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300000)
 @transaction.non_atomic_requests
 def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
     """
@@ -119,7 +124,7 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
                 "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
             },
         )
-        count = _save_records(transactions, TransactionSerializerV1)
+        count = _save_registry_records(transactions, TransactionSerializerV1)
     else:
         logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
         for account_id in account_ids:
@@ -129,27 +134,69 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
                 params={
                     "Account": account_id,
                     "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
-                }
+                },
             )
-            count += _save_records(transactions, TransactionSerializerV1)
+            count += _save_registry_records(transactions, TransactionSerializerV1)
 
     logger.info(f"Successfully retrieved transactions for {count} client(s)!")
     return count
 
 
-@dramatiq.actor(max_retries=0, time_limit=60000)
-def update_registry_client_record(client_id):
+def _sync_required(client):
+    if not client.registry_sync_active:
+        logger.info(
+            f"Skipping registry sync: syncing has not been activated for {client}."
+        )
+        return False
+
+    if client.has_been_synced:
+        logger.info(f"Skipping registry sync for {client}: no changes since last sync.")
+        return False
+
+    return True
+
+
+def _validate_registry_links(db_client: Client, registry_client):
+    if (
+        db_client.client_id is None
+        or len(db_client.client_id) == 0
+        or db_client.account_id is None
+        or len(db_client.account_id) == 0
+    ):
+        # Linking a new client, us registry-provided IDs
+        db_client.client_id = registry_client["ClientID"]
+        db_client.account_id = registry_client["Account"]
+        logger.info(
+            f"Creating new broker links for client {db_client}: "
+            f"ClientID {db_client.client_id}, Broker Account # {db_client.account_id}"
+        )
+    else:
+        # Updating an existing client, expect all numbers to match
+        if (
+            db_client.client_id != registry_client["ClientID"]
+            or db_client.account_id != registry_client["Account"]
+        ):
+            raise ValidationError(
+                f"Registry broker link mismatch detected for client {db_client}:"
+                f"ClientIDs {db_client.client_id}/{registry_client['ClientID']}, "
+                f"Broker Account #s {db_client.account_id}/{registry_client['Account']}"
+            )
+
+
+# Retry forever, timeout after 5 minutes
+@dramatiq.actor(time_limit=300000)
+def update_registry_client_record(client_id, broker_registry_id):
     """
     Update or create a Client record at the registry.
     :param client_id: The 'id' of the Client instance to replicate to the registry.
     :return:
     """
 
-    client = Client.objects.get(id=client_id)
-    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-    document = RegistryDocument()
+    client = Client.objects.select_related().get(id=client_id)
+    if not _sync_required(client):
+        # Nothing to do
+        return
 
-    surname = ""
     extra = {}
 
     if client.is_individual:
@@ -157,7 +204,11 @@ def update_registry_client_record(client_id):
 
         extra["FirstName"] = client.juristic_person_individual.get_short_name()
 
-        time = datetime.combine(client.juristic_person_individual.date_of_birth, datetime.min.time())
+        time = datetime.combine(
+            client.juristic_person_individual.date_of_birth,
+            datetime.min.time(),
+            tzinfo=timezone.utc,
+        )
         extra["DateOfBirth"] = utils.get_registry_date_string_from_datetime(time)
 
         # TODO: This might break if the type names are ever changed in the database.
@@ -174,32 +225,30 @@ def update_registry_client_record(client_id):
         extra["Nationality"] = str(client.juristic_person_individual.nationality)
         extra["ResidentStatus"] = client.juristic_person_individual.resident_status
 
-    if client.is_company or client.is_trust:
+    else:
         # Not used on backend as we always assume registration documents will be used - hard code to 'Registration'.
         extra["IdentificationType"] = "R"
 
         surname = client.get_full_name()
-        extra["ContactPerson"] = client.juristic_person.contact.get_full_name()
 
     params = {
         "ClientID": client.client_id,
         "Account": client.account_id,
-        "BrokerID": list(Broker.objects.all())[
-            0
-        ].registry_id,  # TODO: Assumes only one broker in table.
+        "BrokerID": broker_registry_id,
         "ClientType": "I" if client.is_individual else "C",
         # TODO: Only works for currently configured client groups: Institutional, Private, Regular.
         "ClientGroupCode": client.client_group.name[0].upper(),
+        "ContactPerson": client.juristic_person.contact.get_full_name(),
         "Surname": surname,
         "IdentitificationNumber": client.juristic_person.identifier,
         "ResidentialAddressLine1": client.juristic_person.residential_address.line_1,
         "ResidentialAddressLine2": client.juristic_person.residential_address.line_2,
-        "ResidentialAddressLine3": None,  # Not used at the moment.
+        "ResidentialAddressLine3": "",  # Not used at the moment.
         "ResidentialCity": client.juristic_person.residential_address.city,
         "ResidentialPostalCode": client.juristic_person.residential_address.post_code,
         "PostalAddressLine1": client.juristic_person.postal_address.line_1,
         "PostalAddressLine2": client.juristic_person.postal_address.line_2,
-        "PostalAddressLine3": None,  # Not used at the moment.
+        "PostalAddressLine3": "",  # Not used at the moment.
         "PostalCity": client.juristic_person.postal_address.city,
         "PostalCode": client.juristic_person.postal_address.post_code,
         "CountryOfDomicile": str(client.juristic_person.country_of_domicile),
@@ -215,13 +264,28 @@ def update_registry_client_record(client_id):
 
     params = {**params, **extra}
 
-    # TODO: check if registry has assigned a client and account ID?
-    response = api_client.action(document, ["CreateUpdateClient"], params)
+    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
+    response = api_client.action(RegistryDocument(), ["CreateUpdateClient"], params)
 
     if response["Result"] == 1:
         # Success
-        logger.info(f"Updated registry client record for {client}. ClientID: "
-                     f"{response['ClientID']}, Account: {response['Account']}, BrokerID: {response['BrokerID']}.")
+        registry_client = response["Client"]
+
+        with transaction.atomic():
+            # Obtain a fresh lock on the client.
+            client = Client.objects.select_for_update().get(id=client.id)
+            _validate_registry_links(client, registry_client)
+            client.registry_sync_time = timezone.now()
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            client.save(update_fields=["registry_sync_time", "client_id", "account_id"])
+            logger.info(f"Updated registry sync timestamp for client '{client}'.")
+
+        logger.info(
+            f"Updated registry client record for ClientID: "
+            f"{registry_client['ClientID']}, Account: {registry_client['Account']}, BrokerID: {registry_client['BrokerID']}."
+        )
     else:
-        logger.error(f"Error updating registry client record for {client}: "
-                     f"{response['ResponseId']} - {response['Reason']}.")
+        logger.error(
+            f"Error updating registry client record for {client}: "
+            f"{response['ResponseId']} - {response['Reason']}."
+        )

@@ -101,6 +101,8 @@ class ClientGroupFactory(DjangoModelFactory):
 
 
 class IdentifierTypeFactory(DjangoModelFactory):
+    type = "identity document"
+
     class Meta:
         model = IdentifierType
 
@@ -161,6 +163,7 @@ class IndividualClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    client_id = Factory_Faker("pyint")
     account_id = Factory_Faker("pyint")
     juristic_person_individual = SubFactory(IndividualFactory)
     client_group = SubFactory(ClientGroupFactory)
@@ -177,6 +180,7 @@ class CompanyClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    client_id = Factory_Faker("pyint")
     account_id = Factory_Faker("pyint")
     juristic_person_company = SubFactory(CompanyFactory)
     client_group = SubFactory(ClientGroupFactory)
@@ -193,6 +197,7 @@ class TrustClientFactory(DjangoModelFactory):
     user = SubFactory(UserFactory)
     zanibal_id = Factory_Faker("pyint")
     zanibal_client_number = Factory_Faker("pystr", max_chars=10)
+    client_id = Factory_Faker("pyint")
     account_id = Factory_Faker("pyint")
     juristic_person_trust = SubFactory(TrustFactory)
     client_group = SubFactory(ClientGroupFactory)

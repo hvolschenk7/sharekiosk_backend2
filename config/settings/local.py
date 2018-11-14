@@ -12,7 +12,7 @@ SECRET_KEY = env(
     default="KJgfzul0NPjOLA33YTp4DJzwIxHvAhx94T1jedaHfM8f9VtQ2GDpF1C9FH0X0PX1",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "dev.backend.atrade.co.za"]
+ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "dev.backend.atrade.co.za", "dev.backend.cratoscapital.co.za"]
 
 # CACHES
 # ------------------------------------------------------------------------------

@@ -2,13 +2,15 @@ import functools
 import logging
 import socket
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import timedelta
 from socket import AF_INET, SOCK_STREAM
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
 from django.utils import six
+from django.utils import timezone
 from django_tables2 import tables
+from model_utils.models import TimeStampedModel
 from tenacity import retry, wait_exponential, stop_after_attempt
 
 
@@ -156,6 +158,15 @@ def render_value(value, is_cash_value=False):
     return "{:0,.0f}".format(value)
 
 
+def is_market_open():
+    """
+    Checks if the market is open, based on scheduled market hours.
+
+    :return: True if the market is scheduled to be open right now.
+    """
+    return delay_to_market_hours() == 0
+
+
 def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     """
     Utility method for scheduling Dramatiq tasks.
@@ -176,40 +187,119 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     close_hour = int(close_hour)
     close_minute = int(close_minute)
 
-    now = datetime.now()
+    current_datetime = timezone.now()
 
-    if now.isoweekday() in [6, 7]:
+    if current_datetime.isoweekday() in [6, 7]:
         # Weekend, wait until next Monday
-        market_open = now + timedelta(days=8 - now.isoweekday())
+        market_open = current_datetime + timedelta(
+            days=8 - current_datetime.isoweekday()
+        )
     else:
         # Market should be open today
         # TODO: cater for public holidays?
-        market_open = now
+        market_open = current_datetime
 
     # Factor in offsets.
-    market_open = market_open.replace(
-        hour=open_hour, minute=open_minute
-    ) + timedelta(milliseconds=market_open_offset)
+    market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
+        milliseconds=market_open_offset
+    )
 
     market_close = market_open.replace(
         hour=close_hour, minute=close_minute
     ) + timedelta(milliseconds=market_close_offset)
 
-    if market_open <= now <= market_close:
+    if market_open <= current_datetime <= market_close:
         # Intra day, don't wait
         return 0
 
-    if now < market_open:
+    if current_datetime < market_open:
         # Too early, wait until market opens
-        return market_open.timestamp() - now.timestamp()
+        return market_open.timestamp() - current_datetime.timestamp()
 
-    if now > market_close:
+    if current_datetime > market_close:
         # Missed it, market already closed!
-        if now.isoweekday() == 5:
+        if current_datetime.isoweekday() == 5:
             # Friday, wait until next Monday
             market_open += timedelta(days=3)
         else:
             # Wait until market opens tomorrow
             market_open += timedelta(days=1)
 
-        return market_open.timestamp() - now.timestamp()
+        return market_open.timestamp() - current_datetime.timestamp()
+
+
+def get_foreign_fields(instance):
+    """
+    Get all explicitly defined foreign fields for instance.
+
+    :param instance: The model instance to find foreign fields for.
+    :return: A list of foreign relationship field names.
+    """
+    foreign_fields = []
+
+    for field in instance._meta.get_fields():
+        if (
+            field.related_model is not None  # Must be a related model field
+            # Only interested in models in our own application modules.
+            and field.related_model.__module__.startswith("atrade_backend")
+            # Must be explicitly defined, skip Django's auto created fields
+            and (not field.auto_created or field.concrete)
+        ):
+            foreign_fields.append(field.name)
+
+    return foreign_fields
+
+
+def get_latest_modified_time(instance):
+    """
+    Gets the latest 'modified' time for the given model instance and all
+    related instances.
+
+    :param instance: The model instance to find modified times for.
+    :return: The latest modified time that could be found in the instance
+    hierarchy.
+    """
+
+    latest_modified = None
+    checked_instances = set()
+
+    def _check_modified_related(instance, latest_modified):
+        if instance in checked_instances:
+            # Already checked, skip
+            return latest_modified
+
+        if isinstance(instance, TimeStampedModel):
+            if latest_modified is None or instance.modified > latest_modified:
+                # Instance was modified more recently - use this timestamp for future reference.
+                latest_modified = instance.modified
+
+        checked_instances.add(instance)
+
+        # Also check if any related models have a later modified time.
+        foreign_fields = get_foreign_fields(instance)
+
+        if len(foreign_fields) > 1:
+            # Optimization: pre-fetch fields
+            instance = instance.__class__.objects.select_related(*foreign_fields).get(pk=instance.pk)
+
+        for field_name in foreign_fields:
+            related_objects = getattr(instance, field_name)
+            try:
+                # Optimistic fetch of many-to-many relationships.
+                related_objects = related_objects.all()
+            except AttributeError:
+                # Not many-to-many, use as-is.
+                related_objects = [related_objects]
+
+            # Only need to check the object if it is not None and have not been checked before
+            objects_to_check = [
+                related_object
+                for related_object in related_objects
+                if related_object is not None and related_object not in checked_instances
+            ]
+            for check_object in objects_to_check:
+                latest_modified = _check_modified_related(check_object, latest_modified)
+
+        return latest_modified
+
+    return _check_modified_related(instance, latest_modified)

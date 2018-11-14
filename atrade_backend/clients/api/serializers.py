@@ -2,6 +2,7 @@ import phonenumbers
 import logging
 
 from django.conf import settings
+from django.utils import timezone
 from django_countries.serializers import CountryFieldMixin
 from faker import Faker
 from faker_e164.providers import E164Provider
@@ -116,7 +117,7 @@ class AccountDateFrameSerializerMixinV1(serializers.Serializer):
             return None
         else:
             # Since we don't know when the client record was marked inactive we just set the end date to today.
-            return datetime.now().strftime("%Y-%m-%d")
+            return timezone.now().strftime("%Y-%m-%d")
 
     def to_representation(self, instance):
         """
@@ -857,7 +858,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerial
         label = self.root.initial_data.get("label", "").lower()
         if label.startswith("e/l") or label.startswith("estate late"):
             # Estate late, set a date of death
-            dod = datetime.now().strftime("%Y-%m-%d")
+            dod = timezone.now().strftime("%Y-%m-%d")
             data["date_of_death"] = dod
             redis_logger.info(
                 f"Set date of death for estate late {label}.",

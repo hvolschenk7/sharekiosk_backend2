@@ -282,6 +282,7 @@ class ClientForm(NestedModelForm):
             "zanibal_client_number",
             "account_id",
             "client_id",
+            "registry_sync_active",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",

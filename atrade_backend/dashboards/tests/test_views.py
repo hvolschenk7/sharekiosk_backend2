@@ -1,10 +1,11 @@
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
+from django.utils import timezone
 
 from ...clients.tests.factories import IndividualClientFactory, ClientGroupFactory
 from ...conftest import wait_for_ajax
@@ -43,7 +44,7 @@ class TestOverviewView:
             3, client_group=ClientGroupFactory.create(name="Regular")
         )  # Three clients registered today
         IndividualClientFactory.create(
-            start=datetime.now() - timedelta(days=100),
+            start=timezone.now() - timedelta(days=100),
             client_group=ClientGroupFactory.create(name="Private"),
         )  # One client registered 100 days ago.
 
@@ -136,13 +137,13 @@ class TestStatsView:
 
     def test_start_date_setter(self):
         test_view = self.ClientStatsView()
-        date = datetime.now()
+        date = timezone.now()
         test_view.start_date = date
         assert test_view.start_date == date
 
         # Should raise exception if we try to set another date.
         with pytest.raises(Exception):
-            test_view.start_date = datetime.now()
+            test_view.start_date = timezone.now()
 
     def test_start_date_setter_none(self):
         test_view = self.ClientStatsView()
@@ -151,17 +152,17 @@ class TestStatsView:
 
         # Should raise exception if we try to set another date.
         with pytest.raises(Exception):
-            test_view.start_date = datetime.now()
+            test_view.start_date = timezone.now()
 
     def test_previous_period_start_date_setter(self):
         test_view = self.ClientStatsView()
-        date = datetime.now()
+        date = timezone.now()
         test_view.previous_period_start_date = date
         assert test_view.previous_period_start_date == date
 
         # Should raise exception if we try to set another date.
         with pytest.raises(Exception):
-            test_view.previous_period_start_date = datetime.now()
+            test_view.previous_period_start_date = timezone.now()
 
     def test_previous_period_start_date_setter_none(self):
         test_view = self.ClientStatsView()
@@ -170,7 +171,7 @@ class TestStatsView:
 
         # Should raise exception if we try to set another date.
         with pytest.raises(Exception):
-            test_view.previous_period_start_date = datetime.now()
+            test_view.previous_period_start_date = timezone.now()
 
     def tests_count_all(self):
         IndividualClientFactory.create_batch(2)
@@ -179,87 +180,87 @@ class TestStatsView:
 
     def test_count_before_period(self):
         IndividualClientFactory.create()
-        IndividualClientFactory.create(start=datetime.now() - timedelta(days=5))
+        IndividualClientFactory.create(start=timezone.now() - timedelta(days=5))
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=1)
+        test_view.start_date = timezone.now() - timedelta(days=1)
 
         assert test_view.count_before_period == 1
 
     def test_count_period(self):
         IndividualClientFactory.create_batch(2)
-        IndividualClientFactory.create(start=datetime.now() - timedelta(days=5))
+        IndividualClientFactory.create(start=timezone.now() - timedelta(days=5))
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=1)
+        test_view.start_date = timezone.now() - timedelta(days=1)
 
         assert test_view.count_period == 2
 
     def test_count_previous_period(self):
         IndividualClientFactory.create_batch(2)
-        IndividualClientFactory.create(start=datetime.now() - timedelta(days=7))
+        IndividualClientFactory.create(start=timezone.now() - timedelta(days=7))
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=5)
-        test_view.previous_period_start_date = datetime.now() - timedelta(days=10)
+        test_view.start_date = timezone.now() - timedelta(days=5)
+        test_view.previous_period_start_date = timezone.now() - timedelta(days=10)
 
         assert test_view.count_previous_period == 1
 
     def test_change_percentage_period(self):
         IndividualClientFactory.create_batch(2)
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=7)
+            1, start=timezone.now() - timedelta(days=7)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=5)
-        test_view.previous_period_start_date = datetime.now() - timedelta(days=10)
+        test_view.start_date = timezone.now() - timedelta(days=5)
+        test_view.previous_period_start_date = timezone.now() - timedelta(days=10)
 
         assert test_view.change_percentage == 200.0
 
     def test_change_percentage_total(self):
         IndividualClientFactory.create_batch(1)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=5)
+        test_view.start_date = timezone.now() - timedelta(days=5)
 
         assert test_view.change_percentage == 50.0
 
     def test_data_period(self):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=10)
-        test_view.previous_period_start_date = datetime.now() - timedelta(days=20)
+        test_view.start_date = timezone.now() - timedelta(days=10)
+        test_view.previous_period_start_date = timezone.now() - timedelta(days=20)
 
         assert test_view.data == [2, 3]
 
     def test_data_total(self):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=10)
+        test_view.start_date = timezone.now() - timedelta(days=10)
 
         assert test_view.data == [3, 6]
 
     def test_get_data(self):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=10)
+        test_view.start_date = timezone.now() - timedelta(days=10)
 
         assert test_view.data == [3, 6]
         assert test_view.get_data() == [[3, 6]]
@@ -267,26 +268,26 @@ class TestStatsView:
     def test_get_labels(self):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=21)
+        test_view.start_date = timezone.now() - timedelta(days=21)
 
         assert test_view.get_labels() == [0, 1, 2]
 
     def test_get_context_data(self):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
-        test_view.start_date = datetime.now() - timedelta(days=21)
+        test_view.start_date = timezone.now() - timedelta(days=21)
 
         context = test_view.get_context_data()
         assert context["count"] == test_view.count_all
@@ -302,10 +303,10 @@ class TestStatsView:
     def test_get(self, rf):
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
-            2, start=datetime.now() - timedelta(days=7)
+            2, start=timezone.now() - timedelta(days=7)
         )
         IndividualClientFactory.create_batch(
-            1, start=datetime.now() - timedelta(days=14)
+            1, start=timezone.now() - timedelta(days=14)
         )
         test_view = self.ClientStatsView()
 

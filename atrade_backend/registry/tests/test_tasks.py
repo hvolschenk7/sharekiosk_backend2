@@ -1,14 +1,23 @@
 from unittest import mock
 
+import pytest
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from atrade_backend.brokers.tests.factories import BrokerFactory
+from atrade_backend.clients.models import Client
 from ..api.serializers import HoldingsSerializerV1
 from ...registry.models import Holdings
 from ...clients.tests.factories import IndividualClientFactory
 from ...registry import tasks
 
 
-def test_save_records(get_holdings_sample):
-    count = tasks._save_records(get_holdings_sample, HoldingsSerializerV1)
-    assert count == 1
+def test_save_registry_records(get_holdings_sample):
+    client_count = tasks._save_registry_records(
+        get_holdings_sample, HoldingsSerializerV1
+    )
+
+    assert client_count == 1
     assert Holdings.objects.all().count() == 3
 
 
@@ -24,3 +33,112 @@ def test_pull_holdings(get_holdings_sample):
         assert tasks.pull_holdings() == 1
 
         assert len(Holdings.objects.all()) == len(get_holdings_sample)
+
+
+def test_sync_required_inactive():
+    client = IndividualClientFactory.build()
+
+    assert client.registry_sync_active is False
+    assert tasks._sync_required(client) is False
+
+
+def test_sync_required_already_synced():
+    client = IndividualClientFactory.create()
+    sync_timestamp = timezone.now()
+
+    client.registry_sync_time = sync_timestamp
+    client.save(update_fields=["registry_sync_time"])
+
+    # Get fresh instance to reset cached property
+    client = Client.objects.get(id=client.id)
+
+    assert client.has_been_synced is True
+    assert tasks._sync_required(client) is False
+
+
+def test_validate_registry_links_new_client(create_update_client_success):
+    client = IndividualClientFactory.create(client_id=None, account_id=None)
+    registry_client = create_update_client_success["Client"]
+
+    tasks._validate_registry_links(client, registry_client)
+
+    assert client.client_id == registry_client["ClientID"]
+    assert client.account_id == registry_client["Account"]
+
+
+def test_validate_registry_links_existing_client(create_update_client_success):
+    registry_client = create_update_client_success["Client"]
+    client = IndividualClientFactory.create(
+        client_id=registry_client["ClientID"], account_id=registry_client["Account"]
+    )
+
+    tasks._validate_registry_links(client, registry_client)
+
+    assert client.client_id == registry_client["ClientID"]
+    assert client.account_id == registry_client["Account"]
+
+
+def test_validate_registry_links_existing_client_mismatch(create_update_client_success):
+    with pytest.raises(ValidationError):
+        registry_client = create_update_client_success["Client"]
+        client = IndividualClientFactory.create(
+            client_id="123456", account_id=registry_client["Account"]
+        )
+
+        tasks._validate_registry_links(client, registry_client)
+
+
+def test_update_registry_client_record_first_sync(create_update_client_success):
+    with mock.patch(
+        "atrade_backend.registry.tasks.coreapi.Client.action",
+        autospec=True,
+        return_value=create_update_client_success,
+    ):
+        broker = BrokerFactory.build()
+        registry_client = create_update_client_success["Client"]
+
+        # New client that has never been synced.
+        client = IndividualClientFactory.create(
+            client_id=None,
+            account_id=None,
+            registry_sync_active=True,
+        )
+
+        assert client.client_id is None
+        assert client.account_id is None
+        assert client.registry_sync_time is None
+
+        tasks.update_registry_client_record(client.id, broker.registry_id)
+
+        client.refresh_from_db()
+
+        assert client.client_id == registry_client["ClientID"]
+        assert client.account_id == registry_client["Account"]
+        assert client.registry_sync_time is not None
+        assert client.has_been_synced is True
+
+
+def test_update_registry_client_record_subsequent_sync(create_update_client_success):
+    with mock.patch(
+        "atrade_backend.registry.tasks.coreapi.Client.action",
+        autospec=True,
+        return_value=create_update_client_success,
+    ):
+        broker = BrokerFactory.build()
+        registry_client = create_update_client_success["Client"]
+
+        sync_time = timezone.now()
+
+        # Existing client that needs to be synced.
+        client = IndividualClientFactory.create(
+            client_id=registry_client["ClientID"],
+            account_id=registry_client["Account"],
+            registry_sync_active=True,
+            registry_sync_time=sync_time  # Simulate sync is out of date (i.e. < modified)
+        )
+
+        tasks.update_registry_client_record(client.id, broker.registry_id)
+
+        client.refresh_from_db()
+
+        assert client.registry_sync_time > sync_time

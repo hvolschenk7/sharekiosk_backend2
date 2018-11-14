@@ -2,6 +2,9 @@ from _socket import timeout
 from datetime import datetime
 from unittest import mock
 
+from django.utils import timezone
+
+from atrade_backend.clients.tests.factories import IndividualClientFactory
 from .. import utils
 
 
@@ -46,20 +49,20 @@ def test_render_value_amount():
 
 # Assumes market hours is 8:30 to 16:30
 def test_delay_to_market_hours_intra_day():
-    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+    with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
         mock_date.now.return_value = datetime(
             2018, 10, 18, 9, 0, 0, 0
         )  # 9am on a Thursday
-        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
         assert utils.delay_to_market_hours() == 0
 
 
 # Assumes market hours is 8:30 to 16:30
 def test_delay_to_market_hours_weekend():
-    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+    with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
-        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
         market_open_monday = datetime(
             2018, 10, 22, 8, 30, 0, 0
@@ -96,9 +99,9 @@ def test_delay_to_market_hours_weekend():
 
 # Assumes market hours is 8:30 to 16:30
 def test_delay_to_market_hours_too_early():
-    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+    with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
-        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
         reference_date = datetime(2018, 10, 18, 6, 0, 0, 0)  # 6am on a Thursday
         mock_date.now.return_value = reference_date
@@ -126,10 +129,10 @@ def test_delay_to_market_hours_too_early():
 
 # Assumes market hours is 8:30 to 16:30
 def test_delay_to_market_hours_too_late():
-    with mock.patch("atrade_backend.core.utils.datetime") as mock_date:
+    with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
-        mock_date.side_effect = lambda *args, **kw: datetime.now(*args, **kw)
-        reference_date = datetime(2018, 10, 18, 18, 0, 0, 0)  # 6pm on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        reference_date = timezone.datetime(2018, 10, 18, 18, 0, 0, 0)  # 6pm on a Thursday
         mock_date.now.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
@@ -151,3 +154,22 @@ def test_delay_to_market_hours_too_late():
         )
 
         assert earliest_date == datetime(2018, 10, 19, 8, 30, 0, 0)  # Market open on the next day
+
+
+def test_get_foreign_fields():
+    instance = IndividualClientFactory.create()
+    foreign_fields = utils.get_foreign_fields(instance)
+
+    assert len(foreign_fields) == 7
+
+
+def test_get_latest_modified_time():
+    proto_client = IndividualClientFactory.create()
+
+    contact = proto_client.juristic_person.contact
+    contact.cell_phone = "+27 83 123 4566"
+    contact.save()
+
+    proto_client.refresh_from_db()
+
+    assert utils.get_latest_modified_time(proto_client) == contact.modified

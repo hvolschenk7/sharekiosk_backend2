@@ -11,8 +11,9 @@ A-Trade Backend Application
 Test coverage
 ^^^^^^^^^^^^^
 
-To run the tests, check your test coverage, and generate an HTML coverage report::
+To generate static files for the 'test' tenant, run the tests, check your test coverage, and generate an HTML coverage report::
 
+    $ python manage.py collectstatic_schemas --schema=test
     $ coverage run -m pytest
     $ coverage html
     $ open htmlcov/index.html

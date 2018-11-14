@@ -5,6 +5,7 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
@@ -31,7 +32,7 @@ from ..models import (
     JuristicPersonMixin,
     get_default_id_type,
     get_default_client_group,
-    DocumentType)
+    DocumentType, Client)
 
 pytestmark = pytest.mark.django_db
 
@@ -257,7 +258,7 @@ class TestIndividualModel:
         assert proto_individual.is_deceased is False
         assert proto_individual.name_prefix == ""
 
-        proto_individual.date_of_death = datetime.strftime(datetime.now(), "%Y-%m-%d")
+        proto_individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
 
         assert proto_individual.is_deceased is True
         assert proto_individual.name_prefix.lower().startswith("estate late")
@@ -268,7 +269,7 @@ class TestIndividualModel:
         assert proto_individual.name_prefix == ""
 
         proto_individual.date_of_insolvency = datetime.strftime(
-            datetime.now(), "%Y-%m-%d"
+            timezone.now(), "%Y-%m-%d"
         )
 
         assert proto_individual.is_insolvent is True
@@ -277,9 +278,9 @@ class TestIndividualModel:
     def test_prefix_all(self):
         proto_individual = IndividualFactory.build()
 
-        proto_individual.date_of_death = datetime.strftime(datetime.now(), "%Y-%m-%d")
+        proto_individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
         proto_individual.date_of_insolvency = datetime.strftime(
-            datetime.now(), "%Y-%m-%d"
+            timezone.now(), "%Y-%m-%d"
         )
 
         assert (
@@ -335,7 +336,7 @@ class TestJuristicPersonModel:
 
     def test_get_outstanding_document_types_filter_not_none(self, individual_client_with_docs):
         DocumentTypeFactory.create(type="Executor letter", required=True, filter_string="date_of_death")
-        individual_client_with_docs.juristic_person_individual.date_of_death = datetime.now()
+        individual_client_with_docs.juristic_person_individual.date_of_death = timezone.now()
         individual_client_with_docs.juristic_person_individual.save()
 
         assert (
@@ -616,6 +617,44 @@ class TestClientModel:
             proto_client_company.dwt_percentage = 20
 
             proto_client_company.save()
+
+    def test_has_been_synced_not_modified(self):
+        proto_client_company = CompanyClientFactory.create()
+        assert proto_client_company.registry_sync_time is None
+
+        assert proto_client_company.has_been_synced is False
+
+        sync_timestamp = timezone.now()
+        proto_client_company.registry_sync_time = sync_timestamp
+        proto_client_company.save(update_fields=["registry_sync_time"])
+
+        # Get fresh instance to reset cached property
+        proto_client_company = Client.objects.get(id=proto_client_company.id)
+
+        assert proto_client_company.has_been_synced is True
+
+    def test_has_been_synced_self_modified(self):
+        sync_timestamp = timezone.now()
+        proto_client_company = CompanyClientFactory.create(registry_sync_time=sync_timestamp)
+
+        proto_client_company.refresh_from_db()
+
+        assert proto_client_company.has_been_synced is False
+
+    def test_has_been_synced_related_modified(self):
+        proto_client_company = CompanyClientFactory.create()
+        proto_client_company.registry_sync_time = proto_client_company.modified
+        proto_client_company.save(update_fields=["registry_sync_time"])
+
+        assert proto_client_company.has_been_synced is True
+
+        contact = proto_client_company.juristic_person.contact
+        contact.cell_phone = "+27 83 123 4566"
+        contact.save()
+
+        # Get fresh instance to reset cached property
+        proto_client_company = Client.objects.get(id=proto_client_company.id)
+        assert proto_client_company.has_been_synced is False
 
 
 class TestDocumentTypeModel:

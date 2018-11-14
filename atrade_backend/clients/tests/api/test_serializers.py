@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytest
 from django.conf import settings
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.forms import IndividualClientForm
@@ -88,7 +89,7 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
 
 class TestAccountDateFrameSerializerMixinV1:
     def test_validate_accountOpened(self):
-        date = datetime.now()
+        date = timezone.now()
         timestamp = int(date.timestamp()) * 1000
 
         serializer = AccountDateFrameSerializerMixinV1()
@@ -100,7 +101,7 @@ class TestAccountDateFrameSerializerMixinV1:
 
     def test_validate_active_false(self):
         serializer = AccountDateFrameSerializerMixinV1()
-        assert serializer.validate_active(False) == datetime.now().strftime("%Y-%m-%d")
+        assert serializer.validate_active(False) == timezone.now().strftime("%Y-%m-%d")
 
     def test_to_representation(self):
         serializer = AccountDateFrameSerializerMixinV1()
@@ -463,7 +464,7 @@ class TestIndividualSerializerV1:
     }
 
     def test_validate_birthDate(self):
-        date = datetime.now()
+        date = timezone.now()
         timestamp = int(date.timestamp()) * 1000
 
         serializer = IndividualSerializerV1()

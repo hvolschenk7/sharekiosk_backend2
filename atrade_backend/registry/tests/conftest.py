@@ -1,3 +1,5 @@
+from collections import OrderedDict
+
 import pytest
 
 
@@ -88,3 +90,24 @@ def get_transactions_sample():
             "TradeID": "1282",
         },
     ]
+
+
+@pytest.fixture
+def create_update_client_success():
+    return OrderedDict(
+        [
+            (
+                "Client",
+                OrderedDict(
+                    [
+                        ("ClientID", "1143189"),
+                        ("Account", "3759143"),
+                        ("BrokerID", "A_TRADE"),
+                    ]
+                ),
+            ),
+            ("ResponseId", 8601),
+            ("Result", 1),
+            ("Reason", None),
+        ]
+    )

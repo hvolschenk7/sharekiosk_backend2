@@ -1,15 +1,17 @@
 from datetime import date, datetime
 
+from django.utils import timezone
+
 from .. import utils
 
 
 def test_get_date_string_from_zanibal_timestamp():
-    now = datetime.now().timestamp()
-    zanibal_date = int(now) * 1000
+    current_dattime = timezone.now().timestamp()
+    zanibal_date = int(current_dattime) * 1000
 
     assert utils.get_date_string_from_zanibal_timestamp(
         zanibal_date
-    ) == datetime.fromtimestamp(now).strftime("%Y-%m-%d")
+    ) == datetime.fromtimestamp(current_dattime).strftime("%Y-%m-%d")
 
 
 def test_set_zanibal_timestamp_from_date():

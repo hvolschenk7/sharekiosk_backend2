@@ -9,12 +9,14 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.urls import reverse
 from django.utils.encoding import force_text
+from django.utils.functional import cached_property
 from django_countries.fields import CountryField
 from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
 from ..core.validators import isalnum, isdigit
@@ -143,14 +145,18 @@ class AddressModel(AuditedModel, DateFramedModel):
         abstract = True
 
     def __eq__(self, other):
-        return (
-            force_text(self.line_1) == force_text(other.line_1)
-            and force_text(self.line_2) == force_text(other.line_2)
-            and force_text(self.province) == force_text(other.province)
-            and force_text(self.city) == force_text(other.city)
-            and force_text(self.post_code) == force_text(other.post_code)
-            and force_text(self.country) == force_text(other.country)
-        )
+        try:
+            return (
+                force_text(self.line_1) == force_text(other.line_1)
+                and force_text(self.line_2) == force_text(other.line_2)
+                and force_text(self.province) == force_text(other.province)
+                and force_text(self.city) == force_text(other.city)
+                and force_text(self.post_code) == force_text(other.post_code)
+                and force_text(self.country) == force_text(other.country)
+            )
+        except AttributeError:
+            # Cannot be equal if attributes don't exist
+            return False
 
     def __str__(self):
         return f"{self.line_1}, {self.city}"
@@ -436,7 +442,11 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
         doc_types = DocumentType.objects.get_document_types(self)
         current_doc_types = [doc.type for doc in self.documents.all()]
-        return [doc_type for doc_type in doc_types if doc_type not in current_doc_types and doc_type.required]
+        return [
+            doc_type
+            for doc_type in doc_types
+            if doc_type not in current_doc_types and doc_type.required
+        ]
 
     def __str__(self):
         return self.get_full_name()
@@ -983,9 +993,40 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ),
     )
 
+    registry_sync_active = models.BooleanField(
+        _("registry sync active"),
+        default=False,
+        help_text=_(
+            "Indicates whether this client record should be synced with the registry. "
+            "WARNING: will overwrite ALL client information at registry if active!"
+        ),
+    )
+
+    registry_sync_time = models.DateTimeField(editable=False, null=True)
+
     change_tracker = AuditedModelFieldTracker()
 
     objects = ClientQueryset.as_manager()
+
+    @cached_property
+    def has_been_synced(self):
+        """
+        Checks whether this client has been synced to the registry.
+
+        Compares the 'modified' attribute of this client model, and the
+        'modified' attribute of any related models, to the last
+        successful sync time as represented by the 'registry_sync_time'
+        timestamp.
+
+        :return: True if changes to this client, and all of its related
+        models, have successfully been synced to the registry, False otherwise.
+        """
+        if self.registry_sync_time is None or self.registry_sync_time < self.modified:
+            # Client has changed, don't need to look any further.
+            return False
+
+        # Also check if any related models have changed since last sync.
+        return self.registry_sync_time >= utils.get_latest_modified_time(self)
 
     class Meta:
         verbose_name = _("client")
@@ -1009,6 +1050,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
 
+        # TODO: Move these checks to 'clean' method instead?
         if self.juristic_person is None:
             raise ValidationError(
                 _(f"No juristic person has been set for client '{self}'.")
@@ -1115,7 +1157,7 @@ class DocumentType(AuditedModel, DateFramedModel):
             "Specifies if this type of document is required for the specified client types(s). This check will be "
             "performed together with 'filter string' above (i.e. 'required' will have no effect if the filter check "
             "is not successful as well)."
-        )
+        ),
     )
 
     change_tracker = AuditedModelFieldTracker()
