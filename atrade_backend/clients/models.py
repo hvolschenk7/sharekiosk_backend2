@@ -491,7 +491,9 @@ class IdentifierType(AuditedModel, DateFramedModel):
             if self.default:
                 # Trying to set this as the default identifier type
                 try:
-                    current_default = IdentifierType.objects.select_for_update().get(default=True)
+                    current_default = IdentifierType.objects.select_for_update().get(
+                        default=True
+                    )
                     if current_default.id != self.id:
                         # Another default value has already been specified - un-set it first.
                         current_default.default = False
@@ -855,7 +857,9 @@ class ClientGroup(AuditedModel, DateFramedModel):
             if self.default:
                 # Trying to set this as the default client group
                 try:
-                    current_default = ClientGroup.objects.select_for_update().get(default=True)
+                    current_default = ClientGroup.objects.select_for_update().get(
+                        default=True
+                    )
                     if current_default.id != self.id:
                         # Another default value has already been specified - un-set it first.
                         current_default.default = False
@@ -1089,6 +1093,22 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     f"({self.dwt_percentage}%) specified for {self.type} account. Expected '0'."
                 )
             )
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        try:
+            del self.has_been_synced  # Always re-compute has_been_synced after save.
+        except AttributeError:
+            # Already deleted, ignore
+            pass
 
     def __str__(self):
         name = (
