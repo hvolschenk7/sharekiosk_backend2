@@ -491,7 +491,7 @@ class IdentifierType(AuditedModel, DateFramedModel):
             if self.default:
                 # Trying to set this as the default identifier type
                 try:
-                    current_default = IdentifierType.objects.get(default=True)
+                    current_default = IdentifierType.objects.select_for_update().get(default=True)
                     if current_default.id != self.id:
                         # Another default value has already been specified - un-set it first.
                         current_default.default = False
@@ -855,7 +855,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
             if self.default:
                 # Trying to set this as the default client group
                 try:
-                    current_default = ClientGroup.objects.get(default=True)
+                    current_default = ClientGroup.objects.select_for_update().get(default=True)
                     if current_default.id != self.id:
                         # Another default value has already been specified - un-set it first.
                         current_default.default = False
