@@ -1050,7 +1050,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
-    def clean(self):
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+
         if self.juristic_person is None:
             raise ValidationError(
                 _(f"No juristic person has been set for client '{self}'.")
@@ -1093,6 +1096,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     f"({self.dwt_percentage}%) specified for {self.type} account. Expected '0'."
                 )
             )
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def __str__(self):
         name = (

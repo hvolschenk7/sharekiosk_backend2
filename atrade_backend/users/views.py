@@ -57,6 +57,7 @@ class UserUpdateView(UserView, UpdateView):
         "security_answer",
         "is_active",
         "force_password_reset",
+        "timezone",
     ]
 
 

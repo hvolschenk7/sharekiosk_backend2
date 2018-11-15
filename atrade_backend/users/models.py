@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin, UserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -7,6 +8,8 @@ from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
+from sundial.fields import TimezoneField
+from sundial.zones import COMMON_GROUPED_CHOICES
 
 from ..core.models import UUIDModel
 from ..core.fields import AuditedModelFieldTracker
@@ -85,6 +88,12 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
             "Designates whether this user should be treated as active. "
             "Un-select this instead of deleting accounts."
         ),
+    )
+
+    timezone = TimezoneField(
+        default=settings.TIME_ZONE, choices=COMMON_GROUPED_CHOICES,
+        help_text=_("The time zone that the user resides in. Used for "
+                    "displaying time in local format.")
     )
 
     change_tracker = AuditedModelFieldTracker()
