@@ -1,3 +1,4 @@
+from django.db import connection
 from django.http import HttpResponseBadRequest
 from django.template import TemplateDoesNotExist, loader
 from django.template.response import TemplateResponse
@@ -98,7 +99,7 @@ def permission_denied(request, exception, template_name=ERROR_403_TEMPLATE_NAME)
     Context: None
     """
     broker = Broker.objects.get(
-        id=1
-    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+        schema_name=connection.schema_name
+    )
     context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)
