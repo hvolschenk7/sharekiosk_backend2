@@ -48,6 +48,20 @@ DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
 
+# SECURITY
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#session-cookie-httponly
+SESSION_COOKIE_HTTPONLY = True
+# https://docs.djangoproject.com/en/dev/ref/settings/#csrf-cookie-httponly
+CSRF_COOKIE_HTTPONLY = True
+# https://docs.djangoproject.com/en/dev/ref/settings/#secure-browser-xss-filter
+SECURE_BROWSER_XSS_FILTER = True
+# https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
+X_FRAME_OPTIONS = "DENY"
+
+CACHALOT_DATABASES = ["default"]
+CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_multi_tenant_table_cache_key"
+
 # CACHES
 # ------------------------------------------------------------------------------
 CACHES = {
@@ -61,8 +75,8 @@ CACHES = {
             "IGNORE_EXCEPTIONS": True,
         },
         # https://django-tenants.readthedocs.io/en/latest/install.html#caching
-        "KEY_FUNCTION": "django_tenants.cache.make_key",
-        "REVERSE_KEY_FUNCTION": "django_tenants.cache.reverse_key",
+        "KEY_FUNCTION": "cachalot.cache.make_key",
+        "REVERSE_KEY_FUNCTION": "cachalot.cache.reverse_key",
     }
 }
 
@@ -84,7 +98,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 SHARED_APPS = (
     "django_dramatiq",
     "django_tenants",  # Mandatory
-    "atrade_backend.brokers.apps.BrokersAppConfig",  # The app that the tenant model resides in
+    "atrade_backend.brokers",  # The app that the tenant model resides in
     # Django apps
     # -------------------------------------------------------------------------
     # https://github.com/Corvia/django-tenant-users#basic-settings
@@ -117,15 +131,15 @@ SHARED_APPS = (
     "cachalot",
     # Local apps
     # -------------------------------------------------------------------------
-    "atrade_backend.taskapp.dramatiq.DramatiqAppConfig",
-    "atrade_backend.core.apps.CoreAppConfig",
-    "atrade_backend.zanibal.apps.ZanibalAppConfig",
-    "atrade_backend.dashboards.apps.DashboardsAppConfig",
-    "atrade_backend.clickatell.apps.ClickatellAppConfig",
-    "atrade_backend.users.apps.UsersAppConfig",
-    "atrade_backend.clients.apps.ClientsAppConfig",
-    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
-    "atrade_backend.registry.apps.RegistryAppConfig",
+    "atrade_backend.taskapp",
+    "atrade_backend.core",
+    "atrade_backend.zanibal",
+    "atrade_backend.dashboards",
+    "atrade_backend.clickatell",
+    "atrade_backend.users",
+    "atrade_backend.clients",
+    "atrade_backend.comments",
+    "atrade_backend.registry",
 )
 
 TENANT_APPS = (
@@ -146,10 +160,10 @@ TENANT_APPS = (
     "explorer",
     # Local apps
     # -------------------------------------------------------------------------
-    "atrade_backend.users.apps.UsersAppConfig",
-    "atrade_backend.clients.apps.ClientsAppConfig",
-    "atrade_backend.comments.apps.WorkflowCommentsAppConfig",
-    "atrade_backend.registry.apps.RegistryAppConfig",
+    "atrade_backend.users",
+    "atrade_backend.clients",
+    "atrade_backend.comments",
+    "atrade_backend.registry",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [
