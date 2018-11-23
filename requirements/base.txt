@@ -50,7 +50,7 @@ django-filter==2.0.0  # https://github.com/carltongibson/django-filter
 git+git://github.com/tomturner/django-tenants
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
 # django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
-git@github.com:pallidus-fintech/django-cachalot.git@enh/django_tenants
+git+git://github.com/pallidus-fintech/django-cachalot.git@enh/django_tenants
 django-sundial==1.0.4  # https://github.com/charettes/django-sundial
 
 # Django REST Framework
