@@ -41,14 +41,16 @@ django-currentuser==0.2.3  # https://github.com/PaesslerAG/django-currentuser
 django-sql-explorer==1.1.2  # https://github.com/groveco/django-sql-explorer
 django-chartjs==1.3  # https://github.com/peopledoc/django-chartjs
 # TODO: Revert to official branch of django-apscheduler once https://github.com/jarekwg/django-apscheduler/pull/43 is merged and released.
-#django-apscheduler==0.2.13  # https://github.com/jarekwg/django-apscheduler
+# django-apscheduler==0.2.13  # https://github.com/jarekwg/django-apscheduler
 git+git://github.com/pallidus-fintech/django-apscheduler.git@enh/timezone_support
 django-autocomplete-light==3.3.2  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.0.0  # https://github.com/carltongibson/django-filter
 # TODO: Revert to official branch of django-tenants once https://github.com/tomturner/django-tenants/issues/197 is fixed & merged.
 # django-tenants==2.0.0  # https://github.com/tomturner/django-tenants
 git+git://github.com/tomturner/django-tenants
-django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
+# TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
+# django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
+git@github.com:pallidus-fintech/django-cachalot.git@enh/django_tenants
 django-sundial==1.0.4  # https://github.com/charettes/django-sundial
 
 # Django REST Framework
