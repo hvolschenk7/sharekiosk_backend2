@@ -58,15 +58,15 @@ def test_delay_to_market_hours_intra_day():
         assert utils.delay_to_market_hours() == 0
 
 
-# Assumes market hours is 8:30 to 16:30
+# Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_weekend():
     with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
         market_open_monday = datetime(
-            2018, 10, 22, 8, 30, 0, 0
-        )  # Market opens 8:30 on Monday morning
+            2018, 10, 22, 9, 00, 0, 0
+        )  # Market opens 9:00 on Monday morning
 
         for calendar_day in [20, 21]:  # Saturday and Sunday
             reference_date = datetime(2018, 10, calendar_day, 6, 0, 0, 0)  # 6am
@@ -78,7 +78,7 @@ def test_delay_to_market_hours_weekend():
 
             assert wait_until == market_open_monday
 
-            reference_date = datetime(2018, 10, calendar_day, 9, 0, 0, 0)  # 9am
+            reference_date = datetime(2018, 10, calendar_day, 9, 1, 0, 0)  # 9:01am
             mock_date.now.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
@@ -87,7 +87,7 @@ def test_delay_to_market_hours_weekend():
 
             assert wait_until == market_open_monday
 
-            reference_date = datetime(2018, 10, calendar_day, 9, 0, 0, 0)  # 9pm
+            reference_date = datetime(2018, 10, calendar_day, 21, 1, 0, 0)  # 9:01pm
             mock_date.now.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
@@ -97,7 +97,7 @@ def test_delay_to_market_hours_weekend():
             assert wait_until == market_open_monday
 
 
-# Assumes market hours is 8:30 to 16:30
+# Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_too_early():
     with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
@@ -110,10 +110,10 @@ def test_delay_to_market_hours_too_early():
             reference_date.timestamp() + utils.delay_to_market_hours()
         )
 
-        assert wait_until == datetime(2018, 10, 18, 8, 30, 0, 0)
+        assert wait_until == datetime(2018, 10, 18, 9, 0, 0, 0)
 
         # Too early due to offset
-        reference_date = datetime(2018, 10, 18, 9, 0, 0, 0)  # 9am on a Thursday
+        reference_date = datetime(2018, 10, 18, 9, 30, 0, 0)  # 9:30am on a Thursday
         mock_date.now.return_value = reference_date
 
         earliest_date = datetime.fromtimestamp(
@@ -124,10 +124,10 @@ def test_delay_to_market_hours_too_early():
             )
         )
 
-        assert earliest_date == datetime(2018, 10, 18, 9, 15, 0, 0)
+        assert earliest_date == datetime(2018, 10, 18, 9, 45, 0, 0)
 
 
-# Assumes market hours is 8:30 to 16:30
+# Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_too_late():
     with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
@@ -142,11 +142,11 @@ def test_delay_to_market_hours_too_late():
         )
 
         assert wait_until == datetime(
-            2018, 10, 19, 8, 30, 0, 0
+            2018, 10, 19, 9, 0, 0, 0
         )  # Market open on the next day
 
         # Too late due to offset
-        reference_date = datetime(2018, 10, 18, 16, 0, 0, 0)  # 4pm on a Thursday
+        reference_date = datetime(2018, 10, 18, 15, 30, 0, 0)  # 3:30pm on a Thursday
         mock_date.now.return_value = reference_date
 
         earliest_date = datetime.fromtimestamp(
@@ -158,7 +158,7 @@ def test_delay_to_market_hours_too_late():
         )
 
         assert earliest_date == datetime(
-            2018, 10, 19, 8, 30, 0, 0
+            2018, 10, 19, 9, 0, 0, 0
         )  # Market open on the next day
 
 
