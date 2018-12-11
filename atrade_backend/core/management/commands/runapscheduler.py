@@ -30,7 +30,7 @@ def get_transactions_job():
     )
 
 
-def daily_jobs():
+def weekly_jobs():
     """
     Maintenance jobs to be run weekly.
     """
@@ -79,7 +79,7 @@ class Command(BaseCommand):
         logger.info("Added job 'get_transactions'.")
 
         scheduler.add_job(
-            daily_jobs,
+            weekly_jobs,
             trigger=CronTrigger(
                 day_of_week="fri", hour="20", minute="30"
             ),  # 20:30 on Fridays after the market closes.
@@ -87,7 +87,7 @@ class Command(BaseCommand):
             max_instances=1,
             replace_existing=True,
         )
-        logger.info("Added daily jobs: 'delete_old_tasks'.")
+        logger.info("Added weekly jobs: 'delete_old_tasks'.")
 
         register_events(scheduler)
 

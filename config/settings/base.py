@@ -146,6 +146,7 @@ SHARED_APPS = (
     "atrade_backend.clients",
     "atrade_backend.comments",
     "atrade_backend.registry",
+    "atrade_backend.market",
 )
 
 TENANT_APPS = (

@@ -1,0 +1,20 @@
+import logging
+
+
+from django.core.management.base import BaseCommand
+
+from wtfix.pipeline import BasePipeline
+
+logger = logging.getLogger(__name__)
+
+
+class Command(BaseCommand):
+    help = "Runs market data server."
+
+    def handle(self, *args, **options):
+        fix_pipeline = BasePipeline()
+        try:
+            fix_pipeline.start()
+        except KeyboardInterrupt:
+            logger.info("Received keyboard interrupt!")
+            fix_pipeline.shutdown()
