@@ -6,20 +6,3 @@ from .base import *  # noqa
 # ------------------------------------------------------------------------------
 DEBUG = True
 LOGGING_LEVEL = logging.DEBUG
-
-# APPS
-# ------------------------------------------------------------------------------
-# PIPELINE_APPS += [
-#     "wtfix.wire.apps.MessageTypeHandlerApp",
-# ]
-
-# SESSION
-# ------------------------------------------------------------------------------
-HOST = "13.84.152.44"
-PORT = 35850
-
-SENDER_COMP_ID = "J_TRADER"
-TARGET_COMP_ID = "market_data"
-
-USERNAME = os.getenv("USERNAME", SENDER_COMP_ID)
-PASSWORD = os.getenv("PASSWORD")
