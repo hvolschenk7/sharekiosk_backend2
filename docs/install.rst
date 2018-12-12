@@ -89,32 +89,50 @@ Environment variables
 
 Environment variables can be set at operating system level, or using ``.env`` files (recommended)::
 
-    DATABASE_URL=postgres://<username>:<password>@<host>:<port>/<database_name>
+    # Base
+    # ------------------------------------------------------------------------------
     REDIS_URL=redis://localhost:6379/0
-    SENTRY_DSN=<DSN for the Sentry monitoring service>
+    SENTRY_DSN=https://4f9aa313141445ef973a2a8e0eaec8f1@sentry.io/1260781
 
-    CLICKATELL_API_ENDPOINT=<the Clickatell REST API endpoint for web service calls>
-    CLICKATELL_API_KEY=<Clickatell API key>
+    CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
+    CLICKATELL_API_KEY=
 
-    ZANIBAL_BACKEND_URL=<the base URL of the Zanibal backend system to use>
-    ZANIBAL_API_ENDPOINT=<the Zanibal REST API endpoint for web service calls>
-    ZANIBAL_API_USERNAME=<username for REST API calls>
-    ZANIBAL_API_PASSWORD=<password for REST API calls>
+    DATABASE_URL=postgres://<username>:<password>>@localhost:5432/atrade_backend
 
-    REGISTRY_API_HOST=<IP address or host name of the registry server>
-    REGISTRY_API_PORT=<port number for API calls>
-    REGISTRY_API_ENDPOINT=<the base URL for REST API endpoints on the Registry backend system>
-    REGISTRY_API_USERNAME=<password for REST API calls>
-    REGISTRY_API_PASSWORD=<password for REST API calls>
-
-    EMAIL_HOST=smtp.office365.com
-    EMAIL_PORT=587
-    EMAIL_HOST_USER=portal@atrade.co.za
-    EMAIL_HOST_PASSWORD=<password for the account used for email correspondence>
+    EMAIL_HOST=
+    EMAIL_PORT=
+    EMAIL_HOST_USER=
+    EMAIL_HOST_PASSWORD=
     EMAIL_USE_TLS=True
 
-    MARKET_OPEN=9:00
+    MARKET_OPEN=09:00
     MARKET_CLOSE=16:00
+
+    # Local
+    # ------------------------------------------------------------------------------
+
+    ZANIBAL_BACKEND_URL=
+    ZANIBAL_API_USERNAME=
+    ZANIBAL_API_PASSWORD=
+    ZANIBAL_API_ENDPOINT=/ebclient/rest/api/v1
+
+    REGISTRY_API_HOST=
+    REGISTRY_API_PORT=
+    REGISTRY_API_ENDPOINT=/brokerapi/api/brokerapi
+    REGISTRY_API_USERNAME=
+    REGISTRY_API_PASSWORD=
+
+    # WTFIX
+    WTFIX_SETTINGS_MODULE = config.settings.wtfix.local
+
+    HOST=
+    PORT=
+
+    SENDER_COMP_ID=
+    TARGET_COMP_ID=
+
+    USERNAME=
+    PASSWORD=
 
 
 Multi-tenant domains
@@ -133,18 +151,35 @@ Migrations
 
     $ workon <project_name>
 
-* Temporarily disable multi-tenant static files to be able to build migrations (see: https://github.com/tomturner/django-tenants/issues/188)::
+* DEV ONLY: Temporarily disable multi-tenant static files to be able to build migrations (see: https://github.com/tomturner/django-tenants/issues/188)::
 
     $ comment out "django_tenants.staticfiles.finders.TenantFileSystemFinder" in base.py
     $ comment out CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public" in local.py
 
-* Run the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
+* DEV ONLY: Create the Django migrations (you can delete any previously generated migrations by running utility/reset_migrations.sh)::
 
     $ python manage.py makemigrations
     $ manually correct atrade_backend/clients/migrations/0002_* by moving 'identifiertype' definitions to top.
+
+* Run the migrations::
+
     $ python manage.py migrate_schemas --shared
 
-* Create the first tenant, using the domain(s) defined in /etc/hosts above when prompted for a 'domain'::
+* Create the first tenant (should be 'public'), using the domain(s) defined in /etc/hosts above when prompted for a 'domain'.
+    - schema name: public
+    - start (leave blank to use '2018-12-11'):
+    - end:
+    - name: A-Trade
+    - registry broker ID: A_TRADE
+    - exchange broker ID: 11339
+    - home page URL: https://atrade.co.za
+    - trading portal URL: https://platform.atrade.co.za
+    - support email: general@atrade.co.za
+    - support phone number: +27870953359
+    - domain: backend.atrade.co.za
+    - is primary (leave blank to use 'True')
+
+::
 
     $ python manage.py create_tenant
 
@@ -152,7 +187,7 @@ Migrations
 
     $ ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "new_tenant_domain_name"]
 
-* Create the first database admin user::
+* Create the first database 'admin' user::
 
     $ python manage.py create_tenant_superuser
 
@@ -160,4 +195,4 @@ Migrations
 
     $ utility/init_db.sh
 
-* Uncomment the two lines related to the tenant static file finders above.
+* DEV ONLY: Uncomment the two lines related to the tenant static file finders above.
