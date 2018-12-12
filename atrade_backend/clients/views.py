@@ -87,19 +87,42 @@ class ClientTable(tables.Table):
     name = columns.Column(
         verbose_name="Name",
         accessor="get_full_name",
+        order_by=(
+            "juristic_person_individual.contact.first_name",
+            "juristic_person_individual.contact.last_name",
+            "juristic_person_company.contact.first_name",
+            "juristic_person_company.contact.last_name",
+            "juristic_person_trust.contact.first_name",
+            "juristic_person_trust.contact.last_name"
+        ),
         linkify=("clients:detail", [A("uuid")]),
     )
 
     identifier = columns.Column(
-        verbose_name="ID", accessor="juristic_person.identifier"
+        verbose_name="ID", accessor="juristic_person.identifier",
+        order_by=(
+            "juristic_person_individual.identifier",
+            "juristic_person_company.registration_number",
+            "juristic_person_trust.trust_number"
+        ),
     )
 
     phone = columns.Column(
-        verbose_name="Cell", accessor="juristic_person.contact.cell_phone"
+        verbose_name="Cell", accessor="juristic_person.contact.cell_phone",
+        order_by=(
+            "juristic_person_individual.contact.cell_phone",
+            "juristic_person_company.contact.cell_phone",
+            "juristic_person_trust.contact.cell_phone",
+        ),
     )
 
     email = columns.EmailColumn(
-        verbose_name="Email", accessor="juristic_person.contact.email_address"
+        verbose_name="Email", accessor="juristic_person.contact.email_address",
+        order_by=(
+            "juristic_person_individual.contact.email_address",
+            "juristic_person_company.contact.email_address",
+            "juristic_person_trust.contact.email_address",
+        ),
     )
 
     user = columns.RelatedLinkColumn()

@@ -64,15 +64,17 @@ def user() -> settings.AUTH_USER_MODEL:
 
 
 @contextmanager
-def wait_for_page_load(browser, timeout=15):
+def wait_for_page_load(browser, element_ref=None, timeout=15):
     """
     Used in Selenium tests to ensure that page load has been completed.
     :param browser: The Selenium webdriver instance to use.
+    :param element_ref: Reference element to use to detect change. Defaults to the root 'html' tag.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    old_page = browser.find_element_by_tag_name("html")
-    WebDriverWait(browser, timeout).until(staleness_of(old_page))
+    if element_ref is None:
+        element_ref = browser.find_element_by_tag_name("html")
+    WebDriverWait(browser, timeout).until(staleness_of(element_ref))
     yield
 
 

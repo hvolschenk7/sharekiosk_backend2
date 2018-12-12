@@ -432,6 +432,38 @@ class TestClientListView:
         admin_browser.find_element_by_id("new-dropdown")
 
     @pytest.mark.webtest
+    def test_ui_view_table_sorting_regression_1(self, live_server, admin_browser):
+        IndividualClientFactory.create_batch(3)  # Create 3 random clients
+        admin_browser.get(f"{live_server.url}/clients/")
+
+        def check_column_sorting(col_name):
+            table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+            link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
+            link.click()  # Initial sort
+
+            with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+                client_ids = []
+                table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+                for row in table.find_elements_by_xpath(".//tbody/tr"):
+                    client_ids.append(row.find_elements_by_xpath(".//td")[0].text)
+
+                assert len(client_ids) == 3
+
+                table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+                link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
+                link.click()  # Subsequent sort to reverse order
+
+                with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+                    client_ids.reverse()  # Order should be reversed.
+                    idx = 0
+                    for row in admin_browser.find_elements_by_css_selector("table"):
+                        assert row.find_elements_by_tag_name("td")[0].text == client_ids[idx]
+                        idx += 1
+
+        for col_name in ["Account ID", "Name", "ID", "Cell", "Email", "User", "Modified"]:
+            check_column_sorting(col_name)
+
+    @pytest.mark.webtest
     def test_search_first_name(self, live_server, admin_browser):
         client_1 = IndividualClientFactory.create()
         client_2 = IndividualClientFactory.create()
