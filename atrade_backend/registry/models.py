@@ -17,10 +17,10 @@ class Holdings(TimeStampedModel):
     CASH_ID = CASH_SYMBOL.upper()
 
     account_id = models.CharField(
-        _("registry account ID"),
+        _("registry broker account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_("The unique account identifier that was assigned by the registry."),
+        help_text=_("The unique broker account identifier that was assigned by the registry."),
     )
 
     client_id = models.CharField(
@@ -156,10 +156,10 @@ class Transaction(TimeStampedModel):
     CASH_ID = "CASHFUND"
 
     account_id = models.CharField(
-        _("registry account ID"),
+        _("registry broker account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_("The unique account identifier that was assigned by the registry."),
+        help_text=_("The unique broker account identifier that was assigned by the registry."),
     )
 
     client_id = models.CharField(

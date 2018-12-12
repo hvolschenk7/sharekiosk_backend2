@@ -914,14 +914,14 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     )
 
     account_id = models.CharField(
-        _("registry account ID"),
+        _("registry broker account ID"),
         unique=True,
         max_length=10,
         blank=True,
         null=True,
         validators=[isdigit],
         db_index=True,
-        help_text=_("The unique account identifier that was assigned by the registry."),
+        help_text=_("The unique broker account identifier that was assigned by the registry."),
     )
 
     channel = models.CharField(
