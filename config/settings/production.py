@@ -38,6 +38,11 @@ SECURE_BROWSER_XSS_FILTER = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
 
+# https://docs.sentry.io/clients/python/advanced/#client-arguments
+RAVEN_CONFIG = {
+    "dsn": SENTRY_DSN,
+    "environment": "production"
+}
 # Your stuff...
 # ------------------------------------------------------------------------------
 ZANIBAL_DATA_SCRAMBLE = False

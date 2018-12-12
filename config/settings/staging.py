@@ -174,7 +174,12 @@ LOGGING = {
 }
 
 SENTRY_CELERY_LOGLEVEL = env.int("DJANGO_SENTRY_LOG_LEVEL", logging.INFO)
-RAVEN_CONFIG = {"dsn": SENTRY_DSN}
+
+# https://docs.sentry.io/clients/python/advanced/#client-arguments
+RAVEN_CONFIG = {
+    "dsn": SENTRY_DSN,
+    "environment": "staging"
+}
 # Your stuff...
 # ------------------------------------------------------------------------------
 ZANIBAL_DATA_SCRAMBLE = False
