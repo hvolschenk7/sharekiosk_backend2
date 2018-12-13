@@ -40,8 +40,8 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
             exception_repr = message
 
     broker = Broker.objects.get(
-        id=1
-    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+        schema_name=connection.schema_name
+    )
     context = {
         "request": request,
         "broker": broker,
@@ -60,8 +60,8 @@ def server_error(request, template_name=ERROR_500_TEMPLATE_NAME):
     Context: None
     """
     broker = Broker.objects.get(
-        id=1
-    )  # TODO: lookup broker based on django-tenant-schemas or SITE_ID
+        schema_name=connection.schema_name
+    )
     context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)
 
