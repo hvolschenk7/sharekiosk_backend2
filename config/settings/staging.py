@@ -182,4 +182,4 @@ RAVEN_CONFIG = {
 }
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = False
+ZANIBAL_DATA_SCRAMBLE = True

@@ -87,6 +87,10 @@ Now that everything is installed, the application can be configured as described
 Environment variables
 ^^^^^^^^^^^^^^^^^^^^^
 
+* Generate a new secret key and set it in the DJANGO_SECRET_KEY configuration or environment variable::
+
+    $ python manage.py shell -c 'import secrets; print(secrets.token_hex(24))'
+
 Environment variables can be set at operating system level, or using ``.env`` files (recommended)::
 
     # Base
@@ -108,8 +112,12 @@ Environment variables can be set at operating system level, or using ``.env`` fi
     MARKET_OPEN=09:00
     MARKET_CLOSE=16:00
 
-    # Local
+    # Staging
     # ------------------------------------------------------------------------------
+
+    DJANGO_SETTINGS_MODULE=config.settings.staging
+    DJANGO_SECRET_KEY=
+    DJANGO_EMAIL_SUBJECT_PREFIX=[A-Trade Backend]
 
     ZANIBAL_BACKEND_URL=
     ZANIBAL_API_USERNAME=
@@ -177,9 +185,7 @@ Migrations
     - support email: general@atrade.co.za
     - support phone number: +27870953359
     - domain: backend.atrade.co.za
-    - is primary (leave blank to use 'True')
-
-::
+    - is primary (leave blank to use 'True')::
 
     $ python manage.py create_tenant
 
