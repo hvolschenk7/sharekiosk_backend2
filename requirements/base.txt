@@ -15,7 +15,7 @@ watchdog-gevent==0.1.0  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.5.1  # https://github.com/Bogdanp/django_dramatiq
 
 # Used to scramble data from production environment
-faker==0.9.0  # https:/§/github.com/joke2k/faker/releases
+faker==0.9.0  # https://github.com/joke2k/faker/releases
 faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
