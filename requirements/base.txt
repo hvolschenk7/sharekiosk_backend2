@@ -57,4 +57,7 @@ django-sundial==1.0.4  # https://github.com/charettes/django-sundial
 djangorestframework==3.8.2  # https://github.com/encode/django-rest-framework
 coreapi==2.3.3  # https://github.com/core-api/python-client
 
+# FIX client
+# ------------------------------------------------------------------------------
+unsync==1.1  # https://github.com/alex-sherman/unsync
 wtfix==0.0.2

@@ -1,0 +1,96 @@
+import uuid
+from datetime import date, datetime
+
+from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.message.fieldset import Group
+from wtfix.message.message import generic_message_factory
+from wtfix.protocol.common import MsgType, Tag
+
+
+class MarketDataServerApp(MessageTypeHandlerApp):
+
+    name = "market_data_server"
+
+    def __init__(self, name, *args, **kwargs):
+        super().__init__(name, *args, **kwargs)
+
+        self._security_definitions = dict()
+        self._security_req_id = None
+
+    @on(MsgType.Logon)
+    def on_logon(self, message):
+        self.send_security_definition_request()
+        return message
+
+    @on(MsgType.SecurityDefinition)
+    def on_security_definition(self, message):
+        if message[Tag.SecurityID] == "#END" and message[Tag.SecurityReqID] == self._security_req_id:
+            # All securities received - done
+            self._security_req_id = None
+
+            for symbol, security_id in self._security_definitions.items():
+                self.send_historical_market_data_request(security_id, symbol)
+
+        else:
+            self._security_definitions[message[Tag.Symbol].as_str] = message[Tag.SecurityID].as_str
+
+        return message
+
+    def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
+        if req_id is None:
+            req_id = uuid.uuid4().hex
+
+        self._security_req_id = req_id
+
+        request = generic_message_factory(
+            (Tag.MsgType, MsgType.SecurityDefinitionRequest),
+            # (Tag.Symbol, symbol),
+            (Tag.SecurityType, "CS"),
+            (Tag.SecurityReqID, req_id),
+            (Tag.SecurityRequestType, 3),  # List securities
+        )
+
+        self.pipeline.send(request)
+
+    def send_historical_market_data_request(
+        self,
+        security_id,
+        symbol = None,
+        from_date: datetime = None,
+        to_date: datetime = None,
+        entry_types=None,
+    ):
+
+        if from_date is None:
+            from_date = datetime.combine(date(2015, 1, 1), datetime.min.time())
+
+        if to_date is None:
+            to_date = datetime.utcnow()
+
+        request = generic_message_factory(
+            (Tag.MsgType, MsgType.MarketDataRequest),
+            (Tag.NoRelatedSym, 1),  # number of symbols
+            (Tag.MDReqID, uuid.uuid4().hex),
+            (Tag.SubscriptionRequestType, "h"),  # Historical request
+            (Tag.MarketDepth, 0),
+        )
+
+        request.set_group(
+            Group(
+                (Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)
+            )
+        )
+
+        request.set_group(
+            Group(
+                (Tag.NoMDEntryTypes, 1), (Tag.MDEntryType, "h")
+            )
+        )
+
+        request[9956] = 1
+        request[9957] = 3  # Daily OHLC bars
+        request[9958] = int(from_date.timestamp())
+        request[9959] = int(to_date.timestamp())
+        request[9960] = 1
+
+        self.pipeline.send(request)

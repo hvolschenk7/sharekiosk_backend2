@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 
@@ -14,7 +15,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         fix_pipeline = BasePipeline()
         try:
-            fix_pipeline.start()
+            fix_pipeline.start().result()
         except KeyboardInterrupt:
             logger.info("Received keyboard interrupt!")
-            fix_pipeline.shutdown()
+            fix_pipeline.stop().result()
+        except asyncio.CancelledError:
+            logger.error("Cancelled: session terminated abnormally!")
