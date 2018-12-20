@@ -19,7 +19,7 @@ faker==1.0.1  # https://github.com/joke2k/faker
 faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
-xlsxwriter==1.1.0  # https://github.com/jmcnamara/XlsxWriter
+xlsxwriter==1.1.2  # https://github.com/jmcnamara/XlsxWriter
 
 # Django
 # ------------------------------------------------------------------------------
