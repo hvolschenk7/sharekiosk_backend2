@@ -32,9 +32,9 @@ PASSWORD = os.getenv("PASSWORD")
 # APPS
 # ------------------------------------------------------------------------------
 PIPELINE_APPS = [
-    "atrade_backend.market.apps.mds.MarketDataServerApp",
+    "atrade_backend.market.wtfix.apps.mds.MarketDataServerApp",
     "wtfix.apps.admin.HeartbeatApp",
-    "atrade_backend.market.apps.parsers.FourAXMessageParserApp",
+    "atrade_backend.market.wtfix.apps.parsers.FourAXMessageParserApp",
     "wtfix.apps.wire.WireCommsApp",
     "wtfix.apps.sessions.ClientSessionApp",
 ]

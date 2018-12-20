@@ -22,19 +22,19 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         self.send_security_definition_request()
         return message
 
-    @on(MsgType.SecurityDefinition)
-    def on_security_definition(self, message):
-        if message[Tag.SecurityID] == "#END" and message[Tag.SecurityReqID] == self._security_req_id:
-            # All securities received - done
-            self._security_req_id = None
-
-            for symbol, security_id in self._security_definitions.items():
-                self.send_historical_market_data_request(security_id, symbol)
-
-        else:
-            self._security_definitions[message[Tag.Symbol].as_str] = message[Tag.SecurityID].as_str
-
-        return message
+    # @on(MsgType.SecurityDefinition)
+    # def on_security_definition(self, message):
+    #     if message[Tag.SecurityID] == "#END" and message[Tag.SecurityReqID] == self._security_req_id:
+    #         # All securities received - done
+    #         self._security_req_id = None
+    #
+    #         for symbol, security_id in self._security_definitions.items():
+    #             self.send_historical_market_data_request(security_id, symbol)
+    #
+    #     else:
+    #         self._security_definitions[message[Tag.Symbol].as_str] = message[Tag.SecurityID].as_str
+    #
+    #     return message
 
     def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
         if req_id is None:
