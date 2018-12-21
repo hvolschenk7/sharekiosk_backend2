@@ -1,6 +1,5 @@
-import asyncio
+from asyncio import futures
 import logging
-
 
 from django.core.management.base import BaseCommand
 
@@ -13,11 +12,12 @@ class Command(BaseCommand):
     help = "Runs market data server."
 
     def handle(self, *args, **options):
+
         fix_pipeline = BasePipeline()
         try:
             fix_pipeline.start().result()
         except KeyboardInterrupt:
             logger.info("Received keyboard interrupt!")
             fix_pipeline.stop().result()
-        except asyncio.CancelledError:
+        except futures.CancelledError:
             logger.error("Cancelled: session terminated abnormally!")

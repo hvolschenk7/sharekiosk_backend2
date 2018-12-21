@@ -3,6 +3,8 @@ import os
 import sys
 import environ
 
+from unsync import unsync  # Import unsync to set event loop and start ambient unsync thread
+
 ROOT_DIR = (
     environ.Path(__file__) - 1
 )  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
