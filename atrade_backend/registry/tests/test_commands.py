@@ -40,7 +40,7 @@ class TestPullHoldings:
             autospec=True,
             return_value=get_holdings_sample,
         ):
-            broker = connection.get_tenant()
+            broker = connection.tenant
 
             out = StringIO()
             call_command("pull_holdings", broker_id=broker.registry_id, stdout=out)
@@ -93,7 +93,7 @@ class TestGetTransactions:
             autospec=True,
             return_value=get_transactions_sample,
         ):
-            broker = connection.get_tenant()
+            broker = connection.tenant
             out = StringIO()
             call_command("get_transactions", broker_id=broker.registry_id, stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"

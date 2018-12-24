@@ -52,7 +52,7 @@ git+git://github.com/tomturner/django-tenants
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
 # django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
 git+git://github.com/pallidus-fintech/django-cachalot.git@enh/django_tenants
-django-sundial==1.0.4  # https://github.com/charettes/django-sundial
+django-sundial==1.0.6  # https://github.com/charettes/django-sundial
 
 # Django REST Framework
 djangorestframework==3.9.0  # https://github.com/encode/django-rest-framework
