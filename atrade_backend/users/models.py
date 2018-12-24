@@ -91,9 +91,12 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
     )
 
     timezone = TimezoneField(
-        default=settings.TIME_ZONE, choices=COMMON_GROUPED_CHOICES,
-        help_text=_("The time zone that the user resides in. Used for "
-                    "displaying time in local format.")
+        default=settings.TIME_ZONE,
+        choices=COMMON_GROUPED_CHOICES,
+        help_text=_(
+            "The time zone that the user resides in. Used for "
+            "displaying time in local format."
+        ),
     )
 
     change_tracker = AuditedModelFieldTracker()

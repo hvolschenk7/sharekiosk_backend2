@@ -5,20 +5,12 @@ from atrade_backend.core.wtfix import fields
 
 class TestFIXField:
     def test_str(self):
-        f = fields.FIXCharField(
-            verbose_name="test name",
-            name="test",
-            tag=1
-        )
+        f = fields.FIXCharField(verbose_name="test name", name="test", tag=1)
 
         assert str(f).endswith("FIXCharField: test (1)>")
 
     def test_repr(self):
-        f = fields.FIXCharField(
-            verbose_name="test name",
-            name="test",
-            tag=1
-        )
+        f = fields.FIXCharField(verbose_name="test name", name="test", tag=1)
 
         assert repr(f).endswith("FIXCharField: test (1)>")
 

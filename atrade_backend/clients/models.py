@@ -376,7 +376,9 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("tax number"),
         null=True,
         max_length=20,
-        help_text=_("Required. A valid tax number provided by a recognized tax authority."),
+        help_text=_(
+            "Required. A valid tax number provided by a recognized tax authority."
+        ),
     )
 
     country_of_domicile = CountryField(
@@ -919,7 +921,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         null=True,
         validators=[isdigit],
         db_index=True,
-        help_text=_("The unique broker account identifier that was assigned by the registry."),
+        help_text=_(
+            "The unique broker account identifier that was assigned by the registry."
+        ),
     )
 
     channel = models.CharField(

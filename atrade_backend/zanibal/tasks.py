@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
-@dramatiq.actor(max_retries=0, time_limit=1800000)  # Timeout after 30 mins
+@dramatiq.actor(max_retries=0, time_limit=1_800_000)  # Timeout after 30 mins
 @transaction.non_atomic_requests
 def sync_clients_from_zanibal_backend(ids):
     auth = coreapi.auth.BasicAuthentication(

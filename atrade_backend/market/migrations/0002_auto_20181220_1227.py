@@ -6,19 +6,28 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0001_initial'),
-    ]
+    dependencies = [("market", "0001_initial")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='listing_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(blank=True, help_text='Date on which this security was listed.', null=True, verbose_name='listing date'),
+            model_name="security",
+            name="listing_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                blank=True,
+                help_text="Date on which this security was listed.",
+                null=True,
+                verbose_name="listing date",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='name',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Display name for this security.', max_length=50, null=True, verbose_name='name'),
+            model_name="security",
+            name="name",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Display name for this security.",
+                max_length=50,
+                null=True,
+                verbose_name="name",
+            ),
         ),
     ]

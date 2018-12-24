@@ -1,4 +1,3 @@
-
 import os
 from celery import Celery
 from django.apps import apps, AppConfig
@@ -38,7 +37,7 @@ class CeleryAppConfig(AppConfig):
             from raven import Client as RavenClient
             from raven.contrib.celery import register_signal as raven_register_signal
             from raven.contrib.celery import (
-                register_logger_signal as raven_register_logger_signal
+                register_logger_signal as raven_register_logger_signal,
             )
 
             # @formatter:on

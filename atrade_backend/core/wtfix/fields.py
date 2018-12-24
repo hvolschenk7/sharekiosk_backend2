@@ -9,7 +9,7 @@ class FIXFieldMixin:
     tag = None
 
     def __str__(self):
-        if not hasattr(self, 'model') or self.tag is None:
+        if not hasattr(self, "model") or self.tag is None:
             return super().__str__()
 
         return f"{super().__str__()} ({self.tag})"
@@ -45,7 +45,9 @@ class FIXDateField(FIXFieldMixin, models.DateField):
             return super().get_prep_value(value)
         except ValidationError:
             # 4AX stores dates in YYYYMMDD format - reformat to YYYY-MM-DD
-            return super().get_prep_value(datetime.strptime(value, '%Y%m%d').strftime('%Y-%m-%d'))
+            return super().get_prep_value(
+                datetime.strptime(value, "%Y%m%d").strftime("%Y-%m-%d")
+            )
 
 
 class FIXIntegerField(FIXFieldMixin, models.IntegerField):

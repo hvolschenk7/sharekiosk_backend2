@@ -7,7 +7,7 @@ from .. import utils
 
 def test_get_time_from_registry_date_string():
     time = utils.get_time_from_registry_date_string("/Date(1537961150000)/")
-    assert time == datetime.fromtimestamp(1537961150, tz=timezone.utc)
+    assert time == datetime.fromtimestamp(1_537_961_150, tz=timezone.utc)
 
 
 def test_get_registry_date_string_from_datetime():

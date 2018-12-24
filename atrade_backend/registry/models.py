@@ -20,7 +20,9 @@ class Holdings(TimeStampedModel):
         _("registry broker account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_("The unique broker account identifier that was assigned by the registry."),
+        help_text=_(
+            "The unique broker account identifier that was assigned by the registry."
+        ),
     )
 
     client_id = models.CharField(
@@ -115,9 +117,19 @@ class Holdings(TimeStampedModel):
 
     def __str__(self):
         if self.is_cash:
-            return f"Cash - " f"{format(self.available_cash, '.2f')} / " f"{format(self.locked_cash, '.2f')} / " f"{format(self.cash_balance, '.2f')}"
+            return (
+                f"Cash - "
+                f"{format(self.available_cash, '.2f')} / "
+                f"{format(self.locked_cash, '.2f')} / "
+                f"{format(self.cash_balance, '.2f')}"
+            )
         else:
-            return f"{self.symbol} - " f"{format(self.available_security, '.2f')} / " f"{format(self.locked_security, '.2f')} / " f"{format(self.security_balance, '.2f')}"
+            return (
+                f"{self.symbol} - "
+                f"{format(self.available_security, '.2f')} / "
+                f"{format(self.locked_security, '.2f')} / "
+                f"{format(self.security_balance, '.2f')}"
+            )
 
 
 class Transaction(TimeStampedModel):
@@ -159,7 +171,9 @@ class Transaction(TimeStampedModel):
         _("registry broker account ID"),
         max_length=32,
         validators=[isdigit],
-        help_text=_("The unique broker account identifier that was assigned by the registry."),
+        help_text=_(
+            "The unique broker account identifier that was assigned by the registry."
+        ),
     )
 
     client_id = models.CharField(

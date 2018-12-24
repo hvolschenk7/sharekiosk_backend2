@@ -26,7 +26,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.SecurityDefinition)
     def on_security_definition(self, message):
-        if message[Tag.SecurityID] == "#END" and message[Tag.SecurityReqID] == self._security_req_id:
+        if (
+            message[Tag.SecurityID] == "#END"
+            and message[Tag.SecurityReqID] == self._security_req_id
+        ):
             # All securities received - done
             self._security_req_id = None
 
@@ -34,7 +37,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 self.send_historical_market_data_request(security_id, symbol)
 
         else:
-            self._security_definitions[message[Tag.Symbol].as_str] = message[Tag.SecurityID].as_str
+            self._security_definitions[message[Tag.Symbol].as_str] = message[
+                Tag.SecurityID
+            ].as_str
             save_security_definition.send(message)
 
         return message
@@ -58,7 +63,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     def send_historical_market_data_request(
         self,
         security_id,
-        symbol = None,
+        symbol=None,
         from_date: datetime = None,
         to_date: datetime = None,
         entry_types=None,
@@ -78,17 +83,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MarketDepth, 0),
         )
 
-        request.set_group(
-            Group(
-                (Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)
-            )
-        )
+        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
 
-        request.set_group(
-            Group(
-                (Tag.NoMDEntryTypes, 1), (Tag.MDEntryType, "h")
-            )
-        )
+        request.set_group(Group((Tag.NoMDEntryTypes, 1), (Tag.MDEntryType, "h")))
 
         request[9956] = 1
         request[9957] = 3  # Daily OHLC bars

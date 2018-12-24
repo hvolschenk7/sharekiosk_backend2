@@ -7,14 +7,16 @@ import sundial.zones
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('users', '0001_initial'),
-    ]
+    dependencies = [("users", "0001_initial")]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='timezone',
-            field=sundial.fields.TimezoneField(choices=sundial.zones.TimezoneChoices('common', grouped=True), default='Africa/Johannesburg', help_text='The time zone that the user resides in. Used for displaying time in local format.'),
-        ),
+            model_name="user",
+            name="timezone",
+            field=sundial.fields.TimezoneField(
+                choices=sundial.zones.TimezoneChoices("common", grouped=True),
+                default="Africa/Johannesburg",
+                help_text="The time zone that the user resides in. Used for displaying time in local format.",
+            ),
+        )
     ]

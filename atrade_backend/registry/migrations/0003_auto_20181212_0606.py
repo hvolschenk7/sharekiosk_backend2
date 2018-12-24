@@ -6,19 +6,27 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('registry', '0002_auto_20181102_1431'),
-    ]
+    dependencies = [("registry", "0002_auto_20181102_1431")]
 
     operations = [
         migrations.AlterField(
-            model_name='holdings',
-            name='account_id',
-            field=models.CharField(help_text='The unique broker account identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry broker account ID'),
+            model_name="holdings",
+            name="account_id",
+            field=models.CharField(
+                help_text="The unique broker account identifier that was assigned by the registry.",
+                max_length=32,
+                validators=[atrade_backend.core.validators.isdigit],
+                verbose_name="registry broker account ID",
+            ),
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='account_id',
-            field=models.CharField(help_text='The unique broker account identifier that was assigned by the registry.', max_length=32, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry broker account ID'),
+            model_name="transaction",
+            name="account_id",
+            field=models.CharField(
+                help_text="The unique broker account identifier that was assigned by the registry.",
+                max_length=32,
+                validators=[atrade_backend.core.validators.isdigit],
+                verbose_name="registry broker account ID",
+            ),
         ),
     ]

@@ -575,7 +575,13 @@ class ContactSerializerV1(NoNoneFieldsModelSerializer, NestingSerializer):
             for key, mapping in list(scramble_mapping.items()):
                 attrs[key] = mapping[1]
 
-            log_message = f"Anonymized client account: {scramble_mapping['first_name'][0]} " f"{scramble_mapping['last_name'][0]} -> {scramble_mapping['first_name'][1]} " f"{scramble_mapping['last_name'][1]}, {scramble_mapping['email_address'][0]} -> " f"{scramble_mapping['email_address'][1]}, {scramble_mapping['cell_phone'][0]} -> " f"{scramble_mapping['cell_phone'][1]}"
+            log_message = (
+                f"Anonymized client account: {scramble_mapping['first_name'][0]} "
+                f"{scramble_mapping['last_name'][0]} -> {scramble_mapping['first_name'][1]} "
+                f"{scramble_mapping['last_name'][1]}, {scramble_mapping['email_address'][0]} -> "
+                f"{scramble_mapping['email_address'][1]}, {scramble_mapping['cell_phone'][0]} -> "
+                f"{scramble_mapping['cell_phone'][1]}"
+            )
 
             redis_logger.info(
                 log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}

@@ -39,9 +39,7 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
         if isinstance(message, str):
             exception_repr = message
 
-    broker = Broker.objects.get(
-        schema_name=connection.schema_name
-    )
+    broker = Broker.objects.get(schema_name=connection.schema_name)
     context = {
         "request": request,
         "broker": broker,
@@ -59,9 +57,7 @@ def server_error(request, template_name=ERROR_500_TEMPLATE_NAME):
     Templates: :template:`500.html`
     Context: None
     """
-    broker = Broker.objects.get(
-        schema_name=connection.schema_name
-    )
+    broker = Broker.objects.get(schema_name=connection.schema_name)
     context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)
 
@@ -98,8 +94,6 @@ def permission_denied(request, exception, template_name=ERROR_403_TEMPLATE_NAME)
     Templates: :template:`403.html`
     Context: None
     """
-    broker = Broker.objects.get(
-        schema_name=connection.schema_name
-    )
+    broker = Broker.objects.get(schema_name=connection.schema_name)
     context = {"request": request, "broker": broker}
     return TemplateResponse(request, template_name, context, status=500)

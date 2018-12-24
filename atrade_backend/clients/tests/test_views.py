@@ -437,19 +437,25 @@ class TestClientListView:
         admin_browser.get(f"{live_server.url}/clients/")
 
         def check_column_sorting(col_name):
-            table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+            table = admin_browser.find_element_by_xpath(
+                "//table[@class='table text-nowrap']"
+            )
             link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
             link.click()  # Initial sort
 
             with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
                 client_ids = []
-                table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
                 for row in table.find_elements_by_xpath(".//tbody/tr"):
                     client_ids.append(row.find_elements_by_xpath(".//td")[0].text)
 
                 assert len(client_ids) == 3
 
-                table = admin_browser.find_element_by_xpath("//table[@class='table text-nowrap']")
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
                 link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
                 link.click()  # Subsequent sort to reverse order
 
@@ -457,10 +463,21 @@ class TestClientListView:
                     client_ids.reverse()  # Order should be reversed.
                     idx = 0
                     for row in admin_browser.find_elements_by_css_selector("table"):
-                        assert row.find_elements_by_tag_name("td")[0].text == client_ids[idx]
+                        assert (
+                            row.find_elements_by_tag_name("td")[0].text
+                            == client_ids[idx]
+                        )
                         idx += 1
 
-        for col_name in ["Account ID", "Name", "ID", "Cell", "Email", "User", "Modified"]:
+        for col_name in [
+            "Account ID",
+            "Name",
+            "ID",
+            "Cell",
+            "Email",
+            "User",
+            "Modified",
+        ]:
             check_column_sorting(col_name)
 
     @pytest.mark.webtest

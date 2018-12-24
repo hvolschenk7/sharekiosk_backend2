@@ -1,5 +1,4 @@
 class FIXMessageMixin:
-
     @classmethod
     def from_message(cls, message):
         """
@@ -12,7 +11,7 @@ class FIXMessageMixin:
         for f in cls._meta.concrete_fields:
             try:
                 if f.tag in message:
-                    data[f.attname] = (f.get_prep_value(message[f.tag].as_str))
+                    data[f.attname] = f.get_prep_value(message[f.tag].as_str)
                     continue
             except AttributeError:
                 # Not a FIX field - ignore
