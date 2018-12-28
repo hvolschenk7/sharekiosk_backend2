@@ -10,6 +10,7 @@ class FourAXMessageParserApp(RawMessageParserApp):
 
         self.add_group_templates(
             {
+                # TODO: make these configuration settings in settings.py
                 Tag.DerivativeSymbolSfx: [
                     Tag.DerivativeSecurityIDSource,
                     Tag.DerivativeSecurityID,
