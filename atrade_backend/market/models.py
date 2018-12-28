@@ -100,6 +100,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
     issue_date = fields.FIXDateField(
         _("issue date"),
         tag=225,
+        null=True,
         max_length=150,
         help_text=_("Required. The date on which a bond or stock offering is issued."),
     )

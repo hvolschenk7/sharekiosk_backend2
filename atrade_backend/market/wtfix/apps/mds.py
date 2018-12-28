@@ -48,7 +48,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.MarketDataSnapshotFullRefresh)
     def on_market_data_snapshot_full_refresh(self, message):
-        tasks.save_market_data_snapshot(message)
+        # tasks.save_market_data_snapshot(message)
 
         return message
 
@@ -91,12 +91,23 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MarketDepth, 0),
         )
 
-        request.set_group(Group((Tag.NoRelatedSym, 1), [Tag.SecurityID], (Tag.SecurityID, security_id)))
+        request.set_group(
+            Group(
+                (Tag.NoRelatedSym, 1), [Tag.SecurityID], (Tag.SecurityID, security_id)
+            )
+        )
 
-        request.set_group(Group((Tag.NoMDEntryTypes, 1), [Tag.MDEntryType], (Tag.MDEntryType, "h")))
+        request.set_group(
+            Group(
+                (Tag.NoMDEntryTypes, 2),
+                [Tag.MDEntryType],
+                (Tag.MDEntryType, "2"),
+                (Tag.MDEntryType, "h"),
+            )
+        )
 
         request[9956] = 1
-        request[9957] = 3  # Daily OHLC bars
+        request[9957] = 4  # Daily OHLC bars
         request[9958] = int(from_date.timestamp())
         request[9959] = int(to_date.timestamp())
         request[9960] = 1
