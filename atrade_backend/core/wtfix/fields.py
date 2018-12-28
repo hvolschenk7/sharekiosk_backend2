@@ -8,6 +8,11 @@ class FIXFieldMixin:
 
     tag = None
 
+    def __init__(self, *args, **kwargs):
+        self.tag = kwargs.pop("tag", None)
+
+        super().__init__(*args, **kwargs)
+
     def __str__(self):
         if not hasattr(self, "model") or self.tag is None:
             return super().__str__()
@@ -22,24 +27,10 @@ class FIXFieldMixin:
 
 
 class FIXCharField(FIXFieldMixin, models.CharField):
-    def __init__(self, *args, **kwargs):
-        self.tag = kwargs.pop("tag", None)
-
-        super().__init__(*args, **kwargs)
-
-
-def __init__(self, *args, **kwargs):
-    self.tag = kwargs.pop("tag", None)
-
-    super().__init__(*args, **kwargs)
+    pass
 
 
 class FIXDateField(FIXFieldMixin, models.DateField):
-    def __init__(self, *args, **kwargs):
-        self.tag = kwargs.pop("tag", None)
-
-        super().__init__(*args, **kwargs)
-
     def get_prep_value(self, value):
         try:
             return super().get_prep_value(value)
@@ -50,22 +41,43 @@ class FIXDateField(FIXFieldMixin, models.DateField):
             )
 
 
-class FIXIntegerField(FIXFieldMixin, models.IntegerField):
-    def __init__(self, *args, **kwargs):
-        self.tag = kwargs.pop("tag", None)
+class FIXDateTimeField(FIXFieldMixin, models.DateTimeField):
+    def get_prep_value(self, value):
+        return value
 
-        super().__init__(*args, **kwargs)
+
+class FIXIntegerField(FIXFieldMixin, models.IntegerField):
+    pass
 
 
 class FIXBigIntegerField(FIXFieldMixin, models.BigIntegerField):
-    def __init__(self, *args, **kwargs):
-        self.tag = kwargs.pop("tag", None)
-
-        super().__init__(*args, **kwargs)
+    pass
 
 
 class FIXBooleanField(FIXFieldMixin, models.BooleanField):
-    def __init__(self, *args, **kwargs):
-        self.tag = kwargs.pop("tag", None)
+    pass
 
-        super().__init__(*args, **kwargs)
+
+class FIXForeignKey(FIXFieldMixin, models.ForeignKey):
+    def __init__(
+        self,
+        to,
+        on_delete,
+        related_name=None,
+        related_query_name=None,
+        limit_choices_to=None,
+        parent_link=False,
+        to_field=None,
+        db_constraint=True,
+        **kwargs,
+    ):
+        super().__init__(
+            to,
+            on_delete,
+            related_name=related_name,
+            related_query_name=related_query_name,
+            limit_choices_to=limit_choices_to,
+            parent_link=parent_link,
+            to_field=to_field,
+            db_constraint=db_constraint,
+        )

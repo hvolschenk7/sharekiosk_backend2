@@ -44,6 +44,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
+    @on(MsgType.MarketDataSnapshotFullRefresh)
+    def on_market_data_snapshot_full_refresh(self, message):
+        return message
+
     def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
@@ -83,9 +87,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MarketDepth, 0),
         )
 
-        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
+        request.set_group(Group((Tag.NoRelatedSym, 1), [Tag.SecurityID], (Tag.SecurityID, security_id)))
 
-        request.set_group(Group((Tag.NoMDEntryTypes, 1), (Tag.MDEntryType, "h")))
+        request.set_group(Group((Tag.NoMDEntryTypes, 1), [Tag.MDEntryType], (Tag.MDEntryType, "h")))
 
         request[9956] = 1
         request[9957] = 3  # Daily OHLC bars

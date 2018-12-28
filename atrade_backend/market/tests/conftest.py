@@ -36,6 +36,7 @@ def security_definition_message():
     security_definition_message.set_group(
         Group(
             (Tag.NoSecurityAltID, 1),
+            [Tag.SecurityAltID, Tag.SecurityAltIDSource],
             (Tag.SecurityAltID, "TEST Desc"),
             (Tag.SecurityAltIDSource, "001"),
         )
@@ -44,6 +45,7 @@ def security_definition_message():
     security_definition_message.set_group(
         Group(
             (Tag.NoEvents, 1),
+            [Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty],
             (Tag.EventType, 5),
             (Tag.EventDate, "20160712"),
             (Tag.EventTime, "16:00:00"),

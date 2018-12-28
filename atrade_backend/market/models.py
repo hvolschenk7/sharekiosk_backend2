@@ -1,3 +1,4 @@
+from django.db import models
 from django.utils.translation import ugettext_lazy as _
 
 from model_utils.models import TimeStampedModel
@@ -18,7 +19,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         primary_key=True,
         tag=48,
         max_length=50,
-        help_text=_("The unique security identifier."),
+        help_text=_("Required. The unique security identifier."),
     )
 
     name = fields.FIXCharField(
@@ -41,7 +42,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
     quantity = fields.FIXBigIntegerField(
         _("quantity"),
         tag=53,
-        help_text=_("Overall / total quantity (i.e. number of shares)"),
+        help_text=_("Required. Overall / total quantity (i.e. number of shares)"),
     )
 
     symbol = fields.FIXCharField(
@@ -58,7 +59,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         _("settlement type"),
         tag=63,
         max_length=1,
-        help_text=_("Indicates order settlement period."),
+        help_text=_("Required. Number of business days (T+), the trade for the instrument will be settled."),
     )
 
     ex_destination = fields.FIXCharField(
@@ -66,7 +67,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         tag=100,
         max_length=150,
         help_text=_(
-            "Execution destination as defined by institution when order is entered."
+            "Required. Execution destination as defined by institution when order is entered."
         ),
     )
 
@@ -80,25 +81,25 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     security_desc = fields.FIXCharField(
-        _("description"), tag=107, max_length=150, help_text=_("Security description.")
+        _("description"), tag=107, max_length=150, help_text=_("Required. Security description.")
     )
 
     security_type = fields.FIXCharField(
-        _("type"), tag=167, max_length=150, help_text=_("Indicates type of security.")
+        _("type"), tag=167, max_length=150, help_text=_("Required. Indicates type of security.")
     )
 
     security_exchange = fields.FIXCharField(
         _("description"),
         tag=207,
         max_length=150,
-        help_text=_("Market used to help identify a security."),
+        help_text=_("Required. Market used to help identify a security."),
     )
 
     issue_date = fields.FIXDateField(
         _("issue date"),
         tag=225,
         max_length=150,
-        help_text=_("The date on which a bond or stock offering is issued."),
+        help_text=_("Required. The date on which a bond or stock offering is issued."),
     )
 
     listing_date = fields.FIXDateField(
@@ -109,19 +110,19 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     market_depth = fields.FIXIntegerField(
-        _("market depth"), tag=264, help_text=_("Depth of market for Book Snapshot.")
+        _("market depth"), tag=264, help_text=_("Required. Depth of market for Book Snapshot.")
     )
 
     security_trading_status = fields.FIXIntegerField(
         _("trading status"),
         tag=326,
-        help_text=_("Identifies the trading status applicable to the transaction."),
+        help_text=_("Required. Identifies the trading status applicable to the transaction."),
     )
 
     min_trade_vol = fields.FIXIntegerField(
         _("min trading vol"),
         tag=562,
-        help_text=_("The minimum trading volume for a security."),
+        help_text=_("Required. The minimum trading volume for a security."),
     )
 
     settl_price = fields.FIXIntegerField(
@@ -132,17 +133,17 @@ class Security(FIXMessageMixin, TimeStampedModel):
         _("channel"),
         tag=9952,
         max_length=150,
-        help_text=_("Instrument Channel (group)."),
+        help_text=_("Required. Instrument Channel (group)."),
     )
 
     remark_tag = fields.FIXCharField(
-        _("remarks"), tag=10196, max_length=150, help_text=_("Free text remarks.")
+        _("remarks"), tag=10196, max_length=150, help_text=_("Required. Free text remarks.")
     )
 
     reference_price = fields.FIXIntegerField(
         _("reference price"),
         tag=10197,
-        help_text=_("Manually entered reference price."),
+        help_text=_("Required. Manually entered reference price."),
     )
 
     instrument_expired = fields.FIXBooleanField(
@@ -196,3 +197,93 @@ class Security(FIXMessageMixin, TimeStampedModel):
             new.name = id_[Tag.SecurityAltID].as_str
 
         return new
+
+
+class MarketData(FIXMessageMixin, TimeStampedModel):
+    """
+    Model for storing market data for securities.
+    """
+
+    security = fields.FIXForeignKey(
+        Security,
+        on_delete=models.CASCADE,
+        related_name="market_data",
+        tag=48,
+        help_text=_("Required. The unique security identifier."),
+    )
+
+    date_time = models.DateTimeField(
+        _("date and time"),
+        help_text=_("Required. Date and time of market data entry.")
+    )
+
+    opening_price = models.DecimalField(  # MDEntryType 4
+        _("opening price"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. Opening price for this security on the given date.")
+    )
+
+    closing_price = models.DecimalField(  # MDEntryType 5
+        _("opening price"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. Opening price for this security on the given date.")
+    )
+
+    session_high = models.DecimalField(  # MDEntryType 7
+        _("trading session high price"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. Highest trading price for this security on the given date.")
+    )
+
+    low_price = models.DecimalField(  # MDEntryType 8
+        _("trading session low price"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. Lowest trading price for this security on the given date.")
+    )
+
+    total_volume = models.DecimalField(  # MDEntryType B
+        _("total traded volume"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. The total volume traded for this security on the given date.")
+    )
+
+    trade_value = models.DecimalField(  # MDEntryType v
+        _("trade value"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. The total value of all trades for this security on the given date.")
+    )
+
+    ohlc_timestamp = models.DecimalField(  # MDEntryType s
+        _("OHLC timestamp"),
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Required. Timestamp on which OHLC prices were recorded.")
+    )
+
+    @classmethod
+    def from_message(cls, message):
+        """
+        Extract custom fields and repeating groups.
+
+        :param message: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
+        :return: A new MarketData instance with all fields extracted from 'message'.
+        """
+        new = super().from_message(message)
+
+        # Market data entries
+        market_data = message.get_group(Tag.NoMDEntries)
+        num_entries = market_data.identifier.size
+
+        if num_entries == 0:
+            yield None
+
+        for data in market_data.instances:
+            print(data)
+
+        yield new

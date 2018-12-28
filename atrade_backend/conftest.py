@@ -2,6 +2,7 @@ from contextlib import contextmanager
 
 import dramatiq
 import pytest
+from unsync import unsync
 from django.conf import settings
 from django.db import connection
 from pytest_django.lazy_django import skip_if_no_django
@@ -51,6 +52,19 @@ def pytest_runtest_setup():
 
     # Disconnect listeners that require a full django client to be running
     disconnect_signal_listeners()
+
+
+@pytest.fixture
+def unsync_event_loop(event_loop):
+    # Force unsync to use the same event loop as pytest-asyncio
+    # See: https://github.com/pytest-dev/pytest-asyncio#event_loop
+
+    # Stop the current unsync loop
+    current_loop = unsync.loop
+    current_loop.call_soon_threadsafe(current_loop.stop)
+
+    # Use pytest-asyncio's event loop instead
+    unsync.loop = event_loop
 
 
 @pytest.fixture(autouse=True)

@@ -1,9 +1,9 @@
 from unsync import unsync
-from wtfix.apps.parsers import BasicMessageParserApp
+from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.protocol.common import Tag
 
 
-class FourAXMessageParserApp(BasicMessageParserApp):
+class FourAXMessageParserApp(RawMessageParserApp):
     @unsync
     async def initialize(self, *args, **kwargs):
         await super().initialize(*args, **kwargs)
@@ -24,5 +24,12 @@ class FourAXMessageParserApp(BasicMessageParserApp):
                     Tag.EventTime,
                     Tag.UnitOfMeasureQty,
                 ],  # Events
+                Tag.NoMDEntries: [
+                    Tag.MDEntryType,
+                    Tag.MDEntryPx,
+                    Tag.MDEntryDate,
+                    Tag.MDEntryTime,
+                    Tag.OpenCloseSettlFlag
+                ]   # Market data
             }
         )
