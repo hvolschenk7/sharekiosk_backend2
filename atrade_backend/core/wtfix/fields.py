@@ -1,4 +1,5 @@
 from datetime import datetime
+from distutils.util import strtobool
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -41,9 +42,12 @@ class FIXDateField(FIXFieldMixin, models.DateField):
             )
 
 
+class FIXTimeField(FIXFieldMixin, models.TimeField):
+    pass
+
+
 class FIXDateTimeField(FIXFieldMixin, models.DateTimeField):
-    def get_prep_value(self, value):
-        return value
+    pass
 
 
 class FIXIntegerField(FIXFieldMixin, models.IntegerField):
@@ -55,7 +59,12 @@ class FIXBigIntegerField(FIXFieldMixin, models.BigIntegerField):
 
 
 class FIXBooleanField(FIXFieldMixin, models.BooleanField):
-    pass
+    def get_prep_value(self, value):
+        try:
+            return super().get_prep_value(value)
+        except ValidationError:
+            # Convert string values to boolean equivalents
+            return super().get_prep_value(strtobool(str(value)) == 1)
 
 
 class FIXForeignKey(FIXFieldMixin, models.ForeignKey):

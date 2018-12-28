@@ -6,7 +6,7 @@ from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
-from atrade_backend.market.tasks import save_security_definition
+from atrade_backend.market import tasks
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -34,18 +34,22 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             self._security_req_id = None
 
             for symbol, security_id in self._security_definitions.items():
+                # Get latest market data for each security.
                 self.send_historical_market_data_request(security_id, symbol)
 
         else:
             self._security_definitions[message[Tag.Symbol].as_str] = message[
                 Tag.SecurityID
             ].as_str
-            save_security_definition.send(message)
+            # Update security definition in the database.
+            tasks.save_security_definition.send(message)
 
         return message
 
     @on(MsgType.MarketDataSnapshotFullRefresh)
     def on_market_data_snapshot_full_refresh(self, message):
+        tasks.save_market_data_snapshot(message)
+
         return message
 
     def send_security_definition_request(self, symbol=b"^.*$", req_id=None):

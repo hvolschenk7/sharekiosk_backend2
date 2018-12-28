@@ -40,10 +40,22 @@ USE_TZ = True
 # DATABASES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
-DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
+# Use pgbouncer for connection pools - https://pgbouncer.github.io/usage.html
+# DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
+DATABASES = {
+    "default": {
+        "NAME": "atrade_backend",
+        "USER": "postgres",
+        "PASSWORD": "P05tgr35",
+        "HOST": "localhost",
+        "PORT": "6432"
+    }
+}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
+
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=None)  # noqa F405
 
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
 
@@ -160,6 +162,9 @@ class Security(FIXMessageMixin, TimeStampedModel):
         help_text=_("This Flag shows if security is in Closed Period."),
     )
 
+    class Meta:
+        verbose_name_plural = _("securities")
+
     @classmethod
     def from_message(cls, message):
         """
@@ -198,6 +203,9 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
         return new
 
+    def __str__(self):
+        return f"{self.name} ({self.id})"
+
 
 class MarketData(FIXMessageMixin, TimeStampedModel):
     """
@@ -212,9 +220,16 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         help_text=_("Required. The unique security identifier."),
     )
 
-    date_time = models.DateTimeField(
-        _("date and time"),
-        help_text=_("Required. Date and time of market data entry.")
+    date = fields.FIXDateField(
+        _("date"),
+        tag=272,
+        help_text=_("Required. Date of market data entry.")
+    )
+
+    time = fields.FIXTimeField(
+        _("time"),
+        tag=273,
+        help_text=_("Required. Time of market data entry.")
     )
 
     opening_price = models.DecimalField(  # MDEntryType 4
@@ -266,24 +281,41 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         help_text=_("Required. Timestamp on which OHLC prices were recorded.")
     )
 
+    class Meta:
+        verbose_name = _("market data")
+        verbose_name_plural = _("market data")
+
     @classmethod
     def from_message(cls, message):
         """
         Extract custom fields and repeating groups.
 
         :param message: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
-        :return: A new MarketData instance with all fields extracted from 'message'.
+        :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
-        new = super().from_message(message)
+        security = Security.objects.get(id=message.SecurityID.as_str)
 
         # Market data entries
-        market_data = message.get_group(Tag.NoMDEntries)
-        num_entries = market_data.identifier.size
+        md_entries = message.get_group(Tag.NoMDEntries)
+        num_entries = md_entries.size
 
         if num_entries == 0:
             yield None
 
-        for data in market_data.instances:
-            print(data)
+        for md_entry in md_entries.instances:
+            # TODO: collate multiple entries for the same date into one model?
+            yield cls._from_md_entry(security, md_entry)
 
-        yield new
+    @classmethod
+    def _from_md_entry(cls, security, md_entry):
+        new = cls(security=security)
+
+        if md_entry.MDEntryType == 4:  # Opening price
+            new.opening_price = Decimal(md_entry.MDEntryPx.as_str)
+        elif md_entry.MDEntryType == 5:  # Closing price
+            new.closing_price = Decimal(md_entry.MDEntryPx.as_str)
+
+        return new
+
+    def __str__(self):
+        return f"{self.security.name} ({self.ohlc_timestamp})"

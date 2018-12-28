@@ -18,6 +18,15 @@ SECRET_KEY = env(
 # https://docs.djangoproject.com/en/dev/ref/settings/#test-runner
 TEST_RUNNER = "django.test.runner.DiscoverRunner"
 
+# DATABASES
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#databases
+# Don't use pgbouncer connection pool for test database
+DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
+DATABASES["default"]["ATOMIC_REQUESTS"] = True
+# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
+DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
+
 # CACHES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#caches
