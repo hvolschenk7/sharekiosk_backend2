@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime
 
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.core.exceptions import MessageProcessingError, UnknownTag
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
@@ -48,7 +49,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.MarketDataSnapshotFullRefresh)
     def on_market_data_snapshot_full_refresh(self, message):
-        # tasks.save_market_data_snapshot(message)
+        try:
+            tasks.save_market_data_snapshot.send(message)
+        except UnknownTag as e:
+            raise MessageProcessingError(f"{self.name}: .") from e
 
         return message
 
@@ -93,14 +97,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         request.set_group(
             Group(
-                (Tag.NoRelatedSym, 1), [Tag.SecurityID], (Tag.SecurityID, security_id)
+                (Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)
             )
         )
 
         request.set_group(
             Group(
                 (Tag.NoMDEntryTypes, 2),
-                [Tag.MDEntryType],
                 (Tag.MDEntryType, "2"),
                 (Tag.MDEntryType, "h"),
             )

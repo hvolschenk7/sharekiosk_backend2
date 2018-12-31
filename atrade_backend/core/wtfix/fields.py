@@ -32,12 +32,12 @@ class FIXCharField(FIXFieldMixin, models.CharField):
 
 
 class FIXDateField(FIXFieldMixin, models.DateField):
-    def get_prep_value(self, value):
+    def to_python(self, value):
         try:
-            return super().get_prep_value(value)
+            return super().to_python(value)
         except ValidationError:
             # 4AX stores dates in YYYYMMDD format - reformat to YYYY-MM-DD
-            return super().get_prep_value(
+            return super().to_python(
                 datetime.strptime(value, "%Y%m%d").strftime("%Y-%m-%d")
             )
 
@@ -59,12 +59,12 @@ class FIXBigIntegerField(FIXFieldMixin, models.BigIntegerField):
 
 
 class FIXBooleanField(FIXFieldMixin, models.BooleanField):
-    def get_prep_value(self, value):
+    def to_python(self, value):
         try:
-            return super().get_prep_value(value)
+            return super().to_python(value)
         except ValidationError:
             # Convert string values to boolean equivalents
-            return super().get_prep_value(strtobool(str(value)) == 1)
+            return super().to_python(strtobool(str(value)) == 1)
 
 
 class FIXForeignKey(FIXFieldMixin, models.ForeignKey):

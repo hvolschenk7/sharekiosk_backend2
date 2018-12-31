@@ -55,7 +55,6 @@ def security_definition_message():
     security_definition_message.set_group(
         Group(
             (Tag.NoSecurityAltID, 1),
-            [Tag.SecurityAltID, Tag.SecurityAltIDSource],
             (Tag.SecurityAltID, "TEST Desc"),
             (Tag.SecurityAltIDSource, "001"),
         )
@@ -64,7 +63,6 @@ def security_definition_message():
     security_definition_message.set_group(
         Group(
             (Tag.NoEvents, 1),
-            [Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty],
             (Tag.EventType, 5),
             (Tag.EventDate, "20160712"),
             (Tag.EventTime, "16:00:00"),
@@ -74,7 +72,6 @@ def security_definition_message():
     security_definition_message.set_group(
         Group(
             (Tag.DerivativeSymbolSfx, 1),
-            [Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID],
             (Tag.DerivativeSecurityIDSource, 4),
             (Tag.DerivativeSecurityID, "ZAE400000"),
         )
@@ -103,13 +100,6 @@ def market_data_snapshot_message():
     market_data_snapshot_message.set_group(
         Group(
             (Tag.NoMDEntries, 14),
-            [
-                Tag.MDEntryType,
-                Tag.MDEntryPx,
-                Tag.MDEntryDate,
-                Tag.MDEntryTime,
-                Tag.OpenCloseSettlFlag
-            ],
             # Dec 1st, 2018 data:
             (Tag.MDEntryType, "4"),  # Opening price
             (Tag.MDEntryPx, "5"),

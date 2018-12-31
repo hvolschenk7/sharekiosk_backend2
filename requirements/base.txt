@@ -9,7 +9,7 @@ phonenumbers==8.10.2  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==5.0.2  # https://github.com/jd/tenacity
 
 # Dramatiq
-dramatiq==1.4.0  # https://github.com/Bogdanp/dramatiq
+dramatiq==1.4.1  # https://github.com/Bogdanp/dramatiq
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.5.1  # https://github.com/Bogdanp/django_dramatiq

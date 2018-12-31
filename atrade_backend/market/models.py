@@ -4,7 +4,7 @@ from django.db import models
 from django.utils.translation import ugettext_lazy as _
 
 from model_utils.models import TimeStampedModel
-from wtfix.core.exceptions import TagNotFound
+from wtfix.core.exceptions import TagNotFound, UnknownTag
 from wtfix.protocol.common import Tag
 
 from atrade_backend.core.wtfix import fields
@@ -51,6 +51,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         _("symbol"),
         tag=55,
         max_length=50,
+        null=True,
         blank=True,
         help_text=_(
             "Ticker symbol. Common, 'human understood' representation of the security."
@@ -60,8 +61,12 @@ class Security(FIXMessageMixin, TimeStampedModel):
     settl_type = fields.FIXCharField(
         _("settlement type"),
         tag=63,
+        null=True,
+        blank=True,
         max_length=1,
-        help_text=_("Required. Number of business days (T+), the trade for the instrument will be settled."),
+        help_text=_(
+            "Required. Number of business days (T+), the trade for the instrument will be settled."
+        ),
     )
 
     ex_destination = fields.FIXCharField(
@@ -83,11 +88,17 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     security_desc = fields.FIXCharField(
-        _("description"), tag=107, max_length=150, help_text=_("Required. Security description.")
+        _("description"),
+        tag=107,
+        max_length=150,
+        help_text=_("Required. Security description."),
     )
 
     security_type = fields.FIXCharField(
-        _("type"), tag=167, max_length=150, help_text=_("Required. Indicates type of security.")
+        _("type"),
+        tag=167,
+        max_length=150,
+        help_text=_("Required. Indicates type of security."),
     )
 
     security_exchange = fields.FIXCharField(
@@ -101,6 +112,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         _("issue date"),
         tag=225,
         null=True,
+        blank=True,
         max_length=150,
         help_text=_("Required. The date on which a bond or stock offering is issued."),
     )
@@ -113,13 +125,17 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     market_depth = fields.FIXIntegerField(
-        _("market depth"), tag=264, help_text=_("Required. Depth of market for Book Snapshot.")
+        _("market depth"),
+        tag=264,
+        help_text=_("Required. Depth of market for Book Snapshot."),
     )
 
     security_trading_status = fields.FIXIntegerField(
         _("trading status"),
         tag=326,
-        help_text=_("Required. Identifies the trading status applicable to the transaction."),
+        help_text=_(
+            "Required. Identifies the trading status applicable to the transaction."
+        ),
     )
 
     min_trade_vol = fields.FIXIntegerField(
@@ -129,7 +145,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     settl_price = fields.FIXIntegerField(
-        _("settlement price"), tag=730, null=True, help_text=_("Settlement price.")
+        _("settlement price"), tag=730, null=True, blank=True, help_text=_("Settlement price.")
     )
 
     channel = fields.FIXCharField(
@@ -140,7 +156,12 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     remark_tag = fields.FIXCharField(
-        _("remarks"), tag=10196, max_length=150, help_text=_("Required. Free text remarks.")
+        _("remarks"),
+        tag=10196,
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_("Required. Free text remarks."),
     )
 
     reference_price = fields.FIXIntegerField(
@@ -222,69 +243,67 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
     )
 
     date = fields.FIXDateField(
-        _("date"),
-        tag=272,
-        help_text=_("Required. Date of market data entry.")
+        _("date"), tag=272, help_text=_("Required. Date of market data entry.")
     )
 
     time = fields.FIXTimeField(
-        _("time"),
-        tag=273,
-        help_text=_("Required. Time of market data entry.")
+        _("time"), tag=273, help_text=_("Required. Time of market data entry.")
     )
 
     opening_price = models.DecimalField(  # MDEntryType 4
         _("opening price"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. Opening price for this security on the given date.")
+        help_text=_("Required. Opening price for this security on the given date."),
     )
 
     closing_price = models.DecimalField(  # MDEntryType 5
         _("opening price"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. Opening price for this security on the given date.")
+        help_text=_("Required. Opening price for this security on the given date."),
     )
 
-    session_high = models.DecimalField(  # MDEntryType 7
+    high_price = models.DecimalField(  # MDEntryType 7
         _("trading session high price"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. Highest trading price for this security on the given date.")
+        help_text=_(
+            "Required. Highest trading price for this security on the given date."
+        ),
     )
 
     low_price = models.DecimalField(  # MDEntryType 8
         _("trading session low price"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. Lowest trading price for this security on the given date.")
+        help_text=_(
+            "Required. Lowest trading price for this security on the given date."
+        ),
     )
 
     total_volume = models.DecimalField(  # MDEntryType B
-        _("total traded volume"),
+        _("total volume traded"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. The total volume traded for this security on the given date.")
+        help_text=_(
+            "Required. The total volume traded for this security on the given date."
+        ),
     )
 
-    trade_value = models.DecimalField(  # MDEntryType v
-        _("trade value"),
+    total_value = models.DecimalField(  # MDEntryType v
+        _("total value traded"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. The total value of all trades for this security on the given date.")
-    )
-
-    ohlc_timestamp = models.DecimalField(  # MDEntryType s
-        _("OHLC timestamp"),
-        max_digits=13,
-        decimal_places=4,
-        help_text=_("Required. Timestamp on which OHLC prices were recorded.")
+        help_text=_(
+            "Required. The total value of all trades for this security on the given date."
+        ),
     )
 
     class Meta:
         verbose_name = _("market data")
         verbose_name_plural = _("market data")
+        unique_together = ("security", "date")
 
     @classmethod
     def from_message(cls, message):
@@ -301,22 +320,55 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         num_entries = md_entries.size
 
         if num_entries == 0:
-            yield None
+            return None
 
-        for md_entry in md_entries.instances:
-            # TODO: collate multiple entries for the same date into one model?
-            yield cls._from_md_entry(security, md_entry)
+        return cls._collate_entries_by_date(security, md_entries)
 
     @classmethod
-    def _from_md_entry(cls, security, md_entry):
-        new = cls(security=security)
+    def _collate_entries_by_date(cls, security, md_entries):
+        data = {"security": security}
+        types_seen = set()
 
-        if md_entry.MDEntryType == 4:  # Opening price
-            new.opening_price = Decimal(md_entry.MDEntryPx.as_str)
-        elif md_entry.MDEntryType == 5:  # Closing price
-            new.closing_price = Decimal(md_entry.MDEntryPx.as_str)
+        for md_entry in md_entries.instances:
+            if md_entry.MDEntryType.as_str in types_seen:
+                # Next entry
+                yield cls(**data)
+                types_seen.clear()
+                data = {"security": security}
 
-        return new
+            if md_entry.get(Tag.MDEntryPx, 0) == -2_147_483_648:
+                # No value available
+                continue
+
+            if md_entry.MDEntryType == 4:  # Opening price
+                data["opening_price"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == 5:  # Closing price
+                data["closing_price"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == 7:  # Session high
+                data["high_price"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == 8:  # Session low
+                data["low_price"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == "B":  # Volume traded
+                data["total_volume"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == "v":  # Value traded
+                data["total_value"] = Decimal(md_entry.MDEntryPx.as_str)
+
+            elif md_entry.MDEntryType == "s":  # Timestamp
+                data["date"] = md_entry.MDEntryDate.as_str
+                data["time"] = md_entry.MDEntryTime.as_str
+            else:
+                raise UnknownTag(
+                    f"Unknown market data entry type {md_entry.MDEntryType}."
+                )
+
+            types_seen.add(md_entry.MDEntryType.as_str)
+
+        yield cls(**data)
 
     def __str__(self):
-        return f"{self.security.name} ({self.ohlc_timestamp})"
+        return f"{self.security.name} ({self.date})"

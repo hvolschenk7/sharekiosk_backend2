@@ -1,6 +1,7 @@
 import logging
 
 import dramatiq
+from django.core.exceptions import ValidationError
 
 from atrade_backend.market.models import Security, MarketData
 
@@ -18,7 +19,11 @@ def save_security_definition(message):
     :param message: A Security Definition FIX message (MsgType "d").
     """
     security = Security.from_message(message)
-    security.save()
+    try:
+        security.full_clean()
+        security.save()
+    except ValidationError:
+        logger.exception(f"Error trying to save market data for {security}.")
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -28,6 +33,9 @@ def save_market_data_snapshot(message):
 
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
-    data = MarketData.from_message(message)
-    data.save()
-
+    for mds_entry in MarketData.from_message(message):
+        try:
+            mds_entry.full_clean()
+            mds_entry.save()
+        except ValidationError:
+            logger.exception(f"Error trying to save market data for {mds_entry.security}.")

@@ -5,6 +5,7 @@ import os
 from distutils.util import strtobool
 
 from dotenv import load_dotenv
+from wtfix.protocol.common import Tag
 
 load_dotenv()
 
@@ -35,7 +36,50 @@ PIPELINE_APPS = [
     "atrade_backend.market.wtfix.apps.mds.MarketDataServerApp",
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",
-    "atrade_backend.market.wtfix.apps.parsers.FourAXMessageParserApp",
+    "wtfix.apps.parsers.RawMessageParserApp",
     "wtfix.apps.wire.WireCommsApp",
     "wtfix.apps.sessions.ClientSessionApp",
 ]
+
+# REPEATING GROUPS
+# ------------------------------------------------------------------------------
+GROUP_TEMPLATES = {
+    # Security Definition (d)
+    Tag.NoSecurityAltID: [
+        Tag.SecurityAltID,
+        Tag.SecurityAltIDSource,
+    ],  # Security display name
+
+    Tag.DerivativeSymbolSfx: [
+        Tag.DerivativeSecurityIDSource,
+        Tag.DerivativeSecurityID,
+    ],  # Derivative ID
+
+    Tag.NoEvents: [
+        Tag.EventType,
+        Tag.EventDate,
+        Tag.EventTime,
+        Tag.UnitOfMeasureQty,
+    ],  # Events
+
+    # Historical Market Data Request (V)
+    Tag.NoRelatedSym: [
+        Tag.SecurityID
+    ],
+
+    Tag.NoMDEntryTypes: [
+        Tag.MDEntryType
+    ],
+
+    # Market Data (W)
+    Tag.NoMDEntries: [
+        Tag.MDEntryType,
+        Tag.MDEntryPx,
+        Tag.MDEntrySize,
+        Tag.MDEntryDate,
+        Tag.MDEntryTime,
+        Tag.MDUpdateAction,
+        Tag.OpenCloseSettlFlag,
+        Tag.NumberOfOrders,
+    ],  # Market data
+}

@@ -22,12 +22,11 @@ class MarketDataAdmin(admin.ModelAdmin):
     list_display = (
         "security",
         "date",
-        "ohlc_timestamp",
         "created",
         "modified",
     )
     search_fields = ["security", "name", "id"]
-    list_filter = ["security", "ohlc_timestamp", "modified"]
+    list_filter = ["security", "date", "modified"]
 
 
 admin.site.register(models.MarketData, MarketDataAdmin)
