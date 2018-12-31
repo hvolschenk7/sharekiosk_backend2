@@ -18,12 +18,11 @@ def save_security_definition(message):
 
     :param message: A Security Definition FIX message (MsgType "d").
     """
-    security = Security.from_message(message)
+    fields = Security.get_field_values_from_message(message)
     try:
-        security.full_clean()
-        security.save()
-    except ValidationError:
-        logger.exception(f"Error trying to save market data for {security}.")
+        Security.objects.update_or_create(id=message.SecurityID.as_str, defaults=fields)[0]
+    except ValidationError as e:
+        logger.error(f"Error trying to save security definition using fields {fields}: {e}.")
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -33,9 +32,9 @@ def save_market_data_snapshot(message):
 
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
-    for mds_entry in MarketData.from_message(message):
+    security = Security.objects.get(id=message.SecurityID.as_str)
+    for fields in MarketData.get_field_values_from_message(message):
         try:
-            mds_entry.full_clean()
-            mds_entry.save()
-        except ValidationError:
-            logger.exception(f"Error trying to save market data for {mds_entry.security}.")
+            MarketData.objects.update_or_create(security=security, date=fields["date"], defaults=fields)[0]
+        except ValidationError as e:
+            logger.error(f"Error trying to save market data using fields {fields}: {e}.")

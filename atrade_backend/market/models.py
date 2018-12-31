@@ -188,31 +188,32 @@ class Security(FIXMessageMixin, TimeStampedModel):
         verbose_name_plural = _("securities")
 
     @classmethod
-    def from_message(cls, message):
+    def get_field_values_from_message(cls, message):
         """
         Extract custom fields and repeating groups.
 
         :param message: A Security Definition (i.e. MsgType "d") message.
-        :return: A new Security instance with all fields extracted from 'message'.
+        :return: A dictionary of fields for this Security Definition with values set from message.
         """
-        new = super().from_message(message)
+        data = super().get_field_values_from_message(message)
 
         try:
             # Closed period
-            new.closed_period = cls._meta.get_field("closed_period").get_prep_value(
-                message[10200].as_bool
+            data["closed_period"] = cls._meta.get_field("closed_period").clean(
+                message[10200].as_bool,
+                None
             )
         except TagNotFound:
-            new.closed_period = False
+            data["closed_period"] = False
 
         # Listing date
         try:
             events = message.get_group(Tag.NoEvents)
             for event in events:
                 if event[Tag.EventType] == 5:
-                    new.listing_date = cls._meta.get_field(
+                    data["listing_date"] = cls._meta.get_field(
                         "listing_date"
-                    ).get_prep_value(event[Tag.EventDate].as_str)
+                    ).clean(event[Tag.EventDate].as_str, None)
                     break
         except TagNotFound:
             # Not a required field - skip
@@ -221,9 +222,10 @@ class Security(FIXMessageMixin, TimeStampedModel):
         # Display name
         alt_ids = message.get_group(Tag.NoSecurityAltID)
         for id_ in alt_ids:
-            new.name = id_[Tag.SecurityAltID].as_str
+            # TODO: This will use only the last alt_id - what if there are more than one?
+            data["name"] = cls._meta.get_field("name").clean(id_[Tag.SecurityAltID].as_str, None)
 
-        return new
+        return data
 
     def __str__(self):
         return f"{self.name} ({self.id})"
@@ -306,33 +308,33 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         unique_together = ("security", "date")
 
     @classmethod
-    def from_message(cls, message):
+    def get_field_values_from_message(cls, message):
         """
         Extract custom fields and repeating groups.
 
         :param message: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
-        security = Security.objects.get(id=message.SecurityID.as_str)
-
         # Market data entries
         md_entries = message.get_group(Tag.NoMDEntries)
-        num_entries = md_entries.size
 
-        if num_entries == 0:
-            return None
+        if md_entries.size == 0:
+            return []
 
-        return cls._collate_entries_by_date(security, md_entries)
+        return cls._get_values_from_md_entry(message.SecurityID.as_str, md_entries)
 
     @classmethod
-    def _collate_entries_by_date(cls, security, md_entries):
+    def _get_values_from_md_entry(cls, security_id, md_entries):
+
+        security = Security.objects.get(id=security_id)  # Security must already exist in the database.
+
         data = {"security": security}
         types_seen = set()
 
         for md_entry in md_entries.instances:
             if md_entry.MDEntryType.as_str in types_seen:
                 # Next entry
-                yield cls(**data)
+                yield data
                 types_seen.clear()
                 data = {"security": security}
 
@@ -368,7 +370,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
             types_seen.add(md_entry.MDEntryType.as_str)
 
-        yield cls(**data)
+        yield data  # Ensure we yield the last market data entry
 
     def __str__(self):
         return f"{self.security.name} ({self.date})"

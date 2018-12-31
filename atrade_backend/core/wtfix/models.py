@@ -1,20 +1,26 @@
 class FIXMessageMixin:
     @classmethod
-    def from_message(cls, message):
+    def get_field_values_from_message(cls, message):
         """
-        Constructs a new FIX model instance from the FIX message provided.
+        Retrieves the field / value pairs for this model from the provided message.
 
         :param message: A FIX message
-        :return: A FIX model with all of the fields initialized from matching tag numbers in message.
+        :return: A dictionary of fields for this model with values set from message.
         """
         data = {}
         for f in cls._meta.concrete_fields:
-            try:
-                if f.tag in message:
-                    data[f.attname] = f.get_prep_value(message[f.tag].as_str)
-                    continue
-            except AttributeError:
+            value = None
+            fix_tag = getattr(f, "tag", None)
+            if fix_tag is None:
                 # Not a FIX field - ignore
-                pass
+                continue
 
-        return cls(**data)
+            if fix_tag in message:
+                value = message[f.tag].as_str
+
+            value = f.clean(value, None)
+
+            if value is not None:
+                data[f.attname] = value
+
+        return data
