@@ -46,7 +46,7 @@ CSRF_TRUSTED_ORIGINS = [
     "localhost",
     "0.0.0.0",
     "127.0.0.1",
-    "*.atrade.co.za"
+    "*.backend.atrade.co.za"
 ]
 
 # TEMPLATES
