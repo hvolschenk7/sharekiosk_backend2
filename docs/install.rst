@@ -4,13 +4,15 @@ Install
 Database
 --------
 
-* Donwload and install postgress: https://www.postgresql.org/download/.
+* Download and install postgress: https://www.postgresql.org/download/.
 
 * Optional: `upgrade pgadmin 4 <https://www.pgadmin.org>`_ to the latest available version.
 
 Run pgadmin4 and confirm that you can access the database administration dashboard from your browser.
 
 * Create a new database using the pgadmin4 interface.
+
+* Download and install pgbouncer: https://pgbouncer.github.io
 
 
 redis
@@ -21,21 +23,6 @@ redis
 * Confirm that the redis server starts successfully by running::
 
     $ redis-server /usr/local/etc/redis.conf
-
-
-Celery
-------
-
-This app comes with Celery.
-
-To run a celery worker:
-
-.. code-block:: bash
-
-    cd atrade_backend
-    celery -A atrade_backend.taskapp worker -l info
-
-Please note: For Celery's import magic to work, it is important *where* the celery commands are run. If you are in the same folder with *manage.py*, you should be right.
 
 
 Email Server
@@ -149,7 +136,7 @@ Multi-tenant domains
 In order to simulate multiple tenants in the development environment, you will need to add additional entries to your
 hosts file (e.g. /etc/hosts on OSX and Linux):
 
-    $ 127.0.0.1	dev.backend.atrade.co.za
+    $ 127.0.0.1	dev.backend.atrade.co.za, tenant-1.backend.atrade.co.za, tenant-2.backend.atrade.co.za
 
 
 Migrations
@@ -184,14 +171,14 @@ Migrations
     - trading portal URL: https://platform.atrade.co.za
     - support email: general@atrade.co.za
     - support phone number: +27870953359
-    - domain: backend.atrade.co.za
+    - domain: backend.atrade.co.za  # <-- should be the same as the FULL hostname on the server
     - is primary (leave blank to use 'True')::
 
     $ python manage.py create_tenant
 
 * Add the tenant's domain name to the ALLOWED_HOSTS setting, e.g.::
 
-    $ ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "new_tenant_domain_name"]
+    $ ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "<new_tenant's_domain_name>"]
 
 * Create the first database 'admin' user::
 

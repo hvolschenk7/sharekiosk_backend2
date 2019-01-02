@@ -46,7 +46,9 @@ CSRF_TRUSTED_ORIGINS = [
     "localhost",
     "0.0.0.0",
     "127.0.0.1",
-    "156.38.161.34" "156.38.161.34" "test.backend.atrade.co.za",
+    "156.38.161.34",
+    "test.backend.atrade.co.za",
+    "debian-vm.backend.atrade.co.za"
 ]
 
 # TEMPLATES
@@ -168,8 +170,6 @@ LOGGING = {
         REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
     },
 }
-
-SENTRY_CELERY_LOGLEVEL = env.int("DJANGO_SENTRY_LOG_LEVEL", logging.INFO)
 
 # https://docs.sentry.io/clients/python/advanced/#client-arguments
 RAVEN_CONFIG = {

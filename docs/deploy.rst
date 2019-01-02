@@ -24,7 +24,7 @@ To start the application, make sure that the required services are running befor
 
     $ systemctl start redis
     $ systemctl start nginx
-    $ python manage.py rundramatiq
+    $ supervisorctl start dramatiq
     $ supervisorctl start atrade_backend
 
 Maintenance mode
