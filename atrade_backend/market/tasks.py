@@ -35,6 +35,11 @@ def save_market_data_snapshot(message):
     security = Security.objects.get(id=message.SecurityID.as_str)
     for fields in MarketData.get_field_values_from_message(message):
         try:
+            if fields.get("opening_price", None) is None:
+                logger.warning(f"Not saving market data for {security} on {fields['date']} "
+                               "- no price information available.")
+                continue
+
             MarketData.objects.update_or_create(security=security, date=fields["date"], defaults=fields)[0]
         except ValidationError as e:
             logger.error(f"Error trying to save market data using fields {fields}: {e}.")

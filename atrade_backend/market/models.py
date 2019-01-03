@@ -173,6 +173,8 @@ class Security(FIXMessageMixin, TimeStampedModel):
     instrument_expired = fields.FIXBooleanField(
         _("expired"),
         tag=16458,
+        null=True,
+        blank=True,
         default=False,
         help_text=_("Instrument expiration flag."),
     )
@@ -180,6 +182,8 @@ class Security(FIXMessageMixin, TimeStampedModel):
     closed_period = fields.FIXBooleanField(
         _("closed period"),
         tag=10200,
+        null=True,
+        blank=True,
         default=False,
         help_text=_("This Flag shows if security is in Closed Period."),
     )
