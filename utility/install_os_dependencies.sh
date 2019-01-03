@@ -34,10 +34,9 @@ function usage_message()
 
 		Commands that require superuser permission:
 		    install     Install packages defined on ${OS_REQUIREMENTS_FILENAME} file. Note: This
-		                does not upgrade the packages already installed for new versions, even if
-		                new version is available in the repository.
-		    upgrade     Same that install, but upgrade the already installed packages, if new
-		                version is available.
+		                will not upgrade existing packages, even if new versions are available
+		                in the repository.
+		    upgrade     Upgrade existing packages if new versions are available.
 	EOF
 }
 

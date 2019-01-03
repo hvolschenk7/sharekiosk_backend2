@@ -1,23 +1,38 @@
-##basic build dependencies of various Django apps for Debian Jessie 9.x
-#build-essential metapackage install: make, gcc, g++,
+# Basic build dependencies for Debian Jessie 9.x
+
+# Utils
+git-core
+curl
+ufw
+supervisor
+
+# Python build dependencies
+# See https://github.com/pyenv/pyenv/wiki/Common-build-problems#requirements
+make
 build-essential
-#required to translate
-gettext
-python3-dev
-
-##shared dependencies of:
-##Pillow, pylibmc
+libssl-dev
 zlib1g-dev
+libbz2-dev
+libreadline-dev
+libsqlite3-dev
+wget
+llvm
+libncurses5-dev
+libncursesw5-dev
+xz-utils
+tk-dev
+libffi-dev
+liblzma-dev
+python-openssl
 
-##Postgresql and psycopg2 dependencies
+# Databases
+# redis
+redis-server
+
+# postgres
+postgresql
 libpq-dev
+pgbouncer
 
-##Pillow dependencies
-libtiff5-dev
-libjpeg62-turbo-dev
-libfreetype6-dev
-liblcms2-dev
-libwebp-dev
-
-##django-extensions
-graphviz-dev
+# Web server
+nginx
