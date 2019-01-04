@@ -8,7 +8,7 @@ from django.db import models
 # parsing FIX messages into Django models.
 
 
-class FIXFieldMixin:
+class FIXField(models.Field):
 
     tag = None
 
@@ -30,11 +30,11 @@ class FIXFieldMixin:
         return f"{super().__repr__()[:-1]} ({self.tag})>"
 
 
-class FIXCharField(FIXFieldMixin, models.CharField):
+class FIXCharField(FIXField, models.CharField):
     pass
 
 
-class FIXDateField(FIXFieldMixin, models.DateField):
+class FIXDateField(FIXField, models.DateField):
     def to_python(self, value):
         try:
             return super().to_python(value)
@@ -45,23 +45,27 @@ class FIXDateField(FIXFieldMixin, models.DateField):
             )
 
 
-class FIXTimeField(FIXFieldMixin, models.TimeField):
+class FIXTimeField(FIXField, models.TimeField):
     pass
 
 
-class FIXDateTimeField(FIXFieldMixin, models.DateTimeField):
+class FIXDateTimeField(FIXField, models.DateTimeField):
     pass
 
 
-class FIXIntegerField(FIXFieldMixin, models.IntegerField):
+class FIXIntegerField(FIXField, models.IntegerField):
     pass
 
 
-class FIXBigIntegerField(FIXFieldMixin, models.BigIntegerField):
+class FIXBigIntegerField(FIXField, models.BigIntegerField):
     pass
 
 
-class FIXBooleanField(FIXFieldMixin, models.BooleanField):
+class FIXDecimalField(FIXField, models.DecimalField):
+    pass
+
+
+class FIXBooleanField(FIXField, models.BooleanField):
     def to_python(self, value):
         try:
             return super().to_python(value)
@@ -70,7 +74,7 @@ class FIXBooleanField(FIXFieldMixin, models.BooleanField):
             return super().to_python(strtobool(str(value)) == 1)
 
 
-class FIXForeignKey(FIXFieldMixin, models.ForeignKey):
+class FIXForeignKey(FIXField, models.ForeignKey):
     def __init__(
         self,
         to,
@@ -95,5 +99,5 @@ class FIXForeignKey(FIXFieldMixin, models.ForeignKey):
         )
 
 
-class FIXOneToOneField(FIXFieldMixin, models.OneToOneField):
+class FIXOneToOneField(FIXField, models.OneToOneField):
     pass

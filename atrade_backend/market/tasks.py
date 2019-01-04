@@ -1,9 +1,14 @@
 import logging
 
 import dramatiq
+from django import db
 from django.core.exceptions import ValidationError
 
-from atrade_backend.market.models import Security, MarketData, SecurityTradingStatus
+from atrade_backend.market.models import (
+    Security,
+    MarketData,
+    SecurityTradingStatus,
+    MarketDataEntry)
 
 logger = logging.getLogger(__name__)
 
@@ -18,41 +23,74 @@ def save_security_definition(message):
 
     :param message: A Security Definition FIX message (MsgType "d").
     """
-    fields = Security.get_field_values_from_message(message)
+    fields = Security.get_field_defaults_from_fieldset(message)
     try:
         Security.objects.update_or_create(id=message.SecurityID.as_str, defaults=fields)
     except ValidationError as e:
-        logger.error(f"Error trying to save security definition using fields {fields}: {e}.")
+        logger.error(
+            f"Error trying to save security definition using fields {fields}: {e}."
+        )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_trading_status(message):
-    fields = SecurityTradingStatus.get_field_values_from_message(message)
+    fields = SecurityTradingStatus.get_field_defaults_from_fieldset(message)
     try:
-        SecurityTradingStatus.objects.update_or_create(security__id=message.SecurityID.as_str, defaults=fields)
+        SecurityTradingStatus.objects.update_or_create(
+            security__id=message.SecurityID.as_str, defaults=fields
+        )
     except ValidationError as e:
-        logger.error(f"Error trying to save security trading status using fields {fields}: {e}.")
+        logger.error(
+            f"Error trying to save security trading status using fields {fields}: {e}."
+        )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def save_market_data_snapshot(message):
+def save_market_data_history(message):
     """
     Saves historical market data for a Market Data Snapshot Full Refresh message to the database.
 
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     security = Security.objects.get(id=message.SecurityID.as_str)
-    try:
-        for fields in MarketData.get_field_values_from_message(message):
-            try:
-                if fields.get("opening_price", None) is None or fields.get("closing_price", None) is None:
-                    logger.warning(f"Not saving market data for {security} on {fields['date']} "
-                                   "- price information incomplete.")
-                    continue
+    for fields in MarketData.get_field_defaults_from_fieldset(message):
+        try:
+            MarketData.objects.update_or_create(
+                security=security, date=fields["date"], defaults=fields
+            )
+        except db.IntegrityError as e:
+            logger.error(
+                f"Could not save save market data using fields {fields}: {e}."
+            )
 
-                MarketData.objects.update_or_create(security=security, date=fields["date"], defaults=fields)
-            except ValidationError as e:
-                logger.error(f"Error trying to save market data using fields {fields}: {e}.")
-    except Exception as ex:
-        # TODO: Remove this error logging once root cause of dramatiq encoding errors have been found
-        logger.exception(f"### ERROR ###: {message}.")
+
+@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+def save_market_data_snapshot(message):
+    """
+    Saves market data entries for a Market Data Snapshot Full Refresh message to the database.
+
+    :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
+    """
+    security = Security.objects.get(id=message.SecurityID.as_str)
+    for fields in MarketDataEntry.get_field_defaults_from_fieldset(message):
+
+        md_update_action = message.get("MDUpdateAction", 0)  # Default to 'New'
+
+        if md_update_action == 2:  # Delete
+            MarketDataEntry.objects.filter(
+                security=security,
+                entry_type=fields["entry_type"],
+                position_no=fields["position_no"],
+            ).delete()
+        else:
+            try:
+                MarketDataEntry.objects.update_or_create(
+                    security=security,
+                    entry_type=fields["entry_type"],
+                    position_no=fields["position_no"],
+                    defaults=fields,
+                )
+            except db.IntegrityError as e:
+                logger.error(
+                    f"Could not save market data entry using fields {fields}: {e}."
+                )

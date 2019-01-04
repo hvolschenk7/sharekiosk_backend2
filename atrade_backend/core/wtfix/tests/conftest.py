@@ -21,5 +21,12 @@ class DummyFixModel(FIXMessageMixin, models.Model):
         default=False
     )
 
+    fix_int_field = fields.FIXIntegerField(
+        tag=3,
+        null=True,
+        blank=True,
+        default=False
+    )
+
     class Meta:
         managed = False  # Don't try to run migrations for this model during testing.

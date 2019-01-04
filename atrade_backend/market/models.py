@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -10,6 +8,30 @@ from wtfix.protocol.common import Tag
 
 from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
+
+ENTRY_TYPE = Choices(
+    (0, _("Bid")),
+    (1, _("Offer")),
+    (2, _("Trade")),
+    (4, _("Opening Price")),
+    (5, _("Closing Price")),
+    (6, _("Settlement Price")),
+    (7, _("Trading Session High Price")),
+    (8, _("Trading Session Low Price")),
+    (9, _("Trading Session VWAP Price")),
+    ("B", _("Total Traded Volume")),
+    ("D", _("Best Bid")),
+    ("F", _("Best Offer")),
+    ("K", _("Market Capital")),
+    ("x", _("7 Days High")),
+    ("w", _("7 Days Low")),
+    ("y", _("28 Days High")),
+    ("z", _("28 Days Low")),
+    ("X", _("52 Week High")),
+    ("W", _("52 Week Low")),
+    ("v", _("Trade Value")),
+    ("l", _("Previous Closing")),
+)
 
 
 class Security(FIXMessageMixin, TimeStampedModel):
@@ -146,7 +168,11 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     settl_price = fields.FIXIntegerField(
-        _("settlement price"), tag=730, null=True, blank=True, help_text=_("Settlement price.")
+        _("settlement price"),
+        tag=730,
+        null=True,
+        blank=True,
+        help_text=_("Settlement price."),
     )
 
     channel = fields.FIXCharField(
@@ -193,42 +219,37 @@ class Security(FIXMessageMixin, TimeStampedModel):
         verbose_name_plural = _("securities")
 
     @classmethod
-    def get_field_values_from_message(cls, message):
+    def get_field_defaults_from_fieldset(cls, fieldset):
         """
         Extract custom fields and repeating groups.
 
-        :param message: A Security Definition (i.e. MsgType "d") message.
+        :param fieldset: A Security Definition (i.e. MsgType "d") message.
         :return: A dictionary of fields for this Security Definition with values set from message.
         """
-        data = super().get_field_values_from_message(message)
+        data = super().get_field_defaults_from_fieldset(fieldset)
 
         try:
             # Closed period
-            data["closed_period"] = cls._meta.get_field("closed_period").clean(
-                message[10200].as_bool,
-                None
-            )
+            data["closed_period"] = fieldset[10200].as_bool
         except TagNotFound:
             data["closed_period"] = False
 
         # Listing date
         try:
-            events = message.get_group(Tag.NoEvents)
+            events = fieldset.get_group(Tag.NoEvents)
             for event in events:
                 if event[Tag.EventType] == 5:
-                    data["listing_date"] = cls._meta.get_field(
-                        "listing_date"
-                    ).clean(event[Tag.EventDate].as_str, None)
+                    data["listing_date"] = event[Tag.EventDate].as_str
                     break
         except TagNotFound:
             # Not a required field - skip
             pass
 
         # Display name
-        alt_ids = message.get_group(Tag.NoSecurityAltID)
+        alt_ids = fieldset.get_group(Tag.NoSecurityAltID)
         for id_ in alt_ids:
             # TODO: This will use only the last alt_id - what if there are more than one?
-            data["name"] = cls._meta.get_field("name").clean(id_[Tag.SecurityAltID].as_str, None)
+            data["name"] = id_[Tag.SecurityAltID].as_str
 
         return data
 
@@ -276,7 +297,7 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
         _("status"),
         tag=326,
         choices=TRADING_STATUS,
-        help_text=_("Required. The security's trading status.")
+        help_text=_("Required. The security's trading status."),
     )
 
     def __str__(self):
@@ -360,25 +381,27 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         unique_together = ("security", "date")
 
     @classmethod
-    def get_field_values_from_message(cls, message):
+    def get_field_defaults_from_fieldset(cls, fieldset):
         """
         Extract custom fields and repeating groups.
 
-        :param message: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
+        :param fieldset: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
         # Market data entries
-        md_entries = message.get_group(Tag.NoMDEntries)
+        md_entries = fieldset.get_group(Tag.NoMDEntries)
 
         if md_entries.size == 0:
             return []
 
-        return cls._get_values_from_md_entry(message.SecurityID.as_str, md_entries)
+        return cls._get_values_from_md_entry(fieldset.SecurityID.as_str, md_entries)
 
     @classmethod
     def _get_values_from_md_entry(cls, security_id, md_entries):
 
-        security = Security.objects.get(id=security_id)  # Security must already exist in the database.
+        security = Security.objects.get(
+            id=security_id
+        )  # Security must already exist in the database.
 
         data = {"security": security}
         types_seen = set()
@@ -387,30 +410,33 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
             if md_entry.MDEntryType.as_str in types_seen:
                 # Next entry
                 yield data
+
                 types_seen.clear()
                 data = {"security": security}
 
-            if md_entry.get(Tag.MDEntryPx, 0) == -2_147_483_648:
-                # No value available
-                continue
+            try:
+                md_entry_price = md_entry.MDEntryPx.as_str
+
+            except TagNotFound:
+                md_entry_price = None
 
             if md_entry.MDEntryType == 4:  # Opening price
-                data["opening_price"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["opening_price"] = md_entry_price
 
             elif md_entry.MDEntryType == 5:  # Closing price
-                data["closing_price"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["closing_price"] = md_entry_price
 
             elif md_entry.MDEntryType == 7:  # Session high
-                data["high_price"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["high_price"] = md_entry_price
 
             elif md_entry.MDEntryType == 8:  # Session low
-                data["low_price"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["low_price"] = md_entry_price
 
             elif md_entry.MDEntryType == "B":  # Volume traded
-                data["total_volume"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["total_volume"] = md_entry_price
 
             elif md_entry.MDEntryType == "v":  # Value traded
-                data["total_value"] = Decimal(md_entry.MDEntryPx.as_str)
+                data["total_value"] = md_entry_price
 
             elif md_entry.MDEntryType == "s":  # Timestamp
                 data["date"] = md_entry.MDEntryDate.as_str
@@ -426,3 +452,113 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     def __str__(self):
         return f"{self.security.name} ({self.date})"
+
+
+class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
+    """
+    Model for storing market data entries for securities.
+    """
+
+    security = fields.FIXForeignKey(
+        Security,
+        on_delete=models.CASCADE,
+        related_name="market_data_entry",
+        tag=48,
+        help_text=_("Required. The unique security identifier."),
+    )
+
+    entry_type = fields.FIXIntegerField(
+        _("entry type"), tag=269, choices=ENTRY_TYPE, help_text=_("Required. Market data entry type.")
+    )
+
+    price = fields.FIXDecimalField(
+        _("entry price"),
+        tag=270,
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Price of the market data entry."),
+    )
+
+    size = fields.FIXDecimalField(
+        _("entry size"),
+        tag=271,
+        null=True,
+        blank=True,
+        max_digits=13,
+        decimal_places=4,
+        help_text=_("Quantity or volume represented by the market data entry."),
+    )
+
+    date = fields.FIXDateField(
+        _("date"),
+        tag=272,
+        null=True,
+        blank=True,
+        help_text=_("Date of market data entry."),
+    )
+
+    time = fields.FIXTimeField(
+        _("time"),
+        tag=273,
+        null=True,
+        blank=True,
+        help_text=_("Time of market data entry."),
+    )
+
+    num_orders = fields.FIXIntegerField(
+        _("number of orders"),
+        tag=346,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Number of individual orders making up the size volume in an Aggregated Book."
+        ),
+    )
+
+    position_no = fields.FIXIntegerField(
+        _("position number"),
+        tag=290,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Display position of a bid or offer, numbered from most competitive to least competitive, "
+            "per market side, beginning with 0."
+        ),
+    )
+
+    class Meta:
+        verbose_name = _("market data entry")
+        verbose_name_plural = _("market data entries")
+        unique_together = ("security", "entry_type", "position_no")
+
+    @classmethod
+    def get_field_defaults_from_fieldset(cls, fieldset):
+        """
+        Extract custom fields and repeating groups.
+
+        :param fieldset: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
+        :return: A generator of MarketData instances with all fields extracted from 'message'.
+        """
+        # Market data entries
+        md_entries = fieldset.get_group(Tag.NoMDEntries)
+
+        if md_entries.size == 0:
+            return []
+
+        return cls._get_md_entries(fieldset.SecurityID.as_str, md_entries)
+
+    @classmethod
+    def _get_md_entries(cls, security_id, md_entries):
+
+        security = Security.objects.get(
+            id=security_id
+        )  # Security must already exist in the database.
+
+        for md_entry in md_entries.instances:
+            data = super().get_field_defaults_from_fieldset(md_entry)
+            data["security"] = security
+
+            yield data
+
+    def __str__(self):
+        return f"{self.security.name} ({self.get_entry_type_display()})"

@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
+from wtfix.core import utils
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.pipeline import BasePipeline
@@ -134,7 +135,7 @@ async def sample_w_historical_msg(unsync_event_loop, decoder_app, msg_parser_app
     await msg_parser_app.initialize()
 
     rm = decoder_app.on_receive(
-        sample_raw_d_msg
+        sample_raw_w_historical_msg
     )  # Pre-process message as would be the case in normal pipeline
 
     return msg_parser_app.on_receive(rm)
@@ -207,17 +208,98 @@ def sample_raw_w_snapshot_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_w_snapshot_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_historical_msg):
+async def sample_w_snapshot_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg):
     """
     :return: A parsed MarketDataSnapshotFullRefresh (W) FIX message, based on sample received from 4AX staging server
     """
     await msg_parser_app.initialize()
 
     rm = decoder_app.on_receive(
-        sample_raw_d_msg
+        sample_raw_w_snapshot_msg
     )  # Pre-process message as would be the case in normal pipeline
 
     return msg_parser_app.on_receive(rm)
+
+
+@pytest.fixture
+def w_snapshot_msg():
+    """
+    Market Data Snapshot message (MsgType "W")
+    """
+    market_data_snapshot_message = generic_message_factory(
+        (Tag.SecurityID, "1000000001"),
+        (Tag.MDReqID, 0),
+        (10046, 100),
+        (10216, 0),
+    )
+
+    market_data_snapshot_message.set_group(
+        Group(
+            (Tag.NoMDEntries, 10),
+            # Leading bid
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryPx, "10"),   # Price
+            (Tag.MDEntrySize, "10"),  # Size
+            (Tag.NumberOfOrders, "2"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 0),  # Position
+            # 2nd bid
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryPx, "8"),  # Price
+            (Tag.MDEntrySize, "100"),  # Size
+            (Tag.NumberOfOrders, "1"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 1),  # Position
+            # 3rd bid
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryPx, "7"),  # Price
+            (Tag.MDEntrySize, "1000"),  # Size
+            (Tag.NumberOfOrders, "50"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 2),  # Position
+            # 4th bid - empty
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 3),  # Position
+            # 5th bid - empty
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 4),  # Position
+            # Leading offer
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryPx, "11"),  # Price
+            (Tag.MDEntrySize, "1000"),  # Size
+            (Tag.NumberOfOrders, "25"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 0),  # Position
+            # 2nd offer - empty
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 1),  # Position
+            # 3rd offer - empty
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 2),  # Position
+            # 4th offer - empty
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 3),  # Position
+            # 5th offer - empty
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryPx, utils.null),  # Price
+            (Tag.MDEntrySize, "0"),  # Size
+            (Tag.NumberOfOrders, "0"),  # No. of individual orders
+            (Tag.MDEntryPositionNo, 4),  # Position
+        )
+    )
+
+    return market_data_snapshot_message
 
 
 @pytest.fixture

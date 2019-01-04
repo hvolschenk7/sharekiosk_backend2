@@ -1,6 +1,6 @@
 import pytest
 
-from atrade_backend.market.models import Security, MarketData, SecurityTradingStatus
+from atrade_backend.market.models import Security, MarketData, SecurityTradingStatus, MarketDataEntry
 from atrade_backend.market import tasks
 from atrade_backend.market.tests.factories import SecurityFactory
 
@@ -40,26 +40,41 @@ def test_save_security_trading_status(sample_f_msg):
 
 
 @pytest.mark.asyncio
-async def test_save_market_data(unsync_event_loop, msg_parser_app, decoder_app, sample_raw_w_historical_msg):
+async def test_save_market_data_history(unsync_event_loop, msg_parser_app, decoder_app, sample_w_historical_msg):
     await msg_parser_app.initialize()
 
-    rm = decoder_app.on_receive(
-        sample_raw_w_historical_msg
-    )  # Pre-process message as would be the case in normal pipeline
-
-    market_data_snapshot_message = msg_parser_app.on_receive(rm)
-    security_id = market_data_snapshot_message.SecurityID.as_str
-
+    security_id = sample_w_historical_msg.SecurityID.as_str
     SecurityFactory(id=security_id).save()  # Create the security instance that this market data will be linked to.
 
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
 
-        tasks.save_market_data_snapshot(market_data_snapshot_message)
+        tasks.save_market_data_history(sample_w_historical_msg)
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
+
+        return
+
+    assert False  # Should not reach here.
+
+
+@pytest.mark.asyncio
+async def test_save_market_data_snapshot(unsync_event_loop, msg_parser_app, decoder_app, sample_w_snapshot_msg):
+    await msg_parser_app.initialize()
+
+    security_id = sample_w_snapshot_msg.SecurityID.as_str
+    SecurityFactory(id=security_id).save()  # Create the security instance that this market data will be linked to.
+
+    try:
+        MarketDataEntry.objects.get(security__id=security_id)
+    except MarketDataEntry.DoesNotExist:
+
+        tasks.save_market_data_snapshot(sample_w_snapshot_msg)
+        data = MarketDataEntry.objects.filter(security__id=security_id)
+
+        assert data.count() == 0
 
         return
 

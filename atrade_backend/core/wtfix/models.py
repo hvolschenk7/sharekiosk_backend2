@@ -1,10 +1,10 @@
 class FIXMessageMixin:
     @classmethod
-    def get_field_values_from_message(cls, message):
+    def get_field_defaults_from_fieldset(cls, fieldset):
         """
         Retrieves the field / value pairs for this model from the provided message.
 
-        :param message: A FIX message
+        :param fieldset: A FIX FieldSet
         :return: A dictionary of fields for this model with values set from message.
         """
         data = {}
@@ -15,12 +15,9 @@ class FIXMessageMixin:
                 # Not a FIX field - ignore
                 continue
 
-            if fix_tag in message:
-                value = message[f.tag].as_str
+            if fix_tag in fieldset:
+                value = fieldset[fix_tag].as_str
 
-            value = f.clean(value, None)
-
-            if value is not None:
-                data[f.attname] = value
+            data[f.attname] = value
 
         return data

@@ -52,11 +52,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     def on_market_data_snapshot_full_refresh(self, message):
         try:
             if message.SubscriptionRequestType.as_str == "h":
-                tasks.save_market_data_snapshot.send(message)
+                tasks.save_market_data_history.send(message)
         except TagNotFound as e:
             if e.tag == Tag.SubscriptionRequestType:
                 pass
-                # tasks.save_market_data_snapshot.send(message)
+                tasks.save_market_data_snapshot.send(message)
             else:
                 raise e
 
