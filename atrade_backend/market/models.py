@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from model_utils import Choices
 
 from model_utils.models import TimeStampedModel
 from wtfix.core.exceptions import TagNotFound, UnknownTag
@@ -235,6 +236,53 @@ class Security(FIXMessageMixin, TimeStampedModel):
         return f"{self.name} ({self.id})"
 
 
+class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
+    """
+    Model for storing a security's last recorded trading status.
+    """
+
+    TRADING_STATUS = Choices(
+        (20, _("Unknown or Invalid")),
+        (21, _("Pre-Open")),
+        (23, _("Fast Market")),
+        (24, _("Open")),
+        (25, _("Pre-Close")),
+        (26, _("Closed")),
+        (28, _("Market Suspended")),
+        (29, _("Rotating")),
+        (30, _("Cross")),
+        (31, _("No Cancel")),
+        (32, _("Pre-Cross")),
+        (33, _("Trading Full")),
+        (34, _("Limit Price Enabled")),
+        (36, _("Market State Call Auction")),
+        (37, _("Market State Surveillance")),
+    )
+
+    class Meta:
+        verbose_name = _("security trading status")
+        verbose_name_plural = verbose_name
+
+    security = fields.FIXOneToOneField(
+        Security,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="trading_status",
+        tag=48,
+        help_text=_("Required. The unique security identifier."),
+    )
+
+    status = fields.FIXIntegerField(
+        _("status"),
+        tag=326,
+        choices=TRADING_STATUS,
+        help_text=_("Required. The security's trading status.")
+    )
+
+    def __str__(self):
+        return f"{self.security.name} ({self.get_status_display()})"
+
+
 class MarketData(FIXMessageMixin, TimeStampedModel):
     """
     Model for storing market data for securities.
@@ -308,7 +356,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     class Meta:
         verbose_name = _("market data")
-        verbose_name_plural = _("market data")
+        verbose_name_plural = verbose_name
         unique_together = ("security", "date")
 
     @classmethod

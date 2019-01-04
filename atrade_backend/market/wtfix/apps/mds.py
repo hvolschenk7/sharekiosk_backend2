@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 
 from wtfix.apps.base import MessageTypeHandlerApp, on
-from wtfix.core.exceptions import MessageProcessingError, UnknownTag
+from wtfix.core.exceptions import TagNotFound
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
@@ -36,7 +36,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
             for symbol, security_id in self._security_definitions.items():
                 # Get latest market data for each security.
-                self.send_historical_market_data_request(security_id, symbol)
+                self.send_historical_market_data_request(security_id)
+                self.send_market_data_request(security_id)
 
         else:
             self._security_definitions[message[Tag.Symbol].as_str] = message[
@@ -50,10 +51,20 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @on(MsgType.MarketDataSnapshotFullRefresh)
     def on_market_data_snapshot_full_refresh(self, message):
         try:
-            tasks.save_market_data_snapshot.send(message)
-        except UnknownTag as e:
-            raise MessageProcessingError(f"{self.name}: .") from e
+            if message.SubscriptionRequestType.as_str == "h":
+                tasks.save_market_data_snapshot.send(message)
+        except TagNotFound as e:
+            if e.tag == Tag.SubscriptionRequestType:
+                pass
+                # tasks.save_market_data_snapshot.send(message)
+            else:
+                raise e
 
+        return message
+
+    @on(MsgType.SecurityStatus)
+    def on_security_status(self, message):
+        tasks.save_security_trading_status.send(message)
         return message
 
     def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
@@ -73,12 +84,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         self.pipeline.send(request)
 
     def send_historical_market_data_request(
-        self,
-        security_id,
-        symbol=None,
-        from_date: datetime = None,
-        to_date: datetime = None,
-        entry_types=None,
+        self, security_id, from_date: datetime = None, to_date: datetime = None
     ):
 
         if from_date is None:
@@ -89,24 +95,15 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.MarketDataRequest),
-            (Tag.NoRelatedSym, 1),  # number of symbols
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, "h"),  # Historical request
             (Tag.MarketDepth, 0),
         )
 
-        request.set_group(
-            Group(
-                (Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)
-            )
-        )
+        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
 
         request.set_group(
-            Group(
-                (Tag.NoMDEntryTypes, 2),
-                (Tag.MDEntryType, "2"),
-                (Tag.MDEntryType, "h"),
-            )
+            Group((Tag.NoMDEntryTypes, 2), (Tag.MDEntryType, 2), (Tag.MDEntryType, "h"))
         )
 
         request[9956] = 1
@@ -114,5 +111,28 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request[9958] = int(from_date.timestamp())
         request[9959] = int(to_date.timestamp())
         request[9960] = 1
+
+        self.pipeline.send(request)
+
+    def send_market_data_request(self, security_id):
+
+        request = generic_message_factory(
+            (Tag.MsgType, MsgType.MarketDataRequest),
+            (Tag.MDReqID, uuid.uuid4().hex),
+            (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
+            (Tag.MarketDepth, 0),
+            (Tag.AggregatedBook, True),
+        )
+
+        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
+
+        request.set_group(
+            Group(
+                (Tag.NoMDEntryTypes, 3),
+                (Tag.MDEntryType, 0),  # Best bid
+                (Tag.MDEntryType, 1),  # Best offer
+                (Tag.MDEntryType, 2),  # Last trade
+            )
+        )
 
         self.pipeline.send(request)

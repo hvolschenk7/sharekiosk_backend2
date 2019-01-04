@@ -17,6 +17,21 @@ class SecurityAdmin(admin.ModelAdmin):
 admin.site.register(models.Security, SecurityAdmin)
 
 
+class SecurityTradingStatusAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "security",
+        "status",
+        "created",
+        "modified",
+    )
+    search_fields = ["security_id", "id"]
+    list_filter = ["status"]
+
+
+admin.site.register(models.SecurityTradingStatus, SecurityTradingStatusAdmin)
+
+
 class MarketDataAdmin(admin.ModelAdmin):
 
     list_display = (

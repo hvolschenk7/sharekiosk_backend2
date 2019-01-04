@@ -6,21 +6,21 @@ from atrade_backend.market.models import Security, MarketData
 
 
 class TestSecurity:
-    def test_get_values_from_message(self, security_definition_message):
-        fields = Security.get_field_values_from_message(security_definition_message)
+    def test_get_values_from_message(self, d_msg):
+        fields = Security.get_field_values_from_message(d_msg)
 
-        assert fields["id"] == security_definition_message[Tag.SecurityID]
+        assert fields["id"] == d_msg[Tag.SecurityID]
         assert fields["closed_period"] is True
         assert fields["listing_date"] == datetime.date(2016, 7, 12)
         assert fields["name"] == "TEST Desc"
 
 
 class TestMarketData:
-    def test_get_values_from_message(self, security_definition_message, market_data_snapshot_message):
-        security = Security(**Security.get_field_values_from_message(security_definition_message))
+    def test_get_values_from_message(self, d_msg, w_historical_msg):
+        security = Security(**Security.get_field_values_from_message(d_msg))
         security.save()
 
-        for fields in MarketData.get_field_values_from_message(market_data_snapshot_message):
+        for fields in MarketData.get_field_values_from_message(w_historical_msg):
             MarketData(**fields).save()
 
         assert MarketData.objects.count() == 2

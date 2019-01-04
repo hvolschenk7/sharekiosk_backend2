@@ -81,5 +81,6 @@ GROUP_TEMPLATES = {
         Tag.MDUpdateAction,
         Tag.OpenCloseSettlFlag,
         Tag.NumberOfOrders,
+        Tag.MDEntryPositionNo
     ],  # Market data
 }

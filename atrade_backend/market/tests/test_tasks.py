@@ -1,37 +1,66 @@
 import pytest
 
-from atrade_backend.market.models import Security, MarketData
+from atrade_backend.market.models import Security, MarketData, SecurityTradingStatus
 from atrade_backend.market import tasks
+from atrade_backend.market.tests.factories import SecurityFactory
 
 
-def test_save_security_definition(security_definition_message):
+def test_save_security_definition(d_msg):
     try:
-        Security.objects.get(id=security_definition_message.SecurityID.as_str)
+        Security.objects.get(id=d_msg.SecurityID.as_str)
     except Security.DoesNotExist:
 
-        tasks.save_security_definition(security_definition_message)
-        security = Security.objects.get(id=security_definition_message.SecurityID.as_str)
+        tasks.save_security_definition(d_msg)
+        security = Security.objects.get(id=d_msg.SecurityID.as_str)
 
-        assert security.id == security_definition_message.SecurityID
+        assert security.id == d_msg.SecurityID
 
         return
 
     assert False  # Should not reach here.
 
 
-@pytest.mark.skip("TODO")
+def test_save_security_trading_status(sample_f_msg):
+    security_id = sample_f_msg.SecurityID.as_str
+
+    SecurityFactory(id=security_id).save()  # Create the security instance that this status will be linked to.
+
+    try:
+        SecurityTradingStatus.objects.get(security__id=security_id)
+    except SecurityTradingStatus.DoesNotExist:
+
+        tasks.save_security_trading_status(sample_f_msg)
+        status = SecurityTradingStatus.objects.get(security__id=security_id)
+
+        assert status.security.id == security_id
+
+        return
+
+    assert False  # Should not reach here.
+
+
 @pytest.mark.asyncio
-async def test_save_market_data(unsync_event_loop, msg_parser_app, decoder_app, raw_w_msg):
+async def test_save_market_data(unsync_event_loop, msg_parser_app, decoder_app, sample_raw_w_historical_msg):
     await msg_parser_app.initialize()
 
     rm = decoder_app.on_receive(
-        raw_w_msg
+        sample_raw_w_historical_msg
     )  # Pre-process message as would be the case in normal pipeline
 
     market_data_snapshot_message = msg_parser_app.on_receive(rm)
+    security_id = market_data_snapshot_message.SecurityID.as_str
 
-    tasks.save_market_data_snapshot(market_data_snapshot_message)
+    SecurityFactory(id=security_id).save()  # Create the security instance that this market data will be linked to.
 
-    data = MarketData.objects.get(security__id=market_data_snapshot_message.SecurityID.as_str)
+    try:
+        MarketData.objects.get(security__id=security_id)
+    except MarketData.DoesNotExist:
 
-    pass
+        tasks.save_market_data_snapshot(market_data_snapshot_message)
+        data = MarketData.objects.filter(security__id=security_id)
+
+        assert data.count() == 46
+
+        return
+
+    assert False  # Should not reach here.

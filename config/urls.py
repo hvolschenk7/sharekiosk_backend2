@@ -29,6 +29,7 @@ urlpatterns = [
         "dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")
     ),
     path("registry/", include("atrade_backend.registry.urls", namespace="registry")),
+    path("market/", include("atrade_backend.market.urls", namespace="market")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 handler403 = "atrade_backend.core.error_views.permission_denied"

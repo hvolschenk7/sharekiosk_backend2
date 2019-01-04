@@ -4,6 +4,9 @@ from distutils.util import strtobool
 from django.core.exceptions import ValidationError
 from django.db import models
 
+# This module contains a collection of Django Fields that just have a 'tag' attribute mixed in - useful for
+# parsing FIX messages into Django models.
+
 
 class FIXFieldMixin:
 
@@ -90,3 +93,7 @@ class FIXForeignKey(FIXFieldMixin, models.ForeignKey):
             to_field=to_field,
             db_constraint=db_constraint,
         )
+
+
+class FIXOneToOneField(FIXFieldMixin, models.OneToOneField):
+    pass
