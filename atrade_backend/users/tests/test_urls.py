@@ -25,3 +25,8 @@ def test_update(user):
 def test_redirect():
     assert reverse("users:redirect") == "/users/~redirect/"
     assert resolve("/users/~redirect/").view_name == "users:redirect"
+
+
+def test_user_exists_view_v1():
+    assert reverse("users:user_exists_view_v1", kwargs={"username": "test_user"}) == "/users/api/v1/exists/test_user/"
+    assert resolve("/users/api/v1/exists/test_user/").view_name == "users:user_exists_view_v1"

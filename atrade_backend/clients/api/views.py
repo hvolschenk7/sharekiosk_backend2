@@ -1,11 +1,15 @@
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.generics import RetrieveAPIView, get_object_or_404
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 
 from .permissions import ClientViewPermission
 from .serializers import ClientSerializerV2, ClientSerializerV1
 from ..models import Client
-from atrade_backend.core.api.permissions import ModelPermissionsWithView
+from atrade_backend.core.api.permissions import (
+    ModelPermissionsWithView,
+)
 from atrade_backend.core.views import JsonResponseResultMixin
 
 
@@ -13,6 +17,8 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
     """
     Version 1 of the API for retrieving clients replicates the data structure produced by the legacy Zanibal system.
     """
+
+    authentication_classes = (TokenAuthentication,)
 
     permission_classes = (ModelPermissionsWithView,)
     renderer_classes = (JSONRenderer,)
@@ -27,10 +33,42 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
 client_view_v1 = RetrieveClientAPIViewV1.as_view()
 
 
+class RetrieveUserClientAPIViewV1(RetrieveClientAPIViewV1):
+    """
+    Retrieves the client for an associated user based on the user's AuthenticationToken.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    # Implementation ensures that only the authenticated user's own client instance can be retrieved.
+    permission_classes = (IsAuthenticated,)
+
+    lookup_field = "user__id"
+    lookup_url_kwarg = None
+
+    token = None
+
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+
+        filter_kwargs = {self.lookup_field: self.request.user.id}
+        obj = get_object_or_404(queryset, **filter_kwargs)
+
+        # May raise a permission denied
+        self.check_object_permissions(self.request, obj)
+
+        return obj
+
+
+user_client_view_v1 = RetrieveUserClientAPIViewV1.as_view()
+
+
 class RetrieveClientAPIViewV2(RetrieveAPIView):
     """
     Version 2 of the API for retrieving clients reproduces the data structure directly from the database.
     """
+
+    authentication_classes = (TokenAuthentication,)
 
     permission_classes = (ModelPermissionsWithView,)
     renderer_classes = (JSONRenderer,)
@@ -49,6 +87,8 @@ class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):
     """
     API for retrieving basic client information: UUID, name, and account ID.
     """
+
+    authentication_classes = (TokenAuthentication,)
 
     permission_classes = (ClientViewPermission,)
     renderer_classes = (JSONRenderer,)

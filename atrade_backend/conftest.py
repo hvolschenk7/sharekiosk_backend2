@@ -2,6 +2,7 @@ from contextlib import contextmanager
 
 import dramatiq
 import pytest
+from rest_framework.authtoken.models import Token
 from unsync import unsync
 from django.conf import settings
 from django.db import connection
@@ -198,10 +199,25 @@ def logged_in_user(client, django_user_model):
     password = fake.word()
     first_name = fake.first_name()
     last_name = fake.last_name()
+
     user = django_user_model.objects.create_user(
         username=username, password=password, first_name=first_name, last_name=last_name
     )
     client.login(username=username, password=password)
+
+    return user
+
+
+@pytest.fixture
+def api_user(api_client, django_user_model):
+    username = fake.pystr(max_chars=8)
+    password = fake.word()
+    first_name = fake.first_name()
+    last_name = fake.last_name()
+
+    user = django_user_model.objects.create_user(
+        username=username, password=password, first_name=first_name, last_name=last_name, auth_token=Token()
+    )
 
     return user
 
@@ -228,9 +244,21 @@ def client():
     """
     skip_if_no_django()
 
-    from django_tenants.test.client import TenantClient
+    from atrade_backend.factories import TenantClient
 
     return TenantClient(connection.tenant)
+
+
+@pytest.fixture()
+def api_client():
+    """
+    Wrapper for the regular rest_framework.test.APIClient test client instance to make it tenant-aware.
+    """
+    skip_if_no_django()
+
+    from atrade_backend.factories import TenantAPIClient
+
+    return TenantAPIClient(connection.tenant)
 
 
 @pytest.fixture()
@@ -240,9 +268,21 @@ def rf():
     """
     skip_if_no_django()
 
-    from django_tenants.test.client import TenantRequestFactory
+    from atrade_backend.factories import TenantRequestFactory
 
     return TenantRequestFactory(connection.tenant)
+
+
+@pytest.fixture()
+def api_rf():
+    """
+    Wrapper for the regular rest_framework.test.APIRequestFactory instance to make it tenant-aware.
+    """
+    skip_if_no_django()
+
+    from atrade_backend.factories import TenantAPIRequestFactory
+
+    return TenantAPIRequestFactory(connection.tenant)
 
 
 @pytest.fixture

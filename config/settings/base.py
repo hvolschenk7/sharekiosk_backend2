@@ -48,14 +48,16 @@ DATABASES = {
         "USER": "postgres",
         "PASSWORD": "P05tgr35",
         "HOST": "localhost",
-        "PORT": "6432"
+        "PORT": "6432",
     }
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=None)  # noqa F405
+DATABASES["default"]["CONN_MAX_AGE"] = env.int(
+    "CONN_MAX_AGE", default=None
+)  # noqa F405
 
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
@@ -78,7 +80,9 @@ CACHALOT_DATABASES = ["default"]
 # https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-table-keygen
 CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_multi_tenant_table_cache_key"
 # https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-uncachable-tables
-CACHALOT_UNCACHABLE_TABLES = frozenset(("django_migrations", "django_apscheduler_djangojob"))
+CACHALOT_UNCACHABLE_TABLES = frozenset(
+    ("django_migrations", "django_apscheduler_djangojob")
+)
 
 # CACHES
 # ------------------------------------------------------------------------------
@@ -137,6 +141,8 @@ SHARED_APPS = (
     "allauth.account",
     "allauth.socialaccount",
     "rest_framework",
+    "rest_framework.authtoken",
+    "rest_auth",
     "django_countries",
     "phonenumber_field",
     "django_tables2",
@@ -261,9 +267,7 @@ STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
 STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
 
-MULTITENANT_STATICFILES_DIRS = [
-    str(APPS_DIR.path("tenants/%s/static")),
-]
+MULTITENANT_STATICFILES_DIRS = [str(APPS_DIR.path("tenants/%s/static"))]
 
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#staticfiles-finders
 STATICFILES_FINDERS = [
@@ -319,9 +323,7 @@ TEMPLATES = [
 ]
 
 # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#specializing-templates-based-on-tenants
-MULTITENANT_TEMPLATE_DIRS = [
-    str(APPS_DIR.path("tenants/%s/templates")),
-]
+MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR.path("tenants/%s/templates"))]
 
 # http://django-crispy-forms.readthedocs.io/en/latest/install.html#template-packs
 CRISPY_TEMPLATE_PACK = "bootstrap4"
@@ -435,4 +437,4 @@ MARKET_OPEN = env("MARKET_OPEN")
 MARKET_CLOSE = env("MARKET_CLOSE")
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
-COUNTRIES_FLAG_URL = 'public/flags/{code}.gif'
+COUNTRIES_FLAG_URL = "public/flags/{code}.gif"

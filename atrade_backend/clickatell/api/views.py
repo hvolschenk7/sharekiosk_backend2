@@ -13,7 +13,7 @@ from ..api import transports
 from ...clients.models import Client
 
 
-class BalanceViewV1(JsonResponseResultMixin, APIView):
+class BalanceAPIViewV1(JsonResponseResultMixin, APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, *args, **kwargs):
@@ -22,10 +22,10 @@ class BalanceViewV1(JsonResponseResultMixin, APIView):
         return self.get_result(True, _("Successfully retrieved account balance."), data)
 
 
-balance_view_v1 = BalanceViewV1.as_view()
+balance_view_v1 = BalanceAPIViewV1.as_view()
 
 
-class OTPViewV1(JsonResponseResultMixin, APIView):
+class OTPAPIViewV1(JsonResponseResultMixin, APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, uuid, **kwargs):
@@ -55,4 +55,4 @@ class OTPViewV1(JsonResponseResultMixin, APIView):
         return self.get_result(success, message, data)
 
 
-otp_view_v1 = OTPViewV1.as_view()
+otp_view_v1 = OTPAPIViewV1.as_view()

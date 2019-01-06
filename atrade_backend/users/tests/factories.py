@@ -1,7 +1,8 @@
 from typing import Any, Sequence
 
 from django.contrib.auth import get_user_model
-from factory import DjangoModelFactory, Faker, post_generation
+from factory import DjangoModelFactory, Faker, post_generation, SubFactory
+from rest_framework.authtoken.models import Token
 
 
 class UserFactory(DjangoModelFactory):
@@ -24,3 +25,11 @@ class UserFactory(DjangoModelFactory):
     class Meta:
         model = get_user_model()
         django_get_or_create = ["username"]
+
+
+class TokenFactory(DjangoModelFactory):
+
+    user = SubFactory(UserFactory)
+
+    class Meta:
+        model = Token

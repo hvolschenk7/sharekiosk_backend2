@@ -1,6 +1,17 @@
 from django.urls import reverse, resolve
 
 
+def test_user_client_api_v1(proto_client_individual):
+    assert (
+        reverse("clients:user_client_api_v1")
+        == f"/clients/api/v1/user/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/user/").view_name
+        == "clients:user_client_api_v1"
+    )
+
+
 def test_client_api_v1(proto_client_individual):
     assert (
         reverse("clients:client_api_v1", kwargs={"uuid": proto_client_individual.uuid})
