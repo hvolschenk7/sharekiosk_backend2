@@ -184,7 +184,7 @@ class BankSerializerV1(serializers.ModelSerializer):
 
                 # No mapping necessary
                 return value
-        raise ValidationError(f"Unknown bank name '{value}'.")
+        raise ValidationError(_("Unknown bank name."), code="invalid_bank_name")
 
 
 class BankSerializerV2(serializers.ModelSerializer):
@@ -295,7 +295,7 @@ class AddressSerializerMixinV1:
                     )
                     return province[0]
 
-        raise ValidationError(f"Invalid province '{value.lower()}'.")
+        raise ValidationError(_("Invalid province."), code="invalid_province")
 
     def _validate_country(self, value):
         """
@@ -557,7 +557,8 @@ class ContactSerializerV1(NoNoneFieldsModelSerializer, NestingSerializer):
                 )
             except KeyError:
                 raise ValidationError(
-                    f"User's email being re-directed to 'general@atrade.co.za' - no alternate email address found."
+                    _("User's email being re-directed to 'general@atrade.co.za' - no alternate email address found."),
+                    code="redirected_email"
                 )
 
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
@@ -812,7 +813,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, NoNoneFieldsModelSerial
         try:
             return identifier_type_mappings[id_type][0]
         except KeyError:
-            raise ValidationError(_(f"Unknown identifier type '{id_type}."))
+            raise ValidationError(_("Unknown identifier type."), code="invalid_identifier")
 
     @classmethod
     def _get_identifier_type_mapping_reverse(cls, id_object):
@@ -1132,7 +1133,7 @@ class ClientSerializerV1(
         try:
             return client_group_mappings[group][0]
         except KeyError:
-            raise ValidationError(_(f"Unknown client group '{group}."))
+            raise ValidationError(_("Unknown client group."), code="invalid_client_group")
 
     @classmethod
     def _get_client_group_mapping_reverse(cls, group_object):
@@ -1153,7 +1154,7 @@ class ClientSerializerV1(
         if channel in cls.CHANNEL_MAPPINGS:
             return Client.CHANNEL_CHOICES[cls.CHANNEL_MAPPINGS[channel]][0]
         else:
-            raise ValidationError(_(f"Unknown channel '{channel}."))
+            raise ValidationError(_("Unknown channel"), code="invalid_channel")
 
     @classmethod
     def _get_channel_mapping_reverse(cls, channel_value):

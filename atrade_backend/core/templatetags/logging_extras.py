@@ -2,6 +2,7 @@ from logging import LogRecord
 
 from django import template
 from django.core.exceptions import ValidationError
+from django.utils.translation import ugettext_lazy as _
 
 register = template.Library()
 
@@ -32,7 +33,11 @@ COLORS = {
 
 def validate_color(color):
     if color not in COLORS:
-        raise ValidationError(f"Invalid bootstrap color '{color}'")
+        raise ValidationError(
+            _("Invalid bootstrap color '%(color)s'"),
+            code="invalid_color",
+            params={"color": color}
+        )
 
 
 @register.filter(name="bootstrap_color")
