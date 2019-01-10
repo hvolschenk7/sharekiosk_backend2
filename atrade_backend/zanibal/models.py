@@ -3,10 +3,11 @@ import io
 import json
 import logging
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
-from django.db import models
+from django.db import models, IntegrityError
 from django.forms import modelform_factory
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
@@ -301,6 +302,19 @@ class ZanibalClientID(TimeStampedModel):
                 user = client.user
                 user.set_password(forms["user"].data["user-password"])
                 user.save()
+
+                # Simulate the user having registered and confirmed their email address.
+                try:
+                    email = EmailAddress.objects.add_email(None, user=user, email=user.email, confirm=False)
+                    email.pirmary = True
+                    email.verified = True
+                    email.save()
+                except IntegrityError as e:
+                    if settings.ZANIBAL_DATA_SCRAMBLE is True and user.email == "portal@atrade.co.za":
+                        # Scrambling test data - ignore duplicate error
+                        pass
+                    else:
+                        raise e
 
                 redis_logger.info(
                     f"{action.capitalize()} {client.get_full_name()}",
