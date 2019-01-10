@@ -2,6 +2,7 @@ import collections
 
 import pytest
 from rest_framework import serializers
+from rest_framework.exceptions import ErrorDetail
 
 from atrade_backend.clients.models import Bank
 from atrade_backend.clients.tests.factories import BankFactory
@@ -9,7 +10,26 @@ from atrade_backend.core.models import ConnectionStatus
 from atrade_backend.core.tests.factories import ConnectionStatusFactory
 from atrade_backend.users.models import User
 from atrade_backend.users.tests.factories import UserFactory
-from ...api.serializers import NestingSerializer, UpdateOrCreateSerializer
+from ...api.serializers import NestingSerializer, UpdateOrCreateSerializer, get_error_details
+
+
+def test_get_error_details():
+    errors = {
+        "field_1": [
+            ErrorDetail("error_1_1", code="code_1_1"),
+            ErrorDetail("error_1_2", code="code_1_2")
+        ],
+        "field_2": [
+            ErrorDetail("error_2_1", code="code_2_1"),
+            ErrorDetail("error_2_2", code="code_2_2")
+        ]
+    }
+
+    details = get_error_details(errors)
+
+    assert len(details) == 4
+    assert details[0]["code"] == "code_1_1"
+    assert details[2]["detail"] == "error_2_1"
 
 
 class NestedSerializerMock(serializers.Serializer):

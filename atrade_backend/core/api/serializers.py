@@ -6,6 +6,10 @@ from rest_framework.serializers import Serializer
 from ...core.models import ConnectionStatus
 
 
+def get_error_details(errors):
+    return [{"code": error.code, "detail": error} for fields in errors.values() for error in fields]
+
+
 class NoNoneFieldsModelSerializer(serializers.ModelSerializer):
     """
     Prevents any fields that have 'None' values from being serialized. Should probably only be used for the legacy
