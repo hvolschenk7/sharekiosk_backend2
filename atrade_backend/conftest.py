@@ -2,7 +2,6 @@ from contextlib import contextmanager
 
 import dramatiq
 import pytest
-from rest_framework.authtoken.models import Token
 from unsync import unsync
 from django.conf import settings
 from django.db import connection
@@ -12,7 +11,7 @@ from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
 from atrade_backend.registry.signals import update_registry_client_record
-from .users.tests.factories import UserFactory
+from .users.tests.factories import UserFactory, get_test_password
 from django.db.models.signals import post_save
 
 from django_tenants.test.cases import TenantTestCase
@@ -78,11 +77,6 @@ def media_storage(settings, tmpdir):
     settings.MEDIA_ROOT = tmpdir.strpath
 
 
-@pytest.fixture
-def user() -> settings.AUTH_USER_MODEL:
-    return UserFactory()
-
-
 @contextmanager
 def wait_for_page_load(browser, element_ref=None, timeout=15):
     """
@@ -94,7 +88,9 @@ def wait_for_page_load(browser, element_ref=None, timeout=15):
     """
     if element_ref is None:
         element_ref = browser.find_element_by_tag_name("html")
+
     WebDriverWait(browser, timeout).until(staleness_of(element_ref))
+
     yield
 
 
@@ -118,6 +114,29 @@ def wait_for_ajax(browser, timeout=15):
     yield
 
 
+@pytest.fixture
+def broker():
+    """
+    Broker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
+    :return:
+    """
+    broker = dramatiq.get_broker()
+    broker.flush_all()
+    return broker
+
+
+@pytest.fixture
+def worker(broker):
+    """
+    Worker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
+    :return:
+    """
+    worker = dramatiq.Worker(broker, worker_timeout=100)
+    worker.start()
+    yield worker
+    worker.stop()
+
+
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running
     post_save.disconnect(log_changes, sender=User)
@@ -135,24 +154,6 @@ def disconnect_signal_listeners():
 
     # Disconnect signal listener for updating registry Client records.
     post_save.disconnect(update_registry_client_record, sender=Client)
-
-
-@pytest.fixture(scope="module")
-def banks(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "bank.json")
-
-
-@pytest.fixture(scope="module")
-def identifier_types(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "identifier_type.json")
-
-
-@pytest.fixture(scope="module")
-def client_groups(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "client_group.json")
 
 
 @pytest.fixture(scope="session")
@@ -190,36 +191,6 @@ def django_db_setup(django_db_setup, tenant, django_db_blocker):
     This fixture is just a means for bootstrapping the 'tenant' fixture above as soon as the test database is created.
     """
     pass
-
-
-@pytest.fixture
-def logged_in_user(client, django_user_model):
-
-    username = fake.pystr(max_chars=8)
-    password = fake.word()
-    first_name = fake.first_name()
-    last_name = fake.last_name()
-
-    user = django_user_model.objects.create_user(
-        username=username, password=password, first_name=first_name, last_name=last_name
-    )
-    client.login(username=username, password=password)
-
-    return user
-
-
-@pytest.fixture
-def api_user(api_client, django_user_model):
-    username = fake.pystr(max_chars=8)
-    password = fake.word()
-    first_name = fake.first_name()
-    last_name = fake.last_name()
-
-    user = django_user_model.objects.create_user(
-        username=username, password=password, first_name=first_name, last_name=last_name, auth_token=Token()
-    )
-
-    return user
 
 
 @pytest.fixture(scope="module")
@@ -286,6 +257,52 @@ def api_rf():
 
 
 @pytest.fixture
+def user() -> settings.AUTH_USER_MODEL:
+    """A general-purpose user instance"""
+    return UserFactory.build()
+
+
+@pytest.fixture
+def logged_in_user(db, client, user):
+    """A user that is logged in via session authentication (i.e. Django-backend user)"""
+
+    user.save()  # Persist the user to DB so that it can be authenticated later on
+
+    client.login(username=user.username, password=get_test_password())
+
+    return user
+
+
+@pytest.fixture
+def api_user(db):
+    """
+    A user with a related Token that has been persisted to the db. Can be used for tests that make use of
+    HTTP authentication (i.e. external client users)
+    """
+    user = UserFactory.create()
+
+    return user
+
+
+@pytest.fixture(scope="module")
+def banks(django_db_blocker):
+    with django_db_blocker.unblock():
+        call_command("loaddata", "bank.json")
+
+
+@pytest.fixture(scope="module")
+def identifier_types(django_db_blocker):
+    with django_db_blocker.unblock():
+        call_command("loaddata", "identifier_type.json")
+
+
+@pytest.fixture(scope="module")
+def client_groups(django_db_blocker):
+    with django_db_blocker.unblock():
+        call_command("loaddata", "client_group.json")
+
+
+@pytest.fixture
 def authenticated_browser(browser, client, live_server, logged_in_user):
     """
     Return a browser instance with logged-in user session.
@@ -333,26 +350,3 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
         "atrade_backend.core.fields.get_current_authenticated_user",
         get_current_authenticated_user,
     )
-
-
-@pytest.fixture
-def broker():
-    """
-    Broker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
-    :return:
-    """
-    broker = dramatiq.get_broker()
-    broker.flush_all()
-    return broker
-
-
-@pytest.fixture
-def worker(broker):
-    """
-    Worker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
-    :return:
-    """
-    worker = dramatiq.Worker(broker, worker_timeout=100)
-    worker.start()
-    yield worker
-    worker.stop()

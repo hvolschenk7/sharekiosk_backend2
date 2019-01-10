@@ -1,35 +1,64 @@
 from typing import Any, Sequence
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
-from factory import DjangoModelFactory, Faker, post_generation, SubFactory
+import factory
+import faker
+
 from rest_framework.authtoken.models import Token
 
+fake = faker.Faker()
 
-class UserFactory(DjangoModelFactory):
 
-    username = Faker("user_name")
-    email = Faker("email")
+def get_test_password():
+    return "!TestPWD123"
 
-    @post_generation
-    def password(self, create: bool, extracted: Sequence[Any], **kwargs):
-        password = Faker(
-            "password",
-            length=42,
-            special_chars=True,
-            digits=True,
-            upper_case=True,
-            lower_case=True,
-        ).generate(extra_kwargs={})
-        self.set_password(password)
+
+class UserFactory(factory.DjangoModelFactory):
+    """
+    Returns a complete user instance that:
+        1. Simulates having confirmed its primary email address already
+        2. Has a Token that can be used for testing HTTP Authentication-based API views
+    """
+    username = factory.Faker("user_name")
+    password = factory.PostGenerationMethodCall("set_password", get_test_password())
+
+    first_name = factory.Faker("first_name")
+    last_name = factory.Faker("last_name")
+
+    auth_token = factory.RelatedFactory(
+        "atrade_backend.users.tests.factories.TokenFactory", "user"
+    )
+
+    is_staff = False
+    is_active = True
+
+    @factory.post_generation
+    def email(self, create: bool, extracted: Sequence[Any], **kwargs):
+        self.email = f"{self.first_name}.{self.last_name}@{fake.domain_name()}"
+        if create is True:
+            EmailAddressFactory.create(user=self, email=self.email)
 
     class Meta:
         model = get_user_model()
         django_get_or_create = ["username"]
 
 
-class TokenFactory(DjangoModelFactory):
+class TokenFactory(factory.DjangoModelFactory):
 
-    user = SubFactory(UserFactory)
+    user = factory.SubFactory(UserFactory, auth_token=None)
 
     class Meta:
         model = Token
+
+
+class EmailAddressFactory(factory.DjangoModelFactory):
+
+    user = factory.SubFactory(UserFactory)
+    email = factory.Faker("email")
+
+    verified = True
+    primary = True
+
+    class Meta:
+        model = EmailAddress

@@ -7,13 +7,13 @@ from ...users.tests.factories import UserFactory
 
 class TestWorkflowComment:
     def test_get_user_name(self):
-        user = UserFactory.build(first_name="John", last_name="Doe")
+        user = UserFactory.build()
         comment = WorkflowComment(user=user)
 
-        assert comment.get_user_name() == "John Doe"
+        assert comment.get_user_name() == f"{user.first_name} {user.last_name}"
 
     def test_get_user_name_fallback(self):
-        user = UserFactory.build()
+        user = UserFactory.build(first_name="", last_name="")
         comment = WorkflowComment(user=user)
 
         assert comment.get_user_name() == user.username
@@ -43,7 +43,7 @@ class TestWorkflowComment:
         assert str(comment) == f"John Doe: {comment_text[:50]}..."
 
     def test_log_workflow_comment_no_user_name(self):
-        user = UserFactory.create()
+        user = UserFactory.create(first_name="", last_name="")
         client = IndividualClientFactory.create()
 
         comment = WorkflowComment.log_workflow_comment(user, client, "Test comment")

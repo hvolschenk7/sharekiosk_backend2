@@ -3,13 +3,12 @@ from rest_framework.generics import RetrieveAPIView, get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
+from django.utils.translation import ugettext_lazy as _
 
 from .permissions import ClientViewPermission
 from .serializers import ClientSerializerV2, ClientSerializerV1
 from ..models import Client
-from atrade_backend.core.api.permissions import (
-    ModelPermissionsWithView,
-)
+from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResponseResultMixin
 
 
@@ -33,7 +32,7 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
 client_view_v1 = RetrieveClientAPIViewV1.as_view()
 
 
-class RetrieveUserClientAPIViewV1(RetrieveClientAPIViewV1):
+class RetrieveUserClientAPIViewV1(JsonResponseResultMixin, RetrieveClientAPIViewV1):
     """
     Retrieves the client for an associated user based on the user's AuthenticationToken.
     """
@@ -52,12 +51,28 @@ class RetrieveUserClientAPIViewV1(RetrieveClientAPIViewV1):
         queryset = self.filter_queryset(self.get_queryset())
 
         filter_kwargs = {self.lookup_field: self.request.user.id}
-        obj = get_object_or_404(queryset, **filter_kwargs)
+        try:
+            obj = queryset.get(**filter_kwargs)
+        except self.model.DoesNotExist:
+            return None
 
         # May raise a permission denied
         self.check_object_permissions(self.request, obj)
 
         return obj
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance is None:
+            return self.get_result(
+                False,
+                _("No client record found for user"),
+                [{"code": "no_linked_client", "detail": self.request.user.username}],
+            )
+
+        serializer = self.get_serializer(instance)
+
+        return self.get_result(True, _("Found client"), serializer.data)
 
 
 user_client_view_v1 = RetrieveUserClientAPIViewV1.as_view()

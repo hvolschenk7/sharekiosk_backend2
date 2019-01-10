@@ -1,24 +1,63 @@
 import json
 
-from atrade_backend.users.tests.factories import UserFactory
-from ...api.views import UserExistsAPIViewV1
+from atrade_backend.users.tests.factories import get_test_password
 
 
-class TestUserExistsAPIViewV1:
-    def test_get_user_exists_returns_true(self, api_rf):
-
-        existing_user = UserFactory.create()
-
-        request = api_rf.get("/api/v1/user/exists/")
-        response = UserExistsAPIViewV1.as_view()(request, username=existing_user.username)
+class TestLoginAPIViewV1:
+    def test_login(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/login/",
+            data={
+                "username": api_user.username,
+                "password": get_test_password()
+            }
+        )
 
         result = json.loads(response.content.decode("utf-8"))
+
         assert result["success"] is True
 
-    def test_get_user_does_not_exist_returns_false(self, api_rf):
-
-        request = api_rf.get("/api/v1/user/exists/")
-        response = UserExistsAPIViewV1.as_view()(request, username="some_non_existant_user")
+    def test_login_wrong_password_fails(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/login/",
+            data={
+                "username": api_user.username,
+                "password": "!123Test"
+            }
+        )
 
         result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+
+
+class TestChangePasswordAPIViewV1:
+    def test_change_password(self, api_client, api_user):
+        api_client.credentials(HTTP_AUTHORIZATION='Token ' + api_user.auth_token.key)
+
+        response = api_client.post(
+            "/users/api/v1/change_password/",
+            data={
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123",
+            }
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+
+    def test_change_password_fails_if_invalid(self, api_client, api_user):
+        api_client.credentials(HTTP_AUTHORIZATION='Token ' + api_user.auth_token.key)
+
+        response = api_client.post(
+            "/users/api/v1/change_password/",
+            data={
+                "password1": "!NewPassword123",
+                "password2": "!123NewPassword",
+            }
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
         assert result["success"] is False

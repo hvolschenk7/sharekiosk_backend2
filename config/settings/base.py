@@ -143,6 +143,7 @@ SHARED_APPS = (
     "rest_framework",
     "rest_framework.authtoken",
     "rest_auth",
+    "rest_auth.registration",
     "django_countries",
     "phonenumber_field",
     "django_tables2",
@@ -180,6 +181,9 @@ TENANT_APPS = (
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    "rest_framework.authtoken",
+    "rest_auth",
+    "rest_auth.registration",
     "admin_honeypot",
     "django_comments",
     "explorer",
@@ -379,6 +383,15 @@ REST_FRAMEWORK = {
         "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+}
+
+# django-rest-auth
+# ------------------------------------------------------------------------------
+# https://django-rest-auth.readthedocs.io/en/latest/configuration.html
+REST_AUTH_SERIALIZERS = {
+    "LOGIN_SERIALIZER": "atrade_backend.users.api.serializers.LoginSerializerV1",
+    "PASSWORD_CHANGE_SERIALIZER": "atrade_backend.users.api.serializers.ChangePasswordSerializerV1",
+    "TOKEN_SERIALIZER": "atrade_backend.users.api.serializers.TokenSerializerV1"
 }
 
 # Your stuff...

@@ -31,7 +31,7 @@ class TestRetrieveClientAPIViewV1:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v1/client/")
+        request = api_rf.get("/api/v1/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
@@ -44,7 +44,7 @@ class TestRetrieveClientAPIViewV1:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/v1/client/")
+        request = api_rf.get("/api/v1/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV1.as_view()(request, uuid="1234")
@@ -58,7 +58,7 @@ class TestRetrieveClientAPIViewV1:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v1/client/")
+        request = api_rf.get("/api/v1/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
@@ -73,30 +73,34 @@ class TestRetrieveUserClientAPIViewV1:
 
         assert response.status_code == 401
 
-    def test_get_authorized_view(self, api_rf, api_user, identifier_types):
+    def test_get_authorized_view(self, api_rf, api_user):
         IndividualClientFactory.create(user=api_user)
 
-        request = api_rf.get(f"/api/v1/user/")
+        request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUserClientAPIViewV1.as_view()(request)
 
         assert response.status_code == 200
 
-    def test_get_404(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/user/")
+    def test_get_no_linked_client(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUserClientAPIViewV1.as_view()(request)
 
-        assert response.status_code == 404
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "no_linked_client"
 
-    def test_get(self, api_rf, api_user, identifier_types):
+    def test_get(self, api_rf, api_user):
         client = IndividualClientFactory.create(user=api_user)
 
-        request = api_rf.get(f"/api/v1/user/")
+        request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUserClientAPIViewV1.as_view()(request)
 
-        assert response.data["identifier"] == client.juristic_person.identifier
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["identifier"] == client.juristic_person.identifier
 
 
 class TestRetrieveClientAPIViewV2:
@@ -117,7 +121,7 @@ class TestRetrieveClientAPIViewV2:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
@@ -130,7 +134,7 @@ class TestRetrieveClientAPIViewV2:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid="1234")
@@ -144,7 +148,7 @@ class TestRetrieveClientAPIViewV2:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
@@ -170,7 +174,7 @@ class TestRetrieveClientNameAPIViewV1:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v2/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(
@@ -185,7 +189,7 @@ class TestRetrieveClientNameAPIViewV1:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/v2/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(request, account_id="1234")
@@ -199,7 +203,7 @@ class TestRetrieveClientNameAPIViewV1:
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get(f"/api/v2/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(

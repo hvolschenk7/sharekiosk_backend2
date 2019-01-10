@@ -27,6 +27,11 @@ def test_redirect():
     assert resolve("/users/~redirect/").view_name == "users:redirect"
 
 
-def test_user_exists_view_v1():
-    assert reverse("users:user_exists_view_v1", kwargs={"username": "test_user"}) == "/users/api/v1/exists/test_user/"
-    assert resolve("/users/api/v1/exists/test_user/").view_name == "users:user_exists_view_v1"
+def test_login_view_v1():
+    assert reverse("users:login_view_v1") == "/users/api/v1/login/"
+    assert resolve("/users/api/v1/login/").view_name == "users:login_view_v1"
+
+
+def test_change_password_view_v1():
+    assert reverse("users:change_password_view_v1") == "/users/api/v1/change_password/"
+    assert resolve("/users/api/v1/change_password/").view_name == "users:change_password_view_v1"

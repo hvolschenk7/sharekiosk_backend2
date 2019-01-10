@@ -1,9 +1,20 @@
+from unittest import mock
+
+import pytest
+from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.contrib.auth import authenticate
+from rest_framework.exceptions import ValidationError
 
-from ....users.api.serializers import UserSerializerV1
+from atrade_backend.users.tests.factories import TokenFactory, UserFactory, get_test_password
+from ....users.api.serializers import (
+    UserSerializerV1,
+    TokenSerializerV1,
+    LoginSerializerV1,
+    ChangePasswordSerializerV1)
 
 
-class TestUserSerializer:
+class TestUserSerializerV1:
     def test_scramble_data(self, zanibal_user_data_sample):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = UserSerializerV1(data=zanibal_user_data_sample)
@@ -13,3 +24,142 @@ class TestUserSerializer:
         attrs = serializer.validate(attrs)
 
         assert attrs["email"] != zanibal_user_data_sample["emailAddress1"]
+
+
+class TestLoginSerializerV1:
+    def test_validate(self, api_user):
+        serializer = LoginSerializerV1()
+        attrs = serializer.validate({"username": api_user.username, "password": get_test_password()})
+
+        assert attrs["user"] == api_user
+
+    def test_validate_no_username(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = LoginSerializerV1()
+            serializer.validate({"password": "test_123"})
+
+        assert exinfo.value.detail[0].code == "username_required"
+
+    def test_validate_no_password(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": "test_username"})
+
+        assert exinfo.value.detail[0].code == "password_required"
+
+    def test_validate_user_inactive(self, api_user):
+        with pytest.raises(ValidationError) as exinfo:
+            api_user.set_password("test_123")
+            api_user.is_active = False
+            api_user.save()
+
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": api_user.username, "password": "test_123"})
+
+        assert exinfo.value.detail[0].code == "inactive_account"
+
+    def test_validate_invalid_username(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": "test_username", "password": "test_123"})
+
+        assert exinfo.value.detail[0].code == "invalid_username"
+
+    def test_validate_invalid_password(self, api_user):
+        with pytest.raises(ValidationError) as exinfo:
+            api_user.set_password("test_123")
+            api_user.save()
+
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": api_user.username, "password": "wrong_password"})
+
+        assert exinfo.value.detail[0].code == "invalid_password"
+
+    def test_validate_no_registered_email(self):
+        with pytest.raises(ValidationError) as exinfo:
+            user = UserFactory.build()
+            user.set_password("test_123")
+            user.save()
+
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": user.username, "password": "test_123"})
+
+        assert exinfo.value.detail[0].code == "no_registered_email"
+
+    def test_validate_email_not_verified(self, api_user):
+        with pytest.raises(ValidationError) as exinfo:
+            api_user.set_password("test_123")
+            api_user.save()
+
+            email = EmailAddress.objects.get_primary(api_user)
+            email.verified = False
+            email.save()
+
+            serializer = LoginSerializerV1()
+            serializer.validate({"username": api_user.username, "password": "test_123"})
+
+        assert exinfo.value.detail[0].code == "email_not_verified"
+
+
+class TestChangePasswordSerializerV1:
+    def test_validate(self, api_user):
+
+        serializer = ChangePasswordSerializerV1()
+        serializer.user = api_user
+        attrs = serializer.validate({"password1": "!TestPWD123", "password2": "!TestPWD123"})
+
+        assert attrs["password1"] == "!TestPWD123"
+        assert attrs["password2"] == "!TestPWD123"
+
+    def test_validate_missing_fields_raises_exception(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ChangePasswordSerializerV1()
+            serializer.validate({"password2": "!TestPWD123"})
+
+        assert exinfo.value.detail["password1"][0].code == "invalid"
+
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ChangePasswordSerializerV1()
+            serializer.validate({"password1": "!TestPWD123"})
+
+        assert exinfo.value.detail["password2"][0].code == "invalid"
+
+    def test_validate_no_match_raises_exception(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ChangePasswordSerializerV1()
+            serializer.validate({"password1": "!TestPWD123", "password2": "!123TestPWD"})
+
+        assert exinfo.value.detail["password2"][0].code == "invalid"
+
+    def test_validate_rule_violations_raises_exception(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ChangePasswordSerializerV1()
+            serializer.validate({"password1": "123", "password2": "123"})
+
+        assert len(exinfo.value.detail["password1"]) == 3  # Too short, too common, contains only digits
+
+    def test_save_changes_password(self, api_user):
+        with mock.patch("django.contrib.auth.update_session_auth_hash", autospec=True):
+            api_user.set_password("!Original123")
+            api_user.save()
+
+            assert authenticate(username=api_user.username, password="!Original123") is not None
+
+            serializer = ChangePasswordSerializerV1()
+            serializer.user = api_user
+            serializer.validate({"password1": "!Changed123", "password2": "!Changed123"})
+            serializer.save()
+
+            assert authenticate(username=api_user.username, password="!Changed123") is not None
+
+
+class TestTokenSerializerV1:
+    def test_to_representation(self):
+
+        token = TokenFactory.build()
+        serializer = TokenSerializerV1()
+        ret = serializer.to_representation(token)
+
+        assert ret["key"] == token.key
+        assert ret["is_active"] == token.user.is_active
+        assert ret["force_password_reset"] == token.user.force_password_reset

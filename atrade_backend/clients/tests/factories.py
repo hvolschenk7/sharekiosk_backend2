@@ -6,7 +6,7 @@ from factory import DjangoModelFactory, SubFactory, django, Faker as Factory_Fak
 from faker import Faker as Faker
 from faker_e164.providers import E164Provider
 
-from ...users.admin import User
+from atrade_backend.users.tests.factories import UserFactory
 from ...clients.models import (
     Client,
     Contact,
@@ -26,16 +26,6 @@ from ...clients.models import (
 
 Factory_Faker.add_provider(E164Provider)
 fake = Faker()
-
-
-class UserFactory(DjangoModelFactory):
-    username = factory.LazyAttribute(
-        lambda p: "{}_{}".format(fake.first_name(), fake.last_name())
-    )
-    password = Factory_Faker("password")
-
-    class Meta:
-        model = User
 
 
 class BankFactory(DjangoModelFactory):
