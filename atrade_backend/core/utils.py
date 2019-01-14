@@ -4,6 +4,7 @@ import socket
 from contextlib import closing
 from datetime import timedelta
 from socket import AF_INET, SOCK_STREAM
+from collections import MutableMapping
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
@@ -310,3 +311,21 @@ def get_latest_modified_time(instance):
 
 def value_or_empty(value):
     return value if value is not None else ""
+
+
+def rec_merge(d1, d2):
+    """
+    Update two dicts of dicts recursively, if either mapping has leaves that are non-dicts,
+    the second's leaf overwrites the first's.
+
+    Based on: https://stackoverflow.com/questions/7204805/dictionaries-of-dictionaries-merge/24088493#24088493
+    """
+    for k, v in d1.items():  # in Python 2, use .iteritems()!
+        if k in d2:
+            # this next check is the only difference!
+            if all(isinstance(e, MutableMapping) for e in (v, d2[k])):
+                d2[k] = rec_merge(v, d2[k])
+            # we could further check types and merge as appropriate here.
+    d3 = d1.copy()
+    d3.update(d2)
+    return d3
