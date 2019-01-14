@@ -15,10 +15,12 @@ from ...api.serializers import NestingSerializer, UpdateOrCreateSerializer, get_
 
 def test_get_error_details():
     errors = {
-        "field_1": [
-            ErrorDetail("error_1_1", code="code_1_1"),
-            ErrorDetail("error_1_2", code="code_1_2")
-        ],
+        "field_1": {
+            "nested_field_1": [
+                ErrorDetail("nested_error_1_1", code="nested_code_1_1"),
+                ErrorDetail("nested_error_1_2", code="nested_code_1_2")
+            ]
+        },
         "field_2": [
             ErrorDetail("error_2_1", code="code_2_1"),
             ErrorDetail("error_2_2", code="code_2_2")
@@ -28,8 +30,9 @@ def test_get_error_details():
     details = get_error_details(errors)
 
     assert len(details) == 4
-    assert details[0]["code"] == "code_1_1"
-    assert details[2]["detail"] == "error_2_1"
+    assert details[0]["code"] == "nested_code_1_1"
+    assert details[1]["detail"] == "field_1: nested_field_1: nested_error_1_2"
+    assert details[2]["detail"] == "field_2: error_2_1"
 
 
 class NestedSerializerMock(serializers.Serializer):
@@ -170,13 +173,13 @@ class TestUpdateOrCreateSerializer:
             ConnectionStatus
         )  # Can use any model with 'unique_together' constraint to test
 
-        test_serializer.is_valid()
+        test_serializer.is_valid(raise_exception=True)
 
         expected_keys = ["host", "port"]
         assert all(key in test_serializer._get_effective_key() for key in expected_keys)
 
     def test_get_effective_key_no_unique_together(self):
-        bank = BankFactory.build()
+        bank = BankFactory.build(name="New test bank")
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
         test_serializer.Meta.model = (
             Bank
@@ -192,7 +195,7 @@ class TestUpdateOrCreateSerializer:
             test_serializer.Meta.model = (
                 User
             )  # Can use any model without 'unique_together' constraint and AutoField to test
-            test_serializer.is_valid()
+            test_serializer.is_valid(raise_exception=True)
 
             test_serializer._get_effective_key()
 
@@ -211,23 +214,31 @@ class TestUpdateOrCreateSerializer:
         assert test_serializer._get_instance({"id": "12345"}) is None
 
     def test_save_create_new(self):
-        bank = BankFactory.build()
+        bank = BankFactory.build(name="New test bank")
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
         test_serializer.Meta.model = Bank
-        test_serializer.is_valid()
+        test_serializer.is_valid(raise_exception=True)
 
         saved_instance = test_serializer.save()
         assert saved_instance.name == bank.name
-        assert Bank.objects.get(name=bank.name) == saved_instance
+
+        saved_bank = Bank.objects.get(name=bank.name)
+        assert saved_bank == saved_instance
+
+        saved_bank.delete()
 
     def test_save_update_existing(self):
-        bank = BankFactory.create()
+        bank = BankFactory.create(name="New test bank")
         bank.name = "new_name"
 
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
         test_serializer.Meta.model = Bank
-        test_serializer.is_valid()
+        test_serializer.is_valid(raise_exception=True)
 
         saved_instance = test_serializer.save()
         assert saved_instance.name == "new_name"
-        assert Bank.objects.get(name="new_name") == saved_instance
+
+        saved_bank = Bank.objects.get(name="new_name")
+        assert saved_bank == saved_instance
+
+        saved_bank.delete()

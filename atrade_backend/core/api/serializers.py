@@ -1,31 +1,31 @@
-from collections import OrderedDict
-
 from rest_framework import serializers
 from rest_framework.serializers import Serializer
 
 from ...core.models import ConnectionStatus
 
 
-def get_error_details(errors):
-    return [{"code": error.code, "detail": error} for fields in errors.values() for error in fields]
+def get_error_details(errors, prefix=None):
+    all_errors = []
 
+    if prefix is None:
+        prefix = ""
+    else:
+        prefix += ": "
 
-class NoNoneFieldsModelSerializer(serializers.ModelSerializer):
-    """
-    Prevents any fields that have 'None' values from being serialized. Should probably only be used for the legacy
-    Zanibal serializers where 'blank' and 'None' are more or less equivalent and can be ignored.
-    """
+    for field_name, field_errors in errors.items():
+        if isinstance(field_errors, dict):
+            all_errors += get_error_details(field_errors, prefix=field_name)
+            continue
 
-    def to_representation(self, instance):
-        ret = super().to_representation(instance)
-        ret = OrderedDict(list(filter(lambda x: x[1] is not None, ret.items())))
+        for error in field_errors:
+            all_errors.append({"code": error.code, "detail": f"{prefix}{field_name}: {error}"})
 
-        return ret
+    return all_errors
 
 
 class NestingSerializer(serializers.Serializer):
     """
-    This serializer can be used to covert between flat and nested JSON structures. Probably only useful for mimicking
+    This serializer can be used to convert between flat and nested JSON structures. Probably only useful for mimicking
     the legacy Zanibal system's predominantly flat JSON API structures.
     """
 
@@ -103,7 +103,9 @@ class NestingSerializer(serializers.Serializer):
             for name, field in fields.items():
                 # Check if there is any data available for the nested Serializer
                 if isinstance(field, Serializer):
-                    field_data[name] = nest(field, data)
+                    nested_data = nest(field, data)
+                    if nested_data:
+                        field_data[name] = nested_data
                 elif name in data:
                     field_data[name] = get_data(name)
             return field_data
