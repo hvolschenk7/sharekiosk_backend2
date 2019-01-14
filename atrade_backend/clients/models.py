@@ -376,9 +376,10 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     tax_number = models.CharField(
         _("tax number"),
         null=True,
+        blank=True,
         max_length=20,
         help_text=_(
-            "Required. A valid tax number provided by a recognized tax authority."
+            "A valid tax number provided by a recognized tax authority."
         ),
     )
 
@@ -461,6 +462,7 @@ class IdentifierType(AuditedModel, DateFramedModel):
     type = models.CharField(
         _("identifier type"),
         max_length=50,
+        unique=True,
         help_text=_(
             "The type of identification document that was used for the identity verification process."
         ),

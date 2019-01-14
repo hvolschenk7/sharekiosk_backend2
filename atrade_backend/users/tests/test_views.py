@@ -7,9 +7,6 @@ from selenium.common.exceptions import NoSuchElementException
 from ...users.models import User
 from ...users.views import UserRedirectView, UserUpdateView, UserDetailView
 
-pytestmark = pytest.mark.django_db
-
-
 class TestUserDetailView:
     def test_get_unauthorized(self, user, rf, logged_in_user):
         with pytest.raises(PermissionDenied):

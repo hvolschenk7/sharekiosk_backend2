@@ -15,7 +15,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, LoginView):
             instance=self.token, context={"request": self.request}
         )
 
-        return self.get_result(True, _("Login succeeded!"), serializer.data)
+        return self.build_response(True, _("Login succeeded!"), serializer.data)
 
     def post(self, request, *args, **kwargs):
         self.request = request
@@ -28,7 +28,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, LoginView):
 
             return self.get_response()
 
-        return self.get_result(
+        return self.build_response(
             False,
             _("Login failed!"),
             serializers.get_error_details(self.serializer.errors),
@@ -52,10 +52,10 @@ class ChangePasswordAPIViewV1(JsonResponseResultMixin, PasswordChangeView):
             user.force_password_reset = False
             user.save()
 
-            return self.get_result(True, _("New password has been saved."), None)
+            return self.build_response(True, _("New password has been saved."), None)
 
         else:
-            return self.get_result(
+            return self.build_response(
                 False,
                 _("Password change failed!"),
                 serializers.get_error_details(serializer.errors),

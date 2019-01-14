@@ -1,8 +1,4 @@
-import pytest
-
 from ...users.tests.factories import UserFactory
-
-pytestmark = pytest.mark.django_db
 
 
 class TestUser:

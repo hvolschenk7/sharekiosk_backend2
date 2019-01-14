@@ -43,7 +43,6 @@ class TestNestedModelForm:
 
             NestedModelFormNoParentOrNestedFormsMock()
 
-    @pytest.mark.django_db
     def test_no_parent_model(self):
         class NestedModelFormNoParentMock(NestedModelForm):
             class Meta:
@@ -54,7 +53,6 @@ class TestNestedModelForm:
 
         assert NestedModelFormNoParentMock() is not None
 
-    @pytest.mark.django_db
     def test_no_nested_forms(self):
         class NestedModelFormNoNestedFormsMock(NestedModelForm):
             class Meta:
@@ -66,7 +64,6 @@ class TestNestedModelForm:
 
         assert NestedModelFormNoNestedFormsMock() is not None
 
-    @pytest.mark.django_db
     def test_parent_model_without_foreign_key(self):
         with pytest.raises(ImproperlyConfigured):
 
@@ -79,11 +76,9 @@ class TestNestedModelForm:
 
             NestedModelFormNoForeignKeyNestedFormsMock()
 
-    @pytest.mark.django_db
     def test_foreign_key_prefix(self):
         assert NestedIndividualFormMock().prefix == "juristic_person_individual"
 
-    @pytest.mark.django_db
     def test_default_prefix(self):
         class NestedIndividualFormNoForeignKeyMock(NestedModelForm):
             class Meta:
@@ -95,7 +90,6 @@ class TestNestedModelForm:
 
         assert NestedIndividualFormNoForeignKeyMock().prefix == "individual"
 
-    @pytest.mark.django_db
     def test_configure_read_only(self):
         test_form = NestedIndividualFormMock()
         assert not any(
@@ -107,7 +101,6 @@ class TestNestedModelForm:
             isinstance(field.widget, Span) for field in test_form.fields.values()
         )
 
-    @pytest.mark.django_db
     def test_get_nested_forms_no_instances(self, individual_client_form_data):
         form_data = NestingSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"
@@ -129,7 +122,6 @@ class TestNestedModelForm:
         assert contact.first_name == "John"
         assert contact.last_name == "Doe"
 
-    @pytest.mark.django_db
     def test_get_nested_forms_edit_instances(self, individual_client_form_data):
 
         form_data = NestingSerializer.flatten_json_data(
@@ -161,7 +153,6 @@ class TestNestedModelForm:
 
 
 class TestClientForm:
-    @pytest.mark.django_db
     def test_clean_start_no_instance_uses_provided_data(
         self, individual_client_form_data
     ):
@@ -180,7 +171,6 @@ class TestClientForm:
             str(test_form.clean_start()), "%Y-%m-%d"
         ) == datetime.strptime("2018-01-01", "%Y-%m-%d")
 
-    @pytest.mark.django_db
     def test_clean_start_instance_forces_read_only(self, individual_client_form_data):
 
         form_data = NestingSerializer.flatten_json_data(
@@ -196,7 +186,6 @@ class TestClientForm:
 
 
 class TestDocumentForm:
-    @pytest.mark.django_db
     def test_type_limited_document_form_factory_all_client_types(self):
 
         client = IndividualClientFactory.create()
@@ -209,7 +198,6 @@ class TestDocumentForm:
         assert len(choices) == 2
         assert choices[-1][1] == all_types.type
 
-    @pytest.mark.django_db
     def test_type_limited_document_form_factory_this_client_type_only(self):
 
         client = IndividualClientFactory.create()

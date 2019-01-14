@@ -33,7 +33,6 @@ class TestPullHoldings:
             call_command("pull_holdings", account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
-    @pytest.mark.django_db
     def test_pull_holdings_by_broker_id(self, get_holdings_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",
@@ -86,7 +85,6 @@ class TestGetTransactions:
             call_command("get_transactions", account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
-    @pytest.mark.django_db
     def test_get_transactions_by_broker_id(self, get_transactions_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",

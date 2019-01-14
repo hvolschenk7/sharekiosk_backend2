@@ -1,5 +1,4 @@
 from collections import OrderedDict
-from time import sleep
 
 import pytest
 import uuid
@@ -72,7 +71,6 @@ def test_remove_alternate_contact_if_empty():
     )
 
 
-@pytest.mark.django_db
 def test_delete_alternate_contact_instance_if_empty():
     with pytest.raises(AlternateContact.DoesNotExist):
         client = IndividualClientFactory.create()
@@ -276,7 +274,6 @@ class TestClientView:
         test_view.object = proto_client_company
         assert test_view.form_class == CompanyClientForm
 
-    @pytest.mark.django_db
     def test_get_context_data(self, rf):
         class ClientTest(ClientView, View):
             kwargs = {"type": "individual"}
@@ -760,7 +757,6 @@ class TestClientUpdateView:
 
 
 class TestDocumentView:
-    @pytest.mark.django_db
     def test_get_doc_status_context(self, individual_client_with_docs):
         context = DocumentView.get_doc_status_context(individual_client_with_docs)
 

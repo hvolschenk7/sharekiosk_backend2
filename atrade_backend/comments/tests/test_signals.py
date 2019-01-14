@@ -1,6 +1,5 @@
 from unittest import mock
 
-import pytest
 from django.db.models.signals import post_save
 
 from ...comments.models import WorkflowComment
@@ -9,7 +8,6 @@ from ...comments.signals import log_changes
 from ...clients.tests.factories import IndividualClientFactory
 
 
-@pytest.mark.django_db
 def test_log_changes_does_not_log_create(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",
@@ -24,7 +22,6 @@ def test_log_changes_does_not_log_create(logged_in_user):
         # assert comments.first().comment.startswith("Created new client")
 
 
-@pytest.mark.django_db
 def test_log_changes_does_not_log_modified(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",
@@ -40,7 +37,6 @@ def test_log_changes_does_not_log_modified(logged_in_user):
         post_save.disconnect(log_changes, sender=Client)
 
 
-@pytest.mark.django_db
 def test_log_changes_logs_field_changes(logged_in_user):
     with mock.patch(
         "atrade_backend.comments.signals.get_current_authenticated_user",

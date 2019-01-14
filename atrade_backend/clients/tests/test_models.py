@@ -36,8 +36,6 @@ from ..models import (
     Client,
 )
 
-pytestmark = pytest.mark.django_db
-
 
 def test_get_default_id_type():
     IdentifierTypeFactory.create(type="Test ID type", default=True)
@@ -730,12 +728,13 @@ class TestIdentifierType:
         assert str(id_type) == f"{id_type.type} (default)"
 
     def test_save_sets_new_default(self):
-        IdentifierTypeFactory.create(default=True)
-        proto_new_default = IdentifierTypeFactory.build(default=True)
+        proto_new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
         proto_new_default.save()
 
-        assert proto_new_default.default is True
-        assert IdentifierType.objects.get(default=True).id == proto_new_default.id
+        db_id = IdentifierType.objects.get(default=True)
+        assert db_id.id == proto_new_default.id
+
+        db_id.delete()
 
     def test_save_sets_single_default(self):
         IdentifierTypeFactory.create(type="Orig type", default=True)
@@ -746,8 +745,16 @@ class TestIdentifierType:
         assert IdentifierType.objects.get(default=True).type == "New type"
 
     def test_save_sets_first_default(self):
-        IdentifierTypeFactory.create(default=False)
-        proto_new_default = IdentifierTypeFactory.build(default=True)
+        current_default = IdentifierType.objects.get(default=True)
+        current_default.default = False
+        current_default.save()
+
+        proto_new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
         proto_new_default.save()
 
-        assert proto_new_default.default is True
+        db_id = IdentifierType.objects.get(default=True)
+        assert db_id.id == proto_new_default.id
+
+        db_id.delete()
+        current_default.default = True
+        current_default.save()

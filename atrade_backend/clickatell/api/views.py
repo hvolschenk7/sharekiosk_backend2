@@ -19,7 +19,7 @@ class BalanceAPIViewV1(JsonResponseResultMixin, APIView):
     def get(self, request, *args, **kwargs):
         api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
         data = api_client.action(ClickatellDocument(), ["balance"])
-        return self.get_result(True, _("Successfully retrieved account balance."), data)
+        return self.build_response(True, _("Successfully retrieved account balance."), data)
 
 
 balance_view_v1 = BalanceAPIViewV1.as_view()
@@ -52,7 +52,7 @@ class OTPAPIViewV1(JsonResponseResultMixin, APIView):
                 f"f{data['errorDescription']}."
             )
         WorkflowComment.log_workflow_comment(request.user, client, message)
-        return self.get_result(success, message, data)
+        return self.build_response(success, message, data)
 
 
 otp_view_v1 = OTPAPIViewV1.as_view()

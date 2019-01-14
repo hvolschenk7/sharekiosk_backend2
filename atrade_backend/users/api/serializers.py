@@ -20,8 +20,8 @@ class UserSerializerV1(serializers.ModelSerializer):
     )
     portalPassword = serializers.CharField(source="password", required=False)
 
-    secretQuestion = serializers.CharField(source="security_question", required=False)
-    secretAnswer = serializers.CharField(source="security_answer", required=False)
+    secretQuestion = serializers.CharField(source="security_question", allow_null=True, allow_blank=True, required=False)
+    secretAnswer = serializers.CharField(source="security_answer", allow_null=True, allow_blank=True, required=False)
 
     forcePasswordReset = serializers.BooleanField(
         source="force_password_reset", required=False

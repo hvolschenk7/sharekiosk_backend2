@@ -1,9 +1,5 @@
-import pytest
-
 from atrade_backend.users.forms import UserCreationForm
 from atrade_backend.users.tests.factories import UserFactory
-
-pytestmark = pytest.mark.django_db
 
 
 class TestUserCreationForm:

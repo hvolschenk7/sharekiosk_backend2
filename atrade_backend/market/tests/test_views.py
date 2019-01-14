@@ -12,7 +12,7 @@ class TestSecurityListAPIViewV1:
 
         assert response.status_code == 401
 
-    def test_get_authorized_view(self, api_rf, api_user, identifier_types):
+    def test_get_authorized_view(self, api_rf, api_user):
         request = api_rf.get(f"/api/v1/securities/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
@@ -20,7 +20,7 @@ class TestSecurityListAPIViewV1:
 
         assert response.status_code == 200
 
-    def test_get(self, api_rf, api_user, identifier_types):
+    def test_get(self, api_rf, api_user):
         SecurityFactory.create_batch(3)
         request = api_rf.get(f"/api/v1/securities/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

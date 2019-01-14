@@ -12,7 +12,6 @@ from ...clients.tests.factories import (
 
 
 class TestClientQueryset:
-    @pytest.mark.django_db
     def test_fica_compliant(self):
 
         fica_approved = IndividualClientFactory.create()
@@ -23,7 +22,6 @@ class TestClientQueryset:
         TrustClientFactory.create()
         assert Client.objects.fica_compliant().count() == 1
 
-    @pytest.mark.django_db
     def test_not_fica_compliant(self):
 
         IndividualClientFactory.create_batch(3)
@@ -33,13 +31,11 @@ class TestClientQueryset:
 
 
 class TestDocumentTypeQueryset:
-    @pytest.mark.django_db
     def test_apply_filter_string_no_filter(self):
         DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build()
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
-    @pytest.mark.django_db
     def test_apply_filter_string_not_none_no_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build()
@@ -48,7 +44,6 @@ class TestDocumentTypeQueryset:
         doc_types[0].save()
         assert len(DocumentType.objects.get_document_types(individual)) == 2
 
-    @pytest.mark.django_db
     def test_apply_filter_string_not_none_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build(date_of_death=timezone.now())
@@ -57,7 +52,6 @@ class TestDocumentTypeQueryset:
         doc_types[0].save()
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
-    @pytest.mark.django_db
     def test_apply_filter_string_value_no_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build(nationality="GB")
@@ -66,7 +60,6 @@ class TestDocumentTypeQueryset:
         doc_types[0].save()
         assert len(DocumentType.objects.get_document_types(individual)) == 2
 
-    @pytest.mark.django_db
     def test_apply_filter_string_value_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build(nationality="ZA")
@@ -75,7 +68,6 @@ class TestDocumentTypeQueryset:
         doc_types[0].save()
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
-    @pytest.mark.django_db
     def test_apply_filter_string_value_multiple_match(self):
         doc_types = DocumentTypeFactory.create_batch(3)
         individual = IndividualFactory.build(
@@ -86,8 +78,7 @@ class TestDocumentTypeQueryset:
         doc_types[0].save()
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
-    @pytest.mark.django_db
-    def test_apply_filter_string_value_multiple_match(self):
+    def test_apply_filter_string_value_multiple_match2(self):
         with pytest.raises(ValueError):
             doc_types = DocumentTypeFactory.create_batch(3)
             individual = IndividualFactory.build(

@@ -243,16 +243,13 @@ class ZanibalClientID(TimeStampedModel):
         INSERTED = "inserted"
 
         # Bind the client data to the Client form.
-        form_kwargs = {"data": data}
         client = None
         try:
             client = Client.objects.get(zanibal_id=data["client-zanibal_id"])
-            form_kwargs["instance"] = client
             action = UPDATED
 
         except Client.DoesNotExist:
             # Client does not exist in database yet - add it.
-            form_kwargs["instance"] = None
             action = INSERTED
 
         if data.get("juristic_person_individual-identifier", None) is not None:
@@ -283,7 +280,7 @@ class ZanibalClientID(TimeStampedModel):
         data["bank_account-bank_name"] = data["bank_name-name"]
 
         form = form_class(data=data, instance=client)
-        forms = form.get_nested_forms(**form_kwargs)
+        forms = form.get_nested_forms(data=data, instance=client)
 
         if "alternate_contact-name" not in data:
             forms.pop("alternate_contact")

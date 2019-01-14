@@ -66,7 +66,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
     def get(self, request, *args, **kwargs):
         self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
 
-        return self.get_result(self.success, self.message, self.html_fragment)
+        return self.build_response(self.success, self.message, self.html_fragment)
 
 
 class HoldingsTable(tables.Table):

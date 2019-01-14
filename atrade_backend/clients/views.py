@@ -508,7 +508,7 @@ class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return self.get_result(False, _(f"Error saving changes"), formset_errors)
+        return self.build_response(False, _(f"Error saving changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
@@ -565,9 +565,9 @@ class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
 
             formset_html = render_crispy_form(formset, helper=helper, context=context)
 
-            return self.get_result(True, message, formset_html)
+            return self.build_response(True, message, formset_html)
 
-        return self.get_result(
+        return self.build_response(
             False, _(f"Error uploading documents"), form.errors.get_json_data()
         )
 

@@ -3,7 +3,7 @@ from ..views import JsonResponseResultMixin
 
 class TestJsonResponseResultMixin:
     def test_get_result(self):
-        result = JsonResponseResultMixin.get_result(
+        result = JsonResponseResultMixin.build_response(
             True, "test message", {"key_1": "value_1", "key_2": "value_2"}
         )
         assert (
@@ -12,11 +12,11 @@ class TestJsonResponseResultMixin:
         )
 
     def test_get_result_no_message(self):
-        result = JsonResponseResultMixin.get_result(False, None)
-        assert result.content == b'{"success": false, "message": null, "data": {}}'
+        result = JsonResponseResultMixin.build_response(False, None, data={"test_key": "test_value"})
+        assert result.content == b'{"success": false, "message": null, "data": {"test_key": "test_value"}}'
 
     def test_get_result_no_data(self):
-        result = JsonResponseResultMixin.get_result(False, "test message")
+        result = JsonResponseResultMixin.build_response(False, "test message")
         assert (
             result.content
             == b'{"success": false, "message": "test message", "data": {}}'

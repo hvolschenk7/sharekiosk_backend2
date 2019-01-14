@@ -1,3 +1,5 @@
+from typing import Optional, Dict, List
+
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.views.generic.edit import ModelFormMixin
@@ -89,7 +91,7 @@ class JsonResponseResultMixin:
     """
 
     @classmethod
-    def get_result(cls, success, message, data=None):
+    def build_response(cls, success: bool, message: str, data: Optional[List[Dict[str, str]]] = None):
         """
         Given the input parameters, return a new JsonResponse.
         :param success: Whether the request was successful or not (True / False).
