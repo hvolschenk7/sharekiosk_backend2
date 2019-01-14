@@ -52,7 +52,9 @@ DATABASES = {
     }
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
-# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
+# https://docs.djangoproject.com/en/2.1/ref/databases/#transaction-pooling-and-server-side-cursors
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+# https://django-tenants.readthedocs.io/en/latest/install.html#basin c-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
 DATABASES["default"]["CONN_MAX_AGE"] = env.int(
@@ -383,6 +385,11 @@ REST_FRAMEWORK = {
         "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {"anon": "50/day", "user": "500/day"},
 }
 
 # django-rest-auth
@@ -391,7 +398,7 @@ REST_FRAMEWORK = {
 REST_AUTH_SERIALIZERS = {
     "LOGIN_SERIALIZER": "atrade_backend.users.api.serializers.LoginSerializerV1",
     "PASSWORD_CHANGE_SERIALIZER": "atrade_backend.users.api.serializers.ChangePasswordSerializerV1",
-    "TOKEN_SERIALIZER": "atrade_backend.users.api.serializers.TokenSerializerV1"
+    "TOKEN_SERIALIZER": "atrade_backend.users.api.serializers.TokenSerializerV1",
 }
 
 # Your stuff...

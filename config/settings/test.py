@@ -24,8 +24,12 @@ TEST_RUNNER = "django.test.runner.DiscoverRunner"
 # Don't use pgbouncer connection pool for test database
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
-# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
+# https://django-tenants.readthedocs.io/en/latest/install.html#basin c-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
+
+DATABASES["default"]["CONN_MAX_AGE"] = env.int(
+    "CONN_MAX_AGE", default=None
+)  # noqa F405
 
 # CACHES
 # ------------------------------------------------------------------------------
