@@ -42,7 +42,11 @@ from faker import Faker
 fake = Faker()
 
 
-def pytest_runtest_setup():
+@pytest.fixture(scope="session", autouse=True)
+def global_setup():
+    """
+    Contains all of the non-database related test setup routines that need to be run at test setup.
+    """
     # Restrict all socket calls in order to prevent unintended web traffic during test runs. Use
     # @pytest.mark.enable_socket to enable socket connections on a per-test basis, or
     # @pytest.mark.allow_hosts(['<ip address>]) to allow connections to specific hosts.
@@ -52,6 +56,73 @@ def pytest_runtest_setup():
 
     # Disconnect listeners that require a full django client to be running
     disconnect_signal_listeners()
+
+
+def disconnect_signal_listeners():
+    # Disconnect all log_changes listeners that require a full Django client to be running
+    post_save.disconnect(log_changes, sender=User)
+    post_save.disconnect(log_changes, sender=Client)
+    post_save.disconnect(log_changes, sender=JuristicPersonModel)
+    post_save.disconnect(log_changes, sender=Individual)
+    post_save.disconnect(log_changes, sender=Company)
+    post_save.disconnect(log_changes, sender=Trust)
+    post_save.disconnect(log_changes, sender=Contact)
+    post_save.disconnect(log_changes, sender=AddressModel)
+    post_save.disconnect(log_changes, sender=PostalAddress)
+    post_save.disconnect(log_changes, sender=ResidentialAddress)
+    post_save.disconnect(log_changes, sender=BankAccount)
+    post_save.disconnect(log_changes, sender=AlternateContact)
+
+    # Disconnect signal listener for updating registry Client records.
+    post_save.disconnect(update_registry_client_record, sender=Client)
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_createdb, django_db_keepdb, django_db_blocker):
+    """
+    Based on django_tenants.test.cases.TenantTestCase. Configures a generic 'test' django tenant that can
+    be used in tests.
+
+    django_tenants.postgresql_backend.base.DatabaseWrapper provides methods for switching between public
+    (connection.set_schema_to_public) and test tenants (connection.set_tenant), and also getting the current tenant
+    from the database connection (connection.get_tenant).
+    :param django_db_blocker: wrapper for enabling database access
+    :return:
+    """
+    if django_db_createdb:
+        with django_db_blocker.unblock():
+            TenantTestCase.sync_shared()
+            tenant = get_tenant_model()(schema_name=TenantTestCase.get_test_schema_name())
+            TenantTestCase.setup_tenant(tenant)
+            tenant.save(verbosity=TenantTestCase.get_verbosity())
+
+            # Set up domain
+            tenant_domain = TenantTestCase.get_test_tenant_domain()
+            domain = get_tenant_domain_model()(tenant=tenant, domain=tenant_domain)
+            TenantTestCase.setup_domain(domain)
+            domain.save()
+
+            connection.set_tenant(tenant)
+
+    if django_db_keepdb:
+        with django_db_blocker.unblock():
+            TenantTestCase.add_allowed_test_domain()
+            tenant = get_tenant_model().objects.get(schema_name=TenantTestCase.get_test_schema_name())
+            connection.set_tenant(tenant)
+
+            load_fixtures()
+
+
+@pytest.fixture
+def db(db):
+    # Load fixtures whenever a new test DB is created.
+    load_fixtures()
+
+
+def load_fixtures():
+    call_command("loaddata", "bank.json")
+    call_command("loaddata", "identifier_type.json")
+    call_command("loaddata", "client_group.json")
 
 
 @pytest.fixture
@@ -121,8 +192,9 @@ def broker():
     :return:
     """
     broker = dramatiq.get_broker()
+    yield broker
     broker.flush_all()
-    return broker
+    broker.close()
 
 
 @pytest.fixture
@@ -135,62 +207,6 @@ def worker(broker):
     worker.start()
     yield worker
     worker.stop()
-
-
-def disconnect_signal_listeners():
-    # Disconnect all log_changes listeners that require a full Django client to be running
-    post_save.disconnect(log_changes, sender=User)
-    post_save.disconnect(log_changes, sender=Client)
-    post_save.disconnect(log_changes, sender=JuristicPersonModel)
-    post_save.disconnect(log_changes, sender=Individual)
-    post_save.disconnect(log_changes, sender=Company)
-    post_save.disconnect(log_changes, sender=Trust)
-    post_save.disconnect(log_changes, sender=Contact)
-    post_save.disconnect(log_changes, sender=AddressModel)
-    post_save.disconnect(log_changes, sender=PostalAddress)
-    post_save.disconnect(log_changes, sender=ResidentialAddress)
-    post_save.disconnect(log_changes, sender=BankAccount)
-    post_save.disconnect(log_changes, sender=AlternateContact)
-
-    # Disconnect signal listener for updating registry Client records.
-    post_save.disconnect(update_registry_client_record, sender=Client)
-
-
-@pytest.fixture(scope="session")
-def tenant(django_db_blocker):
-    """
-    Based on django_tenants.test.cases.TenantTestCase. Configures a generic 'test' django tenant that can
-    be used in tests.
-
-    django_tenants.postgresql_backend.base.DatabaseWrapper provides methods for switching between public
-    (connection.set_schema_to_public) and test tenants (connection.set_tenant), and also getting the current tenant
-    from the database connection (connection.get_tenant).
-    :param django_db_blocker: wrapper for enabling database access
-    :return:
-    """
-    with django_db_blocker.unblock():
-        TenantTestCase.sync_shared()
-        TenantTestCase.add_allowed_test_domain()
-        tenant = get_tenant_model()(schema_name=TenantTestCase.get_test_schema_name())
-        TenantTestCase.setup_tenant(tenant)
-        tenant.save(verbosity=TenantTestCase.get_verbosity())
-
-        # Set up domain
-        tenant_domain = TenantTestCase.get_test_tenant_domain()
-        domain = get_tenant_domain_model()(tenant=tenant, domain=tenant_domain)
-        TenantTestCase.setup_domain(domain)
-        domain.save()
-
-        connection.set_tenant(tenant)
-        return tenant
-
-
-@pytest.fixture(scope="session")
-def django_db_setup(django_db_setup, tenant, django_db_blocker):
-    """
-    This fixture is just a means for bootstrapping the 'tenant' fixture above as soon as the test database is created.
-    """
-    pass
 
 
 @pytest.fixture(scope="module")
@@ -208,7 +224,7 @@ def browser(request):
     browser.quit()
 
 
-@pytest.fixture()
+@pytest.fixture
 def client():
     """
     Wrapper for the regular django.test.Client test client instance to make it tenant-aware.
@@ -220,7 +236,7 @@ def client():
     return TenantClient(connection.tenant)
 
 
-@pytest.fixture()
+@pytest.fixture
 def api_client():
     """
     Wrapper for the regular rest_framework.test.APIClient test client instance to make it tenant-aware.
@@ -232,7 +248,7 @@ def api_client():
     return TenantAPIClient(connection.tenant)
 
 
-@pytest.fixture()
+@pytest.fixture
 def rf():
     """
     Wrapper for the regular django.test.RequestFactory instance to make it tenant-aware.
@@ -244,7 +260,7 @@ def rf():
     return TenantRequestFactory(connection.tenant)
 
 
-@pytest.fixture()
+@pytest.fixture
 def api_rf():
     """
     Wrapper for the regular rest_framework.test.APIRequestFactory instance to make it tenant-aware.
@@ -282,24 +298,6 @@ def api_user(db):
     user = UserFactory.create()
 
     return user
-
-
-@pytest.fixture(scope="module")
-def banks(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "bank.json")
-
-
-@pytest.fixture(scope="module")
-def identifier_types(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "identifier_type.json")
-
-
-@pytest.fixture(scope="module")
-def client_groups(django_db_blocker):
-    with django_db_blocker.unblock():
-        call_command("loaddata", "client_group.json")
 
 
 @pytest.fixture
