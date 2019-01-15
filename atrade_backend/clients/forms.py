@@ -91,7 +91,7 @@ class BankAccountForm(NestedModelForm):
 class ResidentialAddressForm(NestedModelForm):
     class Meta:
         model = ResidentialAddress
-        fields = ["line_1", "line_2", "city", "province", "post_code"]
+        fields = ["line_1", "line_2", "city", "province", "post_code", "country"]
 
         parent_model = JuristicPersonModel
         foreign_key_field = "residential_address"
@@ -102,7 +102,7 @@ class ResidentialAddressForm(NestedModelForm):
 class PostalAddressForm(NestedModelForm):
     class Meta:
         model = PostalAddress
-        fields = ["line_1", "line_2", "city", "province", "post_code"]
+        fields = ["line_1", "line_2", "city", "province", "post_code", "country"]
 
         parent_model = JuristicPersonModel
         foreign_key_field = "postal_address"
