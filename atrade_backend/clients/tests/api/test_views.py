@@ -4,13 +4,14 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
+from atrade_backend.clients.api.serializers import ClientSerializerV1
 from ...models import Client
 from ..factories import IndividualClientFactory
 from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
-    RetrieveUserClientAPIViewV1)
+    RetrieveUpdateUserClientAPIViewV1)
 
 
 class TestRetrieveClientAPIViewV1:
@@ -24,7 +25,7 @@ class TestRetrieveClientAPIViewV1:
 
         assert response.status_code == 403
 
-    def test_get_authorized_view(self, api_rf, api_user, identifier_types):
+    def test_get_authorized_view(self, api_rf, api_user):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -51,7 +52,7 @@ class TestRetrieveClientAPIViewV1:
 
         assert response.status_code == 404
 
-    def test_get(self, api_rf, api_user, identifier_types):
+    def test_get(self, api_rf, api_user):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -66,10 +67,19 @@ class TestRetrieveClientAPIViewV1:
         assert response.data["identifier"] == client.juristic_person.identifier
 
 
-class TestRetrieveUserClientAPIViewV1:
-    def test_get_unauthorized(self, api_rf, api_user):
+class TestRetrieveUpdateUserClientAPIViewV1:
+    def test_get_unauthorized_view(self, api_rf):
         request = api_rf.get("/api/v1/user/")
-        response = RetrieveUserClientAPIViewV1.as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_put_unauthorized_view(self, api_rf):
+        request = api_rf.put(
+            "/api/v1/user/",
+            data={}
+        )
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
 
         assert response.status_code == 401
 
@@ -78,14 +88,39 @@ class TestRetrieveUserClientAPIViewV1:
 
         request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUserClientAPIViewV1.as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
 
         assert response.status_code == 200
+
+    def test_put_authorized_view(self, api_rf, api_user):
+        client = IndividualClientFactory.build(user=api_user, juristic_person_individual__identifier="7703175014085")
+
+        serializer = ClientSerializerV1(client)
+
+        # Convert None values to empty strings to simulate submission via HTML form.
+        form_data = {**serializer.data}
+        for k, v in form_data.items():
+            if v is None:
+                form_data[k] = ""
+
+        request = api_rf.put(
+            "/api/v1/user/",
+            data=form_data
+        )
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["identifier"] == client.juristic_person.identifier
 
     def test_get_no_linked_client(self, api_rf, api_user):
         request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUserClientAPIViewV1.as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is False
@@ -96,7 +131,7 @@ class TestRetrieveUserClientAPIViewV1:
 
         request = api_rf.get("/api/v1/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUserClientAPIViewV1.as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is True

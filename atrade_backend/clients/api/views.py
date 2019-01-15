@@ -1,10 +1,18 @@
+import abc
+
 from rest_framework.authentication import TokenAuthentication
-from rest_framework.generics import RetrieveAPIView, get_object_or_404
+from rest_framework.exceptions import ValidationError
+from rest_framework.generics import (
+    RetrieveAPIView,
+    get_object_or_404,
+    GenericAPIView,
+    RetrieveUpdateAPIView)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.core.api import serializers
 from .permissions import ClientViewPermission
 from .serializers import ClientSerializerV2, ClientSerializerV1
 from ..models import Client
@@ -26,24 +34,25 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
     serializer_class = ClientSerializerV1
 
     lookup_field = lookup_url_kwarg = "uuid"
-    queryset = Client.objects.all()
+    queryset = model.objects.all()
 
 
 client_view_v1 = RetrieveClientAPIViewV1.as_view()
 
 
-class RetrieveUserClientAPIViewV1(JsonResponseResultMixin, RetrieveClientAPIViewV1):
-    """
-    Retrieves the client for an associated user based on the user's AuthenticationToken.
-    """
-
+class UserClientAPIView(abc.ABC, GenericAPIView):
     authentication_classes = (TokenAuthentication,)
 
     # Implementation ensures that only the authenticated user's own client instance can be retrieved.
     permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    model = Client
 
     lookup_field = "user__id"
     lookup_url_kwarg = None
+
+    queryset = model.objects.all()
 
     token = None
 
@@ -61,10 +70,20 @@ class RetrieveUserClientAPIViewV1(JsonResponseResultMixin, RetrieveClientAPIView
 
         return obj
 
+
+class RetrieveUpdateUserClientAPIViewV1(
+    JsonResponseResultMixin, RetrieveUpdateAPIView, UserClientAPIView
+):
+    """
+    Retrieves the client for an associated user based on the user's AuthenticationToken.
+    """
+
+    serializer_class = ClientSerializerV1
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         if instance is None:
-            return self.get_result(
+            return self.build_response(
                 False,
                 _("No client record found for user"),
                 [{"code": "no_linked_client", "detail": self.request.user.username}],
@@ -72,10 +91,42 @@ class RetrieveUserClientAPIViewV1(JsonResponseResultMixin, RetrieveClientAPIView
 
         serializer = self.get_serializer(instance)
 
-        return self.get_result(True, _("Found client"), serializer.data)
+        return self.build_response(True, _("Found client"), serializer.data)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data.dict(), partial=partial)
+
+        if serializer.is_valid():
+
+            try:
+                self.perform_update(serializer)
+            except ValidationError as e:
+                return self.build_response(
+                    False,
+                    _("A form validation error occurred while trying to save the client record."),
+                    serializers.get_error_details(e.detail),
+                )
+
+            if getattr(instance, "_prefetched_objects_cache", None):
+                # If 'prefetch_related' has been applied to a queryset, we need to
+                # forcibly invalidate the prefetch cache on the instance.
+                instance._prefetched_objects_cache = {}
+
+            return self.build_response(
+                True, _("Client record saved!"), serializer.data
+            )
+        else:
+            return self.build_response(
+                False,
+                _("A serializer validation error occurred while trying to save the client record."),
+                serializers.get_error_details(serializer.errors),
+            )
 
 
-user_client_view_v1 = RetrieveUserClientAPIViewV1.as_view()
+user_client_view_v1 = RetrieveUpdateUserClientAPIViewV1.as_view()
 
 
 class RetrieveClientAPIViewV2(RetrieveAPIView):
@@ -110,7 +161,7 @@ class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):
 
     def get(self, request, account_id, *args, **kwargs):
         client = get_object_or_404(Client, account_id=account_id)
-        return self.get_result(
+        return self.build_response(
             True,
             f"Successfully retrieved client with account_id '{account_id}'.",
             {"uuid": client.uuid, "account_id": client.account_id, "name": str(client)},
