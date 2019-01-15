@@ -287,7 +287,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
                 _(
                     "Need to specify either a phone number or email address for the contact."
                 ),
-                code="no_phone_or_email"
+                code="no_phone_or_email",
             )
 
     def __str__(self):
@@ -378,9 +378,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         null=True,
         blank=True,
         max_length=20,
-        help_text=_(
-            "A valid tax number provided by a recognized tax authority."
-        ),
+        help_text=_("A valid tax number provided by a recognized tax authority."),
     )
 
     country_of_domicile = CountryField(
@@ -615,7 +613,7 @@ class Individual(JuristicPersonModel):
             raise ValidationError(
                 _("Invalid ID number. '%(id)s' should be 13 digits long."),
                 code="invalid_id",
-                params={"id", self.identifier}
+                params={"id", self.identifier},
             )
 
         # Check that the date is valid
@@ -625,7 +623,7 @@ class Individual(JuristicPersonModel):
             raise ValidationError(
                 _(f"Invalid ID number. %(date)s is not a valid date"),
                 code="invalid_id_date",
-                params={"date": str(self.identifier)[0:6]}
+                params={"date": str(self.identifier)[0:6]},
             )
 
         # Check the gender
@@ -658,11 +656,9 @@ class Individual(JuristicPersonModel):
 
         if (check_sum % 10) != 0:
             raise ValidationError(
-                _(
-                    "Invalid ID number. '%(id)s' does not pass Luhn formula check."
-                ),
+                _("Invalid ID number. '%(id)s' does not pass Luhn formula check."),
                 code="luhn_check_failure",
-                params={"id", self.identifier}
+                params={"id", self.identifier},
             )
 
         return True
@@ -797,7 +793,7 @@ class JuristicPersonMixin:
             raise ValidationError(
                 _(f"Unknown client type '%(type)s'"),
                 code="invalid_client_type",
-                params={"type": self.juristic_person}
+                params={"type": self.juristic_person},
             )
 
     @property
@@ -832,7 +828,7 @@ class JuristicPersonMixin:
             raise ValidationError(
                 _(f"Unknown juristic person type '%(juristic_person)s'"),
                 code="invalid_juristic_person",
-                params={"juristic_person", value}
+                params={"juristic_person", value},
             )
 
     @property
@@ -1077,7 +1073,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             raise ValidationError(
                 _("No juristic person has been set for client '%(person)s'."),
                 code="no_juristic_person",
-                params={"person": self}
+                params={"person": self},
             )
 
         if (
@@ -1090,10 +1086,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     "'%(code)s' for %(type)s account."
                 ),
                 code="invalid_dwt_code",
-                params={
-                    "code": self.dwt_exemption_code,
-                    "type": self.type
-                }
+                params={"code": self.dwt_exemption_code, "type": self.type},
             )
 
         if self.is_individual and self.dwt_percentage != 20:
@@ -1103,10 +1096,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     "(%(percentage)s%) specified for %(type)s account. Expected '20'."
                 ),
                 code="invalid_dwt_percentage",
-                params={
-                    "percentage": self.dwt_percentage,
-                    "type": self.type
-                }
+                params={"percentage": self.dwt_percentage, "type": self.type},
             )
 
         if self.is_company and not (
@@ -1119,10 +1109,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     "'%(code)s' for %(type)s account. Should be blank or start with '64F'."
                 ),
                 code="invalid_dwt_code",
-                params={
-                    "code": self.dwt_exemption_code,
-                    "type": self.type
-                }
+                params={"code": self.dwt_exemption_code, "type": self.type},
             )
 
         if self.is_company and self.dwt_percentage != 0:
@@ -1132,10 +1119,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     "(%(percentage)s%) specified for %(type)s account. Expected '0'."
                 ),
                 code="invalid_dwt_percentage",
-                params={
-                    "percentage": self.dwt_percentage,
-                    "type": self.type
-                }
+                params={"percentage": self.dwt_percentage, "type": self.type},
             )
 
         super().save(

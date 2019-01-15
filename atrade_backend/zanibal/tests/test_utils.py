@@ -9,9 +9,9 @@ def test_get_date_from_zanibal_timestamp():
     current_datetime = timezone.now().timestamp()
     zanibal_date = int(current_datetime) * 1000
 
-    assert utils.get_date_from_zanibal_timestamp(
-        zanibal_date
-    ).strftime("%Y-%m-%d") == datetime.fromtimestamp(current_datetime).strftime("%Y-%m-%d")
+    assert utils.get_date_from_zanibal_timestamp(zanibal_date).strftime(
+        "%Y-%m-%d"
+    ) == datetime.fromtimestamp(current_datetime).strftime("%Y-%m-%d")
 
 
 def test_get_zanibal_timestamp_from_date():

@@ -12,8 +12,13 @@ class TestJsonResponseResultMixin:
         )
 
     def test_get_result_no_message(self):
-        result = JsonResponseResultMixin.build_response(False, None, data={"test_key": "test_value"})
-        assert result.content == b'{"success": false, "message": null, "data": {"test_key": "test_value"}}'
+        result = JsonResponseResultMixin.build_response(
+            False, None, data={"test_key": "test_value"}
+        )
+        assert (
+            result.content
+            == b'{"success": false, "message": null, "data": {"test_key": "test_value"}}'
+        )
 
     def test_get_result_no_data(self):
         result = JsonResponseResultMixin.build_response(False, "test message")

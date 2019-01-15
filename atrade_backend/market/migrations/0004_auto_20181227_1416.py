@@ -10,104 +10,241 @@ import model_utils.fields
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0003_auto_20181221_1511'),
-    ]
+    dependencies = [("market", "0003_auto_20181221_1511")]
 
     operations = [
         migrations.CreateModel(
-            name='MarketData',
+            name="MarketData",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('date_time', models.DateTimeField(help_text='Required. Date and time of market data entry.', verbose_name='date and time')),
-                ('opening_price', models.DecimalField(decimal_places=4, help_text='Required. Opening price for this security on the given date.', max_digits=13, verbose_name='opening price')),
-                ('closing_price', models.DecimalField(decimal_places=4, help_text='Required. Opening price for this security on the given date.', max_digits=13, verbose_name='opening price')),
-                ('session_high', models.DecimalField(decimal_places=4, help_text='Required. Highest trading price for this security on the given date.', max_digits=13, verbose_name='trading session high price')),
-                ('low_price', models.DecimalField(decimal_places=4, help_text='Required. Lowest trading price for this security on the given date.', max_digits=13, verbose_name='trading session low price')),
-                ('total_volume', models.DecimalField(decimal_places=4, help_text='Required. The total volume traded for this security on the given date.', max_digits=13, verbose_name='total traded volume')),
-                ('trade_value', models.DecimalField(decimal_places=4, help_text='Required. The total value of all trades for this security on the given date.', max_digits=13, verbose_name='trade value')),
-                ('ohlc_timestamp', models.DecimalField(decimal_places=4, help_text='Required. Timestamp on which OHLC prices were recorded.', max_digits=13, verbose_name='OHLC timestamp')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "date_time",
+                    models.DateTimeField(
+                        help_text="Required. Date and time of market data entry.",
+                        verbose_name="date and time",
+                    ),
+                ),
+                (
+                    "opening_price",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. Opening price for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="opening price",
+                    ),
+                ),
+                (
+                    "closing_price",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. Opening price for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="opening price",
+                    ),
+                ),
+                (
+                    "session_high",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. Highest trading price for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="trading session high price",
+                    ),
+                ),
+                (
+                    "low_price",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. Lowest trading price for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="trading session low price",
+                    ),
+                ),
+                (
+                    "total_volume",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. The total volume traded for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="total traded volume",
+                    ),
+                ),
+                (
+                    "trade_value",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. The total value of all trades for this security on the given date.",
+                        max_digits=13,
+                        verbose_name="trade value",
+                    ),
+                ),
+                (
+                    "ohlc_timestamp",
+                    models.DecimalField(
+                        decimal_places=4,
+                        help_text="Required. Timestamp on which OHLC prices were recorded.",
+                        max_digits=13,
+                        verbose_name="OHLC timestamp",
+                    ),
+                ),
             ],
-            options={
-                'abstract': False,
-            },
+            options={"abstract": False},
             bases=(atrade_backend.core.wtfix.models.FIXMessageMixin, models.Model),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='channel',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Instrument Channel (group).', max_length=150, verbose_name='channel'),
+            model_name="security",
+            name="channel",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Instrument Channel (group).",
+                max_length=150,
+                verbose_name="channel",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='ex_destination',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Execution destination as defined by institution when order is entered.', max_length=150, verbose_name='exchange destination'),
+            model_name="security",
+            name="ex_destination",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Execution destination as defined by institution when order is entered.",
+                max_length=150,
+                verbose_name="exchange destination",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='id',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. The unique security identifier.', max_length=50, primary_key=True, serialize=False, verbose_name='security ID'),
+            model_name="security",
+            name="id",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. The unique security identifier.",
+                max_length=50,
+                primary_key=True,
+                serialize=False,
+                verbose_name="security ID",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='issue_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Required. The date on which a bond or stock offering is issued.', max_length=150, verbose_name='issue date'),
+            model_name="security",
+            name="issue_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                help_text="Required. The date on which a bond or stock offering is issued.",
+                max_length=150,
+                verbose_name="issue date",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='market_depth',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(help_text='Required. Depth of market for Book Snapshot.', verbose_name='market depth'),
+            model_name="security",
+            name="market_depth",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                help_text="Required. Depth of market for Book Snapshot.",
+                verbose_name="market depth",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='min_trade_vol',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(help_text='Required. The minimum trading volume for a security.', verbose_name='min trading vol'),
+            model_name="security",
+            name="min_trade_vol",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                help_text="Required. The minimum trading volume for a security.",
+                verbose_name="min trading vol",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='quantity',
-            field=atrade_backend.core.wtfix.fields.FIXBigIntegerField(help_text='Required. Overall / total quantity (i.e. number of shares)', verbose_name='quantity'),
+            model_name="security",
+            name="quantity",
+            field=atrade_backend.core.wtfix.fields.FIXBigIntegerField(
+                help_text="Required. Overall / total quantity (i.e. number of shares)",
+                verbose_name="quantity",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='reference_price',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(help_text='Required. Manually entered reference price.', verbose_name='reference price'),
+            model_name="security",
+            name="reference_price",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                help_text="Required. Manually entered reference price.",
+                verbose_name="reference price",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='remark_tag',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Free text remarks.', max_length=150, verbose_name='remarks'),
+            model_name="security",
+            name="remark_tag",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Free text remarks.",
+                max_length=150,
+                verbose_name="remarks",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='security_desc',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Security description.', max_length=150, verbose_name='description'),
+            model_name="security",
+            name="security_desc",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Security description.",
+                max_length=150,
+                verbose_name="description",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='security_exchange',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Market used to help identify a security.', max_length=150, verbose_name='description'),
+            model_name="security",
+            name="security_exchange",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Market used to help identify a security.",
+                max_length=150,
+                verbose_name="description",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='security_trading_status',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(help_text='Required. Identifies the trading status applicable to the transaction.', verbose_name='trading status'),
+            model_name="security",
+            name="security_trading_status",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                help_text="Required. Identifies the trading status applicable to the transaction.",
+                verbose_name="trading status",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='security_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Indicates type of security.', max_length=150, verbose_name='type'),
+            model_name="security",
+            name="security_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Indicates type of security.",
+                max_length=150,
+                verbose_name="type",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='settl_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Number of business days (T+), the trade for the instrument will be settled.', max_length=1, verbose_name='settlement type'),
+            model_name="security",
+            name="settl_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Number of business days (T+), the trade for the instrument will be settled.",
+                max_length=1,
+                verbose_name="settlement type",
+            ),
         ),
         migrations.AddField(
-            model_name='marketdata',
-            name='security',
-            field=atrade_backend.core.wtfix.fields.FIXForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_data', to='market.Security'),
+            model_name="marketdata",
+            name="security",
+            field=atrade_backend.core.wtfix.fields.FIXForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="market_data",
+                to="market.Security",
+            ),
         ),
     ]

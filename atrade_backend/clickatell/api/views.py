@@ -19,7 +19,9 @@ class BalanceAPIViewV1(JsonResponseResultMixin, APIView):
     def get(self, request, *args, **kwargs):
         api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
         data = api_client.action(ClickatellDocument(), ["balance"])
-        return self.build_response(True, _("Successfully retrieved account balance."), data)
+        return self.build_response(
+            True, _("Successfully retrieved account balance."), data
+        )
 
 
 balance_view_v1 = BalanceAPIViewV1.as_view()

@@ -78,7 +78,9 @@ def disconnect_signal_listeners():
 
 
 @pytest.fixture(scope="session")
-def django_db_setup(django_db_setup, django_db_createdb, django_db_keepdb, django_db_blocker):
+def django_db_setup(
+    django_db_setup, django_db_createdb, django_db_keepdb, django_db_blocker
+):
     """
     Based on django_tenants.test.cases.TenantTestCase. Configures a generic 'test' django tenant that can
     be used in tests.
@@ -92,7 +94,9 @@ def django_db_setup(django_db_setup, django_db_createdb, django_db_keepdb, djang
     if django_db_createdb:
         with django_db_blocker.unblock():
             TenantTestCase.sync_shared()
-            tenant = get_tenant_model()(schema_name=TenantTestCase.get_test_schema_name())
+            tenant = get_tenant_model()(
+                schema_name=TenantTestCase.get_test_schema_name()
+            )
             TenantTestCase.setup_tenant(tenant)
             tenant.save(verbosity=TenantTestCase.get_verbosity())
 
@@ -107,7 +111,9 @@ def django_db_setup(django_db_setup, django_db_createdb, django_db_keepdb, djang
     if django_db_keepdb:
         with django_db_blocker.unblock():
             TenantTestCase.add_allowed_test_domain()
-            tenant = get_tenant_model().objects.get(schema_name=TenantTestCase.get_test_schema_name())
+            tenant = get_tenant_model().objects.get(
+                schema_name=TenantTestCase.get_test_schema_name()
+            )
             connection.set_tenant(tenant)
 
             load_fixtures()

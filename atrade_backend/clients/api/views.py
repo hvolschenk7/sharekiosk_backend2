@@ -6,7 +6,8 @@ from rest_framework.generics import (
     RetrieveAPIView,
     get_object_or_404,
     GenericAPIView,
-    RetrieveUpdateAPIView)
+    RetrieveUpdateAPIView,
+)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
@@ -97,7 +98,9 @@ class RetrieveUpdateUserClientAPIViewV1(
         partial = kwargs.pop("partial", False)
 
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data.dict(), partial=partial)
+        serializer = self.get_serializer(
+            instance, data=request.data.dict(), partial=partial
+        )
 
         if serializer.is_valid():
 
@@ -106,7 +109,9 @@ class RetrieveUpdateUserClientAPIViewV1(
             except ValidationError as e:
                 return self.build_response(
                     False,
-                    _("A form validation error occurred while trying to save the client record."),
+                    _(
+                        "A form validation error occurred while trying to save the client record."
+                    ),
                     serializers.get_error_details(e.detail),
                 )
 
@@ -115,13 +120,13 @@ class RetrieveUpdateUserClientAPIViewV1(
                 # forcibly invalidate the prefetch cache on the instance.
                 instance._prefetched_objects_cache = {}
 
-            return self.build_response(
-                True, _("Client record saved!"), serializer.data
-            )
+            return self.build_response(True, _("Client record saved!"), serializer.data)
         else:
             return self.build_response(
                 False,
-                _("A serializer validation error occurred while trying to save the client record."),
+                _(
+                    "A serializer validation error occurred while trying to save the client record."
+                ),
                 serializers.get_error_details(serializer.errors),
             )
 

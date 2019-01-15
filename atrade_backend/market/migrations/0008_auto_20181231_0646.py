@@ -5,14 +5,10 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0007_auto_20181228_1446'),
-    ]
+    dependencies = [("market", "0007_auto_20181228_1446")]
 
     operations = [
         migrations.RenameField(
-            model_name='marketdata',
-            old_name='session_high',
-            new_name='high_price',
-        ),
+            model_name="marketdata", old_name="session_high", new_name="high_price"
+        )
     ]

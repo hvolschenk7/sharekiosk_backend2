@@ -20,8 +20,12 @@ class UserSerializerV1(serializers.ModelSerializer):
     )
     portalPassword = serializers.CharField(source="password", required=False)
 
-    secretQuestion = serializers.CharField(source="security_question", allow_null=True, allow_blank=True, required=False)
-    secretAnswer = serializers.CharField(source="security_answer", allow_null=True, allow_blank=True, required=False)
+    secretQuestion = serializers.CharField(
+        source="security_question", allow_null=True, allow_blank=True, required=False
+    )
+    secretAnswer = serializers.CharField(
+        source="security_answer", allow_null=True, allow_blank=True, required=False
+    )
 
     forcePasswordReset = serializers.BooleanField(
         source="force_password_reset", required=False
@@ -72,6 +76,7 @@ class LoginSerializerV1(serializers.Serializer):
     """
     Authenticate a user using the username and password provided
     """
+
     username = serializers.CharField(required=False, allow_blank=True)
     password = serializers.CharField(style={"input_type": "password"})
 
@@ -124,7 +129,8 @@ class LoginSerializerV1(serializers.Serializer):
 
                 if email_address is None:
                     raise ValidationError(
-                        _("No email address on record for this user."), code="no_registered_email"
+                        _("No email address on record for this user."),
+                        code="no_registered_email",
                     )
                 elif not email_address.verified:
                     raise ValidationError(
@@ -144,6 +150,7 @@ class ChangePasswordSerializerV1(serializers.Serializer):
     """
     Change the password for a user that has already been logged in / authenticated.
     """
+
     password1 = serializers.CharField(max_length=128)
     password2 = serializers.CharField(max_length=128)
 

@@ -15,5 +15,9 @@ urlpatterns = [
     path("update/<uuid:uuid>/", view=user_update_view, name="update"),
     path("<uuid:uuid>/", view=user_detail_view, name="detail"),
     path("api/v1/login/", view=views.login_view_v1, name="login_view_v1"),
-    path("api/v1/change_password/", view=views.change_password_view_v1, name="change_password_view_v1"),
+    path(
+        "api/v1/change_password/",
+        view=views.change_password_view_v1,
+        name="change_password_view_v1",
+    ),
 ]

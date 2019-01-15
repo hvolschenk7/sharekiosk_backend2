@@ -1,6 +1,11 @@
 import pytest
 
-from atrade_backend.market.models import Security, MarketData, SecurityTradingStatus, MarketDataEntry
+from atrade_backend.market.models import (
+    Security,
+    MarketData,
+    SecurityTradingStatus,
+    MarketDataEntry,
+)
 from atrade_backend.market import tasks
 from atrade_backend.market.tests.factories import SecurityFactory
 
@@ -23,7 +28,9 @@ def test_save_security_definition(d_msg):
 def test_save_security_trading_status(sample_f_msg):
     security_id = sample_f_msg.SecurityID.as_str
 
-    SecurityFactory(id=security_id).save()  # Create the security instance that this status will be linked to.
+    SecurityFactory(
+        id=security_id
+    ).save()  # Create the security instance that this status will be linked to.
 
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
@@ -40,11 +47,15 @@ def test_save_security_trading_status(sample_f_msg):
 
 
 @pytest.mark.asyncio
-async def test_save_market_data_history(unsync_event_loop, msg_parser_app, decoder_app, sample_w_historical_msg):
+async def test_save_market_data_history(
+    unsync_event_loop, msg_parser_app, decoder_app, sample_w_historical_msg
+):
     await msg_parser_app.initialize()
 
     security_id = sample_w_historical_msg.SecurityID.as_str
-    SecurityFactory(id=security_id).save()  # Create the security instance that this market data will be linked to.
+    SecurityFactory(
+        id=security_id
+    ).save()  # Create the security instance that this market data will be linked to.
 
     try:
         MarketData.objects.get(security__id=security_id)
@@ -61,11 +72,15 @@ async def test_save_market_data_history(unsync_event_loop, msg_parser_app, decod
 
 
 @pytest.mark.asyncio
-async def test_save_market_data_snapshot(unsync_event_loop, msg_parser_app, decoder_app, sample_w_snapshot_msg):
+async def test_save_market_data_snapshot(
+    unsync_event_loop, msg_parser_app, decoder_app, sample_w_snapshot_msg
+):
     await msg_parser_app.initialize()
 
     security_id = sample_w_snapshot_msg.SecurityID.as_str
-    SecurityFactory(id=security_id).save()  # Create the security instance that this market data will be linked to.
+    SecurityFactory(
+        id=security_id
+    ).save()  # Create the security instance that this market data will be linked to.
 
     try:
         MarketDataEntry.objects.get(security__id=security_id)

@@ -1031,9 +1031,7 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
         ret = super().to_internal_value(ret)
 
         try:
-            ret["client_group"] = get_client_group_mapping_id(
-                ret["client_group"]
-            )
+            ret["client_group"] = get_client_group_mapping_id(ret["client_group"])
         except KeyError:
             # Client group not set, ignore
             pass

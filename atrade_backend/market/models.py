@@ -468,7 +468,10 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     )
 
     entry_type = fields.FIXIntegerField(
-        _("entry type"), tag=269, choices=ENTRY_TYPE, help_text=_("Required. Market data entry type.")
+        _("entry type"),
+        tag=269,
+        choices=ENTRY_TYPE,
+        help_text=_("Required. Market data entry type."),
     )
 
     price = fields.FIXDecimalField(

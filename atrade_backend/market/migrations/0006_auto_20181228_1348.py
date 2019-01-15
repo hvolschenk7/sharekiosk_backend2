@@ -7,25 +7,28 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0005_auto_20181228_0507'),
-    ]
+    dependencies = [("market", "0005_auto_20181228_0507")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='marketdata',
-            name='date_time',
-        ),
+        migrations.RemoveField(model_name="marketdata", name="date_time"),
         migrations.AddField(
-            model_name='marketdata',
-            name='date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(default=django.utils.timezone.now, help_text='Required. Date of market data entry.', verbose_name='date'),
+            model_name="marketdata",
+            name="date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                default=django.utils.timezone.now,
+                help_text="Required. Date of market data entry.",
+                verbose_name="date",
+            ),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='marketdata',
-            name='time',
-            field=atrade_backend.core.wtfix.fields.FIXTimeField(default=django.utils.timezone.now, help_text='Required. Time of market data entry.', verbose_name='time'),
+            model_name="marketdata",
+            name="time",
+            field=atrade_backend.core.wtfix.fields.FIXTimeField(
+                default=django.utils.timezone.now,
+                help_text="Required. Time of market data entry.",
+                verbose_name="time",
+            ),
             preserve_default=False,
         ),
     ]

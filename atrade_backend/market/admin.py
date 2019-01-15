@@ -4,13 +4,7 @@ from . import models
 
 class SecurityAdmin(admin.ModelAdmin):
 
-    list_display = (
-        "symbol",
-        "name",
-        "id",
-        "created",
-        "modified",
-    )
+    list_display = ("symbol", "name", "id", "created", "modified")
     search_fields = ["symbol", "name", "id"]
 
 
@@ -19,12 +13,7 @@ admin.site.register(models.Security, SecurityAdmin)
 
 class SecurityTradingStatusAdmin(admin.ModelAdmin):
 
-    list_display = (
-        "security",
-        "status",
-        "created",
-        "modified",
-    )
+    list_display = ("security", "status", "created", "modified")
     search_fields = ["security_id", "id"]
     list_filter = ["status"]
 
@@ -34,12 +23,7 @@ admin.site.register(models.SecurityTradingStatus, SecurityTradingStatusAdmin)
 
 class MarketDataAdmin(admin.ModelAdmin):
 
-    list_display = (
-        "security",
-        "date",
-        "created",
-        "modified",
-    )
+    list_display = ("security", "date", "created", "modified")
     search_fields = ["security", "name", "id"]
     list_filter = ["security", "date", "modified"]
 

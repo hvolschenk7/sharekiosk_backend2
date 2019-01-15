@@ -30,7 +30,9 @@ def sample_raw_d_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_d_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_d_msg):
+async def sample_d_msg(
+    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_d_msg
+):
     """
     :return: A parsed SecurityDefinition (d) FIX message, based on sample received from 4AX staging server
     """
@@ -63,10 +65,10 @@ def d_msg():
         (Tag.MarketDepth, 5),
         (Tag.SecurityTradingStatus, 24),  # Open
         (Tag.MinTradeVol, 1),
-        (Tag.SettlPrice, 1_000),
+        (Tag.SettlPrice, 1000),
         (9901, 1),
         (9902, 100),
-        (9903, 0.010000),
+        (9903, 0.010_000),
         (9905, 0),
         (9911, 100),
         (9912, 1000),
@@ -77,17 +79,17 @@ def d_msg():
         (9953, 0),
         (9954, "4AX_SCHEDULE"),
         (9955, "4AX_Security_schedule"),
-        (10192, 7.6500000000000004),
+        (10192, 7.650_000_000_000_000_4),
         (10196, "72333.0000000"),
-        (10197, 1_200),
+        (10197, 1200),
         (10198, ""),
         (10199, "ZA209359"),
-        (10212, 1_200),
+        (10212, 1200),
         (10213, 0),
         (10214, 0),
         (10561, 1),
         (16458, 0),
-        (10200, "Y")
+        (10200, "Y"),
     )
 
     security_definition_message.set_group(
@@ -128,7 +130,9 @@ def sample_raw_w_historical_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_w_historical_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_historical_msg):
+async def sample_w_historical_msg(
+    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_historical_msg
+):
     """
     :return: A parsed MarketDataSnapshotFullRefresh (W) FIX message, based on sample received from 4AX staging server
     """
@@ -208,7 +212,9 @@ def sample_raw_w_snapshot_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_w_snapshot_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg):
+async def sample_w_snapshot_msg(
+    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg
+):
     """
     :return: A parsed MarketDataSnapshotFullRefresh (W) FIX message, based on sample received from 4AX staging server
     """
@@ -227,10 +233,7 @@ def w_snapshot_msg():
     Market Data Snapshot message (MsgType "W")
     """
     market_data_snapshot_message = generic_message_factory(
-        (Tag.SecurityID, "1000000001"),
-        (Tag.MDReqID, 0),
-        (10046, 100),
-        (10216, 0),
+        (Tag.SecurityID, "1000000001"), (Tag.MDReqID, 0), (10046, 100), (10216, 0)
     )
 
     market_data_snapshot_message.set_group(
@@ -238,7 +241,7 @@ def w_snapshot_msg():
             (Tag.NoMDEntries, 10),
             # Leading bid
             (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, "10"),   # Price
+            (Tag.MDEntryPx, "10"),  # Price
             (Tag.MDEntrySize, "10"),  # Size
             (Tag.NumberOfOrders, "2"),  # No. of individual orders
             (Tag.MDEntryPositionNo, 0),  # Position
@@ -312,7 +315,9 @@ def sample_raw_f_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_f_msg(unsync_event_loop, decoder_app, msg_parser_app, sample_raw_f_msg):
+async def sample_f_msg(
+    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_f_msg
+):
     """
     :return: A parsed SecurityStatus snapshot (f) FIX message, based on sample received from 4AX staging server
     """

@@ -31,4 +31,7 @@ def test_login_view_v1():
 
 def test_change_password_view_v1():
     assert reverse("users:change_password_view_v1") == "/users/api/v1/change_password/"
-    assert resolve("/users/api/v1/change_password/").view_name == "users:change_password_view_v1"
+    assert (
+        resolve("/users/api/v1/change_password/").view_name
+        == "users:change_password_view_v1"
+    )

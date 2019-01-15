@@ -8,7 +8,8 @@ from atrade_backend.market.models import (
     Security,
     MarketData,
     SecurityTradingStatus,
-    MarketDataEntry)
+    MarketDataEntry,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,9 +60,7 @@ def save_market_data_history(message):
                 security=security, date=fields["date"], defaults=fields
             )
         except db.IntegrityError as e:
-            logger.error(
-                f"Could not save save market data using fields {fields}: {e}."
-            )
+            logger.error(f"Could not save save market data using fields {fields}: {e}.")
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)

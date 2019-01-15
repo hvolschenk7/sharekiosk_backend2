@@ -5,24 +5,40 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0006_auto_20181212_0610'),
-    ]
+    dependencies = [("clients", "0006_auto_20181212_0610")]
 
     operations = [
         migrations.AlterField(
-            model_name='company',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, verbose_name='tax number'),
+            model_name="company",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                verbose_name="tax number",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, verbose_name='tax number'),
+            model_name="individual",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                verbose_name="tax number",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, verbose_name='tax number'),
+            model_name="trust",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                verbose_name="tax number",
+            ),
         ),
     ]

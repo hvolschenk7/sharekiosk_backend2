@@ -18,7 +18,9 @@ def get_error_details(errors, prefix=None):
             continue
 
         for error in field_errors:
-            all_errors.append({"code": error.code, "detail": f"{prefix}{field_name}: {error}"})
+            all_errors.append(
+                {"code": error.code, "detail": f"{prefix}{field_name}: {error}"}
+            )
 
     return all_errors
 

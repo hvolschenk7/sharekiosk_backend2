@@ -5,17 +5,17 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0004_auto_20181227_1416'),
-    ]
+    dependencies = [("market", "0004_auto_20181227_1416")]
 
     operations = [
         migrations.AlterModelOptions(
-            name='marketdata',
-            options={'verbose_name': 'market data', 'verbose_name_plural': 'market data'},
+            name="marketdata",
+            options={
+                "verbose_name": "market data",
+                "verbose_name_plural": "market data",
+            },
         ),
         migrations.AlterModelOptions(
-            name='security',
-            options={'verbose_name_plural': 'securities'},
+            name="security", options={"verbose_name_plural": "securities"}
         ),
     ]

@@ -6,19 +6,27 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0010_auto_20181231_0732'),
-    ]
+    dependencies = [("market", "0010_auto_20181231_0732")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='remark_tag',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Free text remarks.', max_length=150, null=True, verbose_name='remarks'),
+            model_name="security",
+            name="remark_tag",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Free text remarks.",
+                max_length=150,
+                null=True,
+                verbose_name="remarks",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='settl_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(help_text='Required. Number of business days (T+), the trade for the instrument will be settled.', max_length=1, null=True, verbose_name='settlement type'),
+            model_name="security",
+            name="settl_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                help_text="Required. Number of business days (T+), the trade for the instrument will be settled.",
+                max_length=1,
+                null=True,
+                verbose_name="settlement type",
+            ),
         ),
     ]

@@ -36,7 +36,7 @@ def validate_color(color):
         raise ValidationError(
             _("Invalid bootstrap color '%(color)s'"),
             code="invalid_color",
-            params={"color": color}
+            params={"color": color},
         )
 
 

@@ -11,7 +11,8 @@ from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
-    RetrieveUpdateUserClientAPIViewV1)
+    RetrieveUpdateUserClientAPIViewV1,
+)
 
 
 class TestRetrieveClientAPIViewV1:
@@ -75,10 +76,7 @@ class TestRetrieveUpdateUserClientAPIViewV1:
         assert response.status_code == 401
 
     def test_put_unauthorized_view(self, api_rf):
-        request = api_rf.put(
-            "/api/v1/user/",
-            data={}
-        )
+        request = api_rf.put("/api/v1/user/", data={})
         response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
 
         assert response.status_code == 401
@@ -93,7 +91,9 @@ class TestRetrieveUpdateUserClientAPIViewV1:
         assert response.status_code == 200
 
     def test_put_authorized_view(self, api_rf, api_user):
-        client = IndividualClientFactory.build(user=api_user, juristic_person_individual__identifier="7703175014085")
+        client = IndividualClientFactory.build(
+            user=api_user, juristic_person_individual__identifier="7703175014085"
+        )
 
         serializer = ClientSerializerV1(client)
 
@@ -103,10 +103,7 @@ class TestRetrieveUpdateUserClientAPIViewV1:
             if v is None:
                 form_data[k] = ""
 
-        request = api_rf.put(
-            "/api/v1/user/",
-            data=form_data
-        )
+        request = api_rf.put("/api/v1/user/", data=form_data)
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)

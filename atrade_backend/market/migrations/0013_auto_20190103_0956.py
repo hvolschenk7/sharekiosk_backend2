@@ -6,19 +6,27 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0012_auto_20181231_1149'),
-    ]
+    dependencies = [("market", "0012_auto_20181231_1149")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='closed_period',
-            field=atrade_backend.core.wtfix.fields.FIXBooleanField(default=False, help_text='This Flag shows if security is in Closed Period.', null=True, verbose_name='closed period'),
+            model_name="security",
+            name="closed_period",
+            field=atrade_backend.core.wtfix.fields.FIXBooleanField(
+                default=False,
+                help_text="This Flag shows if security is in Closed Period.",
+                null=True,
+                verbose_name="closed period",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='instrument_expired',
-            field=atrade_backend.core.wtfix.fields.FIXBooleanField(default=False, help_text='Instrument expiration flag.', null=True, verbose_name='expired'),
+            model_name="security",
+            name="instrument_expired",
+            field=atrade_backend.core.wtfix.fields.FIXBooleanField(
+                default=False,
+                help_text="Instrument expiration flag.",
+                null=True,
+                verbose_name="expired",
+            ),
         ),
     ]

@@ -5,17 +5,11 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0009_auto_20181231_0650'),
-    ]
+    dependencies = [("market", "0009_auto_20181231_0650")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='marketdata',
-            name='ohlc_timestamp',
-        ),
+        migrations.RemoveField(model_name="marketdata", name="ohlc_timestamp"),
         migrations.AlterUniqueTogether(
-            name='marketdata',
-            unique_together={('security', 'date')},
+            name="marketdata", unique_together={("security", "date")}
         ),
     ]

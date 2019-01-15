@@ -728,7 +728,9 @@ class TestIdentifierType:
         assert str(id_type) == f"{id_type.type} (default)"
 
     def test_save_sets_new_default(self):
-        proto_new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
+        proto_new_default = IdentifierTypeFactory.build(
+            type="New ID type", default=True
+        )
         proto_new_default.save()
 
         db_id = IdentifierType.objects.get(default=True)
@@ -749,7 +751,9 @@ class TestIdentifierType:
         current_default.default = False
         current_default.save()
 
-        proto_new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
+        proto_new_default = IdentifierTypeFactory.build(
+            type="New ID type", default=True
+        )
         proto_new_default.save()
 
         db_id = IdentifierType.objects.get(default=True)

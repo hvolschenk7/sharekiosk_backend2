@@ -18,12 +18,7 @@ class ClientAdmin(admin.ModelAdmin):
 
 @admin.register(models.Individual)
 class ClientAdmin(admin.ModelAdmin):
-    list_display = (
-        "identifier",
-        "get_full_name",
-        "created",
-        "modified",
-    )
+    list_display = ("identifier", "get_full_name", "created", "modified")
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
 

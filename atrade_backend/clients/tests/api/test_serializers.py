@@ -453,7 +453,10 @@ class TestClientSerializerV1:
 
         data = serializer.to_internal_value(serializer.data)
 
-        assert data["client_group"] == ClientGroup.objects.get(name=client.client_group.name).id
+        assert (
+            data["client_group"]
+            == ClientGroup.objects.get(name=client.client_group.name).id
+        )
         assert data["channel"] == str(client.channel)
 
     def test_to_representation_sets_legacy_fields(self):
@@ -474,7 +477,9 @@ class TestClientSerializerV1:
 
     def test_idempotency_of_serialization_and_deserialization(self):
         # Build a new client record.
-        client = IndividualClientFactory.build(juristic_person_individual__identifier="7703175014085")
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
 
         # Serialize data
         serializer = ClientSerializerV1(client)
@@ -491,9 +496,9 @@ class TestClientSerializerV1:
         exclude = ["portalPassword"]
 
         # Make sure fields are identical
-        fields_to_compare = set(data_1.keys()).intersection(
-            set(data_2.keys())
-        ) - set(exclude)
+        fields_to_compare = set(data_1.keys()).intersection(set(data_2.keys())) - set(
+            exclude
+        )
 
         for key in fields_to_compare:
             assert data_1[key] == data_2[key]

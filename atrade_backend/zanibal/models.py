@@ -302,12 +302,17 @@ class ZanibalClientID(TimeStampedModel):
 
                 # Simulate the user having registered and confirmed their email address.
                 try:
-                    email = EmailAddress.objects.add_email(None, user=user, email=user.email, confirm=False)
+                    email = EmailAddress.objects.add_email(
+                        None, user=user, email=user.email, confirm=False
+                    )
                     email.pirmary = True
                     email.verified = True
                     email.save()
                 except IntegrityError as e:
-                    if settings.ZANIBAL_DATA_SCRAMBLE is True and user.email == "portal@atrade.co.za":
+                    if (
+                        settings.ZANIBAL_DATA_SCRAMBLE is True
+                        and user.email == "portal@atrade.co.za"
+                    ):
                         # Scrambling test data - ignore duplicate error
                         pass
                     else:

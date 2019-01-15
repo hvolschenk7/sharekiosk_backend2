@@ -20,7 +20,10 @@ from ...api.serializers import (
     TrustMigrationSerializerV1,
     AddressMigrationSerializerMixinV1,
     BankMigrationSerializerV1,
-    NoNoneFieldsModelSerializer, _get_organization_contact, DEFAULT_NONE)
+    NoNoneFieldsModelSerializer,
+    _get_organization_contact,
+    DEFAULT_NONE,
+)
 from ....core.api.serializers import NestingSerializer
 
 
@@ -72,13 +75,9 @@ def test_get_organization_contact_defaults_contact(zanibal_organization_data_sam
 
 
 class DummyModel(models.Model):
-    field_1 = models.CharField(
-        max_length=1
-    )
+    field_1 = models.CharField(max_length=1)
 
-    field_2 = models.CharField(
-        max_length=1
-    )
+    field_2 = models.CharField(max_length=1)
 
     class Meta:
         managed = False  # Don't try to run migrations for this model during testing.
@@ -96,7 +95,9 @@ class DummySerializer(NoNoneFieldsModelSerializer):
 class TestNoNoneFieldsModelSerializer:
     def test_to_representation_removes_fields_that_are_none(self):
         serializer = DummySerializer()
-        data = serializer.to_representation(DummyModel(field_1=None, field_2="test_123"))
+        data = serializer.to_representation(
+            DummyModel(field_1=None, field_2="test_123")
+        )
 
         assert len(data) == 1
         assert "field_2" in data
@@ -122,7 +123,9 @@ class TestBankMigrationSerializserV1:
 
 
 class TestBankAccountMigrationSerializerV1:
-    def test_validate_sets_account_holder_from_label(self, zanibal_individual_data_sample):
+    def test_validate_sets_account_holder_from_label(
+        self, zanibal_individual_data_sample
+    ):
         serializer = BankAccountMigrationSerializerV1(
             data=zanibal_individual_data_sample
         )
@@ -135,7 +138,9 @@ class TestBankAccountMigrationSerializerV1:
 
         assert attrs["account_holder"] == "JOHN D DOE"
 
-    def test_validate_sets_account_holder_from_names(self, zanibal_individual_data_sample):
+    def test_validate_sets_account_holder_from_names(
+        self, zanibal_individual_data_sample
+    ):
         del zanibal_individual_data_sample["label"]
         serializer = BankAccountMigrationSerializerV1(
             data=zanibal_individual_data_sample
@@ -171,7 +176,6 @@ class TestAddressSerializerMixinV1:
 
 
 class TestResidentialAddressMigrationSerializerV1:
-
     def test_validate_primaryCountry(self):
         serializer = ResidentialAddressMigrationSerializerV1()
         assert serializer.validate_primaryCountry("South Africa") == "ZA"
@@ -197,7 +201,6 @@ class TestResidentialAddressMigrationSerializerV1:
 
 
 class TestPostalAddressMigrationSerializerV1:
-
     def test_validate_secondaryCountry(self):
         serializer = PostalAddressMigrationSerializerV1()
         assert serializer.validate_secondaryCountry("South Africa") == "ZA"
@@ -224,9 +227,9 @@ class TestPostalAddressMigrationSerializerV1:
 class TestContactMigrationSerializerV1:
     def test_validate_secondary_email_address(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample["emailAddress2"] = "test_email@nowhere.com"
-        zanibal_individual_data_sample[
-            "emailAddress1"
-        ] = random.choice(ContactMigrationSerializerV1.EMAIL_PLACEHOLDERS)
+        zanibal_individual_data_sample["emailAddress1"] = random.choice(
+            ContactMigrationSerializerV1.EMAIL_PLACEHOLDERS
+        )
 
         serializer = ContactMigrationSerializerV1(data=zanibal_individual_data_sample)
         serializer.is_valid(raise_exception=True)
@@ -240,9 +243,9 @@ class TestContactMigrationSerializerV1:
         self, zanibal_individual_data_sample
     ):
         with pytest.raises(ValidationError):
-            zanibal_individual_data_sample[
-                "emailAddress1"
-            ] = random.choice(ContactMigrationSerializerV1.EMAIL_PLACEHOLDERS)
+            zanibal_individual_data_sample["emailAddress1"] = random.choice(
+                ContactMigrationSerializerV1.EMAIL_PLACEHOLDERS
+            )
 
             serializer = ContactMigrationSerializerV1(
                 data=zanibal_individual_data_sample
@@ -288,7 +291,7 @@ class TestJuristicPersonMigrationSerializerV1:
                 "city": "Pretoria",
                 "province": "Gauteng",
                 "post_code": "0081",
-            }
+            },
         }
 
         assert (
@@ -307,11 +310,12 @@ class TestJuristicPersonMigrationSerializerV1:
                 "city": "Pretoria",
                 "province": "Gauteng",
                 "post_code": "0081",
-            }
+            },
         }
 
         assert (
-            serializer.validate(address_info)["residential_address"]["country"] == address_info["country_of_domicile"]
+            serializer.validate(address_info)["residential_address"]["country"]
+            == address_info["country_of_domicile"]
         )
 
 
@@ -348,7 +352,9 @@ class TestIndividualMigrationSerializerV1:
 
     def test_to_internal_value_sets_birth_date(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample.pop("birthDate")
-        serializer = IndividualMigrationSerializerV1(data=zanibal_individual_data_sample)
+        serializer = IndividualMigrationSerializerV1(
+            data=zanibal_individual_data_sample
+        )
 
         assert "date_of_birth" in serializer.to_internal_value(
             zanibal_individual_data_sample

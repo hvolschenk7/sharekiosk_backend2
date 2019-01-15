@@ -7,18 +7,20 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0015_securitytradingstatus'),
-    ]
+    dependencies = [("market", "0015_securitytradingstatus")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='securitytradingstatus',
-            name='id',
-        ),
+        migrations.RemoveField(model_name="securitytradingstatus", name="id"),
         migrations.AlterField(
-            model_name='securitytradingstatus',
-            name='security',
-            field=atrade_backend.core.wtfix.fields.FIXOneToOneField(help_text='Required. The unique security identifier.', on_delete=django.db.models.deletion.CASCADE, primary_key=True, related_name='trading_status', serialize=False, to='market.Security'),
+            model_name="securitytradingstatus",
+            name="security",
+            field=atrade_backend.core.wtfix.fields.FIXOneToOneField(
+                help_text="Required. The unique security identifier.",
+                on_delete=django.db.models.deletion.CASCADE,
+                primary_key=True,
+                related_name="trading_status",
+                serialize=False,
+                to="market.Security",
+            ),
         ),
     ]

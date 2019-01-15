@@ -6,34 +6,61 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0011_auto_20181231_1141'),
-    ]
+    dependencies = [("market", "0011_auto_20181231_1141")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='issue_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(blank=True, help_text='Required. The date on which a bond or stock offering is issued.', max_length=150, null=True, verbose_name='issue date'),
+            model_name="security",
+            name="issue_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                blank=True,
+                help_text="Required. The date on which a bond or stock offering is issued.",
+                max_length=150,
+                null=True,
+                verbose_name="issue date",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='remark_tag',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Required. Free text remarks.', max_length=150, null=True, verbose_name='remarks'),
+            model_name="security",
+            name="remark_tag",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Required. Free text remarks.",
+                max_length=150,
+                null=True,
+                verbose_name="remarks",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='settl_price',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(blank=True, help_text='Settlement price.', null=True, verbose_name='settlement price'),
+            model_name="security",
+            name="settl_price",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                blank=True,
+                help_text="Settlement price.",
+                null=True,
+                verbose_name="settlement price",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='settl_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Required. Number of business days (T+), the trade for the instrument will be settled.', max_length=1, null=True, verbose_name='settlement type'),
+            model_name="security",
+            name="settl_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Required. Number of business days (T+), the trade for the instrument will be settled.",
+                max_length=1,
+                null=True,
+                verbose_name="settlement type",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='symbol',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text="Ticker symbol. Common, 'human understood' representation of the security.", max_length=50, null=True, verbose_name='symbol'),
+            model_name="security",
+            name="symbol",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Ticker symbol. Common, 'human understood' representation of the security.",
+                max_length=50,
+                null=True,
+                verbose_name="symbol",
+            ),
         ),
     ]

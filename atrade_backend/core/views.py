@@ -91,7 +91,9 @@ class JsonResponseResultMixin:
     """
 
     @classmethod
-    def build_response(cls, success: bool, message: str, data: Optional[List[Dict[str, str]]] = None):
+    def build_response(
+        cls, success: bool, message: str, data: Optional[List[Dict[str, str]]] = None
+    ):
         """
         Given the input parameters, return a new JsonResponse.
         :param success: Whether the request was successful or not (True / False).

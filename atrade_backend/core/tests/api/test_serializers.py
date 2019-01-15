@@ -10,7 +10,11 @@ from atrade_backend.core.models import ConnectionStatus
 from atrade_backend.core.tests.factories import ConnectionStatusFactory
 from atrade_backend.users.models import User
 from atrade_backend.users.tests.factories import UserFactory
-from ...api.serializers import NestingSerializer, UpdateOrCreateSerializer, get_error_details
+from ...api.serializers import (
+    NestingSerializer,
+    UpdateOrCreateSerializer,
+    get_error_details,
+)
 
 
 def test_get_error_details():
@@ -18,13 +22,13 @@ def test_get_error_details():
         "field_1": {
             "nested_field_1": [
                 ErrorDetail("nested_error_1_1", code="nested_code_1_1"),
-                ErrorDetail("nested_error_1_2", code="nested_code_1_2")
+                ErrorDetail("nested_error_1_2", code="nested_code_1_2"),
             ]
         },
         "field_2": [
             ErrorDetail("error_2_1", code="code_2_1"),
-            ErrorDetail("error_2_2", code="code_2_2")
-        ]
+            ErrorDetail("error_2_2", code="code_2_2"),
+        ],
     }
 
     details = get_error_details(errors)

@@ -185,8 +185,11 @@ class ResidentialAddressMigrationSerializerV1(
     """
     Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
     """
+
     def to_internal_value(self, data):
-        ret = {**data}  # Make a copy so that we do not change the original data structure
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
         try:
             ret["primaryState"] = self._validate_state(ret["primaryState"])
         except KeyError:
@@ -209,7 +212,9 @@ class PostalAddressMigrationSerializerV1(
     """
 
     def to_internal_value(self, data):
-        ret = {**data}  # Make a copy so that we do not change the original data structure
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
         try:
             ret["secondaryState"] = self._validate_state(ret["secondaryState"])
         except KeyError:
@@ -405,7 +410,9 @@ class IndividualMigrationSerializerV1(
         return dob
 
     def to_internal_value(self, data):
-        ret = {**data}  # Make a copy so that we do not change the original data structure
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
         # Generate missing date of birth from ID number.
         ret["birthDate"] = ret.get(
             "birthDate", self._generate_date_of_birth_from_id(ret)
@@ -434,7 +441,9 @@ class CompanyMigrationSerializerV1(
     NoNoneFieldsModelSerializer,
 ):
     def to_internal_value(self, data):
-        ret = {**data}  # Make a copy so that we do not change the original data structure
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
 
         ret = super().to_internal_value(ret)
         ret = _get_organization_contact(self, ret)
@@ -465,7 +474,9 @@ class TrustMigrationSerializerV1(
     TrustSerializerV1, JuristicPersonMigrationSerializerV1, NoNoneFieldsModelSerializer
 ):
     def to_internal_value(self, data):
-        ret = {**data}  # Make a copy so that we do not change the original data structure
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
 
         ret = super().to_internal_value(ret)
         ret = _get_organization_contact(self, ret)

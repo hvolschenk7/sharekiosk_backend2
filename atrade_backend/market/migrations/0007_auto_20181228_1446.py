@@ -6,14 +6,17 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0006_auto_20181228_1348'),
-    ]
+    dependencies = [("market", "0006_auto_20181228_1348")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='issue_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Required. The date on which a bond or stock offering is issued.', max_length=150, null=True, verbose_name='issue date'),
-        ),
+            model_name="security",
+            name="issue_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                help_text="Required. The date on which a bond or stock offering is issued.",
+                max_length=150,
+                null=True,
+                verbose_name="issue date",
+            ),
+        )
     ]

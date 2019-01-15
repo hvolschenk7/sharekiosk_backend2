@@ -6,12 +6,17 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from rest_framework.exceptions import ValidationError
 
-from atrade_backend.users.tests.factories import TokenFactory, UserFactory, get_test_password
+from atrade_backend.users.tests.factories import (
+    TokenFactory,
+    UserFactory,
+    get_test_password,
+)
 from ....users.api.serializers import (
     UserSerializerV1,
     TokenSerializerV1,
     LoginSerializerV1,
-    ChangePasswordSerializerV1)
+    ChangePasswordSerializerV1,
+)
 
 
 class TestUserSerializerV1:
@@ -29,7 +34,9 @@ class TestUserSerializerV1:
 class TestLoginSerializerV1:
     def test_validate(self, api_user):
         serializer = LoginSerializerV1()
-        attrs = serializer.validate({"username": api_user.username, "password": get_test_password()})
+        attrs = serializer.validate(
+            {"username": api_user.username, "password": get_test_password()}
+        )
 
         assert attrs["user"] == api_user
 
@@ -71,7 +78,9 @@ class TestLoginSerializerV1:
             api_user.save()
 
             serializer = LoginSerializerV1()
-            serializer.validate({"username": api_user.username, "password": "wrong_password"})
+            serializer.validate(
+                {"username": api_user.username, "password": "wrong_password"}
+            )
 
         assert exinfo.value.detail[0].code == "invalid_password"
 
@@ -106,7 +115,9 @@ class TestChangePasswordSerializerV1:
 
         serializer = ChangePasswordSerializerV1()
         serializer.user = api_user
-        attrs = serializer.validate({"password1": "!TestPWD123", "password2": "!TestPWD123"})
+        attrs = serializer.validate(
+            {"password1": "!TestPWD123", "password2": "!TestPWD123"}
+        )
 
         assert attrs["password1"] == "!TestPWD123"
         assert attrs["password2"] == "!TestPWD123"
@@ -127,7 +138,9 @@ class TestChangePasswordSerializerV1:
     def test_validate_no_match_raises_exception(self):
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
-            serializer.validate({"password1": "!TestPWD123", "password2": "!123TestPWD"})
+            serializer.validate(
+                {"password1": "!TestPWD123", "password2": "!123TestPWD"}
+            )
 
         assert exinfo.value.detail["password2"][0].code == "invalid"
 
@@ -136,21 +149,31 @@ class TestChangePasswordSerializerV1:
             serializer = ChangePasswordSerializerV1()
             serializer.validate({"password1": "123", "password2": "123"})
 
-        assert len(exinfo.value.detail["password1"]) == 3  # Too short, too common, contains only digits
+        assert (
+            len(exinfo.value.detail["password1"]) == 3
+        )  # Too short, too common, contains only digits
 
     def test_save_changes_password(self, api_user):
         with mock.patch("django.contrib.auth.update_session_auth_hash", autospec=True):
             api_user.set_password("!Original123")
             api_user.save()
 
-            assert authenticate(username=api_user.username, password="!Original123") is not None
+            assert (
+                authenticate(username=api_user.username, password="!Original123")
+                is not None
+            )
 
             serializer = ChangePasswordSerializerV1()
             serializer.user = api_user
-            serializer.validate({"password1": "!Changed123", "password2": "!Changed123"})
+            serializer.validate(
+                {"password1": "!Changed123", "password2": "!Changed123"}
+            )
             serializer.save()
 
-            assert authenticate(username=api_user.username, password="!Changed123") is not None
+            assert (
+                authenticate(username=api_user.username, password="!Changed123")
+                is not None
+            )
 
 
 class TestTokenSerializerV1:

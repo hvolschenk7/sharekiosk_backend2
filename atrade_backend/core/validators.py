@@ -8,7 +8,7 @@ def isdigit(value):
         raise ValidationError(
             _("%(value)s should contain digits only."),
             code="invalid_digit",
-            params={"value": value}
+            params={"value": value},
         )
 
 
@@ -17,5 +17,5 @@ def isalnum(value):
         raise ValidationError(
             _("%(value)s should contain alphanumeric characters only."),
             code="invalid_alphanumeric",
-            params={"value": value}
+            params={"value": value},
         )

@@ -178,16 +178,18 @@ def _validate_registry_links(db_client: Client, registry_client):
             or db_client.account_id != registry_client["Account"]
         ):
             raise ValidationError(
-                _("Registry broker link mismatch detected for client {db_client}:"
-                "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
-                "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"),
+                _(
+                    "Registry broker link mismatch detected for client {db_client}:"
+                    "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
+                    "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
+                ),
                 code="invalid_registry_links",
                 params={
                     "client_db_id": db_client.client_id,
-                    "client_registry_id": registry_client['ClientID'],
+                    "client_registry_id": registry_client["ClientID"],
                     "broker_acc_id": db_client.account_id,
-                    "registry_acc_id": registry_client['Account']
-                }
+                    "registry_acc_id": registry_client["Account"],
+                },
             )
 
 

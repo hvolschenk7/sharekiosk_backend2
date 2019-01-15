@@ -10,24 +10,75 @@ import model_utils.fields
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0014_auto_20190103_0959'),
-    ]
+    dependencies = [("market", "0014_auto_20190103_0959")]
 
     operations = [
         migrations.CreateModel(
-            name='SecurityTradingStatus',
+            name="SecurityTradingStatus",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('status', atrade_backend.core.wtfix.fields.FIXIntegerField(choices=[(20, 'Unknown or Invalid'), (21, 'Pre-Open'), (23, 'Fast Market'), (24, 'Open'), (25, 'Pre-Close'), (26, 'Closed'), (28, 'Market Suspended'), (29, 'Rotating'), (30, 'Cross'), (31, 'No Cancel'), (32, 'Pre-Cross'), (33, 'Trading Full'), (34, 'Limit Price Enabled'), (36, 'Market State Call Auction'), (37, 'Market State Surveillance')], help_text="Required. The security's trading status.", verbose_name='status')),
-                ('security', atrade_backend.core.wtfix.fields.FIXOneToOneField(help_text='Required. The unique security identifier.', on_delete=django.db.models.deletion.CASCADE, related_name='trading_status', to='market.Security')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "status",
+                    atrade_backend.core.wtfix.fields.FIXIntegerField(
+                        choices=[
+                            (20, "Unknown or Invalid"),
+                            (21, "Pre-Open"),
+                            (23, "Fast Market"),
+                            (24, "Open"),
+                            (25, "Pre-Close"),
+                            (26, "Closed"),
+                            (28, "Market Suspended"),
+                            (29, "Rotating"),
+                            (30, "Cross"),
+                            (31, "No Cancel"),
+                            (32, "Pre-Cross"),
+                            (33, "Trading Full"),
+                            (34, "Limit Price Enabled"),
+                            (36, "Market State Call Auction"),
+                            (37, "Market State Surveillance"),
+                        ],
+                        help_text="Required. The security's trading status.",
+                        verbose_name="status",
+                    ),
+                ),
+                (
+                    "security",
+                    atrade_backend.core.wtfix.fields.FIXOneToOneField(
+                        help_text="Required. The unique security identifier.",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="trading_status",
+                        to="market.Security",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'security trading status',
-                'verbose_name_plural': 'security trading status',
+                "verbose_name": "security trading status",
+                "verbose_name_plural": "security trading status",
             },
             bases=(atrade_backend.core.wtfix.models.FIXMessageMixin, models.Model),
-        ),
+        )
     ]

@@ -60,7 +60,6 @@ def get_client_groups():
 
 
 class BankFactory(factory.DjangoModelFactory):
-
     @factory.post_generation
     def name(self, create, extracted, **kwargs):
         if extracted is not None:
@@ -148,7 +147,6 @@ class ContactFactory(factory.DjangoModelFactory):
 
 
 class ClientGroupFactory(factory.DjangoModelFactory):
-
     @factory.post_generation
     def name(self, create, extracted, **kwargs):
         if extracted is not None:
@@ -161,7 +159,6 @@ class ClientGroupFactory(factory.DjangoModelFactory):
 
 
 class IdentifierTypeFactory(factory.DjangoModelFactory):
-
     @factory.post_generation
     def type(self, create, extracted, **kwargs):
         if extracted is not None:
@@ -188,7 +185,9 @@ class IndividualFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["identifier_type"] = IdentifierType.objects.get(type=random.choice(get_identifier_types()))
+        kwargs["identifier_type"] = IdentifierType.objects.get(
+            type=random.choice(get_identifier_types())
+        )
 
         return manager.create(*args, **kwargs)
 
@@ -255,7 +254,9 @@ class IndividualClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(name=random.choice(get_client_groups()))
+        kwargs["client_group"] = ClientGroup.objects.get(
+            name=random.choice(get_client_groups())
+        )
 
         return manager.create(*args, **kwargs)
 
@@ -286,7 +287,9 @@ class CompanyClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(name=random.choice(get_client_groups()))
+        kwargs["client_group"] = ClientGroup.objects.get(
+            name=random.choice(get_client_groups())
+        )
 
         return manager.create(*args, **kwargs)
 
@@ -317,7 +320,9 @@ class TrustClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(name=random.choice(get_client_groups()))
+        kwargs["client_group"] = ClientGroup.objects.get(
+            name=random.choice(get_client_groups())
+        )
 
         return manager.create(*args, **kwargs)
 

@@ -24,7 +24,11 @@ class TestMessageParsing:
 
     @pytest.mark.asyncio
     async def test_parse_market_data_snapshot_full_refresh_historical(
-        self, unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_historical_msg
+        self,
+        unsync_event_loop,
+        decoder_app,
+        msg_parser_app,
+        sample_raw_w_historical_msg,
     ):
         await msg_parser_app.initialize()
 

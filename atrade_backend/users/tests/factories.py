@@ -20,6 +20,7 @@ class UserFactory(factory.DjangoModelFactory):
         1. Simulates having confirmed its primary email address already
         2. Has a Token that can be used for testing HTTP Authentication-based API views
     """
+
     username = factory.Faker("user_name")
     password = factory.PostGenerationMethodCall("set_password", get_test_password())
 

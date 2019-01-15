@@ -5,24 +5,30 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0008_auto_20181231_0646'),
-    ]
+    dependencies = [("market", "0008_auto_20181231_0646")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='marketdata',
-            name='trade_value',
-        ),
+        migrations.RemoveField(model_name="marketdata", name="trade_value"),
         migrations.AddField(
-            model_name='marketdata',
-            name='total_value',
-            field=models.DecimalField(decimal_places=4, default=0, help_text='Required. The total value of all trades for this security on the given date.', max_digits=13, verbose_name='total value traded'),
+            model_name="marketdata",
+            name="total_value",
+            field=models.DecimalField(
+                decimal_places=4,
+                default=0,
+                help_text="Required. The total value of all trades for this security on the given date.",
+                max_digits=13,
+                verbose_name="total value traded",
+            ),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='total_volume',
-            field=models.DecimalField(decimal_places=4, help_text='Required. The total volume traded for this security on the given date.', max_digits=13, verbose_name='total volume traded'),
+            model_name="marketdata",
+            name="total_volume",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. The total volume traded for this security on the given date.",
+                max_digits=13,
+                verbose_name="total volume traded",
+            ),
         ),
     ]
