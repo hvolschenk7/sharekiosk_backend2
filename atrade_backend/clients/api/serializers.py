@@ -609,7 +609,7 @@ class JuristicPersonSerializerV1(CountryFieldMixin, NestingSerializer):
     )
 
     countryOfDomicile = serializers.CharField(
-        max_length=2, source="country_of_domicile"
+        max_length=2, required=False,
     )
     residentStatus = serializers.ChoiceField(
         choices=models.JuristicPersonModel.RESIDENT_STATUS, source="resident_status"
@@ -661,7 +661,6 @@ class JuristicPersonSerializerV2(CountryFieldMixin, serializers.ModelSerializer)
         fields = (
             "contact",
             "tax_number",
-            "country_of_domicile",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -733,7 +732,6 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "end",
             "contact",
             "tax_number",
-            "country_of_domicile",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -784,7 +782,6 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
             "end",
             "contact",
             "tax_number",
-            "country_of_domicile",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -832,7 +829,6 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
             "end",
             "contact",
             "tax_number",
-            "country_of_domicile",
             "resident_status",
             "fica_compliant",
             "bank_account",

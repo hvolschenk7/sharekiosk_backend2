@@ -381,13 +381,6 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         help_text=_("A valid tax number provided by a recognized tax authority."),
     )
 
-    country_of_domicile = CountryField(
-        _("country of domicile"),
-        default="ZA",
-        max_length=2,
-        help_text=_("The country in which the client currently resides."),
-    )
-
     resident_status = models.CharField(
         _("resident status"),
         choices=RESIDENT_STATUS,

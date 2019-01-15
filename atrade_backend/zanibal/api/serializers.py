@@ -354,6 +354,14 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
+        # Rename country of domicile field.
+        try:
+            attrs["country_of_domicile"] = attrs["countryOfDomicile"]
+            del attrs["countryOfDomicile"]
+        except KeyError:
+            # Use residential address as country of domicile
+            attrs["country_of_domicile"] = attrs["residential_address"].get("country", None)
+
         # Copy residential address to postal address if no postal address is available
         if len(attrs.get("postal_address", [])) == 0:
             attrs["postal_address"] = attrs["residential_address"]

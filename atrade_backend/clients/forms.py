@@ -177,7 +177,6 @@ class JuristicPersonFormMixin:
     class Meta:
         fields = [
             "tax_number",
-            "country_of_domicile",
             "resident_status",
             "fica_compliant",
         ]
@@ -196,7 +195,6 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "date_of_insolvency",
             "nationality",
             # JuristicPersonMixin
-            "country_of_domicile",
             "resident_status",
             "tax_number",
             "fica_compliant",
@@ -208,7 +206,6 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "date_of_insolvency": django.forms.TextInput(attrs={"type": "date"}),
             "identifier_type": autocomplete.ListSelect2(),
             "nationality": autocomplete.ListSelect2(),
-            "country_of_domicile": autocomplete.ListSelect2(),
             "resident_status": autocomplete.ListSelect2(),
         }
 
@@ -228,7 +225,6 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
         fields = [
             "name",
             "registration_number",
-            "country_of_domicile",
             "resident_status",
             # JuristicPersonMixin
             "tax_number",
@@ -252,7 +248,6 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
         fields = [
             "name",
             "trust_number",
-            "country_of_domicile",
             "resident_status",
             "tax_number",
             "tax_year_end",

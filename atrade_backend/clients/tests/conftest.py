@@ -50,7 +50,6 @@ def individual_client_form_data(db, django_db_blocker):
                     "email_address": "john.doe@nowhere.com",
                 },
                 "tax_number": "1234",
-                "country_of_domicile": "ZA",
                 "resident_status": "N",
                 "fica_compliant": True,
                 "bank_account": {
