@@ -5,13 +5,13 @@ from django.utils import timezone
 from .. import utils
 
 
-def test_get_date_string_from_zanibal_timestamp():
-    current_dattime = timezone.now().timestamp()
-    zanibal_date = int(current_dattime) * 1000
+def test_get_date_from_zanibal_timestamp():
+    current_datetime = timezone.now().timestamp()
+    zanibal_date = int(current_datetime) * 1000
 
-    assert utils.get_date_string_from_zanibal_timestamp(
+    assert utils.get_date_from_zanibal_timestamp(
         zanibal_date
-    ) == datetime.fromtimestamp(current_dattime).strftime("%Y-%m-%d")
+    ).strftime("%Y-%m-%d") == datetime.fromtimestamp(current_datetime).strftime("%Y-%m-%d")
 
 
 def test_get_zanibal_timestamp_from_date():
@@ -26,6 +26,6 @@ def test_get_zanibal_timestamp_from_date():
 def test_conversion_to_and_from_zanibal_format_is_identical():
     today = date.today()
     to_zanibal = utils.get_zanibal_timestamp_from_date(today)
-    from_zanibal = utils.get_date_string_from_zanibal_timestamp(to_zanibal)
+    from_zanibal = utils.get_date_from_zanibal_timestamp(to_zanibal)
 
-    assert from_zanibal == today.strftime("%Y-%m-%d")
+    assert from_zanibal.strftime("%Y-%m-%d") == today.strftime("%Y-%m-%d")
