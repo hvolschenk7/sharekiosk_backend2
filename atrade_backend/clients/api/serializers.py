@@ -844,51 +844,12 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
         )
 
 
-class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
-
-    channel = serializers.CharField()
-
-    user = UserSerializerV1(allow_null=True)
-
-    id = serializers.CharField(source="zanibal_id")
-    name = serializers.CharField(source="zanibal_client_number")
-
-    dWTExemptCd = serializers.CharField(
-        source="dwt_exemption_code", allow_null=True, allow_blank=True, required=False
-    )
-    dWTOverridePerc = serializers.IntegerField(source="dwt_percentage")
-
-    customerGroupName = serializers.CharField(source="client_group")
-
-    juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
-    juristic_person_company = CompanySerializerV1(allow_null=True, required=False)
-    juristic_person_trust = TrustSerializerV1(allow_null=True, required=False)
-
-    termsAndCondAccepted = serializers.BooleanField(
-        source="terms_accepted", default=False
-    )
-
-    class Meta:
-        model = models.Client
-
-        fields = (
-            "channel",
-            "user",
-            "id",
-            "name",
-            "customerGroupName",
-            "dWTExemptCd",
-            "dWTOverridePerc",
-            "termsAndCondAccepted",
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
-        )
+class ClientSerializerMixin:
 
     def __init__(self, instance=None, data=empty, **kwargs):
 
-        self._set_client_type(instance, data)
-
+        if instance is not None or data != empty:
+            self._set_client_type(instance, data)
         super().__init__(instance=instance, data=data, **kwargs)
 
     def _set_client_type(self, instance=None, data=empty):
@@ -898,23 +859,23 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
 
         unselected_types = JuristicPersonMixin.get_configured_person_types()
 
-        if data != empty and data is not None and "partnerType" in data:
-            if data.get("partnerType", "").lower() == "individual":
-                unselected_types.remove("juristic_person_individual")
-            else:
-                label = data.get("label", "").lower()
-                if label.endswith("trust"):
-                    unselected_types.remove("juristic_person_trust")
-                else:
-                    unselected_types.remove("juristic_person_company")
-
-        elif instance is not None:
-
+        if instance is not None:
+            # Update type based on instance
             if instance.is_individual:
                 unselected_types.remove("juristic_person_individual")
             elif instance.is_company:
                 unselected_types.remove("juristic_person_company")
             elif instance.is_trust is not None:
+                unselected_types.remove("juristic_person_trust")
+
+        if data != empty and data is not None:
+            # Also check type based on data, which might differ from instance or only contain partial data.
+            # NOTE: This only works because we assume that it should not be possible to change a client's type.
+            if data.get("juristic_person_individual", None) is not None:
+                unselected_types.remove("juristic_person_individual")
+            elif data.get("juristic_person_company", None) is not None:
+                unselected_types.remove("juristic_person_company")
+            elif data.get("juristic_person_trust", None) is not None:
                 unselected_types.remove("juristic_person_trust")
 
         if unselected_types != JuristicPersonMixin.get_configured_person_types():
@@ -925,6 +886,14 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
                 # Fields have already been updated - ignore
                 pass
 
+        if all(client_type in self.fields for client_type in JuristicPersonMixin.get_configured_person_types()):
+            raise ValidationError(
+                _(
+                    "Could not determine the type of client for this client record."
+                ),
+                code="invalid_client_type",
+            )
+
     def _get_client_form_for_client_type(self):
         """
         Retrieves the relevant form that should be used to validate client data based on the type of client.
@@ -933,11 +902,7 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
         """
         if all(
             client_type in self.fields.keys()
-            for client_type in [
-                "juristic_person_individual",
-                "juristic_person_company",
-                "juristic_person_trust",
-            ]
+            for client_type in JuristicPersonMixin.get_configured_person_types()
         ):
             # Client type fields have not been filtered yet, do so now.
             self._set_client_type(instance=self.instance, data=self.data)
@@ -1018,6 +983,74 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
     def update(self, instance, validated_data):
         return self._submit_form(validated_data, instance=instance)
 
+
+class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer):
+
+    channel = serializers.CharField()
+
+    user = UserSerializerV1(allow_null=True)
+
+    id = serializers.CharField(source="zanibal_id")
+    name = serializers.CharField(source="zanibal_client_number")
+
+    dWTExemptCd = serializers.CharField(
+        source="dwt_exemption_code", allow_null=True, allow_blank=True, required=False
+    )
+    dWTOverridePerc = serializers.IntegerField(source="dwt_percentage")
+
+    customerGroupName = serializers.CharField(source="client_group")
+
+    juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
+    juristic_person_company = CompanySerializerV1(allow_null=True, required=False)
+    juristic_person_trust = TrustSerializerV1(allow_null=True, required=False)
+
+    termsAndCondAccepted = serializers.BooleanField(
+        source="terms_accepted", default=False
+    )
+
+    class Meta:
+        model = models.Client
+
+        fields = (
+            "channel",
+            "user",
+            "id",
+            "name",
+            "customerGroupName",
+            "dWTExemptCd",
+            "dWTOverridePerc",
+            "termsAndCondAccepted",
+            "juristic_person_individual",
+            "juristic_person_company",
+            "juristic_person_trust",
+        )
+
+    def _set_client_type(self, instance=None, data=empty):
+        """
+        Tries to figure out what type of client can best be used to represent this client in the new system.
+        """
+        unselected_types = JuristicPersonMixin.get_configured_person_types()
+
+        if data != empty and data is not None and "partnerType" in data:
+            if data.get("partnerType", "").lower() == "individual":
+                unselected_types.remove("juristic_person_individual")
+            else:
+                label = data.get("label", "").lower()
+                if label.endswith("trust"):
+                    unselected_types.remove("juristic_person_trust")
+                else:
+                    unselected_types.remove("juristic_person_company")
+
+        if unselected_types != JuristicPersonMixin.get_configured_person_types():
+            # Type was set, commit changes
+            try:
+                all(map(self.fields.pop, unselected_types))
+            except KeyError:
+                # Fields have already been updated - ignore
+                pass
+
+        super()._set_client_type(instance=instance, data=data)
+
     def to_internal_value(self, data):
         ret = {
             **data
@@ -1068,7 +1101,7 @@ class ClientSerializerV1(NestingSerializer, serializers.ModelSerializer):
         return ret
 
 
-class ClientSerializerV2(serializers.ModelSerializer):
+class ClientSerializerV2(ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer):
     """
     Version 2 of the Client serializer - outputs JSON in the same format as stored internally in for the 'Client'
     model.
@@ -1079,6 +1112,8 @@ class ClientSerializerV2(serializers.ModelSerializer):
     juristic_person_company = CompanySerializerV2(allow_null=True, required=False)
     juristic_person_trust = TrustSerializerV2(allow_null=True, required=False)
 
+    client_type = serializers.CharField(required=False)
+
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
@@ -1086,6 +1121,7 @@ class ClientSerializerV2(serializers.ModelSerializer):
         model = models.Client
         fields = (
             "uuid",
+            "client_type",
             "start",
             "end",
             "user",
@@ -1104,3 +1140,10 @@ class ClientSerializerV2(serializers.ModelSerializer):
             "modified",
             "modified_by",
         )
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret["client_type"] = instance.type
+
+        return ret
+

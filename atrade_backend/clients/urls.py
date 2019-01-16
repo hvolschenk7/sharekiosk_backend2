@@ -8,6 +8,7 @@ app_name = "clients"
 urlpatterns = [
     # APIs
     path("api/v1/user/", view=api_views.user_client_view_v1, name="user_client_api_v1"),
+    path("api/v2/user/", view=api_views.user_client_view_v2, name="user_client_api_v2"),
     path(
         "api/v1/client/<uuid:uuid>/",
         view=api_views.client_view_v1,

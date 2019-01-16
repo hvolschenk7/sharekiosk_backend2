@@ -17,6 +17,22 @@ def test_client_api_v1(proto_client_individual):
     )
 
 
+def test_user_client_api_v2(proto_client_individual):
+    assert reverse("clients:user_client_api_v2") == f"/clients/api/v2/user/"
+    assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
+
+
+def test_client_api_v2(proto_client_individual):
+    assert (
+        reverse("clients:client_api_v2", kwargs={"uuid": proto_client_individual.uuid})
+        == f"/clients/api/v2/client/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(f"/clients/api/v2/client/{proto_client_individual.uuid}/").view_name
+        == "clients:client_api_v2"
+    )
+
+
 def test_client_api_v2(proto_client_individual):
     assert (
         reverse("clients:client_api_v2", kwargs={"uuid": proto_client_individual.uuid})

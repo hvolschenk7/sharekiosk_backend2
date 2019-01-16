@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
@@ -12,7 +13,7 @@ from ...api.views import (
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
     RetrieveUpdateUserClientAPIViewV1,
-)
+    RetrieveUpdateUserClientAPIViewBase, RetrieveUpdateUserClientAPIViewV2)
 
 
 class TestRetrieveClientAPIViewV1:
@@ -68,29 +69,34 @@ class TestRetrieveClientAPIViewV1:
         assert response.data["identifier"] == client.juristic_person.identifier
 
 
-class TestRetrieveUpdateUserClientAPIViewV1:
-    def test_get_unauthorized_view(self, api_rf):
-        request = api_rf.get("/api/v1/user/")
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+@pytest.fixture(params=[("v1", RetrieveUpdateUserClientAPIViewV1), ("v2", RetrieveUpdateUserClientAPIViewV2)])
+def retrieve_update_user_client_view_class(request):
+    return request.param
+
+
+class TestRetrieveUpdateUserClientAPIViews:
+    def test_get_unauthorized_view(self, api_rf, retrieve_update_user_client_view_class):
+        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         assert response.status_code == 401
 
-    def test_put_unauthorized_view(self, api_rf):
-        request = api_rf.put("/api/v1/user/", data={})
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+    def test_put_unauthorized_view(self, api_rf, retrieve_update_user_client_view_class):
+        request = api_rf.put(f"/api/{retrieve_update_user_client_view_class[0]}/user/", data={})
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         assert response.status_code == 401
 
-    def test_get_authorized_view(self, api_rf, api_user):
+    def test_get_authorized_view(self, api_rf, api_user, retrieve_update_user_client_view_class):
         IndividualClientFactory.create(user=api_user)
 
-        request = api_rf.get("/api/v1/user/")
+        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         assert response.status_code == 200
 
-    def test_put_authorized_view(self, api_rf, api_user):
+    def test_put_authorized_view(self, api_rf, api_user, retrieve_update_user_client_view_class):
         client = IndividualClientFactory.build(
             user=api_user, juristic_person_individual__identifier="7703175014085"
         )
@@ -103,10 +109,10 @@ class TestRetrieveUpdateUserClientAPIViewV1:
             if v is None:
                 form_data[k] = ""
 
-        request = api_rf.put("/api/v1/user/", data=form_data)
+        request = api_rf.put(f"/api/{retrieve_update_user_client_view_class[0]}/user/", data=form_data)
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         assert response.status_code == 200
 
@@ -114,21 +120,21 @@ class TestRetrieveUpdateUserClientAPIViewV1:
         assert result["success"] is True
         assert result["data"]["identifier"] == client.juristic_person.identifier
 
-    def test_get_no_linked_client(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/user/")
+    def test_get_no_linked_client(self, api_rf, api_user, retrieve_update_user_client_view_class):
+        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_linked_client"
 
-    def test_get(self, api_rf, api_user):
+    def test_get(self, api_rf, api_user, retrieve_update_user_client_view_class):
         client = IndividualClientFactory.create(user=api_user)
 
-        request = api_rf.get("/api/v1/user/")
+        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = RetrieveUpdateUserClientAPIViewV1.as_view()(request)
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is True

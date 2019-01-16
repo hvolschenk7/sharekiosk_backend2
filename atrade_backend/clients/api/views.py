@@ -72,14 +72,13 @@ class UserClientAPIView(abc.ABC, GenericAPIView):
         return obj
 
 
-class RetrieveUpdateUserClientAPIViewV1(
-    JsonResponseResultMixin, RetrieveUpdateAPIView, UserClientAPIView
-):
+class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdateAPIView, UserClientAPIView):
+
     """
     Retrieves the client for an associated user based on the user's AuthenticationToken.
     """
 
-    serializer_class = ClientSerializerV1
+    serializer_class = None
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -131,7 +130,20 @@ class RetrieveUpdateUserClientAPIViewV1(
             )
 
 
+class RetrieveUpdateUserClientAPIViewV1(RetrieveUpdateUserClientAPIViewBase):
+
+    serializer_class = ClientSerializerV1
+
+
 user_client_view_v1 = RetrieveUpdateUserClientAPIViewV1.as_view()
+
+
+class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
+
+    serializer_class = ClientSerializerV2
+
+
+user_client_view_v2 = RetrieveUpdateUserClientAPIViewV2.as_view()
 
 
 class RetrieveClientAPIViewV2(RetrieveAPIView):
