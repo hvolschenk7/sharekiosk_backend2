@@ -240,7 +240,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         _("phone"),
         null=True,
         blank=True,
-        max_length=16,
+        max_length=17,
         help_text=_(
             "Required if an email address is not provided. Must be provided in international "
             "format (e.g. +27 83 123 4567)"
@@ -307,7 +307,7 @@ class Contact(AuditedModel, DateFramedModel):
     cell_phone = PhoneNumberField(
         _("cell phone"),
         unique=True,
-        max_length=16,
+        max_length=17,
         help_text=_(
             "Required. Must be unique to this client and provided in international "
             "format (e.g. +27 83 123 4567)."
@@ -318,7 +318,7 @@ class Contact(AuditedModel, DateFramedModel):
         _("home phone"),
         blank=True,
         null=True,
-        max_length=16,
+        max_length=17,
         help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
     )
 
@@ -326,7 +326,7 @@ class Contact(AuditedModel, DateFramedModel):
         _("work phone"),
         blank=True,
         null=True,
-        max_length=16,
+        max_length=17,
         help_text=_("Must be provided in international format (e.g. +27 12 345 6789)."),
     )
 
