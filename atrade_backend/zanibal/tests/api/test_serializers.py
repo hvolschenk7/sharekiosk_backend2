@@ -4,10 +4,21 @@ from datetime import datetime
 import pytest
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
-from atrade_backend.clients.models import Client
+from atrade_backend.clients.models import Client, IdentifierType
+from atrade_backend.clients.tests.factories import (
+    BankFactory,
+    IndividualFactory,
+    CompanyFactory,
+    TrustFactory,
+)
+from atrade_backend.zanibal.tests.api.conftest import (
+    zanibal_individual_data_sample,
+    zanibal_organization_data_sample,
+)
 from ...api.serializers import (
     ClientMigrationSerializerV1,
     BankAccountMigrationSerializerV1,
@@ -23,6 +34,7 @@ from ...api.serializers import (
     NoNoneFieldsModelSerializer,
     _get_organization_contact,
     DEFAULT_NONE,
+    UserMigrationSerializerV1,
 )
 from ....core.api.serializers import NestingSerializer
 
@@ -103,23 +115,47 @@ class TestNoNoneFieldsModelSerializer:
         assert "field_2" in data
 
 
-class TestBankMigrationSerializserV1:
-    def test_validate_setttlementBankName_auto_suffix(self):
-        serializer = BankMigrationSerializerV1()
-        assert serializer.validate_setttlementBankName("Capitec") == "Capitec bank"
+class TestUserMigrationSerializerV1:
+    def test_scramble_data(self, zanibal_user_data_sample):
+        settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = UserMigrationSerializerV1(data=zanibal_user_data_sample)
+        serializer.is_valid(raise_exception=True)
 
-    def test_validate_setttlementBankName_firstrand(self):
-        serializer = BankMigrationSerializerV1()
-        assert serializer.validate_setttlementBankName("Firstrand Bank") == "FNB"
-        assert serializer.validate_setttlementBankName("first national bank") == "FNB"
+        attrs = serializer.validated_data
+        attrs = serializer.validate(attrs)
 
-    def test_validate_setttlementBankName_rmb(self):
-        serializer = BankMigrationSerializerV1()
-        assert serializer.validate_setttlementBankName("rmb") == "RMB Private Bank"
+        assert attrs["email"] != zanibal_user_data_sample["emailAddress1"]
 
-    def test_validate_setttlementBankName_others(self):
+
+class TestBankMigrationSerializerV1:
+    def test_validate_name(self):
+        bank = BankFactory.build()
         serializer = BankMigrationSerializerV1()
-        assert serializer.validate_setttlementBankName("others banks") == "Other"
+
+        assert serializer.validate_name(bank.name)
+
+    def test_validate_name_unknown_raises_exception(self):
+        with pytest.raises(ValidationError):
+            serializer = BankMigrationSerializerV1()
+
+            serializer.validate_name("Unknown")
+
+    def test_validate_name_auto_suffix(self):
+        serializer = BankMigrationSerializerV1()
+        assert serializer.validate_name("Capitec") == "Capitec Bank"
+
+    def test_validate_name_firstrand(self):
+        serializer = BankMigrationSerializerV1()
+        assert serializer.validate_name("Firstrand Bank") == "FNB"
+        assert serializer.validate_name("first national bank") == "FNB"
+
+    def test_validate_name_rmb(self):
+        serializer = BankMigrationSerializerV1()
+        assert serializer.validate_name("rmb") == "RMB Private Bank"
+
+    def test_validate_name_others(self):
+        serializer = BankMigrationSerializerV1()
+        assert serializer.validate_name("others banks") == "Other"
 
 
 class TestBankAccountMigrationSerializerV1:
@@ -155,73 +191,33 @@ class TestBankAccountMigrationSerializerV1:
         assert attrs["account_holder"] == "John Doe"
 
 
-class TestAddressSerializerMixinV1:
-    class AddressSerializerTest(AddressMigrationSerializerMixinV1):
-        pass
+class TestAddressMigrationSerializerMixinV1:
+    @pytest.mark.parametrize(
+        "address_serializer",
+        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
+    )
+    def test_validate_country(self, address_serializer):
 
-    def test_validate_country(self):
+        serializer = address_serializer()
+        assert serializer.validate_country("South Africa") == "ZA"
+        assert serializer.validate_country("south africa") == "ZA"
 
-        serializer = self.AddressSerializerTest()
-        assert serializer._validate_country("South Africa") == "ZA"
-        assert serializer._validate_country("south africa") == "ZA"
+    @pytest.mark.parametrize(
+        "address_serializer",
+        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
+    )
+    def test_validate_state(self, address_serializer):
+        serializer = address_serializer()
+        assert serializer.validate_province("NORTH WEST") == "North West"
 
-    def test_validate_state(self):
-        serializer = self.AddressSerializerTest()
-        assert serializer._validate_state("NORTH WEST") == "North West"
-
-    def test_validate_state_invalid_choice_raises_exception(self):
+    @pytest.mark.parametrize(
+        "address_serializer",
+        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
+    )
+    def test_validate_state_invalid_choice_raises_exception(self, address_serializer):
         with pytest.raises(ValidationError):
-            serializer = self.AddressSerializerTest()
-            serializer._validate_state("Nowhere")
-
-
-class TestResidentialAddressMigrationSerializerV1:
-    def test_validate_primaryCountry(self):
-        serializer = ResidentialAddressMigrationSerializerV1()
-        assert serializer.validate_primaryCountry("South Africa") == "ZA"
-        assert serializer.validate_primaryCountry("south africa") == "ZA"
-
-    def test_to_internal_value_fixes_province(self, zanibal_individual_data_sample):
-        zanibal_individual_data_sample["primaryState"] = "NORTH WEST"
-
-        serializer = ResidentialAddressMigrationSerializerV1()
-        assert (
-            serializer.to_internal_value(zanibal_individual_data_sample)["province"]
-            == "North West"
-        )
-
-    def test_to_internal_value_raises_exception_for_missing_state(
-        self, zanibal_individual_data_sample
-    ):
-        with pytest.raises(ValidationError):
-            zanibal_individual_data_sample.pop("primaryState")
-
-            serializer = ResidentialAddressMigrationSerializerV1()
-            serializer.to_internal_value(zanibal_individual_data_sample)
-
-
-class TestPostalAddressMigrationSerializerV1:
-    def test_validate_secondaryCountry(self):
-        serializer = PostalAddressMigrationSerializerV1()
-        assert serializer.validate_secondaryCountry("South Africa") == "ZA"
-        assert serializer.validate_secondaryCountry("south africa") == "ZA"
-
-    def test_to_internal_value_fixes_province(self, zanibal_individual_data_sample):
-        zanibal_individual_data_sample["secondaryState"] = "NORTH WEST"
-
-        serializer = PostalAddressMigrationSerializerV1()
-        assert (
-            serializer.to_internal_value(zanibal_individual_data_sample)["province"]
-            == "North West"
-        )
-
-    def test_to_internal_value_does_not_raise_exception_for_missing_state(
-        self, zanibal_individual_data_sample
-    ):
-        serializer = PostalAddressMigrationSerializerV1()
-        assert "province" not in serializer.to_internal_value(
-            zanibal_individual_data_sample
-        )
+            serializer = address_serializer()
+            serializer.validate_province("Nowhere")
 
 
 class TestContactMigrationSerializerV1:
@@ -271,17 +267,68 @@ class TestContactMigrationSerializerV1:
 
 
 class TestJuristicPersonMigrationSerializerV1:
-    def test_validate_taxIdNumber(self):
-        serializer = JuristicPersonMigrationSerializerV1()
-        assert serializer.validate_taxIdNumber("086/234/65/81") is "086/234/65/81"
+    @pytest.mark.parametrize(
+        "juristic_person_serializer",
+        [
+            IndividualMigrationSerializerV1,
+            CompanyMigrationSerializerV1,
+            TrustMigrationSerializerV1,
+        ],
+    )
+    def test_validate_tax_number(self, juristic_person_serializer):
+        serializer = juristic_person_serializer()
+        assert serializer.validate_tax_number("086/234/65/81") is "086/234/65/81"
 
-    def test_validate_taxIdNumber_set_blank_if_no_tax_number(self):
-        serializer = JuristicPersonMigrationSerializerV1()
-        assert serializer.validate_taxIdNumber("0") is ""
-        assert serializer.validate_taxIdNumber("N/A") is ""
+    @pytest.mark.parametrize(
+        "juristic_person_serializer",
+        [
+            IndividualMigrationSerializerV1,
+            CompanyMigrationSerializerV1,
+            TrustMigrationSerializerV1,
+        ],
+    )
+    def test_validate_tax_number_set_blank_if_no_tax_number(
+        self, juristic_person_serializer
+    ):
+        serializer = juristic_person_serializer()
+        assert serializer.validate_tax_number("0") is ""
+        assert serializer.validate_tax_number("N/A") is ""
 
-    def test_validate_copies_residential_address_to_postal_address_if_required(self):
-        serializer = JuristicPersonMigrationSerializerV1()
+    def test_to_internal_value_copies_residential_address_to_postal_address_if_required_individual(
+        self, zanibal_individual_data_sample
+    ):
+        serializer = IndividualMigrationSerializerV1()
+
+        ret = serializer.to_internal_value(zanibal_individual_data_sample)
+
+        assert ret["postal_address"] == ret["residential_address"]
+
+    def test_to_internal_value_copies_residential_address_to_postal_address_if_required_company(
+        self, zanibal_organization_data_sample
+    ):
+        serializer = CompanyMigrationSerializerV1()
+        del zanibal_organization_data_sample["secondaryAddress1"]
+        del zanibal_organization_data_sample["secondaryCity"]
+        del zanibal_organization_data_sample["secondaryCountry"]
+        del zanibal_organization_data_sample["secondaryPostCode"]
+        del zanibal_organization_data_sample["secondaryState"]
+
+        ret = serializer.to_internal_value(zanibal_organization_data_sample)
+
+        assert ret["postal_address"] == ret["residential_address"]
+
+    @pytest.mark.parametrize(
+        "juristic_person_serializer",
+        [
+            IndividualMigrationSerializerV1,
+            CompanyMigrationSerializerV1,
+            TrustMigrationSerializerV1,
+        ],
+    )
+    def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required(
+        self, juristic_person_serializer
+    ):
+        serializer = juristic_person_serializer()
 
         address_info = {
             "country_of_domicile": "ZA",
@@ -295,26 +342,7 @@ class TestJuristicPersonMigrationSerializerV1:
         }
 
         assert (
-            serializer.validate(address_info)["postal_address"]
-            == address_info["residential_address"]
-        )
-
-    def test_validate_sets_address_country_to_country_of_domicile_if_required(self):
-        serializer = JuristicPersonMigrationSerializerV1()
-
-        address_info = {
-            "country_of_domicile": "ZA",
-            "residential_address": {
-                "line_1": "123 Some Street\r\nSome City",
-                "line_2": "Some City",
-                "city": "Pretoria",
-                "province": "Gauteng",
-                "post_code": "0081",
-            },
-        }
-
-        assert (
-            serializer.validate(address_info)["residential_address"]["country"]
+            serializer.to_internal_value(address_info)["residential_address"]["country"]
             == address_info["country_of_domicile"]
         )
 
@@ -352,9 +380,7 @@ class TestIndividualMigrationSerializerV1:
 
     def test_to_internal_value_sets_birth_date(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample.pop("birthDate")
-        serializer = IndividualMigrationSerializerV1(
-            data=zanibal_individual_data_sample
-        )
+        serializer = IndividualMigrationSerializerV1()
 
         assert "date_of_birth" in serializer.to_internal_value(
             zanibal_individual_data_sample
@@ -374,6 +400,21 @@ class TestIndividualMigrationSerializerV1:
             serializer.is_valid(raise_exception=True)
 
             assert "date_of_death" in serializer.validated_data
+
+    def test_to_representation_maps_identifier_type(self):
+        serializer = IndividualMigrationSerializerV1()
+        individual = IndividualFactory.build(
+            identifier_type=IdentifierType.objects.get(type="Identity document")
+        )
+
+        assert serializer.to_representation(individual)["identifierType"] == "I"
+
+    def test_to_representation_set_label_for_estate_lates(self):
+        individual = IndividualFactory.build(date_of_death=timezone.now())
+        serializer = IndividualMigrationSerializerV1(individual)
+        data = serializer.to_representation(individual)
+
+        assert "Estate Late" in data["label"]
 
 
 class TestCompanyMigrationSerializerV1:

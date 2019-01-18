@@ -104,7 +104,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         serializer = ClientSerializerV1(client)
 
         # Convert None values to empty strings to simulate submission via HTML form.
-        form_data = {**serializer.data}
+        form_data = {**serializer.flat_data}
         for k, v in form_data.items():
             if v is None:
                 form_data[k] = ""

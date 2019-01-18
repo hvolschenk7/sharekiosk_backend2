@@ -4,9 +4,12 @@ import pytest
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
+from django.db import models
+
 from atrade_backend.clients.models import Bank
 from atrade_backend.clients.tests.factories import BankFactory
 from atrade_backend.core.models import ConnectionStatus
+from atrade_backend.core.tests.api.factories import UFMChild, UFMParent, UFMParentFactory
 from atrade_backend.core.tests.factories import ConnectionStatusFactory
 from atrade_backend.users.models import User
 from atrade_backend.users.tests.factories import UserFactory
@@ -14,7 +17,7 @@ from ...api.serializers import (
     NestingSerializer,
     UpdateOrCreateSerializer,
     get_error_details,
-)
+    UniqueFieldsMixin)
 
 
 def test_get_error_details():
@@ -102,10 +105,10 @@ class TestNestingSerializer:
         assert len(data["nested"]) == 2
         assert data["nested"]["nested_attr_1"] == "nested_value_1"
 
-    def test_nest_json_data_prune(self, flattened_data):
+    def test_nest_json_data_prunes_data(self, flattened_data):
         serializer = NestingSerializerMock()
         data = NestingSerializer.nest_json_data(
-            serializer, flattened_data, prune_data=True
+            serializer, flattened_data
         )
         assert len(flattened_data) < len(data)
 
@@ -131,7 +134,7 @@ class TestNestingSerializer:
 
         assert data == nested_data
 
-    def test_to_representation(self, flattened_data):
+    def test_flat_data(self, flattened_data):
         NestedModel = collections.namedtuple(
             "NestedModel", "nested_attr_1 nested_attr_2"
         )
@@ -149,7 +152,7 @@ class TestNestingSerializer:
             nested=nested_instance,
         )
         serializer = NestingSerializerMock(nesting_instance)
-        data = serializer.data
+        data = serializer.flat_data
 
         assert data == flattened_data
 

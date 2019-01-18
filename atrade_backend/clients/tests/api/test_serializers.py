@@ -3,21 +3,30 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
-from atrade_backend.clients.models import IdentifierType, ClientGroup, Client
+from atrade_backend.clients.models import (
+    IdentifierType,
+    ClientGroup,
+    Client,
+    Individual,
+    Company,
+    Trust,
+)
 from atrade_backend.clients.tests.factories import (
     BankFactory,
     IndividualClientFactory,
     IndividualFactory,
     IdentifierTypeFactory,
     CompanyClientFactory,
-    TrustClientFactory)
+    TrustClientFactory,
+    CompanyFactory,
+    TrustFactory,
+)
 from atrade_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientSerializerV1,
     ContactSerializerV1,
     AlternateContactSerializerV1,
     validate_phone_number,
-    BankSerializerV1,
     AccountDateFrameSerializerMixinV1,
     ZanibalTimestamp2DateField,
     Boolean2DelimitedDateField,
@@ -30,7 +39,12 @@ from ...api.serializers import (
     get_identifier_type_id,
     _get_identifier_type_mappings,
     get_channel_internal,
-    get_channel_representation, ClientSerializerMixin, ClientSerializerV2)
+    get_channel_representation,
+    ClientSerializerMixin,
+    ClientSerializerV2,
+    CompanySerializerV1,
+    TrustSerializerV1,
+)
 
 
 def test_validate_phone_number(valid_phone_numbers):
@@ -254,54 +268,49 @@ class TestAccountDateFrameSerializerMixinV1:
         assert data["active"] is False
 
 
-class TestBankSerializerV1:
-    def test_validate_setttlementBankName(self):
-        bank = BankFactory.build()
-        serializer = BankSerializerV1()
-
-        assert serializer.validate_setttlementBankName(bank.name) == bank.name
-
-    def test_validate_setttlementBankName_unknown_raises_exception(self):
-        with pytest.raises(ValidationError):
-            serializer = BankSerializerV1()
-            serializer.validate_setttlementBankName("Unknown")
-
-
 class TestAlternateContactSerializerV1:
-    def test_validate_nextofKinPhone(self, valid_phone_numbers):
+    def test_validate_phone(self, valid_phone_numbers):
         serializer = AlternateContactSerializerV1()
 
         for phone_number in valid_phone_numbers:
-            assert (
-                serializer.validate_nextofKinPhone(phone_number[0]) == phone_number[1]
-            )
+            assert serializer.validate_phone(phone_number[0]) == phone_number[1]
 
 
 class TestContactSerializerV1:
-    def test_validate_cellPhone(self, valid_phone_numbers):
+    def test_validate_cell_phone(self, valid_phone_numbers):
         serializer = ContactSerializerV1()
 
         for phone_number in valid_phone_numbers:
-            assert serializer.validate_cellPhone(phone_number[0]) == phone_number[1]
+            assert serializer.validate_cell_phone(phone_number[0]) == phone_number[1]
 
-    def test_validate_homePhone(self, valid_phone_numbers):
+    def test_validate_home_phone(self, valid_phone_numbers):
         serializer = ContactSerializerV1()
 
         for phone_number in valid_phone_numbers:
-            assert serializer.validate_homePhone(phone_number[0]) == phone_number[1]
+            assert serializer.validate_home_phone(phone_number[0]) == phone_number[1]
 
-    def test_validate_officePhone(self, valid_phone_numbers):
+    def test_validate_work_phone(self, valid_phone_numbers):
         serializer = ContactSerializerV1()
 
         for phone_number in valid_phone_numbers:
-            assert serializer.validate_officePhone(phone_number[0]) == phone_number[1]
+            assert serializer.validate_work_phone(phone_number[0]) == phone_number[1]
 
 
 class TestJuristicPersonSerializerV1:
-    def test_to_representation_sets_fica_compliant_instance(self):
-        serializer = JuristicPersonSerializerV1()
+    @pytest.mark.parametrize(
+        "person, juristic_person_serializer",
+        [
+            (IndividualFactory, IndividualSerializerV1),
+            (CompanyFactory, CompanySerializerV1),
+            (TrustFactory, TrustSerializerV1),
+        ],
+    )
+    def test_to_representation_sets_fica_compliant(
+        self, person, juristic_person_serializer
+    ):
+        serializer = juristic_person_serializer()
+        person = person.build(fica_compliant=True)
 
-        person = IndividualFactory.build(fica_compliant=True)
         assert serializer.to_representation(person)["ficaCompliant"] == "Y"
 
         person.fica_compliant = False
@@ -313,19 +322,9 @@ class TestIndividualSerializerV1:
         individual = IndividualFactory.build()
         serializer = IndividualSerializerV1(individual)
 
-        data = serializer.to_internal_value(serializer.data)
+        data = serializer.to_internal_value(data=serializer.flat_data)
         assert (
-            data["identifier_type"]
-            == IdentifierType.objects.get(type=individual.identifier_type.type).id
-        )
-
-    def test_to_internal_value_sets_date_of_death_for_estate_lates(self):
-        individual = IndividualFactory.build()
-        serializer = IndividualSerializerV1(individual)
-
-        data = serializer.to_internal_value(serializer.data)
-        assert (
-            data["identifier_type"]
+            data["identifier_type"].id
             == IdentifierType.objects.get(type=individual.identifier_type.type).id
         )
 
@@ -358,34 +357,6 @@ class DummyClientSerializer(ClientSerializerMixin, serializers.ModelSerializer):
 
 
 class TestClientSerializerMixin:
-
-    def test_set_client_type_individual_by_data(self):
-
-        serializer = DummyClientSerializer()
-
-        serializer._set_client_type(instance=None, data={"juristic_person_individual": {}})
-        assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
-
-    def test_set_client_type_company_by_data(self):
-
-        serializer = DummyClientSerializer()
-
-        serializer._set_client_type(instance=None, data={"juristic_person_company": {}})
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
-
-    def test_set_client_type_trust_by_data(self):
-
-        serializer = DummyClientSerializer()
-
-        serializer._set_client_type(instance=None, data={"juristic_person_trust": {}})
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" in serializer.fields.keys()
-
     def test_set_client_type_individual_by_instance(self):
 
         individual = IndividualClientFactory.build()
@@ -434,7 +405,6 @@ class TestClientSerializerMixin:
 
 
 class TestClientSerializerV1:
-
     def test_set_client_type_individual_by_data(self):
 
         serializer = ClientSerializerV1()
@@ -457,11 +427,14 @@ class TestClientSerializerV1:
 
         serializer = ClientSerializerV1()
 
-        serializer._set_client_type(instance=None, data={"partnerType": "ORGANIZATION", "label": "ABC trust"})
+        serializer._set_client_type(
+            instance=None, data={"partnerType": "ORGANIZATION", "label": "ABC trust"}
+        )
         assert "juristic_person_individual" not in serializer.fields.keys()
         assert "juristic_person_company" not in serializer.fields.keys()
         assert "juristic_person_trust" in serializer.fields.keys()
 
+    @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self):
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier="7703175014085"
@@ -479,6 +452,7 @@ class TestClientSerializerV1:
 
         assert db_client.get_full_name() == full_name
 
+    @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self):
         client = IndividualClientFactory.create(
             juristic_person_individual__identifier="7703175014085"
@@ -486,7 +460,13 @@ class TestClientSerializerV1:
         full_name = client.get_full_name()
 
         serializer = ClientSerializerV1(
-            client, data={"firstName": "John", "lastName": "Smith"}, partial=True
+            client,
+            data={
+                "juristic_person_individual": {
+                    "contact": {"first_name": "John", "last_name": "Smith"}
+                }
+            },
+            partial=True,
         )
 
         serializer.is_valid(raise_exception=True)
@@ -506,7 +486,7 @@ class TestClientSerializerV1:
         data = serializer.to_internal_value(serializer.data)
 
         assert (
-            data["client_group"]
+            data["client_group"].id
             == ClientGroup.objects.get(name=client.client_group.name).id
         )
         assert data["channel"] == str(client.channel)
@@ -536,27 +516,60 @@ class TestClientSerializerV1:
         # Serialize data
         serializer = ClientSerializerV1(client)
         data_1 = serializer.data
+        flat_data_1 = serializer.flat_data
 
         # De-serialize data
-        serializer = ClientSerializerV1(data=data_1)
+        serializer = ClientSerializerV1(data=flat_data_1)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        data_2 = serializer.data
+        flat_data_2 = serializer.flat_data
 
         # These fields will never match
         exclude = ["portalPassword"]
 
         # Make sure fields are identical
-        fields_to_compare = set(data_1.keys()).intersection(set(data_2.keys())) - set(
-            exclude
-        )
+        fields_to_compare = set(flat_data_1.keys()).intersection(
+            set(flat_data_1.keys())
+        ) - set(exclude)
 
         for key in fields_to_compare:
-            assert data_1[key] == data_2[key]
+            assert flat_data_1[key] == flat_data_2[key]
 
 
 class TestClientSerializerV2:
+    def test_set_client_type_individual_by_data(self):
+
+        serializer = ClientSerializerV2()
+
+        serializer._set_client_type(
+            instance=None, data={"client_type": Individual._meta.verbose_name.title()}
+        )
+        assert "juristic_person_individual" in serializer.fields.keys()
+        assert "juristic_person_company" not in serializer.fields.keys()
+        assert "juristic_person_trust" not in serializer.fields.keys()
+
+    def test_set_client_type_company_by_data(self):
+
+        serializer = ClientSerializerV2()
+
+        serializer._set_client_type(
+            instance=None, data={"client_type": Company._meta.verbose_name.title()}
+        )
+        assert "juristic_person_individual" not in serializer.fields.keys()
+        assert "juristic_person_company" in serializer.fields.keys()
+        assert "juristic_person_trust" not in serializer.fields.keys()
+
+    def test_set_client_type_trust_by_data(self):
+
+        serializer = ClientSerializerV2()
+
+        serializer._set_client_type(
+            instance=None, data={"client_type": Trust._meta.verbose_name.title()}
+        )
+        assert "juristic_person_individual" not in serializer.fields.keys()
+        assert "juristic_person_company" not in serializer.fields.keys()
+        assert "juristic_person_trust" in serializer.fields.keys()
 
     def test_to_representation_sets_client_type(self):
         client = IndividualClientFactory.build(
@@ -570,6 +583,7 @@ class TestClientSerializerV2:
 
         assert ret["client_type"] == client.type
 
+    @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self):
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier="7703175014085"
@@ -587,6 +601,7 @@ class TestClientSerializerV2:
 
         assert db_client.get_full_name() == full_name
 
+    @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self):
         client = IndividualClientFactory.create(
             juristic_person_individual__identifier="7703175014085"
@@ -594,7 +609,13 @@ class TestClientSerializerV2:
         full_name = client.get_full_name()
 
         serializer = ClientSerializerV2(
-            client, data={"firstName": "John", "lastName": "Smith"}, partial=True
+            client,
+            data={
+                "juristic_person_individual": {
+                    "contact": {"firstName": "John", "lastName": "Smith"}
+                }
+            },
+            partial=True,
         )
 
         serializer.is_valid(raise_exception=True)

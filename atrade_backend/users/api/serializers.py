@@ -7,50 +7,34 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.core.api.serializers import MappedFieldsSerializerMixin
 from ..models import User
 
 
-class UserSerializerV1(serializers.ModelSerializer):
-
-    active = serializers.BooleanField(source="is_active")
-
-    emailAddress1 = serializers.CharField(source="email")
-    portalUserName = serializers.CharField(
-        allow_blank=False, required=True, source="username"
-    )
-    portalPassword = serializers.CharField(source="password", required=False)
-
-    secretQuestion = serializers.CharField(
-        source="security_question", allow_null=True, allow_blank=True, required=False
-    )
-    secretAnswer = serializers.CharField(
-        source="security_answer", allow_null=True, allow_blank=True, required=False
-    )
-
-    forcePasswordReset = serializers.BooleanField(
-        source="force_password_reset", required=False
-    )
+class UserSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
 
     class Meta:
         model = User
 
         fields = (
-            "active",
-            "emailAddress1",
-            "portalUserName",
-            "portalPassword",
-            "secretQuestion",
-            "secretAnswer",
-            "forcePasswordReset",
+            "is_active",
+            "email",
+            "username",
+            "password",
+            "security_question",
+            "security_answer",
+            "force_password_reset",
         )
 
-    def validate(self, attrs):
-
-        if settings.ZANIBAL_DATA_SCRAMBLE is True:
-            attrs["email"] = "portal@atrade.co.za"
-            attrs["password"] = "!Password123#"
-
-        return attrs
+        field_mappings = {
+            "is_active": "active",
+            "email": "emailAddress1",
+            "username": "portalUserName",
+            "password": "portalPassword",
+            "security_question": "secretQuestion",
+            "security_answer": "secretAnswer",
+            "force_password_reset": "forcePasswordReset",
+        }
 
 
 class UserSerializerV2(serializers.ModelSerializer):
@@ -88,6 +72,8 @@ class LoginSerializerV1(serializers.Serializer):
             3. the user has a verified primary email address
             4. the user account can be authenticated successfully using the credentials provided
         """
+        attrs = super().validate(attrs)
+
         username = attrs.get("username", None)
         password = attrs.get("password", None)
 
@@ -163,12 +149,15 @@ class ChangePasswordSerializerV1(serializers.Serializer):
         self.user = getattr(self.request, "user", None)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         self.set_password_form = self.set_password_form_class(
             user=self.user, data=attrs
         )
 
         if not self.set_password_form.is_valid():
             raise serializers.ValidationError(self.set_password_form.errors)
+
         return attrs
 
     def save(self):
@@ -191,6 +180,7 @@ class TokenSerializerV1(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+
         ret["is_active"] = instance.user.is_active
         ret["force_password_reset"] = instance.user.force_password_reset
 

@@ -2,7 +2,6 @@ from unittest import mock
 
 import pytest
 from allauth.account.models import EmailAddress
-from django.conf import settings
 from django.contrib.auth import authenticate
 from rest_framework.exceptions import ValidationError
 
@@ -12,23 +11,10 @@ from atrade_backend.users.tests.factories import (
     get_test_password,
 )
 from ....users.api.serializers import (
-    UserSerializerV1,
     TokenSerializerV1,
     LoginSerializerV1,
     ChangePasswordSerializerV1,
 )
-
-
-class TestUserSerializerV1:
-    def test_scramble_data(self, zanibal_user_data_sample):
-        settings.ZANIBAL_DATA_SCRAMBLE = True
-        serializer = UserSerializerV1(data=zanibal_user_data_sample)
-        serializer.is_valid(raise_exception=True)
-
-        attrs = serializer.validated_data
-        attrs = serializer.validate(attrs)
-
-        assert attrs["email"] != zanibal_user_data_sample["emailAddress1"]
 
 
 class TestLoginSerializerV1:

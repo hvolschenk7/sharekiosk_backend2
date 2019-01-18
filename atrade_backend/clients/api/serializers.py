@@ -1,8 +1,10 @@
-import django_countries
+from datetime import datetime
+
 import phonenumbers
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
 from django_countries.serializers import CountryFieldMixin
+from phonenumber_field.validators import validate_international_phonenumber
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
@@ -21,13 +23,15 @@ from atrade_backend.zanibal.utils import (
 )
 from ...clients import models
 from ...clients.models import (
-    Bank,
     JuristicPersonMixin,
     IdentifierType,
     ClientGroup,
     Client,
+    Individual,
+    Company,
+    Trust,
 )
-from ...core.api.serializers import NestingSerializer
+from ...core.api.serializers import NestingSerializer, MappedFieldsSerializerMixin, UniqueFieldsMixin
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
 
 DEFAULT_NONE = _("(none provided)")
@@ -80,6 +84,12 @@ def get_identifier_type_id(id_type):
     :return: The database ID of the matching identifier type.
     :raises: ValidationError if the id could not be retrieved.
     """
+    try:
+        return id_type.id
+    except AttributeError:
+        # Not an identifier type instance, continue.
+        pass
+
     try:
         if IdentifierType.objects.filter(id=int(id_type)).exists():
             return int(id_type)
@@ -149,6 +159,12 @@ def get_client_group_mapping_id(group):
     database ID as input is a no-op.
     :return: The database id of the ClientGroup.
     """
+    try:
+        return group.id
+    except AttributeError:
+        # Not a group instance, continue.
+        pass
+
     try:
         if ClientGroup.objects.filter(id=int(group)).exists():
             return int(group)
@@ -269,24 +285,15 @@ class AccountDateFrameSerializerMixinV1(serializers.Serializer):
         return ret
 
 
-class BankSerializerV1(serializers.ModelSerializer):
-    setttlementBankName = serializers.CharField(source="name")
-
+class BankSerializerV1(MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = models.Bank
-        fields = ("setttlementBankName",)
+        fields = ("name",)
 
-    def validate_setttlementBankName(self, value):
-        """
-        Verify that the bank name exists in the database.
-        """
-        if value.lower() not in (bank.name.lower() for bank in Bank.objects.all()):
-            raise ValidationError(_("Unknown bank name."), code="invalid_bank_name")
-
-        return value
+        field_mappings = {"name": "setttlementBankName"}
 
 
-class BankSerializerV2(serializers.ModelSerializer):
+class BankSerializerV2(UniqueFieldsMixin, serializers.ModelSerializer):
 
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
@@ -304,31 +311,28 @@ class BankSerializerV2(serializers.ModelSerializer):
         )
 
 
-class BankAccountSerializerV1(NestingSerializer):
+class BankAccountSerializerV1(
+    MappedFieldsSerializerMixin, NestingSerializer, serializers.ModelSerializer
+):
 
     bank_name = BankSerializerV1()
-    setttlementBankAccountName = serializers.CharField(
-        source="account_holder"
-    )  # Not required: we can default this to the client's label
-
-    setttlementBankAccountNumber = serializers.CharField(source="account_number")
-
-    setttlementBankAccountSCode = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="branch_code"
-    )
-    setttlementBankBranch = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="branch"
-    )
 
     class Meta:
         model = models.BankAccount
         fields = (
             "bank_name",
-            "setttlementBankAccountName",
-            "setttlementBankAccountNumber",
-            "setttlementBankAccountSCode",
-            "setttlementBankBranch",
+            "account_holder",
+            "account_number",
+            "branch_code",
+            "branch",
         )
+
+        field_mappings = {
+            "account_holder": "setttlementBankAccountName",
+            "account_number": "setttlementBankAccountNumber",
+            "branch_code": "setttlementBankAccountSCode",
+            "branch": "setttlementBankBranch",
+        }
 
 
 class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
@@ -355,40 +359,25 @@ class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
         )
 
 
-class ResidentialAddressSerializerV1(serializers.ModelSerializer):
+class ResidentialAddressSerializerV1(
+    MappedFieldsSerializerMixin, serializers.ModelSerializer
+):
     """
     Serializer for residential addresses
     """
 
-    primaryAddress1 = serializers.CharField(source="line_1")
-    primaryAddress2 = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="line_2"
-    )
-
-    primaryCity = serializers.CharField(source="city")
-    primaryState = serializers.ChoiceField(
-        choices=models.ResidentialAddress.PROVINCE_CHOICES,
-        source="province",
-        allow_null=True,
-        allow_blank=True,
-    )
-    primaryPostCode = serializers.CharField(
-        source="post_code", allow_null=True, allow_blank=True, required=False
-    )
-    primaryCountry = serializers.ChoiceField(
-        choices=django_countries.countries.countries, source="country", required=False
-    )
-
     class Meta:
         model = models.ResidentialAddress
-        fields = (
-            "primaryAddress1",
-            "primaryAddress2",
-            "primaryCity",
-            "primaryState",
-            "primaryPostCode",
-            "primaryCountry",
-        )
+        fields = ("line_1", "line_2", "city", "province", "post_code", "country")
+
+        field_mappings = {
+            "line_1": "primaryAddress1",
+            "line_2": "primaryAddress2",
+            "city": "primaryCity",
+            "province": "primaryState",
+            "post_code": "primaryPostCode",
+            "country": "primaryCountry",
+        }
 
 
 class ResidentialAddressSerializerV2(serializers.ModelSerializer):
@@ -414,37 +403,25 @@ class ResidentialAddressSerializerV2(serializers.ModelSerializer):
         )
 
 
-class PostalAddressSerializerV1(serializers.ModelSerializer):
+class PostalAddressSerializerV1(
+    MappedFieldsSerializerMixin, serializers.ModelSerializer
+):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
     """
 
-    secondaryAddress1 = serializers.CharField(source="line_1", required=False)
-    secondaryAddress2 = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="line_2"
-    )
-
-    secondaryCity = serializers.CharField(source="city", required=False)
-    secondaryState = serializers.ChoiceField(
-        choices=models.PostalAddress.PROVINCE_CHOICES, source="province", required=False
-    )
-    secondaryPostCode = serializers.CharField(
-        source="post_code", allow_null=True, allow_blank=True, required=False
-    )
-    secondaryCountry = serializers.ChoiceField(
-        choices=django_countries.countries.countries, source="country", required=False
-    )
-
     class Meta:
         model = models.PostalAddress
-        fields = (
-            "secondaryAddress1",
-            "secondaryAddress2",
-            "secondaryCity",
-            "secondaryState",
-            "secondaryPostCode",
-            "secondaryCountry",
-        )
+        fields = ("line_1", "line_2", "city", "province", "post_code", "country")
+
+        field_mappings = {
+            "line_1": "secondaryAddress1",
+            "line_2": "secondaryAddress2",
+            "city": "secondaryCity",
+            "province": "secondaryState",
+            "post_code": "secondaryPostCode",
+            "country": "secondaryCountry",
+        }
 
 
 class PostalAddressSerializerV2(serializers.ModelSerializer):
@@ -470,35 +447,44 @@ class PostalAddressSerializerV2(serializers.ModelSerializer):
         )
 
 
-class AlternateContactSerializerV1(serializers.ModelSerializer):
-    nexofKin = serializers.CharField(source="name", required=False, allow_blank=True)
-
-    nexofKinEmailAddress = serializers.CharField(
-        source="email", required=False, allow_null=True, allow_blank=True
-    )
-
-    nextofKinAddress = serializers.CharField(
-        source="address", required=False, allow_null=True, allow_blank=True
-    )
-    nextofKinPhone = serializers.CharField(
-        source="phone", required=False, allow_null=True, allow_blank=True
-    )
-
-    nextofKinRelationship = serializers.CharField(
-        source="relationship", required=False, allow_null=True, allow_blank=True
-    )
-
+class AlternateContactSerializerV1(
+    MappedFieldsSerializerMixin, serializers.ModelSerializer
+):
     class Meta:
         model = models.AlternateContact
-        fields = (
-            "nexofKin",
-            "nexofKinEmailAddress",
-            "nextofKinAddress",
-            "nextofKinPhone",
-            "nextofKinRelationship",
-        )
+        fields = ("name", "email", "address", "phone", "relationship")
 
-    def validate_nextofKinPhone(self, value):
+        field_mappings = {
+            "name": "nextofKin",
+            "email": "nexofKinEmailAddress",
+            "address": "nextofKinAddress",
+            "phone": "nextofKinPhone",
+            "relationship": "nextofKinRelationship",
+        }
+
+    def __init__(self, instance=None, data=empty, **kwargs):
+        super().__init__(instance=instance, data=data, **kwargs)
+
+        # We'll re-format the phone number in a custom validator - remove 'validate_international_phonenumber'.
+        self.fields["phone"].validators = [
+            validator
+            for validator in self.fields["phone"].validators
+            if validator is not validate_international_phonenumber
+        ]
+
+    # def to_internal_value(self, data):
+    #     ret = super().to_internal_value(data)
+    #     # ret = {
+    #     #     **data
+    #     # }  # Make a copy so that we do not change the original data structure
+    #
+    #     ret["phone"] = self.validate_phone(ret["phone"])
+    #
+    #     ret = super().to_internal_value(ret)
+    #
+    #     return ret
+
+    def validate_phone(self, value):
         return validate_phone_number(value)
 
 
@@ -524,7 +510,9 @@ class AlternateContactSerializerV2(serializers.ModelSerializer):
         )
 
 
-class ContactSerializerV1(NestingSerializer):
+class ContactSerializerV1(
+    MappedFieldsSerializerMixin, NestingSerializer, serializers.ModelSerializer
+):
 
     EMAIL_PLACEHOLDERS = [
         "general@atrade.co.za",
@@ -532,44 +520,38 @@ class ContactSerializerV1(NestingSerializer):
         "law@nwk.co.za",
     ]
 
-    firstName = serializers.CharField(source="first_name", default=str(DEFAULT_NONE))
-    middleName = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="middle_name"
-    )
-    lastName = serializers.CharField(source="last_name", default=str(DEFAULT_NONE))
-
-    cellPhone = serializers.CharField(source="cell_phone")
-    homePhone = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="home_phone"
-    )
-    officePhone = serializers.CharField(
-        allow_null=True, allow_blank=True, required=False, source="work_phone"
-    )
-
-    emailAddress1 = serializers.EmailField(source="email_address")
-
     alternate_contact = AlternateContactSerializerV1(required=False)
 
     class Meta:
         model = models.Contact
         fields = (
-            "firstName",
-            "middleName",
-            "lastName",
-            "cellPhone",
-            "homePhone",
-            "officePhone",
-            "emailAddress1",
+            "first_name",
+            "middle_name",
+            "last_name",
+            "cell_phone",
+            "home_phone",
+            "work_phone",
+            "email_address",
             "alternate_contact",
         )
 
-    def validate_cellPhone(self, value):
+        field_mappings = {
+            "first_name": "firstName",
+            "middle_name": "middleName",
+            "last_name": "lastName",
+            "cell_phone": "cellPhone",
+            "home_phone": "homePhone",
+            "work_phone": "officePhone",
+            "email_address": "emailAddress1",
+        }
+
+    def validate_cell_phone(self, value):
         return validate_phone_number(value)
 
-    def validate_homePhone(self, value):
+    def validate_home_phone(self, value):
         return validate_phone_number(value)
 
-    def validate_officePhone(self, value):
+    def validate_work_phone(self, value):
         return validate_phone_number(value)
 
 
@@ -600,22 +582,16 @@ class ContactSerializerV2(serializers.ModelSerializer):
         )
 
 
-class JuristicPersonSerializerV1(CountryFieldMixin, NestingSerializer):
+class JuristicPersonSerializerV1(
+    MappedFieldsSerializerMixin,
+    CountryFieldMixin,
+    NestingSerializer,
+    serializers.ModelSerializer,
+):
 
     contact = ContactSerializerV1()
 
-    taxIdNumber = serializers.CharField(
-        source="tax_number", allow_null=True, allow_blank=True
-    )
-
-    countryOfDomicile = serializers.CharField(
-        max_length=2, required=False,
-    )
-    residentStatus = serializers.ChoiceField(
-        choices=models.JuristicPersonModel.RESIDENT_STATUS, source="resident_status"
-    )
-
-    ficaCompliant = serializers.BooleanField(source="fica_compliant", default=False)
+    country_of_domicile = serializers.CharField(max_length=2, required=False)
 
     bank_account = BankAccountSerializerV1()
     residential_address = ResidentialAddressSerializerV1()
@@ -625,14 +601,21 @@ class JuristicPersonSerializerV1(CountryFieldMixin, NestingSerializer):
         abstract = True
         fields = (
             "contact",
-            "taxIdNumber",
-            "countryOfDomicile",
-            "residentStatus",
-            "ficaCompliant",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
             "bank_account",
             "residential_address",
             "postal_address",
         )
+
+        field_mappings = {
+            "tax_number": "taxIdNumber",
+            "country_of_domicile": "countryOfDomicile",
+            "resident_status": "residentStatus",
+            "fica_compliant": "ficaCompliant",
+        }
 
     def to_representation(self, instance):
         """
@@ -669,43 +652,59 @@ class JuristicPersonSerializerV2(CountryFieldMixin, serializers.ModelSerializer)
         )
 
 
-class IndividualSerializerV1(JuristicPersonSerializerV1):
+class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
 
-    identifier = serializers.CharField()
-    identifierType = serializers.CharField(source="identifier_type")
-
-    birthDate = ZanibalTimestamp2DateField(source="date_of_birth")
-    nationality = serializers.CharField(max_length=2)
+    # date_of_birth = ZanibalTimestamp2DateField()
 
     class Meta:
         model = models.Individual
         fields = (
             "contact",
-            "taxIdNumber",
-            "countryOfDomicile",
-            "residentStatus",
-            "ficaCompliant",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
             "bank_account",
             "residential_address",
             "postal_address",
             "identifier",
-            "identifierType",
-            "birthDate",
+            "identifier_type",
+            "date_of_birth",
             "nationality",
         )
+
+        field_mappings = {
+            "tax_number": "taxIdNumber",
+            "country_of_domicile": "countryOfDomicile",
+            "resident_status": "residentStatus",
+            "fica_compliant": "ficaCompliant",
+            "identifier_type": "identifierType",
+            "date_of_birth": "birthDate",
+        }
 
     def to_internal_value(self, data):
         ret = {
             **data
         }  # Make a copy so that we do not change the original data structure
-        ret = super().to_internal_value(ret)
+
+        # ret = self._to_internal_field_mappings(ret)
 
         try:
-            ret["identifier_type"] = get_identifier_type_id(ret["identifier_type"])
+            self.safe_set(ret, "identifier_type", get_identifier_type_id(self.safe_get(ret, "identifier_type")))
         except KeyError:
             # Identifier type not set, ignore.
             pass
 
+        try:
+            self.safe_set(ret, "date_of_birth", get_date_from_zanibal_timestamp(self.safe_get(ret, "date_of_birth")))
+        except KeyError:
+            # Date of birth not set, ignore.
+            pass
+        except ValueError:
+            # Already a date
+            pass
+
+        ret = super().to_internal_value(ret)
         return ret
 
     def to_representation(self, instance):
@@ -750,28 +749,34 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
         )
 
 
-class CompanySerializerV1(JuristicPersonSerializerV1):
-
-    identifier = serializers.CharField(source="registration_number")
-    label = serializers.CharField(source="name")
-
+class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
     tax_year_end = serializers.CharField(required=False)
 
     class Meta:
         model = models.Company
+
         fields = (
             "contact",
-            "taxIdNumber",
-            "countryOfDomicile",
-            "residentStatus",
-            "ficaCompliant",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
             "bank_account",
             "residential_address",
             "postal_address",
-            "identifier",
-            "label",
+            "registration_number",
+            "name",
             "tax_year_end",
         )
+
+        field_mappings = {
+            "tax_number": "taxIdNumber",
+            "country_of_domicile": "countryOfDomicile",
+            "resident_status": "residentStatus",
+            "fica_compliant": "ficaCompliant",
+            "registration_number": "identifier",
+            "name": "label",
+        }
 
 
 class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
@@ -793,28 +798,32 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
         )
 
 
-class TrustSerializerV1(JuristicPersonSerializerV1):
-
-    identifier = serializers.CharField(source="trust_number")
-    label = serializers.CharField(source="name")
-
-    tax_year_end = serializers.CharField(required=False)
-
+class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
     class Meta:
         model = models.Trust
+
         fields = (
             "contact",
-            "taxIdNumber",
-            "countryOfDomicile",
-            "residentStatus",
-            "ficaCompliant",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
             "bank_account",
             "residential_address",
             "postal_address",
-            "identifier",
-            "label",
+            "trust_number",
+            "name",
             "tax_year_end",
         )
+
+        field_mappings = {
+            "tax_number": "taxIdNumber",
+            "country_of_domicile": "countryOfDomicile",
+            "resident_status": "residentStatus",
+            "fica_compliant": "ficaCompliant",
+            "trust_number": "identifier",
+            "name": "label",
+        }
 
 
 class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
@@ -845,12 +854,26 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
 
 
 class ClientSerializerMixin:
-
     def __init__(self, instance=None, data=empty, **kwargs):
 
         if instance is not None or data != empty:
             self._set_client_type(instance, data)
         super().__init__(instance=instance, data=data, **kwargs)
+
+    def _filter_client_type_fields(self, unselected_types):
+        """
+        Removes the relevant client type fields from the serializer. This ensures that only fields
+        for one specific client type will be serialized.
+
+        :param unselected_types: The client types that shoulc not be serialized.
+        """
+        if unselected_types != JuristicPersonMixin.get_configured_person_types():
+            # Type was set, commit changes
+            try:
+                all(map(self.fields.pop, unselected_types))
+            except KeyError:
+                # Fields have already been updated - ignore
+                pass
 
     def _set_client_type(self, instance=None, data=empty):
         """
@@ -868,29 +891,14 @@ class ClientSerializerMixin:
             elif instance.is_trust is not None:
                 unselected_types.remove("juristic_person_trust")
 
-        if data != empty and data is not None:
-            # Also check type based on data, which might differ from instance or only contain partial data.
-            # NOTE: This only works because we assume that it should not be possible to change a client's type.
-            if data.get("juristic_person_individual", None) is not None:
-                unselected_types.remove("juristic_person_individual")
-            elif data.get("juristic_person_company", None) is not None:
-                unselected_types.remove("juristic_person_company")
-            elif data.get("juristic_person_trust", None) is not None:
-                unselected_types.remove("juristic_person_trust")
+        self._filter_client_type_fields(unselected_types)
 
-        if unselected_types != JuristicPersonMixin.get_configured_person_types():
-            # Type was set, commit changes
-            try:
-                all(map(self.fields.pop, unselected_types))
-            except KeyError:
-                # Fields have already been updated - ignore
-                pass
-
-        if all(client_type in self.fields for client_type in JuristicPersonMixin.get_configured_person_types()):
+        if all(
+            client_type in self.fields
+            for client_type in JuristicPersonMixin.get_configured_person_types()
+        ):
             raise ValidationError(
-                _(
-                    "Could not determine the type of client for this client record."
-                ),
+                _("Could not determine the type of client for this client record."),
                 code="invalid_client_type",
             )
 
@@ -928,6 +936,31 @@ class ClientSerializerMixin:
 
         return forms.pop()
 
+    def _get_form_data(self, validated_data):
+        form_data = self.flatten_json_data(validated_data, root_prefix="client")
+
+        form_data["client-client_group"] = form_data["client-client_group"].id
+        form_data["bank_account-bank_name"] = form_data["bank_name-name"]
+        try:
+            form_data["juristic_person_individual-identifier_type"] = form_data[
+                "juristic_person_individual-identifier_type"
+            ].id
+        except KeyError:
+            # Type not set - ignore
+            pass
+
+        try:
+            form_data[
+                "juristic_person_individual-date_of_birth"
+            ] = form_data["juristic_person_individual-date_of_birth"].strftime(
+                "%Y-%m-%d"
+            )
+        except KeyError:
+            # Birth date not available - ignore
+            pass
+
+        return form_data
+
     def _submit_form(self, validated_data, instance=None):
         """
         Prefer using the custom form for saving nested model instances, as opposed to something like
@@ -942,13 +975,15 @@ class ClientSerializerMixin:
                 self.to_internal_value(self.data), validated_data
             )
 
-        form_data = self.flatten_json_data(validated_data, root_prefix="client")
+        # TODO: Optimization - don't serialize instance / data again.
+        # serializer = self.__class__(instance=instance, data=validated_data)
+        # serializer.is_valid(raise_exception=True)
+        # form_data = serializer.flat_data
+        # form_data = self.flatten_json_data(validated_data, root_prefix="client")
+        form_data = self._get_form_data(validated_data)
 
         # Bind the client data to the Client form.
         form_class = self._get_client_form_for_client_type()
-
-        # Simulate selecting the bank name from the dropdown
-        form_data["bank_account-bank_name"] = form_data["bank_name-name"]
 
         form = form_class(data=form_data, instance=instance)
         forms = form.get_nested_forms(data=form_data, instance=instance)
@@ -984,29 +1019,18 @@ class ClientSerializerMixin:
         return self._submit_form(validated_data, instance=instance)
 
 
-class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer):
-
-    channel = serializers.CharField()
+class ClientSerializerV1(
+    MappedFieldsSerializerMixin,
+    ClientSerializerMixin,
+    NestingSerializer,
+    serializers.ModelSerializer,
+):
 
     user = UserSerializerV1(allow_null=True)
-
-    id = serializers.CharField(source="zanibal_id")
-    name = serializers.CharField(source="zanibal_client_number")
-
-    dWTExemptCd = serializers.CharField(
-        source="dwt_exemption_code", allow_null=True, allow_blank=True, required=False
-    )
-    dWTOverridePerc = serializers.IntegerField(source="dwt_percentage")
-
-    customerGroupName = serializers.CharField(source="client_group")
 
     juristic_person_individual = IndividualSerializerV1(allow_null=True, required=False)
     juristic_person_company = CompanySerializerV1(allow_null=True, required=False)
     juristic_person_trust = TrustSerializerV1(allow_null=True, required=False)
-
-    termsAndCondAccepted = serializers.BooleanField(
-        source="terms_accepted", default=False
-    )
 
     class Meta:
         model = models.Client
@@ -1014,16 +1038,25 @@ class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.M
         fields = (
             "channel",
             "user",
-            "id",
-            "name",
-            "customerGroupName",
-            "dWTExemptCd",
-            "dWTOverridePerc",
-            "termsAndCondAccepted",
+            "zanibal_id",
+            "zanibal_client_number",
+            "client_group",
+            "dwt_exemption_code",
+            "dwt_percentage",
             "juristic_person_individual",
             "juristic_person_company",
             "juristic_person_trust",
+            "terms_accepted",
         )
+
+        field_mappings = {
+            "zanibal_id": "id",
+            "zanibal_client_number": "name",
+            "client_group": "customerGroupName",
+            "dwt_exemption_code": "dWTExemptCd",
+            "dwt_percentage": "dWTOverridePerc",
+            "termsAndCondAccepted": "termsAndCondAccepted",
+        }
 
     def _set_client_type(self, instance=None, data=empty):
         """
@@ -1031,24 +1064,27 @@ class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.M
         """
         unselected_types = JuristicPersonMixin.get_configured_person_types()
 
-        if data != empty and data is not None and "partnerType" in data:
-            if data.get("partnerType", "").lower() == "individual":
-                unselected_types.remove("juristic_person_individual")
-            else:
-                label = data.get("label", "").lower()
-                if label.endswith("trust"):
-                    unselected_types.remove("juristic_person_trust")
+        if data != empty and data is not None:
+            if "partnerType" in data:
+                # Set type based on legacy 'partnerType' field name.
+                if (
+                    data.get("partnerType", "").lower()
+                    == Individual._meta.verbose_name.title().lower()
+                ):
+                    unselected_types.remove("juristic_person_individual")
                 else:
-                    unselected_types.remove("juristic_person_company")
+                    label = data.get("label", "").lower()
+                    if label.endswith("trust"):
+                        unselected_types.remove("juristic_person_trust")
+                    else:
+                        unselected_types.remove("juristic_person_company")
 
-        if unselected_types != JuristicPersonMixin.get_configured_person_types():
-            # Type was set, commit changes
-            try:
-                all(map(self.fields.pop, unselected_types))
-            except KeyError:
-                # Fields have already been updated - ignore
-                pass
+            # Set type based on model field names.
+            unselected_types = [
+                type_ for type_ in unselected_types if type_ not in data
+            ]
 
+        self._filter_client_type_fields(unselected_types)
         super()._set_client_type(instance=instance, data=data)
 
     def to_internal_value(self, data):
@@ -1056,11 +1092,11 @@ class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.M
             **data
         }  # Make a copy so that we do not change the original data structure
 
-        self._set_client_type(self.instance, data)
-        ret = super().to_internal_value(ret)
+        # ret = self._to_internal_field_mappings(ret)
+        self._set_client_type(self.instance, ret)
 
         try:
-            ret["client_group"] = get_client_group_mapping_id(ret["client_group"])
+            ret["customerGroupName"] = get_client_group_mapping_id(ret["customerGroupName"])
         except KeyError:
             # Client group not set, ignore
             pass
@@ -1070,6 +1106,8 @@ class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.M
         except KeyError:
             # Channel not set, ignore
             pass
+
+        ret = super().to_internal_value(ret)
 
         return ret
 
@@ -1101,7 +1139,9 @@ class ClientSerializerV1(ClientSerializerMixin, NestingSerializer, serializers.M
         return ret
 
 
-class ClientSerializerV2(ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer):
+class ClientSerializerV2(
+    ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer
+):
     """
     Version 2 of the Client serializer - outputs JSON in the same format as stored internally in for the 'Client'
     model.
@@ -1125,6 +1165,8 @@ class ClientSerializerV2(ClientSerializerMixin, NestingSerializer, serializers.M
             "start",
             "end",
             "user",
+            "zanibal_id",
+            "zanibal_client_number",
             "account_id",
             "client_id",
             "channel",
@@ -1141,9 +1183,50 @@ class ClientSerializerV2(ClientSerializerMixin, NestingSerializer, serializers.M
             "modified_by",
         )
 
+    def _set_client_type(self, instance=None, data=empty):
+        """
+        Tries to figure out what type of client can best be used to represent this client in the new system.
+        """
+        unselected_types = JuristicPersonMixin.get_configured_person_types()
+
+        if data != empty and data is not None:
+            try:
+                client_type = data["client_type"].lower()
+                if client_type == Individual._meta.verbose_name.title().lower():
+                    unselected_types.remove("juristic_person_individual")
+
+                elif client_type == Company._meta.verbose_name.title().lower():
+                    unselected_types.remove("juristic_person_company")
+
+                elif client_type == Trust._meta.verbose_name.title().lower():
+                    unselected_types.remove("juristic_person_trust")
+            except KeyError:
+                # No client type defined, will be handled by super class.
+                pass
+
+        self._filter_client_type_fields(unselected_types)
+        super()._set_client_type(instance=instance, data=data)
+
+    def to_internal_value(self, data):
+        ret = {
+            **data
+        }  # Make a copy so that we do not change the original data structure
+
+        # ret = self._to_internal_field_mappings(ret)
+
+        self._set_client_type(self.instance, ret)
+        ret = super().to_internal_value(ret)
+
+        try:
+            ret["client_group"] = ret["client_group"].id
+        except KeyError:
+            # Client group not set, ignore
+            pass
+
+        return ret
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
         ret["client_type"] = instance.type
 
         return ret
-
