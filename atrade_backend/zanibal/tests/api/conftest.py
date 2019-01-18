@@ -2,6 +2,19 @@ import pytest
 
 
 @pytest.fixture
+def zanibal_user_data_sample():
+    return {
+        "active": True,
+        "emailAddress1": "john.doe@nowhere.com",
+        "forcePasswordReset": False,
+        "portalPassword": "1234pass!",
+        "portalUserName": "jdoe",
+        "secretAnswer": "Ford",
+        "secretQuestion": "What is the make of your first car?",
+    }
+
+
+@pytest.fixture
 def zanibal_individual_data_sample():
     return {
         "accountOpened": 1510790400000,
