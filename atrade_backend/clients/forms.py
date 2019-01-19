@@ -96,7 +96,10 @@ class ResidentialAddressForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "residential_address"
 
-        widgets = {"province": autocomplete.ListSelect2()}
+        widgets = {
+            "province": autocomplete.ListSelect2(),
+            "country": autocomplete.ListSelect2()
+        }
 
 
 class PostalAddressForm(NestedModelForm):
@@ -107,7 +110,10 @@ class PostalAddressForm(NestedModelForm):
         parent_model = JuristicPersonModel
         foreign_key_field = "postal_address"
 
-        widgets = {"province": autocomplete.ListSelect2()}
+        widgets = {
+            "province": autocomplete.ListSelect2(),
+            "country": autocomplete.ListSelect2()
+        }
 
 
 class AlternateContactForm(NestedModelForm):
