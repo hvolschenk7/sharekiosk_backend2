@@ -7,13 +7,13 @@ from rest_framework.test import force_authenticate
 
 from atrade_backend.clients.api.serializers import ClientSerializerV1
 from ...models import Client
-from ..factories import IndividualClientFactory
+from ..factories import IndividualClientFactory, CompanyClientFactory, TrustClientFactory
 from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
     RetrieveUpdateUserClientAPIViewV1,
-    RetrieveUpdateUserClientAPIViewBase, RetrieveUpdateUserClientAPIViewV2)
+    RetrieveUpdateUserClientAPIViewV2)
 
 
 class TestRetrieveClientAPIViewV1:
@@ -96,12 +96,48 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         assert response.status_code == 200
 
-    def test_put_authorized_view(self, api_rf, api_user, retrieve_update_user_client_view_class):
+    def test_put_authorized_view_create(self, api_rf, api_user, retrieve_update_user_client_view_class):
         client = IndividualClientFactory.build(
-            user=api_user, juristic_person_individual__identifier="7703175014085"
+            juristic_person_individual__identifier="7703175014085"
         )
 
-        serializer = ClientSerializerV1(client)
+        serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
+
+        # Convert None values to empty strings to simulate submission via HTML form.
+        form_data = {**serializer.flat_data}
+        for k, v in form_data.items():
+            if v is None:
+                form_data[k] = ""
+
+        request = api_rf.put(f"/api/{retrieve_update_user_client_view_class[0]}/user/", data=form_data)
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+        response = retrieve_update_user_client_view_class[1].as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["identifier"] == client.juristic_person.identifier
+
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            # CompanyClientFactory,
+            # TrustClientFactory,
+        ],
+    )
+    def test_put_authorized_view_update(self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories):
+        factory_params = {
+            "user": api_user
+        }
+        if client_factories().is_individual:
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+
+        serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
 
         # Convert None values to empty strings to simulate submission via HTML form.
         form_data = {**serializer.flat_data}

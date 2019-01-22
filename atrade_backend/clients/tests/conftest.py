@@ -13,7 +13,7 @@ from .factories import (
     CompanyClientFactory,
     DocumentTypeFactory,
     DocumentFactory,
-)
+    TrustClientFactory)
 
 
 @pytest.fixture
@@ -104,7 +104,7 @@ def valid_phone_numbers():
     return [
         ("0831234567", "+27 83 123 4567"),
         ("(012)1234567", "+27 12 123 4567"),
-        ("+1 555 1234567", "+1 555-123-4567"),
+        ("+18554196348", "+1 855-419-6348"),
         ("", ""),
     ]
 

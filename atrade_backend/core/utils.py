@@ -4,7 +4,7 @@ import socket
 from contextlib import closing
 from datetime import timedelta
 from socket import AF_INET, SOCK_STREAM
-from collections import MutableMapping
+from collections import MutableMapping, Mapping
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
@@ -19,6 +19,16 @@ logger = logging.getLogger(__name__)
 
 
 def rgetattr(obj, attr, *args):
+    """
+    Recursively looks for all attributes 'attr' in 'obj'.
+
+    :param obj: The root object to find the attribute for.
+    :param attr: Teh attribute to look for
+    :param args:
+
+    :return:
+    """
+
     def _getattr(obj, attr):
         return getattr(obj, attr, *args)
 
@@ -329,3 +339,32 @@ def rec_merge(d1, d2):
     d3 = d1.copy()
     d3.update(d2)
     return d3
+
+
+def get_duplicate_keys(var):
+    """
+    Finds all duplicate keys in a nested dictionary structure.
+
+    :param var: a (nested) Mapping
+    :return: A set of keys that occur more than once in Mapping.
+    """
+    keys_seen = set()
+    duplicates = set()
+
+    def find_duplicates(var):
+        if hasattr(var, "items"):
+            for k, v in var.items():
+                if k in keys_seen:
+                    duplicates.add(k)
+
+                keys_seen.add(k)
+
+                if isinstance(v, Mapping):
+                    find_duplicates(v)
+                elif isinstance(v, list):
+                    for d in v:
+                        find_duplicates(d)
+
+    find_duplicates(var)
+
+    return duplicates

@@ -1,4 +1,5 @@
 import abc
+import json
 
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
@@ -10,6 +11,7 @@ from rest_framework.generics import (
 )
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
+from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
 
@@ -36,6 +38,12 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
 
     lookup_field = lookup_url_kwarg = "uuid"
     queryset = model.objects.all()
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+
+        return Response(serializer.flat_data)
 
 
 client_view_v1 = RetrieveClientAPIViewV1.as_view()
@@ -91,14 +99,16 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
 
         serializer = self.get_serializer(instance)
 
-        return self.build_response(True, _("Found client"), serializer.data)
+        return self.build_response(True, _("Found client"), serializer.flat_data)
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
 
         instance = self.get_object()
+        form_data = request.data.dict()
+
         serializer = self.get_serializer(
-            instance, data=request.data.dict(), partial=partial
+            instance, data=form_data, partial=partial
         )
 
         if serializer.is_valid():
@@ -119,7 +129,7 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
                 # forcibly invalidate the prefetch cache on the instance.
                 instance._prefetched_objects_cache = {}
 
-            return self.build_response(True, _("Client record saved!"), serializer.data)
+            return self.build_response(True, _("Client record saved!"), serializer.flat_data)
         else:
             return self.build_response(
                 False,

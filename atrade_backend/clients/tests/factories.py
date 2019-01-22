@@ -4,6 +4,7 @@ from datetime import datetime
 from django.core.cache import cache
 
 import factory.fuzzy
+from djangoyearlessdate.helpers import YearlessDate
 from factory import django
 
 from faker import Faker
@@ -221,6 +222,7 @@ class CompanyFactory(factory.DjangoModelFactory):
     residential_address = factory.SubFactory(ResidentialAddressFactory)
     postal_address = factory.SubFactory(PostalAddressFactory)
     contact = factory.SubFactory(ContactFactory)
+    tax_year_end = YearlessDate(28, 2)
 
     class Meta:
         model = Company

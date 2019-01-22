@@ -18,7 +18,7 @@ from atrade_backend.core.utils import tenacious_get
 from config.settings.base import REDIS_LOGGER
 from ..core.forms import NestedModelForm
 from ..clients.forms import IndividualClientForm, CompanyClientForm, TrustClientForm
-from ..core.api.serializers import NestingSerializer
+from ..core.api.serializers import FlatJSONSerializer
 from ..clients.models import Client, Individual
 from ..core.logging.utils import EVENT_TYPE, RESULT
 
@@ -223,7 +223,7 @@ class ZanibalClientID(TimeStampedModel):
             cls._log_serialization_errors(errors, client_data)
             return
 
-        flat_data = NestingSerializer.flatten_json_data(
+        flat_data = FlatJSONSerializer.flatten_json_data(
             client_serializer.validated_data, root_prefix="client"
         )
 

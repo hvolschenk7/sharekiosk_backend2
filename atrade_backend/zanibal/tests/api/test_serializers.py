@@ -1,130 +1,38 @@
 import random
-from datetime import datetime
+from datetime import datetime, date
 
 import pytest
-from django.db import models
 from django.conf import settings
 from django.utils import timezone
-from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.models import Client, IdentifierType
 from atrade_backend.clients.tests.factories import (
     BankFactory,
     IndividualFactory,
-    CompanyFactory,
-    TrustFactory,
 )
-from atrade_backend.zanibal.tests.api.conftest import (
-    zanibal_individual_data_sample,
-    zanibal_organization_data_sample,
-)
+from atrade_backend.zanibal.utils import get_date_from_zanibal_timestamp, get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientMigrationSerializerV1,
     BankAccountMigrationSerializerV1,
     ContactMigrationSerializerV1,
     IndividualMigrationSerializerV1,
-    JuristicPersonMigrationSerializerV1,
     ResidentialAddressMigrationSerializerV1,
     PostalAddressMigrationSerializerV1,
     CompanyMigrationSerializerV1,
     TrustMigrationSerializerV1,
-    AddressMigrationSerializerMixinV1,
     BankMigrationSerializerV1,
-    NoNoneFieldsModelSerializer,
-    _get_organization_contact,
-    DEFAULT_NONE,
     UserMigrationSerializerV1,
 )
-from ....core.api.serializers import NestingSerializer
-
-
-def test_get_organization_contact_sets_first_and_last_name(
-    zanibal_organization_data_sample
-):
-    serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
-
-    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
-    data = NestingSerializer.nest_json_data(
-        serializer, zanibal_organization_data_sample
-    )
-
-    processed_data = _get_organization_contact(serializer, data)
-
-    assert processed_data["contact"]["first_name"] == "Jane"
-    assert processed_data["contact"]["last_name"] == "Doe"
-
-
-def test_get_organization_contact_handles_long_names(zanibal_organization_data_sample):
-    serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
-    zanibal_organization_data_sample["nexofKin"] = "John van der Meer"
-
-    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
-    data = NestingSerializer.nest_json_data(
-        serializer, zanibal_organization_data_sample
-    )
-
-    processed_data = _get_organization_contact(serializer, data)
-
-    assert processed_data["contact"]["first_name"] == "John"
-    assert processed_data["contact"]["last_name"] == "van der Meer"
-
-
-def test_get_organization_contact_defaults_contact(zanibal_organization_data_sample):
-
-    zanibal_organization_data_sample.pop("nexofKin")
-    serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
-
-    # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
-    data = NestingSerializer.nest_json_data(
-        serializer, zanibal_organization_data_sample
-    )
-
-    processed_data = _get_organization_contact(serializer, data)
-
-    assert processed_data["contact"]["first_name"] == DEFAULT_NONE
-    assert processed_data["contact"]["last_name"] == DEFAULT_NONE
-
-
-class DummyModel(models.Model):
-    field_1 = models.CharField(max_length=1)
-
-    field_2 = models.CharField(max_length=1)
-
-    class Meta:
-        managed = False  # Don't try to run migrations for this model during testing.
-
-
-class DummySerializer(NoNoneFieldsModelSerializer):
-    field_1 = serializers.CharField()
-    field_2 = serializers.CharField()
-
-    class Meta:
-        model = DummyModel
-        fields = "__all__"
-
-
-class TestNoNoneFieldsModelSerializer:
-    def test_to_representation_removes_fields_that_are_none(self):
-        serializer = DummySerializer()
-        data = serializer.to_representation(
-            DummyModel(field_1=None, field_2="test_123")
-        )
-
-        assert len(data) == 1
-        assert "field_2" in data
 
 
 class TestUserMigrationSerializerV1:
-    def test_scramble_data(self, zanibal_user_data_sample):
+    def test_to_internal_value_scrambles_data(self, zanibal_user_data_sample):
         settings.ZANIBAL_DATA_SCRAMBLE = True
-        serializer = UserMigrationSerializerV1(data=zanibal_user_data_sample)
-        serializer.is_valid(raise_exception=True)
+        serializer = UserMigrationSerializerV1()
+        internal_data = serializer.to_internal_value(zanibal_user_data_sample)
 
-        attrs = serializer.validated_data
-        attrs = serializer.validate(attrs)
-
-        assert attrs["email"] != zanibal_user_data_sample["emailAddress1"]
+        assert internal_data["email"] != zanibal_user_data_sample["emailAddress1"]
 
 
 class TestBankMigrationSerializerV1:
@@ -172,7 +80,7 @@ class TestBankAccountMigrationSerializerV1:
 
         attrs = serializer.validate(attrs)
 
-        assert attrs["account_holder"] == "JOHN D DOE"
+        assert attrs["account_holder"] == "JOHN DANIEL DOE"
 
     def test_validate_sets_account_holder_from_names(
         self, zanibal_individual_data_sample
@@ -251,19 +159,23 @@ class TestContactMigrationSerializerV1:
             attrs = serializer.validated_data
             serializer.validate(attrs)
 
-    def test_scramble_data(self, zanibal_individual_data_sample):
+    def test_to_internal_post_scrambles_data(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample["emailAddress2"] = "test_email@nowhere.com"
         settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = ContactMigrationSerializerV1()
+        internal_data = serializer.to_internal_value(data=zanibal_individual_data_sample)
+
+        assert internal_data["email_address"] != zanibal_individual_data_sample["emailAddress1"]
+        assert internal_data["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
+        assert internal_data["first_name"] != zanibal_individual_data_sample["firstName"]
+        assert internal_data["last_name"] != zanibal_individual_data_sample["lastName"]
+
         serializer = ContactMigrationSerializerV1(data=zanibal_individual_data_sample)
         serializer.is_valid(raise_exception=True)
-
-        attrs = serializer.validated_data
-        attrs = serializer.validate(attrs)
-
-        assert attrs["email_address"] != zanibal_individual_data_sample["emailAddress1"]
-        assert attrs["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
-        assert attrs["first_name"] != zanibal_individual_data_sample["firstName"]
-        assert attrs["last_name"] != zanibal_individual_data_sample["lastName"]
+        assert serializer.validated_data["email_address"] != zanibal_individual_data_sample["emailAddress1"]
+        assert serializer.validated_data["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
+        assert serializer.validated_data["first_name"] != zanibal_individual_data_sample["firstName"]
+        assert serializer.validated_data["last_name"] != zanibal_individual_data_sample["lastName"]
 
 
 class TestJuristicPersonMigrationSerializerV1:
@@ -317,40 +229,37 @@ class TestJuristicPersonMigrationSerializerV1:
 
         assert ret["postal_address"] == ret["residential_address"]
 
-    @pytest.mark.parametrize(
-        "juristic_person_serializer",
-        [
-            IndividualMigrationSerializerV1,
-            CompanyMigrationSerializerV1,
-            TrustMigrationSerializerV1,
-        ],
-    )
-    def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required(
-        self, juristic_person_serializer
+    def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_individual(
+        self, zanibal_individual_data_sample
     ):
-        serializer = juristic_person_serializer()
+        del zanibal_individual_data_sample["primaryCountry"]
 
-        address_info = {
-            "country_of_domicile": "ZA",
-            "residential_address": {
-                "line_1": "123 Some Street\r\nSome City",
-                "line_2": "Some City",
-                "city": "Pretoria",
-                "province": "Gauteng",
-                "post_code": "0081",
-            },
-        }
+        serializer = IndividualMigrationSerializerV1()
+        data = serializer.to_internal_value(zanibal_individual_data_sample)
 
         assert (
-            serializer.to_internal_value(address_info)["residential_address"]["country"]
-            == address_info["country_of_domicile"]
+            data["residential_address"]["country"]
+            == zanibal_individual_data_sample["countryOfDomicile"]
+        )
+
+    def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_company(
+        self, zanibal_organization_data_sample
+    ):
+        del zanibal_organization_data_sample["primaryCountry"]
+
+        serializer = CompanyMigrationSerializerV1()
+        data = serializer.to_internal_value(zanibal_organization_data_sample)
+
+        assert (
+            data["residential_address"]["country"]
+            == zanibal_organization_data_sample["countryOfDomicile"]
         )
 
 
 class TestIndividualMigrationSerializerV1:
 
     individual_info = {
-        "identifierType": "I",
+        "identifier_type": "I",
         "identifier": "7703175014085",
         "nationality": "ZA",
     }
@@ -378,28 +287,43 @@ class TestIndividualMigrationSerializerV1:
         serializer = IndividualMigrationSerializerV1()
         assert serializer._generate_date_of_birth_from_id({}) is None
 
-    def test_to_internal_value_sets_birth_date(self, zanibal_individual_data_sample):
+    def test_to_internal_value_pre_sets_birth_date(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample.pop("birthDate")
         serializer = IndividualMigrationSerializerV1()
 
-        assert "date_of_birth" in serializer.to_internal_value(
+        assert "date_of_birth" in serializer._to_internal_value_pre(
             zanibal_individual_data_sample
         )
 
-    def test_to_internal_value_sets_date_of_death_for_deceased_estates(
+    def test_to_internal_value_pre_converts_zanibal_timestamp_to_date(self, zanibal_individual_data_sample):
+        serializer = IndividualMigrationSerializerV1()
+
+        dob = serializer._to_internal_value_pre(zanibal_individual_data_sample)["date_of_birth"]
+        assert isinstance(dob, date)
+
+        assert dob == get_date_from_zanibal_timestamp(zanibal_individual_data_sample["birthDate"])
+
+    def test_to_internal_value_pre_sets_date_of_death_for_deceased_estates(
         self, zanibal_individual_data_sample
     ):
         test_prefixes = ["E/L", "Estate late"]
         orig_label = zanibal_individual_data_sample["label"]
+
+        serializer = IndividualMigrationSerializerV1()
         for prefix in test_prefixes:
             zanibal_individual_data_sample["label"] = f"{prefix} {orig_label}"
 
-            serializer = IndividualMigrationSerializerV1(
-                data=zanibal_individual_data_sample
-            )
-            serializer.is_valid(raise_exception=True)
+            ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
+            assert "date_of_death" in ret
 
-            assert "date_of_death" in serializer.validated_data
+    def test_to_representation_converts_date_to_zanibal_timestamp(self):
+        serializer = IndividualMigrationSerializerV1()
+        individual = IndividualFactory.build()
+
+        dob_timestamp = serializer.to_representation(individual)["birthDate"]
+
+        assert type(dob_timestamp) == int
+        assert dob_timestamp == get_zanibal_timestamp_from_date(individual.date_of_birth)
 
     def test_to_representation_maps_identifier_type(self):
         serializer = IndividualMigrationSerializerV1()
@@ -418,50 +342,37 @@ class TestIndividualMigrationSerializerV1:
 
 
 class TestCompanyMigrationSerializerV1:
-    def test_to_internal_value_sets_missing_contact_details(
-        self, zanibal_organization_data_sample
-    ):
-        serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
-        # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
-        data = NestingSerializer.nest_json_data(
-            serializer, zanibal_organization_data_sample
-        )
+    def test_to_internal_value_pre_defaults_tax_year_end(self, zanibal_organization_data_sample):
+        serializer = CompanyMigrationSerializerV1()
 
-        first_name, last_name = zanibal_organization_data_sample["nexofKin"].split(" ")
-        data = serializer.to_internal_value(data)
-
-        assert data["contact"]["first_name"] == first_name
-        assert data["contact"]["last_name"] == last_name
-
-    def test_scramble_data(self, zanibal_organization_data_sample):
-        settings.ZANIBAL_DATA_SCRAMBLE = True
-        serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
-        serializer.is_valid(raise_exception=True)
+        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
 
         assert (
-            serializer.validated_data["name"]
+            ret["tax_year_end"] == "2802"
+        )
+
+    def test_to_internal_value_pre_sets_main_contact_details(self, zanibal_organization_data_sample):
+        serializer = CompanyMigrationSerializerV1()
+
+        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
+
+        assert all(field in ret["contact"] for field in ["first_name", "last_name", "cell_phone", "email_address"])
+
+        assert ret["contact"]["nationality"] == zanibal_organization_data_sample["nationality"]
+
+    def test_to_internal_value_pre_scrambles_data(self, zanibal_organization_data_sample):
+        settings.ZANIBAL_DATA_SCRAMBLE = True
+        serializer = CompanyMigrationSerializerV1()
+
+        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
+
+        assert (
+            ret["name"]
             != zanibal_organization_data_sample["label"]
         )
 
 
 class TestTrustMigrationSerializerV1:
-    def test_to_internal_value_sets_missing_contact_details(
-        self, zanibal_organization_data_sample
-    ):
-        zanibal_organization_data_sample["label"] += " Trust"
-
-        serializer = TrustMigrationSerializerV1(data=zanibal_organization_data_sample)
-        # Simulate NestingSerializer's 'to_internal_value' which would have run by this point
-        data = NestingSerializer.nest_json_data(
-            serializer, zanibal_organization_data_sample
-        )
-
-        first_name, last_name = zanibal_organization_data_sample["nexofKin"].split(" ")
-        data = serializer.to_internal_value(data)
-
-        assert data["contact"]["first_name"] == first_name
-        assert data["contact"]["last_name"] == last_name
-
     def test_scramble_data(self, zanibal_organization_data_sample):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
@@ -507,27 +418,76 @@ class TestClientMigrationSerializerV1:
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
 
-        assert attrs["dwt_exemption_code"] == ""
         assert attrs["dwt_percentage"] == 0
 
-    def test_deserialization(self, zanibal_individual_data_sample):
+    def test_flat_data_serialization(self, zanibal_client_data_samples):
 
-        serializer = ClientMigrationSerializerV1(data=zanibal_individual_data_sample)
-
+        serializer = ClientMigrationSerializerV1(data=zanibal_client_data_samples)
         serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
+        serializer.save()
 
-        # Do a few spot checks
-        assert (
-            validated_data["user"]["username"]
-            == zanibal_individual_data_sample["portalUserName"]
-        )
-        assert (
-            validated_data["juristic_person_individual"]["bank_account"]["bank_name"][
-                "name"
+        exclude = [
+            "allowDebit Balance",
+            "allowDebitBalance",
+            "businessOfficeName",
+            "cashAcct",
+            "cashAcctBalance",
+            "criminalConviction",
+            "customerType",
+            "ecrmId",
+            "enrollInContribScheme",
+            "iWTExemptCd",
+            "iWTOverridePerc",
+            "moneyLaunderingRisk",
+            "motherMaidenName",
+            "picture",
+            "pictureFileName",
+            "pictureMimeType",
+            "politicallyExposed",
+            "portalPasswordToken",
+            "portalPassword",
+            "title",
+        ]
+
+        if "secondaryAddress1" not in zanibal_client_data_samples:
+            # Compensate for sample Zanibal data not being well formed: does not include postal address
+            exclude += [
+                "secondaryAddress1",
+                "secondaryAddress2",
+                "secondaryCity",
+                "secondaryState",
+                "secondaryPostCode",
+                "secondaryCountry",
             ]
-            == zanibal_individual_data_sample["setttlementBankName"]
-        )
+
+        different = [  # These fields will never be exactly the same again as they are re-formatted
+            "label",  # New labels don't
+            "cellPhone",  # All phone numbers are converted to international format.
+            "officePhone",
+            "homePhone",
+            "nextofKinPhone",
+            "setttlementBankName",
+        ]
+
+        if zanibal_client_data_samples["partnerType"] == "ORGANIZATION":
+            exclude += [
+                "firstName",  # Ignore next of kin fields that were copied to main contact
+                "middleName",
+                "lastName",
+                "birthDate"  # Does not make sense to have for organization?
+            ]
+
+        expected = {k: v for k, v in zanibal_client_data_samples.items() if k not in exclude and k not in different}
+        data = serializer.flat_data
+
+        fields_to_compare = set(list(data.keys()) + list(zanibal_client_data_samples.keys()))
+        fields_to_compare = [field for field in fields_to_compare if field not in exclude + different]
+
+        assert all(field in data.keys() for field in different)  # Make sure fields that differ are still in the output
+
+        # Find field differences - intentionally verbose to make debugging easier.
+        for field in fields_to_compare:
+            assert data[field] == expected.get(field, "")  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
         self, zanibal_individual_data_sample

@@ -17,10 +17,10 @@ def zanibal_user_data_sample():
 @pytest.fixture
 def zanibal_individual_data_sample():
     return {
-        "accountOpened": 1510790400000,
+        "accountOpened": 1528412400000,
         "active": True,
         "allowDebit Balance": False,
-        "birthDate": 227404800000,
+        "birthDate": 227401200000,
         "businessOfficeName": "0000000001",
         "cashAcct": "0000015051",
         "cashAcctBalance": "ZAR 0.00",
@@ -44,9 +44,9 @@ def zanibal_individual_data_sample():
         "id": 1264885,
         "identifier": "7703175014085",
         "identifierType": "I",
-        "label": "JOHN D DOE",
+        "label": "JOHN DANIEL DOE",
         "lastName": "Doe",
-        "middleName": "",
+        "middleName": "Daniel",
         "moneyLaunderingRisk": False,
         "motherMaidenName": "Kruger",
         "name": "0000012526",
@@ -94,16 +94,16 @@ def zanibal_organization_data_sample():
         "businessOfficeName": "0000000001",
         "cashAcct": "0000021921",
         "cashAcctBalance": "ZAR 2,000,000.50",
-        "cellPhone": "+27831234567",
+        "officePhone": "+27121234567",
         "channel": "OFFICE",
         "countryOfDomicile": "US",
         "criminalConviction": False,
         "customerGroupName": "I",
         "customerType": "REGULAR",
-        "dWTExemptCd": "0",
-        "dWTOverridePerc": 20,
+        "dWTExemptCd": "64F(a)",
+        "dWTOverridePerc": 0,
         "ecrmId": 32804,
-        "emailAddress1": "jane.doe@nowhere.com",
+        "emailAddress1": "info@nowhere.com",
         "enrollInContribScheme": False,
         "ficaCompliant": "Y",
         "forcePasswordReset": False,
@@ -145,3 +145,8 @@ def zanibal_organization_data_sample():
         "termsAndCondAccepted": True,
         "title": "",
     }
+
+
+@pytest.fixture(params=[zanibal_individual_data_sample, zanibal_organization_data_sample])
+def zanibal_client_data_samples(request):
+    return request.param()

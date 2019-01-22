@@ -29,3 +29,12 @@ def test_conversion_to_and_from_zanibal_format_is_identical():
     from_zanibal = utils.get_date_from_zanibal_timestamp(to_zanibal)
 
     assert from_zanibal.strftime("%Y-%m-%d") == today.strftime("%Y-%m-%d")
+
+
+def test_idempotency_of_date_conversions():
+    zanibal_timestamp = 1528412400000
+
+    from_zanibal = utils.get_date_from_zanibal_timestamp(zanibal_timestamp)
+    to_zanibal = utils.get_zanibal_timestamp_from_date(from_zanibal)
+
+    assert to_zanibal == zanibal_timestamp

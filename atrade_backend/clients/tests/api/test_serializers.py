@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from django.utils import timezone
 from rest_framework import serializers
@@ -9,10 +11,8 @@ from atrade_backend.clients.models import (
     Client,
     Individual,
     Company,
-    Trust,
-)
+    Trust)
 from atrade_backend.clients.tests.factories import (
-    BankFactory,
     IndividualClientFactory,
     IndividualFactory,
     IdentifierTypeFactory,
@@ -27,13 +27,9 @@ from ...api.serializers import (
     ContactSerializerV1,
     AlternateContactSerializerV1,
     validate_phone_number,
-    AccountDateFrameSerializerMixinV1,
-    ZanibalTimestamp2DateField,
-    Boolean2DelimitedDateField,
-    JuristicPersonSerializerV1,
     IndividualSerializerV1,
     get_client_group_representation,
-    get_client_group_mapping_id,
+    get_client_group_id,
     get_identifier_type_representation,
     _get_client_group_mappings,
     get_identifier_type_id,
@@ -43,8 +39,7 @@ from ...api.serializers import (
     ClientSerializerMixin,
     ClientSerializerV2,
     CompanySerializerV1,
-    TrustSerializerV1,
-)
+    TrustSerializerV1)
 
 
 def test_validate_phone_number(valid_phone_numbers):
@@ -64,8 +59,16 @@ def test_get_identifier_type_mappings():
     assert "I" in mappings
     assert "P" in mappings
 
+    id_doc = IdentifierType.objects.get(type="Identity document")
+    assert mappings["I"] == (id_doc.id, id_doc.type)
 
-def test_get_identifier_type_id_already_an_id():
+
+def test_get_identifier_type_id_object():
+    object_ = next(IdentifierType.objects.iterator())
+    assert get_identifier_type_id(object_) == object_.id
+
+
+def test_get_identifier_type_id_already_an_object_id():
     object_id = next(IdentifierType.objects.iterator()).id
     assert get_identifier_type_id(object_id) == object_id
 
@@ -110,6 +113,11 @@ def test_get_identifier_type_id_passport_full_text():
     assert IdentifierType.objects.get(id=object_id).type == "International passport"
 
 
+def test_get_identifier_type_id_representation_driver_object():
+    id_type = IdentifierType.objects.get(type="Driver's license")
+    assert get_identifier_type_representation(id_type) == "R"
+
+
 def test_get_identifier_type_id_representation_driver():
     id_type = IdentifierType.objects.get(type="Driver's license").id
     assert get_identifier_type_representation(id_type) == "R"
@@ -145,25 +153,45 @@ def test_get_client_group_mappings():
     assert "I" in mappings
 
 
+def test_get_client_group_id_object():
+    object_ = next(ClientGroup.objects.iterator())
+    assert get_client_group_id(object_) == object_.id
+
+
+def test_get_client_group_id_already_an_object_id():
+    object_id = next(IdentifierType.objects.iterator()).id
+    assert get_client_group_id(object_id) == object_id
+
+
 def test_get_client_group_mapping_id_regular():
     client_group = ClientGroup.objects.get(name="Regular")
-    assert get_client_group_mapping_id("R") == client_group.id
-    assert get_client_group_mapping_id("Regular") == client_group.id
+    assert get_client_group_id("R") == client_group.id
+    assert get_client_group_id("Regular") == client_group.id
 
-    assert get_client_group_mapping_id(client_group.id) == client_group.id  # No-op
+    assert get_client_group_id(client_group.id) == client_group.id  # No-op
     assert (
-        get_client_group_mapping_id(str(client_group.id)) == client_group.id
+        get_client_group_id(str(client_group.id)) == client_group.id
     )  # String conversion
 
 
 def test_get_client_group_mapping_id_private():
     client_group = ClientGroup.objects.get(name="Private")
-    assert get_client_group_mapping_id("P") == client_group.id
+    assert get_client_group_id("P") == client_group.id
 
 
 def test_get_client_group_mapping_id_institutional():
     client_group = ClientGroup.objects.get(name="Institutional")
-    assert get_client_group_mapping_id("I") == client_group.id
+    assert get_client_group_id("I") == client_group.id
+
+
+def test_get_client_group_representation_regular_object():
+    client_group = ClientGroup.objects.get(name="Regular")
+    assert get_client_group_id(client_group) == client_group.id
+
+
+def test_get_client_group_representation_object_id():
+    client_group = ClientGroup.objects.get(name="Regular")
+    assert get_client_group_id(client_group.id) == client_group.id
 
 
 def test_get_client_group_representation_regular():
@@ -183,7 +211,7 @@ def test_get_client_group_representation_institutional():
 
 def test_get_client_group_mapping_invalid_raises_exception():
     with pytest.raises(ValidationError):
-        get_client_group_mapping_id("invalid")
+        get_client_group_id("invalid")
 
 
 def test_get_channel_internal_office():
@@ -205,67 +233,6 @@ def test_get_channel_representation_office():
 
 def test_get_channel_representation_web():
     assert get_channel_representation("W") == "WEB"
-
-
-class TestZanibalTimestamp2DateField:
-    def test_to_internal_value_converts_zanibal_timestamp_to_date(self):
-        date = timezone.now()
-        timestamp = int(date.timestamp()) * 1000
-
-        field = ZanibalTimestamp2DateField()
-        assert field.to_internal_value(timestamp).strftime("%Y-%m-%d") == date.strftime(
-            "%Y-%m-%d"
-        )
-
-    def test_to_representation_converts_date_to_zanibal_timestamp(self):
-        date = timezone.now()
-
-        field = ZanibalTimestamp2DateField()
-        assert field.to_representation(date) == get_zanibal_timestamp_from_date(date)
-
-
-class TestBoolean2DelimitedDateField:
-    def test_to_internal_value_true_returns_none(self):
-        field = Boolean2DelimitedDateField()
-        assert field.to_internal_value(True) is None
-
-    def test_to_internal_value_false_sets_date_delimiter_to_today(self):
-        date = timezone.now()
-
-        field = Boolean2DelimitedDateField()
-        assert field.to_internal_value(False) == date.strftime("%Y-%m-%d")
-
-
-class TestAccountDateFrameSerializerMixinV1:
-    def test_to_internal_value_sets_date_delimiter_to_today(self):
-        date = timezone.now()
-        timestamp = int(date.timestamp()) * 1000
-
-        data = {"active": True, "accountOpened": timestamp}
-
-        serializer = AccountDateFrameSerializerMixinV1(data=data)
-        serializer.is_valid(raise_exception=True)
-
-        ret = serializer.to_internal_value(data)
-
-        assert ret["start"].strftime("%Y-%m-%d") == date.strftime("%Y-%m-%d")
-        assert ret["end"] is None
-
-    def test_to_representation_sets_active_to_true_if_no_end_date(self):
-        bank = BankFactory.build()
-        serializer = AccountDateFrameSerializerMixinV1(bank)
-
-        data = serializer.to_representation(bank)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(bank.start)
-        assert data["active"] is True
-
-    def test_to_representation_sets_active_to_false_if_end_date(self):
-        bank = BankFactory.build(end=timezone.now())
-        serializer = AccountDateFrameSerializerMixinV1(bank)
-
-        data = serializer.to_representation(bank)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(bank.start)
-        assert data["active"] is False
 
 
 class TestAlternateContactSerializerV1:
@@ -316,6 +283,22 @@ class TestJuristicPersonSerializerV1:
         person.fica_compliant = False
         assert serializer.to_representation(person)["ficaCompliant"] == "N"
 
+    @pytest.mark.parametrize(
+        "person, juristic_person_serializer",
+        [
+            (IndividualFactory, IndividualSerializerV1),
+            (CompanyFactory, CompanySerializerV1),
+            (TrustFactory, TrustSerializerV1),
+        ],
+    )
+    def test_to_representation_sets_country_of_domicile(
+        self, person, juristic_person_serializer
+    ):
+        serializer = juristic_person_serializer()
+        person = person.build()
+
+        assert serializer.to_representation(person)["countryOfDomicile"] == person.residential_address.country
+
 
 class TestIndividualSerializerV1:
     def test_to_internal_value_maps_identifiertype_to_object_id(self):
@@ -328,6 +311,19 @@ class TestIndividualSerializerV1:
             == IdentifierType.objects.get(type=individual.identifier_type.type).id
         )
 
+    def test_to_internal_value_converts_date_of_birth_timestamp_to_date(self):
+        individual = IndividualFactory.build()
+        serializer = IndividualSerializerV1(individual)
+
+        date = timezone.now()
+        timestamp = int(date.timestamp()) * 1000
+
+        data = serializer.flat_data
+        data["birthDate"] = timestamp
+        data = serializer.to_internal_value(data=data)
+
+        assert data["date_of_birth"].strftime("%Y-%m-%d") == date.strftime("%Y-%m-%d")
+
     def test_to_representation_maps_identifier_type(self):
         serializer = IndividualSerializerV1()
         individual = IndividualFactory.build(
@@ -336,12 +332,34 @@ class TestIndividualSerializerV1:
 
         assert serializer.to_representation(individual)["identifierType"] == "I"
 
-    def test_to_representation_set_label_for_estate_lates(self):
-        individual = IndividualFactory.build(date_of_death=timezone.now())
-        serializer = IndividualSerializerV1(individual)
-        data = serializer.to_representation(individual)
+    def test_to_representation_converts_date_of_birth_to_timestamp(self):
+        serializer = IndividualSerializerV1()
+        individual = IndividualFactory.build(
+            identifier_type=IdentifierType.objects.get(type="Identity document")
+        )
 
-        assert "Estate Late" in data["label"]
+        assert serializer.to_representation(individual)[
+            "birthDate"
+        ] == get_zanibal_timestamp_from_date(individual.date_of_birth)
+
+
+class TestCompanySerializerV1:
+
+    def test_to_representation_post_hard_codes_identifier_type(self):
+        serializer = CompanySerializerV1()
+        company = CompanyFactory.build()
+
+        data = serializer.to_representation(company)
+
+        assert data["identifierType"] == "I"
+
+    def test_to_representation_post_sets_nationality(self):
+        serializer = CompanySerializerV1()
+        company = CompanyFactory.build()
+
+        data = serializer.to_representation(company)
+
+        assert data["nationality"] == data["countryOfDomicile"]
 
 
 class DummyClientSerializer(ClientSerializerMixin, serializers.ModelSerializer):
@@ -387,7 +405,16 @@ class TestClientSerializerMixin:
         assert "juristic_person_company" not in serializer.fields.keys()
         assert "juristic_person_trust" in serializer.fields.keys()
 
-    def test_get_client_form_for_client_type_returns_form(self):
+    def test_get_client_form_for_client_type_returns_form_individual(self):
+        individual = IndividualClientFactory.build()
+        serializer = DummyClientSerializer(individual)
+
+        assert (
+            serializer._get_client_form_for_client_type().__name__
+            == "IndividualClientForm"
+        )
+
+    def test_get_client_form_for_client_type_returns_form_company(self):
         company = CompanyClientFactory.build()
         serializer = DummyClientSerializer(company)
 
@@ -396,12 +423,43 @@ class TestClientSerializerMixin:
             == "CompanyClientForm"
         )
 
+    def test_get_client_form_for_client_type_returns_form_trust(self):
+        trust = TrustClientFactory.build()
+        serializer = DummyClientSerializer(trust)
+
+        assert (
+            serializer._get_client_form_for_client_type().__name__ == "TrustClientForm"
+        )
+
     def test_get_client_form_for_client_type_raises_exception_if_no_instance_or_data_available(
         self
     ):
         with pytest.raises(ValidationError):
             serializer = DummyClientSerializer()
             serializer._get_client_form_for_client_type()
+
+    def test_get_form_data_preps_form_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+
+        serializer = ClientSerializerV1(client)
+        form_data = serializer.get_form_data(
+            serializer.to_internal_value(serializer.data)
+        )
+
+        assert form_data["client-client_group"] == client.client_group.id
+        assert (
+            form_data["bank_account-bank_name"]
+            == client.juristic_person.bank_account.bank_name.name
+        )
+        assert (
+            form_data["juristic_person_individual-identifier_type"]
+            == client.juristic_person_individual.identifier_type.id
+        )
+        assert form_data[
+            "juristic_person_individual-date_of_birth"
+        ] == client.juristic_person_individual.date_of_birth.strftime("%Y-%m-%d")
 
 
 class TestClientSerializerV1:
@@ -439,27 +497,26 @@ class TestClientSerializerV1:
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier="7703175014085"
         )
-        full_name = client.get_full_name()
-
         # Prep data for some randomized client instance
-        serializer = ClientSerializerV1(data=ClientSerializerV1(client).data)
-        serializer.is_valid(raise_exception=True)
+        client_serializer = ClientSerializerV1(data=ClientSerializerV1(client).data)
 
-        serializer.save()
+        client_serializer.is_valid(raise_exception=True)
+        client_serializer.save()
+
         db_client = Client.objects.get(
             juristic_person_individual__identifier=client.juristic_person_individual.identifier
         )
 
-        assert db_client.get_full_name() == full_name
+        db_serializer = ClientSerializerV1(db_client)
+
+        assert json.dumps(client_serializer.data) == json.dumps(db_serializer.data)
 
     @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self):
         client = IndividualClientFactory.create(
             juristic_person_individual__identifier="7703175014085"
         )
-        full_name = client.get_full_name()
-
-        serializer = ClientSerializerV1(
+        client_serializer = ClientSerializerV1(
             client,
             data={
                 "juristic_person_individual": {
@@ -469,15 +526,22 @@ class TestClientSerializerV1:
             partial=True,
         )
 
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        client_serializer.is_valid(raise_exception=True)
+        client = client_serializer.save()
+
+        # Add the changed field values to the test data for comparison
+        expected_data = client_serializer.data
+        expected_data["juristic_person_individual"]["contact"]["firstName"] = "John"
+        expected_data["juristic_person_individual"]["contact"]["lastName"] = "Smith"
+        expected_data["label"] = "John Smith"
 
         db_client = Client.objects.get(
             juristic_person_individual__identifier=client.juristic_person_individual.identifier
         )
 
-        assert db_client.get_full_name() != full_name
-        assert db_client.get_full_name() == "John Smith"
+        db_serializer = ClientSerializerV1(db_client)
+
+        assert json.dumps(expected_data) == json.dumps(db_serializer.data)
 
     def test_to_internal_maps_group_and_channel(self):
         client = IndividualClientFactory.build()
@@ -490,6 +554,39 @@ class TestClientSerializerV1:
             == ClientGroup.objects.get(name=client.client_group.name).id
         )
         assert data["channel"] == str(client.channel)
+
+    def test_to_internal_value_pre_sets_date_delimiter_to_today(self):
+        date = timezone.now()
+        timestamp = int(date.timestamp()) * 1000
+
+        serializer = ClientSerializerV1(IndividualClientFactory.build())
+        data = serializer.data
+        data["active"] = True
+        data["accountOpened"] = timestamp
+
+        serializer = ClientSerializerV1(data=data)
+        serializer.is_valid(raise_exception=True)
+
+        ret = serializer._to_internal_value_pre(data)
+
+        assert ret["start"].strftime("%Y-%m-%d") == date.strftime("%Y-%m-%d")
+        assert "end" not in ret
+
+    def test_to_representation_sets_active_to_true_if_no_end_date(self):
+        client = IndividualClientFactory.build()
+        serializer = ClientSerializerV1(client)
+
+        data = serializer.to_representation(client)
+        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
+        assert data["active"] is True
+
+    def test_to_representation_sets_active_to_false_if_end_date(self):
+        client = IndividualClientFactory.build(end=timezone.now().date())
+        serializer = ClientSerializerV1(client)
+
+        data = serializer.to_representation(client)
+        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
+        assert data["active"] is False
 
     def test_to_representation_sets_legacy_fields(self):
         client = IndividualClientFactory.build(
@@ -507,6 +604,18 @@ class TestClientSerializerV1:
         assert ret["label"] == client.get_full_name()
         assert ret["partnerType"] == "INDIVIDUAL"
 
+    def test_to_representation_post_sets_empty_exemption_code_to_zero(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier_type=IdentifierType.objects.get(
+                type="Identity document"
+            )
+        )
+        serializer = ClientSerializerV1(client)
+
+        ret = serializer.to_representation(client)
+
+        assert ret["dWTExemptCd"] == "0"  # Should convert 'None' to "0"
+
     def test_idempotency_of_serialization_and_deserialization(self):
         # Build a new client record.
         client = IndividualClientFactory.build(
@@ -515,8 +624,8 @@ class TestClientSerializerV1:
 
         # Serialize data
         serializer = ClientSerializerV1(client)
-        data_1 = serializer.data
         flat_data_1 = serializer.flat_data
+        # del flat_data_1["dWTExemptCd"]  # Individuals should not actually have an exemption code
 
         # De-serialize data
         serializer = ClientSerializerV1(data=flat_data_1)
@@ -612,7 +721,7 @@ class TestClientSerializerV2:
             client,
             data={
                 "juristic_person_individual": {
-                    "contact": {"firstName": "John", "lastName": "Smith"}
+                    "contact": {"first_name": "John", "last_name": "Smith"}
                 }
             },
             partial=True,
@@ -637,21 +746,29 @@ class TestClientSerializerV2:
         # Serialize data
         serializer = ClientSerializerV2(client)
         data_1 = serializer.data
+        flat_data_1 = serializer.flat_data
 
         # De-serialize data
         serializer = ClientSerializerV2(data=data_1)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        data_2 = serializer.data
+        flat_data_2 = serializer.flat_data
 
         # These fields will never match
-        exclude = ["portalPassword"]
+        exclude = [
+            "uuid",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+            "portalPassword",
+        ]
 
         # Make sure fields are identical
-        fields_to_compare = set(data_1.keys()).intersection(set(data_2.keys())) - set(
-            exclude
-        )
+        fields_to_compare = set(flat_data_1.keys()).intersection(
+            set(flat_data_2.keys())
+        ) - set(exclude)
 
         for key in fields_to_compare:
-            assert data_1[key] == data_2[key]
+            assert flat_data_1[key] == flat_data_2[key]

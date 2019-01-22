@@ -1,5 +1,4 @@
 import logging
-from collections import OrderedDict
 from datetime import datetime
 
 from django.conf import settings
@@ -9,8 +8,6 @@ from faker import Faker
 from faker_e164.providers import E164Provider
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from rest_framework.fields import empty
-from rest_framework.validators import UniqueValidator
 
 from atrade_backend.clients import models
 from atrade_backend.clients.api.serializers import (
@@ -21,13 +18,11 @@ from atrade_backend.clients.api.serializers import (
     AlternateContactSerializerV1,
     ContactSerializerV1,
     JuristicPersonSerializerV1,
-    IndividualSerializerV1,
-    CompanySerializerV1,
     TrustSerializerV1,
     ClientSerializerV1,
-    AccountDateFrameSerializerMixinV1,
-    ZanibalTimestamp2DateField, get_identifier_type_id, get_identifier_type_representation)
+    get_identifier_type_id, get_identifier_type_representation)
 from atrade_backend.users.api.serializers import UserSerializerV1
+from atrade_backend.zanibal.utils import get_date_from_zanibal_timestamp, get_zanibal_timestamp_from_date
 from config.settings.base import REDIS_LOGGER
 from ...clients.models import AddressModel, Bank
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
@@ -37,73 +32,27 @@ DEFAULT_NONE = _("(none provided)")
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
-def _get_organization_contact(serializer, data):
-    """
-    The details of the main contact person for an 'organization' type client is stored in the next of kin fields
-    on the legacy Zanibal system. This function moves the contact details to the 'contacts' field so that they can be
-    serialized correctly.
+class UserMigrationSerializerV1(UserSerializerV1):
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
-    :param serializer: The serializer being used for this client (usually a 'organization' or 'trust').
-    :param data: The data to be serialized.
-    :return: A data structure with the contact details moved from 'nexofKin' to 'contact'.
-    """
-    new_names = [
-        name
-        for name in data.get("nexofKin", "").split(" ")
-        if name != ""
-    ]
-    while len(new_names) < 2:
-        new_names.append(str(DEFAULT_NONE))
-
-    if len(new_names) > 2:
-        new_names[1] = " ".join(new_names[1:])
-        del new_names[2:]
-
-    data["firstName"], data["lastName"] = new_names
-
-    redis_logger.info(
-        f"Set company contact names to '{new_names}'.",
-        extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-    )
-
-    return data
-
-
-class NoNoneFieldsModelSerializer(serializers.ModelSerializer):
-    """
-    Prevents any fields that have 'None' values from being serialized. Should probably only be used for the legacy
-    Zanibal serializers where 'blank' and 'None' are more or less equivalent and can be ignored.
-    """
-
-    def to_representation(self, instance):
-        ret = super().to_representation(instance)
-        ret = OrderedDict(list(filter(lambda x: x[1] is not None, ret.items())))
+        if settings.ZANIBAL_DATA_SCRAMBLE is True:
+            ret["email"] = "portal@atrade.co.za"
+            ret["password"] = "!Password123#"
 
         return ret
 
 
-class UserMigrationSerializerV1(UserSerializerV1):
-    def validate(self, attrs):
-
-        attrs = super().validate(attrs)
-
-        if settings.ZANIBAL_DATA_SCRAMBLE is True:
-            attrs["email"] = "portal@atrade.co.za"
-            attrs["password"] = "!Password123#"
-
-        return attrs
-
-
 class BankMigrationSerializerV1(BankSerializerV1):
-    def __init__(self, instance=None, data=empty, **kwargs):
-        super().__init__(instance=instance, data=data, **kwargs)
-
-        # Bank names need to exist already during migration.
-        self.fields["name"].validators = [
-            validator
-            for validator in self.fields["name"].validators
-            if not isinstance(validator, UniqueValidator)
-        ]
+    # def __init__(self, instance=None, data=empty, **kwargs):
+    #     super().__init__(instance=instance, data=data, **kwargs)
+    #
+    #     # Bank names need to exist already during migration - remove uniqueness check.
+    #     self.fields["name"].validators = [
+    #         validator
+    #         for validator in self.fields["name"].validators
+    #         if not isinstance(validator, UniqueValidator)
+    #     ]
 
     def validate_name(self, value):
         """
@@ -148,7 +97,7 @@ class BankMigrationSerializerV1(BankSerializerV1):
 
 
 class BankAccountMigrationSerializerV1(
-    BankAccountSerializerV1, NoNoneFieldsModelSerializer
+    BankAccountSerializerV1
 ):
     bank_name = BankMigrationSerializerV1()
 
@@ -211,7 +160,6 @@ class AddressMigrationSerializerMixinV1:
 class ResidentialAddressMigrationSerializerV1(
     ResidentialAddressSerializerV1,
     AddressMigrationSerializerMixinV1,
-    NoNoneFieldsModelSerializer,
 ):
     """
     Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
@@ -222,7 +170,6 @@ class ResidentialAddressMigrationSerializerV1(
 class PostalAddressMigrationSerializerV1(
     PostalAddressSerializerV1,
     AddressMigrationSerializerMixinV1,
-    NoNoneFieldsModelSerializer,
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
@@ -231,7 +178,7 @@ class PostalAddressMigrationSerializerV1(
 
 
 class AlternateContactMigrationSerializerV1(
-    AlternateContactSerializerV1, NoNoneFieldsModelSerializer
+    AlternateContactSerializerV1
 ):
 
     def validate_phone(self, value):
@@ -245,7 +192,7 @@ class AlternateContactMigrationSerializerV1(
         return number
 
 
-class ContactMigrationSerializerV1(NoNoneFieldsModelSerializer, ContactSerializerV1):
+class ContactMigrationSerializerV1(ContactSerializerV1):
 
     alternate_contact = AlternateContactMigrationSerializerV1(required=False)
 
@@ -290,37 +237,41 @@ class ContactMigrationSerializerV1(NoNoneFieldsModelSerializer, ContactSerialize
 
         attrs = super().validate(attrs)
 
-        if attrs["email_address"] in self.EMAIL_PLACEHOLDERS:
-            # Legacy placeholder - try to find user's real email address
-            client_data = self.root.initial_data
-            try:
-                attrs["email_address"] = client_data["emailAddress2"]
-                redis_logger.info(
-                    f"Set validated email address '{attrs['email_address']}'",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
-            except KeyError:
-                raise ValidationError(
-                    _(
-                        "User's email being re-directed - no alternate email address found."
-                    ),
-                    code="redirected_email",
-                )
+        if settings.ZANIBAL_DATA_SCRAMBLE is False:
+            if attrs["email_address"] in self.EMAIL_PLACEHOLDERS:
+                # Legacy placeholder - try to find user's real email address
+                client_data = self.root.initial_data
+                try:
+                    attrs["email_address"] = client_data["emailAddress2"]
+                    redis_logger.info(
+                        f"Set validated email address '{attrs['email_address']}'",
+                        extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                    )
+                except KeyError:
+                    raise ValidationError(
+                        _(
+                            "User's email being re-directed - no alternate email address found."
+                        ),
+                        code="redirected_email",
+                    )
 
+        return attrs
+
+    def _to_internal_value_post(self, data):
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
             # Scramble personal contact details for testing and dry runs.
             fake = Faker()
             fake.add_provider(E164Provider)
 
             scramble_mapping = {
-                "first_name": (attrs["first_name"], fake.first_name()),
-                "last_name": (attrs["last_name"], fake.last_name()),
-                "email_address": (attrs["email_address"], "portal@atrade.co.za"),
-                "cell_phone": (attrs["cell_phone"], fake.e164()),
+                "first_name": (data["first_name"], fake.first_name()),
+                "last_name": (data["last_name"], fake.last_name()),
+                "email_address": (data["email_address"], "portal@atrade.co.za"),
+                "cell_phone": (data["cell_phone"], fake.e164()),
             }
 
             for key, mapping in list(scramble_mapping.items()):
-                attrs[key] = mapping[1]
+                data[key] = mapping[1]
 
             log_message = (
                 f"Anonymized client account: {scramble_mapping['first_name'][0]} "
@@ -334,7 +285,7 @@ class ContactMigrationSerializerV1(NoNoneFieldsModelSerializer, ContactSerialize
                 log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
             )
 
-        return attrs
+        return data
 
 
 class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
@@ -344,34 +295,34 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
     residential_address = ResidentialAddressMigrationSerializerV1()
     postal_address = PostalAddressMigrationSerializerV1(required=False)
 
-    def validate_tax_number(self, attrs):
+    def validate_tax_number(self, value):
         """
         A value of '0' is stored on the legacy Zanibal system if a client does not have a tax number. This causes
         Django's uniqueness checks to fail - use an empty string instead.
         """
-        if attrs == "0" or not attrs.replace("/", "").isdigit():
+        if value == "0" or value == "N/A":
             redis_logger.info(
-                f"Set blank tax number '{attrs}' to ''.",
+                f"Set blank tax number '{value}' to ''.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
-            attrs = ""
+            value = ""
 
-        return attrs
+        return value
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
-        # ret = super().to_internal_value(ret)
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
         # Copy residential address to postal address if no postal address is available
         postal_address_fields = [
-            field for field in self.fields["postal_address"].Meta.field_mappings.values()
+            field.name for field in self.fields["postal_address"]
         ]
-        if all(ret.get(field, None) is None for field in postal_address_fields):
+        if "postal_address" not in ret and "residential_address" in ret:
+            ret["postal_address"] = {}  # Add postal address placeholder so long.
+
+        if all(ret["postal_address"].get(field, None) is None for field in postal_address_fields):
             for field in postal_address_fields:
                 try:
-                    ret[field] = ret[field.replace("secondary", "primary")]
+                    ret["postal_address"][field] = ret["residential_address"][field]
                 except KeyError:
                     # Field does not exist - ignore
                     pass
@@ -381,25 +332,17 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
 
-        if ret.get("primaryCountry", None) is None:
-            ret["primaryCountry"] = ret["countryOfDomicile"]
-
-        if ret.get("secondaryCountry", None) is None:
-            ret["secondaryCountry"] = ret["countryOfDomicile"]
-
-        ret = super().to_internal_value(ret)
-
         # Set address countries to 'country of domicile' if not available
+        for address in ["residential_address", "postal_address"]:
+            if ret[address].get("country", None) is None:
+                ret[address]["country"] = ret["country_of_domicile"]
 
         return ret
 
 
 class IndividualMigrationSerializerV1(
     JuristicPersonMigrationSerializerV1,
-    NoNoneFieldsModelSerializer,
 ):
-    date_of_birth = ZanibalTimestamp2DateField()
-
     class Meta:
         model = models.Individual
         fields = (
@@ -434,8 +377,8 @@ class IndividualMigrationSerializerV1(
         dob = None
         try:
             if (
-                data.get("birthDate", None) is None
-                and (data["identifierType"] == "I" or data["identifierType"] == "R")
+                data.get("date_of_birth", None) is None
+                and (data["identifier_type"] == "I" or data["identifier_type"] == "R")
                 and data["nationality"] == "ZA"
             ):
                 # Try to derive date of birth from ID number (if available)
@@ -458,18 +401,17 @@ class IndividualMigrationSerializerV1(
 
         return dob
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
-        # Generate missing date of birth from ID number.
-        ret["birthDate"] = ret.get(
-            "birthDate", self._generate_date_of_birth_from_id(ret)
-        )
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
-        ret["identifierType"] = get_identifier_type_id(ret["identifierType"])
+        if "date_of_birth" not in ret:
+            ret["date_of_birth"] = get_date_from_zanibal_timestamp(
+                self._generate_date_of_birth_from_id(ret)
+            )
+        elif type(ret["date_of_birth"]) == int:
+            ret["date_of_birth"] = get_date_from_zanibal_timestamp(ret["date_of_birth"])
 
-        ret = super().to_internal_value(ret)
+        ret["identifier_type"] = get_identifier_type_id(ret["identifier_type"])
 
         # Get object IDs for identifier types and sets a date of death for estate lates.
         label = data.get("label", "").lower()
@@ -488,6 +430,8 @@ class IndividualMigrationSerializerV1(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
+        ret["birthDate"] = get_zanibal_timestamp_from_date(instance.date_of_birth)
+
         ret["identifierType"] = get_identifier_type_representation(
             instance.identifier_type.type
         )
@@ -499,7 +443,6 @@ class IndividualMigrationSerializerV1(
 
 class CompanyMigrationSerializerV1(
     JuristicPersonMigrationSerializerV1,
-    NoNoneFieldsModelSerializer,
 ):
     tax_year_end = serializers.CharField(required=False)
 
@@ -529,53 +472,64 @@ class CompanyMigrationSerializerV1(
             "name": "label",
         }
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
-        ret = _get_organization_contact(self, ret)
+        if "contact" in ret and "alternate_contact" in ret["contact"]:
+            if ret["contact"].get("first_name", None) is None:
+                ret["contact"]["first_name"] = "".join(ret["contact"]["alternate_contact"]["name"].split()[:-1])
 
-        ret = super().to_internal_value(ret)
+            if ret["contact"].get("last_name", None) is None:
+                ret["contact"]["last_name"] = "".join(ret["contact"]["alternate_contact"]["name"].split()[-1])
 
-        return ret
+            if ret["contact"].get("cell_phone", None) is None:
+                ret["contact"]["cell_phone"] = ret["contact"]["alternate_contact"]["phone"]
 
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
+            if ret["contact"].get("email_address", None) is None:
+                ret["contact"]["email_address"] = ret["contact"]["alternate_contact"]["email"]
+
+            ret["contact"]["nationality"] = ret["contact"]["alternate_contact"]["nationality"]
+
+        ret["tax_year_end"] = "2802"
 
         if settings.ZANIBAL_DATA_SCRAMBLE is True:
             fake = Faker()
 
-            original_name = attrs["name"]
-            attrs["name"] = fake.company()
+            original_name = ret["name"]
+            ret["name"] = fake.company()
 
             log_message = (
-                f"Anonymized company name: {original_name} -> {attrs['name']}."
+                f"Anonymized company name: {original_name} -> {ret['name']}."
             )
 
             redis_logger.info(
                 log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
             )
 
-        return attrs
+        return ret
 
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
 
-class TrustMigrationSerializerV1(
-    TrustSerializerV1, JuristicPersonMigrationSerializerV1, NoNoneFieldsModelSerializer
-):
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
+        try:
+            del ret["tax_year_end"]
+        except KeyError:
+            pass
 
-        ret = super().to_internal_value(ret)
-        ret = _get_organization_contact(self, ret)
+        ret["identifierType"] = "I"
+        ret["nationality"] = ret["countryOfDomicile"]
 
         return ret
 
 
+class TrustMigrationSerializerV1(
+    TrustSerializerV1, JuristicPersonMigrationSerializerV1
+):
+    pass  # Only keep class definition to define inheritance hierarchy.
+
+
 class ClientMigrationSerializerV1(
-    ClientSerializerV1, AccountDateFrameSerializerMixinV1, NoNoneFieldsModelSerializer
+    ClientSerializerV1,
 ):
 
     user = UserMigrationSerializerV1()

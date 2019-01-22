@@ -5,7 +5,6 @@ from unittest import mock
 from django.utils import timezone
 
 from atrade_backend.clients.tests.factories import IndividualClientFactory
-from atrade_backend.core.utils import rec_merge
 from .. import utils
 
 
@@ -186,4 +185,10 @@ def test_rec_merge():
     d1 = {1: {"a": "A"}, 2: {"b": "B"}}
     d2 = {2: {"b": "C"}, 3: {"d": "D"}}
 
-    assert rec_merge(d1, d2) == {1: {"a": "A"}, 2: {"b": "C"}, 3: {"d": "D"}}
+    assert utils.rec_merge(d1, d2) == {1: {"a": "A"}, 2: {"b": "C"}, 3: {"d": "D"}}
+
+
+def test_get_duplicate_keys():
+    d = {"key_a": {"key_a_a": "A"}, "key_b": {"key_b": "B"}}
+
+    assert utils.get_duplicate_keys(d) == {"key_b"}

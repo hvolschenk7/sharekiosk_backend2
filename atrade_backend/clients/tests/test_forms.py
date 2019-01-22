@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
 from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
-from ...core.api.serializers import NestingSerializer
+from ...core.api.serializers import FlatJSONSerializer
 from ...clients.models import Client, Individual, Contact, Bank, Company
 
 from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
@@ -102,7 +102,7 @@ class TestNestedModelForm:
         )
 
     def test_get_nested_forms_no_instances(self, individual_client_form_data):
-        form_data = NestingSerializer.flatten_json_data(
+        form_data = FlatJSONSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"
         )
 
@@ -124,7 +124,7 @@ class TestNestedModelForm:
 
     def test_get_nested_forms_edit_instances(self, individual_client_form_data):
 
-        form_data = NestingSerializer.flatten_json_data(
+        form_data = FlatJSONSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"
         )
 
@@ -157,7 +157,7 @@ class TestClientForm:
         self, individual_client_form_data
     ):
 
-        form_data = NestingSerializer.flatten_json_data(
+        form_data = FlatJSONSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"
         )
 
@@ -173,7 +173,7 @@ class TestClientForm:
 
     def test_clean_start_instance_forces_read_only(self, individual_client_form_data):
 
-        form_data = NestingSerializer.flatten_json_data(
+        form_data = FlatJSONSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"
         )
 

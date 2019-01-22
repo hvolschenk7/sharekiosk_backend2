@@ -1,5 +1,3 @@
-from datetime import datetime
-
 import phonenumbers
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
@@ -16,7 +14,6 @@ from atrade_backend.clients.forms import (
 )
 from atrade_backend.core.forms import NestedModelForm
 from atrade_backend.core.utils import rec_merge
-from atrade_backend.users.models import User
 from atrade_backend.zanibal.utils import (
     get_date_from_zanibal_timestamp,
     get_zanibal_timestamp_from_date,
@@ -31,7 +28,8 @@ from ...clients.models import (
     Company,
     Trust,
 )
-from ...core.api.serializers import NestingSerializer, MappedFieldsSerializerMixin, UniqueFieldsMixin
+from ...core.api.serializers import FlatJSONSerializer, MappedFieldsSerializerMixin, UniqueFieldsMixin, \
+    NoneToBlankSerializerMixin
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
 
 DEFAULT_NONE = _("(none provided)")
@@ -40,7 +38,8 @@ CHANNEL_MAPPINGS = {"OFFICE": "E", "WEB": "W"}
 
 def validate_phone_number(value):
     """
-    Convert national phone numbers to international phone numbers
+    Convert national phone numbers to international phone numbers, and run through standard Django
+    international phone number field validation routines.
 
     :param value: Phone number
     :return: The phone number in international format, with country dialing codes added etc.
@@ -52,6 +51,8 @@ def validate_phone_number(value):
     international_number = phonenumbers.format_number(
         number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
     )
+    validate_international_phonenumber(international_number)  # Run number through standard field validation
+
     return international_number
 
 
@@ -85,12 +86,14 @@ def get_identifier_type_id(id_type):
     :raises: ValidationError if the id could not be retrieved.
     """
     try:
+        # Try object
         return id_type.id
     except AttributeError:
         # Not an identifier type instance, continue.
         pass
 
     try:
+        # Try ID
         if IdentifierType.objects.filter(id=int(id_type)).exists():
             return int(id_type)
     except ValueError:
@@ -115,7 +118,8 @@ def get_identifier_type_representation(id_type):
     """
     Given an IdentifierType type, map it back to the relevant legacy Zanibal indentifierType character.
 
-    :param id_type: The database id or full text description of the IdentifierType type linked to this client.
+    :param id_type: The IdentifierType object, database id, or full text description of the IdentifierType type
+    linked to this client.
     :return: 'I', 'R', or 'P, depending on whether the IdentifierType is an Identity document, driver's license, or
     passport.
     """
@@ -133,7 +137,8 @@ def get_identifier_type_representation(id_type):
 
 def _get_client_group_mappings():
     """
-    At this stage, the client group code is just the first character of the group name.
+    At this stage, the client group code is just the first character of the group name. Should only be used for
+    v1 of the legacy serializers - prefer to use 'name' or database id for newer serializers.
 
     :return:
     """
@@ -151,21 +156,23 @@ def _get_client_group_mappings():
     return client_group_mappings
 
 
-def get_client_group_mapping_id(group):
+def get_client_group_id(group):
     """
-    Returns the relevant ClientGroup instance's databased ID.
+    Returns the relevant ClientGroup instance's databased id.
 
     :param group: The ClientGroup identifier, either its  single character code, or full text. Providing the
     database ID as input is a no-op.
     :return: The database id of the ClientGroup.
     """
     try:
+        # Try object
         return group.id
     except AttributeError:
         # Not a group instance, continue.
         pass
 
     try:
+        # Try ID
         if ClientGroup.objects.filter(id=int(group)).exists():
             return int(group)
     except ValueError:
@@ -223,69 +230,7 @@ def get_channel_representation(channel_value):
     return channel_value
 
 
-class ZanibalTimestamp2DateField(serializers.IntegerField):
-    def to_internal_value(self, data):
-        """
-        Converts Zanibal timestamp format to date.datetime
-        :param data: date in milliseconds
-        :return: date as date.datetime
-        """
-        ret = super().to_internal_value(data)
-        return get_date_from_zanibal_timestamp(ret)
-
-    def to_representation(self, value):
-        """
-        Converts date.datetime to Zanibal timestamp format
-        :param value: date as date.datetime
-        :return: date in milliseconds
-        """
-        value = get_zanibal_timestamp_from_date(value)
-
-        return super().to_representation(value)
-
-
-class Boolean2DelimitedDateField(serializers.BooleanField):
-    """
-    Sets an 'end' date for the model based on the value of the boolean field.
-    """
-
-    def to_internal_value(self, data):
-        """
-        :param data: A boolean value that indicates whether this instance is active or not.
-        :return: None if the record is active, the current date otherwise.
-        """
-        if super().to_internal_value(data) is True:
-            return None
-
-        return timezone.now().strftime("%Y-%m-%d")
-
-
-class AccountDateFrameSerializerMixinV1(serializers.Serializer):
-    """
-    Serializer mixin for setting a start date and client status based on legacy Zanibal data fields.
-    """
-
-    accountOpened = ZanibalTimestamp2DateField(source="start")
-    active = Boolean2DelimitedDateField(source="end", allow_null=True)
-
-    class Meta:
-        abstract = True
-        fields = ("active", "accountOpened")
-
-    def to_representation(self, instance):
-        """
-        Convert None to True for 'active' field.
-
-        :param instance: A dateframed instance
-        :return: A dictionary with an 'active' key to indicate the status of this instance.
-        """
-        ret = super().to_representation(instance)
-        ret["active"] = ret.get("active", None) is None
-
-        return ret
-
-
-class BankSerializerV1(MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
+class BankSerializerV1(NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = models.Bank
         fields = ("name",)
@@ -312,7 +257,7 @@ class BankSerializerV2(UniqueFieldsMixin, serializers.ModelSerializer):
 
 
 class BankAccountSerializerV1(
-    MappedFieldsSerializerMixin, NestingSerializer, serializers.ModelSerializer
+    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
 
     bank_name = BankSerializerV1()
@@ -360,7 +305,7 @@ class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
 
 
 class ResidentialAddressSerializerV1(
-    MappedFieldsSerializerMixin, serializers.ModelSerializer
+    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     """
     Serializer for residential addresses
@@ -404,7 +349,7 @@ class ResidentialAddressSerializerV2(serializers.ModelSerializer):
 
 
 class PostalAddressSerializerV1(
-    MappedFieldsSerializerMixin, serializers.ModelSerializer
+    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
@@ -448,14 +393,14 @@ class PostalAddressSerializerV2(serializers.ModelSerializer):
 
 
 class AlternateContactSerializerV1(
-    MappedFieldsSerializerMixin, serializers.ModelSerializer
+    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     class Meta:
         model = models.AlternateContact
         fields = ("name", "email", "address", "phone", "relationship")
 
         field_mappings = {
-            "name": "nextofKin",
+            "name": "nexofKin",
             "email": "nexofKinEmailAddress",
             "address": "nextofKinAddress",
             "phone": "nextofKinPhone",
@@ -471,18 +416,6 @@ class AlternateContactSerializerV1(
             for validator in self.fields["phone"].validators
             if validator is not validate_international_phonenumber
         ]
-
-    # def to_internal_value(self, data):
-    #     ret = super().to_internal_value(data)
-    #     # ret = {
-    #     #     **data
-    #     # }  # Make a copy so that we do not change the original data structure
-    #
-    #     ret["phone"] = self.validate_phone(ret["phone"])
-    #
-    #     ret = super().to_internal_value(ret)
-    #
-    #     return ret
 
     def validate_phone(self, value):
         return validate_phone_number(value)
@@ -511,7 +444,7 @@ class AlternateContactSerializerV2(serializers.ModelSerializer):
 
 
 class ContactSerializerV1(
-    MappedFieldsSerializerMixin, NestingSerializer, serializers.ModelSerializer
+    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
 
     EMAIL_PLACEHOLDERS = [
@@ -583,9 +516,10 @@ class ContactSerializerV2(serializers.ModelSerializer):
 
 
 class JuristicPersonSerializerV1(
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
     MappedFieldsSerializerMixin,
     CountryFieldMixin,
-    NestingSerializer,
     serializers.ModelSerializer,
 ):
 
@@ -617,16 +551,18 @@ class JuristicPersonSerializerV1(
             "fica_compliant": "ficaCompliant",
         }
 
-    def to_representation(self, instance):
+    def _to_representation_post(self, data):
         """
         FICA status is saved as using yes/no fields on the legacy Zanibal system, instead of True/False.
         """
-        ret = super().to_representation(instance)
+        ret = super()._to_representation_post(data)
 
         if ret["ficaCompliant"] is True:
             ret["ficaCompliant"] = "Y"
         else:
             ret["ficaCompliant"] = "N"
+
+        ret["countryOfDomicile"] = ret["residential_address"]["primaryCountry"]
 
         return ret
 
@@ -654,8 +590,6 @@ class JuristicPersonSerializerV2(CountryFieldMixin, serializers.ModelSerializer)
 
 class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
 
-    # date_of_birth = ZanibalTimestamp2DateField()
-
     class Meta:
         model = models.Individual
         fields = (
@@ -682,21 +616,17 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             "date_of_birth": "birthDate",
         }
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
-
-        # ret = self._to_internal_field_mappings(ret)
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
         try:
-            self.safe_set(ret, "identifier_type", get_identifier_type_id(self.safe_get(ret, "identifier_type")))
+            ret["identifier_type"] = get_identifier_type_id(ret["identifier_type"])
         except KeyError:
             # Identifier type not set, ignore.
             pass
 
         try:
-            self.safe_set(ret, "date_of_birth", get_date_from_zanibal_timestamp(self.safe_get(ret, "date_of_birth")))
+            ret["date_of_birth"] = get_date_from_zanibal_timestamp(ret["date_of_birth"])
         except KeyError:
             # Date of birth not set, ignore.
             pass
@@ -704,7 +634,6 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             # Already a date
             pass
 
-        ret = super().to_internal_value(ret)
         return ret
 
     def to_representation(self, instance):
@@ -714,7 +643,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             instance.identifier_type.type
         )
 
-        ret["label"] = f"{instance.get_full_name()}"
+        ret["birthDate"] = get_zanibal_timestamp_from_date(instance.date_of_birth)
 
         return ret
 
@@ -750,12 +679,12 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
 
 
 class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
-    tax_year_end = serializers.CharField(required=False)
 
     class Meta:
         model = models.Company
 
         fields = (
+            "registration_number",
             "contact",
             "tax_number",
             "country_of_domicile",
@@ -770,16 +699,25 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         )
 
         field_mappings = {
+            "registration_number": "identifier",
             "tax_number": "taxIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
-            "registration_number": "identifier",
             "name": "label",
         }
 
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
+
+        ret["identifierType"] = "I"
+        ret["nationality"] = ret["countryOfDomicile"]
+
+        return ret
+
 
 class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
+
     class Meta:
         model = models.Company
         fields = (
@@ -793,7 +731,6 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
             "residential_address",
             "postal_address",
             "identifier",
-            "label",
             "tax_year_end",
         )
 
@@ -844,7 +781,6 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
             "residential_address",
             "postal_address",
             "identifier",
-            "label",
             "tax_year_end",
             "created",
             "created_by",
@@ -865,7 +801,7 @@ class ClientSerializerMixin:
         Removes the relevant client type fields from the serializer. This ensures that only fields
         for one specific client type will be serialized.
 
-        :param unselected_types: The client types that shoulc not be serialized.
+        :param unselected_types: The client types that should not be serialized.
         """
         if unselected_types != JuristicPersonMixin.get_configured_person_types():
             # Type was set, commit changes
@@ -877,7 +813,7 @@ class ClientSerializerMixin:
 
     def _set_client_type(self, instance=None, data=empty):
         """
-        Tries to figure out what type of client can best be used to represent this client in the new system.
+        Tries to figure out what type of client model can best be used to represent this client in the new system.
         """
 
         unselected_types = JuristicPersonMixin.get_configured_person_types()
@@ -936,15 +872,39 @@ class ClientSerializerMixin:
 
         return forms.pop()
 
-    def _get_form_data(self, validated_data):
-        form_data = self.flatten_json_data(validated_data, root_prefix="client")
+    def get_form_data(self, validated_data):
+        """
+        Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
+        filled in on the form.
 
-        form_data["client-client_group"] = form_data["client-client_group"].id
-        form_data["bank_account-bank_name"] = form_data["bank_name-name"]
+        :param validated_data: validated JSON data for this client.
+        :return: converted data, ready to be used to populate the form.
+        """
+        form_data = self.flatten_json_data(validated_data, root_prefix="client")  # HTML form data cannot be nested.
+
+        form_data["client-client_group"] = form_data["client-client_group"].id  # Use client ID for dropdown
+        form_data["bank_account-bank_name"] = form_data["bank_name-name"]  # Move bank name into the 'bank_account' section
+        del form_data["bank_name-name"]
+        try:
+            form_data["client-start"] = str(form_data["client-start"])
+        except KeyError:
+            # Start date not defined - ignore.
+            pass
+
+        try:
+            if form_data["client-end"] is None:
+                form_data["client-end"] = ""
+            else:
+                form_data["client-end"] = str(form_data["client-end"])
+
+        except KeyError:
+            # End date not defined - use blank.
+            form_data["client-end"] = ""
+
         try:
             form_data["juristic_person_individual-identifier_type"] = form_data[
                 "juristic_person_individual-identifier_type"
-            ].id
+            ].id  # Use object ID for identifier type.
         except KeyError:
             # Type not set - ignore
             pass
@@ -954,10 +914,31 @@ class ClientSerializerMixin:
                 "juristic_person_individual-date_of_birth"
             ] = form_data["juristic_person_individual-date_of_birth"].strftime(
                 "%Y-%m-%d"
-            )
+            )  # Convert dat to text string representation
         except KeyError:
             # Birth date not available - ignore
             pass
+
+        try:
+            form_data[
+                "juristic_person_company-tax_year_end_0"
+            ] = form_data["juristic_person_company-tax_year_end"].day
+            form_data[
+                "juristic_person_company-tax_year_end_1"
+            ] = form_data["juristic_person_company-tax_year_end"].month
+
+            del form_data["juristic_person_company-tax_year_end"]
+        except KeyError:
+            # No tax year end - default to 28 February
+            form_data[
+                "juristic_person_company-tax_year_end_0"
+            ] = "28"
+            form_data[
+                "juristic_person_company-tax_year_end_1"
+            ] = "02"
+
+        if form_data["client-dwt_exemption_code"] == "0":
+            form_data["client-dwt_exemption_code"] = ""  # Enter blank exemption code for individual clients.
 
         return form_data
 
@@ -975,28 +956,13 @@ class ClientSerializerMixin:
                 self.to_internal_value(self.data), validated_data
             )
 
-        # TODO: Optimization - don't serialize instance / data again.
-        # serializer = self.__class__(instance=instance, data=validated_data)
-        # serializer.is_valid(raise_exception=True)
-        # form_data = serializer.flat_data
-        # form_data = self.flatten_json_data(validated_data, root_prefix="client")
-        form_data = self._get_form_data(validated_data)
+        form_data = self.get_form_data(validated_data)
 
         # Bind the client data to the Client form.
         form_class = self._get_client_form_for_client_type()
 
         form = form_class(data=form_data, instance=instance)
         forms = form.get_nested_forms(data=form_data, instance=instance)
-
-        try:
-            # See if the user account for this client record already exists.
-            if instance is None:
-                forms["user"].instance = User.objects.get(
-                    username=validated_data["user"]["username"]
-                )
-        except User.DoesNotExist:
-            # User will be created as part of the form submission - ignore
-            pass
 
         if "alternate_contact-name" not in form_data:
             forms.pop("alternate_contact")
@@ -1020,9 +986,10 @@ class ClientSerializerMixin:
 
 
 class ClientSerializerV1(
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
     MappedFieldsSerializerMixin,
     ClientSerializerMixin,
-    NestingSerializer,
     serializers.ModelSerializer,
 ):
 
@@ -1036,6 +1003,8 @@ class ClientSerializerV1(
         model = models.Client
 
         fields = (
+            "start",
+            "end",
             "channel",
             "user",
             "zanibal_id",
@@ -1050,12 +1019,14 @@ class ClientSerializerV1(
         )
 
         field_mappings = {
+            "start": "accountOpened",
+            "end": "active",
             "zanibal_id": "id",
             "zanibal_client_number": "name",
             "client_group": "customerGroupName",
             "dwt_exemption_code": "dWTExemptCd",
             "dwt_percentage": "dWTOverridePerc",
-            "termsAndCondAccepted": "termsAndCondAccepted",
+            "terms_accepted": "termsAndCondAccepted",
         }
 
     def _set_client_type(self, instance=None, data=empty):
@@ -1087,34 +1058,60 @@ class ClientSerializerV1(
         self._filter_client_type_fields(unselected_types)
         super()._set_client_type(instance=instance, data=data)
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
+    def _to_internal_value_pre(self, data):
 
-        # ret = self._to_internal_field_mappings(ret)
-        self._set_client_type(self.instance, ret)
+        self._set_client_type(self.instance, data)
+
+        ret = super()._to_internal_value_pre(data)
 
         try:
-            ret["customerGroupName"] = get_client_group_mapping_id(ret["customerGroupName"])
+            ret["start"] = get_date_from_zanibal_timestamp(ret["start"])
         except KeyError:
-            # Client group not set, ignore
+            # No start date defined - ignore
+            pass
+
+        try:
+            if ret["end"] is False:
+                ret["end"] = timezone.now().date()
+            else:
+                del ret["end"]
+        except KeyError:
+            # No end date defined - ignore
+            pass
+
+        try:
+            ret["client_group"] = get_client_group_id(ret["client_group"])
+        except KeyError:
+            # Client group not set - ignore
             pass
 
         try:
             ret["channel"] = get_channel_internal(ret["channel"])
         except KeyError:
-            # Channel not set, ignore
+            # Channel not set - ignore
             pass
-
-        ret = super().to_internal_value(ret)
 
         return ret
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
-        ret["id"] = int(ret["id"])
+        if instance.is_individual:
+            ret["partnerType"] = "INDIVIDUAL"
+        elif instance.is_company:
+            ret["partnerType"] = "ORGANIZATION"
+        elif instance.is_trust:
+            ret["partnerType"] = "ORGANIZATION"
+            if not ret["label"].endswith("trust"):
+                ret["label"] += " trust"
+        else:
+            raise ValidationError(
+                _("Could not determine partner type."), code="invalid_identifier"
+            )
+
+        ret["accountOpened"] = get_zanibal_timestamp_from_date(instance.start)
+        ret["active"] = instance.end is None
+
         ret["customerGroupName"] = get_client_group_representation(
             instance.client_group.name
         )
@@ -1123,24 +1120,21 @@ class ClientSerializerV1(
 
         ret["label"] = instance.get_full_name()
 
-        if instance.is_individual:
-            ret["partnerType"] = "INDIVIDUAL"
-        elif instance.is_company:
-            ret["partnerType"] = "COMPANY"
-        elif instance.is_trust:
-            ret["partnerType"] = "COMPANY"
-            if not ret["label"].endswith("trust"):
-                ret["label"] += " trust"
-        else:
-            raise ValidationError(
-                _("Could not determine partner type."), code="invalid_identifier"
-            )
+        return ret
+
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
+
+        ret["id"] = int(ret["id"])
+
+        if ret["dWTExemptCd"] == "":
+            ret["dWTExemptCd"] = "0"
 
         return ret
 
 
 class ClientSerializerV2(
-    ClientSerializerMixin, NestingSerializer, serializers.ModelSerializer
+    FlatJSONSerializer, ClientSerializerMixin, serializers.ModelSerializer
 ):
     """
     Version 2 of the Client serializer - outputs JSON in the same format as stored internally in for the 'Client'
@@ -1207,20 +1201,17 @@ class ClientSerializerV2(
         self._filter_client_type_fields(unselected_types)
         super()._set_client_type(instance=instance, data=data)
 
-    def to_internal_value(self, data):
-        ret = {
-            **data
-        }  # Make a copy so that we do not change the original data structure
+    def _to_internal_value_pre(self, data):
 
-        # ret = self._to_internal_field_mappings(ret)
+        ret = super()._to_internal_value_pre(data)
 
         self._set_client_type(self.instance, ret)
-        ret = super().to_internal_value(ret)
 
         try:
-            ret["client_group"] = ret["client_group"].id
+            if ret["end"] == "":
+                ret["end"] = None
         except KeyError:
-            # Client group not set, ignore
+            # No end date defined - ignore
             pass
 
         return ret

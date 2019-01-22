@@ -1,23 +1,22 @@
-import collections
-
 import pytest
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
-from django.db import models
 
 from atrade_backend.clients.models import Bank
 from atrade_backend.clients.tests.factories import BankFactory
 from atrade_backend.core.models import ConnectionStatus
-from atrade_backend.core.tests.api.factories import UFMChild, UFMParent, UFMParentFactory
+from atrade_backend.core.tests.api.factories import DummyModel, DummyNestingModel, \
+    DummyNestingModelFactory, DummyRelatedModel
 from atrade_backend.core.tests.factories import ConnectionStatusFactory
 from atrade_backend.users.models import User
 from atrade_backend.users.tests.factories import UserFactory
 from ...api.serializers import (
-    NestingSerializer,
+    FlatJSONSerializer,
     UpdateOrCreateSerializer,
     get_error_details,
-    UniqueFieldsMixin)
+    NoneToBlankSerializerMixin,
+)
 
 
 def test_get_error_details():
@@ -42,119 +41,120 @@ def test_get_error_details():
     assert details[2]["detail"] == "field_2: error_2_1"
 
 
-class NestedSerializerMock(serializers.Serializer):
-    nested_attr_1 = serializers.CharField()
-    nested_attr_2 = serializers.CharField()
+class DummySerializer(NoneToBlankSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = DummyModel
+        fields = ("field_a", "field_2", "field_c")
+
+
+class DummyRelatedSerializer(serializers.ModelSerializer):
+    field_4 = serializers.CharField(max_length=20)
 
     class Meta:
-        fields = ("nested_attr_1", "nested_attr_2")
+        model = DummyRelatedModel
+        fields = ("field_4",)
 
 
-class NestingSerializerMock(NestingSerializer):
-    nesting_attr_1 = serializers.CharField()
-    nesting_attr_2 = serializers.CharField()
-    nested = NestedSerializerMock()
+class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
+
+    nested = DummySerializer()
+    # related_models = DummyListSerializer(many=True)
 
     class Meta:
+        model = DummyNestingModel
         fields = (
-            "nesting_attr_1",
-            "nesting_attr_2",
+            "field_1",
+            "field_2",
+            "field_3",
             "nested",
-            "nested_attr_1",
-            "nested_attr_1",
+            "related_models"
         )
 
 
-class TestNestingSerializer:
-    @pytest.fixture
-    def flattened_data(self):
-        return {
-            "nesting_attr_1": "nesting_value_1",
-            "nesting_attr_2": "nesting_value_2",
-            "nested_attr_1": "nested_value_1",
-            "nested_attr_2": "nested_value_2",
-        }
+class TestFlatJSONSerializer:
+    def test_to_internal_value_pre_no_op_already_nested_json_data(self, data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, data)
 
-    @pytest.fixture
-    def nested_data(self):
-        return {
-            "nesting_attr_1": "nesting_value_1",
-            "nesting_attr_2": "nesting_value_2",
-            "nested": {
-                "nested_attr_1": "nested_value_1",
-                "nested_attr_2": "nested_value_2",
-            },
-        }
+        assert internal_data == data
 
-    def test_nest_json_data(self, flattened_data):
-        serializer = NestingSerializerMock()
-        data = NestingSerializer.nest_json_data(serializer, flattened_data)
+    def test_to_internal_value_pre_nests_flat_json_data(self, data, flattened_data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data)
 
-        assert "nested" in data.keys()
-        assert isinstance(data["nested"], dict)
-        assert len(data["nested"]) == 2
-        assert data["nested"]["nested_attr_1"] == "nested_value_1"
+        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
 
-    def test_nest_already_nested_json_data(self, flattened_data):
-        serializer = NestingSerializerMock()
-        nested_data = NestingSerializer.nest_json_data(serializer, flattened_data)
-        data = NestingSerializer.nest_json_data(serializer, nested_data)
+        assert internal_data == data
 
-        assert "nested" in data.keys()
-        assert isinstance(data["nested"], dict)
-        assert len(data["nested"]) == 2
-        assert data["nested"]["nested_attr_1"] == "nested_value_1"
+    def test_to_internal_value_pre_nests_prefixed_json_data(self, data, flattened_data_prefix):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data_prefix)
 
-    def test_nest_json_data_prunes_data(self, flattened_data):
-        serializer = NestingSerializerMock()
-        data = NestingSerializer.nest_json_data(
-            serializer, flattened_data
-        )
-        assert len(flattened_data) < len(data)
+        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
 
-    def test_flatten_json_data(self, nested_data):
-        serializer = NestingSerializerMock()
-        data = serializer.flatten_json_data(nested_data)
+        assert internal_data == data
 
-        assert "nested" not in data.keys()
-        assert len(data) == 4
-        assert data["nested_attr_1"] == "nested_value_1"
+    def test_to_internal_value_pre_nests_form_json_data(self, data, form_data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, form_data)
 
-    def test_flatten_json_data_prefix(self, nested_data):
-        serializer = NestingSerializerMock()
-        data = serializer.flatten_json_data(nested_data, root_prefix="root")
+        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
 
-        assert data["root-nesting_attr_1"] == "nesting_value_1"
-        assert data["nested-nested_attr_1"] == "nested_value_1"
-
-    def test_to_internal_value(self, flattened_data, nested_data):
-        serializer = NestingSerializerMock(data=flattened_data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-
-        assert data == nested_data
+        assert internal_data == data
 
     def test_flat_data(self, flattened_data):
-        NestedModel = collections.namedtuple(
-            "NestedModel", "nested_attr_1 nested_attr_2"
-        )
-        NestingModel = collections.namedtuple(
-            "NestingModel", "nesting_attr_1 nesting_attr_2 nested"
-        )
 
-        nested_instance = NestedModel(
-            nested_attr_1="nested_value_1", nested_attr_2="nested_value_2"
-        )
+        nesting_instance = DummyNestingModelFactory.build()
 
-        nesting_instance = NestingModel(
-            nesting_attr_1="nesting_value_1",
-            nesting_attr_2="nesting_value_2",
-            nested=nested_instance,
-        )
-        serializer = NestingSerializerMock(nesting_instance)
+        # list_instance_0 = DummyRelatedModelFactory.build(
+        #     parent=nesting_instance,
+        #     attr="value_0"
+        # )
+        #
+        # list_instance_1 = DummyRelatedModelFactory.build(
+        #     parent=nesting_instance,
+        #     attr="value_1"
+        # )
+        #
+        # list_instance_2 = DummyRelatedModelFactory.build(
+        #     parent=nesting_instance,
+        #     attr="value_2"
+        # )
+
+        serializer = DummyFlatJSONSerializer(nesting_instance)
         data = serializer.flat_data
 
+        # Don't know how to mock a ListSerializer :(
+        del flattened_data["related_models_0-field_4"]
+        del flattened_data["related_models_1-field_4"]
+        del flattened_data["related_models_2-field_4"]
+
         assert data == flattened_data
+
+    def test_form_data_adds_root_prefix(self, form_data):
+        nesting_instance = DummyNestingModelFactory.build()
+
+        serializer = DummyFlatJSONSerializer(nesting_instance)
+        data = serializer.form_data
+
+        # Don't know how to mock a ListSerializer :(
+        del form_data["related_models_0-field_4"]
+        del form_data["related_models_1-field_4"]
+        del form_data["related_models_2-field_4"]
+
+        assert data == form_data
+
+    def test_flatten_json_data(self, data, flattened_data):
+        serializer = DummyFlatJSONSerializer()
+        data = serializer.flatten_json_data(data)
+
+        assert data == flattened_data
+
+    def test_flatten_json_data_prefix(self, data, flattened_data_prefix):
+        serializer = DummyFlatJSONSerializer()
+        data = serializer.flatten_json_data(data, root_prefix="root")
+
+        assert data == flattened_data_prefix
 
 
 class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
@@ -249,3 +249,16 @@ class TestUpdateOrCreateSerializer:
         assert saved_bank == saved_instance
 
         saved_bank.delete()
+
+
+class TestNoneToBlankSerializerMixin:
+    def test_to_representation_blanks_fields_that_are_none(self):
+        serializer = DummySerializer()
+        data = serializer.to_representation(
+            DummyModel(field_a=None, field_2="test_123", field_c="")
+        )
+
+        assert len(data) == 3
+        assert data["field_a"] == ""
+        assert data["field_2"] == "test_123"
+        assert data["field_c"] == ""

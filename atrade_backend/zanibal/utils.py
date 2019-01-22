@@ -1,14 +1,17 @@
-import calendar
-from datetime import datetime
+import time
+from datetime import datetime, timezone, timedelta
+import pytz
 
 
 def get_date_from_zanibal_timestamp(value):
     # It looks like Zanibal pads the date field with 3 extra zeros in the database?
-    return datetime.fromtimestamp(int(str(value)[:-3]))
+    return datetime.fromtimestamp(int(str(value)[:-3])).date()
 
 
 def get_zanibal_timestamp_from_date(value):
-    time = datetime.combine(value, datetime.min.time())
     # Zanibal stores dates in the local time zone (!?), so we specify the timezone before converting to unix time.
     # See: https://stackoverflow.com/questions/1077285/how-to-specify-time-zone-utc-when-converting-to-unix-time-python
-    return int(calendar.timegm(time.utctimetuple())) * 1000
+    dt = datetime.combine(value, datetime.min.time(), pytz.timezone("UTC"))  # Get date as UTC
+    dt = pytz.timezone("Africa/Lagos").normalize(dt)  # Convert to Nigeria time
+
+    return int(time.mktime(dt.timetuple()) * 1000)  # Add Zanibal zero-padding
