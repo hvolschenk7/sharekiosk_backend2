@@ -58,7 +58,7 @@ class DummyRelatedSerializer(serializers.ModelSerializer):
 class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
 
     nested = DummySerializer()
-    # related_models = DummyListSerializer(many=True)
+    related_models = DummyRelatedSerializer(many=True, allow_null=True, required=False)
 
     class Meta:
         model = DummyNestingModel
@@ -82,7 +82,7 @@ class TestFlatJSONSerializer:
         serializer = DummyFlatJSONSerializer()
         internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data)
 
-        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
+        del data["related_models"]  # Don't know how to mock a ListSerializer :(
 
         assert internal_data == data
 
@@ -90,7 +90,7 @@ class TestFlatJSONSerializer:
         serializer = DummyFlatJSONSerializer()
         internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data_prefix)
 
-        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
+        del data["related_models"]  # Don't know how to mock a ListSerializer :(
 
         assert internal_data == data
 
@@ -98,7 +98,21 @@ class TestFlatJSONSerializer:
         serializer = DummyFlatJSONSerializer()
         internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, form_data)
 
-        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
+        del data["related_models"]  # Don't know how to mock a ListSerializer :(
+
+        assert internal_data == data
+
+    def test_to_internal_value_works_with_flat_structure(self, data, flattened_data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = serializer.to_internal_value(flattened_data)
+
+        del data["related_models"]  # Don't know how to mock a ListSerializer :(
+
+        assert internal_data == data
+
+    def test_to_internal_value_works_with_nested_structure(self, data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = serializer.to_internal_value(data)
 
         assert internal_data == data
 

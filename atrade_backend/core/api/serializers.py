@@ -391,6 +391,9 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
                 nested_data[k] = v
                 del data[k]
 
+        if len(nested_data) == 0:
+            raise KeyError(f"{field.field_name} not found in {data}")
+
         return nested_data
 
     def _find_data_for_field(self, field, data):
@@ -409,7 +412,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
                 return v
 
-        return None
+        raise KeyError(f"{field.field_name} not found in {data}")
 
     def _to_internal_value_pre(self, data):
         """
@@ -417,25 +420,76 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         """
         ret = super()._to_internal_value_pre(data)
 
-        if any((isinstance(value, Mapping) for value in ret.values())):
-            # Nothing to do if data is already nested (i.e. contains other dictionaries)
-            return ret
+        # if any((isinstance(value, Mapping) for value in ret.values())):
+        #     # Nothing to do if data is already nested (i.e. contains other dictionaries)
+        #     self._call_children_to_internal_value_pre(self, ret)
+        #     return ret
+
+        nested_data = None
+        try:
+            nested_data = self._find_data_for_nested_field(self, ret)
+        except KeyError:
+            # Might still contain data for child nodes, continue...
+            pass
+
+        if nested_data is None or len(nested_data) == 0:
+            nested_data = ret
 
         field_data = {}
         for name, field in self.fields.items():
+            # if name not in nested_data:
+            #     continue
+
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
-                nested_data = self._find_data_for_nested_field(field, ret)
-                if len(nested_data) == 0:
-                    nested_data = ret
-                nested_data = field.to_internal_value(nested_data)
-                if nested_data:
-                    field_data[name] = nested_data
+                if isinstance(field, FlatJSONSerializer):
+                    # Recursive call for FlatJSONSerializers
+                    try:
+                        field_data[name] = field._to_internal_value_pre(nested_data[name])
+                    except KeyError:
+                        if len(ret) > 0:
+                            field_data[name] = field._to_internal_value_pre(ret)
+
+                else:
+                    terminal_data = None
+                    if isinstance(field, DataProcessingSerializerMixin):
+                        # Field is not a FlatJSONSerializer. Remove prefixes and do normal 'to_internal_value' processing.
+                        try:
+                            terminal_data = field._to_internal_value_pre(nested_data[name])
+                        except KeyError:
+                            if len(ret) > 0:
+                                terminal_data = field._to_internal_value_pre(ret)
+                    else:
+                        try:
+                            terminal_data = nested_data[name]
+                        except KeyError:
+                            if len(ret) > 0:
+                                terminal_data = ret
+
+                    if terminal_data is not None:
+                        try:
+                            terminal_data = self._find_data_for_nested_field(field, terminal_data)
+                            field_data[name] = field.to_internal_value(terminal_data)
+                        except KeyError:
+                            # No data found, ignore
+                            pass
             else:
-                field_value = self._find_data_for_field(field, ret)
-                field_data[name] = field_value
+                try:
+                    field_value = self._find_data_for_field(field, nested_data)
+                    field_data[name] = field_value
+                except KeyError:
+                    # No value found, ignore
+                    pass
 
         return field_data
+
+    # @classmethod
+    # def _call_children_to_internal_value_pre(cls, serializer, data):
+    #     for name, field in serializer.fields.items():
+    #         if isinstance(field, DataProcessingSerializerMixin):
+    #             if name in data:
+    #                 data[name] = field._to_internal_value_pre(data[name])
+    #                 # cls._call_children_to_internal_value_pre(field, data[name])
 
 
 class UpdateOrCreateSerializer(serializers.ModelSerializer):

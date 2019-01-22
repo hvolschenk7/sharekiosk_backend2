@@ -42,8 +42,6 @@ class UserSerializerV2(serializers.ModelSerializer):
         fields = (
             "uuid",
             "username",
-            "first_name",
-            "last_name",
             "email",
             "security_question",
             "security_answer",

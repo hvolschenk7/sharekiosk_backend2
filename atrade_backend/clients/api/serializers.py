@@ -567,7 +567,7 @@ class JuristicPersonSerializerV1(
         return ret
 
 
-class JuristicPersonSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
+class JuristicPersonSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer):
 
     contact = ContactSerializerV2()
 
@@ -872,7 +872,7 @@ class ClientSerializerMixin:
 
         return forms.pop()
 
-    def get_form_data(self, validated_data):
+    def prep_form_data(self, validated_data):
         """
         Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
         filled in on the form.
@@ -884,7 +884,9 @@ class ClientSerializerMixin:
 
         form_data["client-client_group"] = form_data["client-client_group"].id  # Use client ID for dropdown
         form_data["bank_account-bank_name"] = form_data["bank_name-name"]  # Move bank name into the 'bank_account' section
+
         del form_data["bank_name-name"]
+
         try:
             form_data["client-start"] = str(form_data["client-start"])
         except KeyError:
@@ -896,7 +898,6 @@ class ClientSerializerMixin:
                 form_data["client-end"] = ""
             else:
                 form_data["client-end"] = str(form_data["client-end"])
-
         except KeyError:
             # End date not defined - use blank.
             form_data["client-end"] = ""
@@ -956,7 +957,7 @@ class ClientSerializerMixin:
                 self.to_internal_value(self.data), validated_data
             )
 
-        form_data = self.get_form_data(validated_data)
+        form_data = self.prep_form_data(validated_data)
 
         # Bind the client data to the Client form.
         form_class = self._get_client_form_for_client_type()
@@ -1028,6 +1029,16 @@ class ClientSerializerV1(
             "dwt_percentage": "dWTOverridePerc",
             "terms_accepted": "termsAndCondAccepted",
         }
+
+    @property
+    def flat_data(self):
+        ret = super().data
+
+        # Remove values that are duplicated in user model.
+        del ret["user"]["active"]
+        del ret["user"]["emailAddress1"]
+
+        return self.flatten_json_data(ret)
 
     def _set_client_type(self, instance=None, data=empty):
         """
