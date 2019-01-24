@@ -988,7 +988,6 @@ class ClientSerializerMixin:
             # End date not defined - use blank.
             form_data["client-end"] = ""
 
-
         form_data["client-client_group"] = get_client_group_representation(form_data["client-client_group"])
 
         form_data["bank_account-bank_name"] = {

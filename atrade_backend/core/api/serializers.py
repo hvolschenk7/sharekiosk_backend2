@@ -371,9 +371,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         :param form_data: validated JSON data for this instance.
         :return: converted data, ready to be used to populate the form.
         """
-        raise NotImplementedError(
-            "No implementation found for method 'prep_form_data_output'."
-        )
+        return form_data
 
     def prep_form_data_input(self, form_data):
         """
@@ -382,9 +380,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         :param form_data: From data for this instance - probably generated via serializer.form_data.
         :return: converted data, ready to be used to de-serialize into a new instance.
         """
-        raise NotImplementedError(
-            "No implementation found for method 'prep_form_data_input'."
-        )
+        return form_data
 
     @classmethod
     def _assign_field_instances(cls, serializer):
