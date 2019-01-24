@@ -107,8 +107,13 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
         instance = self.get_object()
         form_data = request.data.dict()
 
+        form_data["bank_name-name"] = form_data["bank_account-bank_name"]
+
+        serializer = self.get_serializer()
+        internal_data = serializer.to_internal_value(form_data)
+
         serializer = self.get_serializer(
-            instance, data=form_data, partial=partial
+            instance, data=internal_data, partial=partial
         )
 
         if serializer.is_valid():

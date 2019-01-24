@@ -1,3 +1,5 @@
+import datetime
+
 import phonenumbers
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
@@ -194,10 +196,13 @@ def get_client_group_id(group):
 
 
 def get_client_group_representation(group):
+
+    group_id = get_client_group_id(group)
+
     client_group_mappings = _get_client_group_mappings()
 
     for key, value in client_group_mappings.items():
-        if value[1].lower() == group.lower():
+        if value[0] == group_id:
             return key
 
     raise ValidationError(_("Unknown client group."), code="invalid_client_group")
@@ -280,7 +285,7 @@ class BankAccountSerializerV1(
         }
 
 
-class BankAccountSerializerV2(CountryFieldMixin, serializers.ModelSerializer):
+class BankAccountSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer):
 
     bank_name = BankSerializerV2()
 
@@ -872,7 +877,7 @@ class ClientSerializerMixin:
 
         return forms.pop()
 
-    def prep_form_data(self, validated_data):
+    def prep_form_data_output(self, form_data):
         """
         Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
         filled in on the form.
@@ -880,12 +885,31 @@ class ClientSerializerMixin:
         :param validated_data: validated JSON data for this client.
         :return: converted data, ready to be used to populate the form.
         """
-        form_data = self.flatten_json_data(validated_data, root_prefix="client")  # HTML form data cannot be nested.
+        form_data = super().prep_form_data_output(form_data)
 
-        form_data["client-client_group"] = form_data["client-client_group"].id  # Use client ID for dropdown
-        form_data["bank_account-bank_name"] = form_data["bank_name-name"]  # Move bank name into the 'bank_account' section
+        for k, v in {**form_data}.items():
+            # Remove read-only values
+            if (
+                k.endswith("created_by")
+                or k.endswith("modified_by")
+                or k.endswith("created")
+                or k.endswith("modified")
+                or (k.endswith("-start") and k != "client-start")
+                or (k.endswith("-end") and k != "client-end")
+            ):
+                del form_data[k]
+                continue
 
-        del form_data["bank_name-name"]
+            # Convert None values to empty strings to simulate submission via HTML form.
+            if v is None:
+                form_data[k] = ""
+
+        # Remove read-only values
+        try:
+            del form_data["user-last_login"]
+        except KeyError:
+            # Not set - ignore
+            pass
 
         try:
             form_data["client-start"] = str(form_data["client-start"])
@@ -894,13 +918,16 @@ class ClientSerializerMixin:
             pass
 
         try:
-            if form_data["client-end"] is None:
-                form_data["client-end"] = ""
-            else:
-                form_data["client-end"] = str(form_data["client-end"])
+            form_data["client-end"] = str(form_data["client-end"])
         except KeyError:
             # End date not defined - use blank.
             form_data["client-end"] = ""
+
+
+        form_data["client-client_group"] = form_data["client-client_group"].id  # Use client ID for dropdown
+
+        form_data["bank_account-bank_name"] = form_data["bank_name-name"]  # Move bank name into the 'bank_account' section
+        del form_data["bank_name-name"]
 
         try:
             form_data["juristic_person_individual-identifier_type"] = form_data[
@@ -931,15 +958,77 @@ class ClientSerializerMixin:
             del form_data["juristic_person_company-tax_year_end"]
         except KeyError:
             # No tax year end - default to 28 February
-            form_data[
-                "juristic_person_company-tax_year_end_0"
-            ] = "28"
-            form_data[
-                "juristic_person_company-tax_year_end_1"
-            ] = "02"
+            pass
+            # form_data[
+            #     "juristic_person_company-tax_year_end_0"
+            # ] = "28"
+            # form_data[
+            #     "juristic_person_company-tax_year_end_1"
+            # ] = "02"
 
         if form_data["client-dwt_exemption_code"] == "0":
             form_data["client-dwt_exemption_code"] = ""  # Enter blank exemption code for individual clients.
+
+        return form_data
+
+    def prep_form_data_input(self, form_data):
+
+        form_data = super().prep_form_data_input(form_data)
+
+        try:
+            form_data["client-start"] = datetime.datetime.strptime(form_data["client-start"], "%Y-%m-%d").date()
+        except KeyError:
+            # Start date not defined - ignore.
+            pass
+
+        try:
+            if form_data["client-end"] != "":
+                form_data["client-end"] = datetime.datetime.strptime(form_data["client-end"], "%Y-%m-%d").date()
+        except KeyError:
+            # End date not defined - use blank.
+            form_data["client-end"] = ""
+
+
+        form_data["client-client_group"] = get_client_group_representation(form_data["client-client_group"])
+
+        form_data["bank_account-bank_name"] = {
+            "name": form_data["bank_account-bank_name"]
+        }
+
+        try:
+            form_data["juristic_person_individual-identifier_type"] = get_identifier_type_representation(form_data[
+                "juristic_person_individual-identifier_type"
+            ])
+        except KeyError:
+            # Type not set - ignore
+            pass
+
+        try:
+            form_data[
+                "juristic_person_individual-date_of_birth"
+            ] = datetime.datetime.strptime(form_data["juristic_person_individual-date_of_birth"], "%Y-%m-%d").date()
+        except KeyError:
+            # Birth date not available - ignore
+            pass
+
+        try:
+            form_data[
+                "juristic_person_company-tax_year_end_0"
+            ] = form_data["juristic_person_company-tax_year_end"].day
+            form_data[
+                "juristic_person_company-tax_year_end_1"
+            ] = form_data["juristic_person_company-tax_year_end"].month
+
+            del form_data["juristic_person_company-tax_year_end"]
+        except KeyError:
+            # No tax year end - default to 28 February
+            pass
+            # form_data[
+            #     "juristic_person_company-tax_year_end_0"
+            # ] = "28"
+            # form_data[
+            #     "juristic_person_company-tax_year_end_1"
+            # ] = "02"
 
         return form_data
 
@@ -957,7 +1046,10 @@ class ClientSerializerMixin:
                 self.to_internal_value(self.data), validated_data
             )
 
-        form_data = self.prep_form_data(validated_data)
+        form_data = self.flatten_json_data(validated_data,
+                                           root_prefix=self.get_form_prefix())  # HTML form data cannot be nested.
+
+        form_data = self.prep_form_data_output(form_data)
 
         # Bind the client data to the Client form.
         form_class = self._get_client_form_for_client_type()
@@ -984,6 +1076,14 @@ class ClientSerializerMixin:
 
     def update(self, instance, validated_data):
         return self._submit_form(validated_data, instance=instance)
+
+    def _to_internal_value_pre(self, data):
+
+        ret = super()._to_internal_value_pre(data)
+
+        self._set_client_type(self.instance, data)
+
+        return ret
 
 
 class ClientSerializerV1(
@@ -1047,19 +1147,30 @@ class ClientSerializerV1(
         unselected_types = JuristicPersonMixin.get_configured_person_types()
 
         if data != empty and data is not None:
-            if "partnerType" in data:
+            # Assume data is in 'to_representation' format.
+            partner_type = data.get("partnerType", data.get(f"{self.get_form_prefix()}-partnerType", "")).lower()
+            if partner_type != "":
                 # Set type based on legacy 'partnerType' field name.
                 if (
-                    data.get("partnerType", "").lower()
+                    partner_type
                     == Individual._meta.verbose_name.title().lower()
                 ):
                     unselected_types.remove("juristic_person_individual")
-                else:
-                    label = data.get("label", "").lower()
+                elif (
+                    partner_type
+                    == "organization"
+                ):
+                    label = data.get("label", data.get(f"{self.get_form_prefix()}-label", "")).lower()
                     if label.endswith("trust"):
                         unselected_types.remove("juristic_person_trust")
                     else:
                         unselected_types.remove("juristic_person_company")
+            else:
+                # Data is in 'to_internal' format.
+                for client_type in ["juristic_person_individual", "juristic_person_company", "juristic_person_trust"]:
+                    if any(field.startswith(client_type) for field in data.keys()):
+                        unselected_types.remove(client_type)
+                        break
 
             # Set type based on model field names.
             unselected_types = [
@@ -1080,6 +1191,10 @@ class ClientSerializerV1(
         except KeyError:
             # No start date defined - ignore
             pass
+        except ValueError as e:
+            if not isinstance(ret["start"], datetime.date):
+                # Not already a date - re-raise.
+                raise e
 
         try:
             if ret["end"] is False:
@@ -1196,7 +1311,7 @@ class ClientSerializerV2(
 
         if data != empty and data is not None:
             try:
-                client_type = data["client_type"].lower()
+                client_type = data.get("client_type", data.get(f"{self.get_form_prefix()}-client_type", "")).lower()
                 if client_type == Individual._meta.verbose_name.title().lower():
                     unselected_types.remove("juristic_person_individual")
 
@@ -1214,9 +1329,9 @@ class ClientSerializerV2(
 
     def _to_internal_value_pre(self, data):
 
-        ret = super()._to_internal_value_pre(data)
+        self._set_client_type(self.instance, data)
 
-        self._set_client_type(self.instance, ret)
+        ret = super()._to_internal_value_pre(data)
 
         try:
             if ret["end"] == "":

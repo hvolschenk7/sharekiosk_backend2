@@ -444,9 +444,11 @@ class TestClientSerializerMixin:
         )
 
         serializer = ClientSerializerV1(client)
-        form_data = serializer.prep_form_data(
-            serializer.to_internal_value(serializer.flat_data)
-        )
+
+        ret = serializer.to_internal_value(serializer.data)
+        form_data = serializer.flatten_json_data(ret, root_prefix=serializer.get_form_prefix())
+
+        form_data = serializer.prep_form_data_output(form_data)
 
         assert form_data["client-client_group"] == client.client_group.id
         assert (
@@ -642,6 +644,31 @@ class TestClientSerializerV1:
         for key in fields_to_compare:
             assert flat_data_1[key] == flat_data_2[key]
 
+    def test_de_serialize_from_internal_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        serializer = ClientSerializerV1(data=ClientSerializerV1(client).data)
+
+        assert serializer.is_valid(raise_exception=True)
+
+    def test_de_serialize_from_flattened_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        serializer = ClientSerializerV1(data=ClientSerializerV1(client).flat_data)
+
+        assert serializer.is_valid(raise_exception=True)
+
+    def test_de_serialize_from_form_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        form_data = ClientSerializerV1(client).form_data
+        serializer = ClientSerializerV1(data=form_data)
+
+        assert serializer.is_valid(raise_exception=True)
+
 
 class TestClientSerializerV2:
     def test_set_client_type_individual_by_data(self):
@@ -774,3 +801,28 @@ class TestClientSerializerV2:
             if flat_data_1[key] != flat_data_2[key]:
                 continue
             assert flat_data_1[key] == flat_data_2[key]
+
+    def test_de_serialize_from_internal_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        serializer = ClientSerializerV2(data=ClientSerializerV2(client).data)
+
+        assert serializer.is_valid(raise_exception=True)
+
+    def test_de_serialize_from_flattened_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        serializer = ClientSerializerV2(data=ClientSerializerV2(client).flat_data)
+
+        assert serializer.is_valid(raise_exception=True)
+
+    def test_de_serialize_from_form_data(self):
+        client = IndividualClientFactory.build(
+            juristic_person_individual__identifier="7703175014085"
+        )
+        form_data = ClientSerializerV2(client).form_data
+        serializer = ClientSerializerV2(data=form_data)
+
+        assert serializer.is_valid(raise_exception=True)

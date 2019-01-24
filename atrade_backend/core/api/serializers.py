@@ -1,3 +1,4 @@
+import abc
 from collections import Mapping
 
 from rest_framework import serializers
@@ -219,20 +220,27 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
     @property
     def flat_data(self):
+        """
+        Flat representation of form.data - useful for legacy API's that are based on a flat JSON structure.
+
+        :return: Flattened version of form.data
+        """
         ret = super().data
         return self.flatten_json_data(ret)
 
     @property
     def form_data(self):
-        ret = super().data
-        try:
-            # Try to use model class name for root prefix
-            prefix = self.Meta.model._meta.model_name
-        except AttributeError:
-            # Not a model serializer - use blank root prefix
-            prefix = ""
+        """
+        Generates JSON structure that can be used as input to Django forms.
 
-        return self.flatten_json_data(ret, root_prefix=prefix)
+        Override 'prep_form_data_output' for any model-specific tweaks that may be required.
+
+        :return: Flat JSON with internal field names.
+        """
+        ret = self.to_internal_value(self.data)
+        ret = self.flatten_json_data(ret, root_prefix=self.get_form_prefix())
+
+        return self.prep_form_data_output(ret)
 
     @classmethod
     def flatten_json_data(cls, data: dict, root_prefix: str = None):
@@ -345,6 +353,39 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         return flattened_data
 
+    def get_form_prefix(self):
+        try:
+            # Try to use model class name for root prefix
+            prefix = self.Meta.model._meta.model_name
+        except AttributeError:
+            # Not a model serializer - use blank root prefix
+            prefix = ""
+
+        return prefix
+
+    def prep_form_data_output(self, form_data):
+        """
+        Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
+        filled in on its HTML form.
+
+        :param form_data: validated JSON data for this instance.
+        :return: converted data, ready to be used to populate the form.
+        """
+        raise NotImplementedError(
+            "No implementation found for method 'prep_form_data_output'."
+        )
+
+    def prep_form_data_input(self, form_data):
+        """
+        Pre-process form data so that it can be used as input for de-serializing.
+
+        :param form_data: From data for this instance - probably generated via serializer.form_data.
+        :return: converted data, ready to be used to de-serialize into a new instance.
+        """
+        raise NotImplementedError(
+            "No implementation found for method 'prep_form_data_input'."
+        )
+
     @classmethod
     def _assign_field_instances(cls, serializer):
         """
@@ -414,16 +455,36 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         raise KeyError(f"{field.field_name} not found in {data}")
 
+    def _remove_form_prefixes(self, data):
+        ret = {**data}
+        for k, v in data.items():
+            if k.startswith(f"{self.get_form_prefix()}-"):
+                ret[k.replace(f"{self.get_form_prefix()}-", "")] = v
+                del ret[k]
+
+        return ret
+
+    def _is_form_data(self, data):
+        for k, v in data.items():
+            if isinstance(v, Mapping):
+                # Form data should not be nested.
+                return False
+
+            if k.startswith(f"{self.get_form_prefix()}-"):
+                return True
+
+        return False
+
     def _to_internal_value_pre(self, data):
         """
         Nest JSON data if this serializer contains fields that are themselves Serializers.
         """
-        ret = super()._to_internal_value_pre(data)
+        ret = data
+        if self._is_form_data(ret):
+            ret = self.prep_form_data_input(ret)
+            ret = self._remove_form_prefixes(ret)
 
-        # if any((isinstance(value, Mapping) for value in ret.values())):
-        #     # Nothing to do if data is already nested (i.e. contains other dictionaries)
-        #     self._call_children_to_internal_value_pre(self, ret)
-        #     return ret
+        ret = super()._to_internal_value_pre(ret)
 
         nested_data = None
         try:
@@ -437,8 +498,6 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
-            # if name not in nested_data:
-            #     continue
 
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
@@ -482,14 +541,6 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
                     pass
 
         return field_data
-
-    # @classmethod
-    # def _call_children_to_internal_value_pre(cls, serializer, data):
-    #     for name, field in serializer.fields.items():
-    #         if isinstance(field, DataProcessingSerializerMixin):
-    #             if name in data:
-    #                 data[name] = field._to_internal_value_pre(data[name])
-    #                 # cls._call_children_to_internal_value_pre(field, data[name])
 
 
 class UpdateOrCreateSerializer(serializers.ModelSerializer):

@@ -70,6 +70,9 @@ class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
             "related_models"
         )
 
+    def prep_form_data_output(self, form_data):
+        return form_data
+
 
 class TestFlatJSONSerializer:
     def test_to_internal_value_pre_no_op_already_nested_json_data(self, data):
@@ -102,7 +105,7 @@ class TestFlatJSONSerializer:
 
         assert internal_data == data
 
-    def test_to_internal_value_works_with_flat_structure(self, data, flattened_data):
+    def test_to_internal_value_works_with_flattened_data(self, data, flattened_data):
         serializer = DummyFlatJSONSerializer()
         internal_data = serializer.to_internal_value(flattened_data)
 
@@ -110,13 +113,21 @@ class TestFlatJSONSerializer:
 
         assert internal_data == data
 
-    def test_to_internal_value_works_with_nested_structure(self, data):
+    def test_to_internal_value_works_with_internal_data(self, data):
         serializer = DummyFlatJSONSerializer()
         internal_data = serializer.to_internal_value(data)
 
         assert internal_data == data
 
-    def test_flat_data(self, flattened_data):
+    def test_to_internal_value_works_with_form_data(self, data, form_data):
+        serializer = DummyFlatJSONSerializer()
+        internal_data = serializer.to_internal_value(form_data)
+
+        del data["related_models"]  # Don't know how to mock a ListSerializer :(
+
+        assert internal_data == data
+
+    def test_flat_data_outputs_correct_json_structure(self, flattened_data):
 
         nesting_instance = DummyNestingModelFactory.build()
 
@@ -158,7 +169,7 @@ class TestFlatJSONSerializer:
 
         assert data == form_data
 
-    def test_flatten_json_data(self, data, flattened_data):
+    def test_flatten_json_data_outputs_correct_json_structure(self, data, flattened_data):
         serializer = DummyFlatJSONSerializer()
         data = serializer.flatten_json_data(data)
 
@@ -169,6 +180,28 @@ class TestFlatJSONSerializer:
         data = serializer.flatten_json_data(data, root_prefix="root")
 
         assert data == flattened_data_prefix
+
+    def test_de_serialize_from_internal_data(self, data):
+        serializer = DummyFlatJSONSerializer(data=data)
+
+        assert serializer.is_valid()
+        assert serializer.to_internal_value(serializer.data) == data
+
+    def test_de_serialize_from_flattened_data(self, data, flattened_data):
+        serializer = DummyFlatJSONSerializer(data=flattened_data)
+
+        assert serializer.is_valid()
+
+        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
+        assert serializer.to_internal_value(serializer.data) == data
+
+    def test_de_serialize_from_form_data(self, data, form_data):
+        serializer = DummyFlatJSONSerializer(data=form_data)
+
+        assert serializer.is_valid()
+
+        data["related_models"] = None  # Don't know how to mock a ListSerializer :(
+        assert serializer.to_internal_value(serializer.data) == data
 
 
 class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
