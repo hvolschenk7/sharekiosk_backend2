@@ -1,4 +1,3 @@
-import abc
 from collections import Mapping
 
 from rest_framework import serializers
@@ -37,7 +36,7 @@ class DataProcessingSerializerMixin(serializers.Serializer):
     Helper for doing data pre- and post- processing when serializing or de-serializing objects.
 
     Serializers can be confusing to work with when having to deal with multiple data formats across multiple API
-    versions. This mixing and the following guidelines should help to choose an approach.
+    versions. This mixin, and the following guidelines, should help to select the best approach.
 
     CAUTION: avoid adding data processing logic in the standard Django 'to_internal_value' and 'to_representation'
     methods. This will result in these two methods being called all the way up the class inheritance hierarchy, which
@@ -51,24 +50,27 @@ class DataProcessingSerializerMixin(serializers.Serializer):
     as possible in _to_internal_value_pre.
 
     - You should only be using DataProcessingSerializerMixin for data MANIPULATION (i.e. doing field name mappings,
-    deriving missing fields, etc.). For data VALIDATION, you should still be using the standard 'validate' or
-    'validate_<field_name>' methods to check if the data is actually valid.
+    deriving missing fields, etc.). For data VALIDATION, you should still be using the standard 'validate_<field_name>'
+    methods to check if the data is actually valid.
 
     SERIALIZATION (i.e. getting data from an instance):
 
-    - If you need access to the instance object itself, then the standard 'to_representation' method is the latest
-    point at which the instance can be obtained before data is generated.
+    - If you need access to the instance object itself, then the standard 'to_representation' method is the last
+    point in the execution chain at which the instance can still be obtained before the data is generated.
 
     GENERAL:
 
     - The first call in each method that you override should be a call to it's super() implementation. This ensures
-    that DataProcessingSerializerMixin higher up in the processing hierarchy will be done first.
+    that DataProcessingSerializerMixins higher up in the processing hierarchy will be run first.
 
     - The implementations below always makes copies of the data dictionaries so that the original remains unchanged.
 
     """
 
     def _to_internal_value_pre(self, data):
+        """
+        Earliest data processing when de-serializing data.
+        """
         ret = {
             **data
         }  # Make a copy so that we do not change the original data structure
@@ -76,12 +78,18 @@ class DataProcessingSerializerMixin(serializers.Serializer):
         return ret
 
     def to_internal_value(self, data):
+        """
+        Wrapper for standard 'to_internal_value' method - just adds the pre- and post- method hooks.
+        """
         ret = self._to_internal_value_pre(data)
         ret = super().to_internal_value(ret)
 
         return self._to_internal_value_post(ret)
 
     def _to_internal_value_post(self, data):
+        """
+        Final data processing before DRF data validation starts.
+        """
         ret = {
             **data
         }  # Make a copy so that we do not change the original data structure
@@ -89,15 +97,27 @@ class DataProcessingSerializerMixin(serializers.Serializer):
         return ret
 
     def _to_representation_pre(self, instance):
+        """
+        Pre-process the instance before de-serialization starts.
+
+        NOTE: this method has been added for completeness sake. Generally speaking, it might not be a good idea
+        to to change the instance, thereby causing side effects, as part of the serialization process.
+        """
         return instance
 
     def to_representation(self, instance):
+        """
+        Wrapper for standard 'to_representation' method - just adds the pre- and post- method hooks.
+        """
         instance = self._to_representation_pre(instance)
         ret = super().to_representation(instance)
 
         return self._to_representation_post(ret)
 
     def _to_representation_post(self, data):
+        """
+        Final data processing hook after all of the standard 'to_representation' methods have been executed.
+        """
         ret = {
             **data
         }  # Make a copy so that we do not change the original data structure
@@ -107,9 +127,10 @@ class DataProcessingSerializerMixin(serializers.Serializer):
 
 class MappedFieldsSerializerMixin(DataProcessingSerializerMixin):
     """
-    Maps field names using the dictionary defined in Meta.field_mappings. Useful for supporting legacy applications,
-    when the fields contained in that version of the API might differ from the actual model field names stored in
-    the database.
+    Maps field names using the dictionary defined in Meta.field_mappings.
+
+    Useful for supporting legacy applications where the fields contained in a specific version of the API might
+    differ from the actual model field names stored in the database.
     """
 
     class Meta:
@@ -119,7 +140,7 @@ class MappedFieldsSerializerMixin(DataProcessingSerializerMixin):
 
     def _to_internal_value_pre(self, data):
         """
-        Rename JSON API fields to match field names as defined for the instance model.
+        Rename JSON API fields to match field names as defined for the instance model in the database.
 
         :param data: data structure that will be used during de-serialization.
         :return: The data structure with field name mappings from Meta.field_mappings applied.
@@ -131,13 +152,14 @@ class MappedFieldsSerializerMixin(DataProcessingSerializerMixin):
                 ret[k] = ret[v]
                 del ret[v]
             except KeyError:
+                # Field not found in data dictionary - ignore
                 pass
 
         return ret
 
     def _to_representation_post(self, data):
         """
-        Generate JSON data with renamed instance model fields.
+        Generate JSON data, simultaneously re-naming the dictionary keys as per the field mappings provided.
 
         :param data: data structure that will be used during serialization.
         :return: The data structure with field name mappings from Meta.field_mappings applied.
@@ -149,6 +171,7 @@ class MappedFieldsSerializerMixin(DataProcessingSerializerMixin):
                 ret[v] = ret[k]
                 del ret[k]
             except KeyError:
+                # Field not found in data dictionary - ignore
                 pass
 
         return ret
@@ -158,7 +181,7 @@ class MappedFieldsSerializerMixin(DataProcessingSerializerMixin):
 class UniqueFieldsMixin(serializers.ModelSerializer):
     """
     Moves `UniqueValidator`'s from the validation stage to the save stage.
-    It solves the problem with nested validation for unique fields on update.
+    Solves the problem with nested validation for unique fields on update.
 
     Based on drf-writeable-nested.
 
@@ -211,12 +234,13 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
 class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
     """
     This serializer can be used to convert between flat and nested JSON structures. Useful for generating a JSON
-    structure that can be used to populate HTML forms.
+    structure that can be used more easily to populate HTML forms.
     """
 
     def __init__(self, instance=None, data=empty, **kwargs):
         super().__init__(instance=instance, data=data, **kwargs)
-        self._assign_field_instances(self)
+
+        self._assign_field_instances(self)  # Propagate instances down the foreign key field hierarchies
 
     @property
     def flat_data(self):
@@ -233,25 +257,25 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         """
         Generates JSON structure that can be used as input to Django forms.
 
-        Override 'prep_form_data_output' for any model-specific tweaks that may be required.
+        Override '_form_data_to_representation_pre' for any model-specific tweaks that may be required.
 
         :return: Flat JSON with internal field names.
         """
         ret = self.to_internal_value(self.data)
         ret = self.flatten_json_data(ret, root_prefix=self.get_form_prefix())
 
-        return self.prep_form_data_output(ret)
+        return self._form_data_to_representation_pre(ret)
 
     @classmethod
     def flatten_json_data(cls, data: dict, root_prefix: str = None):
         """
-        Convert nested JSON data into a flat dictionary. This can be useful for converting JSON to legacy REST API's
+        Convert nested JSON data into a flat dictionary. This can be useful for converting JSON for legacy REST API's
         that contain all objects in a flat structure.
 
         It can also be used to de-serialize nested Django model instances into a JSON structure that can easily
         be used to populate NestedModelForm forms.
 
-        If 'root_prefix' is specified, each key in the root dictionary will be prefixed with that string,\
+        If 'root_prefix' is specified, each key in the root dictionary will be prefixed with that string,
         and each nested key will be prefixed with the name of its parent.
 
         For example, given:
@@ -363,7 +387,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         return prefix
 
-    def prep_form_data_output(self, form_data):
+    def _form_data_to_representation_pre(self, form_data):
         """
         Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
         filled in on its HTML form.
@@ -372,11 +396,12 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         :return: converted data, ready to be used to populate the form.
         """
         try:
-            return super().prep_form_data_output(form_data)
+            return super()._form_data_to_representation_pre(form_data)
         except AttributeError:
+            # No pre-processor defined - use as-is.
             return form_data
 
-    def prep_form_data_input(self, form_data):
+    def _form_data_to_internal_value_pre(self, form_data):
         """
         Pre-process form data so that it can be used as input for de-serializing.
 
@@ -384,8 +409,9 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         :return: converted data, ready to be used to de-serialize into a new instance.
         """
         try:
-            return super().prep_form_data_input(form_data)
+            return super()._form_data_to_internal_value_pre(form_data)
         except AttributeError:
+            # No pre-processor defined - use as-is.
             return form_data
 
     @classmethod
@@ -403,8 +429,10 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
             return
 
         for name, field in serializer.fields.items():
+
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
+
                 # Propagate instances as we move down the tree
                 field.instance = getattr(serializer.instance, field.field_name)
                 cls._assign_field_instances(field)
@@ -422,10 +450,10 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         """
         nested_data = {}
 
-        for k, v in {
-            **data
-        }.items():  # Make a copy so that we can delete items from original data in loop.
+        for k, v in {**data}.items():  # Make a copy so that we can delete items from original data in loop.
+
             prefix = f"{field.field_name}-"
+
             if k.startswith(prefix):
                 nested_data[k.replace(prefix, "")] = v
                 del data[k]
@@ -440,9 +468,8 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         return nested_data
 
     def _find_data_for_field(self, field, data):
-        for k, v in {
-            **data
-        }.items():
+
+        for k, v in {**data}.items():
             try:
                 prefix, name = k.split("-")
             except ValueError:
@@ -458,7 +485,9 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         raise KeyError(f"{field.field_name} not found in {data}")
 
     def _remove_form_prefixes(self, data):
+
         ret = {**data}
+
         for k, v in data.items():
             if k.startswith(f"{self.get_form_prefix()}-"):
                 ret[k.replace(f"{self.get_form_prefix()}-", "")] = v
@@ -467,9 +496,16 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         return ret
 
     def _is_form_data(self, data):
+        """
+        Determine if the provided data structure was generated by calling self.form_data.
+
+        :param data: JSON data for an instance object.
+        :return: True if data does not contain nested dictionaries, and at least one field starts with
+        a form_prefix.
+        """
         for k, v in data.items():
             if isinstance(v, Mapping):
-                # Form data should not be nested.
+                # Early exit - form data will not be nested.
                 return False
 
             if k.startswith(f"{self.get_form_prefix()}-"):
@@ -480,10 +516,15 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
     def _to_internal_value_pre(self, data):
         """
         Nest JSON data if this serializer contains fields that are themselves Serializers.
+
+        NOTE: There's a lot of magic happening here. Unfortunately this implementation became way too complex
+        as more edge cases became apparent :(
         """
         ret = data
+
         if self._is_form_data(ret):
-            ret = self.prep_form_data_input(ret)
+            # Do some initial prep on form_data
+            ret = self._form_data_to_internal_value_pre(ret)
             ret = self._remove_form_prefixes(ret)
 
         ret = super()._to_internal_value_pre(ret)
@@ -500,40 +541,30 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
+            field_value = None
 
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
+                # Recursive call for FlatJSONSerializers
+                try:
+                    field_value = field._to_internal_value_pre(nested_data[name])
+                except KeyError:
+                    if len(ret) > 0:
+                        field_value = field._to_internal_value_pre(ret)
+
                 if isinstance(field, FlatJSONSerializer):
-                    # Recursive call for FlatJSONSerializers
+                    if field_value is not None:
+                        field_data[name] = field_value
+
+                    continue
+
+                if field_value is not None:
                     try:
-                        field_data[name] = field._to_internal_value_pre(nested_data[name])
+                        field_value = self._find_data_for_nested_field(field, field_value)
+                        field_data[name] = field.to_internal_value(field_value)
                     except KeyError:
-                        if len(ret) > 0:
-                            field_data[name] = field._to_internal_value_pre(ret)
-
-                else:
-                    terminal_data = None
-                    if isinstance(field, DataProcessingSerializerMixin):
-                        # Field is not a FlatJSONSerializer. Remove prefixes and do normal 'to_internal_value' processing.
-                        try:
-                            terminal_data = field._to_internal_value_pre(nested_data[name])
-                        except KeyError:
-                            if len(ret) > 0:
-                                terminal_data = field._to_internal_value_pre(ret)
-                    else:
-                        try:
-                            terminal_data = nested_data[name]
-                        except KeyError:
-                            if len(ret) > 0:
-                                terminal_data = ret
-
-                    if terminal_data is not None:
-                        try:
-                            terminal_data = self._find_data_for_nested_field(field, terminal_data)
-                            field_data[name] = field.to_internal_value(terminal_data)
-                        except KeyError:
-                            # No data found, ignore
-                            pass
+                        # No data found, ignore
+                        pass
             else:
                 try:
                     field_value = self._find_data_for_field(field, nested_data)

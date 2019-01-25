@@ -879,12 +879,12 @@ class ClientSerializerMixin:
 
         return forms.pop()
 
-    def prep_form_data_output(self, form_data):
+    def _form_data_to_representation_pre(self, form_data):
         """
         Do any last-minute conversion that might be necessary to get the serialized JSON data ready to be
         filled in on the form.
 
-        :param validated_data: validated JSON data for this client.
+        :param form_data: validated JSON data for this client.
         :return: converted data, ready to be used to populate the form.
         """
         for k, v in {**form_data}.items():
@@ -997,7 +997,7 @@ class ClientSerializerMixin:
         form_data = self.flatten_json_data(validated_data,
                                            root_prefix=self.get_form_prefix())  # HTML form data cannot be nested.
 
-        form_data = self.prep_form_data_output(form_data)
+        form_data = self._form_data_to_representation_pre(form_data)
 
         # Bind the client data to the Client form.
         form_class = self._get_client_form_for_client_type()
@@ -1088,7 +1088,7 @@ class ClientSerializerV1(
 
         return self.flatten_json_data(ret)
 
-    def prep_form_data_input(self, form_data):
+    def _form_data_to_internal_value_pre(self, form_data):
 
         try:
             form_data["client-start"] = datetime.datetime.strptime(form_data["client-start"], "%Y-%m-%d").date()
@@ -1336,7 +1336,7 @@ class ClientSerializerV2(
             "modified_by",
         )
 
-    def prep_form_data_input(self, form_data):
+    def _form_data_to_internal_value_pre(self, form_data):
         form_data["bank_account-bank_name"] = {
             "name": form_data["bank_account-bank_name"]
         }

@@ -436,7 +436,7 @@ class TestClientSerializerMixin:
             serializer = DummyClientSerializer()
             serializer._get_client_form_for_client_type()
 
-    def test_prep_form_data_output_preps_form_data(self):
+    def test_form_data_to_representation_pre_preps_form_data(self):
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier="7703175014085"
         )
@@ -446,7 +446,7 @@ class TestClientSerializerMixin:
         ret = serializer.to_internal_value(serializer.data)
         form_data = serializer.flatten_json_data(ret, root_prefix=serializer.get_form_prefix())
 
-        form_data = serializer.prep_form_data_output(form_data)
+        form_data = serializer._form_data_to_representation_pre(form_data)
 
         assert form_data["client-client_group"] == client.client_group.id
         assert (

@@ -1,5 +1,4 @@
 import random
-import uuid as uuid
 from datetime import datetime
 from django.core.cache import cache
 

@@ -70,7 +70,7 @@ class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
             "related_models"
         )
 
-    def prep_form_data_output(self, form_data):
+    def _form_data_to_representation_pre(self, form_data):
         return form_data
 
 
