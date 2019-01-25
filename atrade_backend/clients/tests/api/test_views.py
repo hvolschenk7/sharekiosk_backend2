@@ -5,7 +5,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
-from ...models import Client
+from ...models import Client, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST
 from ..factories import (
     IndividualClientFactory,
     CompanyClientFactory,
@@ -20,57 +20,99 @@ from ...api.views import (
 )
 
 
-class TestRetrieveClientAPIViewV1:
-    def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/client/")
+@pytest.fixture(
+    params=[
+        ("v1", RetrieveClientAPIViewV1),
+        ("v2", RetrieveClientAPIViewV2),
+    ]
+)
+def retrieve_client_view_class(request):
+    return request.param
+
+
+class TestRetrieveClientAPIViews:
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
+    def test_get_unauthorized(self, api_rf, api_user, client_factories, retrieve_client_view_class):
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+
+        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientAPIViewV1.as_view()(
-            request, uuid=IndividualClientFactory.create().uuid
+        response = retrieve_client_view_class[1].as_view()(
+            request, uuid=client.uuid
         )
 
         assert response.status_code == 403
 
-    def test_get_authorized_view(self, api_rf, api_user):
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
+    def test_get_authorized_view(self, api_rf, api_user, client_factories, retrieve_client_view_class):
+        factory_params = {}
+        if isinstance(client_factories, IndividualClientFactory):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v1/client/")
+        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
+        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
 
         assert response.status_code == 200
 
-    def test_get_404(self, api_rf, api_user):
+    def test_get_404(self, api_rf, api_user, retrieve_client_view_class):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get("/api/v1/client/")
+        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientAPIViewV1.as_view()(request, uuid="1234")
+        response = retrieve_client_view_class[1].as_view()(request, uuid="1234")
 
         assert response.status_code == 404
 
-    def test_get(self, api_rf, api_user):
+    def test_get(self, api_rf, api_user, retrieve_client_view_class):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
         client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v1/client/")
+        client_field = client.juristic_person_field_name
+
+        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientAPIViewV1.as_view()(request, uuid=client.uuid)
+        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
 
-        assert response.data["identifier"] == client.juristic_person.identifier
+        if retrieve_client_view_class[0] == "v1":
+            assert response.data["identifier"] == client.juristic_person.identifier
+        else:
+            assert response.data[client_field]["identifier"] == client.juristic_person.identifier
 
 
 @pytest.fixture(
@@ -92,7 +134,7 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         assert response.status_code == 401
 
-    def test_put_unauthorized_view(
+    def test_put_unauthorized_view_fails_if_user_does_not_exist(
         self, api_rf, retrieve_update_user_client_view_class
     ):
         request = api_rf.put(
@@ -102,10 +144,22 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         assert response.status_code == 401
 
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
     def test_get_authorized_view(
-        self, api_rf, api_user, retrieve_update_user_client_view_class
+        self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class
     ):
-        IndividualClientFactory.create(user=api_user)
+        factory_params = {"user": api_user}
+        if isinstance(client_factories, IndividualClientFactory):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+
+        client_factories.create(**factory_params)
 
         request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -121,11 +175,11 @@ class TestRetrieveUpdateUserClientAPIViews:
             TrustClientFactory,
         ],
     )
-    def test_put_authorized_view_create(
+    def test_put_authorized_view_create_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
     ):
         factory_params = {}
-        if client_factories().is_individual:
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.build(**factory_params)
@@ -151,14 +205,25 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         result = json.loads(response.content)
         assert result["success"] is True
-        assert result["data"]["identifier"] == client.juristic_person.identifier
+        if retrieve_update_user_client_view_class[0] == "v1":
+            identifier = result["data"]["identifier"]
 
         if client.is_individual:
             assert Client.objects.filter(juristic_person_individual__identifier=client.juristic_person.identifier).exists()
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
+
         elif client.is_company:
             assert Client.objects.filter(juristic_person_company__registration_number=client.juristic_person.identifier).exists()
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_COMPANY]["registration_number"]
+
         elif client.is_trust:
             assert Client.objects.filter(juristic_person_trust__trust_number=client.juristic_person.identifier).exists()
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
+
+        assert identifier == client.juristic_person.identifier
 
     @pytest.mark.parametrize(
         "client_factories",
@@ -168,20 +233,36 @@ class TestRetrieveUpdateUserClientAPIViews:
             TrustClientFactory,
         ],
     )
-    def test_put_authorized_view_update(
+    def test_put_authorized_view_update_updates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
     ):
         factory_params = {"user": api_user}
-        if client_factories().is_individual:
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
+        assert client.juristic_person.contact.first_name != "John"
+        assert client.juristic_person.contact.last_name != "Smith"
+
+        client_field = client.juristic_person_field_name
 
         serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
 
+        updated_data = serializer.data
+
+        if retrieve_update_user_client_view_class[0] == "v1":
+            first_name_label = "firstName"
+            last_name_label = "lastName"
+        else:
+            first_name_label = "first_name"
+            last_name_label = "last_name"
+
+        updated_data[client_field]["contact"][first_name_label] = "John"
+        updated_data[client_field]["contact"][last_name_label] = "Smith"
+
         request = api_rf.put(
             f"/api/{retrieve_update_user_client_view_class[0]}/user/",
-            data=json.dumps(serializer.data),
+            data=json.dumps(updated_data),
             content_type="application/json",
         )
 
@@ -192,7 +273,27 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         result = json.loads(response.content)
         assert result["success"] is True
-        assert result["data"]["identifier"] == client.juristic_person.identifier
+        if retrieve_update_user_client_view_class[0] == "v1":
+            identifier = result["data"]["identifier"]
+
+        if client.is_individual:
+            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
+
+        elif client.is_company:
+            db_client = Client.objects.get(juristic_person_company__registration_number=client.juristic_person.identifier)
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_COMPANY]["registration_number"]
+
+        elif client.is_trust:
+            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            if retrieve_update_user_client_view_class[0] == "v2":
+                identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
+
+        assert identifier == client.juristic_person.identifier
+        assert db_client.juristic_person.contact.first_name == "John"
+        assert db_client.juristic_person.contact.last_name == "Smith"
 
     def test_get_no_linked_client(
         self, api_rf, api_user, retrieve_update_user_client_view_class
@@ -205,8 +306,21 @@ class TestRetrieveUpdateUserClientAPIViews:
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_linked_client"
 
-    def test_get(self, api_rf, api_user, retrieve_update_user_client_view_class):
-        client = IndividualClientFactory.create(user=api_user)
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
+    def test_get(self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class):
+        factory_params = {"user": api_user}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+        client_field = client.juristic_person_field_name
 
         request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -214,60 +328,11 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         result = json.loads(response.content)
         assert result["success"] is True
-        assert result["data"]["identifier"] == client.juristic_person.identifier
 
-
-class TestRetrieveClientAPIViewV2:
-    def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v2/client/")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = RetrieveClientAPIViewV2.as_view()(
-            request, uuid=IndividualClientFactory.create().uuid
-        )
-
-        assert response.status_code == 403
-
-    def test_get_authorized_view(self, api_rf, api_user):
-        content_type = ContentType.objects.get_for_model(Client)
-        api_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
-        )
-
-        client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v2/client/")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
-
-        assert response.status_code == 200
-
-    def test_get_404(self, api_rf, api_user):
-        content_type = ContentType.objects.get_for_model(Client)
-        api_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
-        )
-
-        request = api_rf.get("/api/v2/client/")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = RetrieveClientAPIViewV2.as_view()(request, uuid="1234")
-
-        assert response.status_code == 404
-
-    def test_get(self, api_rf, api_user):
-        content_type = ContentType.objects.get_for_model(Client)
-        api_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
-        )
-
-        client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v2/client/")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
-
-        assert response.data["uuid"] == str(client.uuid)
+        if retrieve_update_user_client_view_class[0] == "v1":
+            assert result["data"]["identifier"] == client.juristic_person.identifier
+        else:
+            assert result["data"][client_field]["identifier"] == client.juristic_person.identifier
 
 
 class TestRetrieveClientNameAPIViewV1:
@@ -281,14 +346,27 @@ class TestRetrieveClientNameAPIViewV1:
 
         assert response.status_code == 403
 
-    def test_get_authorized_view(self, api_rf, api_user):
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
+    def test_get_authorized_view(self, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v2/client_name/")
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+
+        request = api_rf.get("/api/v1/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(
@@ -303,21 +381,34 @@ class TestRetrieveClientNameAPIViewV1:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get("/api/v2/client_name/")
+        request = api_rf.get("/api/v1/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(request, account_id="1234")
 
         assert response.status_code == 404
 
-    def test_get(self, api_rf, api_user):
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
+    def test_get(self, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        client = IndividualClientFactory.create()
-        request = api_rf.get("/api/v2/client_name/")
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+
+        request = api_rf.get("/api/v1/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(

@@ -1,5 +1,4 @@
 import abc
-import json
 
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
@@ -49,6 +48,26 @@ class RetrieveClientAPIViewV1(RetrieveAPIView):
 client_view_v1 = RetrieveClientAPIViewV1.as_view()
 
 
+class RetrieveClientAPIViewV2(RetrieveAPIView):
+    """
+    Version 2 of the API for retrieving clients reproduces the data structure directly from the database.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (ModelPermissionsWithView,)
+    renderer_classes = (JSONRenderer,)
+
+    model = Client
+    serializer_class = ClientSerializerV2
+
+    lookup_field = lookup_url_kwarg = "uuid"
+    queryset = Client.objects.all()
+
+
+client_view_v2 = RetrieveClientAPIViewV2.as_view()
+
+
 class UserClientAPIView(abc.ABC, GenericAPIView):
     authentication_classes = (TokenAuthentication,)
 
@@ -87,6 +106,7 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
     """
 
     serializer_class = None
+    serializer_data_accessor = "data"  # Attribute to use for serializing instances: usually 'data' or 'flat_data'.
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -99,7 +119,7 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
 
         serializer = self.get_serializer(instance)
 
-        return self.build_response(True, _("Found client"), serializer.flat_data)
+        return self.build_response(True, _("Found client"), getattr(serializer, self.serializer_data_accessor))
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
@@ -128,7 +148,7 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
                 # forcibly invalidate the prefetch cache on the instance.
                 instance._prefetched_objects_cache = {}
 
-            return self.build_response(True, _("Client record saved!"), serializer.flat_data)
+            return self.build_response(True, _("Client record saved!"), getattr(serializer, self.serializer_data_accessor))
         else:
             return self.build_response(
                 False,
@@ -142,6 +162,7 @@ class RetrieveUpdateUserClientAPIViewBase(JsonResponseResultMixin, RetrieveUpdat
 class RetrieveUpdateUserClientAPIViewV1(RetrieveUpdateUserClientAPIViewBase):
 
     serializer_class = ClientSerializerV1
+    serializer_data_accessor = "flat_data"  # V1 of serializer outputs flattened JSON for Zanibal backwards compatibility.
 
 
 user_client_view_v1 = RetrieveUpdateUserClientAPIViewV1.as_view()
@@ -153,26 +174,6 @@ class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
 
 
 user_client_view_v2 = RetrieveUpdateUserClientAPIViewV2.as_view()
-
-
-class RetrieveClientAPIViewV2(RetrieveAPIView):
-    """
-    Version 2 of the API for retrieving clients reproduces the data structure directly from the database.
-    """
-
-    authentication_classes = (TokenAuthentication,)
-
-    permission_classes = (ModelPermissionsWithView,)
-    renderer_classes = (JSONRenderer,)
-
-    model = Client
-    serializer_class = ClientSerializerV2
-
-    lookup_field = lookup_url_kwarg = "uuid"
-    queryset = Client.objects.all()
-
-
-client_view_v2 = RetrieveClientAPIViewV2.as_view()
 
 
 class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):

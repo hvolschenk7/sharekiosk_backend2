@@ -789,7 +789,6 @@ class JuristicPersonMixin:
 
     @property
     def juristic_person(self):
-        # TODO: Assert that only one person type is not None?
         return getattr(self, self.juristic_person_field_name)
 
     @juristic_person.setter

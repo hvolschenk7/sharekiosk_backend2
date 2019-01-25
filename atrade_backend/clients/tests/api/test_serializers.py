@@ -503,8 +503,8 @@ class TestClientSerializerV1:
     @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self, client_factories):
         factory_params = {}
-        if client_factories().is_individual:
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
 
         client = client_factories.build(**factory_params)
         # Prep data for some randomized client instance
@@ -535,8 +535,8 @@ class TestClientSerializerV1:
     @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self, client_factories):
         factory_params = {}
-        if client_factories().is_individual:
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
         client_field = client.juristic_person_field_name
@@ -765,8 +765,8 @@ class TestClientSerializerV2:
     @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self, client_factories):
         factory_params = {}
-        if client_factories().is_individual:
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
 
         client = client_factories.build(**factory_params)
         # Prep data for some randomized client instance
@@ -797,11 +797,10 @@ class TestClientSerializerV2:
     @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self, client_factories):
         factory_params = {}
-        if client_factories().is_individual:
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
-
         client_field = client.juristic_person_field_name
 
         client_serializer = ClientSerializerV2(

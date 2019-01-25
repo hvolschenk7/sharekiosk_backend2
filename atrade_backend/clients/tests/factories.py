@@ -244,7 +244,6 @@ class TrustFactory(factory.DjangoModelFactory):
 
 class IndividualClientFactory(factory.DjangoModelFactory):
 
-    uuid = uuid.uuid4()
     user = factory.SubFactory(UserFactory)
     zanibal_id = factory.Faker("pyint")
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
@@ -277,7 +276,6 @@ class IndividualClientFactory(factory.DjangoModelFactory):
 
 class CompanyClientFactory(factory.DjangoModelFactory):
 
-    uuid = uuid.uuid4()
     user = factory.SubFactory(UserFactory)
     zanibal_id = factory.Faker("pyint")
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
@@ -310,7 +308,6 @@ class CompanyClientFactory(factory.DjangoModelFactory):
 
 class TrustClientFactory(factory.DjangoModelFactory):
 
-    uuid = uuid.uuid4()
     user = factory.SubFactory(UserFactory)
     zanibal_id = factory.Faker("pyint")
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
