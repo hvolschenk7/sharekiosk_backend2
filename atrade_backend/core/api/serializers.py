@@ -235,10 +235,19 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
     """
     This serializer can be used to convert between flat and nested JSON structures. Useful for generating a JSON
     structure that can be used more easily to populate HTML forms.
+
+    NOTE: Any fields that are serializers themselves MUST also inherit from FlatJSONSerializer. This is necessary
+    to ensure that all nested fields will be processed, right down to fields on the terminal nodes.
     """
 
     def __init__(self, instance=None, data=empty, **kwargs):
         super().__init__(instance=instance, data=data, **kwargs)
+
+        for field in self.fields.values():
+            if isinstance(field, Serializer) and not isinstance(field, FlatJSONSerializer):
+                raise TypeError(
+                    "All nested serializer fields of FlatJSONSerializers must also inherit from FlatJSONSerializer."
+                )
 
         self._assign_field_instances(self)  # Propagate instances down the foreign key field hierarchies
 
@@ -541,37 +550,28 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
-            field_value = None
-
+            field_value = empty
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
-                # Recursive call for FlatJSONSerializers
+                # Recursive call of pre-processors for all serializers
                 try:
                     field_value = field._to_internal_value_pre(nested_data[name])
                 except KeyError:
                     if len(ret) > 0:
+                        # Field not found in subset - also check master data
                         field_value = field._to_internal_value_pre(ret)
-
-                if isinstance(field, FlatJSONSerializer):
-                    if field_value is not None:
-                        field_data[name] = field_value
-
-                    continue
-
-                if field_value is not None:
-                    try:
-                        field_value = self._find_data_for_nested_field(field, field_value)
-                        field_data[name] = field.to_internal_value(field_value)
-                    except KeyError:
-                        # No data found, ignore
-                        pass
+                    else:
+                        # No more data to work with - continue
+                        continue
             else:
                 try:
                     field_value = self._find_data_for_field(field, nested_data)
-                    field_data[name] = field_value
                 except KeyError:
                     # No value found, ignore
-                    pass
+                    continue
+
+            if field_value is not empty:
+                field_data[name] = field_value
 
         return field_data
 

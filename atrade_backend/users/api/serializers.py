@@ -11,7 +11,7 @@ from atrade_backend.core.api.serializers import MappedFieldsSerializerMixin, Fla
 from ..models import User
 
 
-class UserSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+class UserSerializerV1(FlatJSONSerializer, MappedFieldsSerializerMixin, serializers.ModelSerializer):
 
     class Meta:
         model = User

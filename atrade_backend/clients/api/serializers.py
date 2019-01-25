@@ -235,7 +235,7 @@ def get_channel_representation(channel_value):
     return channel_value
 
 
-class BankSerializerV1(NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
+class BankSerializerV1(FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = models.Bank
         fields = ("name",)
@@ -310,7 +310,7 @@ class BankAccountSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers
 
 
 class ResidentialAddressSerializerV1(
-    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     """
     Serializer for residential addresses
@@ -354,7 +354,7 @@ class ResidentialAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerial
 
 
 class PostalAddressSerializerV1(
-    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
@@ -398,7 +398,7 @@ class PostalAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer)
 
 
 class AlternateContactSerializerV1(
-    NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     class Meta:
         model = models.AlternateContact
@@ -975,8 +975,12 @@ class ClientSerializerMixin:
             # No tax year end
             pass
 
-        if form_data["client-dwt_exemption_code"] == "0":
-            form_data["client-dwt_exemption_code"] = ""  # Enter blank exemption code for individual clients.
+        try:
+            if form_data["client-dwt_exemption_code"] == "0":
+                form_data["client-dwt_exemption_code"] = ""  # Enter blank exemption code for individual clients.
+        except KeyError:
+            # No DWT exemption code - ignore
+            pass
 
         return form_data
 
@@ -1341,11 +1345,19 @@ class ClientSerializerV2(
             "name": form_data["bank_account-bank_name"]
         }
 
-        if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] == "":
-            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] = None
+        try:
+            if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] == "":
+                form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] = None
+        except KeyError:
+            # Not set - ignore
+            pass
 
-        if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] == "":
-            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] = None
+        try:
+            if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] == "":
+                form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] = None
+        except KeyError:
+            # Not set - ignore
+            pass
 
         return form_data
 

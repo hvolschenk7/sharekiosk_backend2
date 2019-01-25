@@ -41,13 +41,19 @@ def test_get_error_details():
     assert details[2]["detail"] == "field_2: error_2_1"
 
 
-class DummySerializer(NoneToBlankSerializerMixin, serializers.ModelSerializer):
+class DummySerializer(FlatJSONSerializer, NoneToBlankSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = DummyModel
         fields = ("field_a", "field_2", "field_c")
 
 
-class DummyRelatedSerializer(serializers.ModelSerializer):
+class DummyBrokenInheritanceSerializer(NoneToBlankSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = DummyModel
+        fields = ("field_a", "field_2", "field_c")
+
+
+class DummyRelatedSerializer(FlatJSONSerializer, serializers.ModelSerializer):
     field_4 = serializers.CharField(max_length=20)
 
     class Meta:
@@ -74,7 +80,22 @@ class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
         return form_data
 
 
+class DummyBrokenInheritanceFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
+
+    nested = DummyBrokenInheritanceSerializer()
+
+    class Meta:
+        model = DummyNestingModel
+        fields = (
+            "nested",
+        )
+
+
 class TestFlatJSONSerializer:
+    def test_init_checks_all_fields_inherit_from_FlatJSONSerializer(self, data):
+        with pytest.raises(TypeError):
+            DummyBrokenInheritanceFlatJSONSerializer()
+
     def test_to_internal_value_pre_no_op_already_nested_json_data(self, data):
         serializer = DummyFlatJSONSerializer()
         internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, data)
