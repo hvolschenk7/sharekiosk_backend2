@@ -539,15 +539,7 @@ class TestClientSerializerV1:
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
-
-        if client.is_individual:
-            client_field = JURISTIC_PERSON_INDIVIDUAL
-
-        elif client.is_company:
-            client_field = JURISTIC_PERSON_COMPANY
-
-        elif client.is_trust:
-            client_field = JURISTIC_PERSON_TRUST
+        client_field = client.juristic_person_field_name
 
         client_serializer = ClientSerializerV1(
             client,
@@ -810,14 +802,7 @@ class TestClientSerializerV2:
 
         client = client_factories.create(**factory_params)
 
-        if client.is_individual:
-            client_field = JURISTIC_PERSON_INDIVIDUAL
-
-        elif client.is_company:
-            client_field = JURISTIC_PERSON_COMPANY
-
-        elif client.is_trust:
-            client_field = JURISTIC_PERSON_TRUST
+        client_field = client.juristic_person_field_name
 
         client_serializer = ClientSerializerV2(
             client,
