@@ -236,6 +236,7 @@ class TrustFactory(factory.DjangoModelFactory):
     residential_address = factory.SubFactory(ResidentialAddressFactory)
     postal_address = factory.SubFactory(PostalAddressFactory)
     contact = factory.SubFactory(ContactFactory)
+    tax_year_end = YearlessDate(28, 2)
 
     class Meta:
         model = Trust

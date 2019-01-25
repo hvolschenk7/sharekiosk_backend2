@@ -7,7 +7,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.core.api.serializers import MappedFieldsSerializerMixin
+from atrade_backend.core.api.serializers import MappedFieldsSerializerMixin, FlatJSONSerializer
 from ..models import User
 
 
@@ -35,7 +35,7 @@ class UserSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer)
         }
 
 
-class UserSerializerV2(serializers.ModelSerializer):
+class UserSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
     class Meta:
         model = User
 

@@ -3,7 +3,6 @@ from datetime import datetime, date
 
 import pytest
 from django.conf import settings
-from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.models import Client, IdentifierType
@@ -333,13 +332,6 @@ class TestIndividualMigrationSerializerV1:
 
         assert serializer.to_representation(individual)["identifierType"] == "I"
 
-    def test_to_representation_set_label_for_estate_lates(self):
-        individual = IndividualFactory.build(date_of_death=timezone.now())
-        serializer = IndividualMigrationSerializerV1(individual)
-        data = serializer.to_representation(individual)
-
-        assert "Estate Late" in data["label"]
-
 
 class TestCompanyMigrationSerializerV1:
     def test_to_internal_value_pre_defaults_tax_year_end(self, zanibal_organization_data_sample):
@@ -348,7 +340,7 @@ class TestCompanyMigrationSerializerV1:
         ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
 
         assert (
-            ret["tax_year_end"] == "2802"
+            ret["tax_year_end"] == "0228"
         )
 
     def test_to_internal_value_pre_sets_main_contact_details(self, zanibal_organization_data_sample):
@@ -357,8 +349,6 @@ class TestCompanyMigrationSerializerV1:
         ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
 
         assert all(field in ret["contact"] for field in ["first_name", "last_name", "cell_phone", "email_address"])
-
-        assert ret["contact"]["nationality"] == zanibal_organization_data_sample["nationality"]
 
     def test_to_internal_value_pre_scrambles_data(self, zanibal_organization_data_sample):
         settings.ZANIBAL_DATA_SCRAMBLE = True
@@ -420,74 +410,75 @@ class TestClientMigrationSerializerV1:
 
         assert attrs["dwt_percentage"] == 0
 
-    def test_flat_data_serialization(self, zanibal_client_data_samples):
+    def test_flat_data_serialization(self, zanibal_individual_data_sample, zanibal_organization_data_sample):
 
-        serializer = ClientMigrationSerializerV1(data=zanibal_client_data_samples)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        for data_sample in [zanibal_individual_data_sample, zanibal_organization_data_sample]:
+            serializer = ClientMigrationSerializerV1(data=data_sample)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
 
-        exclude = [
-            "allowDebit Balance",
-            "allowDebitBalance",
-            "businessOfficeName",
-            "cashAcct",
-            "cashAcctBalance",
-            "criminalConviction",
-            "customerType",
-            "ecrmId",
-            "enrollInContribScheme",
-            "iWTExemptCd",
-            "iWTOverridePerc",
-            "moneyLaunderingRisk",
-            "motherMaidenName",
-            "picture",
-            "pictureFileName",
-            "pictureMimeType",
-            "politicallyExposed",
-            "portalPasswordToken",
-            "portalPassword",
-            "title",
-        ]
-
-        if "secondaryAddress1" not in zanibal_client_data_samples:
-            # Compensate for sample Zanibal data not being well formed: does not include postal address
-            exclude += [
-                "secondaryAddress1",
-                "secondaryAddress2",
-                "secondaryCity",
-                "secondaryState",
-                "secondaryPostCode",
-                "secondaryCountry",
+            exclude = [
+                "allowDebit Balance",
+                "allowDebitBalance",
+                "businessOfficeName",
+                "cashAcct",
+                "cashAcctBalance",
+                "criminalConviction",
+                "customerType",
+                "ecrmId",
+                "enrollInContribScheme",
+                "iWTExemptCd",
+                "iWTOverridePerc",
+                "moneyLaunderingRisk",
+                "motherMaidenName",
+                "picture",
+                "pictureFileName",
+                "pictureMimeType",
+                "politicallyExposed",
+                "portalPasswordToken",
+                "portalPassword",
+                "title",
             ]
 
-        different = [  # These fields will never be exactly the same again as they are re-formatted
-            "label",  # New labels don't
-            "cellPhone",  # All phone numbers are converted to international format.
-            "officePhone",
-            "homePhone",
-            "nextofKinPhone",
-            "setttlementBankName",
-        ]
+            if "secondaryAddress1" not in data_sample:
+                # Compensate for sample Zanibal data not being well formed: does not include postal address
+                exclude += [
+                    "secondaryAddress1",
+                    "secondaryAddress2",
+                    "secondaryCity",
+                    "secondaryState",
+                    "secondaryPostCode",
+                    "secondaryCountry",
+                ]
 
-        if zanibal_client_data_samples["partnerType"] == "ORGANIZATION":
-            exclude += [
-                "firstName",  # Ignore next of kin fields that were copied to main contact
-                "middleName",
-                "lastName",
-                "birthDate"  # Does not make sense to have for organization?
+            different = [  # These fields will never be exactly the same again as they are re-formatted
+                "label",  # New labels will be generated based on client data
+                "cellPhone",  # All phone numbers are converted to international format.
+                "officePhone",
+                "homePhone",
+                "nextofKinPhone",
+                "setttlementBankName",
             ]
 
-        expected = {k: v for k, v in zanibal_client_data_samples.items() if k not in exclude and k not in different}
-        data = serializer.flat_data
+            if data_sample["partnerType"] == "ORGANIZATION":
+                exclude += [
+                    "firstName",  # Ignore next of kin fields that were copied to main contact
+                    "middleName",
+                    "lastName",
+                    "birthDate"  # Does not make sense to have for organization?
+                ]
 
-        fields_to_compare = set(list(data.keys()) + list(zanibal_client_data_samples.keys()))
-        fields_to_compare = [field for field in fields_to_compare if field not in exclude + different]
+            expected = {k: v for k, v in data_sample.items() if k not in exclude and k not in different}
+            data = serializer.flat_data
 
-        assert all(field in data.keys() for field in different)  # Make sure fields that differ are still in the output
+            fields_to_compare = set(list(data.keys()) + list(data_sample.keys()))
+            fields_to_compare = [field for field in fields_to_compare if field not in exclude + different]
 
-        # Find field differences - intentionally verbose to make debugging easier.
-        for field in fields_to_compare:
-            assert data[field] == expected.get(field, "")  # Treat missing fields as blank for comparison purposes
+            assert all(field in data.keys() for field in different)  # Make sure fields that differ are still in the output
+
+            # Find field differences - intentionally verbose to make debugging easier.
+            for field in fields_to_compare:
+                assert data[field] == expected.get(field, "")  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
         self, zanibal_individual_data_sample

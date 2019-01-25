@@ -5,10 +5,6 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
-from atrade_backend.clients.api.serializers import (
-    ClientSerializerV1,
-    ClientSerializerV2,
-)
 from ...models import Client
 from ..factories import (
     IndividualClientFactory,
@@ -117,17 +113,35 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         assert response.status_code == 200
 
+    @pytest.mark.parametrize(
+        "client_factories",
+        [
+            IndividualClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
+        ],
+    )
     def test_put_authorized_view_create(
-        self, api_rf, api_user, retrieve_update_user_client_view_class
+        self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
     ):
-        client = IndividualClientFactory.build(
-            juristic_person_individual__identifier="7703175014085"
-        )
+        factory_params = {}
+        if client_factories().is_individual:
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.build(**factory_params)
+
+        if client.is_individual:
+            assert not Client.objects.filter(juristic_person_individual__identifier=client.juristic_person.identifier).exists()
+        elif client.is_company:
+            assert not Client.objects.filter(juristic_person_company__registration_number=client.juristic_person.identifier).exists()
+        elif client.is_trust:
+            assert not Client.objects.filter(juristic_person_trust__trust_number=client.juristic_person.identifier).exists()
 
         serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
-        form_data = serializer.form_data
         request = api_rf.put(
-            f"/api/{retrieve_update_user_client_view_class[0]}/user/", data=form_data
+            f"/api/{retrieve_update_user_client_view_class[0]}/user/",
+            data=json.dumps(serializer.data),
+            content_type="application/json",
         )
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -139,12 +153,19 @@ class TestRetrieveUpdateUserClientAPIViews:
         assert result["success"] is True
         assert result["data"]["identifier"] == client.juristic_person.identifier
 
+        if client.is_individual:
+            assert Client.objects.filter(juristic_person_individual__identifier=client.juristic_person.identifier).exists()
+        elif client.is_company:
+            assert Client.objects.filter(juristic_person_company__registration_number=client.juristic_person.identifier).exists()
+        elif client.is_trust:
+            assert Client.objects.filter(juristic_person_trust__trust_number=client.juristic_person.identifier).exists()
+
     @pytest.mark.parametrize(
         "client_factories",
         [
             IndividualClientFactory,
-            # CompanyClientFactory,
-            # TrustClientFactory,
+            CompanyClientFactory,
+            TrustClientFactory,
         ],
     )
     def test_put_authorized_view_update(
@@ -158,14 +179,10 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
 
-        # Convert None values to empty strings to simulate submission via HTML form.
-        form_data = {**serializer.flat_data}
-        for k, v in form_data.items():
-            if v is None:
-                form_data[k] = ""
-
         request = api_rf.put(
-            f"/api/{retrieve_update_user_client_view_class[0]}/user/", data=form_data
+            f"/api/{retrieve_update_user_client_view_class[0]}/user/",
+            data=json.dumps(serializer.data),
+            content_type="application/json",
         )
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)

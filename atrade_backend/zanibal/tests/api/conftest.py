@@ -54,7 +54,7 @@ def zanibal_individual_data_sample():
         "nexofKin": "Jane Doe",
         "nexofKinEmailAddress": "jane.doe@nowhere.com",
         "nextofKinAddress": "Some City",
-        "nextofKinPhone": "0827851916",
+        "nextofKinPhone": "0821234567",
         "nextofKinRelationship": "Wife",
         "partnerType": "INDIVIDUAL",
         "picture": "/9j/4AAQSkZJRgABAQEBLAEs…Bj3/nTjTlKSuilKKR//2Q==",
@@ -118,7 +118,7 @@ def zanibal_organization_data_sample():
         "nationality": "US",
         "nexofKin": "Jane Doe",
         "nexofKinEmailAddress": "jane.doe@nowhere.com",
-        "nextofKinPhone": "+27831234567",
+        "nextofKinPhone": "+27837654321",
         "partnerType": "ORGANIZATION",
         "portalPassword": "1234pass!",
         "portalPasswordToken": "Jht6akCosehqK5MZTKLuRQ==",
@@ -145,8 +145,3 @@ def zanibal_organization_data_sample():
         "termsAndCondAccepted": True,
         "title": "",
     }
-
-
-@pytest.fixture(params=[zanibal_individual_data_sample, zanibal_organization_data_sample])
-def zanibal_client_data_samples(request):
-    return request.param()
