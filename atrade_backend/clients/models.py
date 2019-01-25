@@ -759,6 +759,11 @@ Trust._meta.get_field("contact").help_text = _(
 )
 
 
+JURISTIC_PERSON_INDIVIDUAL = "juristic_person_individual"
+JURISTIC_PERSON_COMPANY = "juristic_person_company"
+JURISTIC_PERSON_TRUST = "juristic_person_trust"
+
+
 class JuristicPersonMixin:
     """
     Convenience class for models that keep references to subclasses of JuristicPersonModel.
@@ -775,27 +780,17 @@ class JuristicPersonMixin:
         return [
             name
             for name in JuristicPersonMixin.__dict__.keys()
-            if (name.startswith("juristic_person_") and not name.endswith("_id"))
+            if (name.startswith("juristic_person_") and not (name.endswith("_id") or name.endswith("_field_name")))
         ]
 
     @property
     def type(self):
-        if self.juristic_person is not None:
-            return self.juristic_person._meta.verbose_name.title()
-        else:
-            raise ValidationError(
-                _(f"Unknown client type '%(type)s'"),
-                code="invalid_client_type",
-                params={"type": self.juristic_person},
-            )
+        return self.juristic_person._meta.verbose_name.title()
 
     @property
     def juristic_person(self):
         # TODO: Assert that only one person type is not None?
-        for person_type in self.get_configured_person_types():
-            attr = getattr(self, person_type)
-            if attr is not None:
-                return attr
+        return getattr(self, self.juristic_person_field_name)
 
     @juristic_person.setter
     def juristic_person(self, value):
@@ -823,6 +818,23 @@ class JuristicPersonMixin:
                 code="invalid_juristic_person",
                 params={"juristic_person", value},
             )
+
+    @property
+    def juristic_person_field_name(self):
+        active_person_types = []
+
+        for person_type in self.get_configured_person_types():
+            if getattr(self, person_type) is not None:
+                active_person_types.append(person_type)
+
+        if len(active_person_types) != 1:
+            raise ValidationError(
+                _(f"Could not determine juristic person type for client"),
+                code="invalid_juristic_person",
+            )
+
+        return active_person_types[0]
+
 
     @property
     def is_individual(self):

@@ -29,7 +29,7 @@ from ...clients.models import (
     Individual,
     Company,
     Trust,
-)
+    JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_TRUST, JURISTIC_PERSON_COMPANY)
 from ...core.api.serializers import FlatJSONSerializer, MappedFieldsSerializerMixin, UniqueFieldsMixin, \
     NoneToBlankSerializerMixin
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
@@ -635,9 +635,12 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
         except KeyError:
             # Date of birth not set, ignore.
             pass
-        except ValueError:
-            # Already a date
-            pass
+        except ValueError as e:
+            if isinstance(ret["date_of_birth"], datetime.date):
+                # Already a date
+                pass
+            else:
+                raise e
 
         return ret
 
@@ -829,12 +832,7 @@ class ClientSerializerMixin:
 
         if instance is not None:
             # Update type based on instance
-            if instance.is_individual:
-                unselected_types.remove("juristic_person_individual")
-            elif instance.is_company:
-                unselected_types.remove("juristic_person_company")
-            elif instance.is_trust is not None:
-                unselected_types.remove("juristic_person_trust")
+            unselected_types.remove(instance.juristic_person_field_name)
 
         self._filter_client_type_fields(unselected_types)
 
@@ -862,13 +860,13 @@ class ClientSerializerMixin:
 
         forms = set()
 
-        if "juristic_person_individual" in self.fields:
+        if JURISTIC_PERSON_INDIVIDUAL in self.fields:
             forms.add(IndividualClientForm)
 
-        if "juristic_person_company" in self.fields:
+        if JURISTIC_PERSON_COMPANY in self.fields:
             forms.add(CompanyClientForm)
 
-        if "juristic_person_trust" in self.fields:
+        if JURISTIC_PERSON_TRUST in self.fields:
             forms.add(TrustClientForm)
 
         if len(forms) != 1:
@@ -932,8 +930,8 @@ class ClientSerializerMixin:
         del form_data["bank_name-name"]
 
         try:
-            form_data["juristic_person_individual-identifier_type"] = form_data[
-                "juristic_person_individual-identifier_type"
+            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"] = form_data[
+                f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"
             ].id  # Use object ID for identifier type.
         except KeyError:
             # Type not set - ignore
@@ -941,36 +939,38 @@ class ClientSerializerMixin:
 
         try:
             form_data[
-                "juristic_person_individual-date_of_birth"
-            ] = form_data["juristic_person_individual-date_of_birth"].strftime(
+                f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"
+            ] = form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"].strftime(
                 "%Y-%m-%d"
-            )  # Convert dat to text string representation
+            )  # Convert date to text string representation
         except KeyError:
             # Birth date not available - ignore
             pass
 
         try:
+            # Set dropdown values for tax year end (date + month)
             form_data[
-                "juristic_person_company-tax_year_end_0"
-            ] = form_data["juristic_person_company-tax_year_end"].day
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"
+            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].day
             form_data[
-                "juristic_person_company-tax_year_end_1"
-            ] = form_data["juristic_person_company-tax_year_end"].month
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"
+            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].month
 
-            del form_data["juristic_person_company-tax_year_end"]
+            del form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"]
         except KeyError:
             # No tax year end
             pass
 
         try:
+            # Set dropdown values for tax year end (date + month)
             form_data[
-                "juristic_person_trust-tax_year_end_0"
-            ] = form_data["juristic_person_trust-tax_year_end"].day
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"
+            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].day
             form_data[
-                "juristic_person_trust-tax_year_end_1"
-            ] = form_data["juristic_person_trust-tax_year_end"].month
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"
+            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].month
 
-            del form_data["juristic_person_trust-tax_year_end"]
+            del form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"]
         except KeyError:
             # No tax year end
             pass
@@ -1061,9 +1061,9 @@ class ClientSerializerV1(
             "client_group",
             "dwt_exemption_code",
             "dwt_percentage",
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
             "terms_accepted",
         )
 
@@ -1124,8 +1124,8 @@ class ClientSerializerV1(
         form_data["bank_account-bank_name"] = form_data["bank_name"]
 
         try:
-            form_data["juristic_person_individual-identifier_type"] = get_identifier_type_representation(form_data[
-                "juristic_person_individual-identifier_type"
+            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"] = get_identifier_type_representation(form_data[
+                f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"
             ])
         except KeyError:
             # Type not set - ignore
@@ -1133,13 +1133,13 @@ class ClientSerializerV1(
 
         try:
             form_data[
-                "juristic_person_individual-date_of_birth"
-            ] = datetime.datetime.strptime(form_data["juristic_person_individual-date_of_birth"], "%Y-%m-%d").date()
+                f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"
+            ] = datetime.datetime.strptime(form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], "%Y-%m-%d").date()
         except KeyError:
             # Birth date not available - ignore
             pass
         except TypeError as e:
-            if isinstance(form_data["juristic_person_individual-date_of_birth"], datetime.date):
+            if isinstance(form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], datetime.date):
                 # Already a date - ignore
                 pass
             else:
@@ -1147,26 +1147,26 @@ class ClientSerializerV1(
 
         try:
             form_data[
-                "juristic_person_company-tax_year_end_0"
-            ] = form_data["juristic_person_company-tax_year_end"].day
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"
+            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].day
             form_data[
-                "juristic_person_company-tax_year_end_1"
-            ] = form_data["juristic_person_company-tax_year_end"].month
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"
+            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].month
 
-            del form_data["juristic_person_company-tax_year_end"]
+            del form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"]
         except KeyError:
             # No tax year end
             pass
 
         try:
             form_data[
-                "juristic_person_trust-tax_year_end_0"
-            ] = form_data["juristic_person_trust-tax_year_end"].day
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"
+            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].day
             form_data[
-                "juristic_person_trust-tax_year_end_1"
-            ] = form_data["juristic_person_trust-tax_year_end"].month
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"
+            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].month
 
-            del form_data["juristic_person_trust-tax_year_end"]
+            del form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"]
         except KeyError:
             # No tax year end
             pass
@@ -1188,19 +1188,19 @@ class ClientSerializerV1(
                     partner_type
                     == Individual._meta.verbose_name.title().lower()
                 ):
-                    unselected_types.remove("juristic_person_individual")
+                    unselected_types.remove(JURISTIC_PERSON_INDIVIDUAL)
                 elif (
                     partner_type
                     == "organization"
                 ):
                     label = data.get("label", data.get(f"{self.get_form_prefix()}-label", "")).lower()
                     if label.endswith("trust"):
-                        unselected_types.remove("juristic_person_trust")
+                        unselected_types.remove(JURISTIC_PERSON_TRUST)
                     else:
-                        unselected_types.remove("juristic_person_company")
+                        unselected_types.remove(JURISTIC_PERSON_COMPANY)
             else:
                 # Data is in 'to_internal' format.
-                for client_type in ["juristic_person_individual", "juristic_person_company", "juristic_person_trust"]:
+                for client_type in JuristicPersonMixin.get_configured_person_types():
                     if any(field.startswith(client_type) for field in data.keys()):
                         unselected_types.remove(client_type)
                         break
@@ -1326,9 +1326,9 @@ class ClientSerializerV2(
             "client_group",
             "dwt_exemption_code",
             "dwt_percentage",
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
             "terms_accepted",
             "created",
             "created_by",
@@ -1341,11 +1341,11 @@ class ClientSerializerV2(
             "name": form_data["bank_account-bank_name"]
         }
 
-        if form_data["juristic_person_individual-date_of_death"] == "":
-            form_data["juristic_person_individual-date_of_death"] = None
+        if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] == "":
+            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_death"] = None
 
-        if form_data["juristic_person_individual-date_of_insolvency"] == "":
-            form_data["juristic_person_individual-date_of_insolvency"] = None
+        if form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] == "":
+            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_insolvency"] = None
 
         return form_data
 
@@ -1359,13 +1359,13 @@ class ClientSerializerV2(
             try:
                 client_type = data.get("client_type", data.get(f"{self.get_form_prefix()}-client_type", "")).lower()
                 if client_type == Individual._meta.verbose_name.title().lower():
-                    unselected_types.remove("juristic_person_individual")
+                    unselected_types.remove(JURISTIC_PERSON_INDIVIDUAL)
 
                 elif client_type == Company._meta.verbose_name.title().lower():
-                    unselected_types.remove("juristic_person_company")
+                    unselected_types.remove(JURISTIC_PERSON_COMPANY)
 
                 elif client_type == Trust._meta.verbose_name.title().lower():
-                    unselected_types.remove("juristic_person_trust")
+                    unselected_types.remove(JURISTIC_PERSON_TRUST)
             except KeyError:
                 # No client type defined, will be handled by super class.
                 pass

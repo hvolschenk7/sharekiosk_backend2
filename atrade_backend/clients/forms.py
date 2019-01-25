@@ -22,7 +22,7 @@ from .models import (
     Document,
     Trust,
     DocumentType,
-)
+    JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST)
 from ..users.models import User
 
 
@@ -216,7 +216,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
         }
 
         parent_model = Client
-        foreign_key_field = "juristic_person_individual"
+        foreign_key_field = JURISTIC_PERSON_INDIVIDUAL
         nested_forms = [
             BankAccountForm,
             ResidentialAddressForm,
@@ -239,7 +239,7 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
         ]
 
         parent_model = Client
-        foreign_key_field = "juristic_person_company"
+        foreign_key_field = JURISTIC_PERSON_COMPANY
         nested_forms = [
             BankAccountForm,
             ResidentialAddressForm,
@@ -262,7 +262,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
         ]
 
         parent_model = Client
-        foreign_key_field = "juristic_person_trust"
+        foreign_key_field = JURISTIC_PERSON_TRUST
         nested_forms = [
             BankAccountForm,
             ResidentialAddressForm,

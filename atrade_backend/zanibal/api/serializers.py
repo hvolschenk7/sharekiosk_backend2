@@ -26,7 +26,7 @@ from atrade_backend.clients.api.serializers import (
 from atrade_backend.users.api.serializers import UserSerializerV1
 from atrade_backend.zanibal.utils import get_date_from_zanibal_timestamp, get_zanibal_timestamp_from_date
 from config.settings.base import REDIS_LOGGER
-from ...clients.models import AddressModel, Bank
+from ...clients.models import AddressModel, Bank, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...core.templatetags.logging_extras import SUCCESS, DANGER
 
@@ -563,7 +563,7 @@ class ClientMigrationSerializerV1(
         """
         attrs = super().validate(attrs)
 
-        if attrs.get("juristic_person_individual", None) is not None:
+        if attrs.get(JURISTIC_PERSON_INDIVIDUAL, None) is not None:
 
             if attrs["dwt_exemption_code"] != "":
                 redis_logger.info(
@@ -581,7 +581,7 @@ class ClientMigrationSerializerV1(
                 )
                 attrs["dwt_percentage"] = 20
 
-        if attrs.get("juristic_person_company", None) is not None:
+        if attrs.get(JURISTIC_PERSON_COMPANY, None) is not None:
 
             if attrs["dwt_percentage"] != 0:
                 redis_logger.info(

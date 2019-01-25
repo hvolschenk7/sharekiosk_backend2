@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
 from ...core.api.serializers import FlatJSONSerializer
-from ...clients.models import Client, Individual, Contact, Bank, Company
+from ...clients.models import Client, Individual, Contact, Bank, Company, JURISTIC_PERSON_INDIVIDUAL
 
 from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
 from ...core.forms import NestedModelForm, Span
@@ -24,7 +24,7 @@ class NestedIndividualFormMock(NestedModelForm):
     class Meta:
         model = Individual
         parent_model = Client
-        foreign_key_field = "juristic_person_individual"
+        foreign_key_field = JURISTIC_PERSON_INDIVIDUAL
 
         nested_forms = [NestedContactFormMock]
 
@@ -58,7 +58,7 @@ class TestNestedModelForm:
             class Meta:
                 model = Individual
                 parent_model = Client
-                foreign_key_field = "juristic_person_individual"
+                foreign_key_field = JURISTIC_PERSON_INDIVIDUAL
 
                 fields = "__all__"
 
@@ -77,7 +77,7 @@ class TestNestedModelForm:
             NestedModelFormNoForeignKeyNestedFormsMock()
 
     def test_foreign_key_prefix(self):
-        assert NestedIndividualFormMock().prefix == "juristic_person_individual"
+        assert NestedIndividualFormMock().prefix == JURISTIC_PERSON_INDIVIDUAL
 
     def test_default_prefix(self):
         class NestedIndividualFormNoForeignKeyMock(NestedModelForm):
@@ -114,7 +114,7 @@ class TestNestedModelForm:
         assert len(forms) == 2
         assert all(form.is_valid() for form in forms.values())
 
-        individual = forms["juristic_person_individual"].instance
+        individual = forms[JURISTIC_PERSON_INDIVIDUAL].instance
         assert individual.identifier_type.type == "Identity document"
         assert individual.identifier == "7703175014085"
 

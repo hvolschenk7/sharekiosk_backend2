@@ -100,6 +100,11 @@ def proto_client_company():
 
 
 @pytest.fixture
+def proto_client_trust():
+    return TrustClientFactory.build()
+
+
+@pytest.fixture
 def valid_phone_numbers():
     return [
         ("0831234567", "+27 83 123 4567"),

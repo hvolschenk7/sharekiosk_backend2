@@ -16,7 +16,7 @@ from .factories import (
     IndividualFactory,
     CompanyFactory,
     CompanyClientFactory,
-)
+    TrustFactory)
 from ..models import (
     Bank,
     BankAccount,
@@ -34,7 +34,7 @@ from ..models import (
     get_default_client_group,
     DocumentType,
     Client,
-)
+    Trust)
 
 
 def test_get_default_id_type():
@@ -389,6 +389,9 @@ class TestJuristicPersonMixin:
     def test_type_company(self, proto_client_company):
         assert proto_client_company.type == Company._meta.verbose_name.title()
 
+    def test_type_trust(self, proto_client_trust):
+        assert proto_client_trust.type == Trust._meta.verbose_name.title()
+
     def test_type_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
             proto_client_individual.juristic_person_individual = None
@@ -397,11 +400,7 @@ class TestJuristicPersonMixin:
             proto_client_individual.type
 
     def test_get_configured_person_types(self):
-        configured_types = [
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
-        ]
+        configured_types = JuristicPersonMixin.get_configured_person_types()
 
         assert all(
             [
@@ -413,7 +412,7 @@ class TestJuristicPersonMixin:
             configured_types
         )
 
-    def test_juristic_person(self, proto_client_company, proto_client_individual):
+    def test_juristic_person(self, proto_client_company, proto_client_individual, proto_client_trust):
         assert (
             proto_client_company.juristic_person.get_full_name()
             == proto_client_company.juristic_person_company.get_full_name()
@@ -424,10 +423,16 @@ class TestJuristicPersonMixin:
             == proto_client_individual.juristic_person_individual.get_full_name()
         )
 
-    def test_juristic_person_none(self, proto_client_individual):
-        proto_client_individual.juristic_person_individual = None
+        assert (
+            proto_client_trust.juristic_person.get_full_name()
+            == proto_client_trust.juristic_person_trust.get_full_name()
+        )
 
-        assert proto_client_individual.juristic_person is None
+    def test_juristic_person_none_raises_exception(self, proto_client_individual):
+        with pytest.raises(ValidationError):
+            proto_client_individual.juristic_person_individual = None
+
+            proto_client_individual.juristic_person
 
     def test_juristic_person_setter_individual(self, proto_client_individual):
         proto_client_individual.juristic_person = None
@@ -453,14 +458,27 @@ class TestJuristicPersonMixin:
 
         assert proto_client_company.type == "Company"
 
+    def test_juristic_person_setter_trust(self, proto_client_trust):
+        proto_client_trust.juristic_person = None
+        proto_new_trust = TrustFactory.create()
+
+        proto_client_trust.juristic_person = proto_new_trust
+        assert (
+            proto_client_trust.juristic_person.get_full_name()
+            == proto_new_trust.get_full_name()
+        )
+
+        assert proto_client_trust.type == "Trust"
+
     def test_juristic_person_setter_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
             proto_client_individual.juristic_person = ""
 
     def test_juristic_person_setter_none(self, proto_client_individual):
-        assert proto_client_individual.juristic_person is not None
-        proto_client_individual.juristic_person = None
-        assert proto_client_individual.juristic_person is None
+        with pytest.raises(ValidationError):
+            assert proto_client_individual.juristic_person is not None
+            proto_client_individual.juristic_person = None
+            proto_client_individual.juristic_person
 
     def test_is_individual(self, proto_client_individual):
         assert proto_client_individual.is_individual
@@ -519,6 +537,13 @@ class TestClientModel:
             == proto_client_company.juristic_person_company.name
         )
 
+    def test_get_short_name_trust(self, proto_client_trust):
+
+        assert (
+            proto_client_trust.get_short_name()
+            == proto_client_trust.juristic_person_trust.name
+        )
+
     def test_get_full_name_individual(self, proto_client_individual):
         assert (
             proto_client_individual.get_full_name()
@@ -532,6 +557,13 @@ class TestClientModel:
             == proto_client_company.juristic_person_company.name
         )
 
+    def test_get_full_name_trust(self,):
+        proto_client_trust = CompanyClientFactory.build()
+        assert (
+            proto_client_trust.get_full_name()
+            == proto_client_trust.juristic_person_company.name
+        )
+
     def test_string_representation(self):
         proto_client_individual = IndividualClientFactory.create()
         assert (
@@ -541,7 +573,8 @@ class TestClientModel:
 
     def test_string_representation_fallback(self):
         proto_client_individual = IndividualClientFactory.create(account_id=None)
-        proto_client_individual.juristic_person_individual = None
+        proto_client_individual.juristic_person_individual.contact.first_name = None
+        proto_client_individual.juristic_person_individual.contact.last_name = None
 
         assert (
             str(proto_client_individual)
@@ -550,7 +583,8 @@ class TestClientModel:
 
     def test_string_representation_fallback_not_saved(self):
         proto_client_individual = IndividualClientFactory.build(account_id=None)
-        proto_client_individual.juristic_person_individual = None
+        proto_client_individual.juristic_person_individual.contact.first_name = None
+        proto_client_individual.juristic_person_individual.contact.last_name = None
 
         assert (
             str(proto_client_individual)

@@ -11,7 +11,7 @@ from atrade_backend.clients.models import (
     Client,
     Individual,
     Company,
-    Trust)
+    Trust, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST)
 from atrade_backend.clients.tests.factories import (
     IndividualClientFactory,
     IndividualFactory,
@@ -366,9 +366,9 @@ class DummyClientSerializer(ClientSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Client
         fields = (
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
         )
 
         managed = False
@@ -381,9 +381,9 @@ class TestClientSerializerMixin:
         serializer = DummyClientSerializer()
 
         serializer._set_client_type(instance=individual, data=None)
-        assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_company_by_instance(self):
 
@@ -391,9 +391,9 @@ class TestClientSerializerMixin:
         serializer = DummyClientSerializer()
 
         serializer._set_client_type(instance=company, data=None)
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_trust_by_instance(self):
 
@@ -401,9 +401,9 @@ class TestClientSerializerMixin:
         serializer = DummyClientSerializer()
 
         serializer._set_client_type(instance=trust, data=None)
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST in serializer.fields.keys()
 
     @pytest.mark.parametrize(
         "client_factories",
@@ -468,18 +468,18 @@ class TestClientSerializerV1:
         serializer = ClientSerializerV1()
 
         serializer._set_client_type(instance=None, data={"partnerType": "INDIVIDUAL"})
-        assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_company_by_data(self):
 
         serializer = ClientSerializerV1()
 
         serializer._set_client_type(instance=None, data={"partnerType": "ORGANIZATION"})
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_trust_by_data(self):
 
@@ -488,9 +488,9 @@ class TestClientSerializerV1:
         serializer._set_client_type(
             instance=None, data={"partnerType": "ORGANIZATION", "label": "ABC trust"}
         )
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST in serializer.fields.keys()
 
     @pytest.mark.parametrize(
         "client_factories",
@@ -541,13 +541,13 @@ class TestClientSerializerV1:
         client = client_factories.create(**factory_params)
 
         if client.is_individual:
-            client_field = "juristic_person_individual"
+            client_field = JURISTIC_PERSON_INDIVIDUAL
 
         elif client.is_company:
-            client_field = "juristic_person_company"
+            client_field = JURISTIC_PERSON_COMPANY
 
         elif client.is_trust:
-            client_field = "juristic_person_trust"
+            client_field = JURISTIC_PERSON_TRUST
 
         client_serializer = ClientSerializerV1(
             client,
@@ -724,9 +724,9 @@ class TestClientSerializerV2:
         serializer._set_client_type(
             instance=None, data={"client_type": Individual._meta.verbose_name.title()}
         )
-        assert "juristic_person_individual" in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_company_by_data(self):
 
@@ -735,9 +735,9 @@ class TestClientSerializerV2:
         serializer._set_client_type(
             instance=None, data={"client_type": Company._meta.verbose_name.title()}
         )
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" in serializer.fields.keys()
-        assert "juristic_person_trust" not in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST not in serializer.fields.keys()
 
     def test_set_client_type_trust_by_data(self):
 
@@ -746,9 +746,9 @@ class TestClientSerializerV2:
         serializer._set_client_type(
             instance=None, data={"client_type": Trust._meta.verbose_name.title()}
         )
-        assert "juristic_person_individual" not in serializer.fields.keys()
-        assert "juristic_person_company" not in serializer.fields.keys()
-        assert "juristic_person_trust" in serializer.fields.keys()
+        assert JURISTIC_PERSON_INDIVIDUAL not in serializer.fields.keys()
+        assert JURISTIC_PERSON_COMPANY not in serializer.fields.keys()
+        assert JURISTIC_PERSON_TRUST in serializer.fields.keys()
 
     def test_to_representation_sets_client_type(self):
         client = IndividualClientFactory.build(
@@ -811,13 +811,13 @@ class TestClientSerializerV2:
         client = client_factories.create(**factory_params)
 
         if client.is_individual:
-            client_field = "juristic_person_individual"
+            client_field = JURISTIC_PERSON_INDIVIDUAL
 
         elif client.is_company:
-            client_field = "juristic_person_company"
+            client_field = JURISTIC_PERSON_COMPANY
 
         elif client.is_trust:
-            client_field = "juristic_person_trust"
+            client_field = JURISTIC_PERSON_TRUST
 
         client_serializer = ClientSerializerV2(
             client,
