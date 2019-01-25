@@ -17,14 +17,18 @@ class DummyNestingModel(models.Model):
     field_2 = models.CharField(max_length=20)
     field_3 = models.CharField(max_length=20)
 
-    nested = models.ForeignKey(DummyModel, on_delete=CASCADE, related_name="nesting_model")
+    nested = models.ForeignKey(
+        DummyModel, on_delete=CASCADE, related_name="nesting_model"
+    )
 
     class Meta:
         managed = False
 
 
 class DummyRelatedModel(models.Model):
-    parent = models.ForeignKey(DummyNestingModel, on_delete=CASCADE, related_name="related_models")
+    parent = models.ForeignKey(
+        DummyNestingModel, on_delete=CASCADE, related_name="related_models"
+    )
     field_4 = models.CharField(max_length=20)
 
     class Meta:

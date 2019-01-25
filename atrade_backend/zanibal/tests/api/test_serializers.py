@@ -6,11 +6,11 @@ from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.models import Client, IdentifierType
-from atrade_backend.clients.tests.factories import (
-    BankFactory,
-    IndividualFactory,
+from atrade_backend.clients.tests.factories import BankFactory, IndividualFactory
+from atrade_backend.zanibal.utils import (
+    get_date_from_zanibal_timestamp,
+    get_zanibal_timestamp_from_date,
 )
-from atrade_backend.zanibal.utils import get_date_from_zanibal_timestamp, get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientMigrationSerializerV1,
     BankAccountMigrationSerializerV1,
@@ -162,19 +162,40 @@ class TestContactMigrationSerializerV1:
         zanibal_individual_data_sample["emailAddress2"] = "test_email@nowhere.com"
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = ContactMigrationSerializerV1()
-        internal_data = serializer.to_internal_value(data=zanibal_individual_data_sample)
+        internal_data = serializer.to_internal_value(
+            data=zanibal_individual_data_sample
+        )
 
-        assert internal_data["email_address"] != zanibal_individual_data_sample["emailAddress1"]
-        assert internal_data["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
-        assert internal_data["first_name"] != zanibal_individual_data_sample["firstName"]
+        assert (
+            internal_data["email_address"]
+            != zanibal_individual_data_sample["emailAddress1"]
+        )
+        assert (
+            internal_data["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
+        )
+        assert (
+            internal_data["first_name"] != zanibal_individual_data_sample["firstName"]
+        )
         assert internal_data["last_name"] != zanibal_individual_data_sample["lastName"]
 
         serializer = ContactMigrationSerializerV1(data=zanibal_individual_data_sample)
         serializer.is_valid(raise_exception=True)
-        assert serializer.validated_data["email_address"] != zanibal_individual_data_sample["emailAddress1"]
-        assert serializer.validated_data["cell_phone"] != zanibal_individual_data_sample["cellPhone"]
-        assert serializer.validated_data["first_name"] != zanibal_individual_data_sample["firstName"]
-        assert serializer.validated_data["last_name"] != zanibal_individual_data_sample["lastName"]
+        assert (
+            serializer.validated_data["email_address"]
+            != zanibal_individual_data_sample["emailAddress1"]
+        )
+        assert (
+            serializer.validated_data["cell_phone"]
+            != zanibal_individual_data_sample["cellPhone"]
+        )
+        assert (
+            serializer.validated_data["first_name"]
+            != zanibal_individual_data_sample["firstName"]
+        )
+        assert (
+            serializer.validated_data["last_name"]
+            != zanibal_individual_data_sample["lastName"]
+        )
 
 
 class TestJuristicPersonMigrationSerializerV1:
@@ -286,7 +307,9 @@ class TestIndividualMigrationSerializerV1:
         serializer = IndividualMigrationSerializerV1()
         assert serializer._generate_date_of_birth_from_id({}) is None
 
-    def test_to_internal_value_pre_sets_birth_date(self, zanibal_individual_data_sample):
+    def test_to_internal_value_pre_sets_birth_date(
+        self, zanibal_individual_data_sample
+    ):
         zanibal_individual_data_sample.pop("birthDate")
         serializer = IndividualMigrationSerializerV1()
 
@@ -294,13 +317,19 @@ class TestIndividualMigrationSerializerV1:
             zanibal_individual_data_sample
         )
 
-    def test_to_internal_value_pre_converts_zanibal_timestamp_to_date(self, zanibal_individual_data_sample):
+    def test_to_internal_value_pre_converts_zanibal_timestamp_to_date(
+        self, zanibal_individual_data_sample
+    ):
         serializer = IndividualMigrationSerializerV1()
 
-        dob = serializer._to_internal_value_pre(zanibal_individual_data_sample)["date_of_birth"]
+        dob = serializer._to_internal_value_pre(zanibal_individual_data_sample)[
+            "date_of_birth"
+        ]
         assert isinstance(dob, date)
 
-        assert dob == get_date_from_zanibal_timestamp(zanibal_individual_data_sample["birthDate"])
+        assert dob == get_date_from_zanibal_timestamp(
+            zanibal_individual_data_sample["birthDate"]
+        )
 
     def test_to_internal_value_pre_sets_date_of_death_for_deceased_estates(
         self, zanibal_individual_data_sample
@@ -322,7 +351,9 @@ class TestIndividualMigrationSerializerV1:
         dob_timestamp = serializer.to_representation(individual)["birthDate"]
 
         assert type(dob_timestamp) == int
-        assert dob_timestamp == get_zanibal_timestamp_from_date(individual.date_of_birth)
+        assert dob_timestamp == get_zanibal_timestamp_from_date(
+            individual.date_of_birth
+        )
 
     def test_to_representation_maps_identifier_type(self):
         serializer = IndividualMigrationSerializerV1()
@@ -334,32 +365,36 @@ class TestIndividualMigrationSerializerV1:
 
 
 class TestCompanyMigrationSerializerV1:
-    def test_to_internal_value_pre_defaults_tax_year_end(self, zanibal_organization_data_sample):
+    def test_to_internal_value_pre_defaults_tax_year_end(
+        self, zanibal_organization_data_sample
+    ):
         serializer = CompanyMigrationSerializerV1()
 
         ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
 
-        assert (
-            ret["tax_year_end"] == "0228"
+        assert ret["tax_year_end"] == "0228"
+
+    def test_to_internal_value_pre_sets_main_contact_details(
+        self, zanibal_organization_data_sample
+    ):
+        serializer = CompanyMigrationSerializerV1()
+
+        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
+
+        assert all(
+            field in ret["contact"]
+            for field in ["first_name", "last_name", "cell_phone", "email_address"]
         )
 
-    def test_to_internal_value_pre_sets_main_contact_details(self, zanibal_organization_data_sample):
-        serializer = CompanyMigrationSerializerV1()
-
-        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
-
-        assert all(field in ret["contact"] for field in ["first_name", "last_name", "cell_phone", "email_address"])
-
-    def test_to_internal_value_pre_scrambles_data(self, zanibal_organization_data_sample):
+    def test_to_internal_value_pre_scrambles_data(
+        self, zanibal_organization_data_sample
+    ):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1()
 
         ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
 
-        assert (
-            ret["name"]
-            != zanibal_organization_data_sample["label"]
-        )
+        assert ret["name"] != zanibal_organization_data_sample["label"]
 
 
 class TestTrustMigrationSerializerV1:
@@ -410,9 +445,14 @@ class TestClientMigrationSerializerV1:
 
         assert attrs["dwt_percentage"] == 0
 
-    def test_flat_data_serialization(self, zanibal_individual_data_sample, zanibal_organization_data_sample):
+    def test_flat_data_serialization(
+        self, zanibal_individual_data_sample, zanibal_organization_data_sample
+    ):
 
-        for data_sample in [zanibal_individual_data_sample, zanibal_organization_data_sample]:
+        for data_sample in [
+            zanibal_individual_data_sample,
+            zanibal_organization_data_sample,
+        ]:
             serializer = ClientMigrationSerializerV1(data=data_sample)
             serializer.is_valid(raise_exception=True)
             serializer.save()
@@ -465,20 +505,30 @@ class TestClientMigrationSerializerV1:
                     "firstName",  # Ignore next of kin fields that were copied to main contact
                     "middleName",
                     "lastName",
-                    "birthDate"  # Does not make sense to have for organization?
+                    "birthDate",  # Does not make sense to have for organization?
                 ]
 
-            expected = {k: v for k, v in data_sample.items() if k not in exclude and k not in different}
+            expected = {
+                k: v
+                for k, v in data_sample.items()
+                if k not in exclude and k not in different
+            }
             data = serializer.flat_data
 
             fields_to_compare = set(list(data.keys()) + list(data_sample.keys()))
-            fields_to_compare = [field for field in fields_to_compare if field not in exclude + different]
+            fields_to_compare = [
+                field for field in fields_to_compare if field not in exclude + different
+            ]
 
-            assert all(field in data.keys() for field in different)  # Make sure fields that differ are still in the output
+            assert all(
+                field in data.keys() for field in different
+            )  # Make sure fields that differ are still in the output
 
             # Find field differences - intentionally verbose to make debugging easier.
             for field in fields_to_compare:
-                assert data[field] == expected.get(field, "")  # Treat missing fields as blank for comparison purposes
+                assert data[field] == expected.get(
+                    field, ""
+                )  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
         self, zanibal_individual_data_sample

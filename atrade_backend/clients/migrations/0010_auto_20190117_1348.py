@@ -6,29 +6,50 @@ import phonenumber_field.modelfields
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0009_auto_20190115_1637'),
-    ]
+    dependencies = [("clients", "0009_auto_20190115_1637")]
 
     operations = [
         migrations.AlterField(
-            model_name='alternatecontact',
-            name='phone',
-            field=phonenumber_field.modelfields.PhoneNumberField(blank=True, help_text='Required if an email address is not provided. Must be provided in international format (e.g. +27 83 123 4567)', max_length=17, null=True, verbose_name='phone'),
+            model_name="alternatecontact",
+            name="phone",
+            field=phonenumber_field.modelfields.PhoneNumberField(
+                blank=True,
+                help_text="Required if an email address is not provided. Must be provided in international format (e.g. +27 83 123 4567)",
+                max_length=17,
+                null=True,
+                verbose_name="phone",
+            ),
         ),
         migrations.AlterField(
-            model_name='contact',
-            name='cell_phone',
-            field=phonenumber_field.modelfields.PhoneNumberField(help_text='Required. Must be unique to this client and provided in international format (e.g. +27 83 123 4567).', max_length=17, unique=True, verbose_name='cell phone'),
+            model_name="contact",
+            name="cell_phone",
+            field=phonenumber_field.modelfields.PhoneNumberField(
+                help_text="Required. Must be unique to this client and provided in international format (e.g. +27 83 123 4567).",
+                max_length=17,
+                unique=True,
+                verbose_name="cell phone",
+            ),
         ),
         migrations.AlterField(
-            model_name='contact',
-            name='home_phone',
-            field=phonenumber_field.modelfields.PhoneNumberField(blank=True, help_text='Must be provided in international format (e.g. +27 12 345 6789).', max_length=17, null=True, verbose_name='home phone'),
+            model_name="contact",
+            name="home_phone",
+            field=phonenumber_field.modelfields.PhoneNumberField(
+                blank=True,
+                help_text="Must be provided in international format (e.g. +27 12 345 6789).",
+                max_length=17,
+                null=True,
+                verbose_name="home phone",
+            ),
         ),
         migrations.AlterField(
-            model_name='contact',
-            name='work_phone',
-            field=phonenumber_field.modelfields.PhoneNumberField(blank=True, help_text='Must be provided in international format (e.g. +27 12 345 6789).', max_length=17, null=True, verbose_name='work phone'),
+            model_name="contact",
+            name="work_phone",
+            field=phonenumber_field.modelfields.PhoneNumberField(
+                blank=True,
+                help_text="Must be provided in international format (e.g. +27 12 345 6789).",
+                max_length=17,
+                null=True,
+                verbose_name="work phone",
+            ),
         ),
     ]

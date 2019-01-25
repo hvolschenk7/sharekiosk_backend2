@@ -11,7 +11,11 @@ from atrade_backend.clients.models import (
     Client,
     Individual,
     Company,
-    Trust, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST)
+    Trust,
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
+)
 from atrade_backend.clients.tests.factories import (
     IndividualClientFactory,
     IndividualFactory,
@@ -39,7 +43,8 @@ from ...api.serializers import (
     ClientSerializerMixin,
     ClientSerializerV2,
     CompanySerializerV1,
-    TrustSerializerV1)
+    TrustSerializerV1,
+)
 
 
 def test_validate_phone_number(valid_phone_numbers):
@@ -297,7 +302,10 @@ class TestJuristicPersonSerializerV1:
         serializer = juristic_person_serializer()
         person = person.build()
 
-        assert serializer.to_representation(person)["countryOfDomicile"] == person.residential_address.country
+        assert (
+            serializer.to_representation(person)["countryOfDomicile"]
+            == person.residential_address.country
+        )
 
 
 class TestIndividualSerializerV1:
@@ -344,7 +352,6 @@ class TestIndividualSerializerV1:
 
 
 class TestCompanySerializerV1:
-
     def test_to_representation_post_hard_codes_identifier_type(self):
         serializer = CompanySerializerV1()
         company = CompanyFactory.build()
@@ -407,13 +414,11 @@ class TestClientSerializerMixin:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_client_form_for_client_type_returns_form_individual(self, client_factories):
+    def test_get_client_form_for_client_type_returns_form_individual(
+        self, client_factories
+    ):
         client = client_factories.build()
         serializer = DummyClientSerializer(client)
 
@@ -424,10 +429,7 @@ class TestClientSerializerMixin:
         if client.is_trust:
             client_form = "TrustClientForm"
 
-        assert (
-            serializer._get_client_form_for_client_type().__name__
-            == client_form
-        )
+        assert serializer._get_client_form_for_client_type().__name__ == client_form
 
     def test_get_client_form_for_client_type_raises_exception_if_no_instance_or_data_available(
         self
@@ -444,7 +446,9 @@ class TestClientSerializerMixin:
         serializer = ClientSerializerV1(client)
 
         ret = serializer.to_internal_value(serializer.data)
-        form_data = serializer.flatten_json_data(ret, root_prefix=serializer.get_form_prefix())
+        form_data = serializer.flatten_json_data(
+            ret, root_prefix=serializer.get_form_prefix()
+        )
 
         form_data = serializer._form_data_to_representation_pre(form_data)
 
@@ -494,17 +498,15 @@ class TestClientSerializerV1:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.build(**factory_params)
         # Prep data for some randomized client instance
@@ -514,11 +516,17 @@ class TestClientSerializerV1:
         client_serializer.save()
 
         if client.is_individual:
-            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
         elif client.is_company:
-            db_client = Client.objects.get(juristic_person_company__registration_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
         elif client.is_trust:
-            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
 
         db_serializer = ClientSerializerV1(db_client)
 
@@ -526,17 +534,15 @@ class TestClientSerializerV1:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
         client_field = client.juristic_person_field_name
@@ -544,9 +550,7 @@ class TestClientSerializerV1:
         client_serializer = ClientSerializerV1(
             client,
             data={
-                client_field: {
-                    "contact": {"first_name": "John", "last_name": "Smith"}
-                }
+                client_field: {"contact": {"first_name": "John", "last_name": "Smith"}}
             },
             partial=True,
         )
@@ -560,14 +564,20 @@ class TestClientSerializerV1:
         expected_data[client_field]["contact"]["lastName"] = "Smith"
 
         if client.is_individual:
-            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
             expected_data["label"] = "John Smith"
 
         elif client.is_company:
-            db_client = Client.objects.get(juristic_person_company__registration_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
 
         elif client.is_trust:
-            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
 
         db_serializer = ClientSerializerV1(db_client)
 
@@ -632,7 +642,9 @@ class TestClientSerializerV1:
         assert ret["partnerType"] == "INDIVIDUAL"
 
     def test_to_representation_set_label_for_estate_lates(self):
-        individual = IndividualClientFactory.build(juristic_person_individual__date_of_death=timezone.now())
+        individual = IndividualClientFactory.build(
+            juristic_person_individual__date_of_death=timezone.now()
+        )
         serializer = ClientSerializerV1(individual)
         data = serializer.to_representation(individual)
 
@@ -756,17 +768,15 @@ class TestClientSerializerV2:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
     def test_create_creates_new_instance_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.build(**factory_params)
         # Prep data for some randomized client instance
@@ -776,11 +786,17 @@ class TestClientSerializerV2:
         client_serializer.save()
 
         if client.is_individual:
-            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
         elif client.is_company:
-            db_client = Client.objects.get(juristic_person_company__registration_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
         elif client.is_trust:
-            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
 
         db_serializer = ClientSerializerV2(db_client)
 
@@ -788,17 +804,15 @@ class TestClientSerializerV2:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
     def test_update_updated_client_record_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
         client_field = client.juristic_person_field_name
@@ -806,9 +820,7 @@ class TestClientSerializerV2:
         client_serializer = ClientSerializerV2(
             client,
             data={
-                client_field: {
-                    "contact": {"first_name": "John", "last_name": "Smith"}
-                }
+                client_field: {"contact": {"first_name": "John", "last_name": "Smith"}}
             },
             partial=True,
         )
@@ -822,14 +834,19 @@ class TestClientSerializerV2:
         expected_data[client_field]["contact"]["last_name"] = "Smith"
 
         if client.is_individual:
-            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
 
         elif client.is_company:
             db_client = Client.objects.get(
-                juristic_person_company__registration_number=client.juristic_person.identifier)
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
 
         elif client.is_trust:
-            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
 
         db_serializer = ClientSerializerV2(db_client)
 

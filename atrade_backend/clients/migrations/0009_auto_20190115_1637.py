@@ -5,21 +5,10 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0008_auto_20190114_0617'),
-    ]
+    dependencies = [("clients", "0008_auto_20190114_0617")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='company',
-            name='country_of_domicile',
-        ),
-        migrations.RemoveField(
-            model_name='individual',
-            name='country_of_domicile',
-        ),
-        migrations.RemoveField(
-            model_name='trust',
-            name='country_of_domicile',
-        ),
+        migrations.RemoveField(model_name="company", name="country_of_domicile"),
+        migrations.RemoveField(model_name="individual", name="country_of_domicile"),
+        migrations.RemoveField(model_name="trust", name="country_of_domicile"),
     ]

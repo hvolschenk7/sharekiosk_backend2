@@ -11,7 +11,9 @@ def get_date_from_zanibal_timestamp(value):
 def get_zanibal_timestamp_from_date(value):
     # Zanibal stores dates in the local time zone (!?), so we specify the timezone before converting to unix time.
     # See: https://stackoverflow.com/questions/1077285/how-to-specify-time-zone-utc-when-converting-to-unix-time-python
-    dt = datetime.combine(value, datetime.min.time(), pytz.timezone("UTC"))  # Get date as UTC
+    dt = datetime.combine(
+        value, datetime.min.time(), pytz.timezone("UTC")
+    )  # Get date as UTC
     dt = pytz.timezone("Africa/Lagos").normalize(dt)  # Convert to Nigeria time
 
     return int(time.mktime(dt.timetuple()) * 1000)  # Add Zanibal zero-padding

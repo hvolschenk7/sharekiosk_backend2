@@ -5,7 +5,14 @@ from datetime import date, datetime
 
 from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
 from ...core.api.serializers import FlatJSONSerializer
-from ...clients.models import Client, Individual, Contact, Bank, Company, JURISTIC_PERSON_INDIVIDUAL
+from ...clients.models import (
+    Client,
+    Individual,
+    Contact,
+    Bank,
+    Company,
+    JURISTIC_PERSON_INDIVIDUAL,
+)
 
 from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
 from ...core.forms import NestedModelForm, Span

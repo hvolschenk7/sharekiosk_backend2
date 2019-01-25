@@ -5,7 +5,12 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
-from ...models import Client, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST
+from ...models import (
+    Client,
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
+)
 from ..factories import (
     IndividualClientFactory,
     CompanyClientFactory,
@@ -21,10 +26,7 @@ from ...api.views import (
 
 
 @pytest.fixture(
-    params=[
-        ("v1", RetrieveClientAPIViewV1),
-        ("v2", RetrieveClientAPIViewV2),
-    ]
+    params=[("v1", RetrieveClientAPIViewV1), ("v2", RetrieveClientAPIViewV2)]
 )
 def retrieve_client_view_class(request):
     return request.param
@@ -33,40 +35,38 @@ def retrieve_client_view_class(request):
 class TestRetrieveClientAPIViews:
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_unauthorized(self, api_rf, api_user, client_factories, retrieve_client_view_class):
+    def test_get_unauthorized(
+        self, api_rf, api_user, client_factories, retrieve_client_view_class
+    ):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
 
         request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = retrieve_client_view_class[1].as_view()(
-            request, uuid=client.uuid
-        )
+        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
 
         assert response.status_code == 403
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_authorized_view(self, api_rf, api_user, client_factories, retrieve_client_view_class):
+    def test_get_authorized_view(
+        self, api_rf, api_user, client_factories, retrieve_client_view_class
+    ):
         factory_params = {}
         if isinstance(client_factories, IndividualClientFactory):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
 
@@ -112,7 +112,10 @@ class TestRetrieveClientAPIViews:
         if retrieve_client_view_class[0] == "v1":
             assert response.data["identifier"] == client.juristic_person.identifier
         else:
-            assert response.data[client_field]["identifier"] == client.juristic_person.identifier
+            assert (
+                response.data[client_field]["identifier"]
+                == client.juristic_person.identifier
+            )
 
 
 @pytest.fixture(
@@ -146,18 +149,16 @@ class TestRetrieveUpdateUserClientAPIViews:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_get_authorized_view(
         self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class
     ):
         factory_params = {"user": api_user}
         if isinstance(client_factories, IndividualClientFactory):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client_factories.create(**factory_params)
 
@@ -169,11 +170,7 @@ class TestRetrieveUpdateUserClientAPIViews:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_put_authorized_view_create_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
@@ -185,11 +182,17 @@ class TestRetrieveUpdateUserClientAPIViews:
         client = client_factories.build(**factory_params)
 
         if client.is_individual:
-            assert not Client.objects.filter(juristic_person_individual__identifier=client.juristic_person.identifier).exists()
+            assert not Client.objects.filter(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            ).exists()
         elif client.is_company:
-            assert not Client.objects.filter(juristic_person_company__registration_number=client.juristic_person.identifier).exists()
+            assert not Client.objects.filter(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            ).exists()
         elif client.is_trust:
-            assert not Client.objects.filter(juristic_person_trust__trust_number=client.juristic_person.identifier).exists()
+            assert not Client.objects.filter(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            ).exists()
 
         serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
         request = api_rf.put(
@@ -209,17 +212,25 @@ class TestRetrieveUpdateUserClientAPIViews:
             identifier = result["data"]["identifier"]
 
         if client.is_individual:
-            assert Client.objects.filter(juristic_person_individual__identifier=client.juristic_person.identifier).exists()
+            assert Client.objects.filter(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            ).exists()
             if retrieve_update_user_client_view_class[0] == "v2":
                 identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
 
         elif client.is_company:
-            assert Client.objects.filter(juristic_person_company__registration_number=client.juristic_person.identifier).exists()
+            assert Client.objects.filter(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            ).exists()
             if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_COMPANY]["registration_number"]
+                identifier = result["data"][JURISTIC_PERSON_COMPANY][
+                    "registration_number"
+                ]
 
         elif client.is_trust:
-            assert Client.objects.filter(juristic_person_trust__trust_number=client.juristic_person.identifier).exists()
+            assert Client.objects.filter(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            ).exists()
             if retrieve_update_user_client_view_class[0] == "v2":
                 identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
 
@@ -227,18 +238,16 @@ class TestRetrieveUpdateUserClientAPIViews:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_put_authorized_view_update_updates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
     ):
         factory_params = {"user": api_user}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params[f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"] = "7703175014085"
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
         assert client.juristic_person.contact.first_name != "John"
@@ -277,17 +286,25 @@ class TestRetrieveUpdateUserClientAPIViews:
             identifier = result["data"]["identifier"]
 
         if client.is_individual:
-            db_client = Client.objects.get(juristic_person_individual__identifier=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
             if retrieve_update_user_client_view_class[0] == "v2":
                 identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
 
         elif client.is_company:
-            db_client = Client.objects.get(juristic_person_company__registration_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
             if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_COMPANY]["registration_number"]
+                identifier = result["data"][JURISTIC_PERSON_COMPANY][
+                    "registration_number"
+                ]
 
         elif client.is_trust:
-            db_client = Client.objects.get(juristic_person_trust__trust_number=client.juristic_person.identifier)
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
             if retrieve_update_user_client_view_class[0] == "v2":
                 identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
 
@@ -308,13 +325,11 @@ class TestRetrieveUpdateUserClientAPIViews:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get(self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class):
+    def test_get(
+        self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class
+    ):
         factory_params = {"user": api_user}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
@@ -332,7 +347,10 @@ class TestRetrieveUpdateUserClientAPIViews:
         if retrieve_update_user_client_view_class[0] == "v1":
             assert result["data"]["identifier"] == client.juristic_person.identifier
         else:
-            assert result["data"][client_field]["identifier"] == client.juristic_person.identifier
+            assert (
+                result["data"][client_field]["identifier"]
+                == client.juristic_person.identifier
+            )
 
 
 class TestRetrieveClientNameAPIViewV1:
@@ -348,11 +366,7 @@ class TestRetrieveClientNameAPIViewV1:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_get_authorized_view(self, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)
@@ -390,11 +404,7 @@ class TestRetrieveClientNameAPIViewV1:
 
     @pytest.mark.parametrize(
         "client_factories",
-        [
-            IndividualClientFactory,
-            CompanyClientFactory,
-            TrustClientFactory,
-        ],
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_get(self, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)

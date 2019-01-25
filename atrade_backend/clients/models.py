@@ -780,7 +780,10 @@ class JuristicPersonMixin:
         return [
             name
             for name in JuristicPersonMixin.__dict__.keys()
-            if (name.startswith("juristic_person_") and not (name.endswith("_id") or name.endswith("_field_name")))
+            if (
+                name.startswith("juristic_person_")
+                and not (name.endswith("_id") or name.endswith("_field_name"))
+            )
         ]
 
     @property
@@ -833,7 +836,6 @@ class JuristicPersonMixin:
             )
 
         return active_person_types[0]
-
 
     @property
     def is_individual(self):

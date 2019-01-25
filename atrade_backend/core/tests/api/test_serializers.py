@@ -6,8 +6,12 @@ from rest_framework.exceptions import ErrorDetail
 from atrade_backend.clients.models import Bank
 from atrade_backend.clients.tests.factories import BankFactory
 from atrade_backend.core.models import ConnectionStatus
-from atrade_backend.core.tests.api.factories import DummyModel, DummyNestingModel, \
-    DummyNestingModelFactory, DummyRelatedModel
+from atrade_backend.core.tests.api.factories import (
+    DummyModel,
+    DummyNestingModel,
+    DummyNestingModelFactory,
+    DummyRelatedModel,
+)
 from atrade_backend.core.tests.factories import ConnectionStatusFactory
 from atrade_backend.users.models import User
 from atrade_backend.users.tests.factories import UserFactory
@@ -41,13 +45,17 @@ def test_get_error_details():
     assert details[2]["detail"] == "field_2: error_2_1"
 
 
-class DummySerializer(FlatJSONSerializer, NoneToBlankSerializerMixin, serializers.ModelSerializer):
+class DummySerializer(
+    FlatJSONSerializer, NoneToBlankSerializerMixin, serializers.ModelSerializer
+):
     class Meta:
         model = DummyModel
         fields = ("field_a", "field_2", "field_c")
 
 
-class DummyBrokenInheritanceSerializer(NoneToBlankSerializerMixin, serializers.ModelSerializer):
+class DummyBrokenInheritanceSerializer(
+    NoneToBlankSerializerMixin, serializers.ModelSerializer
+):
     class Meta:
         model = DummyModel
         fields = ("field_a", "field_2", "field_c")
@@ -68,27 +76,21 @@ class DummyFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
 
     class Meta:
         model = DummyNestingModel
-        fields = (
-            "field_1",
-            "field_2",
-            "field_3",
-            "nested",
-            "related_models"
-        )
+        fields = ("field_1", "field_2", "field_3", "nested", "related_models")
 
     def _form_data_to_representation_pre(self, form_data):
         return form_data
 
 
-class DummyBrokenInheritanceFlatJSONSerializer(FlatJSONSerializer, serializers.ModelSerializer):
+class DummyBrokenInheritanceFlatJSONSerializer(
+    FlatJSONSerializer, serializers.ModelSerializer
+):
 
     nested = DummyBrokenInheritanceSerializer()
 
     class Meta:
         model = DummyNestingModel
-        fields = (
-            "nested",
-        )
+        fields = ("nested",)
 
 
 class TestFlatJSONSerializer:
@@ -104,15 +106,21 @@ class TestFlatJSONSerializer:
 
     def test_to_internal_value_pre_nests_flat_json_data(self, data, flattened_data):
         serializer = DummyFlatJSONSerializer()
-        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data)
+        internal_data = FlatJSONSerializer._to_internal_value_pre(
+            serializer, flattened_data
+        )
 
         del data["related_models"]  # Don't know how to mock a ListSerializer :(
 
         assert internal_data == data
 
-    def test_to_internal_value_pre_nests_prefixed_json_data(self, data, flattened_data_prefix):
+    def test_to_internal_value_pre_nests_prefixed_json_data(
+        self, data, flattened_data_prefix
+    ):
         serializer = DummyFlatJSONSerializer()
-        internal_data = FlatJSONSerializer._to_internal_value_pre(serializer, flattened_data_prefix)
+        internal_data = FlatJSONSerializer._to_internal_value_pre(
+            serializer, flattened_data_prefix
+        )
 
         del data["related_models"]  # Don't know how to mock a ListSerializer :(
 
@@ -190,7 +198,9 @@ class TestFlatJSONSerializer:
 
         assert data == form_data
 
-    def test_flatten_json_data_outputs_correct_json_structure(self, data, flattened_data):
+    def test_flatten_json_data_outputs_correct_json_structure(
+        self, data, flattened_data
+    ):
         serializer = DummyFlatJSONSerializer()
         data = serializer.flatten_json_data(data)
 

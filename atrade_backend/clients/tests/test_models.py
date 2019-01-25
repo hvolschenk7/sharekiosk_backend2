@@ -16,7 +16,8 @@ from .factories import (
     IndividualFactory,
     CompanyFactory,
     CompanyClientFactory,
-    TrustFactory)
+    TrustFactory,
+)
 from ..models import (
     Bank,
     BankAccount,
@@ -34,7 +35,8 @@ from ..models import (
     get_default_client_group,
     DocumentType,
     Client,
-    Trust)
+    Trust,
+)
 
 
 def test_get_default_id_type():
@@ -412,7 +414,9 @@ class TestJuristicPersonMixin:
             configured_types
         )
 
-    def test_juristic_person(self, proto_client_company, proto_client_individual, proto_client_trust):
+    def test_juristic_person(
+        self, proto_client_company, proto_client_individual, proto_client_trust
+    ):
         assert (
             proto_client_company.juristic_person.get_full_name()
             == proto_client_company.juristic_person_company.get_full_name()

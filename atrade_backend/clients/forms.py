@@ -22,7 +22,10 @@ from .models import (
     Document,
     Trust,
     DocumentType,
-    JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY, JURISTIC_PERSON_TRUST)
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
+)
 from ..users.models import User
 
 
@@ -98,7 +101,7 @@ class ResidentialAddressForm(NestedModelForm):
 
         widgets = {
             "province": autocomplete.ListSelect2(),
-            "country": autocomplete.ListSelect2()
+            "country": autocomplete.ListSelect2(),
         }
 
 
@@ -112,7 +115,7 @@ class PostalAddressForm(NestedModelForm):
 
         widgets = {
             "province": autocomplete.ListSelect2(),
-            "country": autocomplete.ListSelect2()
+            "country": autocomplete.ListSelect2(),
         }
 
 
@@ -181,11 +184,7 @@ class ContactForm(NestedModelForm):
 
 class JuristicPersonFormMixin:
     class Meta:
-        fields = [
-            "tax_number",
-            "resident_status",
-            "fica_compliant",
-        ]
+        fields = ["tax_number", "resident_status", "fica_compliant"]
 
         abstract = True
 

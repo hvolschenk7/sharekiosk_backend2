@@ -198,7 +198,8 @@ class ZanibalClientID(TimeStampedModel):
             if (
                 alternate_contact is not None
                 and len(alternate_contact) > 0
-                and client_data.get("partnerType", "").lower() == Individual._meta.verbose_name.title().lower()
+                and client_data.get("partnerType", "").lower()
+                == Individual._meta.verbose_name.title().lower()
             ):
 
                 # De-serialize alternate contact foreign field for individuals.

@@ -13,7 +13,8 @@ from .factories import (
     CompanyClientFactory,
     DocumentTypeFactory,
     DocumentFactory,
-    TrustClientFactory)
+    TrustClientFactory,
+)
 
 
 @pytest.fixture

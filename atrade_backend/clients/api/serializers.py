@@ -29,9 +29,16 @@ from ...clients.models import (
     Individual,
     Company,
     Trust,
-    JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_TRUST, JURISTIC_PERSON_COMPANY)
-from ...core.api.serializers import FlatJSONSerializer, MappedFieldsSerializerMixin, UniqueFieldsMixin, \
-    NoneToBlankSerializerMixin
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_TRUST,
+    JURISTIC_PERSON_COMPANY,
+)
+from ...core.api.serializers import (
+    FlatJSONSerializer,
+    MappedFieldsSerializerMixin,
+    UniqueFieldsMixin,
+    NoneToBlankSerializerMixin,
+)
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
 
 DEFAULT_NONE = _("(none provided)")
@@ -53,7 +60,9 @@ def validate_phone_number(value):
     international_number = phonenumbers.format_number(
         number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
     )
-    validate_international_phonenumber(international_number)  # Run number through standard field validation
+    validate_international_phonenumber(
+        international_number
+    )  # Run number through standard field validation
 
     return international_number
 
@@ -235,7 +244,13 @@ def get_channel_representation(channel_value):
     return channel_value
 
 
-class BankSerializerV1(FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, UniqueFieldsMixin, serializers.ModelSerializer):
+class BankSerializerV1(
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    UniqueFieldsMixin,
+    serializers.ModelSerializer,
+):
     class Meta:
         model = models.Bank
         fields = ("name",)
@@ -243,7 +258,9 @@ class BankSerializerV1(FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFie
         field_mappings = {"name": "setttlementBankName"}
 
 
-class BankSerializerV2(FlatJSONSerializer, UniqueFieldsMixin, serializers.ModelSerializer):
+class BankSerializerV2(
+    FlatJSONSerializer, UniqueFieldsMixin, serializers.ModelSerializer
+):
 
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
@@ -262,7 +279,10 @@ class BankSerializerV2(FlatJSONSerializer, UniqueFieldsMixin, serializers.ModelS
 
 
 class BankAccountSerializerV1(
-    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
 
     bank_name = BankSerializerV1()
@@ -285,7 +305,9 @@ class BankAccountSerializerV1(
         }
 
 
-class BankAccountSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer):
+class BankAccountSerializerV2(
+    FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer
+):
 
     bank_name = BankSerializerV2()
 
@@ -310,7 +332,10 @@ class BankAccountSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers
 
 
 class ResidentialAddressSerializerV1(
-    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Serializer for residential addresses
@@ -354,7 +379,10 @@ class ResidentialAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerial
 
 
 class PostalAddressSerializerV1(
-    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
@@ -398,7 +426,10 @@ class PostalAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer)
 
 
 class AlternateContactSerializerV1(
-    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
     class Meta:
         model = models.AlternateContact
@@ -449,7 +480,10 @@ class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializ
 
 
 class ContactSerializerV1(
-    FlatJSONSerializer, NoneToBlankSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    NoneToBlankSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
 
     EMAIL_PLACEHOLDERS = [
@@ -572,7 +606,9 @@ class JuristicPersonSerializerV1(
         return ret
 
 
-class JuristicPersonSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer):
+class JuristicPersonSerializerV2(
+    FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer
+):
 
     contact = ContactSerializerV2()
 
@@ -594,7 +630,6 @@ class JuristicPersonSerializerV2(FlatJSONSerializer, CountryFieldMixin, serializ
 
 
 class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
-
     class Meta:
         model = models.Individual
         fields = (
@@ -687,7 +722,6 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
 
 
 class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
-
     class Meta:
         model = models.Company
 
@@ -725,7 +759,6 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
 
 
 class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
-
     class Meta:
         model = models.Company
         fields = (
@@ -923,10 +956,13 @@ class ClientSerializerMixin:
             # End date not defined - use blank.
             form_data["client-end"] = ""
 
+        form_data["client-client_group"] = form_data[
+            "client-client_group"
+        ].id  # Use client ID for dropdown
 
-        form_data["client-client_group"] = form_data["client-client_group"].id  # Use client ID for dropdown
-
-        form_data["bank_account-bank_name"] = form_data["bank_name-name"]  # Move bank name into the 'bank_account' section
+        form_data["bank_account-bank_name"] = form_data[
+            "bank_name-name"
+        ]  # Move bank name into the 'bank_account' section
         del form_data["bank_name-name"]
 
         try:
@@ -938,9 +974,9 @@ class ClientSerializerMixin:
             pass
 
         try:
-            form_data[
+            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"] = form_data[
                 f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"
-            ] = form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"].strftime(
+            ].strftime(
                 "%Y-%m-%d"
             )  # Convert date to text string representation
         except KeyError:
@@ -949,12 +985,12 @@ class ClientSerializerMixin:
 
         try:
             # Set dropdown values for tax year end (date + month)
-            form_data[
-                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"
-            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].day
-            form_data[
-                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"
-            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].month
+            form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"] = form_data[
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end"
+            ].day
+            form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"] = form_data[
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end"
+            ].month
 
             del form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"]
         except KeyError:
@@ -963,12 +999,12 @@ class ClientSerializerMixin:
 
         try:
             # Set dropdown values for tax year end (date + month)
-            form_data[
-                f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"
-            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].day
-            form_data[
-                f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"
-            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].month
+            form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"] = form_data[
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end"
+            ].day
+            form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"] = form_data[
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end"
+            ].month
 
             del form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"]
         except KeyError:
@@ -977,7 +1013,9 @@ class ClientSerializerMixin:
 
         try:
             if form_data["client-dwt_exemption_code"] == "0":
-                form_data["client-dwt_exemption_code"] = ""  # Enter blank exemption code for individual clients.
+                form_data[
+                    "client-dwt_exemption_code"
+                ] = ""  # Enter blank exemption code for individual clients.
         except KeyError:
             # No DWT exemption code - ignore
             pass
@@ -998,8 +1036,9 @@ class ClientSerializerMixin:
                 self.to_internal_value(self.data), validated_data
             )
 
-        form_data = self.flatten_json_data(validated_data,
-                                           root_prefix=self.get_form_prefix())  # HTML form data cannot be nested.
+        form_data = self.flatten_json_data(
+            validated_data, root_prefix=self.get_form_prefix()
+        )  # HTML form data cannot be nested.
 
         form_data = self._form_data_to_representation_pre(form_data)
 
@@ -1095,7 +1134,9 @@ class ClientSerializerV1(
     def _form_data_to_internal_value_pre(self, form_data):
 
         try:
-            form_data["client-start"] = datetime.datetime.strptime(form_data["client-start"], "%Y-%m-%d").date()
+            form_data["client-start"] = datetime.datetime.strptime(
+                form_data["client-start"], "%Y-%m-%d"
+            ).date()
         except KeyError:
             # Start date not defined - ignore.
             pass
@@ -1108,7 +1149,9 @@ class ClientSerializerV1(
 
         try:
             if form_data["client-end"] != "":
-                form_data["client-end"] = datetime.datetime.strptime(form_data["client-end"], "%Y-%m-%d").date()
+                form_data["client-end"] = datetime.datetime.strptime(
+                    form_data["client-end"], "%Y-%m-%d"
+                ).date()
         except KeyError:
             # End date not defined - use blank.
             form_data["client-end"] = ""
@@ -1119,18 +1162,20 @@ class ClientSerializerV1(
             else:
                 raise e
 
-        form_data["client-client_group"] = get_client_group_representation(form_data["client-client_group"])
+        form_data["client-client_group"] = get_client_group_representation(
+            form_data["client-client_group"]
+        )
 
-        form_data["bank_name"] = {
-            "name": form_data["bank_account-bank_name"]
-        }
+        form_data["bank_name"] = {"name": form_data["bank_account-bank_name"]}
 
         form_data["bank_account-bank_name"] = form_data["bank_name"]
 
         try:
-            form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"] = get_identifier_type_representation(form_data[
+            form_data[
                 f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"
-            ])
+            ] = get_identifier_type_representation(
+                form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-identifier_type"]
+            )
         except KeyError:
             # Type not set - ignore
             pass
@@ -1138,24 +1183,28 @@ class ClientSerializerV1(
         try:
             form_data[
                 f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"
-            ] = datetime.datetime.strptime(form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], "%Y-%m-%d").date()
+            ] = datetime.datetime.strptime(
+                form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], "%Y-%m-%d"
+            ).date()
         except KeyError:
             # Birth date not available - ignore
             pass
         except TypeError as e:
-            if isinstance(form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], datetime.date):
+            if isinstance(
+                form_data[f"{JURISTIC_PERSON_INDIVIDUAL}-date_of_birth"], datetime.date
+            ):
                 # Already a date - ignore
                 pass
             else:
                 raise e
 
         try:
-            form_data[
-                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"
-            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].day
-            form_data[
-                f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"
-            ] = form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"].month
+            form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end_0"] = form_data[
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end"
+            ].day
+            form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end_1"] = form_data[
+                f"{JURISTIC_PERSON_COMPANY}-tax_year_end"
+            ].month
 
             del form_data[f"{JURISTIC_PERSON_COMPANY}-tax_year_end"]
         except KeyError:
@@ -1163,12 +1212,12 @@ class ClientSerializerV1(
             pass
 
         try:
-            form_data[
-                f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"
-            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].day
-            form_data[
-                f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"
-            ] = form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"].month
+            form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end_0"] = form_data[
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end"
+            ].day
+            form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end_1"] = form_data[
+                f"{JURISTIC_PERSON_TRUST}-tax_year_end"
+            ].month
 
             del form_data[f"{JURISTIC_PERSON_TRUST}-tax_year_end"]
         except KeyError:
@@ -1185,19 +1234,17 @@ class ClientSerializerV1(
 
         if data != empty and data is not None:
             # Assume data is in 'to_representation' format.
-            partner_type = data.get("partnerType", data.get(f"{self.get_form_prefix()}-partnerType", "")).lower()
+            partner_type = data.get(
+                "partnerType", data.get(f"{self.get_form_prefix()}-partnerType", "")
+            ).lower()
             if partner_type != "":
                 # Set type based on legacy 'partnerType' field name.
-                if (
-                    partner_type
-                    == Individual._meta.verbose_name.title().lower()
-                ):
+                if partner_type == Individual._meta.verbose_name.title().lower():
                     unselected_types.remove(JURISTIC_PERSON_INDIVIDUAL)
-                elif (
-                    partner_type
-                    == "organization"
-                ):
-                    label = data.get("label", data.get(f"{self.get_form_prefix()}-label", "")).lower()
+                elif partner_type == "organization":
+                    label = data.get(
+                        "label", data.get(f"{self.get_form_prefix()}-label", "")
+                    ).lower()
                     if label.endswith("trust"):
                         unselected_types.remove(JURISTIC_PERSON_TRUST)
                     else:
@@ -1369,7 +1416,9 @@ class ClientSerializerV2(
 
         if data != empty and data is not None:
             try:
-                client_type = data.get("client_type", data.get(f"{self.get_form_prefix()}-client_type", "")).lower()
+                client_type = data.get(
+                    "client_type", data.get(f"{self.get_form_prefix()}-client_type", "")
+                ).lower()
                 if client_type == Individual._meta.verbose_name.title().lower():
                     unselected_types.remove(JURISTIC_PERSON_INDIVIDUAL)
 

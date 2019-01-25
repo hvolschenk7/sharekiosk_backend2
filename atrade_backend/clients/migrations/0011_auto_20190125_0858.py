@@ -6,19 +6,21 @@ import uuid
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0010_auto_20190117_1348'),
-    ]
+    dependencies = [("clients", "0010_auto_20190117_1348")]
 
     operations = [
         migrations.AlterField(
-            model_name='client',
-            name='uuid',
-            field=models.UUIDField(db_index=True, default=uuid.uuid4, editable=False, unique=True),
+            model_name="client",
+            name="uuid",
+            field=models.UUIDField(
+                db_index=True, default=uuid.uuid4, editable=False, unique=True
+            ),
         ),
         migrations.AlterField(
-            model_name='document',
-            name='uuid',
-            field=models.UUIDField(db_index=True, default=uuid.uuid4, editable=False, unique=True),
+            model_name="document",
+            name="uuid",
+            field=models.UUIDField(
+                db_index=True, default=uuid.uuid4, editable=False, unique=True
+            ),
         ),
     ]

@@ -19,11 +19,21 @@ from atrade_backend.clients.api.serializers import (
     JuristicPersonSerializerV1,
     TrustSerializerV1,
     ClientSerializerV1,
-    get_identifier_type_id, get_identifier_type_representation)
+    get_identifier_type_id,
+    get_identifier_type_representation,
+)
 from atrade_backend.users.api.serializers import UserSerializerV1
-from atrade_backend.zanibal.utils import get_date_from_zanibal_timestamp, get_zanibal_timestamp_from_date
+from atrade_backend.zanibal.utils import (
+    get_date_from_zanibal_timestamp,
+    get_zanibal_timestamp_from_date,
+)
 from config.settings.base import REDIS_LOGGER
-from ...clients.models import AddressModel, Bank, JURISTIC_PERSON_INDIVIDUAL, JURISTIC_PERSON_COMPANY
+from ...clients.models import (
+    AddressModel,
+    Bank,
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_COMPANY,
+)
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...core.templatetags.logging_extras import SUCCESS, DANGER
 
@@ -85,9 +95,7 @@ class BankMigrationSerializerV1(BankSerializerV1):
         return value
 
 
-class BankAccountMigrationSerializerV1(
-    BankAccountSerializerV1
-):
+class BankAccountMigrationSerializerV1(BankAccountSerializerV1):
     bank_name = BankMigrationSerializerV1()
 
     def validate(self, attrs):
@@ -147,29 +155,26 @@ class AddressMigrationSerializerMixinV1:
 
 
 class ResidentialAddressMigrationSerializerV1(
-    ResidentialAddressSerializerV1,
-    AddressMigrationSerializerMixinV1,
+    ResidentialAddressSerializerV1, AddressMigrationSerializerMixinV1
 ):
     """
     Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
     """
+
     pass
 
 
 class PostalAddressMigrationSerializerV1(
-    PostalAddressSerializerV1,
-    AddressMigrationSerializerMixinV1,
+    PostalAddressSerializerV1, AddressMigrationSerializerMixinV1
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
     """
+
     pass
 
 
-class AlternateContactMigrationSerializerV1(
-    AlternateContactSerializerV1
-):
-
+class AlternateContactMigrationSerializerV1(AlternateContactSerializerV1):
     def validate_phone(self, value):
         number = super().validate_phone(value)
 
@@ -302,13 +307,14 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
         ret = super()._to_internal_value_pre(data)
 
         # Copy residential address to postal address if no postal address is available
-        postal_address_fields = [
-            field.name for field in self.fields["postal_address"]
-        ]
+        postal_address_fields = [field.name for field in self.fields["postal_address"]]
         if "postal_address" not in ret and "residential_address" in ret:
             ret["postal_address"] = {}  # Add postal address placeholder so long.
 
-        if all(ret["postal_address"].get(field, None) is None for field in postal_address_fields):
+        if all(
+            ret["postal_address"].get(field, None) is None
+            for field in postal_address_fields
+        ):
             for field in postal_address_fields:
                 try:
                     ret["postal_address"][field] = ret["residential_address"][field]
@@ -329,9 +335,7 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
         return ret
 
 
-class IndividualMigrationSerializerV1(
-    JuristicPersonMigrationSerializerV1,
-):
+class IndividualMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
     class Meta:
         model = models.Individual
         fields = (
@@ -355,7 +359,7 @@ class IndividualMigrationSerializerV1(
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
             "identifier_type": "identifierType",
-            "date_of_birth": "birthDate"
+            "date_of_birth": "birthDate",
         }
 
     @classmethod
@@ -428,9 +432,7 @@ class IndividualMigrationSerializerV1(
         return ret
 
 
-class CompanyMigrationSerializerV1(
-    JuristicPersonMigrationSerializerV1,
-):
+class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
     class Meta:
         model = models.Company
 
@@ -462,16 +464,24 @@ class CompanyMigrationSerializerV1(
 
         if "contact" in ret and "alternate_contact" in ret["contact"]:
             if ret["contact"].get("first_name", None) is None:
-                ret["contact"]["first_name"] = "".join(ret["contact"]["alternate_contact"]["name"].split()[:-1])
+                ret["contact"]["first_name"] = "".join(
+                    ret["contact"]["alternate_contact"]["name"].split()[:-1]
+                )
 
             if ret["contact"].get("last_name", None) is None:
-                ret["contact"]["last_name"] = "".join(ret["contact"]["alternate_contact"]["name"].split()[-1])
+                ret["contact"]["last_name"] = "".join(
+                    ret["contact"]["alternate_contact"]["name"].split()[-1]
+                )
 
             if ret["contact"].get("cell_phone", None) is None:
-                ret["contact"]["cell_phone"] = ret["contact"]["alternate_contact"]["phone"]
+                ret["contact"]["cell_phone"] = ret["contact"]["alternate_contact"][
+                    "phone"
+                ]
 
             if ret["contact"].get("email_address", None) is None:
-                ret["contact"]["email_address"] = ret["contact"]["alternate_contact"]["email"]
+                ret["contact"]["email_address"] = ret["contact"]["alternate_contact"][
+                    "email"
+                ]
 
         ret["tax_year_end"] = "0228"
 
@@ -481,9 +491,7 @@ class CompanyMigrationSerializerV1(
             original_name = ret["name"]
             ret["name"] = fake.company()
 
-            log_message = (
-                f"Anonymized company name: {original_name} -> {ret['name']}."
-            )
+            log_message = f"Anonymized company name: {original_name} -> {ret['name']}."
 
             redis_logger.info(
                 log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
@@ -512,9 +520,7 @@ class TrustMigrationSerializerV1(
     pass  # Only keep class definition to define inheritance hierarchy.
 
 
-class ClientMigrationSerializerV1(
-    ClientSerializerV1,
-):
+class ClientMigrationSerializerV1(ClientSerializerV1):
 
     user = UserMigrationSerializerV1()
 

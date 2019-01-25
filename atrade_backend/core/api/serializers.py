@@ -244,12 +244,16 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         super().__init__(instance=instance, data=data, **kwargs)
 
         for field in self.fields.values():
-            if isinstance(field, Serializer) and not isinstance(field, FlatJSONSerializer):
+            if isinstance(field, Serializer) and not isinstance(
+                field, FlatJSONSerializer
+            ):
                 raise TypeError(
                     "All nested serializer fields of FlatJSONSerializers must also inherit from FlatJSONSerializer."
                 )
 
-        self._assign_field_instances(self)  # Propagate instances down the foreign key field hierarchies
+        self._assign_field_instances(
+            self
+        )  # Propagate instances down the foreign key field hierarchies
 
     @property
     def flat_data(self):
@@ -459,7 +463,9 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         """
         nested_data = {}
 
-        for k, v in {**data}.items():  # Make a copy so that we can delete items from original data in loop.
+        for k, v in {
+            **data
+        }.items():  # Make a copy so that we can delete items from original data in loop.
 
             prefix = f"{field.field_name}-"
 
