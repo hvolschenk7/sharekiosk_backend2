@@ -23,10 +23,7 @@ def rgetattr(obj, attr, *args):
     Recursively looks for all attributes 'attr' in 'obj'.
 
     :param obj: The root object to find the attribute for.
-    :param attr: Teh attribute to look for
-    :param args:
-
-    :return:
+    :param attr: The attribute to look for
     """
 
     def _getattr(obj, attr):

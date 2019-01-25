@@ -4,11 +4,8 @@ from datetime import datetime
 from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
-from djangoyearlessdate.forms import YearlessDateField
-from djangoyearlessdate.helpers import YearlessDate
 from faker import Faker
 from faker_e164.providers import E164Provider
-from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients import models
@@ -46,16 +43,6 @@ class UserMigrationSerializerV1(UserSerializerV1):
 
 
 class BankMigrationSerializerV1(BankSerializerV1):
-    # def __init__(self, instance=None, data=empty, **kwargs):
-    #     super().__init__(instance=instance, data=data, **kwargs)
-    #
-    #     # Bank names need to exist already during migration - remove uniqueness check.
-    #     self.fields["name"].validators = [
-    #         validator
-    #         for validator in self.fields["name"].validators
-    #         if not isinstance(validator, UniqueValidator)
-    #     ]
-
     def validate_name(self, value):
         """
         Tries to correct the various duplicate bank names stored on the legacy Zanibal system by converting them to
