@@ -2,25 +2,24 @@
 Base settings to build other settings files upon.
 """
 
-import environ
+import os
 import redis
+from dotenv import load_dotenv
+from pathlib import Path  # python3 only
 
-ROOT_DIR = (
-    environ.Path(__file__) - 3
-)  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
-APPS_DIR = ROOT_DIR.path("atrade_backend")
+ROOT_DIR = Path(__file__).parents[
+    2
+]  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
 
-env = environ.Env()
+APPS_DIR = Path(ROOT_DIR) / "atrade_backend"
 
-READ_DOT_ENV_FILE = env.bool("DJANGO_READ_DOT_ENV_FILE", default=True)
-if READ_DOT_ENV_FILE:
-    # OS environment variables take precedence over variables from .env
-    env.read_env(str(ROOT_DIR.path(".env")))
+env_path = Path(ROOT_DIR) / ".env"
+load_dotenv(dotenv_path=env_path)
 
 # GENERAL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
-DEBUG = env.bool("DJANGO_DEBUG", False)
+DEBUG = bool(os.getenv("DJANGO_DEBUG", False))
 # Local time zone. Choices are
 # http://en.wikipedia.org/wiki/List_of_tz_zones_by_name
 # though not all of them may be available with every OS.
@@ -41,7 +40,6 @@ USE_TZ = True
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
 # Use pgbouncer for connection pools - https://pgbouncer.github.io/usage.html
-# DATABASES = {"default": env.db("DATABASE_URL", default="postgres:///atrade_backend")}
 DATABASES = {
     "default": {
         "NAME": "atrade_backend",
@@ -57,9 +55,11 @@ DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 # https://django-tenants.readthedocs.io/en/latest/install.html#basin c-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
-DATABASES["default"]["CONN_MAX_AGE"] = env.int(
-    "CONN_MAX_AGE", default=None
-)  # noqa F405
+conn_max_age = os.getenv("CONN_MAX_AGE", None)
+if conn_max_age is not None:
+    conn_max_age = int(conn_max_age)
+
+DATABASES["default"]["CONN_MAX_AGE"] = conn_max_age  # noqa F405
 
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
@@ -91,7 +91,7 @@ CACHALOT_UNCACHABLE_TABLES = frozenset(
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": env("REDIS_URL"),
+        "LOCATION": os.getenv("REDIS_URL"),
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             # Mimicing memcache behavior.
@@ -107,7 +107,7 @@ CACHES = {
 # REDIS
 # ------------------------------------------------------------------------------
 # https://github.com/andymccurdy/redis-py
-REDIS_URL = env("REDIS_URL")
+REDIS_URL = os.getenv("REDIS_URL")
 
 # URLS
 # ------------------------------------------------------------------------------
@@ -267,13 +267,13 @@ MIDDLEWARE = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-root
 # https://django-tenants.readthedocs.io/en/latest/static.html#static-files-aware-tenant
-STATIC_ROOT = str(ROOT_DIR("staticfiles"))
+STATIC_ROOT = str(ROOT_DIR / "staticfiles")
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-url
 STATIC_URL = "/static/"
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#std:setting-STATICFILES_DIRS
-STATICFILES_DIRS = [str(APPS_DIR.path("static"))]
+STATICFILES_DIRS = [str(APPS_DIR / "static")]
 
-MULTITENANT_STATICFILES_DIRS = [str(APPS_DIR.path("tenants/%s/static"))]
+MULTITENANT_STATICFILES_DIRS = [str(APPS_DIR / "tenants/%s/static")]
 
 # https://docs.djangoproject.com/en/dev/ref/contrib/staticfiles/#staticfiles-finders
 STATICFILES_FINDERS = [
@@ -289,7 +289,7 @@ DEFAULT_FILE_STORAGE = "django_tenants.files.storage.TenantFileSystemStorage"
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-root
 # https://django-tenants.readthedocs.io/en/latest/static.html#media-files-aware-tenant
-MEDIA_ROOT = str(APPS_DIR("media"))
+MEDIA_ROOT = str(APPS_DIR / "media")
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
 
@@ -301,7 +301,7 @@ TEMPLATES = [
         # https://docs.djangoproject.com/en/dev/ref/settings/#std:setting-TEMPLATES-BACKEND
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         # https://docs.djangoproject.com/en/dev/ref/settings/#template-dirs
-        "DIRS": [str(APPS_DIR.path("templates"))],
+        "DIRS": [str(APPS_DIR / "templates")],
         "OPTIONS": {
             # https://docs.djangoproject.com/en/dev/ref/settings/#template-debug
             "debug": DEBUG,
@@ -329,7 +329,7 @@ TEMPLATES = [
 ]
 
 # https://django-tenants.readthedocs.io/en/latest/templates.html?highlight=templates#specializing-templates-based-on-tenants
-MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR.path("tenants/%s/templates"))]
+MULTITENANT_TEMPLATE_DIRS = [str(APPS_DIR / "tenants/%s/templates")]
 
 # http://django-crispy-forms.readthedocs.io/en/latest/install.html#template-packs
 CRISPY_TEMPLATE_PACK = "bootstrap4"
@@ -337,13 +337,13 @@ CRISPY_TEMPLATE_PACK = "bootstrap4"
 # FIXTURES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#fixture-dirs
-FIXTURE_DIRS = (str(APPS_DIR.path("fixtures")),)
+FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 
 # EMAIL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
-EMAIL_BACKEND = env(
-    "DJANGO_EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = os.getenv(
+    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
 )
 
 # ADMIN
@@ -357,7 +357,7 @@ MANAGERS = ADMINS
 
 # django-allauth
 # ------------------------------------------------------------------------------
-ACCOUNT_ALLOW_REGISTRATION = env.bool("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True)
+ACCOUNT_ALLOW_REGISTRATION = bool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True))
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
 ACCOUNT_AUTHENTICATION_METHOD = "username"
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
@@ -403,17 +403,17 @@ REST_AUTH_SERIALIZERS = {
 
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_BACKEND_URL = env("ZANIBAL_BACKEND_URL")
-ZANIBAL_API_USERNAME = env("ZANIBAL_API_USERNAME")
-ZANIBAL_API_PASSWORD = env("ZANIBAL_API_PASSWORD")
-ZANIBAL_API_ENDPOINT = env("ZANIBAL_API_ENDPOINT")
+ZANIBAL_BACKEND_URL = os.getenv("ZANIBAL_BACKEND_URL")
+ZANIBAL_API_USERNAME = os.getenv("ZANIBAL_API_USERNAME")
+ZANIBAL_API_PASSWORD = os.getenv("ZANIBAL_API_PASSWORD")
+ZANIBAL_API_ENDPOINT = os.getenv("ZANIBAL_API_ENDPOINT")
 ZANIBAL_DATA_SCRAMBLE = True
 
-REGISTRY_API_HOST = env("REGISTRY_API_HOST")
-REGISTRY_API_PORT = env("REGISTRY_API_PORT")
-REGISTRY_API_ENDPOINT = env("REGISTRY_API_ENDPOINT")
-REGISTRY_API_USERNAME = env("REGISTRY_API_USERNAME")
-REGISTRY_API_PASSWORD = env("REGISTRY_API_PASSWORD")
+REGISTRY_API_HOST = os.getenv("REGISTRY_API_HOST")
+REGISTRY_API_PORT = os.getenv("REGISTRY_API_PORT")
+REGISTRY_API_ENDPOINT = os.getenv("REGISTRY_API_ENDPOINT")
+REGISTRY_API_USERNAME = os.getenv("REGISTRY_API_USERNAME")
+REGISTRY_API_PASSWORD = os.getenv("REGISTRY_API_PASSWORD")
 
 DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap4-responsive.html"
 
@@ -424,8 +424,8 @@ REDIS_LOGGER = "redis_logger"
 
 # Clickatell SMS integration
 # https://www.clickatell.com/developers/platform/
-CLICKATELL_API_ENDPOINT = env("CLICKATELL_API_ENDPOINT")
-CLICKATELL_API_KEY = env("CLICKATELL_API_KEY")
+CLICKATELL_API_ENDPOINT = os.getenv("CLICKATELL_API_ENDPOINT")
+CLICKATELL_API_KEY = os.getenv("CLICKATELL_API_KEY")
 
 # Explorer
 # https://github.com/groveco/django-sql-explorer#settings
@@ -453,8 +453,8 @@ DRAMATIQ_BROKER = {
 # Switch to pickled encoder instead - see: https://github.com/Bogdanp/dramatiq/issues/17
 DRAMATIQ_ENCODER = "dramatiq.encoder.PickleEncoder"
 
-MARKET_OPEN = env("MARKET_OPEN")
-MARKET_CLOSE = env("MARKET_CLOSE")
+MARKET_OPEN = os.getenv("MARKET_OPEN")
+MARKET_CLOSE = os.getenv("MARKET_CLOSE")
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"

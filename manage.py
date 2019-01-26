@@ -1,20 +1,17 @@
 #!/usr/bin/env python
 import os
 import sys
-import environ
+from dotenv import load_dotenv
+from pathlib import Path  # python3 only
 
-from unsync import unsync  # Import unsync to set event loop and start ambient unsync thread
+from unsync import (
+    unsync,
+)  # Import unsync to set event loop and start ambient unsync thread
 
-ROOT_DIR = (
-    environ.Path(__file__) - 1
-)  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
+ROOT_DIR = Path(__file__).parents[0]  # (atrade_backend/manage.py - 1 = atrade_backend/)
 
-env = environ.Env()
-
-READ_DOT_ENV_FILE = env.bool("DJANGO_READ_DOT_ENV_FILE", default=True)
-if READ_DOT_ENV_FILE:
-    # OS environment variables take precedence over variables from .env
-    env.read_env(str(ROOT_DIR.path(".env")))
+env_path = Path(ROOT_DIR) / ".env"
+load_dotenv(dotenv_path=env_path)
 
 if __name__ == "__main__":
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.local")

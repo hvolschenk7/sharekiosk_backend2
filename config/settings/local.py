@@ -7,9 +7,9 @@ from .base import *  # noqa
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
 DEBUG = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
-SECRET_KEY = env(
+SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY",
-    default="KJgfzul0NPjOLA33YTp4DJzwIxHvAhx94T1jedaHfM8f9VtQ2GDpF1C9FH0X0PX1",
+    "KJgfzul0NPjOLA33YTp4DJzwIxHvAhx94T1jedaHfM8f9VtQ2GDpF1C9FH0X0PX1",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = [

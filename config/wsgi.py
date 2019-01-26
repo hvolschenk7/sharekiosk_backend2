@@ -15,7 +15,8 @@ framework.
 """
 import os
 import sys
-import environ
+from dotenv import load_dotenv
+from pathlib import Path  # python3 only
 
 from django.core.wsgi import get_wsgi_application
 from django.db.backends.signals import connection_created
@@ -28,18 +29,17 @@ app_path = os.path.abspath(
 )
 sys.path.append(os.path.join(app_path, "atrade_backend"))
 
-ROOT_DIR = (
-    environ.Path(__file__) - 2
-)  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
 
-env = environ.Env()
+ROOT_DIR = Path(__file__).parents[
+    1
+]  # (atrade_backend/config/wsgi.py - 2 = atrade_backend/)
 
-READ_DOT_ENV_FILE = env.bool("DJANGO_READ_DOT_ENV_FILE", default=True)
-if READ_DOT_ENV_FILE:
-    # OS environment variables take precedence over variables from .env
-    env.read_env(str(ROOT_DIR.path(".env")))
+env_path = Path(ROOT_DIR) / ".env"
+load_dotenv(dotenv_path=env_path)
 
-if env("DJANGO_SETTINGS_MODULE") == ("config.settings.production" or "config.settings.staging"):
+if os.getenv("DJANGO_SETTINGS_MODULE") == (
+    "config.settings.production" or "config.settings.staging"
+):
     from raven.contrib.django.raven_compat.middleware.wsgi import Sentry
 # We defer to a DJANGO_SETTINGS_MODULE already in the environment. This breaks
 # if running multiple sites in the same mod_wsgi process. To fix this, use
@@ -51,7 +51,9 @@ if env("DJANGO_SETTINGS_MODULE") == ("config.settings.production" or "config.set
 # file. This includes Django's development server, if the WSGI_APPLICATION
 # setting points here.
 application = get_wsgi_application()
-if env("DJANGO_SETTINGS_MODULE") == ("config.settings.production" or "config.settings.staging"):
+if os.getenv("DJANGO_SETTINGS_MODULE") == (
+    "config.settings.production" or "config.settings.staging"
+):
     application = Sentry(application)
 # Apply WSGI middleware here.
 # from helloworld.wsgi import HelloWorldApplication
@@ -61,11 +63,13 @@ if env("DJANGO_SETTINGS_MODULE") == ("config.settings.production" or "config.set
 # DB statement timeouts. See: https://medium.com/@hakibenita/9-django-tips-for-working-with-databases-beba787ed7d3
 @receiver(connection_created)
 def setup_postgres(connection, **kwargs):
-    if connection.vendor != 'postgresql':
+    if connection.vendor != "postgresql":
         return
 
     # Timeout statements after 30 seconds.
     with connection.cursor() as cursor:
-        cursor.execute("""
+        cursor.execute(
+            """
             SET statement_timeout TO 30000;
-        """)
+        """
+        )

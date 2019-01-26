@@ -49,28 +49,19 @@ GROUP_TEMPLATES = {
         Tag.SecurityAltID,
         Tag.SecurityAltIDSource,
     ],  # Security display name
-
     Tag.DerivativeSymbolSfx: [
         Tag.DerivativeSecurityIDSource,
         Tag.DerivativeSecurityID,
     ],  # Derivative ID
-
     Tag.NoEvents: [
         Tag.EventType,
         Tag.EventDate,
         Tag.EventTime,
         Tag.UnitOfMeasureQty,
     ],  # Events
-
     # Historical Market Data Request (V)
-    Tag.NoRelatedSym: [
-        Tag.SecurityID
-    ],
-
-    Tag.NoMDEntryTypes: [
-        Tag.MDEntryType
-    ],
-
+    Tag.NoRelatedSym: [Tag.SecurityID],
+    Tag.NoMDEntryTypes: [Tag.MDEntryType],
     # Market Data (W)
     Tag.NoMDEntries: [
         Tag.MDEntryType,
@@ -81,6 +72,6 @@ GROUP_TEMPLATES = {
         Tag.MDUpdateAction,
         Tag.OpenCloseSettlFlag,
         Tag.NumberOfOrders,
-        Tag.MDEntryPositionNo
+        Tag.MDEntryPositionNo,
     ],  # Market data
 }
