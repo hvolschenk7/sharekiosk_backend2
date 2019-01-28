@@ -6,7 +6,7 @@ from atrade_backend.users.views import (
     user_redirect_view,
     user_update_view,
     user_detail_view,
-)
+    user_email_view)
 
 app_name = "users"
 urlpatterns = [
@@ -14,6 +14,7 @@ urlpatterns = [
     path("~redirect/", view=user_redirect_view, name="redirect"),
     path("update/<uuid:uuid>/", view=user_update_view, name="update"),
     path("<uuid:uuid>/", view=user_detail_view, name="detail"),
+    path("email/<uuid:uuid>/", view=user_email_view, name="email"),
     path("api/v1/login/", view=views.login_view_v1, name="login_view_v1"),
     path(
         "api/v1/change_password/",

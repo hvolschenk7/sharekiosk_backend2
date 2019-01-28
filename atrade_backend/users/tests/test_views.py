@@ -1,11 +1,14 @@
 import pytest
+from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.core import mail
 from django.core.exceptions import PermissionDenied
 from selenium.common.exceptions import NoSuchElementException
 
+from atrade_backend.users.tests.factories import UserFactory
 from ...users.models import User
-from ...users.views import UserRedirectView, UserUpdateView, UserDetailView
+from ...users.views import UserRedirectView, UserUpdateView, UserDetailView, UserEmailView
 
 
 class TestUserDetailView:
@@ -96,3 +99,50 @@ class TestUserRedirectView:
         test_view.request = request
 
         assert test_view.get_redirect_url() == f"/users/{logged_in_user.uuid}/"
+
+
+class TestUserEmailView:
+    def test_get_unauthorized(self, user, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(f"/users/email/{user.uuid}/")
+            request.user = logged_in_user
+            UserEmailView.as_view()(request, uuid=user.uuid)
+
+    @pytest.mark.webtest
+    def test_ui_view_shows_email_for_correct_user(self, user, live_server, admin_browser):
+        admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
+
+        # Shows correct user email
+        assert admin_browser.find_element_by_xpath(f"//label[@for='email_radio_1']").text.startswith(str(user.email))
+
+    @pytest.mark.webtest
+    def test_ui_view_click_re_send_sends_email(self, user, live_server, admin_browser):
+        admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
+
+        admin_browser.find_element_by_xpath(f"//button[@name='action_send']").click()  # Click 're-send verification'
+        assert len(mail.outbox) == 1
+
+    @pytest.mark.webtest
+    def test_ui_view_verify_email_address(self, live_server, admin_browser):
+        user = UserFactory.create()
+
+        email = EmailAddress.objects.get_primary(user)
+        email.verified = False
+        email.save()
+
+        admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
+
+        admin_browser.find_element_by_xpath(f"//button[@name='action_send']").click()  # Click 're-send verification'
+        message = mail.outbox[0].body.splitlines()
+
+        url_prefix = "To confirm this is correct, go to "
+        verification_url = None
+        for line in message:
+            if line.startswith(url_prefix):
+                verification_url = line[len(url_prefix):]
+                break
+
+        admin_browser.get(verification_url)
+        admin_browser.find_element_by_xpath(f"//button[@type='submit']").click()  # Click 'confirm' button.
+
+        assert EmailAddress.objects.get_primary(user).verified is True

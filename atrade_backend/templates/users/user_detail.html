@@ -63,7 +63,7 @@
     {% if perms.users.change_user %}
         <div class="form-group float-right">
             <a id="edit-button" class="btn btn-primary" href="{% url 'users:update' object.uuid %}" role="button">Edit</a>
-            <a class="btn btn-primary" href="{% url 'account_email' %}" role="button">E-Mail</a>
+            <a class="btn btn-primary" href="{% url 'users:email' object.uuid%}" role="button">E-Mail</a>
         </div>
     {% endif %}
 

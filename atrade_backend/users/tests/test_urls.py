@@ -35,3 +35,8 @@ def test_change_password_view_v1():
         resolve("/users/api/v1/change_password/").view_name
         == "users:change_password_view_v1"
     )
+
+
+def test_user_email_view(user):
+    assert reverse("users:email", kwargs={"uuid": user.uuid}) == f"/users/email/{user.uuid}/"
+    assert resolve(f"/users/email/{user.uuid}/").view_name == "users:email"
