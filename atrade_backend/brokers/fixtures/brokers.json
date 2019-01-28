@@ -4,7 +4,7 @@
         "pk": 1,
         "fields": {
             "schema_name": "public",
-            "start": "2018-10-26",
+            "start": "2019-01-01",
             "end": null,
             "name": "A-Trade",
             "registry_id": "A_TRADE",

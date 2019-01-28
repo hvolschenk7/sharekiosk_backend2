@@ -35,34 +35,28 @@ class TestUserMigrationSerializerV1:
 
 
 class TestBankMigrationSerializerV1:
-    def test_validate_name(self):
-        bank = BankFactory.build()
-        serializer = BankMigrationSerializerV1()
-
-        assert serializer.validate_name(bank.name)
-
-    def test_validate_name_unknown_raises_exception(self):
+    def test_to_internal_value_pre_name_unknown_raises_exception(self):
         with pytest.raises(ValidationError):
             serializer = BankMigrationSerializerV1()
 
-            serializer.validate_name("Unknown")
+            serializer._to_internal_value_pre({"name": "Unknown"})
 
-    def test_validate_name_auto_suffix(self):
+    def test_to_internal_value_pre_name_auto_suffix(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer.validate_name("Capitec") == "Capitec Bank"
+        assert serializer._to_internal_value_pre({"name": "Capitec"}) == {"name": "Capitec Bank"}
 
-    def test_validate_name_firstrand(self):
+    def test_to_internal_value_pre_name_firstrand(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer.validate_name("Firstrand Bank") == "FNB"
-        assert serializer.validate_name("first national bank") == "FNB"
+        assert serializer._to_internal_value_pre({"name": "Firstrand Bank"}) == {"name": "FNB"}
+        assert serializer._to_internal_value_pre({"name": "first national bank"}) == {"name": "FNB"}
 
-    def test_validate_name_rmb(self):
+    def test_to_internal_value_pre_name_rmb(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer.validate_name("rmb") == "RMB Private Bank"
+        assert serializer._to_internal_value_pre({"name": "rmb"}) == {"name": "RMB Private Bank"}
 
-    def test_validate_name_others(self):
+    def test_to_internal_value_pre_name_others(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer.validate_name("others banks") == "Other"
+        assert serializer._to_internal_value_pre({"name": "others banks"}) == {"name": "Other"}
 
 
 class TestBankAccountMigrationSerializerV1:
@@ -238,10 +232,7 @@ class TestJuristicPersonMigrationSerializerV1:
         serializer = IndividualMigrationSerializerV1()
         data = serializer.to_internal_value(zanibal_individual_data_sample)
 
-        assert (
-            data["residential_address"]["country"]
-            == "ZA"
-        )
+        assert data["residential_address"]["country"] == "ZA"
 
     def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_company(
         self, zanibal_organization_data_sample
@@ -251,10 +242,7 @@ class TestJuristicPersonMigrationSerializerV1:
         serializer = CompanyMigrationSerializerV1()
         data = serializer.to_internal_value(zanibal_organization_data_sample)
 
-        assert (
-            data["residential_address"]["country"]
-            == "US"
-        )
+        assert data["residential_address"]["country"] == "US"
 
 
 class TestIndividualMigrationSerializerV1:
@@ -367,9 +355,7 @@ class TestCompanyMigrationSerializerV1:
             for field in ["first_name", "last_name", "cell_phone", "email_address"]
         )
 
-    def test_to_internal_value_scrambles_data(
-        self, zanibal_organization_data_sample
-    ):
+    def test_to_internal_value_scrambles_data(self, zanibal_organization_data_sample):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1()
 

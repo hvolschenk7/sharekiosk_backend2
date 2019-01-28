@@ -2,7 +2,6 @@ import pytest
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
-
 from atrade_backend.clients.models import Bank
 from atrade_backend.clients.tests.factories import BankFactory
 from atrade_backend.core.models import ConnectionStatus
@@ -263,6 +262,7 @@ class TestUpdateOrCreateSerializer:
         expected_keys = ["host", "port"]
         assert all(key in test_serializer._get_effective_key() for key in expected_keys)
 
+    @pytest.mark.skip("Dont currently have an appropriate model in the project to test with")
     def test_get_effective_key_no_unique_together(self):
         bank = BankFactory.build(name="New test bank")
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
@@ -298,6 +298,7 @@ class TestUpdateOrCreateSerializer:
 
         assert test_serializer._get_instance({"id": "12345"}) is None
 
+    @pytest.mark.skip("Dont currently have an appropriate model in the project to test with")
     def test_save_create_new(self):
         bank = BankFactory.build(name="New test bank")
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
@@ -312,6 +313,7 @@ class TestUpdateOrCreateSerializer:
 
         saved_bank.delete()
 
+    @pytest.mark.skip("Dont currently have an appropriate model in the project to test with")
     def test_save_update_existing(self):
         bank = BankFactory.create(name="New test bank")
         bank.name = "new_name"

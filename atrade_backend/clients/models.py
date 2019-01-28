@@ -41,7 +41,7 @@ class Bank(AuditedModel, DateFramedModel):
 
     name = models.CharField(
         _("bank name"),
-        primary_key=True,
+        unique=True,
         max_length=150,
         help_text=_("Required. The name of the bank / financial institution."),
     )

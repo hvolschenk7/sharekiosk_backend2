@@ -135,11 +135,11 @@ class TestNestedModelForm:
             individual_client_form_data, root_prefix="client"
         )
 
-        bank_name = form_data["bank_name-name"]
-        test_bank = Bank(name=bank_name)
-        test_bank.save()
+        bank_name = form_data.pop("bank_name-name")
+        test_bank = Bank.objects.get(name=bank_name)
+        # test_bank.save()
         # Simulate selecting bank name from dropdown
-        form_data["bank_account-bank_name"] = form_data.pop("bank_name-name")
+        form_data["bank_account-bank_name"] = test_bank.id
 
         form_kwargs = {"data": form_data}
 

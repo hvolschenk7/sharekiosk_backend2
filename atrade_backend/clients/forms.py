@@ -237,9 +237,7 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
             "fica_compliant",
         ]
 
-        widgets = {
-            "resident_status": autocomplete.ListSelect2(),
-        }
+        widgets = {"resident_status": autocomplete.ListSelect2()}
 
         parent_model = Client
         foreign_key_field = JURISTIC_PERSON_COMPANY
@@ -264,9 +262,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
             "fica_compliant",
         ]
 
-        widgets = {
-            "resident_status": autocomplete.ListSelect2(),
-        }
+        widgets = {"resident_status": autocomplete.ListSelect2()}
 
         parent_model = Client
         foreign_key_field = JURISTIC_PERSON_TRUST

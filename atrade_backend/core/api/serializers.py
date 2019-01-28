@@ -535,7 +535,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         NOTE: There's a lot of magic happening here. Unfortunately this implementation became way too complex
         as more edge cases became apparent :(
         """
-        if data is empty or data is None:
+        if data is empty or data is None or not isinstance(data, Mapping):
             # Empty terminal node - nothing to do.
             return data
 
@@ -683,7 +683,9 @@ class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
         for k, v in ret.items():
             # Don't set nested fields to ''. This ensures that we don't end up with
             # empty parent nodes where they should actually be omitted entirely.
-            if v is None and not isinstance(self.fields.fields.get(k, None), Serializer):
+            if v is None and not isinstance(
+                self.fields.fields.get(k, None), Serializer
+            ):
                 ret[k] = ""
 
         return ret

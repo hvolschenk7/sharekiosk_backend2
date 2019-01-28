@@ -197,12 +197,16 @@ class ZanibalClientID(TimeStampedModel):
         # Deserialize client
         try:
             client = Client.objects.get(zanibal_id=client_data["id"])
-            client_serializer = serializers.ClientMigrationSerializerV1(client, data=client_data)
+            client_serializer = serializers.ClientMigrationSerializerV1(
+                client, data=client_data
+            )
 
             action = UPDATED
 
         except Client.DoesNotExist:
-            client_serializer = serializers.ClientMigrationSerializerV1(data=client_data)
+            client_serializer = serializers.ClientMigrationSerializerV1(
+                data=client_data
+            )
 
             action = INSERTED
 

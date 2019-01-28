@@ -15,7 +15,7 @@ from atrade_backend.clients.models import (
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-)
+    Bank)
 from atrade_backend.clients.tests.factories import (
     IndividualClientFactory,
     IndividualFactory,
@@ -455,7 +455,7 @@ class TestClientSerializerMixin:
         assert form_data["client-client_group"] == client.client_group.id
         assert (
             form_data["bank_account-bank_name"]
-            == client.juristic_person.bank_account.bank_name.name
+            == str(Bank.objects.get(name=client.juristic_person.bank_account.bank_name.name).id)
         )
         assert (
             form_data["juristic_person_individual-identifier_type"]

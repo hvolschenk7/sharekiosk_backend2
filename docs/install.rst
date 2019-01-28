@@ -162,7 +162,7 @@ Migrations
 
 * Create the first tenant (should be 'public'), using the domain(s) defined in /etc/hosts above when prompted for a 'domain'.
     - schema name: public
-    - start (leave blank to use '2018-12-11'):
+    - start (leave blank to use '2018-12-11'): 2017-01-01
     - end:
     - name: A-Trade
     - registry broker ID: A_TRADE

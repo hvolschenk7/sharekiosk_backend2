@@ -1,82 +1,92 @@
 [
     {
         "model": "clients.bank",
-        "pk": "ABSA",
+        "pk": 1,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "ABSA"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Capitec Bank",
+        "pk": 2,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Capitec Bank"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Discovery",
+        "pk": 3,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Discovery"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "FNB",
+        "pk": 4,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "FNB"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Investec",
+        "pk": 5,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Investec"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Nedbank",
+        "pk": 6,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Nedbank"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Old Mutual",
+        "pk": 7,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Old Mutual"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "RMB Private Bank",
+        "pk": 8,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "RMB Private Bank"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Standard Bank",
+        "pk": 9,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+             "name": "Standard Bank"
         }
     },
     {
         "model": "clients.bank",
-        "pk": "Other",
+        "pk": 10,
         "fields": {
             "start": "2017-01-01",
-            "end": null
+            "end": null,
+            "name": "Other"
         }
     }
 ]
