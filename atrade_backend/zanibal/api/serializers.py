@@ -127,23 +127,33 @@ class BankMigrationSerializerV1(BankSerializerV1):
             all_banks = [bank.name for bank in Bank.objects.all()]
             low_all_banks = [bank.lower() for bank in all_banks]
 
-            if f"{low_value} bank" in low_all_banks and name not in all_banks:
-                # Bank exists but capitalizaiton is different - fix.
+            if f"{low_value} bank" in low_all_banks:
+
+                # Bank does not have'bank' suffix.
                 redis_logger.info(
-                    f"Fixed capitalization of '{name}' to '{name} Bank'.",
+                    f"Mapped bank name from '{name}' to '{name} Bank'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
                 ret["name"] = f"{name} Bank"
 
             else:
                 for idx, bank in enumerate(low_all_banks):
-                    if low_value.startswith(bank):
+                    if low_value.startswith(bank) and len(low_value) > len(bank):
                         # Bank name has different suffix - discard and use official bank name.
                         redis_logger.info(
                             f"Mapped bank name from '{name}' to '{all_banks[idx]}'.",
                             extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                         )
 
+                        ret["name"] = all_banks[idx]
+                        break
+                    elif low_value == bank and name != all_banks[idx]:
+
+                        # Bank exists but capitalization is different - fix.
+                        redis_logger.info(
+                            f"Fixed capitalization of bank name '{name}' to '{all_banks[idx]}'.",
+                            extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                        )
                         ret["name"] = all_banks[idx]
                         break
 
@@ -394,22 +404,31 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
             # Convert to two-character country code.
             ret["country_of_domicile"] = "ZA"
 
+            redis_logger.info(
+                "Converted country of domicile 'South Africa' to two character country code 'ZA'",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
         # Set the address' country to 'country of domicile' if not available
         for address in ["residential_address", "postal_address"]:
             if ret[address].get("country", None) is None:
+
                 ret[address]["country"] = ret["country_of_domicile"]
+
                 redis_logger.info(
-                    f"No country provided for {self.Meta.model._meta.verbose_name}. "
+                    f"No country provided for {getattr(self.Meta.model, address).field.verbose_name}. "
                     f"Using country of domicile '{ret['country_of_domicile']}.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
 
             if ret[address]["country"].lower() == "south africa":
+
+                old_value = ret[address]["country"]
                 ret[address]["country"] = "ZA"
 
                 redis_logger.info(
-                    f"Replaced {self.Meta.model._meta.verbose_name} country string "
-                    f"'{ret[address]['country']}' with code 'ZA'",
+                    f"Replaced {getattr(self.Meta.model, address).field.verbose_name} country string "
+                    f"'{old_value}' with code '{ret[address]['country']}'",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
 
