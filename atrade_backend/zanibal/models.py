@@ -240,6 +240,7 @@ class ZanibalClientID(TimeStampedModel):
     def _post_process_client(cls, client, client_data):
         user = client.user
         user.set_password(client_data["portalPassword"])
+        user.is_active = client_data["active"]
         user.save()
 
         # Simulate the user having registered and confirmed their email address.
