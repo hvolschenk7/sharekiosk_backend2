@@ -492,7 +492,7 @@ class ContactSerializerV1(
         "law@nwk.co.za",
     ]
 
-    alternate_contact = AlternateContactSerializerV1(required=False)
+    alternate_contact = AlternateContactSerializerV1(required=False, allow_null=True)
 
     class Meta:
         model = models.Contact
@@ -517,6 +517,17 @@ class ContactSerializerV1(
             "email_address": "emailAddress1",
         }
 
+    def __init__(self, instance=None, data=empty, **kwargs):
+        super().__init__(instance=instance, data=data, **kwargs)
+
+        # We'll re-format the phone number in a custom validator - remove 'validate_international_phonenumber'.
+        for phone_field in ["cell_phone", "home_phone", "work_phone"]:
+            self.fields[phone_field].validators = [
+                validator
+                for validator in self.fields[phone_field].validators
+                if validator is not validate_international_phonenumber
+            ]
+
     def validate_cell_phone(self, value):
         return validate_phone_number(value)
 
@@ -532,7 +543,7 @@ class ContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
-    alternate_contact = AlternateContactSerializerV2(required=False)
+    alternate_contact = AlternateContactSerializerV2(required=False, allow_null=True)
 
     class Meta:
         model = models.Contact
@@ -1030,12 +1041,6 @@ class ClientSerializerMixin:
         will always remain in sync.
         """
         # Simulate HTML form submissions, which always consists of flat key / value pairs and not nested JSON.
-        if instance is not None:
-            # Doing update - pull current instance fields into form as well
-            validated_data = rec_merge(
-                self.to_internal_value(self.data), validated_data
-            )
-
         form_data = self.flatten_json_data(
             validated_data, root_prefix=self.get_form_prefix()
         )  # HTML form data cannot be nested.
@@ -1048,7 +1053,10 @@ class ClientSerializerMixin:
         form = form_class(data=form_data, instance=instance)
         forms = form.get_nested_forms(data=form_data, instance=instance)
 
-        if "alternate_contact-name" not in form_data:
+        if not any(field.startswith("alternate_contact") for field in form_data.keys()):
+            # No alternate contact details provided.
+            # By removing the form, we ensure that any existing alternate contacts for this juristic
+            # person will be deleted when we save.
             forms.pop("alternate_contact")
 
         errors = {}
@@ -1066,6 +1074,11 @@ class ClientSerializerMixin:
         return self._submit_form(validated_data)
 
     def update(self, instance, validated_data):
+        # Doing update - pull the current instance field values into form as well. This simulates
+        # HTML form submission behaviour, where the entire form will always be filled in.
+        validated_data = rec_merge(
+            self.to_internal_value(self.data), validated_data
+        )
         return self._submit_form(validated_data, instance=instance)
 
     def _to_internal_value_pre(self, data):
@@ -1101,6 +1114,8 @@ class ClientSerializerV1(
             "user",
             "zanibal_id",
             "zanibal_client_number",
+            "account_id",
+            "client_id",
             "client_group",
             "dwt_exemption_code",
             "dwt_percentage",

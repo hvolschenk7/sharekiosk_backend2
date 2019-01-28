@@ -7,6 +7,7 @@ from django.utils.translation import ugettext_lazy as _
 from faker import Faker
 from faker_e164.providers import E164Provider
 from rest_framework.exceptions import ValidationError
+from rest_framework.fields import empty
 
 from atrade_backend.clients import models
 from atrade_backend.clients.api.serializers import (
@@ -17,11 +18,12 @@ from atrade_backend.clients.api.serializers import (
     AlternateContactSerializerV1,
     ContactSerializerV1,
     JuristicPersonSerializerV1,
-    TrustSerializerV1,
     ClientSerializerV1,
     get_identifier_type_id,
     get_identifier_type_representation,
+    validate_phone_number,
 )
+from atrade_backend.core.utils import rec_merge
 from atrade_backend.users.api.serializers import UserSerializerV1
 from atrade_backend.zanibal.utils import (
     get_date_from_zanibal_timestamp,
@@ -41,13 +43,49 @@ DEFAULT_NONE = _("(none provided)")
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
-class UserMigrationSerializerV1(UserSerializerV1):
-    def _to_internal_value_pre(self, data):
-        ret = super()._to_internal_value_pre(data)
+class DataScramblingSerializerMixin:
+    """
+    Mixin that can be used to scramble data by setting settings.ZANIBAL_DATA_SCRAMBLE to True.
 
-        if settings.ZANIBAL_DATA_SCRAMBLE is True:
-            ret["email"] = "portal@atrade.co.za"
-            ret["password"] = "!Password123#"
+    Scrambling takes place in 'to_internal_value', after all other pre-processing has been completed in
+    '_to_internal_value_pre'.
+
+    Note that scrambling is done only once, so if any of the serializer's data is changed these will not
+    be scrambled. Either create a new serializer instance with the new data, or enhance this implementation
+    to detect changes.
+    """
+    @property
+    def is_scrambled(self):
+        """
+        :return: True if data for this serializer has already been scrambled. False otherwise.
+        """
+        try:
+            return self._is_scrambled
+
+        except AttributeError:
+            self._is_scrambled = False
+            return self._is_scrambled
+
+    def _scramble_data(self, data):
+        return data
+
+    def to_internal_value(self, data):
+        ret = super().to_internal_value(data)
+
+        if settings.ZANIBAL_DATA_SCRAMBLE is True and not self.is_scrambled:
+            ret = self._scramble_data(ret)
+            self._is_scrambled = True
+
+        return ret
+
+
+class UserMigrationSerializerV1(DataScramblingSerializerMixin, UserSerializerV1):
+    def _scramble_data(self, data):
+
+        ret = super()._scramble_data(data)
+
+        ret["email"] = "portal@atrade.co.za"
+        ret["password"] = "!Password123#"
 
         return ret
 
@@ -64,33 +102,48 @@ class BankMigrationSerializerV1(BankSerializerV1):
                 f"Mapped bank name from '{value}' to 'FNB'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
-            value = "FNB"
+            return "FNB"
 
         if low_value == "rmb":
             redis_logger.info(
                 f"Mapped bank name from '{value}' to 'RMB Private Bank'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
-            value = "RMB Private Bank"
+            return "RMB Private Bank"
 
         if low_value == "others banks":
             redis_logger.info(
                 f"Mapped bank name from '{value}' to 'Other'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
-            value = "Other"
+            return "Other"
 
         low_value = value.lower()
+        all_banks = Bank.objects.all()
+        banks = [bank.name.lower() for bank in all_banks]
 
-        if f"{low_value} bank" in (bank.name.lower() for bank in Bank.objects.all()):
+        if f"{low_value} bank" in banks and value not in all_banks:
+            # Bank exists but capitalizaiton is different - fix.
             redis_logger.info(
-                f"Mapped bank name from '{value}' to '{value} bank'.",
+                f"Fixed capitalization of '{value}' to '{value} Bank'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
-            value += " Bank"
+            return f"{value} Bank"
 
-        if not Bank.objects.filter(name=value).exists():
-            raise ValidationError(_("Unknown bank name."), code="invalid_bank_name")
+        for idx, bank in enumerate(banks):
+            if low_value.startswith(bank):
+                # Bank name has different suffix - discard and use official bank name.
+                redis_logger.info(
+                    f"Mapped bank name from '{value}' to '{all_banks[idx].name}'.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+                return all_banks[idx].name
+
+        if low_value not in banks:
+            # Giving up.
+            raise ValidationError(
+                {"name": _("Unknown bank name.")}, code="invalid_bank_name"
+            )
 
         return value
 
@@ -98,30 +151,28 @@ class BankMigrationSerializerV1(BankSerializerV1):
 class BankAccountMigrationSerializerV1(BankAccountSerializerV1):
     bank_name = BankMigrationSerializerV1()
 
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
+    def _to_internal_value_pre(self, data):
 
-        if "account_holder" not in attrs:
+        ret = super()._to_internal_value_pre(data)
+
+        if "account_holder" not in ret:
             # Derive default account holder name from available name data
-            client_data = self.root.initial_data
-            name = client_data.get("label", None)
-            if name is None:
-                name = client_data.get("firstName", "")
-                name = " ".join([name, client_data.get("lastName", "")]).strip()
+            name = data.get("label", None)
 
-            attrs["account_holder"] = name
+            if name is None:
+                name = data.get("firstName", "")
+                name = " ".join([name, data.get("lastName", "")]).strip()
+
+            ret["account_holder"] = name
             redis_logger.info(
-                f"Derived new bank account holder name '{attrs['account_holder']}'.",
+                f"Derived new bank account holder name '{ret['account_holder']}'.",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
 
-        return attrs
+        return ret
 
 
 class AddressMigrationSerializerMixinV1:
-    class Meta:
-        abstract = True
-
     def validate_province(self, value):
         """
         Tries to fix provinces stored on legacy Zanibal system.
@@ -140,22 +191,9 @@ class AddressMigrationSerializerMixinV1:
 
         raise ValidationError(_("Invalid province."), code="invalid_province")
 
-    def validate_country(self, value):
-        """
-        Replace country names stored on legacy Zanibal system with the equivalent 2-digit country code.
-        """
-        if value.lower() == "south africa":
-            redis_logger.info(
-                f"Replaced country string '{value}' with code 'ZA'",
-                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-            )
-            return "ZA"
-
-        return value
-
 
 class ResidentialAddressMigrationSerializerV1(
-    ResidentialAddressSerializerV1, AddressMigrationSerializerMixinV1
+    AddressMigrationSerializerMixinV1, ResidentialAddressSerializerV1
 ):
     """
     Serializer for residential addresses. Inherits validations from AddressSerializerMixinV1.
@@ -165,7 +203,7 @@ class ResidentialAddressMigrationSerializerV1(
 
 
 class PostalAddressMigrationSerializerV1(
-    PostalAddressSerializerV1, AddressMigrationSerializerMixinV1
+    AddressMigrationSerializerMixinV1, PostalAddressSerializerV1
 ):
     """
     Serializer for postal addresses. Inherits validations from AddressSerializerMixinV1.
@@ -180,22 +218,35 @@ class AlternateContactMigrationSerializerV1(AlternateContactSerializerV1):
 
         if number != value:
             redis_logger.info(
-                f"Converted number '{value}' to international format '{number}'",
+                f"Converted alternate contact number '{value}' to international format '{number}'",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
         return number
 
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
 
-class ContactMigrationSerializerV1(ContactSerializerV1):
+        if ret is not empty and (
+            ret is None or all(value == "" for value in ret.values())
+        ):
+            # No next of kin information available...
+            return empty
 
-    alternate_contact = AlternateContactMigrationSerializerV1(required=False)
+        return ret
+
+
+class ContactMigrationSerializerV1(DataScramblingSerializerMixin, ContactSerializerV1):
+
+    alternate_contact = AlternateContactMigrationSerializerV1(
+        required=False, allow_null=True
+    )
 
     def validate_cell_phone(self, value):
         number = super().validate_cell_phone(value)
 
         if number != value:
             redis_logger.info(
-                f"Converted number '{value}' to international format '{number}'",
+                f"Converted cell number '{value}' to international format '{number}'",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
         return number
@@ -205,7 +256,7 @@ class ContactMigrationSerializerV1(ContactSerializerV1):
 
         if number != value:
             redis_logger.info(
-                f"Converted number '{value}' to international format '{number}'",
+                f"Converted home number '{value}' to international format '{number}'",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
         return number
@@ -215,12 +266,12 @@ class ContactMigrationSerializerV1(ContactSerializerV1):
 
         if number != value:
             redis_logger.info(
-                f"Converted number '{value}' to international format '{number}'",
+                f"Converted work number '{value}' to international format '{number}'",
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
         return number
 
-    def validate(self, attrs):
+    def _to_internal_value_pre(self, data):
         """
         Ensures that a valid address has been set for the contact on the legacy Zanibal system. If
         'general@atrade.co.za' is currently being used then use the alternate email instead (if available).
@@ -229,57 +280,61 @@ class ContactMigrationSerializerV1(ContactSerializerV1):
         for all outbound client communication - so the email address stored here should just be for reference purposes.
         """
 
-        attrs = super().validate(attrs)
+        ret = super()._to_internal_value_pre(data)
 
         if settings.ZANIBAL_DATA_SCRAMBLE is False:
-            if attrs["email_address"] in self.EMAIL_PLACEHOLDERS:
+
+            if ret["email_address"] in self.EMAIL_PLACEHOLDERS:
                 # Legacy placeholder - try to find user's real email address
-                client_data = self.root.initial_data
                 try:
-                    attrs["email_address"] = client_data["emailAddress2"]
+                    ret["email_address"] = data["emailAddress2"]
                     redis_logger.info(
-                        f"Set validated email address '{attrs['email_address']}'",
+                        f"Set validated email address '{ret['email_address']}'",
                         extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                     )
                 except KeyError:
                     raise ValidationError(
-                        _(
-                            "User's email being re-directed - no alternate email address found."
-                        ),
+                        {
+                            "email_address": _(
+                                "User's email being re-directed - no alternate email address found."
+                            )
+                        },
                         code="redirected_email",
                     )
 
-        return attrs
+        return ret
 
-    def _to_internal_value_post(self, data):
-        if settings.ZANIBAL_DATA_SCRAMBLE is True:
-            # Scramble personal contact details for testing and dry runs.
-            fake = Faker()
-            fake.add_provider(E164Provider)
+    def _scramble_data(self, data):
 
-            scramble_mapping = {
-                "first_name": (data["first_name"], fake.first_name()),
-                "last_name": (data["last_name"], fake.last_name()),
-                "email_address": (data["email_address"], "portal@atrade.co.za"),
-                "cell_phone": (data["cell_phone"], fake.e164()),
-            }
+        ret = super()._scramble_data(data)
 
-            for key, mapping in list(scramble_mapping.items()):
-                data[key] = mapping[1]
+        # Scramble personal contact details for testing and dry runs.
+        fake = Faker()
+        fake.add_provider(E164Provider)
 
-            log_message = (
-                f"Anonymized client account: {scramble_mapping['first_name'][0]} "
-                f"{scramble_mapping['last_name'][0]} -> {scramble_mapping['first_name'][1]} "
-                f"{scramble_mapping['last_name'][1]}, {scramble_mapping['email_address'][0]} -> "
-                f"{scramble_mapping['email_address'][1]}, {scramble_mapping['cell_phone'][0]} -> "
-                f"{scramble_mapping['cell_phone'][1]}"
-            )
+        scramble_mapping = {
+            "first_name": (ret.get("first_name", ""), fake.first_name()),
+            "last_name": (ret["last_name"], fake.last_name()),
+            "email_address": (ret["email_address"], "portal@atrade.co.za"),
+            "cell_phone": (ret["cell_phone"], validate_phone_number(fake.e164())),
+        }
 
-            redis_logger.info(
-                log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
-            )
+        for key, mapping in list(scramble_mapping.items()):
+            ret[key] = mapping[1]
 
-        return data
+        log_message = (
+            f"Anonymized client account: {scramble_mapping['first_name'][0]} "
+            f"{scramble_mapping['last_name'][0]} -> {scramble_mapping['first_name'][1]} "
+            f"{scramble_mapping['last_name'][1]}, {scramble_mapping['email_address'][0]} -> "
+            f"{scramble_mapping['email_address'][1]}, {scramble_mapping['cell_phone'][0]} -> "
+            f"{scramble_mapping['cell_phone'][1]}"
+        )
+
+        redis_logger.info(
+            log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
+        )
+
+        return ret
 
 
 class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
@@ -327,10 +382,28 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
 
-        # Set address countries to 'country of domicile' if not available
+        if ret["country_of_domicile"].lower() == "south africa":
+            # Convert to two-character country code.
+            ret["country_of_domicile"] = "ZA"
+
+        # Set the address' country to 'country of domicile' if not available
         for address in ["residential_address", "postal_address"]:
             if ret[address].get("country", None) is None:
                 ret[address]["country"] = ret["country_of_domicile"]
+                redis_logger.info(
+                    f"No country provided for {self.Meta.model._meta.verbose_name}. "
+                    f"Using country of domicile '{ret['country_of_domicile']}.",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
+
+            if ret[address]["country"].lower() == "south africa":
+                ret[address]["country"] = "ZA"
+
+                redis_logger.info(
+                    f"Replaced {self.Meta.model._meta.verbose_name} country string "
+                    f"'{ret[address]['country']}' with code 'ZA'",
+                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+                )
 
         return ret
 
@@ -432,7 +505,9 @@ class IndividualMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
         return ret
 
 
-class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
+class CompanyMigrationSerializerV1(
+    DataScramblingSerializerMixin, JuristicPersonMigrationSerializerV1
+):
     class Meta:
         model = models.Company
 
@@ -464,14 +539,13 @@ class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
 
         if "contact" in ret and "alternate_contact" in ret["contact"]:
             if ret["contact"].get("first_name", None) is None:
-                ret["contact"]["first_name"] = "".join(
+                ret["contact"]["first_name"] = " ".join(
                     ret["contact"]["alternate_contact"]["name"].split()[:-1]
                 )
 
-            if ret["contact"].get("last_name", None) is None:
-                ret["contact"]["last_name"] = "".join(
-                    ret["contact"]["alternate_contact"]["name"].split()[-1]
-                )
+                ret["contact"]["last_name"] = ret["contact"]["alternate_contact"][
+                    "name"
+                ].split()[-1]
 
             if ret["contact"].get("cell_phone", None) is None:
                 ret["contact"]["cell_phone"] = ret["contact"]["alternate_contact"][
@@ -483,19 +557,38 @@ class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
                     "email"
                 ]
 
+            if (
+                len(
+                    [
+                        value
+                        for value in ret["contact"]["alternate_contact"]
+                        if value != ""
+                    ]
+                )
+                == 1
+                and "name" in ret["contact"]["alternate_contact"]
+            ):
+                # 'name' is the only alternate contact details provided. We can omit all alternate contact details
+                # after moving name to 'contact' above.
+                ret["contact"]["alternate_contact"] = empty
+
         ret["tax_year_end"] = "0228"
 
-        if settings.ZANIBAL_DATA_SCRAMBLE is True:
-            fake = Faker()
+        return ret
 
-            original_name = ret["name"]
-            ret["name"] = fake.company()
+    def _scramble_data(self, data):
+        ret = super()._scramble_data(data)
 
-            log_message = f"Anonymized company name: {original_name} -> {ret['name']}."
+        fake = Faker()
 
-            redis_logger.info(
-                log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
-            )
+        original_name = ret["name"]
+        ret["name"] = fake.company()
+
+        log_message = f"Anonymized company name: {original_name} -> {ret['name']}."
+
+        redis_logger.info(
+            log_message[:-2], extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS}
+        )
 
         return ret
 
@@ -504,6 +597,10 @@ class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
 
         try:
             del ret["tax_year_end"]  # Zanibal does not store tax_year_end
+        except KeyError:
+            pass
+
+        try:
             del ret["label"]  # Will clash with label generated by client serializer
         except KeyError:
             pass
@@ -514,10 +611,32 @@ class CompanyMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
         return ret
 
 
-class TrustMigrationSerializerV1(
-    TrustSerializerV1, JuristicPersonMigrationSerializerV1
-):
-    pass  # Only keep class definition to define inheritance hierarchy.
+class TrustMigrationSerializerV1(CompanyMigrationSerializerV1):
+    class Meta:
+        model = models.Trust
+
+        fields = (
+            "contact",
+            "tax_number",
+            "country_of_domicile",
+            "resident_status",
+            "fica_compliant",
+            "bank_account",
+            "residential_address",
+            "postal_address",
+            "trust_number",
+            "name",
+            "tax_year_end",
+        )
+
+        field_mappings = {
+            "tax_number": "taxIdNumber",
+            "country_of_domicile": "countryOfDomicile",
+            "resident_status": "residentStatus",
+            "fica_compliant": "ficaCompliant",
+            "trust_number": "identifier",
+            "name": "label",
+        }
 
 
 class ClientMigrationSerializerV1(ClientSerializerV1):
@@ -550,38 +669,47 @@ class ClientMigrationSerializerV1(ClientSerializerV1):
 
         return value
 
-    def validate(self, attrs):
+    def _to_internal_value_pre(self, data):
         """
         Perform some basic dividend withholding tax code checks based on the client type.
         """
-        attrs = super().validate(attrs)
 
-        if attrs.get(JURISTIC_PERSON_INDIVIDUAL, None) is not None:
+        ret = super()._to_internal_value_pre(data)
 
-            if attrs["dwt_exemption_code"] != "":
+        if ret.get(JURISTIC_PERSON_INDIVIDUAL, None) is not None:
+
+            if ret["dwt_exemption_code"] != "":
                 redis_logger.info(
-                    f"Converted invalid dividend withholding tax exemption code {attrs['dwt_exemption_code']} "
+                    f"Converted invalid dividend withholding tax exemption code {ret['dwt_exemption_code']} "
                     f"for individuals to empty value ''.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
-                attrs["dwt_exemption_code"] = ""
+                ret["dwt_exemption_code"] = ""
 
-            if attrs["dwt_percentage"] != 20:
+            if ret["dwt_percentage"] != 20:
                 redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
+                    f"Converted invalid dividend withholding tax percentage {ret['dwt_percentage']} "
                     f"for individuals to '20'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
-                attrs["dwt_percentage"] = 20
+                ret["dwt_percentage"] = 20
 
-        if attrs.get(JURISTIC_PERSON_COMPANY, None) is not None:
+        if ret.get(JURISTIC_PERSON_COMPANY, None) is not None:
 
-            if attrs["dwt_percentage"] != 0:
+            if ret["dwt_percentage"] != 0:
                 redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage {attrs['dwt_percentage']} "
+                    f"Converted invalid dividend withholding tax percentage {ret['dwt_percentage']} "
                     f"for companies to '0'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
-                attrs["dwt_percentage"] = 0
+                ret["dwt_percentage"] = 0
 
-        return attrs
+        return ret
+
+    def update(self, instance, validated_data):
+        # Use ClientSerializerV1 for converting to internal values - prevents data migration conversions
+        # from running again.
+        validated_data = rec_merge(
+            ClientSerializerV1(instance).to_internal_value(self.data), validated_data
+        )
+        return self._submit_form(validated_data, instance=instance)

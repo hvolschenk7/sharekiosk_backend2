@@ -26,7 +26,7 @@ def zanibal_individual_data_sample():
         "cashAcctBalance": "ZAR 0.00",
         "cellPhone": "+27831234567",
         "channel": "OFFICE",
-        "countryOfDomicile": "ZA",
+        "countryOfDomicile": "South Africa",
         "criminalConviction": False,
         "customerGroupName": "R",
         "customerType": "REGULAR",

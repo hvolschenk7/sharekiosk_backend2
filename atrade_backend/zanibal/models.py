@@ -16,10 +16,7 @@ from tenacity import RetryError
 
 from atrade_backend.core.utils import tenacious_get
 from config.settings.base import REDIS_LOGGER
-from ..core.forms import NestedModelForm
-from ..clients.forms import IndividualClientForm, CompanyClientForm, TrustClientForm
-from ..core.api.serializers import FlatJSONSerializer
-from ..clients.models import Client, Individual
+from ..clients.models import Client
 from ..core.logging.utils import EVENT_TYPE, RESULT
 
 redis_logger = logging.getLogger(REDIS_LOGGER)
@@ -175,7 +172,10 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def sync_client_form_zanibal_backend(cls, id_, api_client):
-        from atrade_backend.clients.api import serializers
+        from atrade_backend.zanibal.api import serializers
+
+        UPDATED = "updated"
+        INSERTED = "inserted"
 
         redis_logger.info(f"Now syncing '{id_}'...")
 
@@ -188,148 +188,73 @@ class ZanibalClientID(TimeStampedModel):
             redis_logger.error(f"Error fetching '{id_}', maximum retries exceeded.")
             return
 
+        # Add missing fields that do are not provided by Zanibal API
+        client_id = ZanibalClientID.objects.get(zanibal_id=client_data["id"])
+        client_data["account_id"] = client_id.broker_account_id
+        client_data["client_id"] = client_id.clearing_house_id
+
         errors = {}
         # Deserialize client
-        client_serializer = serializers.ClientSerializerV1(data=client_data)
+        try:
+            client = Client.objects.get(zanibal_id=client_data["id"])
+            client_serializer = serializers.ClientMigrationSerializerV1(client, data=client_data)
 
-        if client_serializer.is_valid():
+            action = UPDATED
 
-            alternate_contact = client_data.get("nexofKin", None)
-            if (
-                alternate_contact is not None
-                and len(alternate_contact) > 0
-                and client_data.get("partnerType", "").lower()
-                == Individual._meta.verbose_name.title().lower()
-            ):
+        except Client.DoesNotExist:
+            client_serializer = serializers.ClientMigrationSerializerV1(data=client_data)
 
-                # De-serialize alternate contact foreign field for individuals.
-                # Next of kin for companies would already have been copied to the relevant first and last
-                # name fields by CompanySerializerV1
-                alternate_contact_serializer = serializers.AlternateContactSerializerV1(
-                    data=client_data
-                )
-                if alternate_contact_serializer.is_valid():
-                    client_serializer.validated_data["alternate_contact"] = {
-                        **alternate_contact_serializer.validated_data
-                    }
-                else:
-                    errors[
-                        alternate_contact_serializer.__class__.__name__
-                    ] = alternate_contact_serializer.errors
+            action = INSERTED
 
-        else:
+        if not client_serializer.is_valid():
             errors[client_serializer.__class__.__name__] = client_serializer.errors
 
         if errors:
             cls._log_serialization_errors(errors, client_data)
             return
 
-        flat_data = FlatJSONSerializer.flatten_json_data(
-            client_serializer.validated_data, root_prefix="client"
-        )
+        try:
+            client = client_serializer.save()
+            cls._post_process_client(client, client_data)
 
-        cls.validated_client_upsert(flat_data)
+            client_id.last_synced_at = timezone.now()
+            client_id.save()
+
+            redis_logger.info(
+                f"{action.capitalize()} {client.get_full_name()}",
+                extra={EVENT_TYPE: "client_id", RESULT: action},
+            )
+        except ValidationError as e:
+            redis_logger.error(
+                f"Error loading {client_data['id']}: {json.dumps(e.messages, indent=1)}",
+                extra={EVENT_TYPE: "line_item", RESULT: "error"},
+            )
+
         return
 
     @classmethod
-    def validated_client_upsert(cls, data):
-        """
-        Insert / update the Zanibal client record, using a dynamic form to validate the data first.
+    def _post_process_client(cls, client, client_data):
+        user = client.user
+        user.set_password(client_data["portalPassword"])
+        user.save()
 
-        :param data: The data for the new / updated record
-        :return:
-        """
-
-        UPDATED = "updated"
-        INSERTED = "inserted"
-
-        # Bind the client data to the Client form.
-        client = None
+        # Simulate the user having registered and confirmed their email address.
         try:
-            client = Client.objects.get(zanibal_id=data["client-zanibal_id"])
-            action = UPDATED
-
-        except Client.DoesNotExist:
-            # Client does not exist in database yet - add it.
-            action = INSERTED
-
-        if data.get("juristic_person_individual-identifier", None) is not None:
-            form_class = IndividualClientForm
-        elif data.get("juristic_person_trust-trust_number", None) is not None:
-            form_class = TrustClientForm
-            # TODO: Create custom serializer for YearlessDateField?
-            # Default blank values for company tax year end
-            data["juristic_person_trust-tax_year_end_0"] = ""
-            data["juristic_person_trust-tax_year_end_1"] = ""
-
-        elif data.get("juristic_person_company-registration_number", None) is not None:
-            form_class = CompanyClientForm
-            # TODO: Create custom serializer for YearlessDateField?
-            # Default blank values for company tax year end
-            data["juristic_person_company-tax_year_end_0"] = ""
-            data["juristic_person_company-tax_year_end_1"] = ""
-        else:
-            raise ValueError(
-                "Could not determine which type of form to use to create new client object."
+            email = EmailAddress.objects.add_email(
+                None, user=user, email=user.email, confirm=False
             )
-
-        client_id = ZanibalClientID.objects.get(zanibal_id=data["client-zanibal_id"])
-        data["client-account_id"] = client_id.broker_account_id
-        data["client-client_id"] = client_id.clearing_house_id
-
-        # Simulate selecting the bank name from the dropdown
-        data["bank_account-bank_name"] = data["bank_name-name"]
-
-        form = form_class(data=data, instance=client)
-        forms = form.get_nested_forms(data=data, instance=client)
-
-        if "alternate_contact-name" not in data:
-            forms.pop("alternate_contact")
-
-        errors = {}
-        for form in forms.values():
-            # Run through all of the form validations
-            if not form.is_valid():
-                errors[form.Meta.model.__name__] = (form.prefix, form.errors)
-
-        if errors:
-            cls._log_form_errors(errors, data)
-        else:
-            try:
-                client = NestedModelForm.save_forms(forms)
-                user = client.user
-                user.set_password(forms["user"].data["user-password"])
-                user.save()
-
-                # Simulate the user having registered and confirmed their email address.
-                try:
-                    email = EmailAddress.objects.add_email(
-                        None, user=user, email=user.email, confirm=False
-                    )
-                    email.pirmary = True
-                    email.verified = True
-                    email.save()
-                except IntegrityError as e:
-                    if (
-                        settings.ZANIBAL_DATA_SCRAMBLE is True
-                        and user.email == "portal@atrade.co.za"
-                    ):
-                        # Scrambling test data - ignore duplicate error
-                        pass
-                    else:
-                        raise e
-
-                redis_logger.info(
-                    f"{action.capitalize()} {client.get_full_name()}",
-                    extra={EVENT_TYPE: "client_id", RESULT: action},
-                )
-                client_id.last_synced_at = timezone.now()
-                client_id.save()
-            except ValidationError as e:
-                redis_logger.error(
-                    f"Error loading {data['client-zanibal_id']}: {json.dumps(e.messages, indent=1)}",
-                    extra={EVENT_TYPE: "line_item", RESULT: "error"},
-                )
+            email.pirmary = True
+            email.verified = True
+            email.save()
+        except IntegrityError as e:
+            if (
+                settings.ZANIBAL_DATA_SCRAMBLE is True
+                and user.email == "portal@atrade.co.za"
+            ):
+                # Scrambling test data - ignore duplicate error
+                pass
+            else:
+                raise e
 
     def __str__(self):
         return f"{self.zanibal_id} ({self.label})"

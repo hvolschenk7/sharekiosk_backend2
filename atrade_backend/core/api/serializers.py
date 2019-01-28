@@ -535,6 +535,10 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         NOTE: There's a lot of magic happening here. Unfortunately this implementation became way too complex
         as more edge cases became apparent :(
         """
+        if data is empty or data is None:
+            # Empty terminal node - nothing to do.
+            return data
+
         ret = data
 
         if self._is_form_data(ret):
@@ -561,6 +565,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
             if isinstance(field, Serializer):
                 # Recursive call of pre-processors for all serializers
                 try:
+
                     field_value = field._to_internal_value_pre(nested_data[name])
                 except KeyError:
                     if len(ret) > 0:
@@ -578,6 +583,10 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
             if field_value is not empty:
                 field_data[name] = field_value
+
+        if len(field_data) == 0:
+            # Use Django Rest Framework's 'empty' value to represent an empty terminal node.
+            field_data = empty
 
         return field_data
 
@@ -672,7 +681,9 @@ class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
         ret = super()._to_representation_post(data)
 
         for k, v in ret.items():
-            if v is None:
+            # Don't set nested fields to ''. This ensures that we don't end up with
+            # empty parent nodes where they should actually be omitted entirely.
+            if v is None and not isinstance(self.fields.fields.get(k, None), Serializer):
                 ret[k] = ""
 
         return ret

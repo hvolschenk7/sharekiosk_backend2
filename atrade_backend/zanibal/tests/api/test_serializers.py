@@ -66,49 +66,29 @@ class TestBankMigrationSerializerV1:
 
 
 class TestBankAccountMigrationSerializerV1:
-    def test_validate_sets_account_holder_from_label(
+    def test_to_internal_value_pre_sets_account_holder_from_label(
         self, zanibal_individual_data_sample
     ):
-        serializer = BankAccountMigrationSerializerV1(
-            data=zanibal_individual_data_sample
-        )
-        serializer.is_valid(raise_exception=True)
+        del zanibal_individual_data_sample["setttlementBankAccountName"]
 
-        attrs = serializer.validated_data
-        del attrs["account_holder"]
+        serializer = BankAccountMigrationSerializerV1()
+        ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
 
-        attrs = serializer.validate(attrs)
+        assert ret["account_holder"] == "JOHN DANIEL DOE"
 
-        assert attrs["account_holder"] == "JOHN DANIEL DOE"
-
-    def test_validate_sets_account_holder_from_names(
+    def test_to_internal_value_pre_sets_account_holder_from_names(
         self, zanibal_individual_data_sample
     ):
+        del zanibal_individual_data_sample["setttlementBankAccountName"]
         del zanibal_individual_data_sample["label"]
-        serializer = BankAccountMigrationSerializerV1(
-            data=zanibal_individual_data_sample
-        )
-        serializer.is_valid(raise_exception=True)
 
-        attrs = serializer.validated_data
-        del attrs["account_holder"]
+        serializer = BankAccountMigrationSerializerV1()
+        ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
 
-        attrs = serializer.validate(attrs)
-
-        assert attrs["account_holder"] == "John Doe"
+        assert ret["account_holder"] == "John Doe"
 
 
 class TestAddressMigrationSerializerMixinV1:
-    @pytest.mark.parametrize(
-        "address_serializer",
-        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
-    )
-    def test_validate_country(self, address_serializer):
-
-        serializer = address_serializer()
-        assert serializer.validate_country("South Africa") == "ZA"
-        assert serializer.validate_country("south africa") == "ZA"
-
     @pytest.mark.parametrize(
         "address_serializer",
         [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
@@ -158,10 +138,11 @@ class TestContactMigrationSerializerV1:
             attrs = serializer.validated_data
             serializer.validate(attrs)
 
-    def test_to_internal_post_scrambles_data(self, zanibal_individual_data_sample):
+    def test_to_internal_value_pre_scrambles_data(self, zanibal_individual_data_sample):
         zanibal_individual_data_sample["emailAddress2"] = "test_email@nowhere.com"
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = ContactMigrationSerializerV1()
+
         internal_data = serializer.to_internal_value(
             data=zanibal_individual_data_sample
         )
@@ -259,7 +240,7 @@ class TestJuristicPersonMigrationSerializerV1:
 
         assert (
             data["residential_address"]["country"]
-            == zanibal_individual_data_sample["countryOfDomicile"]
+            == "ZA"
         )
 
     def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_company(
@@ -272,7 +253,7 @@ class TestJuristicPersonMigrationSerializerV1:
 
         assert (
             data["residential_address"]["country"]
-            == zanibal_organization_data_sample["countryOfDomicile"]
+            == "US"
         )
 
 
@@ -386,13 +367,13 @@ class TestCompanyMigrationSerializerV1:
             for field in ["first_name", "last_name", "cell_phone", "email_address"]
         )
 
-    def test_to_internal_value_pre_scrambles_data(
+    def test_to_internal_value_scrambles_data(
         self, zanibal_organization_data_sample
     ):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1()
 
-        ret = serializer._to_internal_value_pre(zanibal_organization_data_sample)
+        ret = serializer.to_internal_value(zanibal_organization_data_sample)
 
         assert ret["name"] != zanibal_organization_data_sample["label"]
 
@@ -465,6 +446,7 @@ class TestClientMigrationSerializerV1:
                 "cashAcctBalance",
                 "criminalConviction",
                 "customerType",
+                "countryOfDomicile",  # <-- Prefer new two-character country code, which is still backward compatible.
                 "ecrmId",
                 "enrollInContribScheme",
                 "iWTExemptCd",
@@ -526,6 +508,9 @@ class TestClientMigrationSerializerV1:
 
             # Find field differences - intentionally verbose to make debugging easier.
             for field in fields_to_compare:
+                # Uncomment these lines when debugging to find differing fields.
+                # if data[field] != expected.get(field, ""):
+                #     continue
                 assert data[field] == expected.get(
                     field, ""
                 )  # Treat missing fields as blank for comparison purposes
