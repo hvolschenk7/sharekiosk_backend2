@@ -14,6 +14,9 @@
                 <p>
                     <a href="{{ object.user.get_absolute_url }}">{{ object.user.username }}</a><br>
                     <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a>
+                    {% if not object.user.is_email_verified %}
+                        <span class="icon icon-mask text-warning" title="Un-verified" data-toggle="tooltip"></span>
+                    {% endif %}
                 </p>
             </div>
             <div class="form-group">

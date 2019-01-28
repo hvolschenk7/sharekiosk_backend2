@@ -24,6 +24,9 @@
             {% endif %}
         </h3>
         <span class="statcard-desc">{{ object.email }}</span>
+        {% if not object.is_email_verified %}
+            <span class="icon icon-mask text-warning" title="Un-verified" data-toggle="tooltip"></span>
+        {% endif %}
     </div>
     <div class="form-group">
         <div class="float-left">

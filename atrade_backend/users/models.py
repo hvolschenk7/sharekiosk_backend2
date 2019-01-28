@@ -1,3 +1,4 @@
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin, UserManager
@@ -110,6 +111,11 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
     class Meta:
         verbose_name = _("user")
         verbose_name_plural = _("users")
+
+    @property
+    def is_email_verified(self):
+        primary_email = EmailAddress.objects.get_primary(self)
+        return primary_email is not None and primary_email.verified
 
     def get_full_name(self):
         """
