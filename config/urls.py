@@ -19,7 +19,6 @@ urlpatterns = [
     path("users/", include("atrade_backend.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
     # Your stuff: custom urls includes go here
-    path("rest-auth/", include("rest_auth.urls")),
     path("clients/", include("atrade_backend.clients.urls", namespace="clients")),
     path("comments/", include("django_comments.urls")),
     path(

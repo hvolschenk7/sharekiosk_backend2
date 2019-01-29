@@ -144,8 +144,6 @@ SHARED_APPS = (
     "allauth.socialaccount",
     "rest_framework",
     "rest_framework.authtoken",
-    "rest_auth",
-    "rest_auth.registration",
     "django_countries",
     "phonenumber_field",
     "django_tables2",
@@ -184,8 +182,6 @@ TENANT_APPS = (
     "allauth.account",
     "allauth.socialaccount",
     "rest_framework.authtoken",
-    "rest_auth",
-    "rest_auth.registration",
     "admin_honeypot",
     "django_comments",
     "explorer",
@@ -390,15 +386,6 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {"anon": "50/day", "user": "500/day"},
-}
-
-# django-rest-auth
-# ------------------------------------------------------------------------------
-# https://django-rest-auth.readthedocs.io/en/latest/configuration.html
-REST_AUTH_SERIALIZERS = {
-    "LOGIN_SERIALIZER": "atrade_backend.users.api.serializers.LoginSerializerV1",
-    "PASSWORD_CHANGE_SERIALIZER": "atrade_backend.users.api.serializers.ChangePasswordSerializerV1",
-    "TOKEN_SERIALIZER": "atrade_backend.users.api.serializers.TokenSerializerV1",
 }
 
 # Your stuff...

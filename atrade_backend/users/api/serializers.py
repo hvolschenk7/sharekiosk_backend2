@@ -1,9 +1,8 @@
-from allauth.account.forms import ChangePasswordForm
+from allauth.account.forms import ChangePasswordForm, ResetPasswordForm
 from allauth.account.models import EmailAddress
-from django.conf import settings
 from django.contrib.auth import authenticate
-from rest_auth.models import TokenModel
 from rest_framework import serializers
+from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from django.utils.translation import ugettext_lazy as _
 
@@ -58,7 +57,7 @@ class UserSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
 
 class LoginSerializerV1(serializers.Serializer):
     """
-    Authenticate a user using the username and password provided
+    Authenticate a user using the username and password provided.
     """
 
     username = serializers.CharField(required=False, allow_blank=True)
@@ -104,28 +103,27 @@ class LoginSerializerV1(serializers.Serializer):
             )
 
         # If required, is the email verified?
-        if "rest_auth.registration" in settings.INSTALLED_APPS:
-            from allauth.account import app_settings
+        from allauth.account import app_settings
 
-            if (
-                app_settings.EMAIL_VERIFICATION
-                == app_settings.EmailVerificationMethod.MANDATORY
-            ):
-                email_address = EmailAddress.objects.get_primary(user)
+        if (
+            app_settings.EMAIL_VERIFICATION
+            == app_settings.EmailVerificationMethod.MANDATORY
+        ):
+            email_address = EmailAddress.objects.get_primary(user)
 
-                if email_address is None:
-                    raise ValidationError(
-                        _("No email address on record for this user."),
-                        code="no_registered_email",
-                    )
-                elif not email_address.verified:
-                    raise ValidationError(
-                        _(
-                            f"Email address {email_address.email} has not been verified. "
-                            f"Please check your inbox for the confirmation link."
-                        ),
-                        code="email_not_verified",
-                    )
+            if email_address is None:
+                raise ValidationError(
+                    _("No email address on record for this user."),
+                    code="no_registered_email",
+                )
+            elif not email_address.verified:
+                raise ValidationError(
+                    _(
+                        f"Email address {email_address.email} has not been verified. "
+                        f"Please check your inbox for the confirmation link."
+                    ),
+                    code="email_not_verified",
+                )
 
         attrs["user"] = user
 
@@ -135,13 +133,15 @@ class LoginSerializerV1(serializers.Serializer):
 class ChangePasswordSerializerV1(serializers.Serializer):
     """
     Change the password for a user that has already been logged in / authenticated.
+
+    Uses django-allauth's ChangePasswordForm in the backend for validation and saving changes.
     """
 
     oldpassword = serializers.CharField(max_length=128)
     password1 = serializers.CharField(max_length=128)
     password2 = serializers.CharField(max_length=128)
 
-    set_password_form_class = ChangePasswordForm  # Use allauth variant
+    change_password_form_class = ChangePasswordForm  # Use allauth variant
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -152,21 +152,53 @@ class ChangePasswordSerializerV1(serializers.Serializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
-        self.set_password_form = self.set_password_form_class(
+        self.change_password_form = self.change_password_form_class(
             user=self.user, data=attrs
         )
 
-        if not self.set_password_form.is_valid():
-            raise serializers.ValidationError(self.set_password_form.errors)
+        if not self.change_password_form.is_valid():
+            raise serializers.ValidationError(self.change_password_form.errors)
 
         return attrs
 
     def save(self):
-        self.set_password_form.save()
+        self.change_password_form.save()
 
         from django.contrib.auth import update_session_auth_hash
 
         update_session_auth_hash(self.request, self.user)
+
+
+class ResetPasswordSerializerV1(serializers.Serializer):
+    """
+    Reset a user's password.
+
+    Uses django-allauth's ResetPasswordForm in the backend for validation and saving changes.
+    """
+
+    email = serializers.EmailField()
+
+    reset_password_form_class = ResetPasswordForm  # Use allauth variant
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.request = self.context.get("request")
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        self.reset_password_form = self.reset_password_form_class(
+            data=attrs
+        )
+
+        if not self.reset_password_form.is_valid():
+            raise serializers.ValidationError(self.reset_password_form.errors)
+
+        return attrs
+
+    def save(self):
+        self.reset_password_form.save()
 
 
 class TokenSerializerV1(serializers.ModelSerializer):
@@ -176,7 +208,7 @@ class TokenSerializerV1(serializers.ModelSerializer):
     """
 
     class Meta:
-        model = TokenModel
+        model = Token
         fields = ("key",)
 
     def to_representation(self, instance):

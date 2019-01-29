@@ -29,6 +29,11 @@ def test_login_view_v1():
     assert resolve("/users/api/v1/login/").view_name == "users:login_view_v1"
 
 
+def test_logout_view_v1():
+    assert reverse("users:logout_view_v1") == "/users/api/v1/logout/"
+    assert resolve("/users/api/v1/logout/").view_name == "users:logout_view_v1"
+
+
 def test_change_password_view_v1():
     assert reverse("users:change_password_view_v1") == "/users/api/v1/change_password/"
     assert (

@@ -1,5 +1,8 @@
 import json
 
+from django.conf import settings
+from rest_framework.authtoken.models import Token
+
 from atrade_backend.users.tests.factories import get_test_password
 
 
@@ -23,6 +26,39 @@ class TestLoginAPIViewV1:
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
+
+
+class TestLoutAPIViewV1:
+    def test_logout(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/logout/",
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+
+    def test_logout_deletes_token(self, api_client, api_user):
+        assert Token.objects.filter(user=api_user).exists()  # Confirm start state
+        api_client.credentials(HTTP_AUTHORIZATION="Token " + api_user.auth_token.key)
+
+        response = api_client.post(
+            "/users/api/v1/logout/",
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+        assert not Token.objects.filter(user=api_user).exists()
+
+    def test_logout_using_get_request_fails_if_ACCOUNT_LOGOUT_ON_GET_is_set(self, api_client, api_user):
+        response = api_client.get(
+            "/users/api/v1/logout/",
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is getattr(settings, "ACCOUNT_LOGOUT_ON_GET", False)
 
 
 class TestChangePasswordAPIViewV1:
