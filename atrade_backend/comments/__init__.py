@@ -1,3 +1,6 @@
+default_app_config = "atrade_backend.comments.apps.WorkflowCommentsAppConfig"
+
+
 def get_model():
     from .models import WorkflowComment
 
