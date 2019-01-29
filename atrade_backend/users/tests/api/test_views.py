@@ -29,9 +29,12 @@ class TestChangePasswordAPIViewV1:
     def test_change_password(self, api_client, api_user):
         api_client.credentials(HTTP_AUTHORIZATION="Token " + api_user.auth_token.key)
 
+        api_user.set_password("!OldPassword123")
+        api_user.save()
+
         response = api_client.post(
             "/users/api/v1/change_password/",
-            data={"password1": "!NewPassword123", "password2": "!NewPassword123"},
+            data={"oldpassword": "!OldPassword123", "password1": "!NewPassword123", "password2": "!NewPassword123"},
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -43,7 +46,7 @@ class TestChangePasswordAPIViewV1:
 
         response = api_client.post(
             "/users/api/v1/change_password/",
-            data={"password1": "!NewPassword123", "password2": "!123NewPassword"},
+            data={"oldpassword": "wrongpassword", "password1": "!NewPassword123", "password2": "!123NewPassword"},
         )
 
         result = json.loads(response.content.decode("utf-8"))

@@ -100,40 +100,55 @@ class TestChangePasswordSerializerV1:
     def test_validate(self, api_user):
 
         serializer = ChangePasswordSerializerV1()
+        api_user.set_password("!OldPWD123")
+        api_user.save()
+
         serializer.user = api_user
         attrs = serializer.validate(
-            {"password1": "!TestPWD123", "password2": "!TestPWD123"}
+            {"oldpassword": "!OldPWD123", "password1": "!TestPWD123", "password2": "!TestPWD123"}
         )
 
+        assert attrs["oldpassword"] == "!OldPWD123"
         assert attrs["password1"] == "!TestPWD123"
         assert attrs["password2"] == "!TestPWD123"
 
     def test_validate_missing_fields_raises_exception(self):
+
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
             serializer.validate({"password2": "!TestPWD123"})
 
+        assert exinfo.value.detail["oldpassword"][0].code == "invalid"
         assert exinfo.value.detail["password1"][0].code == "invalid"
 
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
             serializer.validate({"password1": "!TestPWD123"})
 
+        assert exinfo.value.detail["oldpassword"][0].code == "invalid"
         assert exinfo.value.detail["password2"][0].code == "invalid"
 
-    def test_validate_no_match_raises_exception(self):
+    def test_validate_no_match_raises_exception(self, api_user):
+        api_user.set_password("!OldPWD123")
+        api_user.save()
+
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
+            serializer.user = api_user
             serializer.validate(
-                {"password1": "!TestPWD123", "password2": "!123TestPWD"}
+                {"oldpassword": "!OldPWD123", "password1": "!TestPWD123", "password2": "!123TestPWD"}
             )
 
         assert exinfo.value.detail["password2"][0].code == "invalid"
 
-    def test_validate_rule_violations_raises_exception(self):
+    def test_validate_rule_violations_raises_exception(self, api_user):
+        api_user.set_password("!OldPWD123")
+        api_user.save()
+
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
-            serializer.validate({"password1": "123", "password2": "123"})
+            serializer.user = api_user
+            serializer.validate({"oldpassword": "!OldPWD123", "password1": "123", "password2": "123"})
 
         assert (
             len(exinfo.value.detail["password1"]) == 3
@@ -152,7 +167,7 @@ class TestChangePasswordSerializerV1:
             serializer = ChangePasswordSerializerV1()
             serializer.user = api_user
             serializer.validate(
-                {"password1": "!Changed123", "password2": "!Changed123"}
+                {"oldpassword": "!Original123", "password1": "!Changed123", "password2": "!Changed123"}
             )
             serializer.save()
 

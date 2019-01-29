@@ -1,4 +1,4 @@
-from allauth.account.forms import SetPasswordForm
+from allauth.account.forms import ChangePasswordForm
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -137,10 +137,11 @@ class ChangePasswordSerializerV1(serializers.Serializer):
     Change the password for a user that has already been logged in / authenticated.
     """
 
+    oldpassword = serializers.CharField(max_length=128)
     password1 = serializers.CharField(max_length=128)
     password2 = serializers.CharField(max_length=128)
 
-    set_password_form_class = SetPasswordForm  # Use allauth variant
+    set_password_form_class = ChangePasswordForm  # Use allauth variant
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
