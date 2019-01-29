@@ -102,7 +102,6 @@ class UserClientAPIView(abc.ABC, GenericAPIView):
 class RetrieveUpdateUserClientAPIViewBase(
     JsonResponseResultMixin, RetrieveUpdateAPIView, UserClientAPIView
 ):
-
     """
     Retrieves the client for an associated user based on the user's AuthenticationToken.
     """

@@ -36,11 +36,11 @@
             <span id="login" class="d-inline">{{ user.last_login|default_if_none:"never" }}</span>
         </div>
     </div>
-    <form method="post" action="{% url 'users:update' object.uuid %}">
+    <form method="post" action="{% url 'users:update' user.uuid %}">
         {% csrf_token %}
         {{ form|crispy }}
         <div class="control-group float-right">
-             <a class="btn btn-outline-primary" href="{% url 'users:detail' object.uuid %}" role="button">Cancel</a>
+             <a class="btn btn-outline-primary" href="{% url 'users:detail' user.uuid %}" role="button">Cancel</a>
             <input name="submit" value="Save" class="btn btn-primary" id="submit-id-submit" type="submit">
         </div>
     </form>

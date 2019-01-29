@@ -15,7 +15,7 @@
     <div class="statcard statcard-primary p-3 text-xs-right">
         <h3 class="statcard-number">
             <span>
-                {{ object.username }}
+                {{ user.username }}
             </span>
             {% if not user.is_active %}
                 <span class="icon icon-lock text-danger" title="Account deactivated" data-toggle="tooltip"></span>
@@ -23,37 +23,37 @@
                  <span class="icon icon-lock-open text-secondary" title="Account is active" data-toggle="tooltip"></span>
             {% endif %}
         </h3>
-        <span class="statcard-desc">{{ object.email }}</span>
-        {% if not object.is_email_verified %}
+        <span class="statcard-desc">{{ user.email }}</span>
+        {% if not user.is_email_verified %}
             <span class="icon icon-mask text-warning" title="Un-verified" data-toggle="tooltip"></span>
         {% endif %}
     </div>
     <div class="form-group">
         <div class="float-left">
             <label for="created" class="d-inline col-form-label">Created: </label>
-            <span id="created" class="d-inline">{{ object.created }}</span>
+            <span id="created" class="d-inline">{{ user.created }}</span>
         </div>
         <div class="float-right">
             <label for="modified" class="d-inline col-form-label">Last modified: </label>
-            <span id="modified" class="d-inline">{{ object.modified }}</span>
+            <span id="modified" class="d-inline">{{ user.modified }}</span>
         </div><br/>
         <div class="float-right">
             <label for="login" class="d-inline col-form-label">Last login:</label>
-            <span id="login" class="d-inline">{{ object.last_login|default_if_none:"Never" }}</span>
+            <span id="login" class="d-inline">{{ user.last_login|default_if_none:"Never" }}</span>
         </div>
     </div>
     <div class="row">
         <div class="col">
             <div class="form-group">
-                <h5>{{ object.get_full_name }}</h5>
+                <h5>{{ user.get_full_name }}</h5>
             </div>
             <div class="form-group">
                 <strong>Security question</strong>
-                <p>{{ object.security_question|default_if_none:"None set" }}</p>
+                <p>{{ user.security_question|default_if_none:"None set" }}</p>
             </div>
             <div class="form-group">
                 <strong>Security answer</strong>
-                <p>{{ object.security_answer|default_if_none:"None provided" }}</p>
+                <p>{{ user.security_answer|default_if_none:"None provided" }}</p>
             </div>
             <div class="form-group">
                 {% if user.force_password_reset %}
@@ -65,8 +65,11 @@
 
     {% if perms.users.change_user %}
         <div class="form-group float-right">
-            <a id="edit-button" class="btn btn-primary" href="{% url 'users:update' object.uuid %}" role="button">Edit</a>
-            <a class="btn btn-primary" href="{% url 'users:email' object.uuid%}" role="button">E-Mail</a>
+        {% if request.user.username == user.username %}
+            <a id="edit-button" class="btn btn-primary" href="{% url 'account_change_password' %}" role="button">Change password</a>
+        {% endif %}
+            <a id="edit-button" class="btn btn-primary" href="{% url 'users:update' user.uuid %}" role="button">Edit</a>
+            <a class="btn btn-primary" href="{% url 'users:email' user.uuid%}" role="button">E-Mail</a>
         </div>
     {% endif %}
 
