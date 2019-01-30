@@ -35,9 +35,7 @@ class TestLoginAPIViewV1:
 
 class TestLoutAPIViewV1:
     def test_logout(self, api_client, api_user):
-        response = api_client.post(
-            "/users/api/v1/logout/",
-        )
+        response = api_client.post("/users/api/v1/logout/")
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -47,19 +45,17 @@ class TestLoutAPIViewV1:
         assert Token.objects.filter(user=api_user).exists()  # Confirm start state
         api_client.credentials(HTTP_AUTHORIZATION="Token " + api_user.auth_token.key)
 
-        response = api_client.post(
-            "/users/api/v1/logout/",
-        )
+        response = api_client.post("/users/api/v1/logout/")
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is True
         assert not Token.objects.filter(user=api_user).exists()
 
-    def test_logout_using_get_request_fails_if_ACCOUNT_LOGOUT_ON_GET_is_set(self, api_client, api_user):
-        response = api_client.get(
-            "/users/api/v1/logout/",
-        )
+    def test_logout_using_get_request_fails_if_ACCOUNT_LOGOUT_ON_GET_is_set(
+        self, api_client, api_user
+    ):
+        response = api_client.get("/users/api/v1/logout/")
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -75,7 +71,11 @@ class TestChangePasswordAPIViewV1:
 
         response = api_client.post(
             "/users/api/v1/change_password/",
-            data={"oldpassword": "!OldPassword123", "password1": "!NewPassword123", "password2": "!NewPassword123"},
+            data={
+                "oldpassword": "!OldPassword123",
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123",
+            },
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -87,7 +87,11 @@ class TestChangePasswordAPIViewV1:
 
         response = api_client.post(
             "/users/api/v1/change_password/",
-            data={"oldpassword": "wrongpassword", "password1": "!NewPassword123", "password2": "!123NewPassword"},
+            data={
+                "oldpassword": "wrongpassword",
+                "password1": "!NewPassword123",
+                "password2": "!123NewPassword",
+            },
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -98,8 +102,7 @@ class TestChangePasswordAPIViewV1:
 class TestResetPasswordAPIViewV1:
     def test_post_sends_password_reset_link(self, api_client, api_user):
         response = api_client.post(
-            "/users/api/v1/reset_password/",
-            data={"email": api_user.email},
+            "/users/api/v1/reset_password/", data={"email": api_user.email}
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -116,7 +119,10 @@ class TestResetPasswordAPIViewV1:
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
-        assert "The e-mail address is not assigned to any user account" in result["data"][0]["detail"]
+        assert (
+            "The e-mail address is not assigned to any user account"
+            in result["data"][0]["detail"]
+        )
 
 
 class TestResetPasswordFromKeyAPIViewV1:
@@ -124,7 +130,9 @@ class TestResetPasswordFromKeyAPIViewV1:
         uidb36 = user_pk_to_url_str(api_user)
         key = default_token_generator.make_token(api_user)
 
-        assert authenticate(username=api_user.username, password="!NewPassword123") is None  # Validate start state
+        assert (
+            authenticate(username=api_user.username, password="!NewPassword123") is None
+        )  # Validate start state
 
         response = api_client.post(
             "/users/api/v1/reset_password_from_key/",
@@ -132,23 +140,30 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!NewPassword123"
+                "password2": "!NewPassword123",
             },
         )
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is True
-        assert authenticate(username=api_user.username, password="!NewPassword123") is not None
+        assert (
+            authenticate(username=api_user.username, password="!NewPassword123")
+            is not None
+        )
 
-    def test_post_resets_password_and_clears_force_reset_flag(self, api_client, api_user):
+    def test_post_resets_password_and_clears_force_reset_flag(
+        self, api_client, api_user
+    ):
         api_user.force_password_reset = True
         api_user.save()
 
         uidb36 = user_pk_to_url_str(api_user)
         key = default_token_generator.make_token(api_user)
 
-        assert authenticate(username=api_user.username, password="!NewPassword123") is None  # Validate start state
+        assert (
+            authenticate(username=api_user.username, password="!NewPassword123") is None
+        )  # Validate start state
 
         response = api_client.post(
             "/users/api/v1/reset_password_from_key/",
@@ -156,14 +171,17 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!NewPassword123"
+                "password2": "!NewPassword123",
             },
         )
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is True
-        assert authenticate(username=api_user.username, password="!NewPassword123") is not None
+        assert (
+            authenticate(username=api_user.username, password="!NewPassword123")
+            is not None
+        )
 
         api_user.refresh_from_db()
         assert api_user.force_password_reset is False
@@ -178,14 +196,16 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!TotallyDifferentPassword123"
+                "password2": "!TotallyDifferentPassword123",
             },
         )
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
-        assert "You must type the same password each time" in result["data"][0]["detail"]
+        assert (
+            "You must type the same password each time" in result["data"][0]["detail"]
+        )
 
     def test_post_force_login_returns_user_token(self, api_client, api_user):
         settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
@@ -199,7 +219,7 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!NewPassword123"
+                "password2": "!NewPassword123",
             },
         )
 
@@ -208,7 +228,9 @@ class TestResetPasswordFromKeyAPIViewV1:
         assert result["success"] is True
         assert result["data"][0]["key"] == str(api_user.auth_token)
 
-    def test_post_force_login_fails_if_email_not_primary_email(self, api_client, api_user):
+    def test_post_force_login_fails_if_email_not_primary_email(
+        self, api_client, api_user
+    ):
         settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
         email = EmailAddress.objects.get(user=api_user)
         email.primary = False
@@ -225,14 +247,16 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!NewPassword123"
+                "password2": "!NewPassword123",
             },
         )
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
-        assert "No email address on record for this user" in result["data"][0]["message"]
+        assert (
+            "No email address on record for this user" in result["data"][0]["message"]
+        )
 
     def test_post_force_login_fails_if_email_not_verified(self, api_client, api_user):
         settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
@@ -251,7 +275,7 @@ class TestResetPasswordFromKeyAPIViewV1:
                 "uidb36": uidb36,
                 "key": key,
                 "password1": "!NewPassword123",
-                "password2": "!NewPassword123"
+                "password2": "!NewPassword123",
             },
         )
 
@@ -259,3 +283,31 @@ class TestResetPasswordFromKeyAPIViewV1:
 
         assert result["success"] is False
         assert "has not been verified" in result["data"][0]["message"]
+
+
+class TestUserExistsAPIViewV1:
+    def test_post_user_exists(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/exists/", data={"username": api_user.username}
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+
+    def test_post_user_does_not_exists(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/exists/",
+            data={"username": "somerandomtestuserthatdoesnotexist"},
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+
+    def test_post_fails_if_no_username_provided(self, api_client, api_user):
+        response = api_client.post("/users/api/v1/exists/")
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False

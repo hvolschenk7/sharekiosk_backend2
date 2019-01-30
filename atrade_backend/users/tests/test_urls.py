@@ -61,3 +61,8 @@ def test_reset_password_from_key_view_v1():
 def test_user_email_view(user):
     assert reverse("users:email", kwargs={"uuid": user.uuid}) == f"/users/email/{user.uuid}/"
     assert resolve(f"/users/email/{user.uuid}/").view_name == "users:email"
+
+
+def test_user_exists_view(user):
+    assert reverse("users:exists_view_v1") == f"/users/api/v1/exists/"
+    assert resolve(f"/users/api/v1/exists/").view_name == "users:exists_view_v1"
