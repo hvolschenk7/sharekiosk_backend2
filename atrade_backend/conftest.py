@@ -10,6 +10,7 @@ from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
+from atrade_backend.clickatell import utils
 from atrade_backend.registry.signals import update_registry_client_record
 from .users.tests.factories import UserFactory, get_test_password
 from django.db.models.signals import post_save
@@ -57,6 +58,9 @@ def global_setup():
     # Disconnect listeners that require a full django client to be running
     disconnect_signal_listeners()
 
+    # Don't send any text messages during testing
+    disable_sms_sending()
+
 
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running
@@ -75,6 +79,22 @@ def disconnect_signal_listeners():
 
     # Disconnect signal listener for updating registry Client records.
     post_save.disconnect(update_registry_client_record, sender=Client)
+
+
+def dummy_send_text_message(client, message):
+    """
+    Just returns an empty message stub
+    """
+    return {
+        "messages": [],
+        "errorCode": None,
+        "error": None,
+        "errorDescription": None
+    }
+
+
+def disable_sms_sending():
+    utils.send_text_message = dummy_send_text_message
 
 
 @pytest.fixture(scope="session")

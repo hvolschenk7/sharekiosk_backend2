@@ -7,7 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
-from ...clients.tests.factories import IndividualClientFactory, ClientGroupFactory
+from ...clients.tests.factories import IndividualClientFactory
 from ...conftest import wait_for_ajax
 from ...dashboards.views import (
     OverviewView,

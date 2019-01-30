@@ -30,4 +30,5 @@ def send_text_message(client, message):
 
     # Always log SMS sending activity
     WorkflowComment.log_workflow_comment(client.user, client, f"Sent text message to {number}: {message}")
+
     return data
