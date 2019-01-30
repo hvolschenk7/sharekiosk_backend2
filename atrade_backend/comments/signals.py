@@ -48,29 +48,22 @@ def log_changes(sender, instance, **kwargs):
     tracker = getattr(instance, AuditedModelFieldTracker.FIELD_NAME)
 
     changed_fields = tracker.changed()
-    try:
-        # Don't log changes that just consist of 'modified' field timestamps.
-        changed_fields.pop("modified")
-    except KeyError:
-        # 'modified' field not found, ignore
-        pass
-
-    if len(changed_fields) == 0:
-        # No other fields were modified - don't log.
+    if len(changed_fields) == 0 or changed_fields.get("created", None) is not None:
+        # No changes or new instance was created - don't log
         return
 
-    instance_name = force_text(sender._meta.verbose_name).lower()
-    try:
-        if changed_fields["created"] is None:
-            # New instance was created - don't log
-            return
-            # change_log = f"Created new {instance_name} '{str(instance)}'."
-    except KeyError:
-        # 'created' field not present, so must be an update to an existing record
+    # 'created' field not present, so must be an update to an existing record
+    ignore_changes = ["modified", "modified_by_id"]  # Don't log changes to these fields.
+    logged_changes = {field: value for field, value in changed_fields.items() if field not in ignore_changes}
+
+    if len(logged_changes) > 0:
+
+        instance_name = force_text(sender._meta.verbose_name).lower()
         change_log = f"Modified {instance_name} details:\n\n"
-        for field, value in changed_fields.items():
+
+        for field, value in logged_changes.items():
             change_log += f"'{field.capitalize()}' from '{value}' to '{force_text(getattr(instance, field))}'\n"
 
-    WorkflowComment.log_workflow_comment(
-        get_current_authenticated_user(), instance, change_log
-    )
+        WorkflowComment.log_workflow_comment(
+            get_current_authenticated_user(), instance, change_log
+        )

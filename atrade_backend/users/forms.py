@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import ugettext_lazy as _
 from django.urls import reverse
 
+from atrade_backend.clickatell import utils
+
 User = get_user_model()
 
 
@@ -79,5 +81,12 @@ class ResetUserPasswordForm(ResetPasswordForm):
                 'account/email/password_reset_key',
                 email,
                 context)
+
+            for client in user.clients.all():
+                utils.send_text_message(
+                    client,
+                    "A-Trade: A password reset has been requested on your account. If you did not request this "
+                    "change or suspect any fraud please call the A-Trade service desk."
+                )
 
         return self.cleaned_data["email"]
