@@ -181,7 +181,7 @@ class ResetPasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
         else:
             return self.build_response(
                 False,
-                _("Failed to sent password reset email!"),
+                _("Failed to send password reset email!"),
                 serializers.get_error_details(serializer.errors),
             )
 
