@@ -920,15 +920,19 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     zanibal_id = models.IntegerField(
         _("zanibal ID"),
         unique=True,
-        help_text=_("Required. The old account ID used on the legacy Zanibal system."),
+        blank=True,
+        null=True,
+        help_text=_("The old account ID used on the legacy Zanibal system."),
     )
 
     zanibal_client_number = models.CharField(
         _("zanibal client number"),
         max_length=10,
         unique=True,
+        blank=True,
+        null=True,
         help_text=_(
-            "Required. The old client account number used on the legacy Zanibal system."
+            "The old client account number used on the legacy Zanibal system."
         ),
     )
 
