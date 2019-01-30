@@ -1,4 +1,5 @@
-from django.contrib.auth import login as django_login, logout as django_logout
+from allauth.account import app_settings
+from django.contrib.auth import logout as django_logout
 from django.conf import settings
 
 from allauth.account.views import sensitive_post_parameters_m
@@ -7,14 +8,16 @@ from rest_framework.authentication import TokenAuthentication
 
 from django.utils.translation import ugettext_lazy as _
 from rest_framework.authtoken.models import Token
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import GenericAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 
 from atrade_backend.core.api import serializers
 from atrade_backend.core.views import JsonResponseResultMixin
-from atrade_backend.users.api.serializers import LoginSerializerV1, TokenSerializerV1, ChangePasswordSerializerV1
-from atrade_backend.users.utils import create_token
+from atrade_backend.users import utils
+from atrade_backend.users.api.serializers import LoginSerializerV1, TokenSerializerV1, ChangePasswordSerializerV1, \
+    ResetPasswordSerializerV1, ResetPasswordFromKeySerializerV1
 
 
 class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
@@ -37,10 +40,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
     def login(self):
         self.user = self.serializer.validated_data["user"]
-
-        self.token = create_token(self.token_model, self.user, self.serializer)
-
-        django_login(self.request, self.user)
+        self.token = utils.do_login(self.request, self.token_model, self.user)
 
     def get_response(self):
         serializer_class = TokenSerializerV1
@@ -115,7 +115,7 @@ logout_view_v1 = LogoutView.as_view()
 
 class ChangePasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
     """
-    API vor changing a user's password. Loosely based on django-rest-auth's 'PasswordChange' view.
+    API for changing a user's password. Loosely based on django-rest-auth's 'PasswordChange' view.
 
     Accepts the following POST parameters: new_password1, new_password2
 
@@ -151,3 +151,98 @@ class ChangePasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
 
 change_password_view_v1 = ChangePasswordAPIViewV1.as_view()
+
+
+class ResetPasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+    """
+    API for initiating resetting a user's password.
+    """
+    serializer_class = ResetPasswordSerializerV1
+    permission_classes = (AllowAny,)
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if serializer.is_valid():
+            email = serializer.save()
+
+            return self.build_response(True, _("Password reset email has been sent!"), [{"email": email}])
+
+        else:
+            return self.build_response(
+                False,
+                _("Failed to sent password reset email!"),
+                serializers.get_error_details(serializer.errors),
+            )
+
+
+reset_password_view_v1 = ResetPasswordAPIViewV1.as_view()
+
+
+class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+    """
+    API for resetting a user's password using the key that was emailed to them.
+    """
+    serializer_class = ResetPasswordFromKeySerializerV1
+    permission_classes = (AllowAny,)
+
+    token_model = Token
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.request = None
+        self.serializer = None
+        self.token = None
+
+    @sensitive_post_parameters_m
+    def dispatch(self, *args, **kwargs):
+        return super().dispatch(*args, **kwargs)
+
+    def login(self, user):
+        utils.check_email_verification_status(user)
+        self.token = utils.do_login(self.request, self.token_model, user)
+
+    def get_response(self):
+        token_data = None
+
+        if self.token is not None:
+            serializer_class = TokenSerializerV1
+            serializer = serializer_class(
+                instance=self.token, context={"request": self.request}
+            )
+
+            token_data = serializer.data
+
+        return self.build_response(True, _("Password reset successfully!"), [token_data])
+
+    def post(self, request, **kwargs):
+        self.request = request
+        self.serializer = self.get_serializer(
+            data=self.request.data, context={"request": request}
+        )
+
+        if self.serializer.is_valid():
+            self.serializer.save()  # Saves the password
+
+            if app_settings.LOGIN_ON_PASSWORD_RESET:
+                try:
+                    self.login(self.serializer.reset_user)
+                except ValidationError as e:
+                    return self.build_response(
+                        False,
+                        _("Your password was reset, but there appears to be a problem with your account."),
+                        e.get_full_details(),
+                    )
+
+            return self.get_response()
+
+        else:
+            return self.build_response(
+                False,
+                _("Failed to reset password."),
+                serializers.get_error_details(self.serializer.errors),
+            )
+
+
+reset_password_from_key_view_v1 = ResetPasswordFromKeyAPIViewV1.as_view()

@@ -1,7 +1,9 @@
 from unittest import mock
 
 import pytest
+from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress
+from allauth.account.utils import user_pk_to_url_str
 from django.contrib.auth import authenticate
 from rest_framework.exceptions import ValidationError
 
@@ -14,7 +16,7 @@ from ....users.api.serializers import (
     TokenSerializerV1,
     LoginSerializerV1,
     ChangePasswordSerializerV1,
-)
+    ResetPasswordSerializerV1, ResetPasswordFromKeySerializerV1)
 
 
 class TestLoginSerializerV1:
@@ -175,6 +177,55 @@ class TestChangePasswordSerializerV1:
                 authenticate(username=api_user.username, password="!Changed123")
                 is not None
             )
+
+
+class TestResetPasswordSerializerV1:
+    def test_validate(self, api_user):
+
+        serializer = ResetPasswordSerializerV1()
+        attrs = serializer.validate(
+            {"email": api_user.email}
+        )
+
+        assert attrs["email"] == api_user.email
+
+    def test_validate_missing_fields_raises_exception(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ResetPasswordSerializerV1()
+            serializer.validate({})
+
+        assert exinfo.value.detail["email"][0].code == "invalid"
+
+
+class TestResetPasswordFromKeySerializerV1:
+    def test_validate(self, api_user):
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        serializer = ResetPasswordFromKeySerializerV1()
+        serializer.validate(
+            {
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123",
+            }
+        )
+
+        assert serializer.reset_user == api_user
+
+    def test_validate_missing_fields_raises_exception(self):
+        with pytest.raises(ValidationError) as exinfo:
+            serializer = ResetPasswordFromKeySerializerV1()
+            serializer.validate(
+                {
+                    "password1": "!NewPassword123",
+                    "password2": "!NewPassword123",
+                }
+            )
+
+        assert exinfo.value.detail["uidb36"][0].code == "invalid"
+        assert exinfo.value.detail["key"][0].code == "invalid"
 
 
 class TestTokenSerializerV1:

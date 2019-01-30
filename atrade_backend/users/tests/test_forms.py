@@ -1,4 +1,6 @@
-from atrade_backend.users.forms import UserCreationForm
+from django.core import mail
+
+from atrade_backend.users.forms import UserCreationForm, ResetUserPasswordForm
 from atrade_backend.users.tests.factories import UserFactory
 
 

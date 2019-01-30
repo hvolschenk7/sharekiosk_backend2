@@ -1,5 +1,5 @@
-from allauth.account.forms import ChangePasswordForm, ResetPasswordForm
-from allauth.account.models import EmailAddress
+from allauth.account import signals
+from allauth.account.forms import ChangePasswordForm, UserTokenForm, ResetPasswordKeyForm
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
@@ -10,6 +10,8 @@ from atrade_backend.core.api.serializers import (
     MappedFieldsSerializerMixin,
     FlatJSONSerializer,
 )
+from atrade_backend.users import utils
+from atrade_backend.users.forms import ResetUserPasswordForm
 from ..models import User
 
 
@@ -102,28 +104,7 @@ class LoginSerializerV1(serializers.Serializer):
                 code="invalid_password",
             )
 
-        # If required, is the email verified?
-        from allauth.account import app_settings
-
-        if (
-            app_settings.EMAIL_VERIFICATION
-            == app_settings.EmailVerificationMethod.MANDATORY
-        ):
-            email_address = EmailAddress.objects.get_primary(user)
-
-            if email_address is None:
-                raise ValidationError(
-                    _("No email address on record for this user."),
-                    code="no_registered_email",
-                )
-            elif not email_address.verified:
-                raise ValidationError(
-                    _(
-                        f"Email address {email_address.email} has not been verified. "
-                        f"Please check your inbox for the confirmation link."
-                    ),
-                    code="email_not_verified",
-                )
+        utils.check_email_verification_status(user)
 
         attrs["user"] = user
 
@@ -148,6 +129,7 @@ class ChangePasswordSerializerV1(serializers.Serializer):
 
         self.request = self.context.get("request")
         self.user = getattr(self.request, "user", None)
+        self.change_password_form = None
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -178,12 +160,13 @@ class ResetPasswordSerializerV1(serializers.Serializer):
 
     email = serializers.EmailField()
 
-    reset_password_form_class = ResetPasswordForm  # Use allauth variant
+    reset_password_form_class = ResetUserPasswordForm
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         self.request = self.context.get("request")
+        self.reset_password_form = None
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -198,7 +181,73 @@ class ResetPasswordSerializerV1(serializers.Serializer):
         return attrs
 
     def save(self):
-        self.reset_password_form.save()
+        return self.reset_password_form.save(self.request)
+
+
+class ResetPasswordFromKeySerializerV1(serializers.Serializer):
+    """
+    Reset a user's password using the provided key.
+
+    Uses django-allauth's UserTokenForm in the backend for processing the key.
+    """
+
+    key = serializers.CharField(max_length=128)
+    uidb36 = serializers.CharField(max_length=128)
+
+    password1 = serializers.CharField(max_length=128)
+    password2 = serializers.CharField(max_length=128)
+
+    reset_password_key_form_class = ResetPasswordKeyForm  # Used to set the password
+    user_token_form_class = UserTokenForm  # Used to retrieve the user from a key
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.request = self.context.get("request")
+        self.reset_user = None
+        self.reset_password_key_form = None
+
+    def _get_user_from_key(self, attrs):
+        self.user_token_form = self.user_token_form_class(
+            data={
+                "key": attrs.get("key", None),
+                "uidb36": attrs.get("uidb36", None),
+            }
+        )
+
+        if not self.user_token_form.is_valid():
+            raise serializers.ValidationError(self.user_token_form.errors)
+
+        return self.user_token_form.reset_user
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        self.reset_user = self._get_user_from_key(attrs)
+
+        self.reset_password_key_form = self.reset_password_key_form_class(
+            user=self.reset_user,
+            data={
+                "password1": attrs["password1"],
+                "password2": attrs["password2"]
+            }
+        )
+
+        if not self.reset_password_key_form.is_valid():
+            raise serializers.ValidationError(self.reset_password_key_form.errors)
+
+        return attrs
+
+    def save(self):
+        self.reset_password_key_form.save()
+        if self.reset_user.force_password_reset is True:
+
+            self.reset_user.force_password_reset = False
+            self.reset_user.save()
+
+        signals.password_reset.send(sender=self.reset_user.__class__,
+                                    request=self.request,
+                                    user=self.reset_user)
 
 
 class TokenSerializerV1(serializers.ModelSerializer):

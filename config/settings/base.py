@@ -353,17 +353,21 @@ MANAGERS = ADMINS
 
 # django-allauth
 # ------------------------------------------------------------------------------
-ACCOUNT_ALLOW_REGISTRATION = bool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True))
-# https://django-allauth.readthedocs.io/en/latest/configuration.html
-ACCOUNT_AUTHENTICATION_METHOD = "username"
-# https://django-allauth.readthedocs.io/en/latest/configuration.html
-ACCOUNT_EMAIL_REQUIRED = True
-# https://django-allauth.readthedocs.io/en/latest/configuration.html
-ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
 ACCOUNT_ADAPTER = "atrade_backend.users.adapters.AccountAdapter"
-# https://django-allauth.readthedocs.io/en/latest/configuration.html
 SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
+ACCOUNT_ALLOW_REGISTRATION = bool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True))
+ACCOUNT_AUTHENTICATION_METHOD = "username"  # Can't use email address as well for login: can be shared by more than one client.
+ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addressses :(
+ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+
+ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Convenience for giving users quick access after a password reset
+ACCOUNT_PRESERVE_USERNAME_CASING = False  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
+
+ACCOUNT_FORMS = {
+    "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm"  # Custom form that can be used in APIs.
+}
 
 # django-compressor
 # ------------------------------------------------------------------------------
@@ -381,11 +385,6 @@ REST_FRAMEWORK = {
         "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
-    "DEFAULT_THROTTLE_CLASSES": (
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-    ),
-    "DEFAULT_THROTTLE_RATES": {"anon": "50/day", "user": "500/day"},
 }
 
 # Your stuff...

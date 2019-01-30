@@ -15,6 +15,15 @@ CSRF_TRUSTED_ORIGINS = [
     "backend.atrade.co.za",
 ]
 
+# django-rest-framework
+# ------------------------------------------------------------------------------
+# https://www.django-rest-framework.org/api-guide/throttling/#setting-the-throttling-policy
+REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    )
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"anon": "50/day", "user": "500/day"}  # Set throttles to avoid API abuse
+
 # https://docs.sentry.io/clients/python/advanced/#client-arguments
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "production"}
 # Your stuff...

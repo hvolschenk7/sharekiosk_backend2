@@ -22,4 +22,14 @@ urlpatterns = [
         view=views.change_password_view_v1,
         name="change_password_view_v1",
     ),
+    path(
+        "api/v1/reset_password/",
+        view=views.reset_password_view_v1,
+        name="reset_password_view_v1",
+    ),
+    path(
+        "api/v1/reset_password_from_key/",
+        view=views.reset_password_from_key_view_v1,
+        name="reset_password_from_key_view_v1",
+    ),
 ]

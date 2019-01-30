@@ -1,6 +1,11 @@
 import json
 
+from allauth.account.forms import default_token_generator
+from allauth.account.models import EmailAddress
+from allauth.account.utils import user_pk_to_url_str
 from django.conf import settings
+from django.contrib.auth import authenticate
+from django.core import mail
 from rest_framework.authtoken.models import Token
 
 from atrade_backend.users.tests.factories import get_test_password
@@ -88,3 +93,169 @@ class TestChangePasswordAPIViewV1:
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
+
+
+class TestResetPasswordAPIViewV1:
+    def test_post_sends_password_reset_link(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/reset_password/",
+            data={"email": api_user.email},
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+        assert len(mail.outbox) == 1
+
+    def test_post_fails_if_email_invalid(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/reset_password/",
+            data={"email": "some.email.that.does.not.exist@test.com"},
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+        assert "The e-mail address is not assigned to any user account" in result["data"][0]["detail"]
+
+
+class TestResetPasswordFromKeyAPIViewV1:
+    def test_post_resets_password(self, api_client, api_user):
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        assert authenticate(username=api_user.username, password="!NewPassword123") is None  # Validate start state
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+        assert authenticate(username=api_user.username, password="!NewPassword123") is not None
+
+    def test_post_resets_password_and_clears_force_reset_flag(self, api_client, api_user):
+        api_user.force_password_reset = True
+        api_user.save()
+
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        assert authenticate(username=api_user.username, password="!NewPassword123") is None  # Validate start state
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+        assert authenticate(username=api_user.username, password="!NewPassword123") is not None
+
+        api_user.refresh_from_db()
+        assert api_user.force_password_reset is False
+
+    def test_post_fails_if_passwords_dont_match(self, api_client, api_user):
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!TotallyDifferentPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+        assert "You must type the same password each time" in result["data"][0]["detail"]
+
+    def test_post_force_login_returns_user_token(self, api_client, api_user):
+        settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
+
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+        assert result["data"][0]["key"] == str(api_user.auth_token)
+
+    def test_post_force_login_fails_if_email_not_primary_email(self, api_client, api_user):
+        settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
+        email = EmailAddress.objects.get(user=api_user)
+        email.primary = False
+        email.save()
+
+        api_user.save()  # Save user again so that a valid token can be generated.
+
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+        assert "No email address on record for this user" in result["data"][0]["message"]
+
+    def test_post_force_login_fails_if_email_not_verified(self, api_client, api_user):
+        settings.ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Activate force login
+        email = EmailAddress.objects.get(user=api_user)
+        email.verified = False
+        email.save()
+
+        api_user.save()  # Save user again so that a valid token can be generated.
+
+        uidb36 = user_pk_to_url_str(api_user)
+        key = default_token_generator.make_token(api_user)
+
+        response = api_client.post(
+            "/users/api/v1/reset_password_from_key/",
+            data={
+                "uidb36": uidb36,
+                "key": key,
+                "password1": "!NewPassword123",
+                "password2": "!NewPassword123"
+            },
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is False
+        assert "has not been verified" in result["data"][0]["message"]
