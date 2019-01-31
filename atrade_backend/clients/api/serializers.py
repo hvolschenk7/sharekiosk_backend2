@@ -1402,7 +1402,8 @@ class ClientSerializerV1(
     def _to_representation_post(self, data):
         ret = super()._to_representation_post(data)
 
-        ret["id"] = int(ret["id"])
+        if ret["id"] not in EMPTY_VALUES:
+            ret["id"] = int(ret["id"])
 
         if ret["dWTExemptCd"] == "":
             ret["dWTExemptCd"] = "0"
