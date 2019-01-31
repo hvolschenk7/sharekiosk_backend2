@@ -1,6 +1,5 @@
 from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core import validators
@@ -17,6 +16,7 @@ from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResponseResultMixin
 from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
 from .forms import (
@@ -259,9 +259,8 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
             context.update(**DocumentView.get_doc_status_context(self.object))
 
             # Add Zanibal URL details so that link can be rendered in the client header
-            context[
-                "zanibal_url"
-            ] = f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={self.object.zanibal_id}"
+            context["zanibal_url"] = get_zanibal_url_for_client(self.object)
+
         return context
 
     def get_form_kwargs(self):
@@ -373,6 +372,8 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
 
         context = self.get_context_data(**kwargs)
         context.update(**DocumentView.get_doc_status_context(self.object))
+        context["zanibal_url"] = get_zanibal_url_for_client(self.object)
+
         return self.render_to_response(context)
 
 
@@ -449,7 +450,7 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "helper": helper,
                 "form_id": "document-list",
                 **self.get_doc_status_context(client),
-                "zanibal_url": f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={client.zanibal_id}",
+                "zanibal_url": get_zanibal_url_for_client(client),
             },
         )
 
@@ -594,7 +595,7 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
             {
                 "object": client,
                 **DocumentView.get_doc_status_context(client),
-                "zanibal_url": f"{settings.ZANIBAL_BACKEND_URL}/ebroker/partners/transc/customer/view?id={client.zanibal_id}",
+                "zanibal_url": get_zanibal_url_for_client(client),
             },
         )
 

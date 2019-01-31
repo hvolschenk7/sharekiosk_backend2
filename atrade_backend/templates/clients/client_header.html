@@ -17,7 +17,9 @@
                 {% else %}
                         <span class="ml-1 align-baseline icon icon-power-plug text-danger" data-toggle="tooltip" title="Registry syncing disabled"></span>
                 {% endif %}
-                <a href="{{ zanibal_url }}" class="ml-1" target="_blank"><span class="icon text-secondary icon-popup" data-toggle="tooltip" title="View record in Zanibal"></span></a></span>
+                {% if zanibal_url %}
+                    <a href="{{ zanibal_url }}" class="ml-1" target="_blank"><span class="icon text-secondary icon-popup" data-toggle="tooltip" title="View record in Zanibal"></span></a></span>
+                {% endif %}
             {% else %}
                 New Client: {{ client_type_display }}
             {% endif %}
