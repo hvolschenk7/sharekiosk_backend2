@@ -1,3 +1,6 @@
+import base64
+
+import faker
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
@@ -126,7 +129,7 @@ def individual_client_with_docs():
     }
 
     for doc_type, doc_status in doc_types.items():
-        proto_doc_type = DocumentTypeFactory.create(type=doc_type, required=True)
+        proto_doc_type = DocumentTypeFactory.create(type=doc_type, juristic_person_type="", required=True)
         if doc_type != "Bank account":
             # Keep 'bank account' as a generic type that can be linked to any model type.
             proto_doc_type.juristic_person_type.set(
@@ -143,3 +146,14 @@ def individual_client_with_docs():
             )
 
     return proto_client_individual
+
+
+@pytest.fixture
+def fica_document_data(db):
+    return {
+        "type": DocumentTypeFactory.create().pk,
+        "file_name": faker.Faker().file_name(),
+        "file_content": str(base64.encodebytes(b"some random text")),
+        "file_type": "text/plain",
+        "status": "N",
+    }

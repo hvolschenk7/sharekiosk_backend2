@@ -1,10 +1,14 @@
 import random
 from datetime import datetime
+
+from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 
 import factory.fuzzy
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.validators import EMPTY_VALUES
+from django.db.models.fields.files import FieldFile
 from djangoyearlessdate.helpers import YearlessDate
-from factory import django
 
 from faker import Faker
 from faker_e164.providers import E164Provider
@@ -26,7 +30,7 @@ from ...clients.models import (
     Document,
     Trust,
     AddressModel,
-)
+    JuristicPersonMixin)
 
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
@@ -95,7 +99,23 @@ class BankAccountFactory(factory.DjangoModelFactory):
 
 
 class DocumentTypeFactory(factory.DjangoModelFactory):
+    # NOTE: only able to 'create' DocumentTypes. Doing a 'build' raises a SIGABRT - can't figure out why
     type = factory.Faker("pystr", max_chars=20)
+    required = factory.Faker("boolean")
+
+    @factory.post_generation
+    def juristic_person_type(self, create, extracted, **kwargs):
+        if extracted not in EMPTY_VALUES:
+            self.juristic_person_type.add(extracted)
+
+        elif extracted != "":
+            # Create a document type for a random juristic person type.
+            person_type = random.choice([
+                model_name.split("_")[-1]
+                for model_name in JuristicPersonMixin.get_configured_person_types()
+            ])
+
+            self.juristic_person_type.add(ContentType.objects.get(model=person_type))
 
     class Meta:
         model = DocumentType
@@ -206,8 +226,16 @@ class IndividualFactory(factory.DjangoModelFactory):
 class DocumentFactory(factory.DjangoModelFactory):
 
     type = factory.SubFactory(DocumentTypeFactory)
-    file = django.FileField(filename=f"{factory.Faker('word')}_file.pdf")
-    juristic_person_individual = factory.SubFactory(IndividualFactory)
+    status = "N"
+
+    @factory.post_generation
+    def file(self, create, extracted, **kwargs):
+        if extracted is not None:
+            self.file = extracted
+
+        else:
+            file = SimpleUploadedFile(fake.file_name(), fake.binary(length=1024), fake.mime_type()),
+            self.file = FieldFile(self, self.file, file[0].name)
 
     class Meta:
         model = Document

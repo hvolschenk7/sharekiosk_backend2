@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.urls import reverse
+from django.utils.text import slugify
 from django.utils.encoding import force_text
 from django.utils.functional import cached_property
 from django_countries.fields import CountryField
@@ -1228,6 +1229,22 @@ class DocumentType(AuditedModel, DateFramedModel):
         return string_representation
 
 
+def get_fica_document_path(instance, filename):
+    """
+    Get the upload path for a juristic person's FICA files.
+
+    Files will be saved in in a subdirectory of '/fica', based on the juristic person's identifier, and with a
+    timestamp prefixed to the filename.
+
+    :param instance: The Document that is being saved. Note that it is assumed that at least one of the instance's
+    juristic person fields will be set.
+    :param filename: Name of the file.
+    :return: A path of the format 'fica/<juristic-person-type>/<juristic-person-identifier>/<timestamp>-<filename>/'
+    """
+    return f"fica/{instance.juristic_person._meta.model_name}/{slugify(instance.juristic_person.identifier)}/"\
+        f"{datetime.now().strftime('%Y%m%d%H%M%S')}-{filename}"
+
+
 class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     STATUS_CHOICES = Choices(
@@ -1244,7 +1261,7 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     file = models.FileField(
         _("file"),
-        upload_to="fica/",
+        upload_to=get_fica_document_path,
         help_text=_("The soft copy file for this document."),
     )
 

@@ -330,7 +330,10 @@ class TestJuristicPersonModel:
         self, individual_client_with_docs
     ):
         DocumentTypeFactory.create(
-            type="Executor letter", required=True, filter_string="date_of_death"
+            type="Executor letter",
+            required=True,
+            juristic_person_type="",
+            filter_string="date_of_death",
         )
 
         assert (
@@ -344,7 +347,10 @@ class TestJuristicPersonModel:
         self, individual_client_with_docs
     ):
         DocumentTypeFactory.create(
-            type="Executor letter", required=True, filter_string="date_of_death"
+            type="Executor letter",
+            required=True,
+            juristic_person_type="",
+            filter_string="date_of_death",
         )
         individual_client_with_docs.juristic_person_individual.date_of_death = (
             timezone.now()
@@ -362,7 +368,10 @@ class TestJuristicPersonModel:
         self, individual_client_with_docs
     ):
         DocumentTypeFactory.create(
-            type="Foreign co. docs", required=True, filter_string="resident_status=N"
+            type="Foreign co. docs",
+            required=True,
+            juristic_person_type="",
+            filter_string="resident_status=N",
         )
         individual_client_with_docs.juristic_person_individual.save()
 
@@ -713,19 +722,23 @@ class TestClientModel:
 
 class TestDocumentTypeModel:
     def test_string_representation_no_client_type(self):
-        proto_doc_type = DocumentTypeFactory.create()
+        proto_doc_type = DocumentTypeFactory.create(
+            juristic_person_type="", required=False
+        )
 
         assert str(proto_doc_type) == proto_doc_type.type
 
     def test_string_representation(self):
-        proto_doc_type = DocumentTypeFactory.create()
+        proto_doc_type = DocumentTypeFactory.create(required=False)
         juristic_person_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 
         assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type})"
 
     def test_string_representation_with_filter(self):
-        proto_doc_type = DocumentTypeFactory.create(filter_string="date_of_death")
+        proto_doc_type = DocumentTypeFactory.create(
+            juristic_person_type="", required=False, filter_string="date_of_death"
+        )
         juristic_person_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 
@@ -735,7 +748,9 @@ class TestDocumentTypeModel:
         )
 
     def test_string_representation_required(self):
-        proto_doc_type = DocumentTypeFactory.create(required=True)
+        proto_doc_type = DocumentTypeFactory.create(
+            juristic_person_type="", required=True
+        )
         juristic_person_type = ContentType.objects.get_for_model(Individual)
         proto_doc_type.juristic_person_type.set([juristic_person_type])
 

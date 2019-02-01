@@ -1,9 +1,25 @@
 from django.urls import reverse, resolve
 
 
-def test_user_client_api_v1(proto_client_individual):
+def test_user_client_api_v1():
     assert reverse("clients:user_client_api_v1") == f"/clients/api/v1/user/"
     assert resolve(f"/clients/api/v1/user/").view_name == "clients:user_client_api_v1"
+
+
+def test_user_client_api_v2():
+    assert reverse("clients:user_client_api_v2") == f"/clients/api/v2/user/"
+    assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
+
+
+def test_client_create_api_v1():
+    assert (
+        reverse("clients:client_create_api_v1")
+        == f"/clients/api/v1/client/create/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/client/create/").view_name
+        == "clients:client_create_api_v1"
+    )
 
 
 def test_client_api_v1(proto_client_individual):
@@ -14,22 +30,6 @@ def test_client_api_v1(proto_client_individual):
     assert (
         resolve(f"/clients/api/v1/client/{proto_client_individual.uuid}/").view_name
         == "clients:client_api_v1"
-    )
-
-
-def test_user_client_api_v2(proto_client_individual):
-    assert reverse("clients:user_client_api_v2") == f"/clients/api/v2/user/"
-    assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
-
-
-def test_client_api_v2(proto_client_individual):
-    assert (
-        reverse("clients:client_api_v2", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/api/v2/client/{proto_client_individual.uuid}/"
-    )
-    assert (
-        resolve(f"/clients/api/v2/client/{proto_client_individual.uuid}/").view_name
-        == "clients:client_api_v2"
     )
 
 
@@ -60,6 +60,22 @@ def test_client_api_client_name_v1(proto_client_individual):
     )
 
 
+def test_fica_upload_api_v1():
+    assert (
+        reverse("clients:fica_upload_api_v1")
+        == f"/clients/api/v1/fica/upload/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/fica/upload/").view_name
+        == "clients:fica_upload_api_v1"
+    )
+
+
+def test_list():
+    assert reverse("clients:list") == "/clients/"
+    assert resolve("/clients/").view_name == "clients:list"
+
+
 def test_detail(proto_client_individual):
     assert (
         reverse("clients:detail", kwargs={"uuid": proto_client_individual.uuid})
@@ -83,11 +99,6 @@ def test_account_id_redirect(proto_client_individual):
         resolve(f"/clients/account_id/{proto_client_individual.account_id}/").view_name
         == "clients:account_id_redirect"
     )
-
-
-def test_list():
-    assert reverse("clients:list") == "/clients/"
-    assert resolve("/clients/").view_name == "clients:list"
 
 
 def test_update(proto_client_individual):

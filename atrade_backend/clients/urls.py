@@ -10,6 +10,11 @@ urlpatterns = [
     path("api/v1/user/", view=api_views.user_client_view_v1, name="user_client_api_v1"),
     path("api/v2/user/", view=api_views.user_client_view_v2, name="user_client_api_v2"),
     path(
+        "api/v1/client/create/",
+        view=api_views.client_create_view_v1,
+        name="client_create_api_v1",
+    ),
+    path(
         "api/v1/client/<uuid:uuid>/",
         view=api_views.client_view_v1,
         name="client_api_v1",
@@ -23,6 +28,11 @@ urlpatterns = [
         "api/v1/client_name/<str:account_id>/",
         view=api_views.client_name_view_v1,
         name="client_name_api_v1",
+    ),
+    path(
+        "api/v1/fica/upload/",
+        view=api_views.fica_upload_doc_view_v1,
+        name="fica_upload_api_v1",
     ),
     # Views
     path("", view=views.client_list_view, name="list"),

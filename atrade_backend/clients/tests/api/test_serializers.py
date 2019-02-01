@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -15,7 +16,9 @@ from atrade_backend.clients.models import (
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-    Bank)
+    Bank,
+    JuristicPersonMixin,
+)
 from atrade_backend.clients.tests.factories import (
     IndividualClientFactory,
     IndividualFactory,
@@ -24,6 +27,8 @@ from atrade_backend.clients.tests.factories import (
     TrustClientFactory,
     CompanyFactory,
     TrustFactory,
+    DocumentTypeFactory,
+    DocumentFactory,
 )
 from atrade_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
@@ -44,6 +49,7 @@ from ...api.serializers import (
     ClientSerializerV2,
     CompanySerializerV1,
     TrustSerializerV1,
+    DocumentSerializerV1,
 )
 
 
@@ -453,9 +459,8 @@ class TestClientSerializerMixin:
         form_data = serializer._form_data_to_representation_pre(form_data)
 
         assert form_data["client-client_group"] == client.client_group.id
-        assert (
-            form_data["bank_account-bank_name"]
-            == str(Bank.objects.get(name=client.juristic_person.bank_account.bank_name.name).id)
+        assert form_data["bank_account-bank_name"] == str(
+            Bank.objects.get(name=client.juristic_person.bank_account.bank_name.name).id
         )
         assert (
             form_data["juristic_person_individual-identifier_type"]
@@ -942,3 +947,99 @@ class TestClientSerializerV2:
         serializer = ClientSerializerV2(data=form_data)
 
         assert serializer.is_valid(raise_exception=True)
+
+
+class TestDocumentSerializerV1:
+    @pytest.mark.parametrize(
+        "juristic_person_type, juristic_person_factory",
+        [
+            (JURISTIC_PERSON_INDIVIDUAL, IndividualFactory),
+            (JURISTIC_PERSON_COMPANY, CompanyFactory),
+            (JURISTIC_PERSON_TRUST, TrustFactory),
+        ],
+    )
+    def test_to_internal_value_pre_sets_juristic_person(
+        self, juristic_person_type, juristic_person_factory, fica_document_data
+    ):
+        serializer = DocumentSerializerV1()
+        juristic_person = juristic_person_factory.create()
+
+        fica_document_data[juristic_person_type] = juristic_person.pk
+
+        ret = serializer._to_internal_value_pre(fica_document_data)
+
+        assert ret[juristic_person_type] == juristic_person.identifier
+
+    def test_to_internal_value_pre_populates_file_field(self, fica_document_data):
+        serializer = DocumentSerializerV1()
+
+        fica_document_data[JURISTIC_PERSON_INDIVIDUAL] = IndividualFactory.create()
+        ret = serializer._to_internal_value_pre(fica_document_data)
+
+        file = ret.get("file", None)
+
+        assert file is not None
+        assert file.name == fica_document_data["file_name"]
+        assert file.content_type == fica_document_data["file_type"]
+        # assert file.size == len(fica_document_data["file_content"])
+
+    def test_to_internal_value_pre_raises_validation_error_if_no_juristic_person_specified(
+        self, fica_document_data
+    ):
+        with pytest.raises(ValidationError):
+
+            serializer = DocumentSerializerV1()
+            serializer._to_internal_value_pre(fica_document_data)
+
+    def test_to_internal_value_raises_validation_error_if_juristic_person_not_found(
+        self, fica_document_data
+    ):
+        with pytest.raises(ValidationError):
+
+            serializer = DocumentSerializerV1()
+            fica_document_data[JURISTIC_PERSON_INDIVIDUAL] = "1234567890"
+            serializer.to_internal_value(fica_document_data)
+
+    def test_to_internal_value_pre_raises_validation_error_if_file_info_missing(
+        self, fica_document_data
+    ):
+        with pytest.raises(ValidationError):
+
+            serializer = DocumentSerializerV1()
+            fica_document_data[JURISTIC_PERSON_INDIVIDUAL] = IndividualFactory.create()
+
+            fica_document_data.pop("file_content")
+            serializer._to_internal_value_pre(fica_document_data)
+
+    @pytest.mark.parametrize(
+        "juristic_person_type, juristic_person_factory",
+        [
+            (JURISTIC_PERSON_INDIVIDUAL, IndividualFactory),
+            (JURISTIC_PERSON_COMPANY, CompanyFactory),
+            (JURISTIC_PERSON_TRUST, TrustFactory),
+        ],
+    )
+    def test_to_representation_outputs_just_one_juristic_person_identifier(
+        self, juristic_person_type, juristic_person_factory
+    ):
+        juristic_person = juristic_person_factory.create()
+
+        document_type = DocumentTypeFactory.create()
+        document_type.juristic_person_type.add(
+            ContentType.objects.get_for_model(juristic_person_factory._meta.model)
+        )
+
+        document_params = {"type": document_type, juristic_person_type: juristic_person}
+
+        document = DocumentFactory.build(**document_params)
+        serializer = DocumentSerializerV1(document)
+
+        data = serializer.data
+        assert data[juristic_person_type] == juristic_person.identifier
+
+        for person_type in [
+            person_type
+            for person_type in JuristicPersonMixin.get_configured_person_types()
+            if person_type != juristic_person_type
+        ]:
+            assert person_type not in data

@@ -1,6 +1,8 @@
+import base64
 import datetime
 
 import phonenumbers
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import EMPTY_VALUES
 from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
@@ -34,12 +36,14 @@ from ...clients.models import (
     JURISTIC_PERSON_TRUST,
     JURISTIC_PERSON_COMPANY,
     Bank,
+    Document,
 )
 from ...core.api.serializers import (
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
     UniqueFieldsMixin,
     NoneToBlankSerializerMixin,
+    DataProcessingSerializerMixin,
 )
 from ...users.api.serializers import UserSerializerV1, UserSerializerV2
 
@@ -1179,8 +1183,15 @@ class ClientSerializerV1(
         ret = super().data
 
         # Remove values that are duplicated in user model.
-        del ret["user"]["active"]
-        del ret["user"]["emailAddress1"]
+        try:
+            del ret["user"]["active"]
+        except KeyError:
+            pass
+
+        try:
+            del ret["user"]["emailAddress1"]
+        except KeyError:
+            pass
 
         try:
             del ret["juristic_person_company"][
@@ -1394,7 +1405,7 @@ class ClientSerializerV1(
         ret["channel"] = get_channel_representation(instance.channel)
 
         ret["label"] = instance.get_full_name()
-        if instance.is_trust:
+        if instance.is_trust and not ret["label"].endswith(" trust"):
             ret["label"] += " trust"
 
         return ret
@@ -1522,3 +1533,115 @@ class ClientSerializerV2(
         ret["client_type"] = instance.type
 
         return ret
+
+
+class DocumentSerializerV1(DataProcessingSerializerMixin, serializers.ModelSerializer):
+    """
+    Serializer for FICA documents.
+
+    NOTE: The following additional fields need to be provided during de-serialization in order to create a new file:
+
+        file_name: the name of hte file
+        file_type: the file's MIME type
+        file_content: the file's content, encoded as a base64 string
+    """
+
+    type = serializers.SlugRelatedField(read_only=True, slug_field="type")
+
+    juristic_person_individual = serializers.SlugRelatedField(
+        required=False, queryset=Individual.objects, slug_field="identifier"
+    )
+    juristic_person_company = serializers.SlugRelatedField(
+        required=False, queryset=Company.objects, slug_field="registration_number"
+    )
+    juristic_person_trust = serializers.SlugRelatedField(
+        required=False, queryset=Trust.objects, slug_field="trust_number"
+    )
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = Document
+        fields = (
+            "type",
+            "file",  # <- We'll create this dynamically based on the file information provided
+            "status",
+            "juristic_person_individual",
+            "juristic_person_company",
+            "juristic_person_trust",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+        )
+
+    def _filter_person_type_fields(self, unselected_types):
+        """
+        Removes the relevant juristic_person type fields from the serializer. This ensures that only fields
+        for one specific person type will be serialized.
+
+        :param unselected_types: The person types that should not be serialized.
+        """
+        if unselected_types != JuristicPersonMixin.get_configured_person_types():
+            # Type was set, commit changes
+            try:
+                all(map(self.fields.pop, unselected_types))
+            except KeyError:
+                # Fields have already been updated - ignore
+                pass
+
+    def _set_juristic_person_type(self, instance=None, data=empty):
+        """
+        Tries to figure out what type of juristic_person model this document is attached to.
+        """
+
+        unselected_types = JuristicPersonMixin.get_configured_person_types()
+
+        if instance is not None:
+            # Update type based on instance
+            unselected_types.remove(instance.juristic_person_field_name)
+
+        if data != empty and data is not None:
+            for person_type in JuristicPersonMixin.get_configured_person_types():
+                if data.get(person_type, empty) is not empty:
+                    unselected_types.remove(person_type)
+
+        self._filter_person_type_fields(unselected_types)
+
+        if all(
+            person_type in self.fields
+            for person_type in JuristicPersonMixin.get_configured_person_types()
+        ):
+            raise ValidationError(
+                _(
+                    "Could not determine the type of juristic person for this document record."
+                ),
+                code="invalid_person_type",
+            )
+
+    def _to_internal_value_pre(self, data):
+        self._set_juristic_person_type(data=data)
+        ret = super()._to_internal_value_pre(data)
+
+        try:
+            # Get file content
+            file_content = base64.decodebytes(ret["file_content"].encode("utf-8"))
+
+            # Create internal representation of the file.
+            uploaded_file = SimpleUploadedFile(
+                ret["file_name"], file_content, ret["file_type"]
+            )
+        except KeyError:
+            raise ValidationError(
+                _("Missing file information."), code="missing_file_info"
+            )
+
+        ret["file"] = uploaded_file  # Inject the newly created file into the ret.
+
+        return ret
+
+    def to_representation(self, instance):
+        self._set_juristic_person_type(instance)
+
+        return super().to_representation(instance)

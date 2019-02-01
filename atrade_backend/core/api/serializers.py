@@ -101,7 +101,7 @@ class DataProcessingSerializerMixin(serializers.Serializer):
         Pre-process the instance before de-serialization starts.
 
         NOTE: this method has been added for completeness sake. Generally speaking, it might not be a good idea
-        to to change the instance, thereby causing side effects, as part of the serialization process.
+        to change the instance, thereby causing side effects, as part of the serialization process.
         """
         return instance
 

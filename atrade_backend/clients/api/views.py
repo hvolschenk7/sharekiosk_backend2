@@ -6,9 +6,8 @@ from rest_framework.generics import (
     RetrieveAPIView,
     get_object_or_404,
     GenericAPIView,
-    RetrieveUpdateAPIView,
-)
-from rest_framework.permissions import IsAuthenticated
+    RetrieveUpdateAPIView)
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,10 +15,96 @@ from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.core.api import serializers
 from .permissions import ClientViewPermission
-from .serializers import ClientSerializerV2, ClientSerializerV1
+from .serializers import ClientSerializerV2, ClientSerializerV1, DocumentSerializerV1
 from ..models import Client
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResponseResultMixin
+
+
+class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+    """
+    Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
+    """
+    permission_classes = (AllowAny,)
+    renderer_classes = (JSONRenderer,)
+
+    model = Client
+    serializer_class = ClientSerializerV1
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.serializer = None
+
+    def create(self, request, *args, **kwargs):
+
+        self.serializer = self.get_serializer(data=request.data)
+        self.serializer.is_valid(raise_exception=True)
+
+        self.perform_create(self.serializer)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.create(request, *args, **kwargs)
+
+            return self.build_response(
+                True,
+                _("New client account registered successfully!"),
+                [self.serializer.flat_data]
+            )
+        except ValidationError:
+            return self.build_response(
+                False,
+                _("Could not register new client account."),
+                serializers.get_error_details(self.serializer.errors),
+            )
+
+
+client_create_view_v1 = CreateClientAPIViewV1.as_view()
+
+
+class FicaUploadAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+    """
+    Upload a juristic person's FICA documents.
+
+    The legacy V1 of the API assumes that file content will be base64 encoded.
+    """
+
+    permission_classes = (AllowAny,)
+
+    serializer_class = DocumentSerializerV1
+
+    def create(self, request, *args, **kwargs):
+
+        self.serializer = self.get_serializer(data=request.data)
+        self.serializer.is_valid(raise_exception=True)
+
+        self.perform_create(self.serializer)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.create(request, *args, **kwargs)
+
+            return self.build_response(
+                True,
+                _("New client account registered successfully!"),
+                [self.serializer.data]
+            )
+        except ValidationError:
+            return self.build_response(
+                False,
+                _("Could not register new client account."),
+                serializers.get_error_details(self.serializer.errors),
+            )
+
+
+fica_upload_doc_view_v1 = FicaUploadAPIViewV1.as_view()
 
 
 class RetrieveClientAPIViewV1(RetrieveAPIView):
@@ -69,6 +154,9 @@ client_view_v2 = RetrieveClientAPIViewV2.as_view()
 
 
 class UserClientAPIView(abc.ABC, GenericAPIView):
+    """
+    Abstract base class for all client APIs related to operations for the currently logged in user.
+    """
     authentication_classes = (TokenAuthentication,)
 
     # Implementation ensures that only the authenticated user's own client instance can be retrieved.

@@ -5,24 +5,25 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
+from atrade_backend.clients.api.serializers import ClientSerializerV1, DocumentSerializerV1
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-)
+    Individual)
 from ..factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     TrustClientFactory,
-)
+    DocumentFactory, DocumentTypeFactory, IndividualFactory)
 from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
     RetrieveUpdateUserClientAPIViewV1,
     RetrieveUpdateUserClientAPIViewV2,
-)
+    CreateClientAPIViewV1, FicaUploadAPIViewV1)
 
 
 @pytest.fixture(
@@ -30,6 +31,78 @@ from ...api.views import (
 )
 def retrieve_client_view_class(request):
     return request.param
+
+
+class TestsCreateClientAPIViewV1:
+    @pytest.mark.parametrize(
+        "client_factories",
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
+    )
+    def test_post_creates_instance_and_returns_correct_data_structure(
+        self, api_rf, api_user, client_factories
+    ):
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+
+        client = client_factories.build(**factory_params)
+        serializer = ClientSerializerV1(client)
+
+        request = api_rf.post(
+            f"/api/v1/client/create/",
+            data=json.dumps(serializer.flat_data),
+            content_type="application/json",
+        )
+
+        response = CreateClientAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+
+        if client.is_individual:
+            assert Client.objects.filter(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            ).exists()
+
+        elif client.is_company:
+            assert Client.objects.filter(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            ).exists()
+
+        elif client.is_trust:
+            assert Client.objects.filter(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            ).exists()
+
+        assert result["data"][0] == serializer.flat_data
+
+
+class TestFicaUploadAPIViewV1:
+    def test_post_creates_document_and_saves_file(self, api_rf, fica_document_data):
+        document_type = DocumentTypeFactory()
+        document_type.juristic_person_type.add(ContentType.objects.get_for_model(Individual))
+
+        document = DocumentFactory.build(
+            type=document_type,
+            juristic_person_individual=IndividualFactory.create()
+        )
+        serializer = DocumentSerializerV1(document)
+
+        data = serializer.data
+        data = {**data, **fica_document_data}
+
+        request = api_rf.post(
+            f"/api/v1/fica/upload/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        response = FicaUploadAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
 
 
 class TestRetrieveClientAPIViews:

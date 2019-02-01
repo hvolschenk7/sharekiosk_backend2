@@ -32,12 +32,12 @@ class TestClientQueryset:
 
 class TestDocumentTypeQueryset:
     def test_apply_filter_string_no_filter(self):
-        DocumentTypeFactory.create_batch(3)
+        DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build()
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
     def test_apply_filter_string_not_none_no_match(self):
-        doc_types = DocumentTypeFactory.create_batch(3)
+        doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build()
 
         doc_types[0].filter_string = "date_of_death"
@@ -45,7 +45,7 @@ class TestDocumentTypeQueryset:
         assert len(DocumentType.objects.get_document_types(individual)) == 2
 
     def test_apply_filter_string_not_none_match(self):
-        doc_types = DocumentTypeFactory.create_batch(3)
+        doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build(date_of_death=timezone.now())
 
         doc_types[0].filter_string = "date_of_death"
@@ -53,7 +53,7 @@ class TestDocumentTypeQueryset:
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
     def test_apply_filter_string_value_no_match(self):
-        doc_types = DocumentTypeFactory.create_batch(3)
+        doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build(nationality="GB")
 
         doc_types[0].filter_string = "nationality=ZA"
@@ -61,7 +61,7 @@ class TestDocumentTypeQueryset:
         assert len(DocumentType.objects.get_document_types(individual)) == 2
 
     def test_apply_filter_string_value_match(self):
-        doc_types = DocumentTypeFactory.create_batch(3)
+        doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build(nationality="ZA")
 
         doc_types[0].filter_string = "nationality=ZA"
@@ -69,7 +69,7 @@ class TestDocumentTypeQueryset:
         assert len(DocumentType.objects.get_document_types(individual)) == 3
 
     def test_apply_filter_string_value_multiple_match(self):
-        doc_types = DocumentTypeFactory.create_batch(3)
+        doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
         individual = IndividualFactory.build(
             date_of_death=timezone.now(), nationality="ZA"
         )
@@ -80,7 +80,7 @@ class TestDocumentTypeQueryset:
 
     def test_apply_filter_string_value_multiple_match2(self):
         with pytest.raises(ValueError):
-            doc_types = DocumentTypeFactory.create_batch(3)
+            doc_types = DocumentTypeFactory.create_batch(3, juristic_person_type="", required=False)
             individual = IndividualFactory.build(
                 date_of_death=timezone.now(), nationality="ZA"
             )
