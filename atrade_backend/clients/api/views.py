@@ -6,7 +6,8 @@ from rest_framework.generics import (
     RetrieveAPIView,
     get_object_or_404,
     GenericAPIView,
-    RetrieveUpdateAPIView)
+    RetrieveUpdateAPIView,
+)
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
@@ -25,6 +26,7 @@ class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
     """
     Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
     """
+
     permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
 
@@ -53,13 +55,11 @@ class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             return self.build_response(
                 True,
                 _("New client account registered successfully!"),
-                [self.serializer.flat_data]
+                [self.serializer.flat_data],
             )
-        except ValidationError:
+        except ValidationError as e:
             return self.build_response(
-                False,
-                _("Could not register new client account."),
-                serializers.get_error_details(self.serializer.errors),
+                False, _("Could not register new client account."), serializers.get_error_details(e.detail)
             )
 
 
@@ -94,13 +94,13 @@ class FicaUploadAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             return self.build_response(
                 True,
                 _("New client account registered successfully!"),
-                [self.serializer.data]
+                [self.serializer.data],
             )
-        except ValidationError:
+        except ValidationError as e:
             return self.build_response(
                 False,
                 _("Could not register new client account."),
-                serializers.get_error_details(self.serializer.errors),
+                serializers.get_error_details(e.detail),
             )
 
 
@@ -157,6 +157,7 @@ class UserClientAPIView(abc.ABC, GenericAPIView):
     """
     Abstract base class for all client APIs related to operations for the currently logged in user.
     """
+
     authentication_classes = (TokenAuthentication,)
 
     # Implementation ensures that only the authenticated user's own client instance can be retrieved.

@@ -75,7 +75,13 @@ class TestsCreateClientAPIViewV1:
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             ).exists()
 
-        assert result["data"][0] == serializer.flat_data
+        result_data = result["data"][0]
+        result_data.pop("uuid")
+
+        flat_data = serializer.flat_data
+        flat_data.pop("uuid")
+
+        assert result_data == flat_data
 
 
 class TestFicaUploadAPIViewV1:

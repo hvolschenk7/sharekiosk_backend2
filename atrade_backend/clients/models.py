@@ -339,7 +339,7 @@ class Contact(AuditedModel, DateFramedModel):
     )
 
     alternate_contact = models.ForeignKey(
-        AlternateContact, on_delete=models.SET_NULL, null=True, related_name="contacts"
+        AlternateContact, on_delete=models.SET_NULL, null=True, blank=True, related_name="contacts"
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -520,7 +520,7 @@ class Individual(JuristicPersonModel):
 
     identifier = models.CharField(
         _("identifier"),
-        primary_key=True,
+        unique=True,
         max_length=20,
         help_text=_("Required. A valid number for the chosen identifier type."),
     )
@@ -607,7 +607,7 @@ class Individual(JuristicPersonModel):
             raise ValidationError(
                 _("Invalid ID number. '%(id)s' should be 13 digits long."),
                 code="invalid_id",
-                params={"id", self.identifier},
+                params={"id": self.identifier},
             )
 
         # Check that the date is valid
@@ -652,7 +652,7 @@ class Individual(JuristicPersonModel):
             raise ValidationError(
                 _("Invalid ID number. '%(id)s' does not pass Luhn formula check."),
                 code="luhn_check_failure",
-                params={"id", self.identifier},
+                params={"id": self.identifier},
             )
 
         return True
@@ -668,7 +668,7 @@ class Company(JuristicPersonModel):
 
     registration_number = models.CharField(
         _("registration number"),
-        primary_key=True,
+        unique=True,
         max_length=20,
         help_text=_("Required. Company registration number. Must be unique."),
     )
@@ -716,7 +716,7 @@ class Trust(JuristicPersonModel):
 
     trust_number = models.CharField(
         _("trust number"),
-        primary_key=True,
+        unique=True,
         max_length=20,
         help_text=_("Required. Trust number. Must be unique."),
     )
@@ -819,7 +819,7 @@ class JuristicPersonMixin:
             raise ValidationError(
                 _(f"Unknown juristic person type '%(juristic_person)s'"),
                 code="invalid_juristic_person",
-                params={"juristic_person", value},
+                params={"juristic_person": value},
             )
 
     @property

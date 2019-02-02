@@ -151,7 +151,7 @@ def individual_client_with_docs():
 @pytest.fixture
 def fica_document_data(db):
     return {
-        "type": DocumentTypeFactory.create().pk,
+        "type": DocumentTypeFactory.create().type,
         "file_name": faker.Faker().file_name(),
         "file_content": str(base64.encodebytes(b"some random text")),
         "file_type": "text/plain",

@@ -686,7 +686,7 @@ class TestClientSerializerV1:
         flat_data_2 = serializer.flat_data
 
         # These fields will never match
-        exclude = ["portalPassword"]
+        exclude = ["uuid", "portalPassword"]
 
         # Make sure fields are identical
         fields_to_compare = set(flat_data_1.keys()).intersection(
@@ -964,11 +964,11 @@ class TestDocumentSerializerV1:
         serializer = DocumentSerializerV1()
         juristic_person = juristic_person_factory.create()
 
-        fica_document_data[juristic_person_type] = juristic_person.pk
+        fica_document_data[juristic_person_type] = juristic_person.id
 
         ret = serializer._to_internal_value_pre(fica_document_data)
 
-        assert ret[juristic_person_type] == juristic_person.identifier
+        assert ret[juristic_person_type] == juristic_person.id
 
     def test_to_internal_value_pre_populates_file_field(self, fica_document_data):
         serializer = DocumentSerializerV1()

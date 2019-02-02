@@ -460,6 +460,7 @@ class TestClientMigrationSerializerV1:
                 ]
 
             different = [  # These fields will never be exactly the same again as they are re-formatted
+                "uuid",  # Re-generated for each new instance.
                 "label",  # New labels will be generated based on client data
                 "cellPhone",  # All phone numbers are converted to international format.
                 "officePhone",

@@ -37,7 +37,7 @@ from ...clients.models import (
     JURISTIC_PERSON_COMPANY,
     Bank,
     Document,
-)
+    DocumentType)
 from ...core.api.serializers import (
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
@@ -1150,6 +1150,7 @@ class ClientSerializerV1(
         model = models.Client
 
         fields = (
+            "uuid",
             "start",
             "end",
             "channel",
@@ -1546,7 +1547,7 @@ class DocumentSerializerV1(DataProcessingSerializerMixin, serializers.ModelSeria
         file_content: the file's content, encoded as a base64 string
     """
 
-    type = serializers.SlugRelatedField(read_only=True, slug_field="type")
+    type = serializers.SlugRelatedField(queryset=DocumentType.objects, slug_field="type")
 
     juristic_person_individual = serializers.SlugRelatedField(
         required=False, queryset=Individual.objects, slug_field="identifier"
@@ -1567,9 +1568,9 @@ class DocumentSerializerV1(DataProcessingSerializerMixin, serializers.ModelSeria
             "type",
             "file",  # <- We'll create this dynamically based on the file information provided
             "status",
-            "juristic_person_individual",
-            "juristic_person_company",
-            "juristic_person_trust",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
             "created",
             "created_by",
             "modified",
