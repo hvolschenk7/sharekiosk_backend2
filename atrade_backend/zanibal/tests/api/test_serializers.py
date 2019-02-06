@@ -43,20 +43,30 @@ class TestBankMigrationSerializerV1:
 
     def test_to_internal_value_pre_name_auto_suffix(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer._to_internal_value_pre({"name": "Capitec"}) == {"name": "Capitec Bank"}
+        assert serializer._to_internal_value_pre({"name": "Capitec"}) == {
+            "name": "Capitec Bank"
+        }
 
     def test_to_internal_value_pre_name_firstrand(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer._to_internal_value_pre({"name": "Firstrand Bank"}) == {"name": "FNB"}
-        assert serializer._to_internal_value_pre({"name": "first national bank"}) == {"name": "FNB"}
+        assert serializer._to_internal_value_pre({"name": "Firstrand Bank"}) == {
+            "name": "FNB"
+        }
+        assert serializer._to_internal_value_pre({"name": "first national bank"}) == {
+            "name": "FNB"
+        }
 
     def test_to_internal_value_pre_name_rmb(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer._to_internal_value_pre({"name": "rmb"}) == {"name": "RMB Private Bank"}
+        assert serializer._to_internal_value_pre({"name": "rmb"}) == {
+            "name": "RMB Private Bank"
+        }
 
     def test_to_internal_value_pre_name_others(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer._to_internal_value_pre({"name": "others banks"}) == {"name": "Other"}
+        assert serializer._to_internal_value_pre({"name": "others banks"}) == {
+            "name": "Other"
+        }
 
 
 class TestBankAccountMigrationSerializerV1:

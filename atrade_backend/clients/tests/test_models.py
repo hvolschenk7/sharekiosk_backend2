@@ -684,18 +684,23 @@ class TestClientModel:
     def test_new_client_registration_updates_user_info(self):
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
-            user=new_user,
-            channel=Client.CHANNEL_CHOICES.W,
+            user=new_user, channel=Client.CHANNEL_CHOICES.W
         )
 
-        assert proto_client_individual.user.first_name == proto_client_individual.juristic_person.contact.first_name
-        assert proto_client_individual.user.last_name == proto_client_individual.juristic_person.contact.last_name
+        assert (
+            proto_client_individual.user.first_name
+            == proto_client_individual.juristic_person.contact.first_name
+        )
+        assert (
+            proto_client_individual.user.last_name
+            == proto_client_individual.juristic_person.contact.last_name
+        )
 
     def test_new_web_client_registration_sends_registration_receipt_email(self):
-        IndividualClientFactory.create(
-            channel=Client.CHANNEL_CHOICES.W,
+        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
+        assert any(
+            "Thank you for registering!" in email.subject for email in mail.outbox
         )
-        assert any("Thank you for registering!" in email.subject for email in mail.outbox)
 
     def test_has_been_synced_not_modified(self):
         proto_client_company = CompanyClientFactory.create()

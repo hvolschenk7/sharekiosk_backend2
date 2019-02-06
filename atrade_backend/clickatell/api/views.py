@@ -37,7 +37,9 @@ class OTPAPIViewV1(JsonResponseResultMixin, APIView):
         otp = randint(1000, 9999)
         data = None
         try:
-            data = utils.send_text_message(client, f"A-Trade service desk: your one time pin is {otp}")
+            data = utils.send_text_message(
+                client, f"A-Trade service desk: your one time pin is {otp}"
+            )
             success = True
             message = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."
 

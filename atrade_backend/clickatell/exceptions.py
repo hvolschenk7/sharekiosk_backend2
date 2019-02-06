@@ -1,4 +1,3 @@
-
 class MessageSendException(Exception):
     def __init__(self, recipient, code, error, description):
         super().__init__(recipient, code, error, description)

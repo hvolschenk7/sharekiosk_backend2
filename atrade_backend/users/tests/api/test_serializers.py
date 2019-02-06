@@ -16,7 +16,9 @@ from ....users.api.serializers import (
     TokenSerializerV1,
     LoginSerializerV1,
     ChangePasswordSerializerV1,
-    ResetPasswordSerializerV1, ResetPasswordFromKeySerializerV1)
+    ResetPasswordSerializerV1,
+    ResetPasswordFromKeySerializerV1,
+)
 
 
 class TestLoginSerializerV1:
@@ -78,7 +80,9 @@ class TestLoginSerializerV1:
             user.set_password("test_123")
             user.save()
 
-            EmailAddress.objects.get_primary(user).delete()  # Delete address that was created on user save.
+            EmailAddress.objects.get_primary(
+                user
+            ).delete()  # Delete address that was created on user save.
 
             serializer = LoginSerializerV1()
             serializer.validate({"username": user.username, "password": "test_123"})
@@ -109,7 +113,11 @@ class TestChangePasswordSerializerV1:
 
         serializer.user = api_user
         attrs = serializer.validate(
-            {"oldpassword": "!OldPWD123", "password1": "!TestPWD123", "password2": "!TestPWD123"}
+            {
+                "oldpassword": "!OldPWD123",
+                "password1": "!TestPWD123",
+                "password2": "!TestPWD123",
+            }
         )
 
         assert attrs["oldpassword"] == "!OldPWD123"
@@ -140,7 +148,11 @@ class TestChangePasswordSerializerV1:
             serializer = ChangePasswordSerializerV1()
             serializer.user = api_user
             serializer.validate(
-                {"oldpassword": "!OldPWD123", "password1": "!TestPWD123", "password2": "!123TestPWD"}
+                {
+                    "oldpassword": "!OldPWD123",
+                    "password1": "!TestPWD123",
+                    "password2": "!123TestPWD",
+                }
             )
 
         assert exinfo.value.detail["password2"][0].code == "invalid"
@@ -152,7 +164,9 @@ class TestChangePasswordSerializerV1:
         with pytest.raises(ValidationError) as exinfo:
             serializer = ChangePasswordSerializerV1()
             serializer.user = api_user
-            serializer.validate({"oldpassword": "!OldPWD123", "password1": "123", "password2": "123"})
+            serializer.validate(
+                {"oldpassword": "!OldPWD123", "password1": "123", "password2": "123"}
+            )
 
         assert (
             len(exinfo.value.detail["password1"]) == 3
@@ -171,7 +185,11 @@ class TestChangePasswordSerializerV1:
             serializer = ChangePasswordSerializerV1()
             serializer.user = api_user
             serializer.validate(
-                {"oldpassword": "!Original123", "password1": "!Changed123", "password2": "!Changed123"}
+                {
+                    "oldpassword": "!Original123",
+                    "password1": "!Changed123",
+                    "password2": "!Changed123",
+                }
             )
             serializer.save()
 
@@ -185,9 +203,7 @@ class TestResetPasswordSerializerV1:
     def test_validate(self, api_user):
 
         serializer = ResetPasswordSerializerV1()
-        attrs = serializer.validate(
-            {"email": api_user.email}
-        )
+        attrs = serializer.validate({"email": api_user.email})
 
         assert attrs["email"] == api_user.email
 
@@ -220,10 +236,7 @@ class TestResetPasswordFromKeySerializerV1:
         with pytest.raises(ValidationError) as exinfo:
             serializer = ResetPasswordFromKeySerializerV1()
             serializer.validate(
-                {
-                    "password1": "!NewPassword123",
-                    "password2": "!NewPassword123",
-                }
+                {"password1": "!NewPassword123", "password2": "!NewPassword123"}
             )
 
         assert exinfo.value.detail["uidb36"][0].code == "invalid"

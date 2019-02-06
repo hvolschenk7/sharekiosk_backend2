@@ -8,7 +8,12 @@ from selenium.common.exceptions import NoSuchElementException
 
 from atrade_backend.users.tests.factories import UserFactory
 from ...users.models import User
-from ...users.views import UserRedirectView, UserUpdateView, UserDetailView, UserEmailView
+from ...users.views import (
+    UserRedirectView,
+    UserUpdateView,
+    UserDetailView,
+    UserEmailView,
+)
 
 
 class TestUserDetailView:
@@ -109,17 +114,23 @@ class TestUserEmailView:
             UserEmailView.as_view()(request, uuid=user.uuid)
 
     @pytest.mark.webtest
-    def test_ui_view_shows_email_for_correct_user(self, user, live_server, admin_browser):
+    def test_ui_view_shows_email_for_correct_user(
+        self, user, live_server, admin_browser
+    ):
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
         # Shows correct user email
-        assert admin_browser.find_element_by_xpath(f"//label[@for='email_radio_1']").text.startswith(str(user.email))
+        assert admin_browser.find_element_by_xpath(
+            f"//label[@for='email_radio_1']"
+        ).text.startswith(str(user.email))
 
     @pytest.mark.webtest
     def test_ui_view_click_re_send_sends_email(self, user, live_server, admin_browser):
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
-        admin_browser.find_element_by_xpath(f"//button[@name='action_send']").click()  # Click 're-send verification'
+        admin_browser.find_element_by_xpath(
+            f"//button[@name='action_send']"
+        ).click()  # Click 're-send verification'
         assert len(mail.outbox) == 1
 
     @pytest.mark.webtest
@@ -132,13 +143,17 @@ class TestUserEmailView:
 
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
-        admin_browser.find_element_by_xpath(f"//button[@name='action_send']").click()  # Click 're-send verification'
+        admin_browser.find_element_by_xpath(
+            f"//button[@name='action_send']"
+        ).click()  # Click 're-send verification'
 
         message = mail.outbox[0].body
         url_start = message.find("http://")
-        verification_url = message[url_start:message.find("\n", url_start)]
+        verification_url = message[url_start : message.find("\n", url_start)]
 
         admin_browser.get(verification_url)
-        admin_browser.find_element_by_xpath(f"//button[@type='submit']").click()  # Click 'confirm' button.
+        admin_browser.find_element_by_xpath(
+            f"//button[@type='submit']"
+        ).click()  # Click 'confirm' button.
 
         assert EmailAddress.objects.get_primary(user).verified is True

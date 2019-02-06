@@ -85,12 +85,7 @@ def dummy_send_text_message(client, message):
     """
     Just returns an empty message stub
     """
-    return {
-        "messages": [],
-        "errorCode": None,
-        "error": None,
-        "errorDescription": None
-    }
+    return {"messages": [], "errorCode": None, "error": None, "errorDescription": None}
 
 
 def disable_sms_sending():

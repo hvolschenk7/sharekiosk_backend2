@@ -49,15 +49,18 @@ class ResetUserPasswordForm(ResetPasswordForm):
         try:
             # Check if a password_reset_url has been provided. This will usually be the case for API-based invocations
             # of the form as the reset link will need to be processed on the frontend side.
-            return f"{request.data['password_reset_url']}".replace("%s", f"{uidb36}-{key}")
+            return f"{request.data['password_reset_url']}".replace(
+                "%s", f"{uidb36}-{key}"
+            )
         except KeyError:
-            path = reverse("account_reset_password_from_key", kwargs=dict(uidb36=uidb36, key=key))
+            path = reverse(
+                "account_reset_password_from_key", kwargs=dict(uidb36=uidb36, key=key)
+            )
             return build_absolute_uri(request, path)
 
     def save(self, request, **kwargs):
         email = self.cleaned_data["email"]
-        token_generator = kwargs.get("token_generator",
-                                     default_token_generator)
+        token_generator = kwargs.get("token_generator", default_token_generator)
 
         for user in self.users:
 
@@ -67,25 +70,28 @@ class ResetUserPasswordForm(ResetPasswordForm):
             # Send the password reset email
             url = self.get_password_reset_url(request, uidb36, temp_key)
 
-            context = {"broker": connection.tenant,
-                       "user": user,
-                       "password_reset_url": url,
-                       "request": request}
+            context = {
+                "broker": connection.tenant,
+                "user": user,
+                "password_reset_url": url,
+                "request": request,
+            }
 
-            if app_settings.AUTHENTICATION_METHOD \
-                    != app_settings.AuthenticationMethod.EMAIL:
-                context['username'] = user_username(user)
+            if (
+                app_settings.AUTHENTICATION_METHOD
+                != app_settings.AuthenticationMethod.EMAIL
+            ):
+                context["username"] = user_username(user)
 
             get_adapter(request).send_mail(
-                'account/email/password_reset_key',
-                email,
-                context)
+                "account/email/password_reset_key", email, context
+            )
 
             for client in user.clients.all():
                 utils.send_text_message(
                     client,
                     "A-Trade: A password reset has been requested on your account. If you did not request this "
-                    "change or suspect any fraud please call the A-Trade service desk."
+                    "change or suspect any fraud please call the A-Trade service desk.",
                 )
 
         return self.cleaned_data["email"]

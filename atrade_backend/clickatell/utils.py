@@ -14,21 +14,17 @@ def send_text_message(client, message):
     data = api_client.action(
         ClickatellDocument(),
         ["messages"],
-        params={
-            "content": message,
-            "to": [f"{number}"],
-        },
+        params={"content": message, "to": [f"{number}"]},
     )
 
     if data["messages"][0]["accepted"] is False or data["errorCode"] is not None:
         raise MessageSendException(
-            number,
-            data['errorCode'],
-            data['error'],
-            data['errorDescription']
+            number, data["errorCode"], data["error"], data["errorDescription"]
         )
 
     # Always log SMS sending activity
-    WorkflowComment.log_workflow_comment(client.user, client, f"Sent text message to {number}: {message}")
+    WorkflowComment.log_workflow_comment(
+        client.user, client, f"Sent text message to {number}: {message}"
+    )
 
     return data

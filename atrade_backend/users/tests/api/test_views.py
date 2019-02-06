@@ -229,7 +229,9 @@ class TestResetPasswordFromKeyAPIViewV1:
         assert result["success"] is True
         assert result["data"][0]["key"] == str(api_user.auth_token)
 
-    @pytest.mark.skip("Primary email now set on every user.save() - can no longer set up this test condition?")
+    @pytest.mark.skip(
+        "Primary email now set on every user.save() - can no longer set up this test condition?"
+    )
     def test_post_force_login_fails_if_email_not_primary_email(
         self, api_client, api_user
     ):
@@ -297,10 +299,7 @@ class TestVerifyEmailFromKeyAPIViewV1:
         confirmation = EmailConfirmationHMAC(email_address)
 
         response = api_client.post(
-            "/users/api/v1/verify_email_from_key/",
-            data={
-                "key": confirmation.key,
-            },
+            "/users/api/v1/verify_email_from_key/", data={"key": confirmation.key}
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -311,23 +310,17 @@ class TestVerifyEmailFromKeyAPIViewV1:
         assert email_address.verified is True
 
     def test_post_fails_if_no_key_provided(self, api_client, api_user):
-        response = api_client.post(
-            "/users/api/v1/verify_email_from_key/",
-        )
+        response = api_client.post("/users/api/v1/verify_email_from_key/")
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["success"] is False
-        assert (
-            "Please provide the email confirmation key" in result["message"]
-        )
+        assert "Please provide the email confirmation key" in result["message"]
 
     def test_post_fails_if_invalid_key(self, api_client, api_user):
         response = api_client.post(
             "/users/api/v1/verify_email_from_key/",
-            data={
-                "key": signing.dumps("some_random_string_to_generate_invalid_key"),
-            },
+            data={"key": signing.dumps("some_random_string_to_generate_invalid_key")},
         )
 
         result = json.loads(response.content.decode("utf-8"))

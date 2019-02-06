@@ -12,10 +12,7 @@ def test_user_client_api_v2():
 
 
 def test_client_create_api_v1():
-    assert (
-        reverse("clients:client_create_api_v1")
-        == f"/clients/api/v1/client/create/"
-    )
+    assert reverse("clients:client_create_api_v1") == f"/clients/api/v1/client/create/"
     assert (
         resolve(f"/clients/api/v1/client/create/").view_name
         == "clients:client_create_api_v1"
@@ -61,10 +58,7 @@ def test_client_api_client_name_v1(proto_client_individual):
 
 
 def test_fica_upload_api_v1():
-    assert (
-        reverse("clients:fica_upload_api_v1")
-        == f"/clients/api/v1/fica/upload/"
-    )
+    assert reverse("clients:fica_upload_api_v1") == f"/clients/api/v1/fica/upload/"
     assert (
         resolve(f"/clients/api/v1/fica/upload/").view_name
         == "clients:fica_upload_api_v1"

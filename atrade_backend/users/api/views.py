@@ -287,7 +287,9 @@ class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
         except KeyError:
             return self.build_response(
                 False,
-                _("Please provide the email confirmation key using the 'key' parameter."),
+                _(
+                    "Please provide the email confirmation key using the 'key' parameter."
+                ),
                 [],
             )
         except Http404:

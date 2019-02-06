@@ -7,7 +7,9 @@ from atrade_backend.users.tests.factories import UserFactory
 def test_sync_user_email_address_primary_creates_new_primary_email_address():
     user = UserFactory.create()
 
-    EmailAddress.objects.get_primary(user).delete()  # Delete email_address that was auto-created by factory
+    EmailAddress.objects.get_primary(
+        user
+    ).delete()  # Delete email_address that was auto-created by factory
     assert EmailAddress.objects.get_primary(user) is None
 
     utils.sync_user_email_address_primary(user)
@@ -18,7 +20,9 @@ def test_sync_user_email_address_primary_creates_new_primary_email_address():
 def test_sync_user_email_address_primary_sets_existing_address_to_primary_email_address():
     user = UserFactory.create()
 
-    email = EmailAddress.objects.get_primary(user)  # Change email_address that was auto-created by factory
+    email = EmailAddress.objects.get_primary(
+        user
+    )  # Change email_address that was auto-created by factory
     email.primary = False
     email.save()
 

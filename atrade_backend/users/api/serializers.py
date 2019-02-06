@@ -1,5 +1,9 @@
 from allauth.account import signals
-from allauth.account.forms import ChangePasswordForm, UserTokenForm, ResetPasswordKeyForm
+from allauth.account.forms import (
+    ChangePasswordForm,
+    UserTokenForm,
+    ResetPasswordKeyForm,
+)
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
@@ -171,9 +175,7 @@ class ResetPasswordSerializerV1(serializers.Serializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
-        self.reset_password_form = self.reset_password_form_class(
-            data=attrs
-        )
+        self.reset_password_form = self.reset_password_form_class(data=attrs)
 
         if not self.reset_password_form.is_valid():
             raise serializers.ValidationError(self.reset_password_form.errors)
@@ -209,10 +211,7 @@ class ResetPasswordFromKeySerializerV1(serializers.Serializer):
 
     def _get_user_from_key(self, attrs):
         self.user_token_form = self.user_token_form_class(
-            data={
-                "key": attrs.get("key", None),
-                "uidb36": attrs.get("uidb36", None),
-            }
+            data={"key": attrs.get("key", None), "uidb36": attrs.get("uidb36", None)}
         )
 
         if not self.user_token_form.is_valid():
@@ -227,10 +226,7 @@ class ResetPasswordFromKeySerializerV1(serializers.Serializer):
 
         self.reset_password_key_form = self.reset_password_key_form_class(
             user=self.reset_user,
-            data={
-                "password1": attrs["password1"],
-                "password2": attrs["password2"]
-            }
+            data={"password1": attrs["password1"], "password2": attrs["password2"]},
         )
 
         if not self.reset_password_key_form.is_valid():
@@ -245,9 +241,9 @@ class ResetPasswordFromKeySerializerV1(serializers.Serializer):
             self.reset_user.force_password_reset = False
             self.reset_user.save()
 
-        signals.password_reset.send(sender=self.reset_user.__class__,
-                                    request=self.request,
-                                    user=self.reset_user)
+        signals.password_reset.send(
+            sender=self.reset_user.__class__, request=self.request, user=self.reset_user
+        )
 
 
 class TokenSerializerV1(serializers.ModelSerializer):

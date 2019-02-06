@@ -38,7 +38,8 @@ from ...clients.models import (
     JURISTIC_PERSON_COMPANY,
     Bank,
     Document,
-    DocumentType)
+    DocumentType,
+)
 from ...core.api.serializers import (
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
@@ -1541,7 +1542,9 @@ class DocumentSerializerV1(DataProcessingSerializerMixin, serializers.ModelSeria
         file_content: the file's content, encoded as a base64 string
     """
 
-    type = serializers.SlugRelatedField(queryset=DocumentType.objects, slug_field="type")
+    type = serializers.SlugRelatedField(
+        queryset=DocumentType.objects, slug_field="type"
+    )
 
     juristic_person_individual = serializers.SlugRelatedField(
         required=False, queryset=Individual.objects, slug_field="identifier"

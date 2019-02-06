@@ -30,7 +30,8 @@ from ...clients.models import (
     Document,
     Trust,
     AddressModel,
-    JuristicPersonMixin)
+    JuristicPersonMixin,
+)
 
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
@@ -110,10 +111,12 @@ class DocumentTypeFactory(factory.DjangoModelFactory):
 
         elif extracted != "":
             # Create a document type for a random juristic person type.
-            person_type = random.choice([
-                model_name.split("_")[-1]
-                for model_name in JuristicPersonMixin.get_configured_person_types()
-            ])
+            person_type = random.choice(
+                [
+                    model_name.split("_")[-1]
+                    for model_name in JuristicPersonMixin.get_configured_person_types()
+                ]
+            )
 
             self.juristic_person_type.add(ContentType.objects.get(model=person_type))
 
@@ -234,7 +237,11 @@ class DocumentFactory(factory.DjangoModelFactory):
             self.file = extracted
 
         else:
-            file = SimpleUploadedFile(fake.file_name(), fake.binary(length=1024), fake.mime_type()),
+            file = (
+                SimpleUploadedFile(
+                    fake.file_name(), fake.binary(length=1024), fake.mime_type()
+                ),
+            )
             self.file = FieldFile(self, self.file, file[0].name)
 
     class Meta:

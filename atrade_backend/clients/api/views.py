@@ -59,7 +59,9 @@ class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             )
         except ValidationError as e:
             return self.build_response(
-                False, _("Could not register new client account."), serializers.get_error_details(e.detail)
+                False,
+                _("Could not register new client account."),
+                serializers.get_error_details(e.detail),
             )
 
 

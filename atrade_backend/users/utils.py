@@ -21,7 +21,9 @@ def do_login(request, token_model, user):
     :param user: The user to be logged in.
     :return: The newly generated token for this user.
     """
-    django_login(request, user, backend="allauth.account.auth_backends.AuthenticationBackend")
+    django_login(
+        request, user, backend="allauth.account.auth_backends.AuthenticationBackend"
+    )
     return create_token(token_model, user)
 
 
@@ -31,21 +33,23 @@ def sync_user_email_address_primary(user):
     one primary email address for a user.
     """
     from .models import EmailAddress
+
     email = user_email(user)
 
     if email:
         email_address = EmailAddress.objects.filter(user=user, email__iexact=email)
 
         if not email_address.exists():
-            if app_settings.UNIQUE_EMAIL \
-                    and EmailAddress.objects.filter(email__iexact=email).exists():
+            if (
+                app_settings.UNIQUE_EMAIL
+                and EmailAddress.objects.filter(email__iexact=email).exists()
+            ):
                 # Email already exists for another user - bail out
                 return
 
-            EmailAddress.objects.create(user=user,
-                                        email=email,
-                                        primary=True,
-                                        verified=False)
+            EmailAddress.objects.create(
+                user=user, email=email, primary=True, verified=False
+            )
         else:
             email_address = email_address.first()
             if email_address.primary is False:

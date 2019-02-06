@@ -1,8 +1,5 @@
 from allauth.account.forms import AddEmailForm
-from allauth.account.views import (
-    _ajax_response,
-    AjaxCapableProcessFormViewMixin,
-)
+from allauth.account.views import _ajax_response, AjaxCapableProcessFormViewMixin
 from allauth.utils import get_form_class
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
@@ -141,17 +138,17 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
         res = None
         if "action_add" in request.POST:
             res = super().post(request, *args, **kwargs)
-            
+
         elif request.POST.get("email"):
             if "action_send" in request.POST:
                 res = self._action_send(request)
-                
+
             elif "action_remove" in request.POST:
                 res = self._action_remove(request)
-                
+
             elif "action_primary" in request.POST:
                 res = self._action_primary(request)
-                
+
             res = res or HttpResponseRedirect(self.get_success_url())
             # Given that we bypassed AjaxCapableProcessFormViewMixin,
             # we'll have to call invoke it manually...

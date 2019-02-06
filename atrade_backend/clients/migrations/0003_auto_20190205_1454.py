@@ -5,14 +5,16 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0002_auto_20190201_1328'),
-    ]
+    dependencies = [("clients", "0002_auto_20190201_1328")]
 
     operations = [
         migrations.AlterField(
-            model_name='contact',
-            name='email_address',
-            field=models.EmailField(help_text='Required. May be the same as the user email address, to which all system-generated emails will be sent.', max_length=254, verbose_name='email address'),
-        ),
+            model_name="contact",
+            name="email_address",
+            field=models.EmailField(
+                help_text="Required. May be the same as the user email address, to which all system-generated emails will be sent.",
+                max_length=254,
+                verbose_name="email address",
+            ),
+        )
     ]

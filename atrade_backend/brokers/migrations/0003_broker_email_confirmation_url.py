@@ -5,15 +5,17 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('brokers', '0002_auto_20190201_1328'),
-    ]
+    dependencies = [("brokers", "0002_auto_20190201_1328")]
 
     operations = [
         migrations.AddField(
-            model_name='broker',
-            name='email_confirmation_url',
-            field=models.URLField(help_text='Required. The link that will be emailed to users to verify their email address.', max_length=50, verbose_name='email confirmation URL'),
+            model_name="broker",
+            name="email_confirmation_url",
+            field=models.URLField(
+                help_text="Required. The link that will be emailed to users to verify their email address.",
+                max_length=50,
+                verbose_name="email confirmation URL",
+            ),
             preserve_default=False,
-        ),
+        )
     ]

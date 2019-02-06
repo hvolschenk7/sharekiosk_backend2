@@ -5,25 +5,34 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
-from atrade_backend.clients.api.serializers import ClientSerializerV1, DocumentSerializerV1
+from atrade_backend.clients.api.serializers import (
+    ClientSerializerV1,
+    DocumentSerializerV1,
+)
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-    Individual)
+    Individual,
+)
 from ..factories import (
     IndividualClientFactory,
     CompanyClientFactory,
     TrustClientFactory,
-    DocumentFactory, DocumentTypeFactory, IndividualFactory)
+    DocumentFactory,
+    DocumentTypeFactory,
+    IndividualFactory,
+)
 from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
     RetrieveClientNameAPIViewV1,
     RetrieveUpdateUserClientAPIViewV1,
     RetrieveUpdateUserClientAPIViewV2,
-    CreateClientAPIViewV1, FicaUploadAPIViewV1)
+    CreateClientAPIViewV1,
+    FicaUploadAPIViewV1,
+)
 
 
 @pytest.fixture(
@@ -87,11 +96,12 @@ class TestsCreateClientAPIViewV1:
 class TestFicaUploadAPIViewV1:
     def test_post_creates_document_and_saves_file(self, api_rf, fica_document_data):
         document_type = DocumentTypeFactory()
-        document_type.juristic_person_type.add(ContentType.objects.get_for_model(Individual))
+        document_type.juristic_person_type.add(
+            ContentType.objects.get_for_model(Individual)
+        )
 
         document = DocumentFactory.build(
-            type=document_type,
-            juristic_person_individual=IndividualFactory.create()
+            type=document_type, juristic_person_individual=IndividualFactory.create()
         )
         serializer = DocumentSerializerV1(document)
 

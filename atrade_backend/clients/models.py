@@ -341,7 +341,11 @@ class Contact(AuditedModel, DateFramedModel):
     )
 
     alternate_contact = models.ForeignKey(
-        AlternateContact, on_delete=models.SET_NULL, null=True, blank=True, related_name="contacts"
+        AlternateContact,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="contacts",
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -934,9 +938,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         unique=True,
         blank=True,
         null=True,
-        help_text=_(
-            "The old client account number used on the legacy Zanibal system."
-        ),
+        help_text=_("The old client account number used on the legacy Zanibal system."),
     )
 
     account_id = models.CharField(
@@ -1136,7 +1138,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             )
 
         new_client_registration = self.pk is None
-        new_web_client_registration = new_client_registration and self.channel == self.CHANNEL_CHOICES.W
+        new_web_client_registration = (
+            new_client_registration and self.channel == self.CHANNEL_CHOICES.W
+        )
 
         super().save(
             force_insert=force_insert,
@@ -1161,12 +1165,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def _send_registration_receipt_email(self):
         # Email confirming that registration process has started.
         broker = connection.tenant
-        ctx = {
-            "broker": broker,
-            "client": self,
-        }
+        ctx = {"broker": broker, "client": self}
 
-        email_template = 'account/email/registration_receipt'
+        email_template = "account/email/registration_receipt"
 
         get_adapter().send_mail(email_template, self.user.email, ctx)
 
@@ -1271,8 +1272,10 @@ def get_fica_document_path(instance, filename):
     :param filename: Name of the file.
     :return: A path of the format 'fica/<juristic-person-type>/<juristic-person-identifier>/<timestamp>-<filename>/'
     """
-    return f"fica/{instance.juristic_person._meta.model_name}/{slugify(instance.juristic_person.identifier)}/"\
+    return (
+        f"fica/{instance.juristic_person._meta.model_name}/{slugify(instance.juristic_person.identifier)}/"
         f"{datetime.now().strftime('%Y%m%d%H%M%S')}-{filename}"
+    )
 
 
 class Document(AuditedModel, UUIDModel, JuristicPersonMixin):

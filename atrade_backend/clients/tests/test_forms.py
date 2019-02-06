@@ -196,7 +196,9 @@ class TestDocumentForm:
     def test_type_limited_document_form_factory_all_client_types(self):
 
         client = IndividualClientFactory.create()
-        all_types = DocumentTypeFactory.create(type="ID document", juristic_person_type="", required=False)
+        all_types = DocumentTypeFactory.create(
+            type="ID document", juristic_person_type="", required=False
+        )
         all_types.juristic_person_type.set([])
 
         form = DocumentForm.type_limited_document_form_factory(client)()
@@ -211,13 +213,19 @@ class TestDocumentForm:
         individual_type = ContentType.objects.get_for_model(Individual)
         company_type = ContentType.objects.get_for_model(Company)
 
-        all_types = DocumentTypeFactory.create(type="ID document", juristic_person_type="", required=False)
+        all_types = DocumentTypeFactory.create(
+            type="ID document", juristic_person_type="", required=False
+        )
         all_types.juristic_person_type.set([])
 
-        this_type = DocumentTypeFactory.create(type="Address", juristic_person_type="", required=False)
+        this_type = DocumentTypeFactory.create(
+            type="Address", juristic_person_type="", required=False
+        )
         this_type.juristic_person_type.set([individual_type])
 
-        another_type = DocumentTypeFactory.create(type="Tax doc", juristic_person_type="", required=False)
+        another_type = DocumentTypeFactory.create(
+            type="Tax doc", juristic_person_type="", required=False
+        )
         another_type.juristic_person_type.set([company_type])
 
         form = DocumentForm.type_limited_document_form_factory(client.juristic_person)()

@@ -129,7 +129,9 @@ def individual_client_with_docs():
     }
 
     for doc_type, doc_status in doc_types.items():
-        proto_doc_type = DocumentTypeFactory.create(type=doc_type, juristic_person_type="", required=True)
+        proto_doc_type = DocumentTypeFactory.create(
+            type=doc_type, juristic_person_type="", required=True
+        )
         if doc_type != "Bank account":
             # Keep 'bank account' as a generic type that can be linked to any model type.
             proto_doc_type.juristic_person_type.set(

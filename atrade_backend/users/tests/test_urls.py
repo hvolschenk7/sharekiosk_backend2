@@ -51,7 +51,10 @@ def test_reset_password_view_v1():
 
 
 def test_reset_password_from_key_view_v1():
-    assert reverse("users:reset_password_from_key_view_v1") == "/users/api/v1/reset_password_from_key/"
+    assert (
+        reverse("users:reset_password_from_key_view_v1")
+        == "/users/api/v1/reset_password_from_key/"
+    )
     assert (
         resolve("/users/api/v1/reset_password_from_key/").view_name
         == "users:reset_password_from_key_view_v1"
@@ -59,7 +62,10 @@ def test_reset_password_from_key_view_v1():
 
 
 def test_verify_email_from_key_view_v1():
-    assert reverse("users:verify_email_from_key_view_v1") == "/users/api/v1/verify_email_from_key/"
+    assert (
+        reverse("users:verify_email_from_key_view_v1")
+        == "/users/api/v1/verify_email_from_key/"
+    )
     assert (
         resolve("/users/api/v1/verify_email_from_key/").view_name
         == "users:verify_email_from_key_view_v1"
@@ -67,7 +73,10 @@ def test_verify_email_from_key_view_v1():
 
 
 def test_user_email_view(user):
-    assert reverse("users:email", kwargs={"uuid": user.uuid}) == f"/users/email/{user.uuid}/"
+    assert (
+        reverse("users:email", kwargs={"uuid": user.uuid})
+        == f"/users/email/{user.uuid}/"
+    )
     assert resolve(f"/users/email/{user.uuid}/").view_name == "users:email"
 
 

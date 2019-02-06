@@ -48,13 +48,22 @@ def log_changes(sender, instance, **kwargs):
     tracker = getattr(instance, AuditedModelFieldTracker.FIELD_NAME)
 
     changed_fields = tracker.changed()
-    if len(changed_fields) == 0 or ("created" in changed_fields and changed_fields["created"] is None):
+    if len(changed_fields) == 0 or (
+        "created" in changed_fields and changed_fields["created"] is None
+    ):
         # No changes or new instance was created - don't log
         return
 
     # 'created' field not present, so must be an update to an existing record
-    ignore_changes = ["modified", "modified_by_id"]  # Don't log changes to these fields.
-    logged_changes = {field: value for field, value in changed_fields.items() if field not in ignore_changes}
+    ignore_changes = [
+        "modified",
+        "modified_by_id",
+    ]  # Don't log changes to these fields.
+    logged_changes = {
+        field: value
+        for field, value in changed_fields.items()
+        if field not in ignore_changes
+    }
 
     if len(logged_changes) > 0:
 
