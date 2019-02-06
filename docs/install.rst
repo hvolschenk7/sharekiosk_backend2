@@ -167,11 +167,12 @@ Migrations
     - name: A-Trade
     - registry broker ID: A_TRADE
     - exchange broker ID: 11339
-    - home page URL: https://atrade.co.za
-    - trading portal URL: https://platform.atrade.co.za
+    - home page URL: http://atrade.co.za
+    - trading portal URL: https://test.platform.atrade.co.za
+    - email confirmation URL: http://test.platform.atrade.co.za/page,Guest.VerifyEmailFromKey?key=%s
     - support email: general@atrade.co.za
     - support phone number: +27870953359
-    - domain: backend.atrade.co.za  # <-- should be the same as the FULL hostname on the server
+    - domain: test.backend.atrade.co.za  # <-- should be the same as the FULL hostname on the server
     - is primary (leave blank to use 'True')::
 
     $ python manage.py create_tenant
