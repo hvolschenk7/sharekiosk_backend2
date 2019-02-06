@@ -684,7 +684,7 @@ class TestClientModel:
     def test_new_client_registration_updates_user_info(self):
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
-            user=new_user, channel=Client.CHANNEL_CHOICES.W
+            user=new_user, channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
         )
 
         assert (
@@ -697,7 +697,7 @@ class TestClientModel:
         )
 
     def test_new_web_client_registration_sends_registration_receipt_email(self):
-        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
+        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W, zanibal_id=None)
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
