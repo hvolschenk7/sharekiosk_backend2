@@ -1137,7 +1137,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 params={"percentage": self.dwt_percentage, "type": self.type},
             )
 
-        new_client_registration = self.pk is None
+        new_client_registration = self.pk is None and self.zanibal_id in EMPTY_VALUES
         new_web_client_registration = (
             new_client_registration and self.channel == self.CHANNEL_CHOICES.W
         )
