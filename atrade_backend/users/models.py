@@ -164,6 +164,6 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
             update_fields=update_fields,
         )
 
-        sync_user_email_address_primary(
-            self
-        )  # Sync django-allauth email address on every save.
+        # sync_user_email_address_primary(
+        #     self
+        # )  # Sync django-allauth email address on every save.
