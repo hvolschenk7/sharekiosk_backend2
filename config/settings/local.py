@@ -135,3 +135,5 @@ LOGGING = {
         "wtfix": {"level": "DEBUG"},
     },
 }
+
+STATIC_URL_PREFIX = "http://localhost:8000"  # Used to generate static URLs for images in system-generated HTML emails

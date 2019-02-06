@@ -11,6 +11,7 @@
             "exchange_id": "11339",
             "website_url": "atrade.co.za",
             "trading_url": "platform.atrade.co.za",
+            "email_confirmation_url": "https://platform.atrade.co.za/page,Guest.VerifyEmailFromKey?key=%s",
             "support_email": "general@atrade.co.za",
             "support_phone": "+27870953359"
         }

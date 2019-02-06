@@ -1,4 +1,6 @@
+from allauth.account import app_settings
 from allauth.account.models import EmailAddress
+from allauth.account.utils import user_email
 from rest_framework.exceptions import ValidationError
 from django.contrib.auth import login as django_login
 from django.utils.translation import ugettext_lazy as _
@@ -23,9 +25,41 @@ def do_login(request, token_model, user):
     return create_token(token_model, user)
 
 
+def sync_user_email_address_primary(user):
+    """
+    Based on django-allauth's 'sync_user_email_address' with the addition of ensuring that there is always at least
+    one primary email address for a user.
+    """
+    from .models import EmailAddress
+    email = user_email(user)
+
+    if email:
+        email_address = EmailAddress.objects.filter(user=user, email__iexact=email)
+
+        if not email_address.exists():
+            if app_settings.UNIQUE_EMAIL \
+                    and EmailAddress.objects.filter(email__iexact=email).exists():
+                # Email already exists for another user - bail out
+                return
+
+            EmailAddress.objects.create(user=user,
+                                        email=email,
+                                        primary=True,
+                                        verified=False)
+        else:
+            email_address = email_address.first()
+            if email_address.primary is False:
+                email_address.primary = True
+                email_address.save()
+            else:
+                # Already primary - ignore
+                return
+
+
 def check_email_verification_status(user):
     """
     Check if the user has a primary email address, and that it has been verified.
+
     :param user: The user to check the email address for.
     :raises: Validation error if no primary email is found, or it has not been verified.
     """

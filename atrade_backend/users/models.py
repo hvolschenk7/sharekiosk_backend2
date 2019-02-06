@@ -12,6 +12,8 @@ from model_utils.models import TimeStampedModel
 from sundial.fields import TimezoneField
 from sundial.zones import COMMON_GROUPED_CHOICES
 
+from atrade_backend.clients.models import JuristicPersonModel
+from atrade_backend.users.utils import sync_user_email_address_primary
 from ..core.models import UUIDModel
 from ..core.fields import AuditedModelFieldTracker
 
@@ -135,7 +137,7 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
 
     def get_short_name(self):
         """Return the short name for the user."""
-        return self.first_name if len(self.first_name) > 0 else None
+        return self.first_name if len(self.first_name) > 0 else JuristicPersonModel.DEFAULT_NAME
 
     def clean(self):
         super().clean()
@@ -147,3 +149,9 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
 
     def get_absolute_url(self):
         return reverse("users:detail", kwargs={"uuid": self.uuid})
+
+    def save(self, force_insert=False, force_update=False, using=None,
+             update_fields=None):
+        super().save(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
+
+        sync_user_email_address_primary(self)  # Sync django-allauth email address on every save.

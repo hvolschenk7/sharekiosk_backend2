@@ -1,0 +1,28 @@
+{% extends "email-template.html" %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td>
+                    {% load account %}{% user_display user as user_display %}{% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone%}<span style="font-weight: 500; color: #adb5bd">Hallo from {{ broker_name }}!</span><br />
+
+                    <p>
+                        You are receiving this e-mail because user '{{ user_display }}' has supplied us with this address as the one to use to connect their account.
+                    </p>
+                    <p>
+                        To confirm that this is the correct email address, and that you have applied for an account with {{ broker_name }}, please click on the following link:
+                    <p>
+                        <a href="{{ activate_url }}">{{ activate_url }}</a>
+                    </p>
+                    <p>
+                        If you suspect that this was an attempt to misuse your personal information, then please report the matter to our service desk at <a href="mailto:{{ broker_email }}?subject=New Client Account documentation" style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }}.
+                    </p>
+                    {% endblocktrans %}{% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}

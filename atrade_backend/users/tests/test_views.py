@@ -133,14 +133,10 @@ class TestUserEmailView:
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
         admin_browser.find_element_by_xpath(f"//button[@name='action_send']").click()  # Click 're-send verification'
-        message = mail.outbox[0].body.splitlines()
 
-        url_prefix = "To confirm this is correct, go to "
-        verification_url = None
-        for line in message:
-            if line.startswith(url_prefix):
-                verification_url = line[len(url_prefix):]
-                break
+        message = mail.outbox[0].body
+        url_start = message.find("http://")
+        verification_url = message[url_start:message.find("\n", url_start)]
 
         admin_browser.get(verification_url)
         admin_browser.find_element_by_xpath(f"//button[@type='submit']").click()  # Click 'confirm' button.

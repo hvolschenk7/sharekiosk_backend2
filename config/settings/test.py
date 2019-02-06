@@ -88,3 +88,5 @@ DRAMATIQ_BROKER = {
 CURRENT_SCHEMA_TO_SERVER_STATICFILES = (
     TenantTestCase.get_test_schema_name()
 )  # Needed to serve static files locally in multi-tenant setup.
+
+STATIC_URL_PREFIX = "http://localhost:8000"  # Used to generate static URLs for images in system-generated HTML emails

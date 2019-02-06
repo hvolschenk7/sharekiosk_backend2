@@ -4,8 +4,8 @@ from allauth.account.forms import ResetPasswordForm, default_token_generator
 from allauth.account.utils import user_pk_to_url_str, user_username
 from allauth.utils import build_absolute_uri
 from django.contrib.auth import get_user_model, forms
-from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.utils.translation import ugettext_lazy as _
 from django.urls import reverse
 
@@ -55,7 +55,6 @@ class ResetUserPasswordForm(ResetPasswordForm):
             return build_absolute_uri(request, path)
 
     def save(self, request, **kwargs):
-        current_site = get_current_site(request)
         email = self.cleaned_data["email"]
         token_generator = kwargs.get("token_generator",
                                      default_token_generator)
@@ -68,7 +67,7 @@ class ResetUserPasswordForm(ResetPasswordForm):
             # Send the password reset email
             url = self.get_password_reset_url(request, uidb36, temp_key)
 
-            context = {"current_site": current_site,
+            context = {"broker": connection.tenant,
                        "user": user,
                        "password_reset_url": url,
                        "request": request}

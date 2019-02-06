@@ -33,6 +33,11 @@ urlpatterns = [
         name="reset_password_from_key_view_v1",
     ),
     path(
+        "api/v1/verify_email_from_key/",
+        view=views.verify_email_from_key_view_v1,
+        name="verify_email_from_key_view_v1",
+    ),
+    path(
         "api/v1/exists/",
         view=views.exists_view_v1,
         name="exists_view_v1",

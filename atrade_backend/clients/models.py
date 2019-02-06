@@ -1,11 +1,13 @@
 import re
 from datetime import datetime
 
+from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import validators
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.core.validators import EMPTY_VALUES
+from django.db import models, transaction, connection
 from django.db.models import Q
 from django.urls import reverse
 from django.utils.text import slugify
@@ -334,7 +336,7 @@ class Contact(AuditedModel, DateFramedModel):
     email_address = models.EmailField(
         _("email address"),
         help_text=_(
-            "Required. Used for all client account-related correspondence. May be the same as the user email address."
+            "Required. May be the same as the user email address, to which all system-generated emails will be sent."
         ),
     )
 
@@ -1133,12 +1135,40 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 params={"percentage": self.dwt_percentage, "type": self.type},
             )
 
+        new_client_registration = self.pk is None
+        new_web_client_registration = new_client_registration and self.channel == self.CHANNEL_CHOICES.W
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
         )
+
+        if new_client_registration is True:
+            self._update_user_name_info()
+
+        if new_web_client_registration is True:
+            # Post-processing for new web client registration
+            self._send_registration_receipt_email()
+
+    def _update_user_name_info(self):
+        # Initializes user model with first and last names from client contact.
+        if self.user.first_name in EMPTY_VALUES and self.user.last_name in EMPTY_VALUES:
+            self.user.first_name = self.juristic_person.contact.first_name
+            self.user.last_name = self.juristic_person.contact.last_name
+
+    def _send_registration_receipt_email(self):
+        # Email confirming that registration process has started.
+        broker = connection.tenant
+        ctx = {
+            "broker": broker,
+            "client": self,
+        }
+
+        email_template = 'account/email/registration_receipt'
+
+        get_adapter().send_mail(email_template, self.user.email, ctx)
 
     def __str__(self):
         name = (

@@ -17,6 +17,7 @@ from atrade_backend.clients.forms import (
     TrustClientForm,
     CompanyClientForm,
 )
+from atrade_backend.clients.views import _remove_alternate_contact_form_if_empty
 from atrade_backend.core.forms import NestedModelForm
 from atrade_backend.core.utils import rec_merge
 from atrade_backend.zanibal.utils import (
@@ -1091,17 +1092,10 @@ class ClientSerializerMixin:
         form = form_class(data=form_data, instance=instance)
         forms = form.get_nested_forms(data=form_data, instance=instance)
 
-        delete_alternate_contact = True
-        for k, v in form_data.items():
-            if k.startswith("alternate_contact") and v not in EMPTY_VALUES:
-                delete_alternate_contact = False
-                break
-
-        if delete_alternate_contact is True:
-            # No alternate contact details provided.
-            # By removing the form, we ensure that any existing alternate contacts for this juristic
-            # person will be deleted when we save.
-            forms.pop("alternate_contact")
+        # Check if any alternate contact details are provided.
+        # By removing the form, we ensure that any existing alternate contacts for this juristic
+        # person will be deleted when we save.
+        forms = _remove_alternate_contact_form_if_empty(forms)
 
         errors = {}
         for form in forms.values():

@@ -16,7 +16,8 @@ from django.http import HttpResponseRedirect
 from allauth.account import signals, app_settings
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
-from allauth.account.utils import sync_user_email_addresses
+
+from atrade_backend.users.utils import sync_user_email_address_primary
 
 User = get_user_model()
 
@@ -108,9 +109,10 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
         return get_form_class(app_settings.FORMS, "add_email", self.form_class)
 
     def dispatch(self, request, *args, **kwargs):
+        # Ensure that django-allauth email address is always set before rendering the view.
         self.object = self.get_object()
 
-        sync_user_email_addresses(self.object)
+        sync_user_email_address_primary(self.object)
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):

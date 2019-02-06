@@ -1,0 +1,26 @@
+{% extends "email-template.html" %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <p>
+                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_short_name %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
+
+                    <p>
+                        Your {{ broker_name }} account has been created!
+                    </p>
+                    <p>
+                        We will let you know as soon as our compliance team has completed the FICA verification process for your account. Please note that you will not be able to trade or make deposits or withdrawals until your account has been FICA'd successfully.
+                    </p>
+                    <p>
+                        Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+                    </p>
+                    {% endblocktrans %}{% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}

@@ -3,10 +3,12 @@ from datetime import datetime
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from atrade_backend.users.tests.factories import UserFactory
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
     IdentifierTypeFactory,
@@ -678,6 +680,22 @@ class TestClientModel:
             proto_client_company.dwt_percentage = 20
 
             proto_client_company.save()
+
+    def test_new_client_registration_updates_user_info(self):
+        new_user = UserFactory(first_name="", last_name="")
+        proto_client_individual = IndividualClientFactory.create(
+            user=new_user,
+            channel=Client.CHANNEL_CHOICES.W,
+        )
+
+        assert proto_client_individual.user.first_name == proto_client_individual.juristic_person.contact.first_name
+        assert proto_client_individual.user.last_name == proto_client_individual.juristic_person.contact.last_name
+
+    def test_new_web_client_registration_sends_registration_receipt_email(self):
+        IndividualClientFactory.create(
+            channel=Client.CHANNEL_CHOICES.W,
+        )
+        assert any("Thank you for registering!" in email.subject for email in mail.outbox)
 
     def test_has_been_synced_not_modified(self):
         proto_client_company = CompanyClientFactory.create()

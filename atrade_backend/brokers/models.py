@@ -43,6 +43,12 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
         help_text=_("Required. Link to the broker's client trading portal."),
     )
 
+    email_confirmation_url = models.URLField(
+        _("email confirmation URL"),
+        max_length=150,
+        help_text=_("Required. The link that will be emailed to users to verify their email address."),
+    )
+
     support_email = models.EmailField(
         _("support email"),
         help_text=_("Required. Email address for obtaining end-user support."),

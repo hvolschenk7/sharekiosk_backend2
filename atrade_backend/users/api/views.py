@@ -1,4 +1,5 @@
 from allauth.account import app_settings
+from allauth.account.models import EmailConfirmationHMAC, EmailConfirmation
 from django.contrib.auth import logout as django_logout
 from django.conf import settings
 
@@ -261,6 +262,63 @@ class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
 
 reset_password_from_key_view_v1 = ResetPasswordFromKeyAPIViewV1.as_view()
+
+
+class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
+    """
+    API for verifying a user's email address. Based on django-allauth's 'ConfirmEmailView'.
+    """
+
+    permission_classes = (AllowAny,)
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.request = request
+            self.object = confirmation = self.get_object()
+
+            confirmation.confirm(self.request)
+
+            return self.build_response(
+                True,
+                _("Email address confirmed!"),
+                [{"email": confirmation.email_address.email}],
+            )
+
+        except KeyError:
+            return self.build_response(
+                False,
+                _("Please provide the email confirmation key using the 'key' parameter."),
+                [],
+            )
+        except Http404:
+            return self.build_response(
+                False,
+                _("Could not find email confirmation key - perhaps it has expired?"),
+                [],
+            )
+
+    def get_object(self, queryset=None):
+        key = self.request.data["key"]
+
+        emailconfirmation = EmailConfirmationHMAC.from_key(key)
+
+        if not emailconfirmation:
+            if queryset is None:
+                queryset = self.get_queryset()
+            try:
+                emailconfirmation = queryset.get(key=key.lower())
+            except EmailConfirmation.DoesNotExist:
+                raise Http404()
+
+        return emailconfirmation
+
+    def get_queryset(self):
+        qs = EmailConfirmation.objects.all_valid()
+        qs = qs.select_related("email_address__user")
+        return qs
+
+
+verify_email_from_key_view_v1 = VerifyEmailFromKeyAPIViewV1.as_view()
 
 
 class UserExistsAPIViewV1(JsonResponseResultMixin, GenericAPIView):

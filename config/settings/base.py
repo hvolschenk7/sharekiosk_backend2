@@ -358,7 +358,7 @@ ACCOUNT_ADAPTER = "atrade_backend.users.adapters.AccountAdapter"
 SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
 ACCOUNT_ALLOW_REGISTRATION = bool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True))
 ACCOUNT_AUTHENTICATION_METHOD = "username"  # Can't use email address as well for login: can be shared by more than one client.
-ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addressses :(
+ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addresses :(
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 

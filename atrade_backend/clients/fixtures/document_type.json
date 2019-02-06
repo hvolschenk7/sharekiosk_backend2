@@ -311,11 +311,39 @@
         "model": "clients.documenttype",
         "pk": 23,
         "fields": {
-            "start": "2018-10-24",
+            "start": "2017-01-01",
             "end": null,
             "created_by": 1,
             "modified_by": 1,
             "type": "Minimum disclosure document",
+            "filter_string": null,
+            "required": false,
+            "juristic_person_type": []
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 24,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "created_by": 1,
+            "modified_by": 1,
+            "type": "Dividend withholding tax declaration",
+            "filter_string": null,
+            "required": false,
+            "juristic_person_type": []
+        }
+    },
+    {
+        "model": "clients.documenttype",
+        "pk": 25,
+        "fields": {
+            "start": "2017-01-01",
+            "end": null,
+            "created_by": 1,
+            "modified_by": 1,
+            "type": "CoR 39 - Contents of registrar of directors",
             "filter_string": null,
             "required": false,
             "juristic_person_type": []

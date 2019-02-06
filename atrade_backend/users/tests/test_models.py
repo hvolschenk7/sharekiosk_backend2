@@ -1,3 +1,4 @@
+from atrade_backend.clients.models import JuristicPersonModel
 from ...users.tests.factories import UserFactory
 
 
@@ -28,4 +29,4 @@ class TestUser:
 
     def test_get_short_name_last_only(self):
         user = UserFactory.build(first_name="", last_name="Doe")
-        assert user.get_short_name() is None
+        assert user.get_short_name() == JuristicPersonModel.DEFAULT_NAME

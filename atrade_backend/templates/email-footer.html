@@ -1,0 +1,21 @@
+{% load i18n %}
+{% load core_extras %}
+        </td>
+    </tr>
+    <tr>
+        <td>
+            {% blocktrans with broker_name=broker.name %}
+                <span style="font-weight: 600; color: #4f81be">{{ broker_name }} Service Desk<br/></span>
+            {% endblocktrans %}
+            <a href="{{ broker.website_url }}" target="_blank" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ broker.website_url|friendly_domain }}</a>
+        </td>
+    </tr>
+    <tr>
+        <td style="line-height: 30px; mso-line-height-rule: exactly;" height="30px" valign="top" align="left">&nbsp;</td>
+    </tr>
+    <tr>
+        <td>
+            <span style="font-weight: 500; font-style: italic; color: #adb5bd">{% blocktrans %}Do not reply to this email as it is sent from an automated, unmonitored address.{% endblocktrans %}</span>
+        </td>
+    </tr>
+</table>
