@@ -7,6 +7,7 @@ from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.users.utils import sync_user_email_address_primary
 from ..core.forms import NestedModelForm
 from .models import (
     Client,
@@ -70,6 +71,14 @@ class UserForm(NestedModelForm):
         foreign_key_field = "user"
 
         widgets = {"security_question": autocomplete.ListSelect2()}
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        sync_user_email_address_primary(
+            user
+        )  # Sync django-allauth email address on every save.
+
+        return user
 
 
 class BankAccountForm(NestedModelForm):
