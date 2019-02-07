@@ -448,11 +448,32 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
             if doc_type not in current_doc_types and doc_type.required
         ]
 
+    @property
+    def is_newly_ficad(self):
+        return self.Meta._newly_ficad
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        self.Meta._newly_ficad = (
+            self.fica_compliant is True
+            and self.change_tracker.has_changed("fica_compliant") is True
+        )
+
     def __str__(self):
         return self.get_full_name()
 
     class Meta:
         abstract = True
+        _newly_ficad = False  # Whether this record as FICA'd on the previous save or not
 
 
 class IdentifierType(AuditedModel, DateFramedModel):
@@ -1156,6 +1177,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Post-processing for new web client registration
             self._send_registration_receipt_email()
 
+        if self.juristic_person.is_newly_ficad and self.user.is_active is True:
+            # Account just activated!
+            self._send_account_activation_email()
+
     def _update_user_name_info(self):
         # Initializes user model with first and last names from client contact.
         if self.user.first_name in EMPTY_VALUES and self.user.last_name in EMPTY_VALUES:
@@ -1168,6 +1193,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ctx = {"broker": broker, "client": self}
 
         email_template = "account/email/registration_receipt"
+
+        get_adapter().send_mail(email_template, self.user.email, ctx)
+
+    def _send_account_activation_email(self):
+        # Email confirming that registration process has started.
+        broker = connection.tenant
+        ctx = {"broker": broker, "client": self}
+
+        email_template = "account/email/account_activation"
 
         get_adapter().send_mail(email_template, self.user.email, ctx)
 

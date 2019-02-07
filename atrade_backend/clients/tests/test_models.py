@@ -702,6 +702,35 @@ class TestClientModel:
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
 
+    def test_client_activation_sends_account_activation_email(self):
+        proto_client_individual = IndividualClientFactory.create()
+
+        proto_client_individual.user.is_active = True
+        proto_client_individual.user.save()
+
+        proto_client_individual.juristic_person.fica_compliant = True
+        proto_client_individual.juristic_person.save()
+
+        proto_client_individual.save()
+
+        assert "account has been activated!" in mail.outbox[0].subject
+
+    def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(self):
+        proto_client_individual = IndividualClientFactory.create()
+
+        proto_client_individual.user.is_active = True
+        proto_client_individual.user.save()
+
+        proto_client_individual.juristic_person.fica_compliant = True
+        proto_client_individual.juristic_person.save()
+
+        proto_client_individual.save()
+
+        proto_client_individual.juristic_person.save()  # Simulate another update + save
+        proto_client_individual.save()
+
+        assert len(mail.outbox) == 1
+
     def test_has_been_synced_not_modified(self):
         proto_client_company = CompanyClientFactory.create()
         assert proto_client_company.registry_sync_time is None
