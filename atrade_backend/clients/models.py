@@ -19,6 +19,7 @@ from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.auth.utils import get_new_client_notification_recipients
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
@@ -1172,6 +1173,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if new_client_registration is True:
             self._update_user_name_info()
+            self._send_team_new_account_notification()
 
         if new_web_client_registration is True:
             # Post-processing for new web client registration
@@ -1204,6 +1206,24 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         email_template = "account/email/account_activation"
 
         get_adapter().send_mail(email_template, self.user.email, ctx)
+
+    def _send_team_new_account_notification(self):
+        # Email notifying team members that a new account has been opened.
+        broker = connection.tenant
+        ctx = {"broker": broker, "client": self}
+
+        email_template = "account/email/new_client_team_notification"
+
+        users = get_new_client_notification_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+            ctx["client_detail_url"] = f"{settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+
+            get_adapter().send_mail(email_template, user.email, ctx)
 
     def __str__(self):
         name = (

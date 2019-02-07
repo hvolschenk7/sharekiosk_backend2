@@ -1,6 +1,6 @@
 from allauth.account import app_settings
 from allauth.account.models import EmailConfirmationHMAC, EmailConfirmation
-from django.contrib.auth import logout as django_logout
+from django.contrib.auth import logout as django_logout, get_user_model
 from django.conf import settings
 
 from allauth.account.views import sensitive_post_parameters_m
@@ -25,7 +25,6 @@ from atrade_backend.users.api.serializers import (
     ResetPasswordSerializerV1,
     ResetPasswordFromKeySerializerV1,
 )
-from atrade_backend.users.models import User
 
 
 class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
@@ -330,7 +329,7 @@ class UserExistsAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
     permission_classes = (AllowAny,)
 
-    queryset = User.objects
+    queryset = get_user_model().objects
     lookup_field = "username"
 
     def post(self, request, *args, **kwargs):

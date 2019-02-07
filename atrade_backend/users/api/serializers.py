@@ -4,7 +4,7 @@ from allauth.account.forms import (
     UserTokenForm,
     ResetPasswordKeyForm,
 )
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
@@ -93,12 +93,12 @@ class LoginSerializerV1(serializers.Serializer):
         if user is None:
             # Login failed, check if user exists
             try:
-                user = User.objects.get(username=username)
+                user = get_user_model().objects.get(username=username)
                 if not user.is_active:
                     raise ValidationError(
                         _("User account is not active."), code="inactive_account"
                     )
-            except User.DoesNotExist:
+            except get_user_model().DoesNotExist:
                 raise ValidationError(
                     _("User does not exist."), code="invalid_username"
                 )

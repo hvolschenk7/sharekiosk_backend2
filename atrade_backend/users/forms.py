@@ -26,14 +26,14 @@ class UserCreationForm(forms.UserCreationForm):
     )
 
     class Meta(forms.UserCreationForm.Meta):
-        model = User
+        model = get_user_model()
 
     def clean_username(self):
         username = self.cleaned_data["username"]
 
         try:
-            User.objects.get(username=username)
-        except User.DoesNotExist:
+            get_user_model().objects.get(username=username)
+        except get_user_model().DoesNotExist:
             return username
 
         raise ValidationError(self.error_messages["duplicate_username"])

@@ -1,4 +1,5 @@
 import pytest
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
@@ -246,7 +247,7 @@ class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
 class TestUpdateOrCreateSerializer:
     def test_get_primary(self):
         test_serializer = UpdateOrCreateSerializerMock()
-        test_serializer.Meta.model = User  # Can use any random model to test
+        test_serializer.Meta.model = get_user_model()  # Can use any random model to test
 
         assert test_serializer._get_primary().name == "id"
 
@@ -289,7 +290,7 @@ class TestUpdateOrCreateSerializer:
     def test_get_instance(self):
         user = UserFactory.create()
         test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
-        test_serializer.Meta.model = User  # Can use any random model to test
+        test_serializer.Meta.model = get_user_model()  # Can use any random model to test
 
         assert test_serializer._get_instance({"id": user.id}).id == user.id
 

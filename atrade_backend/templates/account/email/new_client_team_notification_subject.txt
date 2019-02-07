@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}Woohoo! A new client has just signed up{% endblocktrans %}
+{% endautoescape %}

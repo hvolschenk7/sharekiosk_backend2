@@ -2,12 +2,14 @@ import copy
 from datetime import datetime
 
 import pytest
+from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from atrade_backend.users.tests.factories import UserFactory
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
@@ -682,6 +684,9 @@ class TestClientModel:
             proto_client_company.save()
 
     def test_new_client_registration_updates_user_info(self):
+        group = Group(name=REGISTRATION_ADMIN_GROUP)
+        group.save()
+
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
             user=new_user, channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
@@ -696,7 +701,18 @@ class TestClientModel:
             == proto_client_individual.juristic_person.contact.last_name
         )
 
+    def test_new_client_registration_sends_new_account_notification_to_team(self, user):
+        group = Group(name=REGISTRATION_ADMIN_GROUP)
+        group.save()
+        group.user_set.add(user)
+
+        IndividualClientFactory.create(zanibal_id=None)
+
+        assert "A new client has just signed up" in mail.outbox[0].subject
+
     def test_new_web_client_registration_sends_registration_receipt_email(self):
+        group = Group(name=REGISTRATION_ADMIN_GROUP)
+        group.save()
         IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W, zanibal_id=None)
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
