@@ -2,26 +2,28 @@ from datetime import datetime
 
 from django.utils.timezone import utc
 
+from atrade_backend.registry.tests.factories import HoldingsFactory, TransactionFactory
 from ...api import serializers
 
 
 class TestHoldingsSerializerV1:
-    def test_validate_LastUpdateTime(self):
+    def test_to_internal_value_pre_converts_last_update_time_to_date(self):
+        data = serializers.HoldingsSerializerV1(HoldingsFactory.build()).data
+        data["LastUpdateTime"] = "\/Date(1537961150000)\/"
+
         serializer = serializers.HoldingsSerializerV1()
-        last_update_time = "\/Date(1537961150000)\/"
-        date = serializer.validate_LastUpdateTime(last_update_time)
-        assert date == datetime.fromtimestamp(1537961150, tz=utc)
+        ret = serializer._to_internal_value_pre(data)
+        assert ret["last_update_time"] == datetime.fromtimestamp(1537961150, tz=utc)
 
 
 class TestTransactionSerializerV1:
-    def test_validate_LastUpdateTime(self):
-        serializer = serializers.TransactionSerializerV1()
-        last_update_time = "\/Date(1537961150000)\/"
-        date = serializer.validate_LastUpdateTime(last_update_time)
-        assert date == datetime.fromtimestamp(1537961150, tz=utc)
+    def test_to_internal_value_pre_converts_dates(self):
+        data = serializers.TransactionSerializerV1(TransactionFactory.build()).data
+        data["LastUpdateTime"] = "\/Date(1537961150000)\/"
+        data["TransactionDate"] = "\/Date(1537961150000)\/"
 
-    def test_validate_TransactionDate(self):
         serializer = serializers.TransactionSerializerV1()
-        date_string = "\/Date(1537961150000)\/"
-        date = serializer.validate_TransactionDate(date_string)
-        assert date == datetime.fromtimestamp(1537961150, tz=utc)
+        ret = serializer._to_internal_value_pre(data)
+
+        assert ret["last_update_time"] == datetime.fromtimestamp(1537961150, tz=utc)
+        assert ret["date"] == datetime.fromtimestamp(1537961150, tz=utc)
