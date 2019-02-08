@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import user_pk_to_url_str
@@ -228,6 +229,7 @@ class TestResetPasswordFromKeyAPIViewV1:
         assert result["success"] is True
         assert result["data"][0]["key"] == str(api_user.auth_token)
 
+    @pytest.mark.skip("No longer possible to have a saved used without a pirmary email address")
     def test_post_force_login_fails_if_email_not_primary_email(
         self, api_client, api_user
     ):

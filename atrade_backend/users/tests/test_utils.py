@@ -1,4 +1,5 @@
 from allauth.account.models import EmailAddress
+from faker import Faker
 
 from atrade_backend.users import utils
 from atrade_backend.users.tests.factories import UserFactory
@@ -31,3 +32,15 @@ def test_sync_user_email_address_primary_sets_existing_address_to_primary_email_
     utils.sync_user_email_address_primary(user)
 
     assert EmailAddress.objects.get_primary(user) is not None
+
+
+def test_sync_user_email_address_primary_overwrites_existing_primary_address_instead_of_creating_another():
+    user = UserFactory.create()
+
+    assert EmailAddress.objects.filter(user=user).count() == 1
+
+    user.email = Faker().email()  # Change primary address
+    user.save()
+
+    utils.sync_user_email_address_primary(user)
+    assert EmailAddress.objects.filter(user=user).count() == 1

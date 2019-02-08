@@ -29,8 +29,10 @@ def do_login(request, token_model, user):
 
 def sync_user_email_address_primary(user):
     """
-    Based on django-allauth's 'sync_user_email_address' with the addition of ensuring that there is always at least
-    one primary email address for a user.
+    Based on django-allauth's 'sync_user_email_address' with the addition of ensuring that there is always
+    exactly one primary email address for a user.
+
+    :return: changed, email_address
     """
     from .models import EmailAddress
 
@@ -39,25 +41,45 @@ def sync_user_email_address_primary(user):
     if email:
         email_address = EmailAddress.objects.filter(user=user, email__iexact=email)
 
-        if not email_address.exists():
-            if (
-                app_settings.UNIQUE_EMAIL
-                and EmailAddress.objects.filter(email__iexact=email).exists()
-            ):
-                # Email already exists for another user - bail out
-                return
-
-            EmailAddress.objects.create(
-                user=user, email=email, primary=True, verified=False
-            )
-        else:
+        if email_address.exists():
+            # Ensure that existing address is primary (there can be only one entry for this email address due
+            # to 'unique together' constraint on the EmailAddress model).
             email_address = email_address.first()
+
             if email_address.primary is False:
                 email_address.primary = True
                 email_address.save()
             else:
                 # Already primary - ignore
-                return
+                return False, email_address
+        else:
+            # Set email address
+            if (
+                app_settings.UNIQUE_EMAIL
+                and EmailAddress.objects.filter(email__iexact=email).exists()
+            ):
+                # Email already exists for another user - bail out
+                return False, None
+
+            else:
+                # Overwrite any existing primary EmailAddress for this user
+                email_address = EmailAddress.objects.get_primary(user=user)
+
+                changed = False
+                if email_address is not None:
+                   email_address.delete()
+                   changed = True
+
+                # Create new primary address
+                email_address = EmailAddress.objects.create(
+                    user=user, email=email, primary=True, verified=False
+                )
+
+                return changed, email_address
+    else:
+        # No email address available on User model. Since email addresses cannot be blank or null, this
+        # is an error condition that should be handled elsewhere in the model.
+        return False, None
 
 
 def check_email_verification_status(user):

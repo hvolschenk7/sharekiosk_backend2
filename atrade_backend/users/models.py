@@ -13,6 +13,7 @@ from sundial.fields import TimezoneField
 from sundial.zones import COMMON_GROUPED_CHOICES
 
 from atrade_backend.clients.models import JuristicPersonModel
+from atrade_backend.users.utils import sync_user_email_address_primary
 from ..core.models import UUIDModel
 from ..core.fields import AuditedModelFieldTracker
 
@@ -152,3 +153,18 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
 
     def get_absolute_url(self):
         return reverse("users:detail", kwargs={"uuid": self.uuid})
+
+    def save(self, force_insert=False, force_update=False, using=None,
+             update_fields=None):
+
+        super().save(force_insert=force_insert, force_update=force_update, using=using,
+            update_fields=update_fields)
+
+        changed, email_address = sync_user_email_address_primary(
+            self
+        )  # Sync django-allauth email address on every save.
+
+        if changed:
+            email_address.send_confirmation()  # Ask user to confirm new primary address
+
+        return self

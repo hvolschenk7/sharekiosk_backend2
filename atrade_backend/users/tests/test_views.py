@@ -131,6 +131,7 @@ class TestUserEmailView:
         admin_browser.find_element_by_xpath(
             f"//button[@name='action_send']"
         ).click()  # Click 're-send verification'
+
         assert len(mail.outbox) == 1
 
     @pytest.mark.webtest

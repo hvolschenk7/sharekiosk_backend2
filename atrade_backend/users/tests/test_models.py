@@ -1,3 +1,6 @@
+from django.core import mail
+from faker import Faker
+
 from atrade_backend.clients.models import JuristicPersonModel
 from ...users.tests.factories import UserFactory
 
@@ -30,3 +33,12 @@ class TestUser:
     def test_get_short_name_last_only(self):
         user = UserFactory.build(first_name="", last_name="Doe")
         assert user.get_short_name() == JuristicPersonModel.DEFAULT_NAME
+
+    def test_save_sends_email_confirmation_link_if_email_address_changes(self):
+        user = UserFactory.create()
+
+        user.email = Faker().email()
+        user.save()
+
+        assert "Please confirm your email address" in mail.outbox[0].subject
+

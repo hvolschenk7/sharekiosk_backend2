@@ -24,14 +24,18 @@ class AccountAdapter(DefaultAccountAdapter):
         return super().render_mail(template_prefix, email, context)
 
     def get_email_confirmation_url(self, request, emailconfirmation):
-        if connection.tenant.email_confirmation_url not in EMPTY_VALUES:
-            # Use the email confirmation URL that has been configured for the current broker.
-            return f"{connection.tenant.email_confirmation_url}".replace(
-                "%s", emailconfirmation.key
-            )
-        else:
-            # Revert to standard django-allauth implementation - does verification directly on the back-end.
-            return super().get_email_confirmation_url(request, emailconfirmation)
+        if emailconfirmation.email_address.user.clients.exists():
+            # This is a broker client user - generate URL for a specific client front-end
+
+            if connection.tenant.email_confirmation_url not in EMPTY_VALUES:
+                # Use the email confirmation URL that has been configured for the current broker.
+                return f"{connection.tenant.email_confirmation_url}".replace(
+                    "%s", emailconfirmation.key
+                )
+
+        # Back-end system user or no email confirmation URL configured for this borker
+        # Revert to standard django-allauth implementation.
+        return super().get_email_confirmation_url(request, emailconfirmation)
 
     def send_confirmation_mail(self, request, emailconfirmation, signup):
         # Use's django-tenants' 'broker' instead of the standard django 'sites' model.
