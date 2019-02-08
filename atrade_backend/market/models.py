@@ -333,10 +333,10 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
     )
 
     closing_price = models.DecimalField(  # MDEntryType 5
-        _("opening price"),
+        _("closing price"),
         max_digits=13,
         decimal_places=4,
-        help_text=_("Required. Opening price for this security on the given date."),
+        help_text=_("Required. Closing price for this security on the given date."),
     )
 
     high_price = models.DecimalField(  # MDEntryType 7

@@ -14,7 +14,7 @@ admin.site.register(models.Security, SecurityAdmin)
 class SecurityTradingStatusAdmin(admin.ModelAdmin):
 
     list_display = ("security", "status", "created", "modified")
-    search_fields = ["security_id", "id"]
+    search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["status"]
 
 
@@ -24,7 +24,7 @@ admin.site.register(models.SecurityTradingStatus, SecurityTradingStatusAdmin)
 class MarketDataAdmin(admin.ModelAdmin):
 
     list_display = ("security", "date", "created", "modified")
-    search_fields = ["security", "name", "id"]
+    search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["security", "date", "modified"]
 
 
