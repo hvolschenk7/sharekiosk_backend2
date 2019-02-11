@@ -366,7 +366,8 @@ ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Convenience for giving users quick acc
 ACCOUNT_PRESERVE_USERNAME_CASING = False  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
 
 ACCOUNT_FORMS = {
-    "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm"  # Custom form that can be used in APIs.
+    "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm",  # Custom form that can be used in APIs.
+    "signup": "atrade_backend.users.forms.SignupForm"
 }
 
 # django-compressor

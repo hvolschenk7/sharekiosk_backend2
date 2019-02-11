@@ -1,6 +1,7 @@
 from allauth.account import app_settings
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
-from allauth.account.utils import user_email
+from allauth.account.utils import user_email, cleanup_email_addresses
 from rest_framework.exceptions import ValidationError
 from django.contrib.auth import login as django_login
 from django.utils.translation import ugettext_lazy as _
@@ -110,3 +111,43 @@ def check_email_verification_status(user):
                 ),
                 code="email_not_verified",
             )
+
+
+def setup_user_email(request, user, addresses):
+    """
+    Based on allauth.account.form.setup_user_email. The only changes are:
+
+        1. Remove the assertion that an EmailAddress for this user does not already exist. We've modified the
+        standard behaviour so that an EmailAddress is created every time that a User model is saved (if required),
+        so this assertion will never hold.
+
+        2. Don't try to create an EmailAddress. This will already have been done as part of User.save().
+
+        3. Don't try to set an EmailAddress to primary or assign its User record. This would already have been done
+        as part of User.save().
+    """
+    from .models import EmailAddress
+
+    priority_addresses = []
+    # Is there a stashed e-mail?
+    adapter = get_adapter(request)
+    stashed_email = adapter.unstash_verified_email(request)
+
+    if stashed_email:
+        priority_addresses.append(
+            EmailAddress.objects.get(user=user, email=stashed_email, primary=True, verified=True)
+        )
+
+    email = user_email(user)
+
+    if email:
+        priority_addresses.append(
+            EmailAddress.objects.get(user=user, email=email, primary=True, verified=False)
+        )
+    addresses, primary = cleanup_email_addresses(
+        request, priority_addresses + addresses
+    )
+
+    EmailAddress.objects.fill_cache_for_user(user, addresses)
+
+    return primary

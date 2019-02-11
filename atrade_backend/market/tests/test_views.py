@@ -5,14 +5,7 @@ from atrade_backend.market.tests.factories import SecurityFactory
 
 
 class TestSecurityListAPIViewV1:
-    def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/securities/")
-
-        response = SecurityListAPIViewV1.as_view()(request)
-
-        assert response.status_code == 401
-
-    def test_get_authorized_view(self, api_rf, api_user):
+    def test_get_view(self, api_rf, api_user):
         request = api_rf.get(f"/api/v1/securities/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 

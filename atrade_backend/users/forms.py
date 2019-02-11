@@ -1,7 +1,14 @@
 from allauth.account import app_settings
 from allauth.account.adapter import get_adapter
-from allauth.account.forms import ResetPasswordForm, default_token_generator
-from allauth.account.utils import user_pk_to_url_str, user_username
+from allauth.account.forms import (
+    ResetPasswordForm,
+    default_token_generator,
+    SignupForm as AllAuthSignupForm,
+)
+from allauth.account.utils import (
+    user_pk_to_url_str,
+    user_username,
+)
 from allauth.utils import build_absolute_uri
 from django.contrib.auth import get_user_model, forms
 from django.core.exceptions import ValidationError
@@ -10,6 +17,7 @@ from django.utils.translation import ugettext_lazy as _
 from django.urls import reverse
 
 from atrade_backend.clickatell import utils
+from atrade_backend.users.utils import setup_user_email
 
 User = get_user_model()
 
@@ -95,3 +103,20 @@ class ResetUserPasswordForm(ResetPasswordForm):
                 )
 
         return self.cleaned_data["email"]
+
+
+class SignupForm(AllAuthSignupForm):
+    def save(self, request):
+        """
+        Based on allauth.account.form.SignupForm. The only change is the call to the custom 'setup_user_email' method.
+
+        """
+        adapter = get_adapter(request)
+        user = adapter.new_user(request)
+        adapter.save_user(request, user, self)
+        self.custom_signup(request, user)
+
+        # TODO: Move into adapter `save_user` ?
+        setup_user_email(request, user, [])
+
+        return user
