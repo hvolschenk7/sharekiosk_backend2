@@ -53,20 +53,27 @@ class MarketDataListAPIViewV1(GenericAPIView):
         prev_entry = data[0]
 
         for entry in data:
-            prev_date = datetime.strptime(prev_entry["date"], "%Y-%m-%d")
-            date_delta = (datetime.strptime(entry["date"], "%Y-%m-%d") - prev_date).days
-
-            for days in range(1, date_delta):
-                # Fill gaps in trading days in order to produce more readable charts.
-                gap_fill_entry = OrderedDict(**entry)
-                gap_fill_entry["date"] = (prev_date + timedelta(days=days)).strftime("%Y-%m-%d")
-                gap_fill_entry["total_volume"] = 0
-                gap_filled_data.append(gap_fill_entry)
-
-            gap_filled_data.append(entry)
+            gap_filled_data += self._gap_fill_dates(prev_entry, datetime.strptime(entry["date"], "%Y-%m-%d"))
             prev_entry = entry
+        else:
+            gap_filled_data += self._gap_fill_dates(prev_entry, datetime.utcnow())  # Process final entry
 
         return Response(gap_filled_data)
+
+    def _gap_fill_dates(self, prev_entry, date):
+        gap_filled_data = [prev_entry]
+
+        prev_date = datetime.strptime(prev_entry["date"], "%Y-%m-%d")
+        date_delta = (date - prev_date).days
+
+        for days in range(1, date_delta):
+            # Fill gaps in trading days in order to produce more readable charts.
+            gap_fill_entry = OrderedDict(**prev_entry)
+            gap_fill_entry["date"] = (prev_date + timedelta(days=days)).strftime("%Y-%m-%d")
+            gap_fill_entry["total_volume"] = 0  # No actual trades occurred on gap fill dates
+            gap_filled_data.append(gap_fill_entry)
+
+        return gap_filled_data
 
     def get(self, request, *args, **kwargs):
         self.security_id = kwargs["security_id"]
