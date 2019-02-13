@@ -168,6 +168,6 @@ LOGGING = {
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "staging"}
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = True
+ZANIBAL_DATA_SCRAMBLE = bool(os.getenv("ZANIBAL_DATA_SCRAMBLE", True))
 
 STATIC_URL_PREFIX = "http://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
