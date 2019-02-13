@@ -66,7 +66,7 @@ EMAIL_PORT = 1025
 
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = bool(os.getenv("ZANIBAL_DATA_SCRAMBLE", False))
+ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "False")))
 
 # https://github.com/Bogdanp/django_dramatiq#testing
 DRAMATIQ_BROKER = {

@@ -3,6 +3,8 @@ Base settings to build other settings files upon.
 """
 
 import os
+from distutils.util import strtobool
+
 import redis
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
@@ -19,7 +21,7 @@ load_dotenv(dotenv_path=env_path)
 # GENERAL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
-DEBUG = bool(os.getenv("DJANGO_DEBUG", False))
+DEBUG = bool(strtobool(os.getenv("DJANGO_DEBUG", "False")))
 # Local time zone. Choices are
 # http://en.wikipedia.org/wiki/List_of_tz_zones_by_name
 # though not all of them may be available with every OS.
@@ -356,7 +358,7 @@ MANAGERS = ADMINS
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
 ACCOUNT_ADAPTER = "atrade_backend.users.adapters.AccountAdapter"
 SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
-ACCOUNT_ALLOW_REGISTRATION = bool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", True))
+ACCOUNT_ALLOW_REGISTRATION = bool(strtobool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", "True")))
 ACCOUNT_AUTHENTICATION_METHOD = "username"  # Can't use email address as well for login: can be shared by more than one client.
 ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addresses :(
 ACCOUNT_EMAIL_REQUIRED = True
@@ -379,12 +381,12 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 
 # django-rest-framework
 # ------------------------------------------------------------------------------
-# https://www.django-rest-framework.org/api-guide/permissions/#permissions
-# https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
 REST_FRAMEWORK = {
+    # https://www.django-rest-framework.org/api-guide/permissions/#permissions
     "DEFAULT_PERMISSION_CLASSES": (
         "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
+    # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
 }
 
@@ -394,7 +396,7 @@ ZANIBAL_BACKEND_URL = os.getenv("ZANIBAL_BACKEND_URL")
 ZANIBAL_API_USERNAME = os.getenv("ZANIBAL_API_USERNAME")
 ZANIBAL_API_PASSWORD = os.getenv("ZANIBAL_API_PASSWORD")
 ZANIBAL_API_ENDPOINT = os.getenv("ZANIBAL_API_ENDPOINT")
-ZANIBAL_DATA_SCRAMBLE = True
+ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "True")))
 
 REGISTRY_API_HOST = os.getenv("REGISTRY_API_HOST")
 REGISTRY_API_PORT = os.getenv("REGISTRY_API_PORT")

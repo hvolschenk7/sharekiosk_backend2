@@ -14,7 +14,7 @@ ALLOWED_HOSTS = list(os.getenv("DJANGO_ALLOWED_HOSTS", ["test.backend.atrade.co.
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-proxy-ssl-header
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-ssl-redirect
-SECURE_SSL_REDIRECT = bool(os.getenv("DJANGO_SECURE_SSL_REDIRECT", True))
+SECURE_SSL_REDIRECT = bool(strtobool(os.getenv("DJANGO_SECURE_SSL_REDIRECT", "True")))
 # https://docs.djangoproject.com/en/dev/ref/settings/#session-cookie-secure
 SESSION_COOKIE_SECURE = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#session-cookie-httponly
@@ -28,15 +28,13 @@ CSRF_COOKIE_HTTPONLY = True
 # TODO: set this to 60 seconds first and then to 518400 once you prove the former works
 SECURE_HSTS_SECONDS = 518_400
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-include-subdomains
-SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(
-    os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", True)
-)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(strtobool(os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "True")))
+
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-preload
-SECURE_HSTS_PRELOAD = bool(os.getenv("DJANGO_SECURE_HSTS_PRELOAD", True))
+SECURE_HSTS_PRELOAD = bool(strtobool(os.getenv("DJANGO_SECURE_HSTS_PRELOAD", "True")))
 # https://docs.djangoproject.com/en/dev/ref/middleware/#x-content-type-options-nosniff
-SECURE_CONTENT_TYPE_NOSNIFF = bool(
-    os.getenv("DJANGO_SECURE_CONTENT_TYPE_NOSNIFF", True)
-)
+SECURE_CONTENT_TYPE_NOSNIFF = bool(strtobool(os.getenv("DJANGO_SECURE_CONTENT_TYPE_NOSNIFF", "True")))
+
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-browser-xss-filter
 SECURE_BROWSER_XSS_FILTER = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
@@ -82,7 +80,7 @@ INSTALLED_APPS += ["gunicorn"]  # noqa F405
 # django-compressor
 # ------------------------------------------------------------------------------
 # https://django-compressor.readthedocs.io/en/latest/settings/#django.conf.settings.COMPRESS_ENABLED
-COMPRESS_ENABLED = bool(os.getenv("COMPRESS_ENABLED", True))
+COMPRESS_ENABLED = bool(strtobool(os.getenv("COMPRESS_ENABLED", "True")))
 
 # raven
 # ------------------------------------------------------------------------------
@@ -168,6 +166,6 @@ LOGGING = {
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "staging"}
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = bool(os.getenv("ZANIBAL_DATA_SCRAMBLE", True))
+ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "True")))
 
 STATIC_URL_PREFIX = "http://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
