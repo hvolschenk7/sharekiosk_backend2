@@ -37,7 +37,7 @@ from ...clients.models import (
     JURISTIC_PERSON_COMPANY,
 )
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
-from ...core.templatetags.logging_extras import SUCCESS, DANGER
+from ...core.templatetags.logging_extras import SUCCESS, DANGER, WARNING
 
 DEFAULT_NONE = _("(none provided)")
 redis_logger = logging.getLogger(REDIS_LOGGER)
@@ -565,14 +565,20 @@ class CompanyMigrationSerializerV1(
         ret = super()._to_internal_value_pre(data)
 
         if "contact" in ret and "alternate_contact" in ret["contact"]:
-            if ret["contact"].get("first_name", None) is None:
-                ret["contact"]["first_name"] = " ".join(
-                    ret["contact"]["alternate_contact"]["name"].split()[:-1]
-                )
+            if (
+                ret["contact"].get("first_name", None) is None
+                or len(ret["contact"].get("first_name")) == 0
+            ):
+                alternate_contact_name = ret["contact"]["alternate_contact"]["name"].split()
+                if len(alternate_contact_name) > 2:
+                    redis_logger.info(
+                        f"Name and surname check required for {alternate_contact_name}",
+                        extra={EVENT_TYPE: "serializer", EVENT_COLOR: WARNING},
+                    )
 
-                ret["contact"]["last_name"] = ret["contact"]["alternate_contact"][
-                    "name"
-                ].split()[-1]
+                ret["contact"]["first_name"] = " ".join(alternate_contact_name[:-1])
+
+                ret["contact"]["last_name"] = alternate_contact_name[-1]
 
             if ret["contact"].get("cell_phone", None) is None:
                 ret["contact"]["cell_phone"] = ret["contact"]["alternate_contact"][
