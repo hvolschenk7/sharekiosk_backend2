@@ -8,19 +8,19 @@ from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.clickatell import utils
 from atrade_backend.clickatell.exceptions import MessageSendException
-from atrade_backend.core.views import JsonResponseResultMixin
+from atrade_backend.core.views import JsonResultResponse
 from ..api.documents import ClickatellDocument
 from ..api import transports
 from ...clients.models import Client
 
 
-class BalanceAPIViewV1(JsonResponseResultMixin, APIView):
+class BalanceAPIViewV1(APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, *args, **kwargs):
         api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
         data = api_client.action(ClickatellDocument(), ["balance"])
-        return self.build_response(
+        return JsonResultResponse(
             True, _("Successfully retrieved account balance."), data
         )
 
@@ -28,7 +28,7 @@ class BalanceAPIViewV1(JsonResponseResultMixin, APIView):
 balance_view_v1 = BalanceAPIViewV1.as_view()
 
 
-class OTPAPIViewV1(JsonResponseResultMixin, APIView):
+class OTPAPIViewV1(APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, uuid, **kwargs):
@@ -47,7 +47,7 @@ class OTPAPIViewV1(JsonResponseResultMixin, APIView):
             success = False
             message = str(e)
 
-        return self.build_response(success, message, data)
+        return JsonResultResponse(success, message, data)
 
 
 otp_view_v1 = OTPAPIViewV1.as_view()

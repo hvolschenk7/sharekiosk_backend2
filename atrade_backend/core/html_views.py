@@ -1,11 +1,11 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.views.generic.base import View
 
-from .views import JsonResponseResultMixin
+from .views import JsonResultResponse
 
 
 class HTMLFragmentView(
-    LoginRequiredMixin, PermissionRequiredMixin, JsonResponseResultMixin, View
+    LoginRequiredMixin, PermissionRequiredMixin, View
 ):
     """
     Secured base class for views that return HTML fragments that can be injected directly into templates that were
@@ -27,7 +27,7 @@ class HTMLFragmentView(
 
     def get(self, request, *args, **kwargs):
         self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
-        return self.build_response(self.success, self.message, self.html_fragment)
+        return JsonResultResponse(self.success, self.message, self.html_fragment)
 
     class Meta:
         abstract = True

@@ -19,10 +19,10 @@ from .permissions import ClientViewPermission
 from .serializers import ClientSerializerV2, ClientSerializerV1, DocumentSerializerV1
 from ..models import Client
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
-from atrade_backend.core.views import JsonResponseResultMixin
+from atrade_backend.core.views import JsonResultResponse
 
 
-class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class CreateClientAPIViewV1(GenericAPIView):
     """
     Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
     """
@@ -52,13 +52,13 @@ class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
         try:
             self.create(request, *args, **kwargs)
 
-            return self.build_response(
+            return JsonResultResponse(
                 True,
                 _("New client account registered successfully!"),
                 [self.serializer.flat_data],
             )
         except ValidationError as e:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Could not register new client account."),
                 serializers.get_error_details(e.detail),
@@ -68,7 +68,7 @@ class CreateClientAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 client_create_view_v1 = CreateClientAPIViewV1.as_view()
 
 
-class FicaUploadAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class FicaUploadAPIViewV1(GenericAPIView):
     """
     Upload a juristic person's FICA documents.
 
@@ -93,13 +93,13 @@ class FicaUploadAPIViewV1(JsonResponseResultMixin, GenericAPIView):
         try:
             self.create(request, *args, **kwargs)
 
-            return self.build_response(
+            return JsonResultResponse(
                 True,
                 _("New client account registered successfully!"),
                 [self.serializer.data],
             )
         except ValidationError as e:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Could not register new client account."),
                 serializers.get_error_details(e.detail),
@@ -191,7 +191,7 @@ class UserClientAPIView(abc.ABC, GenericAPIView):
 
 
 class RetrieveUpdateUserClientAPIViewBase(
-    JsonResponseResultMixin, RetrieveUpdateAPIView, UserClientAPIView
+    RetrieveUpdateAPIView, UserClientAPIView
 ):
     """
     Retrieves the client for an associated user based on the user's AuthenticationToken.
@@ -205,7 +205,7 @@ class RetrieveUpdateUserClientAPIViewBase(
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         if instance is None:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("No client record found for user"),
                 [{"code": "no_linked_client", "detail": self.request.user.username}],
@@ -213,7 +213,7 @@ class RetrieveUpdateUserClientAPIViewBase(
 
         serializer = self.get_serializer(instance)
 
-        return self.build_response(
+        return JsonResultResponse(
             True, _("Found client"), getattr(serializer, self.serializer_data_accessor)
         )
 
@@ -229,7 +229,7 @@ class RetrieveUpdateUserClientAPIViewBase(
             try:
                 self.perform_update(serializer)
             except ValidationError as e:
-                return self.build_response(
+                return JsonResultResponse(
                     False,
                     _(
                         "A form validation error occurred while trying to save the client record."
@@ -242,13 +242,13 @@ class RetrieveUpdateUserClientAPIViewBase(
                 # forcibly invalidate the prefetch cache on the instance.
                 instance._prefetched_objects_cache = {}
 
-            return self.build_response(
+            return JsonResultResponse(
                 True,
                 _("Client record saved!"),
                 getattr(serializer, self.serializer_data_accessor),
             )
         else:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _(
                     "A serializer validation error occurred while trying to save the client record."
@@ -276,7 +276,7 @@ class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
 user_client_view_v2 = RetrieveUpdateUserClientAPIViewV2.as_view()
 
 
-class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):
+class RetrieveClientNameAPIViewV1(APIView):
     """
     API for retrieving basic client information: UUID, name, and account ID.
     """
@@ -288,7 +288,7 @@ class RetrieveClientNameAPIViewV1(JsonResponseResultMixin, APIView):
 
     def get(self, request, account_id, *args, **kwargs):
         client = get_object_or_404(Client, account_id=account_id)
-        return self.build_response(
+        return JsonResultResponse(
             True,
             f"Successfully retrieved client with account_id '{account_id}'.",
             {"uuid": client.uuid, "account_id": client.account_id, "name": str(client)},

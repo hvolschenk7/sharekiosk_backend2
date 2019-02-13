@@ -17,7 +17,7 @@ from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
-from ..core.views import NestedFormView, JsonResponseResultMixin
+from ..core.views import NestedFormView, JsonResultResponse
 from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
 from .forms import (
     IndividualClientForm,
@@ -463,7 +463,7 @@ class DocumentDetailView(DocumentView):
 document_detail_view = DocumentDetailView.as_view()
 
 
-class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
+class DocumentUpdateView(DocumentView):
 
     permission_required = "clients.change_document"
 
@@ -509,7 +509,7 @@ class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return self.build_response(False, _(f"Error saving changes"), formset_errors)
+        return JsonResultResponse(False, _(f"Error saving changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
@@ -566,9 +566,9 @@ class DocumentUpdateView(JsonResponseResultMixin, DocumentView):
 
             formset_html = render_crispy_form(formset, helper=helper, context=context)
 
-            return self.build_response(True, message, formset_html)
+            return JsonResultResponse(True, message, formset_html)
 
-        return self.build_response(
+        return JsonResultResponse(
             False, _(f"Error uploading documents"), form.errors.get_json_data()
         )
 

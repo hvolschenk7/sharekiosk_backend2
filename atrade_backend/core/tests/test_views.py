@@ -1,9 +1,9 @@
-from ..views import JsonResponseResultMixin
+from ..views import JsonResultResponse
 
 
-class TestJsonResponseResultMixin:
+class TestJsonResultResponse:
     def test_get_result(self):
-        result = JsonResponseResultMixin.build_response(
+        result = JsonResultResponse(
             True, "test message", {"key_1": "value_1", "key_2": "value_2"}
         )
         assert (
@@ -12,7 +12,7 @@ class TestJsonResponseResultMixin:
         )
 
     def test_get_result_no_message(self):
-        result = JsonResponseResultMixin.build_response(
+        result = JsonResultResponse(
             False, None, data={"test_key": "test_value"}
         )
         assert (
@@ -21,7 +21,7 @@ class TestJsonResponseResultMixin:
         )
 
     def test_get_result_no_data(self):
-        result = JsonResponseResultMixin.build_response(False, "test message")
+        result = JsonResultResponse(False, "test message")
         assert (
             result.content
             == b'{"success": false, "message": "test message", "data": {}}'

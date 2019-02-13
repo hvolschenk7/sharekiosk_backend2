@@ -388,6 +388,8 @@ REST_FRAMEWORK = {
     ),
     # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+    # https://www.django-rest-framework.org/api-guide/settings/#exception_handler
+    "EXCEPTION_HANDLER": "atrade_backend.core.views.exception_handler"
 }
 
 # Your stuff...

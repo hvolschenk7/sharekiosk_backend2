@@ -10,15 +10,15 @@ from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
 
 ENTRY_TYPE = Choices(
-    (0, _("Bid")),
-    (1, _("Offer")),
-    (2, _("Trade")),
-    (4, _("Opening Price")),
-    (5, _("Closing Price")),
-    (6, _("Settlement Price")),
-    (7, _("Trading Session High Price")),
-    (8, _("Trading Session Low Price")),
-    (9, _("Trading Session VWAP Price")),
+    ("0", _("Bid")),
+    ("1", _("Offer")),
+    ("2", _("Trade")),
+    ("4", _("Opening Price")),
+    ("5", _("Closing Price")),
+    ("6", _("Settlement Price")),
+    ("7", _("Trading Session High Price")),
+    ("8", _("Trading Session Low Price")),
+    ("9", _("Trading Session VWAP Price")),
     ("B", _("Total Traded Volume")),
     ("D", _("Best Bid")),
     ("F", _("Best Offer")),
@@ -88,7 +88,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         blank=True,
         max_length=1,
         help_text=_(
-            "Required. Number of business days (T+), the trade for the instrument will be settled."
+            "Number of business days (T+), the trade for the instrument will be settled."
         ),
     )
 
@@ -137,7 +137,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         null=True,
         blank=True,
         max_length=150,
-        help_text=_("Required. The date on which a bond or stock offering is issued."),
+        help_text=_("The date on which a bond or stock offering is issued."),
     )
 
     listing_date = fields.FIXDateField(
@@ -188,13 +188,22 @@ class Security(FIXMessageMixin, TimeStampedModel):
         null=True,
         blank=True,
         max_length=150,
-        help_text=_("Required. Free text remarks."),
+        help_text=_("Free text remarks."),
     )
 
     reference_price = fields.FIXIntegerField(
         _("reference price"),
         tag=10197,
         help_text=_("Required. Manually entered reference price."),
+    )
+
+    industry_sector = fields.FIXCharField(
+        _("industry sector"),
+        tag=10198,
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_("Industry sector of the security."),
     )
 
     instrument_expired = fields.FIXBooleanField(
@@ -462,15 +471,16 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     security = fields.FIXForeignKey(
         Security,
         on_delete=models.CASCADE,
-        related_name="market_data_entry",
+        related_name="market_data_entries",
         tag=48,
         help_text=_("Required. The unique security identifier."),
     )
 
-    entry_type = fields.FIXIntegerField(
+    entry_type = fields.FIXCharField(
         _("entry type"),
         tag=269,
         choices=ENTRY_TYPE,
+        max_length=1,
         help_text=_("Required. Market data entry type."),
     )
 

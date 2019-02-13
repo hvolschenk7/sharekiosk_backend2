@@ -9,6 +9,7 @@ from django.utils.translation import ugettext_lazy as _
 from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLFragmentView
 from atrade_backend.core.utils import render_value
+from atrade_backend.core.views import JsonResultResponse
 from .models import Holdings, Transaction
 
 
@@ -66,7 +67,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
     def get(self, request, *args, **kwargs):
         self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
 
-        return self.build_response(self.success, self.message, self.html_fragment)
+        return JsonResultResponse(self.success, self.message, self.html_fragment)
 
 
 class HoldingsTable(tables.Table):

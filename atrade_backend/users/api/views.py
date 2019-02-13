@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 
 from atrade_backend.core.api import serializers
-from atrade_backend.core.views import JsonResponseResultMixin
+from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.users import utils
 from atrade_backend.users.api.serializers import (
     LoginSerializerV1,
@@ -27,7 +27,7 @@ from atrade_backend.users.api.serializers import (
 )
 
 
-class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class LoginAPIViewV1(GenericAPIView):
     """
     Check the credentials and return the REST Token if the credentials are valid and authenticated. Loosely based
     on django-rest-auth's 'LoginView'.
@@ -56,7 +56,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             instance=self.token, context={"request": self.request}
         )
 
-        return self.build_response(True, _("Login succeeded!"), serializer.data)
+        return JsonResultResponse(True, _("Login succeeded!"), serializer.data)
 
     def post(self, request, *args, **kwargs):
         self.request = request
@@ -69,7 +69,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
             return self.get_response()
 
-        return self.build_response(
+        return JsonResultResponse(
             False,
             _("Login failed!"),
             serializers.get_error_details(self.serializer.errors),
@@ -79,7 +79,7 @@ class LoginAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 login_view_v1 = LoginAPIViewV1.as_view()
 
 
-class LogoutView(JsonResponseResultMixin, APIView):
+class LogoutView(APIView):
     """
     Calls Django logout method and deletes the Token object assigned to the current User object. Loosely based
     on django-rest-auth's 'Logout' view.
@@ -94,7 +94,7 @@ class LogoutView(JsonResponseResultMixin, APIView):
         if getattr(settings, "ACCOUNT_LOGOUT_ON_GET", False):
             return self.logout(request)
         else:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _(
                     "ACCOUNT_LOGOUT_ON_GET has been disabled. Please logout using POST instead."
@@ -113,13 +113,13 @@ class LogoutView(JsonResponseResultMixin, APIView):
 
         django_logout(request)
 
-        return self.build_response(True, _("Successfully logged out."), [])
+        return JsonResultResponse(True, _("Successfully logged out."), [])
 
 
 logout_view_v1 = LogoutView.as_view()
 
 
-class ChangePasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class ChangePasswordAPIViewV1(GenericAPIView):
     """
     API for changing a user's password. Loosely based on django-rest-auth's 'PasswordChange' view.
 
@@ -147,10 +147,10 @@ class ChangePasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             user.force_password_reset = False
             user.save()
 
-            return self.build_response(True, _("New password has been saved."), None)
+            return JsonResultResponse(True, _("New password has been saved."), None)
 
         else:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Password change failed!"),
                 serializers.get_error_details(serializer.errors),
@@ -160,7 +160,7 @@ class ChangePasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 change_password_view_v1 = ChangePasswordAPIViewV1.as_view()
 
 
-class ResetPasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class ResetPasswordAPIViewV1(GenericAPIView):
     """
     API for initiating resetting a user's password.
     """
@@ -174,12 +174,12 @@ class ResetPasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
         if serializer.is_valid():
             email = serializer.save()
 
-            return self.build_response(
+            return JsonResultResponse(
                 True, _("Password reset email has been sent!"), [{"email": email}]
             )
 
         else:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Failed to send password reset email!"),
                 serializers.get_error_details(serializer.errors),
@@ -189,7 +189,7 @@ class ResetPasswordAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 reset_password_view_v1 = ResetPasswordAPIViewV1.as_view()
 
 
-class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
     """
     API for resetting a user's password using the key that was emailed to them.
     """
@@ -225,7 +225,7 @@ class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 
             token_data = serializer.data
 
-        return self.build_response(
+        return JsonResultResponse(
             True, _("Password reset successfully!"), [token_data]
         )
 
@@ -242,7 +242,7 @@ class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
                 try:
                     self.login(self.serializer.reset_user)
                 except ValidationError as e:
-                    return self.build_response(
+                    return JsonResultResponse(
                         False,
                         _(
                             "Your password was reset, but there appears to be a problem with your account."
@@ -253,7 +253,7 @@ class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             return self.get_response()
 
         else:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Failed to reset password."),
                 serializers.get_error_details(self.serializer.errors),
@@ -263,7 +263,7 @@ class ResetPasswordFromKeyAPIViewV1(JsonResponseResultMixin, GenericAPIView):
 reset_password_from_key_view_v1 = ResetPasswordFromKeyAPIViewV1.as_view()
 
 
-class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
+class VerifyEmailFromKeyAPIViewV1(APIView):
     """
     API for verifying a user's email address. Based on django-allauth's 'ConfirmEmailView'.
     """
@@ -277,14 +277,14 @@ class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
 
             confirmation.confirm(self.request)
 
-            return self.build_response(
+            return JsonResultResponse(
                 True,
                 _("Email address confirmed!"),
                 [{"email": confirmation.email_address.email}],
             )
 
         except KeyError:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _(
                     "Please provide the email confirmation key using the 'key' parameter."
@@ -292,7 +292,7 @@ class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
                 [],
             )
         except Http404:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _("Could not find email confirmation key - perhaps it has expired?"),
                 [],
@@ -322,7 +322,7 @@ class VerifyEmailFromKeyAPIViewV1(JsonResponseResultMixin, APIView):
 verify_email_from_key_view_v1 = VerifyEmailFromKeyAPIViewV1.as_view()
 
 
-class UserExistsAPIViewV1(JsonResponseResultMixin, GenericAPIView):
+class UserExistsAPIViewV1(GenericAPIView):
     """
     API for checking if a username already exists.
     """
@@ -337,14 +337,14 @@ class UserExistsAPIViewV1(JsonResponseResultMixin, GenericAPIView):
             self.kwargs["username"] = request.data["username"]
             user = self.get_object()
 
-            return self.build_response(
+            return JsonResultResponse(
                 True, _("User exists!"), [{"username": user.username}]
             )
 
         except Http404:
-            return self.build_response(False, _("User does not exist."), [])
+            return JsonResultResponse(False, _("User does not exist."), [])
         except KeyError:
-            return self.build_response(
+            return JsonResultResponse(
                 False,
                 _(
                     "Missing username. Please provide a username to look for via the 'username' field."

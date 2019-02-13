@@ -6,8 +6,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
-from atrade_backend.market.api.serializers import SecuritySerializerV1, MarketDataSerializerV1
-from ..models import Security, MarketData
+from atrade_backend.core.views import JsonResultResponse
+from atrade_backend.market.api.serializers import (
+    SecuritySerializerV1,
+    MarketDataSerializerV1,
+)
+from ..models import Security, MarketData, ENTRY_TYPE
 
 
 class SecurityListAPIViewV1(ListAPIView):
@@ -22,6 +26,22 @@ class SecurityListAPIViewV1(ListAPIView):
     serializer_class = SecuritySerializerV1
 
     queryset = Security.objects.all()
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return serializer.data
+
+    def get(self, request, *args, **kwargs):
+        security_list = self.list(request, *args, **kwargs)
+
+        return JsonResultResponse(True, f"Found {len(security_list)} securities", security_list)
 
 
 security_list_view_v1 = SecurityListAPIViewV1.as_view()
@@ -53,12 +73,16 @@ class MarketDataListAPIViewV1(GenericAPIView):
         prev_entry = data[0]
 
         for entry in data:
-            gap_filled_data += self._gap_fill_dates(prev_entry, datetime.strptime(entry["date"], "%Y-%m-%d"))
+            gap_filled_data += self._gap_fill_dates(
+                prev_entry, datetime.strptime(entry["date"], "%Y-%m-%d")
+            )
             prev_entry = entry
         else:
-            gap_filled_data += self._gap_fill_dates(prev_entry, datetime.utcnow())  # Process final entry
+            gap_filled_data += self._gap_fill_dates(
+                prev_entry, datetime.utcnow()
+            )  # Process final entry
 
-        return Response(gap_filled_data)
+        return gap_filled_data
 
     def _gap_fill_dates(self, prev_entry, date):
         gap_filled_data = [prev_entry]
@@ -69,19 +93,77 @@ class MarketDataListAPIViewV1(GenericAPIView):
         for days in range(1, date_delta):
             # Fill gaps in trading days in order to produce more readable charts.
             gap_fill_entry = OrderedDict(**prev_entry)
-            gap_fill_entry["date"] = (prev_date + timedelta(days=days)).strftime("%Y-%m-%d")
-            gap_fill_entry["total_volume"] = 0  # No actual trades occurred on gap fill dates
+            gap_fill_entry["date"] = (prev_date + timedelta(days=days)).strftime(
+                "%Y-%m-%d"
+            )
+            gap_fill_entry[
+                "total_volume"
+            ] = 0  # No actual trades occurred on gap fill dates
             gap_filled_data.append(gap_fill_entry)
 
         return gap_filled_data
 
     def get(self, request, *args, **kwargs):
         self.security_id = kwargs["security_id"]
+        data = self.list(request, *args, **kwargs)
 
-        return self.list(request, *args, **kwargs)
+        return JsonResultResponse(True, f"Found {len(data)} price points for", data)
 
     def get_queryset(self):
         return MarketData.objects.filter(security__id=self.security_id).order_by("date")
 
 
 market_data_list_view_v1 = MarketDataListAPIViewV1.as_view()
+
+
+class SecurityOverviewAPIViewV1(GenericAPIView):
+    """
+    Version 1 of the API for retrieving security overview information.
+    """
+
+    permission_classes = (AllowAny,)
+    renderer_classes = (JSONRenderer,)
+
+    model = Security
+    lookup_field = "id"
+    lookup_url_kwarg = "security_id"
+
+    queryset = Security.objects.all()
+
+    def get(self, request, *args, **kwargs):
+        security = self.get_object()
+
+        data = {}
+        entry_types = [
+            "l",  # Previous close
+            "2",  # Last trade
+            "7",  # Trading session high
+            "8",  # Trading session low
+            "B",  # Total volume traded
+            "D",  # Best bid
+            "F",  # Best offer
+            "X",  # 52 week high
+            "W",  # 52 week low
+        ]
+
+        data["id"] = security.id
+        data["symbol"] = security.symbol
+        data["sector"] = security.industry_sector
+        data["security_desc"] = security.security_desc
+
+        modified = None
+        for entry in security.market_data_entries.all():
+
+            if entry.entry_type in entry_types:
+
+                entry_name = str(ENTRY_TYPE[entry.entry_type]).lower().replace(" ", "_")
+                data[entry_name] = entry.price
+
+                if modified is None or modified > entry.modified:
+                    # Keep most recent modification date
+                    modified = entry.modified
+
+        return JsonResultResponse(True, f"Session data last updated at {modified}", data)
+
+
+security_overview_view_v1 = SecurityOverviewAPIViewV1.as_view()

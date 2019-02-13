@@ -1,9 +1,14 @@
-from typing import Optional, Dict, List
+from typing import Optional, Any
 
 from django.contrib import messages
-from django.http import HttpResponseRedirect
+from django.core.exceptions import PermissionDenied
+from django.core.serializers.json import DjangoJSONEncoder
+from django.http import HttpResponseRedirect, Http404
 from django.views.generic.edit import ModelFormMixin
 from django.http import JsonResponse
+from rest_framework import exceptions
+from rest_framework.response import Response
+from rest_framework.views import set_rollback
 
 from .forms import NestedModelForm
 
@@ -84,18 +89,25 @@ class NestedFormView(ModelFormMixin):
         return HttpResponseRedirect(self.get_success_url())
 
 
-class JsonResponseResultMixin:
+class JsonResultResponse(JsonResponse):
     """
     A simple wrapper around the standard JsonResponse. Provides a predictable response structure that also indicates
     whether the call was successful or not, and contains a user-friendly message that can be displayed on-screen.
     """
 
-    @classmethod
-    def build_response(
-        cls, success: bool, message: str, data: Optional[List[Dict[str, str]]] = None
+    def __init__(
+        self,
+        success: bool,
+        message: str,
+        data: Optional[Any] = None,
+        encoder=DjangoJSONEncoder,
+        safe=True,
+        json_dumps_params=None,
+        **kwargs,
     ):
         """
         Given the input parameters, return a new JsonResponse.
+
         :param success: Whether the request was successful or not (True / False).
         :param message: A user-friendly application message that can be shown on-screen.
         :param data: The actual result of the response. Must be a serializable dictionary.
@@ -104,4 +116,48 @@ class JsonResponseResultMixin:
         if data is None:
             data = {}
 
-        return JsonResponse({"success": success, "message": message, "data": data})
+        super().__init__(
+            data={"success": success, "message": message, "data": data},
+            encoder=encoder,
+            safe=safe,
+            json_dumps_params=json_dumps_params,
+            **kwargs,
+        )
+
+
+def exception_handler(exc, context):
+    """
+    Wraps rest_framework.views.exception_handler into a rest_framework.response.Response that
+    simulates JsonResultResponse.
+    """
+
+    data = {
+        "success": False,
+        "message": f"Error while processing request {context['request'].build_absolute_uri()}.",
+        "data": {"detail": str(exc)},
+    }
+
+    if isinstance(exc, Http404):
+        exc = exceptions.NotFound()
+
+    elif isinstance(exc, PermissionDenied):
+        exc = exceptions.PermissionDenied()
+
+    if isinstance(exc, exceptions.APIException):
+        headers = {}
+        if getattr(exc, "auth_header", None):
+            headers["WWW-Authenticate"] = exc.auth_header
+        if getattr(exc, "wait", None):
+            headers["Retry-After"] = "%d" % exc.wait
+
+        data["data"] = {"status_code": exc.status_code, "detail": exc.detail}
+
+        set_rollback()
+
+        return Response(
+            data,
+            status=exc.status_code,
+            headers=headers,
+        )
+
+    return Response(data)

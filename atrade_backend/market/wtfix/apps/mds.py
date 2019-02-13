@@ -55,7 +55,6 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 tasks.save_market_data_history.send(message)
         except TagNotFound as e:
             if e.tag == Tag.SubscriptionRequestType:
-                pass
                 tasks.save_market_data_snapshot.send(message)
             else:
                 raise e
@@ -121,17 +120,25 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
             (Tag.MarketDepth, 0),
-            (Tag.AggregatedBook, True),
+            (Tag.AggregatedBook, False),
         )
 
         request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
 
         request.set_group(
             Group(
-                (Tag.NoMDEntryTypes, 3),
-                (Tag.MDEntryType, 0),  # Best bid
-                (Tag.MDEntryType, 1),  # Best offer
-                (Tag.MDEntryType, 2),  # Last trade
+                (Tag.NoMDEntryTypes, 11),
+                (Tag.MDEntryType, "l"),  # Previous close
+                (Tag.MDEntryType, "2"),  # Last trade
+                (Tag.MDEntryType, "7"),  # Trading session high
+                (Tag.MDEntryType, "8"),  # Trading session low
+                (Tag.MDEntryType, "B"),  # Total volume traded
+                (Tag.MDEntryType, "D"),  # Best bid
+                (Tag.MDEntryType, "F"),  # Best offer
+                (Tag.MDEntryType, "0"),  # Bid
+                (Tag.MDEntryType, "1"),  # Offer
+                (Tag.MDEntryType, "X"),  # 52 week high
+                (Tag.MDEntryType, "W"),  # 52 week low
             )
         )
 
