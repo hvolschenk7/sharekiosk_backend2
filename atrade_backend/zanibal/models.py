@@ -229,9 +229,14 @@ class ZanibalClientID(TimeStampedModel):
                 f"{action.capitalize()} {client.get_full_name()}",
                 extra={EVENT_TYPE: "client_id", RESULT: action},
             )
-        except (ValidationError, SerializerValidationError) as e:
+        except ValidationError as e:
             redis_logger.error(
                 f"Error loading {client_data['id']}: {json.dumps(e.messages, indent=1)}",
+                extra={EVENT_TYPE: "line_item", RESULT: "error"},
+            )
+        except SerializerValidationError as e:
+            redis_logger.error(
+                f"Error loading {client_data['id']}: {json.dumps(e.get_full_details(), indent=1)}",
                 extra={EVENT_TYPE: "line_item", RESULT: "error"},
             )
 
