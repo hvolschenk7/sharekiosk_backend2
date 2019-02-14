@@ -6,6 +6,7 @@ import logging
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from rest_framework.exceptions import ValidationError as SerializerValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models, IntegrityError
 from django.forms import modelform_factory
@@ -228,7 +229,7 @@ class ZanibalClientID(TimeStampedModel):
                 f"{action.capitalize()} {client.get_full_name()}",
                 extra={EVENT_TYPE: "client_id", RESULT: action},
             )
-        except ValidationError as e:
+        except (ValidationError, SerializerValidationError) as e:
             redis_logger.error(
                 f"Error loading {client_data['id']}: {json.dumps(e.messages, indent=1)}",
                 extra={EVENT_TYPE: "line_item", RESULT: "error"},
