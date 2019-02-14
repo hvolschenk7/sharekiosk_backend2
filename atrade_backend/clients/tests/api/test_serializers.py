@@ -62,6 +62,11 @@ def test_validate_phone_number_none():
     assert validate_phone_number(None) is None
 
 
+def test_validate_phone_number_invalid_wraps_exception_in_validation_error():
+    with pytest.raises(ValidationError):
+        assert validate_phone_number("+01 7789532383")
+
+
 def test_get_identifier_type_mappings():
     mappings = _get_identifier_type_mappings()
     assert len(mappings) == 3

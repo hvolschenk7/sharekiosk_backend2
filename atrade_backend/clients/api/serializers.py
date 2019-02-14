@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
 from django_countries.serializers import CountryFieldMixin
 from phonenumber_field.validators import validate_international_phonenumber
+from phonenumbers import NumberParseException
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import empty
@@ -64,15 +65,19 @@ def validate_phone_number(value):
     if value is None or len(value) == 0:
         return value
 
-    number = phonenumbers.parse(value, "ZA")
-    international_number = phonenumbers.format_number(
-        number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
-    )
-    validate_international_phonenumber(
-        international_number
-    )  # Run number through standard field validation
+    try:
+        number = phonenumbers.parse(value, "ZA")
+        international_number = phonenumbers.format_number(
+            number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
+        )
+        validate_international_phonenumber(
+            international_number
+        )  # Run number through standard field validation
 
-    return international_number
+        return international_number
+
+    except NumberParseException as e:
+        raise ValidationError(f"Invalid phone number: {e._msg}", code="invalid_phone_number")
 
 
 def _get_identifier_type_mappings():
