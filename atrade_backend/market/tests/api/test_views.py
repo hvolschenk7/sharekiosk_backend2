@@ -1,11 +1,12 @@
 import json
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from faker import Faker
 
 from atrade_backend.market.api.serializers import MarketDataSerializerV1
-from atrade_backend.market.api.views import SecurityListAPIViewV1, MarketDataListAPIViewV1
-from atrade_backend.market.tests.factories import SecurityFactory, MarketDataFactory
+from atrade_backend.market.api.views import SecurityListAPIViewV1, MarketDataListAPIViewV1, SecurityOverviewAPIViewV1
+from atrade_backend.market.tests.factories import SecurityFactory, MarketDataFactory, MarketDataEntryFactory
 
 
 class TestSecurityListAPIViewV1:
@@ -16,7 +17,7 @@ class TestSecurityListAPIViewV1:
 
         assert response.status_code == 404
         assert response.data["success"] is False
-        assert response.data["data"]["detail"] == "Failed to find any securities."
+        assert response.data["data"]["detail"] == "No Security matches the given query."
 
     def test_get_retrieves_list_of_securities(self, api_rf):
         SecurityFactory.create_batch(3)
@@ -82,3 +83,45 @@ class TestMarketDataListAPIViewV1:
         content = json.loads(response.content)
         assert content["success"] is True
         assert len(content["data"]) == 5
+
+
+class TestSecurityOverviewAPIViewV1:
+    def test_get_404(self, api_rf):
+        security_id = Faker().pystr(max_chars=20)
+        request = api_rf.get(f"/api/v1/overview/{security_id}/")
+
+        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security_id)
+
+        assert response.status_code == 404
+        assert response.data["success"] is False
+        assert response.data["data"]["detail"] == "No Security matches the given query."
+
+    def test_get_calculates_todays_change(self, api_rf):
+        security = SecurityFactory.create()
+        prev_close = MarketDataEntryFactory.create(security=security, entry_type="l", price=Decimal(8.15))
+        trade = MarketDataEntryFactory.create(security=security, entry_type="2", price=Decimal(7.50))
+
+        request = api_rf.get(f"/api/v1/overview/{security.id}/")
+
+        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security.id)
+
+        assert response.status_code == 200
+
+        content = json.loads(response.content)
+        assert content["success"] is True
+        assert content["data"]["today_change"] == "-0.65"
+        assert content["data"]["today_change_perc"] == "-7.98"
+
+    def test_get_calculates_todays_change_no_trades(self, api_rf):
+        security = SecurityFactory.create()
+        prev_close = MarketDataEntryFactory.create(security=security, entry_type="l")
+
+        request = api_rf.get(f"/api/v1/overview/{security.id}/")
+
+        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security.id)
+
+        assert response.status_code == 200
+
+        content = json.loads(response.content)
+        assert content["success"] is True
+        assert content["data"]["today_change"] == content["data"]["today_change_perc"] == "0.00"

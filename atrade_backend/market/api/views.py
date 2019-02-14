@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
@@ -12,7 +13,7 @@ from atrade_backend.market.api.serializers import (
     SecuritySerializerV1,
     MarketDataSerializerV1,
 )
-from ..models import Security, MarketData, ENTRY_TYPE
+from ..models import Security, MarketData, generate_entry_type_field_name
 
 
 class SecurityListAPIViewV1(ListAPIView):
@@ -38,7 +39,7 @@ class SecurityListAPIViewV1(ListAPIView):
         security_list = self.list(request, *args, **kwargs)
 
         if len(security_list) == 0:
-            raise NotFound(_("Failed to find any securities."))
+            raise NotFound(_("No Security matches the given query."))
 
         return JsonResultResponse(
             True, f"Found {len(security_list)} securities.", security_list
@@ -147,6 +148,21 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
 
     queryset = Security.objects.all()
 
+    def _calc_todays_change(self, data):
+        prev_close_field_name = generate_entry_type_field_name("l")
+        last_trade_field_name = generate_entry_type_field_name("2")
+
+        today_change = Decimal(0.00)
+        today_change_perc = Decimal(0.00)
+
+        if prev_close_field_name in data and last_trade_field_name in data:
+            today_change = data[last_trade_field_name] - data[prev_close_field_name]
+            today_change_perc = (today_change / data[prev_close_field_name]) * 100
+
+        TWOPLACES = Decimal(10) ** -2
+        data["today_change"] = today_change.quantize(TWOPLACES)
+        data["today_change_perc"] = today_change_perc.quantize(TWOPLACES)
+
     def get(self, request, *args, **kwargs):
         security = self.get_object()
 
@@ -172,13 +188,13 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
         for entry in security.market_data_entries.all():
 
             if entry.entry_type in entry_types:
-
-                entry_name = str(ENTRY_TYPE[entry.entry_type]).lower().replace(" ", "_")
-                data[entry_name] = entry.price
+                data[generate_entry_type_field_name(entry.entry_type)] = entry.price
 
                 if modified is None or modified > entry.modified:
                     # Keep most recent modification date
                     modified = entry.modified
+
+        self._calc_todays_change(data)
 
         return JsonResultResponse(
             True, f"Session data last updated at {modified}.", data

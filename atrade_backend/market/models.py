@@ -34,6 +34,10 @@ ENTRY_TYPE = Choices(
 )
 
 
+def generate_entry_type_field_name(entry_type):
+    return str(ENTRY_TYPE[entry_type]).lower().replace(" ", "_")
+
+
 class Security(FIXMessageMixin, TimeStampedModel):
     """
     Model for storing security definitions.
