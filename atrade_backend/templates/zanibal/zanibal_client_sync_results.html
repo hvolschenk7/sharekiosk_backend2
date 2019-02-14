@@ -16,7 +16,7 @@
 {% endblock %}
 
 {% block content %}
-    {% if request.resolver_match.kwargs.background == 1 %}
+    {% if background %}
         <p>Running sync in background for {{ num }} client IDs...</p>
         <p>Please check task <a href="{% url 'admin:index' %}django_dramatiq/task/{{ message_id }}/change/">'{{ message_id }}'</a> for status information.</p>
     {% else %}

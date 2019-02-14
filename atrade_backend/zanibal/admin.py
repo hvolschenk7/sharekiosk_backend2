@@ -127,7 +127,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         urls = super().get_urls()
         client_id_urls = [
             path(
-                "sync?ids=<str:ids>&background=<int:background>",
+                "sync?ids=<str:ids>",
                 self.admin_site.admin_view(self.sync_results_view),
                 name="sync",
             )
@@ -139,51 +139,53 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     def sync_results_view(self, request, **kwargs):
         ids = kwargs["ids"].split(",")
 
-        if kwargs["background"] == 1:
-            message_id = sync_clients_from_zanibal_backend.send(ids).message_id
+        log_records = sync_clients_from_zanibal_backend(ids)
 
-            context = dict(
-                self.admin_site.each_context(request),
-                title="Background sync",
-                num=len(ids),
-                message_id=message_id,
-            )
-        else:
-            log_records = sync_clients_from_zanibal_backend(ids)
-
-            context = dict(
-                # Include common variables for rendering the admin template.
-                self.admin_site.each_context(request),
-                num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
-                results=list(
-                    LogRecordUtils.enumerate_by(log_records, [RESULT]).items()
-                ),
-                event_log=log_records,
-                title="Sync results",
-            )
+        context = dict(
+            # Include common variables for rendering the admin template.
+            self.admin_site.each_context(request),
+            num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
+            results=list(
+                LogRecordUtils.enumerate_by(log_records, [RESULT]).items()
+            ),
+            event_log=log_records,
+            title="Sync results",
+            background=False,
+        )
 
         return TemplateResponse(
             request, "zanibal/zanibal_client_sync_results.html", context
         )
 
-    def _sync_selected_clients(self, queryset, background=0):
+    def sync_selected_clients(self, request, queryset):
         ids = (force_text(client_id.id) for client_id in queryset)
 
         return HttpResponseRedirect(
             reverse(
-                "admin:sync", kwargs={"ids": ",".join(ids), "background": background}
+                "admin:sync", kwargs={"ids": ",".join(ids)}
             )
         )
-
-    def sync_selected_clients(self, request, queryset):
-        return self._sync_selected_clients(queryset)
 
     sync_selected_clients.short_description = (
         "Sync selected clients from Zanibal back-end"
     )
 
     def sync_selected_clients_background(self, request, queryset):
-        return self._sync_selected_clients(queryset, background=1)
+        ids = [client.id for client in queryset]
+
+        message_id = sync_clients_from_zanibal_backend.send(ids).message_id
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title="Background sync",
+            num=len(ids),
+            message_id=message_id,
+            background=True,
+        )
+
+        return TemplateResponse(
+            request, "zanibal/zanibal_client_sync_results.html", context
+        )
 
     sync_selected_clients_background.short_description = (
         "Sync selected clients from Zanibal back-end (background)"
