@@ -277,19 +277,15 @@ class TestIndividualMigrationSerializerV1:
     def test_generate_date_of_birth_from_id(self):
         serializer = IndividualMigrationSerializerV1()
 
-        assert (
-            serializer._generate_date_of_birth_from_id(self.individual_info)
-            == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
-        )
+        dob = serializer._generate_date_of_birth_from_id(self.individual_info)
+        assert dob == datetime.strptime("770317", "%y%m%d").date()
 
     def test_generate_date_of_birth_from_drivers_license(self):
         serializer = IndividualMigrationSerializerV1()
         self.individual_info["identifierType"] = "R"
 
-        assert (
-            serializer._generate_date_of_birth_from_id(self.individual_info)
-            == datetime.strptime("770317", "%y%m%d").timestamp() * 1000
-        )
+        dob = serializer._generate_date_of_birth_from_id(self.individual_info)
+        assert dob == datetime.strptime("770317", "%y%m%d").date()
 
         self.individual_info["identifierType"] = "I"
 

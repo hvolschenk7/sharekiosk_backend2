@@ -487,9 +487,8 @@ class IndividualMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
             ):
                 # Try to derive date of birth from ID number (if available)
                 dob = (
-                    datetime.strptime(data["identifier"][0:6], "%y%m%d").timestamp()
-                    * 1000
-                )
+                    datetime.strptime(data["identifier"][0:6], "%y%m%d")
+                ).date()
 
                 redis_logger.info(
                     f"Derived missing date of birth from ID number.",
@@ -509,9 +508,8 @@ class IndividualMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
         ret = super()._to_internal_value_pre(data)
 
         if "date_of_birth" not in ret:
-            ret["date_of_birth"] = get_date_from_zanibal_timestamp(
-                self._generate_date_of_birth_from_id(ret)
-            )
+            ret["date_of_birth"] = self._generate_date_of_birth_from_id(ret)
+
         elif type(ret["date_of_birth"]) == int:
             ret["date_of_birth"] = get_date_from_zanibal_timestamp(ret["date_of_birth"])
 
