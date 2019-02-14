@@ -315,7 +315,7 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
 
 class MarketData(FIXMessageMixin, TimeStampedModel):
     """
-    Model for storing market data for securities.
+    Model for storing historical market data for securities.
     """
 
     security = fields.FIXForeignKey(
@@ -465,7 +465,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
 class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     """
-    Model for storing market data entries for securities.
+    Model for storing market data entries (tag 269) for securities.
     """
 
     security = fields.FIXForeignKey(

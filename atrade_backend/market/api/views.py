@@ -1,10 +1,11 @@
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from rest_framework.generics import ListAPIView, GenericAPIView
+from rest_framework.exceptions import NotFound
+from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
-from rest_framework.response import Response
+from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.api.serializers import (
@@ -29,19 +30,19 @@ class SecurityListAPIViewV1(ListAPIView):
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-
         serializer = self.get_serializer(queryset, many=True)
+
         return serializer.data
 
     def get(self, request, *args, **kwargs):
         security_list = self.list(request, *args, **kwargs)
 
-        return JsonResultResponse(True, f"Found {len(security_list)} securities", security_list)
+        if len(security_list) == 0:
+            raise NotFound(_("Failed to find any securities."))
+
+        return JsonResultResponse(
+            True, f"Found {len(security_list)} securities.", security_list
+        )
 
 
 security_list_view_v1 = SecurityListAPIViewV1.as_view()
@@ -64,30 +65,35 @@ class MarketDataListAPIViewV1(GenericAPIView):
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
 
+        gap_filled_data = []
         data = serializer.data
         if len(data) == 0:
             # No data available - bail out.
-            return Response(data)
+            return gap_filled_data
 
-        gap_filled_data = []
         prev_entry = data[0]
+        gap_filled_data.append(prev_entry)
 
-        for entry in data:
+        for entry in data[1:]:  # First entry already added to list
             gap_filled_data += self._gap_fill_dates(
-                prev_entry, datetime.strptime(entry["date"], "%Y-%m-%d")
+                prev_entry, datetime.strptime(entry["date"], "%Y-%m-%d").date()
             )
+            gap_filled_data.append(entry)
             prev_entry = entry
         else:
+            # Ensure that entries continue up to previous day
+            today = datetime.utcnow().date()
             gap_filled_data += self._gap_fill_dates(
-                prev_entry, datetime.utcnow()
+                prev_entry, today
             )  # Process final entry
 
         return gap_filled_data
 
-    def _gap_fill_dates(self, prev_entry, date):
-        gap_filled_data = [prev_entry]
+    @classmethod
+    def _gap_fill_dates(cls, prev_entry, date):
+        gap_filled_data = []
 
-        prev_date = datetime.strptime(prev_entry["date"], "%Y-%m-%d")
+        prev_date = datetime.strptime(prev_entry["date"], "%Y-%m-%d").date()
         date_delta = (date - prev_date).days
 
         for days in range(1, date_delta):
@@ -105,9 +111,20 @@ class MarketDataListAPIViewV1(GenericAPIView):
 
     def get(self, request, *args, **kwargs):
         self.security_id = kwargs["security_id"]
-        data = self.list(request, *args, **kwargs)
+        get_object_or_404(
+            Security, id=self.security_id
+        )  # Make sure that security exists before we start
 
-        return JsonResultResponse(True, f"Found {len(data)} price points for", data)
+        market_data_list = self.list(request, *args, **kwargs)
+
+        if len(market_data_list) == 0:
+            raise NotFound(_("Failed to find any market data for this security."))
+
+        return JsonResultResponse(
+            True,
+            f"Found {len(market_data_list)} price points for {self.security_id}.",
+            market_data_list,
+        )
 
     def get_queryset(self):
         return MarketData.objects.filter(security__id=self.security_id).order_by("date")
@@ -163,7 +180,9 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
                     # Keep most recent modification date
                     modified = entry.modified
 
-        return JsonResultResponse(True, f"Session data last updated at {modified}", data)
+        return JsonResultResponse(
+            True, f"Session data last updated at {modified}.", data
+        )
 
 
 security_overview_view_v1 = SecurityOverviewAPIViewV1.as_view()

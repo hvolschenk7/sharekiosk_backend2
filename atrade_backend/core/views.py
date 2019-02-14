@@ -129,19 +129,22 @@ def exception_handler(exc, context):
     """
     Wraps rest_framework.views.exception_handler into a rest_framework.response.Response that
     simulates JsonResultResponse.
+
+    This allows the client to check for success, obtain a useful error message with the request URL,
+    and exception status codes and details.
     """
 
     data = {
         "success": False,
         "message": f"Error while processing request {context['request'].build_absolute_uri()}.",
-        "data": {"detail": str(exc)},
+        "data": {"detail": f"{str(exc.__class__.__name__)}:{str(exc)}."},
     }
 
     if isinstance(exc, Http404):
-        exc = exceptions.NotFound()
+        exc = exceptions.NotFound(str(exc))
 
     elif isinstance(exc, PermissionDenied):
-        exc = exceptions.PermissionDenied()
+        exc = exceptions.PermissionDenied(str(exc))
 
     if isinstance(exc, exceptions.APIException):
         headers = {}
@@ -150,7 +153,7 @@ def exception_handler(exc, context):
         if getattr(exc, "wait", None):
             headers["Retry-After"] = "%d" % exc.wait
 
-        data["data"] = {"status_code": exc.status_code, "detail": exc.detail}
+        data["data"] = {"status_code": exc.status_code, "detail": str(exc.detail)}
 
         set_rollback()
 
