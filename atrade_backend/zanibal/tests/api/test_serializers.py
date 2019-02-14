@@ -43,7 +43,7 @@ class TestBankMigrationSerializerV1:
 
     def test_to_internal_value_pre_name_auto_suffix(self):
         serializer = BankMigrationSerializerV1()
-        assert serializer._to_internal_value_pre({"name": "Capitec"}) == {
+        assert serializer._to_internal_value_pre({"name": "CAPITEC"}) == {
             "name": "Capitec Bank"
         }
 

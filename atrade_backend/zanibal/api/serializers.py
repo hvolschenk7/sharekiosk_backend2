@@ -127,14 +127,15 @@ class BankMigrationSerializerV1(BankSerializerV1):
             all_banks = [bank.name for bank in Bank.objects.all()]
             low_all_banks = [bank.lower() for bank in all_banks]
 
-            if f"{low_value} bank" in low_all_banks:
-
+            bank_name_with_suffix = f"{low_value} bank"
+            if bank_name_with_suffix in low_all_banks:
+                new_name = all_banks[low_all_banks.index(bank_name_with_suffix)]
                 # Bank does not have'bank' suffix.
                 redis_logger.info(
-                    f"Mapped bank name from '{name}' to '{name} Bank'.",
+                    f"Mapped bank name from '{name}' to '{new_name}'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
-                ret["name"] = f"{name} Bank"
+                ret["name"] = new_name
 
             else:
                 for idx, bank in enumerate(low_all_banks):
