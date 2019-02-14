@@ -71,13 +71,9 @@ class DataScramblingSerializerMixin:
         return data
 
     def to_internal_value(self, data):
-        if settings.ZANIBAL_DATA_SCRAMBLE is False:
-            # no-op
-            return data
-
         ret = super().to_internal_value(data)
 
-        if not self.is_scrambled:
+        if settings.ZANIBAL_DATA_SCRAMBLE and not self.is_scrambled:
             ret = self._scramble_data(ret)
             self._is_scrambled = True
 
