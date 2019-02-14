@@ -99,6 +99,10 @@ class BankMigrationSerializerV1(BankSerializerV1):
         """
         ret = super()._to_internal_value_pre(data)
 
+        if ret is empty:
+            # No bank name provided - nothing to do
+            return ret
+
         name = ret["name"]
         low_value = name.lower()
 
@@ -173,6 +177,9 @@ class BankAccountMigrationSerializerV1(BankAccountSerializerV1):
     def _to_internal_value_pre(self, data):
 
         ret = super()._to_internal_value_pre(data)
+
+        if ret is empty:
+            return ret
 
         if "account_holder" not in ret:
             # Derive default account holder name from available name data
@@ -300,6 +307,9 @@ class ContactMigrationSerializerV1(DataScramblingSerializerMixin, ContactSeriali
         """
 
         ret = super()._to_internal_value_pre(data)
+
+        if ret is empty:
+            return ret
 
         if settings.ZANIBAL_DATA_SCRAMBLE is False:
 

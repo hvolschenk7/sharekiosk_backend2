@@ -254,6 +254,17 @@ class TestJuristicPersonMigrationSerializerV1:
 
         assert data["residential_address"]["country"] == "US"
 
+    def test_to_internal_value_no_bank_details_raises_validation_error(self, zanibal_organization_data_sample):
+        with pytest.raises(ValidationError):
+            zanibal_organization_data_sample = {
+                k: v
+                for k, v in zanibal_organization_data_sample.items()
+                if not k.startswith("setttlementBank")
+            }
+
+            serializer = CompanyMigrationSerializerV1()
+            serializer.to_internal_value(zanibal_organization_data_sample)
+
 
 class TestIndividualMigrationSerializerV1:
 
