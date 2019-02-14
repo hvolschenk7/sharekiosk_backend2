@@ -64,7 +64,7 @@ class TestHoldingsView:
             last_update_time=now - timedelta(days=5),
         )
         cash_x = HoldingsFactory(
-            symbol=Holdings.CASH_SYMBOL,
+            symbol="Cash",
             account_id=client_x.account_id,
             last_update_time=now - timedelta(days=4),
         )
@@ -76,7 +76,7 @@ class TestHoldingsView:
             last_update_time=now - timedelta(days=3),
         )
         cash_y = HoldingsFactory(
-            symbol=Holdings.CASH_SYMBOL,
+            symbol="Cash",
             account_id=client_y.account_id,
             last_update_time=now - timedelta(days=2),
         )
@@ -156,7 +156,7 @@ class TestTransactionsView:
             symbol="XAA", account_id=client_x.account_id, date=now - timedelta(days=5)
         )
         cash_x = TransactionFactory(
-            symbol=Transaction.CASH_SYMBOL,
+            symbol="Cash",
             account_id=client_x.account_id,
             date=now - timedelta(days=4),
         )
@@ -166,7 +166,7 @@ class TestTransactionsView:
             symbol="YAA", account_id=client_y.account_id, date=now - timedelta(days=3)
         )
         cash_y = TransactionFactory.create(
-            symbol=Transaction.CASH_SYMBOL,
+            symbol="Cash",
             account_id=client_y.account_id,
             date=now - timedelta(days=2),
         )

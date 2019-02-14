@@ -87,6 +87,17 @@ class HoldingsTable(tables.Table):
     class Meta:
         attrs = {"class": "table text-nowrap"}
 
+    def render_symbol(self, record, value):
+        if value == Holdings.CASH_SYMBOL:
+            return "Cash"
+
+        # Must be a share
+        try:
+            security = Security.objects.get(symbol=value)
+            return security.symbol
+        except Security.DoesNotExist:
+            return value
+
     def render_available(self, record, value):
         is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
         return render_value(value, is_cash_value=is_cash_value)

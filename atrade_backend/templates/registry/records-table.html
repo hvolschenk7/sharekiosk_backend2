@@ -44,7 +44,7 @@
     // Alias for $(document).ready()
     $(function () {
         // Initialize the user interface as soon as the page is ready.
-        recordsTable.initUI('{{ table_type }}')
+        recordsTable.initUI('{{ table_type }}', '{{ request.user.auth_token }}')
     })
     </script>
 

@@ -16,7 +16,7 @@
     /**
      * Initialize the user interface for the registry table page.
      */
-    initUI: function (tableType) {
+    initUI: function (tableType, token) {
       type = tableType.toLowerCase()
       let recordsTableElement = $('#records_table')
       // Use django-autocomplete-light's jQuery instance for registering the event listeners.
@@ -45,13 +45,10 @@
         recordsTable.updateTable(recordsTableElement, 'account_id=')
       })
 
-      recordsTable.preSelectClientFilter($selectElement)
-
-      // Show all records as soon as the page loads.
-      recordsTable.updateTable(recordsTableElement)
+      recordsTable.filterRecords($selectElement, recordsTableElement, token)
     },
 
-    preSelectClientFilter: function ($selectElement) {
+    filterRecords: function ($selectElement, recordsTableElement, token) {
       /**
        * Pre-selects the relevant client if a filter is active in the current URL
        * @type {URLSearchParams}
@@ -63,7 +60,8 @@
         // Filter contains account_id - update selection.
         let ajaxCall = $.ajax({
           url: '/clients/api/v1/client_name/' + accountID + '/',
-          type: 'GET'
+          type: 'GET',
+          headers: {'Authorization': 'Token ' + token}
         })
 
         ajaxCall.done(function (result) {
@@ -87,6 +85,9 @@
         ajaxCall.fail(function (jqXHR, textStatus, errorThrown) {
           messages.error('Error populating client filter - ' + jqXHR.status + ': ' + errorThrown, false)
         })
+      } else {
+        // Show all records as soon as the page loads.
+        recordsTable.updateTable(recordsTableElement)
       }
     },
 
