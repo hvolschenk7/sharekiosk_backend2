@@ -2,6 +2,55 @@ from django.contrib import admin
 from ..clients import models
 
 
+@admin.register(models.AlternateContact)
+class AlternateContactAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "phone",
+        "email",
+        "created",
+        "modified",
+    )
+    search_fields = ("name", "phone", "email")
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.BankAccount)
+class BankAccountAdmin(admin.ModelAdmin):
+    list_display = (
+        "bank_name",
+        "account_holder",
+        "account_number",
+        "created",
+        "modified",
+    )
+    search_fields = ("account_holder", "account_number")
+    list_filter = ("bank_name", "created", "modified")
+
+
+@admin.register(models.Bank)
+class BankAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "created",
+        "modified",
+    )
+    search_fields = ("name",)
+    list_filter = ("name", "created", "modified")
+
+
+@admin.register(models.ClientGroup)
+class ClientGroupAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "default",
+        "created",
+        "modified",
+    )
+    search_fields = ("name",)
+    list_filter = ("name", "default", "created", "modified")
+
+
 @admin.register(models.Client)
 class ClientAdmin(admin.ModelAdmin):
     list_display = (
@@ -12,26 +61,122 @@ class ClientAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
-    search_fields = ("account_id", "client_id")
+    search_fields = ("uuid", "account_id", "client_id")
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.Company)
+class CompanyAdmin(admin.ModelAdmin):
+    list_display = (
+        "registration_number",
+        "name",
+        "created",
+        "modified",
+    )
+    search_fields = ("name", "registration_number")
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.Contact)
+class ContactAdmin(admin.ModelAdmin):
+    list_display = (
+        "get_full_name",
+        "cell_phone",
+        "email_address",
+        "individual",
+        "company",
+        "trust",
+        "created",
+        "modified",
+    )
+    search_fields = ("cell_phone", "email_address")
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.DocumentType)
+class DocumentTypeAdmin(admin.ModelAdmin):
+    list_display = (
+        "__str__",
+        "created",
+        "modified",
+    )
+    search_fields = ("type",)
+    list_filter = ("juristic_person_type", "created", "modified")
+
+
+@admin.register(models.Document)
+class DocumentAdmin(admin.ModelAdmin):
+    list_display = (
+        "type",
+        "file",
+        "status",
+        "juristic_person_individual",
+        "juristic_person_company",
+        "juristic_person_trust",
+        "created",
+        "modified",
+    )
+    search_fields = ("type",)
+    list_filter = ("status", "created", "modified")
+
+
+@admin.register(models.IdentifierType)
+class IdentifierTypeAdmin(admin.ModelAdmin):
+    list_display = (
+        "type",
+        "luhn_formula_check",
+        "default",
+        "created",
+        "modified",
+    )
+    search_fields = ("type",)
     list_filter = ("created", "modified")
 
 
 @admin.register(models.Individual)
-class ClientAdmin(admin.ModelAdmin):
+class IndividualAdmin(admin.ModelAdmin):
     list_display = ("identifier", "get_full_name", "created", "modified")
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
 
 
-admin.site.register(models.IdentifierType)
-admin.site.register(models.ClientGroup)
-admin.site.register(models.ResidentialAddress)
-admin.site.register(models.PostalAddress)
-admin.site.register(models.Bank)
-admin.site.register(models.BankAccount)
-admin.site.register(models.Contact)
-admin.site.register(models.Company)
-admin.site.register(models.Trust)
-admin.site.register(models.AlternateContact)
-admin.site.register(models.DocumentType)
-admin.site.register(models.Document)
+@admin.register(models.PostalAddress)
+class PostalAddressAdmin(admin.ModelAdmin):
+    list_display = (
+        "line_1",
+        "province",
+        # "individual",
+        # "company",
+        # "trust",
+        "created",
+        "modified",
+    )
+    search_fields = ("line_1",)
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.ResidentialAddress)
+class ResidentialAddressAdmin(admin.ModelAdmin):
+    list_display = (
+        "line_1",
+        "province",
+        # "individual",
+        # "company",
+        # "trust",
+        "created",
+        "modified",
+    )
+    search_fields = ("line_1",)
+    list_filter = ("created", "modified")
+
+
+@admin.register(models.Trust)
+class TrustAdmin(admin.ModelAdmin):
+    list_display = (
+        "trust_number",
+        "name",
+        "created",
+        "modified",
+    )
+    search_fields = ("trust_number", "name")
+    list_filter = ("created", "modified")

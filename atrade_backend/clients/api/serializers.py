@@ -66,7 +66,7 @@ def validate_phone_number(value):
         return value
 
     try:
-        number = phonenumbers.parse(value, "ZA")
+        number = phonenumbers.parse(value, region="ZA")
         international_number = phonenumbers.format_number(
             number, phonenumbers.PhoneNumberFormat.INTERNATIONAL
         )

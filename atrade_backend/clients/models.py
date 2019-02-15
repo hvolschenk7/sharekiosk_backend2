@@ -407,17 +407,17 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     bank_account = models.ForeignKey(
-        BankAccount, on_delete=models.PROTECT, related_name="%(class)ss"
+        BankAccount, on_delete=models.PROTECT, related_name="%(class)s"
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     residential_address = models.ForeignKey(
-        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)ss"
+        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)s"
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     postal_address = models.ForeignKey(
-        PostalAddress, on_delete=models.PROTECT, related_name="%(class)ss"
+        PostalAddress, on_delete=models.PROTECT, related_name="%(class)s"
     )
 
     change_tracker = AuditedModelFieldTracker()
