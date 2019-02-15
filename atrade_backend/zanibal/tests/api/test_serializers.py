@@ -97,9 +97,27 @@ class TestAddressMigrationSerializerMixinV1:
         "address_serializer",
         [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
     )
-    def test_validate_state(self, address_serializer):
+    def test_to_internal_value_pre_fixes_province_capitalization(
+        self, address_serializer,
+    ):
+        address_data = {
+            "primaryAddress1": "123 Some Street\r\nSome City",
+            "primaryAddress2": "Some City",
+            "primaryCity": "Pretoria",
+            "primaryCountry": "ZA",
+            "primaryPostCode": "0081",
+            "primaryState": "NORTH WEST",
+            "secondaryAddress1": "123 W 12th Street, 33L",
+            "secondaryCity": "New York",
+            "secondaryCountry": "US",
+            "secondaryPostCode": "10016",
+            "secondaryState": "NORTH WEST",
+        }
+
         serializer = address_serializer()
-        assert serializer.validate_province("NORTH WEST") == "North West"
+        ret = serializer._to_internal_value_pre(address_data)
+
+        assert ret["province"] == "North West"
 
     @pytest.mark.parametrize(
         "address_serializer",
@@ -107,8 +125,22 @@ class TestAddressMigrationSerializerMixinV1:
     )
     def test_validate_state_invalid_choice_raises_exception(self, address_serializer):
         with pytest.raises(ValidationError):
+            address_data = {
+                "primaryAddress1": "123 Some Street\r\nSome City",
+                "primaryAddress2": "Some City",
+                "primaryCity": "Pretoria",
+                "primaryCountry": "ZA",
+                "primaryPostCode": "0081",
+                "primaryState": "Gateng",
+                "secondaryAddress1": "123 W 12th Street, 33L",
+                "secondaryCity": "New York",
+                "secondaryCountry": "US",
+                "secondaryPostCode": "10016",
+                "secondaryState": "NORTH WST",
+            }
+
             serializer = address_serializer()
-            serializer.validate_province("Nowhere")
+            serializer._to_internal_value_pre(address_data)
 
 
 class TestContactMigrationSerializerV1:

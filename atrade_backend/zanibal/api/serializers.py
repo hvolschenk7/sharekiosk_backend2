@@ -199,23 +199,30 @@ class BankAccountMigrationSerializerV1(BankAccountSerializerV1):
 
 
 class AddressMigrationSerializerMixinV1:
-    def validate_province(self, value):
+    def _to_internal_value_pre(self, data):
         """
         Tries to fix provinces stored on legacy Zanibal system.
         """
-        try:
-            return AddressModel.PROVINCE_CHOICES[value]
-        except KeyError:
+        ret = super()._to_internal_value_pre(data)
+
+        if ret is empty:
+            return ret
+
+        province_name = ret["province"]
+        if province_name not in AddressModel.PROVINCE_CHOICES:
             # Not a valid choice, check capitalization
             for province in AddressModel.PROVINCE_CHOICES:
-                if value.lower() == province[0].lower():
+                if province_name.lower() == province[0].lower():
                     redis_logger.info(
-                        f"Fixed capitalization for province '{value}'.",
+                        f"Fixed capitalization for province '{province_name}' to '{province[0]}'.",
                         extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                     )
-                    return province[0]
+                    ret["province"] = province[0]
+                    return ret
 
-        raise ValidationError(_("Invalid province."), code="invalid_province")
+            raise ValidationError(_("Invalid province."), code="invalid_province")
+
+        return ret
 
 
 class ResidentialAddressMigrationSerializerV1(
