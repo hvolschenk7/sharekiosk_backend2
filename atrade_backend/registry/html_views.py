@@ -10,6 +10,7 @@ from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLFragmentView
 from atrade_backend.core.utils import render_value
 from atrade_backend.core.views import JsonResultResponse
+from atrade_backend.market.models import Security
 from .models import Holdings, Transaction
 
 
@@ -81,7 +82,7 @@ class HoldingsTable(tables.Table):
     locked = columns.Column()
     balance = columns.Column()
     last_update_time = columns.DateColumn(
-        verbose_name="Last Synced", format="D, N j, Y, G:i"
+        verbose_name="Last Sync", format="D, N j, Y, G:i"
     )
 
     class Meta:
@@ -192,19 +193,28 @@ class TransactionsTable(tables.Table):
     )
     trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()
-    transaction_type = columns.Column()
+    description = columns.Column()
     quantity = columns.Column()
     price = columns.Column()
     total = columns.Column()
-    reporting_code = columns.Column()
-    description = columns.Column()
-    date = columns.DateColumn(verbose_name="Transaction Date", format="D, N j, Y")
+    date = columns.DateColumn(verbose_name="Date", format="D, N j, Y")
     last_update_time = columns.DateColumn(
-        verbose_name="Last Updated", format="D, N j, Y, G:i"
+        verbose_name="Last Sync", format="D, N j, Y, G:i"
     )
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
+
+    def render_symbol(self, record, value):
+        if value == Transaction.CASH_SYMBOL:
+            return "Cash"
+
+        # Must be a share
+        try:
+            security = Security.objects.get(security_desc=value)
+            return security.symbol
+        except Security.DoesNotExist:
+            return value
 
     def render_quantity(self, record, value):
         if record["symbol"] == Transaction.CASH_SYMBOL:

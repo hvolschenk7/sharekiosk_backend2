@@ -85,7 +85,7 @@ def pull_holdings(broker_id=None, account_ids=None):
             )
             count += _save_registry_records(holdings, HoldingsSerializerV1)
 
-    logger.info(f"Successfully pulled holdings for {count} client(s)!")
+    logger.info(f"Successfully pulled {count} holdings record(s)!")
     return count
 
 
@@ -139,7 +139,7 @@ def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
             )
             count += _save_registry_records(transactions, TransactionSerializerV1)
 
-    logger.info(f"Successfully retrieved transactions for {count} client(s)!")
+    logger.info(f"Successfully retrieved {count} transaction record(s)!")
     return count
 
 
