@@ -1,5 +1,6 @@
 import copy
 from datetime import datetime
+from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Group
@@ -21,6 +22,7 @@ from .factories import (
     CompanyFactory,
     CompanyClientFactory,
     TrustFactory,
+    CashInstructionFactory,
 )
 from ..models import (
     Bank,
@@ -40,6 +42,7 @@ from ..models import (
     DocumentType,
     Client,
     Trust,
+    CashInstruction,
 )
 
 
@@ -131,6 +134,73 @@ class TestAddressModel:
         address2 = copy.deepcopy(address1)
         address2.city = None
         assert address1 != address2
+
+
+class TestCashInstruction:
+    @pytest.mark.parametrize(
+        "status_choice", [choice[0] for choice in CashInstruction.STATUS_CHOICES]
+    )
+    def test_validate_state_transition_valid_status_does_not_raise_validation_error(
+        self, status_choice
+    ):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+
+        instruction.status = status_choice
+        instruction._validate_state_transition()
+
+    def test_validate_state_transition_on_first_save_is_no_op(self):
+        instruction = CashInstructionFactory.build(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        instruction._validate_state_transition()
+
+    @pytest.mark.parametrize(
+        "status_choice",
+        [
+            CashInstruction.STATUS_CHOICES.approved,
+            CashInstruction.STATUS_CHOICES.cancelled,
+        ],
+    )
+    def test_validate_state_transition_raises_validation_errors_for_invalid_state_transitions(
+        self, status_choice
+    ):
+        with pytest.raises(ValidationError):
+
+            instruction = CashInstructionFactory.create(
+                instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+                status=CashInstruction.STATUS_CHOICES.pending,
+            )
+
+            instruction.status = status_choice
+            instruction._validate_state_transition()
+
+    def test_validate_amount_sign_changes_sign_to_match_instruction_type(self):
+        instruction = CashInstructionFactory.build(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(-100.00),
+        )
+        instruction._validate_amount_sign()
+        assert instruction.amount == Decimal(100.00)
+
+        instruction.instruction_type = CashInstruction.TYPE_CHOICES.withdraw
+        instruction._validate_amount_sign()
+        assert instruction.amount == Decimal(-100.00)
+
+    def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
+        self, proto_client_individual_with_holdings
+    ):
+        with pytest.raises(ValidationError):
+
+            instruction = CashInstructionFactory.build(
+                client=proto_client_individual_with_holdings,
+                instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+                amount=Decimal(-100.00),
+            )
+            instruction._validate_available_cash()
 
 
 class TestClientGroup:
@@ -713,7 +783,9 @@ class TestClientModel:
     def test_new_web_client_registration_sends_registration_receipt_email(self):
         group = Group(name=REGISTRATION_ADMIN_GROUP)
         group.save()
-        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W, zanibal_id=None)
+        IndividualClientFactory.create(
+            channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
+        )
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
@@ -731,7 +803,9 @@ class TestClientModel:
 
         assert "account has been activated!" in mail.outbox[0].subject
 
-    def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(self):
+    def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
+        self
+    ):
         proto_client_individual = IndividualClientFactory.create()
 
         proto_client_individual.user.is_active = True

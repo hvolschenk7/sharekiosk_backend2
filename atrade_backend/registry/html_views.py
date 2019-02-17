@@ -100,16 +100,25 @@ class HoldingsTable(tables.Table):
             return value
 
     def render_available(self, record, value):
-        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
-        return render_value(value, is_cash_value=is_cash_value)
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
 
     def render_locked(self, record, value):
-        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
-        return render_value(value, is_cash_value=is_cash_value)
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
 
     def render_balance(self, record, value):
-        is_cash_value = record["symbol"] == Holdings.CASH_SYMBOL
-        return render_value(value, is_cash_value=is_cash_value)
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
 
 
 class HoldingsTableHTMLView(RegistryTableHTMLView):
@@ -227,10 +236,10 @@ class TransactionsTable(tables.Table):
             # Don't show price for cash rows
             return "-"
 
-        return render_value(value, is_cash_value=True)
+        return render_value(value)
 
     def render_total(self, record, value):
-        return render_value(value, is_cash_value=True)
+        return render_value(value)
 
 
 class TransactionsTableHTMLView(RegistryTableHTMLView):

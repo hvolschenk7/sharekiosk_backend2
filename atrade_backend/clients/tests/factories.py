@@ -31,7 +31,7 @@ from ...clients.models import (
     Trust,
     AddressModel,
     JuristicPersonMixin,
-)
+    CashInstruction)
 
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
@@ -97,6 +97,21 @@ class BankAccountFactory(factory.DjangoModelFactory):
 
     class Meta:
         model = BankAccount
+
+
+class CashInstructionFactory(factory.DjangoModelFactory):
+    client = factory.SubFactory("atrade_backend.clients.tests.factories.IndividualClientFactory")
+    instruction_type = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in CashInstruction.TYPE_CHOICES]
+    )
+    amount = factory.Faker("pydecimal", left_digits=5, right_digits=2, positive=False)
+    status = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in CashInstruction.STATUS_CHOICES]
+    )
+    status_message = factory.Faker("sentence", nb_words=5)
+
+    class Meta:
+        model = CashInstruction
 
 
 class DocumentTypeFactory(factory.DjangoModelFactory):

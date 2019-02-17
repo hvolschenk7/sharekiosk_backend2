@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.core import utils
 from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.api.serializers import (
     SecuritySerializerV1,
@@ -159,9 +160,8 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
             today_change = data[last_trade_field_name] - data[prev_close_field_name]
             today_change_perc = (today_change / data[prev_close_field_name]) * 100
 
-        TWOPLACES = Decimal(10) ** -2
-        data["today_change"] = today_change.quantize(TWOPLACES)
-        data["today_change_perc"] = today_change_perc.quantize(TWOPLACES)
+        data["today_change"] = utils.round_decimal(today_change)
+        data["today_change_perc"] = utils.round_decimal(today_change_perc)
 
     def get(self, request, *args, **kwargs):
         security = self.get_object()

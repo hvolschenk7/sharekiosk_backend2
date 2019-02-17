@@ -19,6 +19,7 @@ class Holdings(TimeStampedModel):
     account_id = models.CharField(
         _("registry broker account ID"),
         max_length=32,
+        db_index=True,
         validators=[isdigit],
         help_text=_(
             "The unique broker account identifier that was assigned by the registry."
@@ -170,6 +171,7 @@ class Transaction(TimeStampedModel):
     account_id = models.CharField(
         _("registry broker account ID"),
         max_length=32,
+        db_index=True,
         validators=[isdigit],
         help_text=_(
             "The unique broker account identifier that was assigned by the registry."

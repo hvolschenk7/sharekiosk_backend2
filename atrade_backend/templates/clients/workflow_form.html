@@ -69,7 +69,13 @@
         </div>
     {% endif %}
     <div class="row my-4">
-        <div class="col"><h5>Workflow history:</h5></div>
+        <div class="col">
+            <div class="hr-divider pt-3 pb-3">
+                <h3 class="hr-divider-content hr-divider-heading">
+                    Workflow history
+                </h3>
+            </div>
+        </div>
     </div>
     {% render_workflow_comment_list for object %}
 </div>

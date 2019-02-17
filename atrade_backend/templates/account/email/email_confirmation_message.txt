@@ -1,4 +1,4 @@
-{% load account %}{% user_display user as user_display %}{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone%}Hallo from {{ broker_name }}!
+{% load account %}{% user_display user as user_display %}{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone%}Hello from {{ broker_name }}!
 
 You are receiving this e-mail because user '{{ user_display }}' has supplied us with this address as the one to use to connect their account.
 

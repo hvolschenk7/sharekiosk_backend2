@@ -1,5 +1,6 @@
 from _socket import timeout
 from datetime import datetime
+from decimal import Decimal
 from unittest import mock
 
 from django.utils import timezone
@@ -36,15 +37,15 @@ def test_can_connect_timeout():
 
 
 def test_render_value_number():
-    assert utils.render_value(1000) == "1,000"
-    assert utils.render_value(10000) == "10,000"
-    assert utils.render_value(10000.000000) == "10,000"
+    assert utils.render_value(1000, decimals=0) == "1,000"
+    assert utils.render_value(10000, decimals=0) == "10,000"
+    assert utils.render_value(10000.000000, decimals=0) == "10,000"
 
 
 def test_render_value_amount():
-    assert utils.render_value(1000, is_cash_value=True) == "1,000.00"
-    assert utils.render_value(10000, is_cash_value=True) == "10,000.00"
-    assert utils.render_value(10000.125000, is_cash_value=True) == "10,000.12"
+    assert utils.render_value(1000) == "1,000.00"
+    assert utils.render_value(10000) == "10,000.00"
+    assert utils.render_value(10000.125000) == "10,000.12"
 
 
 # Assumes market hours is 8:30 to 16:30
@@ -192,3 +193,10 @@ def test_get_duplicate_keys():
     d = {"key_a": {"key_a_a": "A"}, "key_b": {"key_b": "B"}}
 
     assert utils.get_duplicate_keys(d) == {"key_b"}
+
+
+def test_round_decimal():
+    assert str(utils.round_decimal(Decimal(12.3456), 0)) == "12"
+    assert str(utils.round_decimal(Decimal(12.3456), 1)) == "12.3"
+    assert str(utils.round_decimal(Decimal(12.3456), 2)) == "12.35"
+    assert str(utils.round_decimal(Decimal(12.3456), 3)) == "12.346"

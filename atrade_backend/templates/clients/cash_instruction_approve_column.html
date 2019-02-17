@@ -1,0 +1,6 @@
+{% if record.status == record.STATUS_CHOICES.new and perms.clients.update_cashinstruction %}
+    <form id="id-cashinstruction-approve-{{ record.id }}" action="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.approved %}" method="post">
+        {% csrf_token %}
+         <input id="submit-approve-{{ record.id }}" name="submit" value="Approve" class="btn btn-pill btn-xs btn-success" type="submit">
+    </form>
+{% endif %}

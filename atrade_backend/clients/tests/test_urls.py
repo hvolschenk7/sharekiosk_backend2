@@ -65,6 +65,49 @@ def test_fica_upload_api_v1():
     )
 
 
+def test_cash_instruction_list(proto_client_individual):
+    assert (
+        reverse("clients:cash_instruction_list", kwargs={"uuid": proto_client_individual.uuid})
+        == f"/clients/cash_instruction/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(f"/clients/cash_instruction/{proto_client_individual.uuid}/").view_name
+        == "clients:cash_instruction_list"
+    )
+
+
+def test_cash_instruction_create(proto_client_individual):
+    assert (
+        reverse(
+            "clients:cash_instruction_create",
+            kwargs={"uuid": proto_client_individual.uuid},
+        )
+        == f"/clients/cash_instruction/create/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(
+            f"/clients/cash_instruction/create/{proto_client_individual.uuid}/"
+        ).view_name
+        == "clients:cash_instruction_create"
+    )
+
+
+def test_cash_instruction_update():
+    assert (
+        reverse(
+            "clients:cash_instruction_update",
+            kwargs={"id": "12345", "status": 1},
+        )
+        == "/clients/cash_instruction/update/12345/1/"
+    )
+    assert (
+        resolve(
+            f"/clients/cash_instruction/update/12345/1/"
+        ).view_name
+        == "clients:cash_instruction_update"
+    )
+
+
 def test_list():
     assert reverse("clients:list") == "/clients/"
     assert resolve("/clients/").view_name == "clients:list"

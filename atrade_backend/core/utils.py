@@ -3,6 +3,7 @@ import logging
 import socket
 from contextlib import closing
 from datetime import timedelta
+from decimal import Decimal
 from socket import AF_INET, SOCK_STREAM
 from collections import MutableMapping, Mapping
 
@@ -153,17 +154,16 @@ def get_django_tables2_html(context, request, template_name=None):
         del table.context
 
 
-def render_value(value, is_cash_value=False):
+def render_value(value, decimals=2):
     """
-    Add thousands separator and set precision for decimal values to be rendered in the table.
+    Add thousands separator and set precision for decimal values to be rendered on screen.
+
     :param value: The value being rendered in the current column.
-    :param is_cash_value: Whether formatting should be applied for displaying cash values.
+    :param decimals: the number of decimal places to display
     :return: The value with thousands separator added, and two decimals for cash values.
     """
-    if is_cash_value:
-        return "{:0,.2f}".format(value)
-
-    return "{:0,.0f}".format(value)
+    format_string = "{:0,." + str(decimals) + "f}"
+    return format_string.format(value)
 
 
 def is_market_open():
@@ -365,3 +365,8 @@ def get_duplicate_keys(var):
     find_duplicates(var)
 
     return duplicates
+
+
+def round_decimal(value, decimals=2):
+    decimal_places = Decimal(10) ** (decimals * -1)
+    return value.quantize(decimal_places)

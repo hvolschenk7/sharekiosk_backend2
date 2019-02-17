@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from decimal import Decimal
 
 import pytest
 import uuid
@@ -22,6 +23,7 @@ from ...clients.tests.factories import (
     ContactFactory,
     CompanyFactory,
     TrustFactory,
+    CashInstructionFactory,
 )
 from ...clients.forms import (
     ClientForm,
@@ -30,7 +32,7 @@ from ...clients.forms import (
     CompanyClientForm,
     AlternateContactForm,
 )
-from ...clients.models import Client, AlternateContact, Document
+from ...clients.models import Client, AlternateContact, Document, CashInstruction
 from ...clients.views import (
     ClientView,
     ClientCreateView,
@@ -41,6 +43,9 @@ from ...clients.views import (
     WorkflowView,
     ClientAutoCompleteView,
     ClientAccountIDRedirectView,
+    CashInstructionCreateView,
+    CashInstructionListView,
+    CashInstructionUpdateView,
 )
 from ...core.views import NestedFormView
 
@@ -139,6 +144,321 @@ class TestNestedFormView:
             view.error_message
             == "Error creating new Client - please review validation errors for details."
         )
+
+
+class TestCashInstructionListView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(
+                f"/clients/cash_instruction/",
+                follow=False,
+                kwargs={"uuid": uuid.uuid4()},
+            )
+            request.user = logged_in_user
+            CashInstructionListView.as_view()(request)
+
+    def test_get_authorized_view(self, client, logged_in_user):
+        proto_client = IndividualClientFactory.create()
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.get(
+            f"/clients/cash_instruction/{proto_client.uuid}/", follow=False
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/cash_instruction_list.html"
+
+    def test_get_404(self, rf, admin_user):
+        with pytest.raises(Http404):
+            request = rf.get(f"/clients/cash_instruction/", follow=False)
+            request.user = admin_user
+            CashInstructionListView.as_view()(request, uuid=uuid.uuid4())
+
+    def test_get_context_data_adds_client_to_context(self, rf):
+        proto_client = IndividualClientFactory.create()
+        test_view = CashInstructionListView()
+        test_view.object_list = []
+        test_view.client = proto_client
+        request = rf.get(
+            "/clients/cash_instruction/", kwargs={"uuid": proto_client.uuid}
+        )
+        test_view.request = request
+
+        assert test_view.get_context_data()["object"] == proto_client
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_new_instruction_button_if_not_authorized(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        with pytest.raises(NoSuchElementException):
+            proto_client = IndividualClientFactory.create()
+            content_type = ContentType.objects.get_for_model(CashInstruction)
+
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_cashinstruction", content_type=content_type
+                )
+            )
+            authenticated_browser.get(
+                f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+            )
+            authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_shows_new_instruction_button_if_authorized(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        proto_client = IndividualClientFactory.create()
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="add_cashinstruction", content_type=content_type
+            ),
+        )
+        authenticated_browser.get(
+            f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+        )
+        authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_instructions(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(50.00),
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        pending_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(100.00),
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+        admin_browser.get(
+            f"{live_server.url}/clients/cash_instruction/{proto_client_individual_with_holdings.uuid}/"
+        )
+
+        # 'Cash' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='Cash']"
+        ).get_attribute("class")
+
+        # Shows the two deposit instructions
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+
+        # Shows approve and cancel button for new instruction
+        admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
+        admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+
+        try:
+            # Does not show approve and cancel button for other instruction
+            admin_browser.find_element_by_id(f"submit-approve-{pending_instruction.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+    @pytest.mark.webtest
+    def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
+        self,
+        live_server,
+        authenticated_browser,
+        logged_in_user,
+        proto_client_individual_with_holdings,
+    ):
+
+        instruction_content_type = ContentType.objects.get_for_model(CashInstruction)
+        client_content_type = ContentType.objects.get_for_model(Client)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=instruction_content_type
+            ),
+            Permission.objects.get(
+                codename="view_client", content_type=client_content_type
+            ),
+        )
+
+        new_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(50.00),
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        pending_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(100.00),
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+        authenticated_browser.get(
+            f"{live_server.url}/clients/cash_instruction/{proto_client_individual_with_holdings.uuid}/"
+        )
+
+        # 'Cash' nav link is active
+        assert "active" in authenticated_browser.find_element_by_xpath(
+            "//a[text()='Cash']"
+        ).get_attribute("class")
+
+        # Shows the two deposit instructions
+        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+
+        # Does not show any approve or cancel buttons
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-approve-{new_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-cancel-{new_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-approve-{pending_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-cancel-{pending_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+
+class TestCashInstructionCreateView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            client = IndividualClientFactory.create()
+
+            request = rf.get(
+                f"/clients/cash_instruction/create/",
+                follow=False,
+                kwargs={"uuid": client.uuid},
+            )
+            request.user = logged_in_user
+            CashInstructionCreateView.as_view()(request)
+
+    def test_get_authorized_add(self, client, logged_in_user):
+        proto_client = IndividualClientFactory.create()
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="add_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.get(
+            f"/clients/cash_instruction/create/{proto_client.uuid}/", follow=False
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/cash_instruction_form.html"
+
+
+class TestCashInstructionUpdateView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        with pytest.raises(PermissionDenied):
+            request = rf.get(
+                f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.approved}/",
+                follow=False,
+            )
+            request.user = logged_in_user
+            CashInstructionUpdateView.as_view()(request)
+
+    def test_post_authorized_update_updates_status(self, client, logged_in_user):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="change_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.post(
+            f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.approved}/",
+            follow=True,
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/cash_instruction_list.html"
+
+        instruction.refresh_from_db()
+        assert instruction.status == CashInstruction.STATUS_CHOICES.approved
+
+    def test_post_only_allows_status_changes_for_approved_and_cancelled(self, client, logged_in_user):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="change_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.post(
+            f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.reconciled}/",
+            follow=True,
+        )
+
+        assert response.status_code == 400  # Bad request status code
+
+    def test_get_404(self, rf, admin_user):
+        with pytest.raises(Http404):
+            request = rf.post(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.approved}/", follow=False)
+            request.user = admin_user
+            CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.approved)
+
+    def test_get_returns_405(self, rf, admin_user):
+        request = rf.get(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.approved}/", follow=False)
+        request.user = admin_user
+        response = CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.approved)
+
+        assert response.status_code == 405
 
 
 class TestClientAccountIDRedirectView:

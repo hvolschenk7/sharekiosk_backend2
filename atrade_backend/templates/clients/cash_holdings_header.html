@@ -1,0 +1,40 @@
+{% load humanize %}
+
+<div class="row">
+    <div class="col">
+        <div class="hr-divider pt-3 pb-3">
+            <h3 class="hr-divider-content hr-divider-heading">
+                Cash holdings
+            </h3>
+        </div>
+        <div class="list-group">
+            <div class="list-group-item justify-content-between border-0 d-flex">
+                Available
+                <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
+                <span>
+                    {{ object.cash_available|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-item justify-content-between border-0 d-flex">
+                Locked by registry
+                <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
+                <span>
+                    {{ object.cash_locked|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-item justify-content-between border-0 d-flex">
+                Pending deposits / withdrawals
+                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                <span>
+                    {{ object.cash_pending|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-header justify-content-between border-0 d-flex">
+                Balance
+                <span>
+                    {{ object.cash_balance|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>

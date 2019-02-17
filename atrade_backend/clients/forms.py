@@ -1,6 +1,7 @@
 import django
+from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Fieldset, Field
+from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
 from django.forms import Form, ModelForm, ModelChoiceField
 from django.forms.utils import ErrorList
@@ -25,7 +26,7 @@ from .models import (
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-)
+    CashInstruction)
 from ..users.models import User
 
 
@@ -384,3 +385,23 @@ class DocumentFormHelper(FormHelper):
         self.layout = Layout(field_set)
 
         self.form_id = "document-list-form"
+
+
+class CashInstructionForm(ModelForm):
+
+    class Meta:
+        model = CashInstruction
+        fields = ["client", "instruction_type", "amount"]
+
+
+class CashInstructionFormHelper(FormHelper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.form_class = "form-inline"
+        self.field_template = "bootstrap4/layout/inline_field.html"
+
+        self.layout = Layout(
+            Div(InlineField("instruction_type", css_class="custom-select"), css_class="col-md-3"),
+            Div("amount", css_class="col-md-9")
+        )

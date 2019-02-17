@@ -2,7 +2,9 @@ from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
+from django.core.exceptions import ValidationError, SuspiciousOperation
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
 from django.http import HttpResponseRedirect
@@ -11,20 +13,36 @@ from django.template.context_processors import csrf
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views import View
-from django.views.generic import UpdateView, CreateView, DetailView, RedirectView
-from django_tables2 import columns, tables, SingleTableView, A
+from django.views.generic import (
+    UpdateView,
+    CreateView,
+    DetailView,
+    RedirectView,
+)
+from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.core import utils
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
-from .models import Client, Document, Individual, Company, JuristicPersonMixin, Trust
+from .models import (
+    Client,
+    Document,
+    Individual,
+    Company,
+    JuristicPersonMixin,
+    Trust,
+    CashInstruction,
+)
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
     DocumentForm,
     DocumentFormHelper,
     TrustClientForm,
+    CashInstructionForm,
+    CashInstructionFormHelper,
 )
 
 
@@ -65,6 +83,174 @@ def _get_client_type_options():
         client_type_options[slugify(client_type)] = client_type
 
     return client_type_options
+
+
+class CashInstructionTable(tables.Table):
+    class Meta:
+        model = CashInstruction
+        fields = (
+            "status",
+            "amount",
+            "status_message",
+            "created_by",
+            "created",
+            "approve",
+            "cancel",
+        )
+        sequence = fields
+        attrs = {"class": "table text-nowrap"}
+
+    status_message = columns.Column(
+        verbose_name="Message",
+        accessor="status_message",
+    )
+
+    created_by = columns.Column(
+        linkify=("users:detail", [A("created_by.uuid")]),
+    )
+
+    created = columns.DateColumn(format="D, N j, Y, G:i")
+
+    approve = TemplateColumn(
+        verbose_name="",
+        template_name="clients/cash_instruction_approve_column.html",
+        orderable=False,
+        accessor="approve"
+    )
+
+    cancel = TemplateColumn(
+        verbose_name="",
+        template_name="clients/cash_instruction_cancel_column.html",
+        orderable=False,
+        accessor="cancel"
+    )
+
+    def render_amount(self, value):
+        return utils.render_value(value)
+
+
+class CashInstructionListView(LoginRequiredMixin, PermissionRequiredMixin, SingleTableView):
+    """
+    Renders the list of cash instructions for the client specified by the UUID parameter.
+    """
+    permission_required = "clients.view_cashinstruction"
+    template_name = "clients/cash_instruction_list.html"
+
+    ordering = "modified"
+
+    model = CashInstruction
+    table_class = CashInstructionTable
+
+    def get_queryset(self):
+        self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+        self.queryset = CashInstruction.objects.filter(client=self.client)
+
+        return super().get_queryset()
+
+    def get_context_data(self, *, object_list=None, **kwargs):
+        context = {
+            "object": self.client,
+            "zanibal_url": get_zanibal_url_for_client(self.client)
+        }
+        return super().get_context_data(**context)
+
+
+cash_instruction_list_view = CashInstructionListView.as_view()
+
+
+class CashInstructionCreateView(
+    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView
+):
+    permission_required = "clients.add_cashinstruction"
+    template_name = "clients/cash_instruction_form.html"
+
+    model = CashInstruction
+    form_class = CashInstructionForm
+
+    def get_success_url(self):
+        return reverse(
+            "clients:cash_instruction_list", kwargs={"uuid": self.kwargs["uuid"]}
+        )
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} created!"
+
+    @property
+    def error_message(self):
+        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+
+    def get_form_kwargs(self):
+        """
+        :return: The form context, with the client ID injected into the context for the form that will be submitted.
+        """
+        kwargs = super().get_form_kwargs()
+
+        if self.request.method.lower() in ('post', 'put'):
+            client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+
+            kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
+            kwargs["data"].update({
+                "client": str(client.id)
+            })
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+        helper = CashInstructionFormHelper()
+
+        context["object"] = client
+        context["helper"] = helper
+        context["zanibal_url"] = get_zanibal_url_for_client(client)
+
+        return context
+
+
+cash_instruction_create_view = CashInstructionCreateView.as_view()
+
+
+class CashInstructionUpdateView(
+    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, RedirectView
+):
+    """
+    User's should only be able to either 'approve', or 'reject' a cash instruction - all other fields are
+    read-only.
+
+    As such, we don't need a conventional Django 'update' screen and instead rely on using a post request for
+    updating the CashInstruction's status and then redirecting back to the list view.
+    """
+    permission_required = "clients.change_cashinstruction"
+    http_method_names = ["post"]  # Only accept 'POST' requests
+
+    def get_redirect_url(self, id, status):
+        return reverse(
+            "clients:cash_instruction_list", kwargs={"uuid": self.instruction.client.uuid}
+        )
+
+    def post(self, request, *args, **kwargs):
+        self.instruction = get_object_or_404(CashInstruction, id=kwargs["id"])
+
+        # Set the status as well as the user that made the change.
+        status = kwargs["status"]
+        if status not in [CashInstruction.STATUS_CHOICES.approved, CashInstruction.STATUS_CHOICES.cancelled]:
+            # UI only allows status changes to 'approved' or 'cancelled' - something suspicious here...
+            raise SuspiciousOperation()
+        else:
+            self.instruction.status = status
+            self.instruction.status_message = f"{CashInstruction.STATUS_CHOICES[status]} by { request.user }"
+
+            try:
+                self.instruction.save()
+                messages.success(self.request, f"Cash instruction {CashInstruction.STATUS_CHOICES[status]}!")
+            except ValidationError as e:
+                messages.error(self.request, " ".join(e.messages))
+
+        return super().post(request, *args, **kwargs)
+
+
+cash_instruction_update_view = CashInstructionUpdateView.as_view()
 
 
 class ClientTable(tables.Table):
@@ -270,7 +456,7 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
 
         # Copy residential address to postal address, if required.
         if (
-            self.request.method in ("POST", "PUT")
+            self.request.method.lower() in ("post", "put")
             and data.get("postal-checkbox", "") == "on"
         ):
             new_data = data.copy()

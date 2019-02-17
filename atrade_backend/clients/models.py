@@ -1,5 +1,7 @@
+import decimal
 import re
 from datetime import datetime
+from decimal import Decimal
 
 from allauth.account.adapter import get_adapter
 from django.conf import settings
@@ -8,7 +10,7 @@ from django.core import validators
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.encoding import force_text
@@ -20,6 +22,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
+from atrade_backend.registry.models import Holdings
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import ClientQueryset, DocumentTypeQueryset
@@ -474,7 +477,9 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     class Meta:
         abstract = True
-        _newly_ficad = False  # Whether this record as FICA'd on the previous save or not
+        _newly_ficad = (
+            False
+        )  # Whether this record as FICA'd on the previous save or not
 
 
 class IdentifierType(AuditedModel, DateFramedModel):
@@ -1093,6 +1098,134 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
         # ]
 
+    def _get_cash_holdings(self):
+        """
+        :return: The 'Cash' component of the Client's holdings as recorded by the registry.
+        :raises: Holdings.DoesNotExist if no records can be found due to (1) the Client not having a registry
+        broker account number assigned yet or (2) no holdings having been pulled for this client yet.
+        """
+        if self.account_id is None:
+            raise Holdings.DoesNotExist  # Short circuit optimization
+
+        return Holdings.objects.get(
+            account_id=self.account_id, symbol=Holdings.CASH_SYMBOL
+        )
+
+    def _get_holdings_cash_value(self, type_):
+        """
+        :param type_: The type  of cash holdings to retrieve (either 'available_cash', 'locked_cash',
+        or 'cash_balance'
+        :return: The decimal value of the requested cash component for the Client.
+        """
+        try:
+            return getattr(self._get_cash_holdings(), type_)
+        except Holdings.DoesNotExist:
+            return Decimal(0.00)
+
+    def _get_pending_cash_instructions(self):
+        """
+        :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
+        fall into this category: instructions that have either
+
+            (1) not been processed by the registry yet (i.e. 'pending' - cash instruction registry API net
+            yet invoked), or
+
+            (2) instructions that have been processed by the registry put have not yet been reconciled against
+            the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
+        """
+        return CashInstruction.objects.filter(
+            client=self,
+            status__in=[
+                CashInstruction.STATUS_CHOICES.pending,
+                CashInstruction.STATUS_CHOICES.processed,
+            ]
+        )
+
+    def _get_pending_cash_value(self):
+        """
+        :return: The total value of all pending cash transactions in Decimal format.
+        """
+        pending_cash = Decimal(0.00)
+
+        pending_instructions = self._get_pending_cash_instructions()
+
+        if pending_instructions.exists():
+            pending_cash = pending_instructions.aggregate(Sum("amount"))["amount__sum"]
+
+        return pending_cash
+
+    def _get_total_cash(self):
+        """
+        :return:  Total cash, defined as the Client's registry cash balance plus any pending instructions that
+        have been loaded on our backend.
+        """
+        return self.cash_balance + abs(self.cash_pending)
+
+    @cached_property
+    def cash_available(self):
+        """
+        :return: Cash available to trade as determined by the registry. We specifically ignore any pending deposits
+        and withdrawals that have been loaded on the backend system - assuming this cash has to clear first
+        before it can affect the available cash balance.
+        """
+        return self._get_holdings_cash_value("available_cash")
+
+    def cash_available_perc(self):
+        """
+        :return: The available cash, expressed as a percentage of total cash holdings.
+        """
+        try:
+            return (
+                utils.round_decimal(self.cash_available / self._get_total_cash()) * 100
+            )
+        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+            return Decimal(0.00)
+
+    @cached_property
+    def cash_locked(self):
+        """
+        :return: The total value of cash that has been locked by the registry (e.g. due to pending buy orders),
+        expressed as a negative value.
+        """
+        return abs(self._get_holdings_cash_value("locked_cash")) * -1  # Locked cash should always be negative
+
+    def cash_locked_perc(self):
+        """
+        :return: Locked cash as a percentage of total cash.
+        """
+        try:
+            return (
+                abs(utils.round_decimal(self.cash_locked / self._get_total_cash()) * 100)
+            )
+        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+            return Decimal(0.00)
+
+    @cached_property
+    def cash_pending(self):
+        """
+        :return: Total value of all pending cash instructions.
+        """
+        return self._get_pending_cash_value()
+
+    def cash_pending_perc(self):
+        """
+        :return: The total value of pending cash instructions as a percentage of total cash.
+        """
+        try:
+            return (
+                abs(utils.round_decimal(self.cash_pending / self._get_total_cash()) * 100)
+            )
+        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+            return Decimal(0.00)
+
+    @cached_property
+    def cash_balance(self):
+        """
+        :return: The Client's cash balance as determined by the registry, plus the absolute value of any pending
+        cash instructions that have been loaded on the backend.
+        """
+        return self._get_holdings_cash_value("cash_balance") + abs(self.cash_pending)
+
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 
@@ -1221,7 +1354,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 user_name = "team member"
 
             ctx["user_name"] = user_name
-            ctx["client_detail_url"] = f"{settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+            ctx[
+                "client_detail_url"
+            ] = f"{settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
 
             get_adapter().send_mail(email_template, user.email, ctx)
 
@@ -1392,3 +1527,121 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     def __str__(self):
         return f"{self.file}"
+
+
+class CashInstruction(AuditedModel):
+    TYPE_CHOICES = Choices((1, "deposit", _("Deposit")), (2, "withdraw", _("Withdraw")))
+
+    STATUS_CHOICES = Choices(
+        (1, "new", _("New")),
+        (2, "approved", _("Approved")),
+        (3, "pending", _("Pending")),
+        (4, "processed", _("Processed")),
+        (5, "reconciled", _("Reconciled")),
+        (6, "cancelled", _("Cancelled")),
+        (7, "failed", _("Failed")),
+    )
+
+    client = models.ForeignKey(
+        Client,
+        related_name="instructions",
+        on_delete=models.PROTECT,
+        help_text=_("Required. The client that this instruction is for."),
+    )
+
+    instruction_type = models.IntegerField(
+        _("transaction type"),
+        choices=TYPE_CHOICES,
+        help_text=_("Required. The type of transaction to be processed."),
+    )
+
+    amount = models.DecimalField(
+        _("amount"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Required. The amount that this instruction is for."),
+    )
+
+    status = models.IntegerField(
+        _("status"),
+        choices=STATUS_CHOICES,
+        default=1,
+        help_text=_("Required. Status of the instruction."),
+    )
+
+    status_message = models.CharField(
+        _("status message"),
+        max_length=150,
+        help_text=_(
+            "Required. Status message or reason received from the party that processed the instruction."
+        ),
+    )
+
+    class Meta:
+        verbose_name = _("cash instruction")
+        verbose_name_plural = _("cash instructions")
+
+    change_tracker = AuditedModelFieldTracker()
+
+    def _validate_state_transition(self):
+        """
+        Ensure that approval / cancellation can only be done if instruction is still 'New' (i.e. hasn't been
+        submitted to the registry.
+
+        :raises: ValidationError if the current state is not 'New'.
+        """
+        if self.change_tracker.saved_data:
+            saved_status = self.change_tracker.saved_data["status"]
+            new_status = self.change_tracker.instance.status
+
+            if (
+                new_status in [self.STATUS_CHOICES.approved, self.STATUS_CHOICES.cancelled]
+                and saved_status != self.STATUS_CHOICES.new
+            ):
+                # Only 'New' instructions can be approved or cancelled.
+                raise ValidationError(
+                    _(
+                        "Instructions that are not in a 'New' status cannot be %(new_status)s."
+                    ),
+                    code="status_change_not_new",
+                    params={"new_status": self.STATUS_CHOICES[new_status].lower()},
+                )
+
+    def _validate_amount_sign(self):
+        """
+        Ensure that deposits and withdrawals are saved as positive and negative values respectively
+        """
+        if (self.instruction_type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
+            self.instruction_type == self.TYPE_CHOICES.withdraw and self.amount > 0
+        ):
+            self.amount = self.amount * -1
+
+    def _validate_available_cash(self):
+        if self.instruction_type == self.TYPE_CHOICES.withdraw and self.client.cash_available < abs(self.amount):
+            raise ValidationError(
+                _(
+                    "Withdrawal request exceeds cash available (%(cash_available)s)."
+                ),
+                code="insufficient_funds",
+                params={"cash_available": utils.round_decimal(self.client.cash_available)},
+            )
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+
+        self._validate_state_transition()
+        self._validate_amount_sign()
+        self._validate_available_cash()
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+    def __str__(self):
+        return (
+            f"{self.instruction_type} {self.amount} for {self.client.get_full_name()}."
+        )

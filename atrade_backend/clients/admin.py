@@ -39,6 +39,20 @@ class BankAdmin(admin.ModelAdmin):
     list_filter = ("name", "created", "modified")
 
 
+@admin.register(models.CashInstruction)
+class CashInstructionAdmin(admin.ModelAdmin):
+    list_display = (
+        "client",
+        "instruction_type",
+        "amount",
+        "status",
+        "created",
+        "modified",
+    )
+    search_fields = ("client__account_id",)
+    list_filter = ("instruction_type", "status", "created", "modified")
+
+
 @admin.register(models.ClientGroup)
 class ClientGroupAdmin(admin.ModelAdmin):
     list_display = (
