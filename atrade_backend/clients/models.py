@@ -1643,5 +1643,5 @@ class CashInstruction(AuditedModel):
 
     def __str__(self):
         return (
-            f"{self.instruction_type} {self.amount} for {self.client.get_full_name()}."
+            f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
         )

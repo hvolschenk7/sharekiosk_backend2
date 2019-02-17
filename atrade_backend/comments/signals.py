@@ -15,7 +15,7 @@ from ..clients.models import (
     ResidentialAddress,
     BankAccount,
     AlternateContact,
-)
+    CashInstruction)
 from ..users.models import User
 from ..comments.models import WorkflowComment
 from ..core.fields import AuditedModelFieldTracker
@@ -33,6 +33,7 @@ from ..core.fields import AuditedModelFieldTracker
 @receiver(post_save, sender=ResidentialAddress)
 @receiver(post_save, sender=BankAccount)
 @receiver(post_save, sender=AlternateContact)
+@receiver(post_save, sender=CashInstruction)
 def log_changes(sender, instance, **kwargs):
     """
     Log all changes that are made to the relevant sender model instances.
@@ -59,19 +60,28 @@ def log_changes(sender, instance, **kwargs):
         "modified",
         "modified_by_id",
     ]  # Don't log changes to these fields.
-    logged_changes = {
-        field: value
-        for field, value in changed_fields.items()
-        if field not in ignore_changes
-    }
+
+    logged_changes = {}
+    for field, old_value in changed_fields.items():
+        if field in ignore_changes:
+            continue
+
+        new_value = getattr(instance, field)
+
+        model_field = instance._meta.get_field(field)
+        if model_field.choices:
+            old_value = model_field.choices[old_value]
+            new_value = model_field.choices[new_value]
+
+        logged_changes[field] = (old_value, new_value)
 
     if len(logged_changes) > 0:
 
         instance_name = force_text(sender._meta.verbose_name).lower()
-        change_log = f"Modified {instance_name} details:\n\n"
+        change_log = f"Modified {instance_name} details for record '{str(instance)}'\n\n"
 
-        for field, value in logged_changes.items():
-            change_log += f"'{field.capitalize()}' from '{value}' to '{force_text(getattr(instance, field))}'\n"
+        for field, values in logged_changes.items():
+            change_log += f"'{field.capitalize()}' from '{values[0]}' to '{values[1]}'\n"
 
         WorkflowComment.log_workflow_comment(
             get_current_authenticated_user(), instance, change_log
