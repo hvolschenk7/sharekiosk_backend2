@@ -220,7 +220,9 @@ class AddressMigrationSerializerMixinV1:
                     ret["province"] = province[0]
                     return ret
 
-            raise ValidationError(_("Invalid province."), code="invalid_province")
+            raise ValidationError(
+                {"province": _("Invalid province.")}, code="invalid_province"
+            )
 
         return ret
 
