@@ -208,8 +208,8 @@ class AddressMigrationSerializerMixinV1:
         if ret is empty:
             return ret
 
-        province_name = ret["province"]
-        if province_name not in AddressModel.PROVINCE_CHOICES:
+        province_name = ret.get("province", None)
+        if province_name is not None and province_name not in AddressModel.PROVINCE_CHOICES:
             # Not a valid choice, check capitalization
             for province in AddressModel.PROVINCE_CHOICES:
                 if province_name.lower() == province[0].lower():
