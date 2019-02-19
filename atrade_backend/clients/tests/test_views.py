@@ -414,6 +414,7 @@ class TestCashInstructionUpdateView:
                 codename="change_cashinstruction", content_type=content_type
             )
         )
+
         response = client.post(
             f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.approved}/",
             follow=True,

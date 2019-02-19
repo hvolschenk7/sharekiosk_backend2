@@ -9,6 +9,7 @@
             "name": "A-Trade",
             "registry_id": "A_TRADE",
             "exchange_id": "11339",
+            "socgen_reference_number": "01N5725830000",
             "website_url": "atrade.co.za",
             "trading_url": "platform.atrade.co.za",
             "email_confirmation_url": "https://platform.atrade.co.za/page,Guest.VerifyEmailFromKey?key=%s",

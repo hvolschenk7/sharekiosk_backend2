@@ -1,5 +1,8 @@
+from collections import OrderedDict
 from contextlib import contextmanager
+from decimal import Decimal
 
+import coreapi
 import dramatiq
 import pytest
 from unsync import unsync
@@ -11,7 +14,10 @@ from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
 from atrade_backend.clickatell import utils
+from atrade_backend.clients.tests.factories import IndividualClientFactory
+from atrade_backend.registry.models import Holdings
 from atrade_backend.registry.signals import update_registry_client_record
+from atrade_backend.registry.tests.factories import HoldingsFactory
 from .users.tests.factories import UserFactory, get_test_password
 from django.db.models.signals import post_save
 
@@ -61,6 +67,9 @@ def global_setup():
     # Don't send any text messages during testing
     disable_sms_sending()
 
+    # Don't perform any REST API calls
+    disable_rest_api_actions()
+
 
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running
@@ -92,6 +101,33 @@ def dummy_send_text_message(client, message):
 
 def disable_sms_sending():
     utils.send_text_message = dummy_send_text_message
+
+
+def dummy_action(*args, **kwargs):
+    """
+    Just returns an empty action response stub
+    """
+    return OrderedDict(
+        [
+            (
+                "DummyAction",
+                OrderedDict(
+                    [
+                        ("DummyProperty1", "DummyValue1"),
+                        ("DummyProperty2", "DummyValue2"),
+                        ("DummyProperty3", "DummyValue3"),
+                    ]
+                ),
+            ),
+            ("ResponseId", 1),
+            ("Result", 1),
+            ("Reason", None),
+        ]
+    )
+
+
+def disable_rest_api_actions():
+    coreapi.Client.action = dummy_action
 
 
 @pytest.fixture(scope="session")
@@ -371,3 +407,23 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
         "atrade_backend.core.fields.get_current_authenticated_user",
         get_current_authenticated_user,
     )
+
+
+@pytest.fixture
+def proto_client_individual_with_holdings(db):
+    # A client with holdings assigned
+    client = IndividualClientFactory.create(
+        account_id="12345",
+        client_id="54321"
+    )
+
+    holdings = HoldingsFactory.create(
+        account_id=client.account_id,
+        client_id=client.client_id,
+        available_cash=Decimal(50.00),
+        locked_cash=Decimal(50.00),
+        cash_balance=Decimal(100.00),
+        symbol=Holdings.CASH_SYMBOL
+    )
+
+    return client

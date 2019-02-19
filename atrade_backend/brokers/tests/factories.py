@@ -7,6 +7,7 @@ class BrokerFactory(DjangoModelFactory):
     name = Faker("company")
     registry_id = Faker("pyint")
     exchange_id = Faker("pyint")
+    socgen_reference_number = Faker("word")
 
     schema_name = Faker("word")
 

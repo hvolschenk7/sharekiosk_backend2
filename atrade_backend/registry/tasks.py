@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from atrade_backend.brokers.models import Broker
 from atrade_backend.registry import utils
 from atrade_backend.core import utils as core_utils
 from atrade_backend.registry.models import Transaction
