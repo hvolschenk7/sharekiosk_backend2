@@ -91,7 +91,6 @@ def disconnect_signal_listeners():
     post_save.disconnect(update_registry_client_record, sender=Client)
 
 
-
 def dummy_send_text_message(client, message):
     """
     Just returns an empty message stub
@@ -248,7 +247,9 @@ def wait_for_ajax(browser, timeout=15):
 def broker():
     """
     Broker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
-    :return:
+
+    NOTE: Tests also need to include the 'transactional_db' fixture for
+          django_dramatiq.middleware.AdminMiddleware to work.
     """
     broker = dramatiq.get_broker()
     yield broker
@@ -260,7 +261,9 @@ def broker():
 def worker(broker):
     """
     Worker fixture for testing dramatiq - see: https://github.com/Bogdanp/django_dramatiq#using-pytest-django
-    :return:
+
+    NOTE: Tests also need to include the 'transactional_db' fixture for
+          django_dramatiq.middleware.AdminMiddleware to work.
     """
     worker = dramatiq.Worker(broker, worker_timeout=100)
     worker.start()

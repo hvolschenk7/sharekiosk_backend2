@@ -78,8 +78,7 @@ DRAMATIQ_BROKER = {
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",
         # "dramatiq.middleware.Callbacks",
-        # "dramatiq.middleware.Pipelines",
-        # "django_dramatiq.middleware.AdminMiddleware",  # Enabling this causes tests to hang for some reason.
+        "django_dramatiq.middleware.AdminMiddleware",
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ],
 }

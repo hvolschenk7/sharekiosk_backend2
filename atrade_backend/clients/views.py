@@ -289,6 +289,9 @@ class CashInstructionUpdateView(
         self.instruction.save()
 
         broker = Broker.objects.get(schema_name=connection.schema_name)
+
+        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
+        # follows
         tasks.submit_cash_instruction.send_with_options(
             args=(self.instruction.id, broker.registry_id), delay=delay, log_failures=True
         )

@@ -1,7 +1,7 @@
 import dramatiq
 
 
-def test_logging_middleware_logs_failures(broker, worker, caplog):
+def test_logging_middleware_logs_failures(transactional_db, broker, worker, caplog):
     @dramatiq.actor(max_retries=0)
     def do_work():
         raise RuntimeError("Some random exception!")
@@ -14,7 +14,7 @@ def test_logging_middleware_logs_failures(broker, worker, caplog):
     assert "Dramatiq task" not in caplog.text
 
 
-def test_logging_middleware_ignores_general_failures(broker, worker, caplog):
+def test_logging_middleware_ignores_general_failures(transactional_db, broker, worker, caplog):
     @dramatiq.actor(max_retries=0)
     def do_work():
         raise RuntimeError("Some random exception!")

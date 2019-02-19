@@ -399,7 +399,10 @@ class TestCashInstructionUpdateView:
             request.user = logged_in_user
             CashInstructionUpdateView.as_view()(request)
 
-    def test_post_authorized_update_updates_status(self, client, logged_in_user):
+    @pytest.mark.skip(
+        "To test views that contain dramtiq tasks: call task directly in the view instead of using the .send() method"
+    )
+    def test_post_authorized_update_updates_status(self, transactional_db, broker, worker, client, logged_in_user):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
