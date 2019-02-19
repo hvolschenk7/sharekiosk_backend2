@@ -44,7 +44,7 @@ from ...clients.views import (
     ClientAutoCompleteView,
     ClientAccountIDRedirectView,
     CashInstructionCreateView,
-    CashInstructionListView,
+    CashInstructionClientListView,
     CashInstructionUpdateView,
 )
 from ...core.views import NestedFormView
@@ -146,7 +146,7 @@ class TestNestedFormView:
         )
 
 
-class TestCashInstructionListView:
+class TestCashInstructionClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(
@@ -155,7 +155,7 @@ class TestCashInstructionListView:
                 kwargs={"uuid": uuid.uuid4()},
             )
             request.user = logged_in_user
-            CashInstructionListView.as_view()(request)
+            CashInstructionClientListView.as_view()(request)
 
     def test_get_authorized_view(self, client, logged_in_user):
         proto_client = IndividualClientFactory.create()
@@ -171,17 +171,17 @@ class TestCashInstructionListView:
         )
 
         assert response.status_code == 200
-        assert response.template_name[0] == "clients/cash_instruction_list.html"
+        assert response.template_name[0] == "clients/cash_instruction_client_list.html"
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
             request = rf.get(f"/clients/cash_instruction/", follow=False)
             request.user = admin_user
-            CashInstructionListView.as_view()(request, uuid=uuid.uuid4())
+            CashInstructionClientListView.as_view()(request, uuid=uuid.uuid4())
 
     def test_get_context_data_adds_client_to_context(self, rf):
         proto_client = IndividualClientFactory.create()
-        test_view = CashInstructionListView()
+        test_view = CashInstructionClientListView()
         test_view.object_list = []
         test_view.client = proto_client
         request = rf.get(
@@ -424,7 +424,7 @@ class TestCashInstructionUpdateView:
         )
 
         assert response.status_code == 200
-        assert response.template_name[0] == "clients/cash_instruction_list.html"
+        assert response.template_name[0] == "clients/cash_instruction_client_list.html"
 
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.processed

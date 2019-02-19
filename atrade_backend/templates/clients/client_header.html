@@ -52,7 +52,7 @@
                     {% endif %}
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_list' or request.resolver_match.url_name == 'cash_instruction_create' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' object.uuid %}">Cash</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_client_list' or request.resolver_match.url_name == 'cash_instruction_create' %} active {% endif %}" href="{% url 'clients:cash_instruction_client_list' object.uuid %}">Cash</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link  text-secondary" href="#">Portfolio</a>

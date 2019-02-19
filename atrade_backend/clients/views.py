@@ -16,11 +16,13 @@ from django.utils.text import slugify
 from django.utils import timezone
 from django.views import View
 from django.views.generic import UpdateView, CreateView, DetailView, RedirectView
+from django_filters.views import FilterView
 from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.brokers.models import Broker
+from atrade_backend.clients.filters import CashInstructionFilter, CashInstructionFilterHelper
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
@@ -41,8 +43,7 @@ from .forms import (
     DocumentFormHelper,
     TrustClientForm,
     CashInstructionForm,
-    CashInstructionFormHelper,
-)
+    CashInstructionFormHelper,)
 
 
 def _remove_alternate_contact_form_if_empty(forms):
@@ -88,22 +89,36 @@ class CashInstructionTable(tables.Table):
     class Meta:
         model = CashInstruction
         fields = (
+            "name",
             "status",
             "amount",
             "status_message",
             "created_by",
-            "created",
+            "modified",
             "approve",
             "cancel",
         )
         sequence = fields
-        attrs = {"class": "table text-nowrap"}
+
+    name = columns.Column(
+        verbose_name="Name",
+        accessor=A("client"),
+        order_by=(
+            "juristic_person_individual.contact.first_name",
+            "juristic_person_individual.contact.last_name",
+            "juristic_person_company.contact.first_name",
+            "juristic_person_company.contact.last_name",
+            "juristic_person_trust.contact.first_name",
+            "juristic_person_trust.contact.last_name",
+        ),
+        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
+    )
 
     status_message = columns.Column(verbose_name="Message", accessor="status_message")
 
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
-    created = columns.DateColumn(format="D, N j, Y, G:i")
+    modified = columns.DateColumn(format="D, N j, Y, G:i")
 
     approve = TemplateColumn(
         verbose_name="",
@@ -124,7 +139,7 @@ class CashInstructionTable(tables.Table):
 
 
 class CashInstructionListView(
-    LoginRequiredMixin, PermissionRequiredMixin, SingleTableView
+    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, FilterView, SingleTableView
 ):
     """
     Renders the list of cash instructions for the client specified by the UUID parameter.
@@ -133,10 +148,69 @@ class CashInstructionListView(
     permission_required = "clients.view_cashinstruction"
     template_name = "clients/cash_instruction_list.html"
 
-    ordering = "modified"
+    search_fields = [
+        "client__user__username",
+        "client__juristic_person_individual__identifier",
+        "client__juristic_person_company__registration_number",
+        "client__juristic_person_trust__trust_number",
+        "client__account_id",
+    ]
+
+    for person in JuristicPersonMixin.get_configured_person_types():
+        search_fields.append(f"client__{person}__contact__first_name")
+        search_fields.append(f"client__{person}__contact__last_name")
+        search_fields.append(f"client__{person}__contact__cell_phone")
+        search_fields.append(f"client__{person}__contact__email_address")
+
+    filterset_class = CashInstructionFilter
+
+    ordering = "-modified"
 
     model = CashInstruction
+    queryset = CashInstruction.objects.all()
     table_class = CashInstructionTable
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context["helper"] = CashInstructionFilterHelper()
+        context["redirect_url_name"] = "clients:cash_instruction_list"
+
+        return context
+
+
+cash_instruction_list_view = CashInstructionListView.as_view()
+
+
+class CashInstructionClientTable(CashInstructionTable):
+    class Meta:
+        fields = (
+            "status",
+            "amount",
+            "status_message",
+            "created_by",
+            "modified",
+            "approve",
+            "cancel",
+        )
+
+    name = None
+
+
+class CashInstructionClientListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SingleTableView
+):
+    """
+    Renders the list of cash instructions for the client specified by the UUID parameter.
+    """
+
+    permission_required = "clients.view_cashinstruction"
+    template_name = "clients/cash_instruction_client_list.html"
+
+    ordering = "-modified"
+
+    model = CashInstruction
+    table_class = CashInstructionClientTable
 
     def get_queryset(self):
         self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
@@ -152,7 +226,7 @@ class CashInstructionListView(
         return super().get_context_data(**context)
 
 
-cash_instruction_list_view = CashInstructionListView.as_view()
+cash_instruction_client_list_view = CashInstructionClientListView.as_view()
 
 
 class CashInstructionCreateView(
@@ -166,7 +240,7 @@ class CashInstructionCreateView(
 
     def get_success_url(self):
         return reverse(
-            "clients:cash_instruction_list", kwargs={"uuid": self.kwargs["uuid"]}
+            "clients:cash_instruction_client_list", kwargs={"uuid": self.kwargs["uuid"]}
         )
 
     @property
@@ -232,10 +306,7 @@ class CashInstructionUpdateView(
             )
 
     def get_redirect_url(self, id, status):
-        return reverse(
-            "clients:cash_instruction_list",
-            kwargs={"uuid": self.instruction.client.uuid},
-        )
+        return self.request.META["HTTP_REFERER"]
 
     def post(self, request, *args, **kwargs):
         self.instruction = get_object_or_404(CashInstruction, id=kwargs["id"])

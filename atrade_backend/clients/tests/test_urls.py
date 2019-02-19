@@ -65,14 +65,25 @@ def test_fica_upload_api_v1():
     )
 
 
-def test_cash_instruction_list(proto_client_individual):
+def test_cash_instruction_list():
     assert (
-        reverse("clients:cash_instruction_list", kwargs={"uuid": proto_client_individual.uuid})
+        reverse("clients:cash_instruction_list")
+        == f"/clients/cash_instructions/"
+    )
+    assert (
+        resolve(f"/clients/cash_instructions/").view_name
+        == "clients:cash_instruction_list"
+    )
+
+
+def test_cash_instruction_client_list(proto_client_individual):
+    assert (
+        reverse("clients:cash_instruction_client_list", kwargs={"uuid": proto_client_individual.uuid})
         == f"/clients/cash_instruction/{proto_client_individual.uuid}/"
     )
     assert (
         resolve(f"/clients/cash_instruction/{proto_client_individual.uuid}/").view_name
-        == "clients:cash_instruction_list"
+        == "clients:cash_instruction_client_list"
     )
 
 

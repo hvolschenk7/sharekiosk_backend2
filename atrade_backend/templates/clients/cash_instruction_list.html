@@ -1,33 +1,39 @@
 {% extends "base.html" %}
 {% load static i18n humanize %}
 {% load django_tables2 %}
-
-{% block title %}
-    {% if object %}
-        Client: {{ object.id }}
-    {% endif %}
-{% endblock %}
+{% load crispy_forms_tags %}
 
 {% block content %}
 <div class="col-md-9 content mt-md-4 mb-md-4">
-    {% include "clients/client_header.html" %}
-    {% include "clients/cash_holdings_header.html" %}
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Brokerage</h6>
+            <h2 class="dashhead-title">Cash Instructions</h2>
+        </div>
+    </div>
+    <form id="search" action="" method="GET">
+        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+        <div class="form-group mb-0">
+            <div class="form-row justify-content-between">
+                <div class="col-sm-0 col-md-6">
+                    {% crispy filter.form helper %}
+                </div>
+                <div class="col-sm-12 col-md-6">
+                    <div class="input-group mb-3">
+                        <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
+                         <!-- Preserve sort order between searches -->
+                        <div class="input-group-append">
+                            <button id="search-button" class="btn btn-outline-secondary" type="submit">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
     <div class="row">
         <div class="col">
-            <div class="hr-divider pt-3 pb-3">
-                <h3 class="hr-divider-content hr-divider-heading">
-                    Cash instructions
-                </h3>
-            </div>
             {% render_table table %}
         </div>
     </div>
-    {% if perms.clients.add_cashinstruction %}
-        <div class="form-group float-right">
-            <div class="">
-                <a id="new-button" class="btn btn-primary" href="{% url 'clients:cash_instruction_create' object.uuid %}" role="button">New Instruction</a>
-            </div>
-        </div>
-    {% endif %}
 </div>
 {% endblock content %}
