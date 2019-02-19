@@ -1,12 +1,9 @@
 import base64
-from decimal import Decimal
 
 import faker
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from atrade_backend.registry.models import Holdings
-from atrade_backend.registry.tests.factories import HoldingsFactory
 from ...clients.models import (
     ClientGroup,
     IdentifierType,
@@ -109,26 +106,6 @@ def proto_client_company():
 @pytest.fixture
 def proto_client_trust():
     return TrustClientFactory.build()
-
-
-@pytest.fixture
-def proto_client_individual_with_holdings(db):
-    # A client with holdings assigned
-    client = IndividualClientFactory.create(
-        account_id="12345",
-        client_id="54321"
-    )
-
-    holdings = HoldingsFactory.create(
-        account_id=client.account_id,
-        client_id=client.client_id,
-        available_cash=Decimal(50.00),
-        locked_cash=Decimal(50.00),
-        cash_balance=Decimal(100.00),
-        symbol=Holdings.CASH_SYMBOL
-    )
-
-    return client
 
 
 @pytest.fixture

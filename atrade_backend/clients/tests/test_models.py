@@ -161,7 +161,7 @@ class TestCashInstruction:
     @pytest.mark.parametrize(
         "status_choice",
         [
-            CashInstruction.STATUS_CHOICES.approved,
+            CashInstruction.STATUS_CHOICES.pending,
             CashInstruction.STATUS_CHOICES.cancelled,
         ],
     )

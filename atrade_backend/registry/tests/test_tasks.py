@@ -5,10 +5,10 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from atrade_backend.brokers.tests.factories import BrokerFactory
-from atrade_backend.clients.models import Client
+from atrade_backend.clients.models import Client, CashInstruction
 from ..api.serializers import HoldingsSerializerV1
 from ...registry.models import Holdings
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
 
 
@@ -140,3 +140,53 @@ def test_update_registry_client_record_subsequent_sync(create_update_client_succ
         client.refresh_from_db()
 
         assert client.registry_sync_time > sync_time
+
+
+def test_submit_cash_instruction_success_sets_status_and_message(
+    proto_client_individual_with_holdings, cash_instruction_withdrawal_success
+):
+    with mock.patch(
+        "atrade_backend.registry.tasks.coreapi.Client.action",
+        autospec=True,
+        return_value=cash_instruction_withdrawal_success,
+    ):
+        instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            amount=10.00,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        broker = BrokerFactory.build()
+        tasks.submit_cash_instruction(
+            instruction.id, broker.registry_id, "12345"
+        )
+
+        instruction.refresh_from_db()
+        assert instruction.status == CashInstruction.STATUS_CHOICES.processed
+        assert "Successfully processed by registry" in instruction.status_message
+
+
+def test_submit_cash_instruction_fail_sets_status_and_message(
+    proto_client_individual_with_holdings, cash_instruction_withdrawal_failure
+):
+    with mock.patch(
+        "atrade_backend.registry.tasks.coreapi.Client.action",
+        autospec=True,
+        return_value=cash_instruction_withdrawal_failure,
+    ):
+        instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            amount=10.00,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        broker = BrokerFactory.build()
+        tasks.submit_cash_instruction(
+            instruction.id, broker.registry_id, "12345"
+        )
+
+        instruction.refresh_from_db()
+        assert instruction.status == CashInstruction.STATUS_CHOICES.failed
+        assert "Some registry stated reason" in instruction.status_message

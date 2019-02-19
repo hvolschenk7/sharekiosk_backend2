@@ -1543,12 +1543,11 @@ class CashInstruction(AuditedModel):
 
     STATUS_CHOICES = Choices(
         (1, "new", _("New")),
-        (2, "approved", _("Approved")),
-        (3, "pending", _("Pending")),
-        (4, "processed", _("Processed")),
-        (5, "reconciled", _("Reconciled")),
-        (6, "cancelled", _("Cancelled")),
-        (7, "failed", _("Failed")),
+        (2, "pending", _("Pending")),
+        (3, "processed", _("Processed")),
+        (4, "reconciled", _("Reconciled")),
+        (5, "cancelled", _("Cancelled")),
+        (6, "failed", _("Failed")),
     )
 
     client = models.ForeignKey(
@@ -1604,13 +1603,13 @@ class CashInstruction(AuditedModel):
             new_status = self.change_tracker.instance.status
 
             if (
-                new_status in [self.STATUS_CHOICES.approved, self.STATUS_CHOICES.cancelled]
+                new_status in [self.STATUS_CHOICES.pending, self.STATUS_CHOICES.cancelled]
                 and saved_status != self.STATUS_CHOICES.new
             ):
                 # Only 'New' instructions can be approved or cancelled.
                 raise ValidationError(
                     _(
-                        "Instructions that are not in a 'New' status cannot be %(new_status)s."
+                        "Instructions that are not in a 'New' status cannot transition to a %(new_status)s status."
                     ),
                     code="status_change_not_new",
                     params={"new_status": self.STATUS_CHOICES[new_status].lower()},

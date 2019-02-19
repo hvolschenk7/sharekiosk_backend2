@@ -111,3 +111,38 @@ def create_update_client_success():
             ("Reason", None),
         ]
     )
+
+
+@pytest.fixture
+def cash_instruction_withdrawal_success():
+    return OrderedDict(
+        [
+            (
+                "CashInstruction",
+                OrderedDict(
+                    [
+                        ("ClientID", "1143189"),
+                        ("Account", "3759143"),
+                        ("BrokerID", "A_TRADE"),
+                        ("BrokerRepID", "TEST_REM"),
+                        ("InstructionType", 2),
+                        ("DepositDate", ""),
+                        ("DepRefNo", ""),
+                        ("DepositAmt", 0.00),
+                        ("WithdrawalAmt", 100.00),
+                    ]
+                ),
+            ),
+            ("ResponseId", 8601),
+            ("Result", 1),
+            ("Reason", None),
+        ]
+    )
+
+@pytest.fixture
+def cash_instruction_withdrawal_failure(cash_instruction_withdrawal_success):
+    failed_withdrawal = cash_instruction_withdrawal_success.copy()
+    failed_withdrawal["Result"] = 0
+    failed_withdrawal["Reason"] = "Some registry stated reason."
+
+    return failed_withdrawal

@@ -13,7 +13,7 @@ from atrade_backend.registry import utils
 from atrade_backend.core import utils as core_utils
 from atrade_backend.registry.models import Transaction
 from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
-from ..clients.models import Client
+from ..clients.models import Client, CashInstruction
 from ..registry.api import transports
 from ..registry.api.documents import RegistryDocument
 from ..core.models import ConnectionStatus
@@ -29,6 +29,7 @@ def check_registry_connection():
     Check the status of the connection to the 4AX registry.
 
     Will update the relevant ConnectionStatus database entry.
+
     :return: The newly created or updated ConnectionStatus object for the registry system.
     """
 
@@ -199,6 +200,7 @@ def _validate_registry_links(db_client: Client, registry_client):
 def update_registry_client_record(client_id, broker_registry_id):
     """
     Update or create a Client record at the registry.
+
     :param client_id: The 'id' of the Client instance to replicate to the registry.
     :return:
     """
@@ -312,3 +314,81 @@ def update_registry_client_record(client_id, broker_registry_id):
             f"Error updating registry client record for {client}: "
             f"{response['ResponseId']} - {response['Reason']}."
         )
+
+
+# Retry forever, timeout after 5 minutes
+@dramatiq.actor(time_limit=300_000)
+def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_registry_id):
+    """
+    Submit a new cash instruction to the registry.
+
+    :param instruction_id: The 'id' of the CashInstruction instance to submit to the registry.
+    :return:
+    """
+    with transaction.atomic():
+        instruction = (
+            CashInstruction.objects.select_related(
+                "client",
+                "client__juristic_person_individual",
+                "client__juristic_person_individual__contact",
+                "client__juristic_person_company",
+                "client__juristic_person_company__contact",
+                "client__juristic_person_trust",
+                "client__juristic_person_trust__contact",
+            )
+            .select_for_update(of=("self",))
+            .get(id=instruction_id)
+        )
+        if not instruction.status == CashInstruction.STATUS_CHOICES.pending:
+            # Nothing to do
+            return
+
+        extra = {}
+        if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
+            extra["DepositAmt"] = instruction.amount
+            extra["DepositDate"] = (
+                utils.get_registry_date_string_from_datetime(instruction.created),
+            )
+            extra["DepRefNo"] = Broker.objects.get(registry_id=broker_registry_id).socgen_reference_number
+        else:
+            extra["WithdrawalAmt"] = instruction.amount
+
+        params = {
+            "ClientID": instruction.client.client_id,
+            "Account": instruction.client.account_id,
+            "BrokerID": broker_registry_id,
+            "BrokerRepID": broker_rep_registry_id,
+            "InstructionType": instruction.instruction_type,
+        }
+
+        params = {**params, **extra}
+
+        api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
+        response = api_client.action(RegistryDocument(), ["CreateUpdateClient"], params)
+
+        if response["Result"] == 1:
+            # Success
+            instruction.status = CashInstruction.STATUS_CHOICES.processed
+            instruction.status_message = (
+                f"Successfully processed by registry at {timezone.now()}."
+            )
+
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["status", "status_message"])
+
+            logger.info(
+                f"Processed cash instruction '{instruction}'."
+            )
+        else:
+            # Failed
+            instruction.status = CashInstruction.STATUS_CHOICES.failed
+            instruction.status_message = (
+                f"Processing failed at {timezone.now()}: {response['Reason']}."
+            )
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["status", "status_message"])
+
+            logger.error(
+                f"Processing of cash instruction '{instruction}' failed: "
+                f"{response['Reason']}."
+            )

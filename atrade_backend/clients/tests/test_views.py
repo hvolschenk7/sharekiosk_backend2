@@ -393,7 +393,7 @@ class TestCashInstructionUpdateView:
         )
         with pytest.raises(PermissionDenied):
             request = rf.get(
-                f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.approved}/",
+                f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.pending}/",
                 follow=False,
             )
             request.user = logged_in_user
@@ -416,7 +416,7 @@ class TestCashInstructionUpdateView:
         )
 
         response = client.post(
-            f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.approved}/",
+            f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.pending}/",
             follow=True,
         )
 
@@ -424,7 +424,7 @@ class TestCashInstructionUpdateView:
         assert response.template_name[0] == "clients/cash_instruction_list.html"
 
         instruction.refresh_from_db()
-        assert instruction.status == CashInstruction.STATUS_CHOICES.approved
+        assert instruction.status == CashInstruction.STATUS_CHOICES.processed
 
     def test_post_only_allows_status_changes_for_pending_and_cancelled(self, client, logged_in_user):
         instruction = CashInstructionFactory.create(
@@ -450,14 +450,14 @@ class TestCashInstructionUpdateView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.post(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.approved}/", follow=False)
+            request = rf.post(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/", follow=False)
             request.user = admin_user
-            CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.approved)
+            CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending)
 
     def test_get_returns_405(self, rf, admin_user):
-        request = rf.get(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.approved}/", follow=False)
+        request = rf.get(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/", follow=False)
         request.user = admin_user
-        response = CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.approved)
+        response = CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending)
 
         assert response.status_code == 405
 

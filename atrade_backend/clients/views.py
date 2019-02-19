@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
 from django.core.exceptions import ValidationError, SuspiciousOperation
+from django.db import connection
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
 from django.http import HttpResponseRedirect
@@ -12,18 +13,16 @@ from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils import timezone
 from django.views import View
-from django.views.generic import (
-    UpdateView,
-    CreateView,
-    DetailView,
-    RedirectView,
-)
+from django.views.generic import UpdateView, CreateView, DetailView, RedirectView
 from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.brokers.models import Broker
 from atrade_backend.core import utils
+from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (
@@ -100,14 +99,9 @@ class CashInstructionTable(tables.Table):
         sequence = fields
         attrs = {"class": "table text-nowrap"}
 
-    status_message = columns.Column(
-        verbose_name="Message",
-        accessor="status_message",
-    )
+    status_message = columns.Column(verbose_name="Message", accessor="status_message")
 
-    created_by = columns.Column(
-        linkify=("users:detail", [A("created_by.uuid")]),
-    )
+    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
     created = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -115,24 +109,27 @@ class CashInstructionTable(tables.Table):
         verbose_name="",
         template_name="clients/cash_instruction_approve_column.html",
         orderable=False,
-        accessor="approve"
+        accessor="approve",
     )
 
     cancel = TemplateColumn(
         verbose_name="",
         template_name="clients/cash_instruction_cancel_column.html",
         orderable=False,
-        accessor="cancel"
+        accessor="cancel",
     )
 
     def render_amount(self, value):
         return utils.render_value(value)
 
 
-class CashInstructionListView(LoginRequiredMixin, PermissionRequiredMixin, SingleTableView):
+class CashInstructionListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SingleTableView
+):
     """
     Renders the list of cash instructions for the client specified by the UUID parameter.
     """
+
     permission_required = "clients.view_cashinstruction"
     template_name = "clients/cash_instruction_list.html"
 
@@ -150,7 +147,7 @@ class CashInstructionListView(LoginRequiredMixin, PermissionRequiredMixin, Singl
     def get_context_data(self, *, object_list=None, **kwargs):
         context = {
             "object": self.client,
-            "zanibal_url": get_zanibal_url_for_client(self.client)
+            "zanibal_url": get_zanibal_url_for_client(self.client),
         }
         return super().get_context_data(**context)
 
@@ -186,13 +183,11 @@ class CashInstructionCreateView(
         """
         kwargs = super().get_form_kwargs()
 
-        if self.request.method.lower() in ('post', 'put'):
+        if self.request.method.lower() in ("post", "put"):
             client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({
-                "client": str(client.id)
-            })
+            kwargs["data"].update({"client": str(client.id)})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -221,12 +216,25 @@ class CashInstructionUpdateView(
     As such, we don't need a conventional Django 'update' screen and instead rely on using a post request for
     updating the CashInstruction's status and then redirecting back to the list view.
     """
+
     permission_required = "clients.change_cashinstruction"
     http_method_names = ["post"]  # Only accept 'POST' requests
 
+    def _validate_status_transition(self, status):
+        if status not in [
+            CashInstruction.STATUS_CHOICES.pending,
+            CashInstruction.STATUS_CHOICES.cancelled,
+        ]:
+            # UI only allows status changes to 'pending' or 'cancelled' - something suspicious here...
+            raise SuspiciousOperation(
+                f"Invalid status transition to '{CashInstruction.STATUS_CHOICES[status]}' attempted for "
+                f"{self.instruction}."
+            )
+
     def get_redirect_url(self, id, status):
         return reverse(
-            "clients:cash_instruction_list", kwargs={"uuid": self.instruction.client.uuid}
+            "clients:cash_instruction_list",
+            kwargs={"uuid": self.instruction.client.uuid},
         )
 
     def post(self, request, *args, **kwargs):
@@ -234,20 +242,60 @@ class CashInstructionUpdateView(
 
         # Set the status as well as the user that made the change.
         status = kwargs["status"]
-        if status not in [CashInstruction.STATUS_CHOICES.approved, CashInstruction.STATUS_CHOICES.cancelled]:
-            # UI only allows status changes to 'approved' or 'cancelled' - something suspicious here...
-            raise SuspiciousOperation()
-        else:
-            self.instruction.status = status
-            self.instruction.status_message = f"{CashInstruction.STATUS_CHOICES[status]} by { request.user }"
+        self._validate_status_transition(status)
 
-            try:
+        try:
+            if status == CashInstruction.STATUS_CHOICES.pending:
+                # Instruction approved, submit to registry for processing
+                message = self.submit_cash_instruction()
+                messages.info(
+                    self.request, message
+                )
+            else:
+                # Cancelled, update status and status message.
+                self.instruction.status = status
+                status_text = self.instruction.get_status_display()
+
+                self.instruction.status_message = f"{status_text} by {request.user}"
                 self.instruction.save()
-                messages.success(self.request, f"Cash instruction {CashInstruction.STATUS_CHOICES[status]}!")
-            except ValidationError as e:
-                messages.error(self.request, " ".join(e.messages))
+
+                messages.success(
+                    self.request, f"Cash instruction {status_text.lower()}!"
+                )
+
+        except ValidationError as e:
+            messages.error(self.request, " ".join(e.messages))
 
         return super().post(request, *args, **kwargs)
+
+    def submit_cash_instruction(self):
+        """
+        Submit a new cash instruction to the registry.
+
+        NOTE: We specifically add this method to the view (as opposed to CashInstruction.save()) as we only want
+        instructions to be submitted to the registry via the backend view and not whenever the CashInstruction is
+        saved. This will avoid duplicate instructions from being submitted as the view also enforces the status
+        transition from 'New' to 'Pending'.
+        """
+        delay = utils.delay_to_market_hours()
+        if delay == 0:
+            message = f"Submitted for immediate processing at {timezone.now()}."
+        else:
+            message = f"Submitted for processing at {timezone.now()} for when the market opens "
+            f"in {delay / 1000 * 60} minutes."
+
+        self.instruction.status = CashInstruction.STATUS_CHOICES.pending
+        self.instruction.status_message = message
+        self.instruction.save()
+
+        broker = Broker.objects.get(schema_name=connection.schema_name)
+        tasks.submit_cash_instruction.send_with_options(
+            args=(self.instruction.id, broker.registry_id), delay=delay, log_failures=True
+        )
+
+        # tasks.submit_cash_instruction(self.instruction.id, broker.registry_id, self.request.user.broker_rep_id)
+
+        return message
 
 
 cash_instruction_update_view = CashInstructionUpdateView.as_view()

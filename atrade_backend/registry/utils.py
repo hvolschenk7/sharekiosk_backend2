@@ -2,7 +2,7 @@ from django.utils.datetime_safe import datetime
 from django.utils import timezone
 
 
-def get_time_from_registry_date_string(date_string: str):
+def get_datetime_from_registry_date_string(date_string: str):
     """
     Registry serialize dates to .NET JSON string representation. This function converts the string to
     a Python date.datetime.

@@ -332,5 +332,79 @@ class RegistryDocument(coreapi.Document):
                     "new Registry Client account, the updating of an existing client account as well as"
                     "the linking of an existing client account to a new broker.",
                 ),
+                "CashInstructionSave": coreapi.Link(
+                    url=f"{registry_url}/CashInstructionSave",
+                    action="post",
+                    fields=[
+                        coreapi.Field(
+                            name="ClientID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="The client account ID number assigned by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="Account",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Account identifier issued by the registry.",
+                        ),
+                        coreapi.Field(
+                            name="BrokerID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
+                                        "to.",
+                        ),
+                        coreapi.Field(
+                            name="BrokerRepID",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Exchange-issued identifier of the Broker Representative associated with "
+                                        "the instruction.",
+                        ),
+                        coreapi.Field(
+                            name="InstructionType",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(min_length=1, max_length=1),
+                            description="Indicates whether the instruction is for a deposit or a withdrawal. 1; 2.",
+                        ),
+                        coreapi.Field(
+                            name="DepositDate",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Indicates date of deposit. Only required for 'deposit' instructions.",
+                        ),
+                        coreapi.Field(
+                            name="DepRefNo",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Indicates the deposit reference number used. Only required for "
+                                        "'deposit' instructions.",
+                        ),
+                        coreapi.Field(
+                            name="DepositAmt",
+                            required=False,
+                            location="form",
+                            schema=coreschema.Number(),
+                            description="Indicates the amount. Only required for 'deposit' instructions.",
+                        ),
+                        coreapi.Field(
+                            name="WithdrawalAmt",
+                            required=False,
+                            location="form",
+                            schema=coreschema.Number(),
+                            description="Indicates the amount. Only required for 'withdrawal' instructions.",
+                        ),
+                    ],
+                    description="",
+                ),
             },
+
         )
