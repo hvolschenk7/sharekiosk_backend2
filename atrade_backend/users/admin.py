@@ -45,6 +45,7 @@ class UserAdmin(admin.ModelAdmin):
                     "is_superuser",
                     "groups",
                     "user_permissions",
+                    "broker_rep_id",
                 )
             },
         ),
@@ -61,7 +62,7 @@ class UserAdmin(admin.ModelAdmin):
     add_form = UserCreationForm
     change_password_form = AdminPasswordChangeForm
     list_display = ("username", "email", "is_staff")
-    list_filter = ("is_staff", "is_superuser", "is_active", "groups")
+    list_filter = ("is_staff", "is_superuser", "is_active", "groups", "broker_rep_id")
     search_fields = ("username", "email")
     ordering = ("username",)
     filter_horizontal = ("groups", "user_permissions")

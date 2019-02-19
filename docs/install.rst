@@ -167,6 +167,7 @@ Migrations
     - name: A-Trade
     - registry broker ID: A_TRADE
     - exchange broker ID: 11339
+    - broker socgen number: 01N5725830000
     - home page URL: http://atrade.co.za
     - trading portal URL: https://test.platform.atrade.co.za
     - email confirmation URL: https://test.platform.atrade.co.za/page,Guest.VerifyEmailFromKey?key=%s

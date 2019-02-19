@@ -12,6 +12,7 @@ from model_utils.models import TimeStampedModel
 from sundial.fields import TimezoneField
 from sundial.zones import COMMON_GROUPED_CHOICES
 
+from atrade_backend.brokers.models import RepresentativeID
 from atrade_backend.clients.models import JuristicPersonModel
 from atrade_backend.users.utils import sync_user_email_address_primary
 from ..core.models import UUIDModel
@@ -67,6 +68,15 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
         help_text=_(
             "The answer should only be known to the owner of this user account."
         ),
+    )
+
+    broker_rep_id = models.ForeignKey(
+        RepresentativeID,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="users",
+        help_text=_("This broker representative ID that has been assigned to this user (staff members only)."),
     )
 
     force_password_reset = models.BooleanField(

@@ -31,6 +31,16 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
         ),
     )
 
+    socgen_reference_number = models.CharField(
+        _("broker SOCGEN number"),
+        max_length=32,
+        null=True,
+        blank=True,
+        help_text=_(
+            "The broker's SOCGEN account reference number - used for deposits."
+        ),
+    )
+
     website_url = models.URLField(
         _("home page URL"),
         max_length=50,
@@ -73,3 +83,31 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
 
 class Domain(DomainMixin):
     pass
+
+
+class RepresentativeID(AuditedModel, DateFramedModel):
+
+    registry_id = models.CharField(
+        _("registry broker representative ID"),
+        max_length=32,
+        help_text=_("Required. The registry-assigned broker representative ID."),
+    )
+
+    broker = models.ForeignKey(
+        Broker,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rep_ids",
+        help_text=_("The broker that this representative is assigned to."),
+    )
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        unique_together = ("registry_id", "broker")
+        verbose_name = _("broker representative ID")
+        verbose_name_plural = _("broker representative IDs")
+
+    def __str__(self):
+        return f"{self.registry_id}"

@@ -350,6 +350,9 @@ class Contact(AuditedModel, DateFramedModel):
         null=True,
         blank=True,
         related_name="contacts",
+        help_text=_(
+            "Alternate contact persons / next of kin for this person."
+        )
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -410,17 +413,20 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     bank_account = models.ForeignKey(
-        BankAccount, on_delete=models.PROTECT, related_name="%(class)s"
+        BankAccount, on_delete=models.PROTECT, related_name="%(class)s",
+        help_text=_("Required. This juristic person's bank account details"),
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     residential_address = models.ForeignKey(
-        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)s"
+        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)s",
+        help_text=_("Required. The residential address (Domicilium citandi et executandi) for this juristic person."),
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     postal_address = models.ForeignKey(
-        PostalAddress, on_delete=models.PROTECT, related_name="%(class)s"
+        PostalAddress, on_delete=models.PROTECT, related_name="%(class)s",
+        help_text=_("Required. The postal address for this juristic person."),
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -1035,14 +1041,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         blank=True,
         on_delete=models.PROTECT,
         related_name="client",
+        help_text=_("The person that this client account is registered for (only valid for individuals)."),
     )
 
     juristic_person_company = models.OneToOneField(
-        Company, null=True, blank=True, on_delete=models.PROTECT, related_name="client"
+        Company, null=True, blank=True, on_delete=models.PROTECT, related_name="client",
+        help_text=_("The company that this client account is registered for (only valid for organizations)."),
     )
 
     juristic_person_trust = models.OneToOneField(
-        Trust, null=True, blank=True, on_delete=models.PROTECT, related_name="client"
+        Trust, null=True, blank=True, on_delete=models.PROTECT, related_name="client",
+        help_text=_("The trust that this client account is registered for (only valid for trusts)."),
     )
 
     terms_accepted = models.BooleanField(
