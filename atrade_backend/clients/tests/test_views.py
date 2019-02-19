@@ -426,7 +426,7 @@ class TestCashInstructionUpdateView:
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.approved
 
-    def test_post_only_allows_status_changes_for_approved_and_cancelled(self, client, logged_in_user):
+    def test_post_only_allows_status_changes_for_pending_and_cancelled(self, client, logged_in_user):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
