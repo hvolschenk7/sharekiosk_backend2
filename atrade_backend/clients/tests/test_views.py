@@ -210,10 +210,12 @@ class TestCashInstructionClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_view_shows_new_instruction_button_if_authorized(
+    def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create()
+        proto_client = IndividualClientFactory.create(
+            registry_sync_active=True
+        )
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -228,6 +230,30 @@ class TestCashInstructionClientListView:
             f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
         )
         authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_new_instruction_button_if_not_broker_linked(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        with pytest.raises(NoSuchElementException):
+            proto_client = IndividualClientFactory.create(
+                client_id=None,
+                account_id=None
+            )
+            content_type = ContentType.objects.get_for_model(CashInstruction)
+
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_cashinstruction", content_type=content_type
+                ),
+                Permission.objects.get(
+                    codename="add_cashinstruction", content_type=content_type
+                ),
+            )
+            authenticated_browser.get(
+                f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+            )
+            authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
     def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_instructions(
@@ -370,6 +396,25 @@ class TestCashInstructionCreateView:
 
     def test_get_authorized_add(self, client, logged_in_user):
         proto_client = IndividualClientFactory.create()
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="add_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.get(
+            f"/clients/cash_instruction/create/{proto_client.uuid}/", follow=False
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/cash_instruction_form.html"
+
+    def test_get_authorized_add_raises_exception_if_not_broker_linked(self, client, logged_in_user):
+        proto_client = IndividualClientFactory.create(
+            client_id=None,
+            account_id=None,
+        )
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(

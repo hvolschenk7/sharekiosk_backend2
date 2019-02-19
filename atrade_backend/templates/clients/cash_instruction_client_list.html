@@ -22,7 +22,7 @@
             {% render_table table %}
         </div>
     </div>
-    {% if perms.clients.add_cashinstruction %}
+    {% if perms.clients.add_cashinstruction and object.is_broker_linked %}
         <div class="form-group float-right">
             <div class="">
                 <a id="new-button" class="btn btn-primary" href="{% url 'clients:cash_instruction_create' object.uuid %}" role="button">New Instruction</a>

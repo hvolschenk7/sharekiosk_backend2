@@ -10,7 +10,7 @@
         <span>
             {% if object %}
                 {{ object.get_full_name }}
-                {% if object.registry_sync_active %}
+                {% if object.is_broker_linked %}
                     {% if not object.has_been_synced %}
                         <span class="ml-1 align-baseline icon icon-power-plug text-warning" data-toggle="tooltip" title="Not synced with registry"></span>
                     {% endif %}

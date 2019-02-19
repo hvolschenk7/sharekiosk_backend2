@@ -134,7 +134,7 @@
             "created_by": null,
             "modified_by": 1,
             "type": "Master appointment letter",
-            "filter_string": "date_of_death, date_of_insolvency",
+            "filter_string": "date_of_insolvency",
             "required": true,
             "juristic_person_type": []
         }
@@ -315,7 +315,7 @@
             "end": null,
             "created_by": 1,
             "modified_by": 1,
-            "type": "Minimum disclosure document",
+            "type": "Minimum disclosure certificate",
             "filter_string": null,
             "required": false,
             "juristic_person_type": []

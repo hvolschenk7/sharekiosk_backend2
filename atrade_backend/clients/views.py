@@ -267,6 +267,11 @@ class CashInstructionCreateView(
 
         if self.request.method.lower() in ("post", "put"):
             client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+            if not client.is_broker_linked:
+                # UI only allows loading cash instructions for broker-linked clients - something suspicious here...
+                raise SuspiciousOperation(
+                    f"Cannot load cash instruction: client '{client}' has not been broker linked yet."
+                )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
             kwargs["data"].update({"client": str(client.id)})

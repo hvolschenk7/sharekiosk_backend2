@@ -350,9 +350,7 @@ class Contact(AuditedModel, DateFramedModel):
         null=True,
         blank=True,
         related_name="contacts",
-        help_text=_(
-            "Alternate contact persons / next of kin for this person."
-        )
+        help_text=_("Alternate contact persons / next of kin for this person."),
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -413,19 +411,27 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     bank_account = models.ForeignKey(
-        BankAccount, on_delete=models.PROTECT, related_name="%(class)s",
+        BankAccount,
+        on_delete=models.PROTECT,
+        related_name="%(class)s",
         help_text=_("Required. This juristic person's bank account details"),
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     residential_address = models.ForeignKey(
-        ResidentialAddress, on_delete=models.PROTECT, related_name="%(class)s",
-        help_text=_("Required. The residential address (Domicilium citandi et executandi) for this juristic person."),
+        ResidentialAddress,
+        on_delete=models.PROTECT,
+        related_name="%(class)s",
+        help_text=_(
+            "Required. The residential address (Domicilium citandi et executandi) for this juristic person."
+        ),
     )
 
     # https://docs.djangoproject.com/en/dev/topics/db/models/#be-careful-with-related-name-and-related-query-name
     postal_address = models.ForeignKey(
-        PostalAddress, on_delete=models.PROTECT, related_name="%(class)s",
+        PostalAddress,
+        on_delete=models.PROTECT,
+        related_name="%(class)s",
         help_text=_("Required. The postal address for this juristic person."),
     )
 
@@ -1041,17 +1047,31 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         blank=True,
         on_delete=models.PROTECT,
         related_name="client",
-        help_text=_("The person that this client account is registered for (only valid for individuals)."),
+        help_text=_(
+            "The person that this client account is registered for (only valid for individuals)."
+        ),
     )
 
     juristic_person_company = models.OneToOneField(
-        Company, null=True, blank=True, on_delete=models.PROTECT, related_name="client",
-        help_text=_("The company that this client account is registered for (only valid for organizations)."),
+        Company,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="client",
+        help_text=_(
+            "The company that this client account is registered for (only valid for organizations)."
+        ),
     )
 
     juristic_person_trust = models.OneToOneField(
-        Trust, null=True, blank=True, on_delete=models.PROTECT, related_name="client",
-        help_text=_("The trust that this client account is registered for (only valid for trusts)."),
+        Trust,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="client",
+        help_text=_(
+            "The trust that this client account is registered for (only valid for trusts)."
+        ),
     )
 
     terms_accepted = models.BooleanField(
@@ -1078,6 +1098,23 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     objects = ClientQueryset.as_manager()
 
+    class Meta:
+        verbose_name = _("client")
+        verbose_name_plural = _("clients")
+        # TODO: add DB constraint on juristic_person when available in next django release
+        # See: https://docs.djangoproject.com/en/dev/ref/models/check-constraints/
+        # constraints = [
+        #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
+        # ]
+
+    @property
+    def is_broker_linked(self):
+        return (
+            self.registry_sync_active is True
+            and (self.client_id not in EMPTY_VALUES)
+            and (self.account_id not in EMPTY_VALUES)
+        )
+
     @cached_property
     def has_been_synced(self):
         """
@@ -1097,15 +1134,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         # Also check if any related models have changed since last sync.
         return self.registry_sync_time >= utils.get_latest_modified_time(self)
-
-    class Meta:
-        verbose_name = _("client")
-        verbose_name_plural = _("clients")
-        # TODO: add DB constraint on juristic_person when available in next django release
-        # See: https://docs.djangoproject.com/en/dev/ref/models/check-constraints/
-        # constraints = [
-        #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
-        # ]
 
     def _get_cash_holdings(self):
         """
@@ -1147,7 +1175,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             status__in=[
                 CashInstruction.STATUS_CHOICES.pending,
                 CashInstruction.STATUS_CHOICES.processed,
-            ]
+            ],
         )
 
     def _get_pending_cash_value(self):
@@ -1187,7 +1215,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return (
                 utils.round_decimal(self.cash_available / self._get_total_cash()) * 100
             )
-        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+        except (
+            decimal.DivisionUndefined,
+            decimal.DivisionByZero,
+            decimal.InvalidOperation,
+        ):
             return Decimal(0.00)
 
     @cached_property
@@ -1196,17 +1228,23 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: The total value of cash that has been locked by the registry (e.g. due to pending buy orders),
         expressed as a negative value.
         """
-        return abs(self._get_holdings_cash_value("locked_cash")) * -1  # Locked cash should always be negative
+        return (
+            abs(self._get_holdings_cash_value("locked_cash")) * -1
+        )  # Locked cash should always be negative
 
     def cash_locked_perc(self):
         """
         :return: Locked cash as a percentage of total cash.
         """
         try:
-            return (
-                abs(utils.round_decimal(self.cash_locked / self._get_total_cash()) * 100)
+            return abs(
+                utils.round_decimal(self.cash_locked / self._get_total_cash()) * 100
             )
-        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+        except (
+            decimal.DivisionUndefined,
+            decimal.DivisionByZero,
+            decimal.InvalidOperation,
+        ):
             return Decimal(0.00)
 
     @cached_property
@@ -1221,10 +1259,14 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: The total value of pending cash instructions as a percentage of total cash.
         """
         try:
-            return (
-                abs(utils.round_decimal(self.cash_pending / self._get_total_cash()) * 100)
+            return abs(
+                utils.round_decimal(self.cash_pending / self._get_total_cash()) * 100
             )
-        except (decimal.DivisionUndefined, decimal.DivisionByZero, decimal.InvalidOperation):
+        except (
+            decimal.DivisionUndefined,
+            decimal.DivisionByZero,
+            decimal.InvalidOperation,
+        ):
             return Decimal(0.00)
 
     @cached_property
@@ -1603,7 +1645,8 @@ class CashInstruction(AuditedModel):
             new_status = self.change_tracker.instance.status
 
             if (
-                new_status in [self.STATUS_CHOICES.pending, self.STATUS_CHOICES.cancelled]
+                new_status
+                in [self.STATUS_CHOICES.pending, self.STATUS_CHOICES.cancelled]
                 and saved_status != self.STATUS_CHOICES.new
             ):
                 # Only 'New' instructions can be approved or cancelled.
@@ -1625,13 +1668,16 @@ class CashInstruction(AuditedModel):
             self.amount = self.amount * -1
 
     def _validate_available_cash(self):
-        if self.instruction_type == self.TYPE_CHOICES.withdraw and self.client.cash_available < abs(self.amount):
+        if (
+            self.instruction_type == self.TYPE_CHOICES.withdraw
+            and self.client.cash_available < abs(self.amount)
+        ):
             raise ValidationError(
-                _(
-                    "Withdrawal request exceeds cash available (%(cash_available)s)."
-                ),
+                _("Withdrawal request exceeds cash available (%(cash_available)s)."),
                 code="insufficient_funds",
-                params={"cash_available": utils.round_decimal(self.client.cash_available)},
+                params={
+                    "cash_available": utils.round_decimal(self.client.cash_available)
+                },
             )
 
     def save(
@@ -1650,6 +1696,4 @@ class CashInstruction(AuditedModel):
         )
 
     def __str__(self):
-        return (
-            f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
-        )
+        return f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
