@@ -22,7 +22,10 @@ from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.brokers.models import Broker
-from atrade_backend.clients.filters import CashInstructionFilter, CashInstructionFilterHelper
+from atrade_backend.clients.filters import (
+    CashInstructionFilter,
+    CashInstructionFilterHelper,
+)
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
@@ -43,7 +46,8 @@ from .forms import (
     DocumentFormHelper,
     TrustClientForm,
     CashInstructionForm,
-    CashInstructionFormHelper,)
+    CashInstructionFormHelper,
+)
 
 
 def _remove_alternate_contact_form_if_empty(forms):
@@ -139,7 +143,11 @@ class CashInstructionTable(tables.Table):
 
 
 class CashInstructionListView(
-    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, FilterView, SingleTableView
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SearchableListMixin,
+    FilterView,
+    SingleTableView,
 ):
     """
     Renders the list of cash instructions for the client specified by the UUID parameter.
@@ -319,9 +327,7 @@ class CashInstructionUpdateView(
             if status == CashInstruction.STATUS_CHOICES.pending:
                 # Instruction approved, submit to registry for processing
                 message = self.submit_cash_instruction()
-                messages.info(
-                    self.request, message
-                )
+                messages.info(self.request, message)
             else:
                 # Cancelled, update status and status message.
                 self.instruction.status = status
@@ -350,9 +356,9 @@ class CashInstructionUpdateView(
         """
         delay = utils.delay_to_market_hours()
         if delay == 0:
-            message = f"Submitted for immediate processing at {timezone.now()}."
+            message = f"Submitted for immediate processing at {timezone.localtime()}."
         else:
-            message = f"Submitted for processing at {timezone.now()} for when the market opens "
+            message = f"Submitted for processing at {timezone.localtime()} for when the market opens "
             f"in {delay / 1000 * 60} minutes."
 
         self.instruction.status = CashInstruction.STATUS_CHOICES.pending
@@ -364,10 +370,20 @@ class CashInstructionUpdateView(
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
         # follows
         tasks.submit_cash_instruction.send_with_options(
-            args=(self.instruction.id, broker.registry_id), delay=delay, log_failures=True
+            args=(
+                self.instruction.id,
+                broker.registry_id,
+                self.request.user.broker_rep_id.registry_id,
+            ),
+            delay=delay,
+            log_failures=True,
         )
 
-        # tasks.submit_cash_instruction(self.instruction.id, broker.registry_id, self.request.user.broker_rep_id)
+        # tasks.submit_cash_instruction(
+        #     self.instruction.id,
+        #     broker.registry_id,
+        #     self.request.user.broker_rep_id.registry_id,
+        # )
 
         return message
 

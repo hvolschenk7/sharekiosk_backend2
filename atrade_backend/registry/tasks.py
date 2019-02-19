@@ -345,13 +345,11 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
 
         extra = {}
         if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
-            extra["DepositAmt"] = instruction.amount
-            extra["DepositDate"] = (
-                utils.get_registry_date_string_from_datetime(instruction.created),
-            )
+            extra["DepositAmt"] = str(instruction.amount)
+            extra["DepositDate"] = utils.get_registry_date_string_from_datetime(instruction.created)
             extra["DepRefNo"] = Broker.objects.get(registry_id=broker_registry_id).socgen_reference_number
         else:
-            extra["WithdrawalAmt"] = instruction.amount
+            extra["WithdrawalAmt"] = str(instruction.amount)
 
         params = {
             "ClientID": instruction.client.client_id,
@@ -364,13 +362,13 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         params = {**params, **extra}
 
         api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-        response = api_client.action(RegistryDocument(), ["CreateUpdateClient"], params)
+        response = api_client.action(RegistryDocument(), ["CashInstructionSave"], params)
 
         if response["Result"] == 1:
             # Success
             instruction.status = CashInstruction.STATUS_CHOICES.processed
             instruction.status_message = (
-                f"Successfully processed by registry at {timezone.now()}."
+                f"Successfully processed by registry at {timezone.localtime()}."
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -383,7 +381,7 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed
             instruction.status_message = (
-                f"Processing failed at {timezone.now()}: {response['Reason']}."
+                f"Processing failed at {timezone.localtime()}: {response['Reason']}."
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])

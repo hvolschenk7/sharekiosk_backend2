@@ -139,6 +139,7 @@ def cash_instruction_withdrawal_success():
         ]
     )
 
+
 @pytest.fixture
 def cash_instruction_withdrawal_failure(cash_instruction_withdrawal_success):
     failed_withdrawal = cash_instruction_withdrawal_success.copy()

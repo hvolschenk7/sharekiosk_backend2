@@ -195,7 +195,7 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     close_hour = int(close_hour)
     close_minute = int(close_minute)
 
-    current_datetime = timezone.now()
+    current_datetime = timezone.localtime()
 
     if current_datetime.isoweekday() in [6, 7]:
         # Weekend, wait until next Monday

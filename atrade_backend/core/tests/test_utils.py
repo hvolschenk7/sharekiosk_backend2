@@ -52,7 +52,7 @@ def test_render_value_amount():
 def test_delay_to_market_hours_intra_day():
     with mock.patch("atrade_backend.core.utils.timezone") as mock_date:
 
-        mock_date.now.return_value = datetime(
+        mock_date.localtime.return_value = datetime(
             2018, 10, 18, 9, 0, 0, 0
         )  # 9am on a Thursday
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
@@ -71,7 +71,7 @@ def test_delay_to_market_hours_weekend():
 
         for calendar_day in [20, 21]:  # Saturday and Sunday
             reference_date = datetime(2018, 10, calendar_day, 6, 0, 0, 0)  # 6am
-            mock_date.now.return_value = reference_date
+            mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
                 reference_date.timestamp() + utils.delay_to_market_hours()
@@ -80,7 +80,7 @@ def test_delay_to_market_hours_weekend():
             assert wait_until == market_open_monday
 
             reference_date = datetime(2018, 10, calendar_day, 9, 1, 0, 0)  # 9:01am
-            mock_date.now.return_value = reference_date
+            mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
                 reference_date.timestamp() + utils.delay_to_market_hours()
@@ -89,7 +89,7 @@ def test_delay_to_market_hours_weekend():
             assert wait_until == market_open_monday
 
             reference_date = datetime(2018, 10, calendar_day, 21, 1, 0, 0)  # 9:01pm
-            mock_date.now.return_value = reference_date
+            mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
                 reference_date.timestamp() + utils.delay_to_market_hours()
@@ -105,7 +105,7 @@ def test_delay_to_market_hours_too_early():
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
         reference_date = datetime(2018, 10, 18, 6, 0, 0, 0)  # 6am on a Thursday
-        mock_date.now.return_value = reference_date
+        mock_date.localtime.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
             reference_date.timestamp() + utils.delay_to_market_hours()
@@ -115,7 +115,7 @@ def test_delay_to_market_hours_too_early():
 
         # Too early due to offset
         reference_date = datetime(2018, 10, 18, 9, 30, 0, 0)  # 9:30am on a Thursday
-        mock_date.now.return_value = reference_date
+        mock_date.localtime.return_value = reference_date
 
         earliest_date = datetime.fromtimestamp(
             reference_date.timestamp()
@@ -136,7 +136,7 @@ def test_delay_to_market_hours_too_late():
         reference_date = timezone.datetime(
             2018, 10, 18, 18, 0, 0, 0
         )  # 6pm on a Thursday
-        mock_date.now.return_value = reference_date
+        mock_date.localtime.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
             reference_date.timestamp() + utils.delay_to_market_hours()
@@ -148,7 +148,7 @@ def test_delay_to_market_hours_too_late():
 
         # Too late due to offset
         reference_date = datetime(2018, 10, 18, 15, 30, 0, 0)  # 3:30pm on a Thursday
-        mock_date.now.return_value = reference_date
+        mock_date.localtime.return_value = reference_date
 
         earliest_date = datetime.fromtimestamp(
             reference_date.timestamp()
