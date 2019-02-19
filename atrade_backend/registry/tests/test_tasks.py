@@ -2,10 +2,12 @@ from unittest import mock
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.utils import timezone
 
 from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clients.models import Client, CashInstruction
+from atrade_backend.users.tests.factories import UserFactory
 from ..api.serializers import HoldingsSerializerV1
 from ...registry.models import Holdings
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
@@ -157,9 +159,10 @@ def test_submit_cash_instruction_success_sets_status_and_message(
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        broker = BrokerFactory.build()
+        broker = connection.tenant
+        user = UserFactory.create()
         tasks.submit_cash_instruction(
-            instruction.id, broker.registry_id, "12345"
+            instruction.id, broker.registry_id, user.broker_rep_id
         )
 
         instruction.refresh_from_db()
@@ -182,9 +185,10 @@ def test_submit_cash_instruction_fail_sets_status_and_message(
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        broker = BrokerFactory.build()
+        broker = connection.tenant
+        user = UserFactory.create()
         tasks.submit_cash_instruction(
-            instruction.id, broker.registry_id, "12345"
+            instruction.id, broker.registry_id, user.broker_rep_id
         )
 
         instruction.refresh_from_db()

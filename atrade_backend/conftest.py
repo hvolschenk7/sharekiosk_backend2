@@ -13,6 +13,7 @@ from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
+from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clickatell import utils
 from atrade_backend.clients.tests.factories import IndividualClientFactory
 from atrade_backend.registry.models import Holdings
@@ -139,17 +140,21 @@ def django_db_setup(
 
     django_tenants.postgresql_backend.base.DatabaseWrapper provides methods for switching between public
     (connection.set_schema_to_public) and test tenants (connection.set_tenant), and also getting the current tenant
-    from the database connection (connection.get_tenant).
+    from the database connection (connection.tenant).
     :param django_db_blocker: wrapper for enabling database access
     :return:
     """
     if django_db_createdb:
         with django_db_blocker.unblock():
             TenantTestCase.sync_shared()
-            tenant = get_tenant_model()(
+            # Use the broker factory for the initial configuration of the new test broker instance.
+            tenant = BrokerFactory.build(
                 schema_name=TenantTestCase.get_test_schema_name()
             )
-            TenantTestCase.setup_tenant(tenant)
+            # tenant = get_tenant_model()(
+            #     schema_name=TenantTestCase.get_test_schema_name()
+            # )
+            TenantTestCase.setup_tenant(tenant)  # Retain in case future versions of django-tenants do some standard setup.
             tenant.save(verbosity=TenantTestCase.get_verbosity())
 
             # Set up domain
@@ -337,14 +342,12 @@ def api_rf():
 @pytest.fixture
 def user() -> settings.AUTH_USER_MODEL:
     """A general-purpose user instance"""
-    return UserFactory.build()
+    return UserFactory.create()
 
 
 @pytest.fixture
 def logged_in_user(db, client, user):
     """A user that is logged in via session authentication (i.e. Django-backend user)"""
-
-    user.save()  # Persist the user to DB so that it can be authenticated later on
 
     client.login(username=user.username, password=get_test_password())
 

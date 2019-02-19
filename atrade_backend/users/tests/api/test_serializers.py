@@ -76,7 +76,7 @@ class TestLoginSerializerV1:
 
     def test_validate_no_registered_email(self):
         with pytest.raises(ValidationError) as exinfo:
-            user = UserFactory.build()
+            user = UserFactory.create()
             user.set_password("test_123")
             user.save()
 
