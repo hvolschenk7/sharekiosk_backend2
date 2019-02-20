@@ -52,7 +52,7 @@ def _save_registry_records(records, serializer_class):
 # Retry while market is open, timeout after 5 minutes
 @dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
 @transaction.non_atomic_requests
-def pull_holdings(broker_id=None, account_ids=None):
+def pull_holdings(*args, broker_id=None, account_ids=None):
     """
     Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
     input parameters are provided then holdings will be pulled for all existing Client objects in the database.
@@ -94,7 +94,7 @@ def pull_holdings(broker_id=None, account_ids=None):
 # Retry while market is open, timeout after 5 minutes
 @dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
 @transaction.non_atomic_requests
-def get_transactions(broker_id=None, exchange_id=None, account_ids=None):
+def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
     """
     Get transaction information from the 4AX registry using either the broker_id or specific list of client ids. If
     neither of these input parameters are provided then transactions will be retrieved for all existing Client objects
