@@ -46,7 +46,7 @@ from ...clients.views import (
     CashInstructionCreateView,
     CashInstructionClientListView,
     CashInstructionUpdateView,
-)
+    CashInstructionListView)
 from ...core.views import NestedFormView
 
 
@@ -146,6 +146,32 @@ class TestNestedFormView:
         )
 
 
+class TestCashInstructionListView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(
+                f"/clients/cash_instructions/",
+                follow=False,
+            )
+            request.user = logged_in_user
+            CashInstructionListView.as_view()(request)
+
+    def test_get_authorized_view(self, client, logged_in_user):
+        content_type = ContentType.objects.get_for_model(CashInstruction)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_cashinstruction", content_type=content_type
+            )
+        )
+        response = client.get(
+            f"/clients/cash_instructions/", follow=False
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/cash_instruction_list.html"
+
+
 class TestCashInstructionClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
@@ -172,6 +198,96 @@ class TestCashInstructionClientListView:
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_client_list.html"
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_instructions(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(50.00),
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        pending_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(100.00),
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+        processing_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(10.00),
+            status=CashInstruction.STATUS_CHOICES.processed,
+        )
+        admin_browser.get(
+            f"{live_server.url}/clients/cash_instructions/"
+        )
+
+        # 'Cash instructions' nav link is active
+        assert "active" in admin_browser.find_element_by_id(
+            "cash_instructions"
+        ).get_attribute("class")
+
+        # Shows the three deposit instructions
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
+
+        # Shows approve and cancel button for new instruction
+        admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
+        admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+
+        # Shows 'new' and 'pending' counters with correct values
+        assert admin_browser.find_element_by_id("new-badge").text == "1"
+        assert admin_browser.find_element_by_id("pending-badge").text == "2"
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_clicking_counters_shows_only_those_instructions(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(50.00),
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+        pending_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(100.00),
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+        processing_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(10.00),
+            status=CashInstruction.STATUS_CHOICES.processed,
+        )
+        admin_browser.get(
+            f"{live_server.url}/clients/cash_instructions/"
+        )
+
+        table = admin_browser.find_element_by_xpath(
+            "//table[@class='table']"
+        )
+
+        admin_browser.find_element_by_id("new-badge").click()  # New badge click
+
+        with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+            table = admin_browser.find_element_by_xpath(
+                "//table[@class='table']"
+            )
+            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
+
+        admin_browser.find_element_by_id("pending-badge").click()  # Pending badge click
+
+        with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+            table = admin_browser.find_element_by_xpath(
+                "//table[@class='table']"
+            )
+            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
