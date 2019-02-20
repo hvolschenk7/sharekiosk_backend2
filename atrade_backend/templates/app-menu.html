@@ -91,7 +91,7 @@
                     <a class="nav-link text-secondary" href="#">Billing</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">
+                    <a id="fic_inbox" class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">
                         FIC Inbox
                         {% not_fica_compliant_count as fica_count %}
                         {% if fica_count > 0 %}

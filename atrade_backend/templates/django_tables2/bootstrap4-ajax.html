@@ -106,16 +106,3 @@
         {% endif %}
     </div>
 {% endblock table-wrapper %}
-
-{% block javascript %}
-
-    <script>
-        // Use AJAX when sorting by table header
-        $('.ajax-url').click(function (event) {
-            event.preventDefault()
-            let url = $(this).attr('href')
-            recordsTable.updateTable($('#records_table'), url)
-        })
-    </script>
-
-{% endblock javascript %}

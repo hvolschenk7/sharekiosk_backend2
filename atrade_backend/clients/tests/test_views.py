@@ -1417,9 +1417,7 @@ class TestFicaListView:
         admin_browser.get(f"{live_server.url}/clients/fica/")
 
         # 'FIC Inbox' nav link is active
-        assert "active" in admin_browser.find_element_by_xpath(
-            "//a[text()='FIC Inbox']"
-        ).get_attribute("class")
+        assert "active" in admin_browser.find_element_by_id("fic_inbox").get_attribute("class")
 
         # Shows the non-compliant client only
         admin_browser.find_element_by_xpath(

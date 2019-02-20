@@ -2,9 +2,9 @@
 <html lang="en">
 
 {% include "html-head.html" %}
-<!-- Load jQuery early so that it can be used in page 'content' blocks -->
-<script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
 <body class="{% if request.resolver_match.url_name == 'account_login' %} background {% endif %} loaded">
+    <!-- Load jQuery early so that it can be used in page 'content' blocks -->
+    <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
     <div id="loader-wrapper">
         <div id="loader"></div>
         <div class="loader-section section"></div>
