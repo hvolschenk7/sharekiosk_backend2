@@ -2,9 +2,9 @@ from allauth.account import app_settings
 from allauth.account.models import EmailConfirmationHMAC, EmailConfirmation
 from django.contrib.auth import logout as django_logout, get_user_model
 from django.conf import settings
+from django.contrib.auth import login as django_login
 
 from allauth.account.views import sensitive_post_parameters_m
-from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
 
@@ -47,7 +47,10 @@ class LoginAPIViewV1(GenericAPIView):
 
     def login(self):
         self.user = self.serializer.validated_data["user"]
-        self.token = utils.do_login(self.request, self.token_model, self.user)
+        django_login(
+            self.request, self.user, backend="allauth.account.auth_backends.AuthenticationBackend"
+        )
+        self.token = self.user.auth_token
 
     def get_response(self):
         serializer_class = TokenSerializerV1
@@ -106,11 +109,6 @@ class LogoutView(APIView):
         return self.logout(request)
 
     def logout(self, request):
-        try:
-            request.user.auth_token.delete()
-        except (AttributeError, ObjectDoesNotExist):
-            pass
-
         django_logout(request)
 
         return JsonResultResponse(True, _("Successfully logged out."), [])
@@ -212,7 +210,10 @@ class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
 
     def login(self, user):
         utils.check_email_verification_status(user)
-        self.token = utils.do_login(self.request, self.token_model, user)
+        django_login(
+            self.request, user, backend="allauth.account.auth_backends.AuthenticationBackend"
+        )
+        self.token = user.auth_token
 
     def get_response(self):
         token_data = None

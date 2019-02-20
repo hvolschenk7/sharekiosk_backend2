@@ -3,7 +3,6 @@ from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.account.utils import user_email, cleanup_email_addresses
 from rest_framework.exceptions import ValidationError
-from django.contrib.auth import login as django_login
 from django.utils.translation import ugettext_lazy as _
 
 
@@ -11,21 +10,6 @@ def create_token(token_model, user):
     token, _ = token_model.objects.get_or_create(user=user)
 
     return token
-
-
-def do_login(request, token_model, user):
-    """
-    Perform login and generate a new token for the user.
-
-    :param request: the current request object of the view that the login is being performed in.
-    :param token_model: Model to use for generating the token.
-    :param user: The user to be logged in.
-    :return: The newly generated token for this user.
-    """
-    django_login(
-        request, user, backend="allauth.account.auth_backends.AuthenticationBackend"
-    )
-    return create_token(token_model, user)
 
 
 def sync_user_email_address_primary(user):

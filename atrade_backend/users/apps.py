@@ -8,6 +8,6 @@ class UsersAppConfig(AppConfig):
 
     def ready(self):
         try:
-            import users.signals  # noqa F401
+            import atrade_backend.users.signals  # noqa F401
         except ImportError:
             pass
