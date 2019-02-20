@@ -7,7 +7,9 @@ from atrade_backend.clients.models import CashInstruction
 
 
 class CashInstructionFilter(django_filters.FilterSet):
-    status = django_filters.ChoiceFilter(choices=CashInstruction.STATUS_CHOICES, empty_label="All")
+    status = django_filters.MultipleChoiceFilter(
+        choices=CashInstruction.STATUS_CHOICES,
+    )
 
     class Meta:
         model = CashInstruction
@@ -21,4 +23,12 @@ class CashInstructionFilterHelper(FormHelper):
         self.form_class = "form-inline"
         self.field_template = "bootstrap4/layout/inline_field.html"
 
-        self.layout = Layout(InlineField("status", css_class="custom-select"))
+        self.layout = Layout(
+            InlineField(
+                "status",
+                css_class="custom-select-multiple",
+                # Hide multi-select box until after 'select2' formatting is applied.
+                # (reduces screen flicker).
+                wrapper_class="d-none"
+            )
+        )

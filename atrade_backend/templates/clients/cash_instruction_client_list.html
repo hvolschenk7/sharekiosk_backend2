@@ -19,15 +19,20 @@
                     Cash instructions
                 </h3>
             </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col">
             {% render_table table %}
         </div>
     </div>
-    {% if perms.clients.add_cashinstruction and object.is_broker_linked %}
-        <div class="form-group float-right">
-            <div class="">
+    <div class="form-group float-right">
+        <div class="">
+            <a id="registry-button" class="btn btn-outline-primary" href="{% url 'registry:transactions' %}?account_id={{ object.account_id }}" role="button">All Transactions</a>
+            {% if perms.clients.add_cashinstruction and object.is_broker_linked %}
                 <a id="new-button" class="btn btn-primary" href="{% url 'clients:cash_instruction_create' object.uuid %}" role="button">New Instruction</a>
-            </div>
+            {% endif %}
         </div>
-    {% endif %}
+    </div>
 </div>
 {% endblock content %}

@@ -25,7 +25,7 @@ from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.registry.models import Holdings
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
-from ..clients.queries import ClientQueryset, DocumentTypeQueryset
+from ..clients.queries import ClientQueryset, DocumentTypeQueryset, CashInstructionQueryset
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
@@ -1632,6 +1632,8 @@ class CashInstruction(AuditedModel):
         verbose_name_plural = _("cash instructions")
 
     change_tracker = AuditedModelFieldTracker()
+
+    objects = CashInstructionQueryset.as_manager()
 
     def _validate_state_transition(self):
         """

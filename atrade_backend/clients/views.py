@@ -12,6 +12,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.text import slugify
 from django.utils import timezone
 from django.views import View
@@ -104,6 +105,13 @@ class CashInstructionTable(tables.Table):
         )
         sequence = fields
 
+        status_css_mappings = {
+            CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
+            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
+            CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
+            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'"
+        }
+
     name = columns.Column(
         verbose_name="Name",
         accessor=A("client"),
@@ -137,6 +145,22 @@ class CashInstructionTable(tables.Table):
         orderable=False,
         accessor="cancel",
     )
+
+    def _get_status_css_mapping(self, status):
+        status_key = 1
+        for choice in CashInstruction.STATUS_CHOICES:
+            if status.lower() == choice[1].lower():
+                status_key = choice[0]
+                break
+
+        return self.Meta.status_css_mappings.get(status_key, "")
+
+    def render_status(self, value):
+        return format_html(
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"data-toggle='tooltip'></span>{{}}</span>",
+            value
+        )
 
     def render_amount(self, value):
         return utils.render_value(value)
@@ -201,6 +225,8 @@ class CashInstructionClientTable(CashInstructionTable):
             "approve",
             "cancel",
         )
+
+        status_css_mappings = CashInstructionTable.Meta.status_css_mappings
 
     name = None
 

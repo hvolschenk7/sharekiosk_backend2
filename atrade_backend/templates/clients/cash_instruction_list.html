@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n humanize %}
+{% load static compress i18n humanize %}
 {% load django_tables2 %}
 {% load crispy_forms_tags %}
 
@@ -37,3 +37,20 @@
     </div>
 </div>
 {% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'admin/js/vendor/select2/select2.full.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        $('.custom-select-multiple').select2()
+        $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
+    })
+    </script>
+
+{% endblock javascript %}
+

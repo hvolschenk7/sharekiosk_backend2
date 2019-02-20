@@ -20,6 +20,19 @@ class ClientQueryset(models.QuerySet):
         )
 
 
+class CashInstructionQueryset(models.QuerySet):
+    def new(self):
+        from atrade_backend.clients.models import CashInstruction
+        return self.filter(status=CashInstruction.STATUS_CHOICES.new)
+
+    def in_processing(self):
+        from atrade_backend.clients.models import CashInstruction
+        return self.filter(
+            Q(status=CashInstruction.STATUS_CHOICES.pending)
+            | Q(status=CashInstruction.STATUS_CHOICES.processed)
+        )
+
+
 class DocumentTypeQueryset(models.QuerySet):
     def _apply_filter_string(self, doc_types, juristic_person):
 

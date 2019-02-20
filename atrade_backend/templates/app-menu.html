@@ -60,7 +60,17 @@
                     <a class="nav-link {% if request.resolver_match.url_name == 'list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">Cash Instructions</a>
+                    <a id="cash_instructions" class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">
+                        <span id="cash_instruction_menu_option">
+                            Cash Instructions
+                            <span id="new-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="New">
+                                {% new_instruction_count %}
+                            </span>
+                            <span id="pending-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Pending reconciliation">
+                                {% processing_cash_instruction_count %}
+                            </span>
+                        </span>
+                    </a>
                 </li>
                  <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.app_name == 'users' %} active {% endif %}" href="{% url 'users:list' %}">Users</a>
@@ -75,7 +85,11 @@
                     <a class="nav-link text-secondary" href="#">Billing</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">FIC Inbox<span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">{% not_fica_compliant_count %}</span>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">
+                        FIC Inbox
+                        <span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">
+                            {% not_fica_compliant_count %}
+                        </span>
                     </a>
                 </li>
                 <li class="nav-header">Registry</li>
@@ -111,3 +125,26 @@
     </nav>
 </div>
 {% endif %}
+
+{% block javascript %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        let cashInstructionList = '{% url 'clients:cash_instruction_list' %}'
+
+        $('#cash_instructions').click(function(event) {
+
+            event.preventDefault()
+            if (event.target.id === 'new-badge') {
+                cashInstructionList += '?status=1'
+            } else if (event.target.id === 'pending-badge') {
+                cashInstructionList += '?status=2&status=3'
+            }
+
+            window.location.href = cashInstructionList
+        });
+    })
+    </script>
+
+{% endblock javascript %}

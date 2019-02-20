@@ -1,6 +1,6 @@
 {% if record.status == record.STATUS_CHOICES.new and perms.clients.update_cashinstruction %}
     <form id="id-cashinstruction-cancel-{{ record.id }}" action="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.cancelled %}" method="post">
         {% csrf_token %}
-        <input id="submit-cancel-{{ record.id }}" name="submit" value="Cancel" class="btn btn-pill btn-xs btn-warning" type="submit">
+        <input id="submit-cancel-{{ record.id }}" name="submit" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit">
     </form>
 {% endif %}
