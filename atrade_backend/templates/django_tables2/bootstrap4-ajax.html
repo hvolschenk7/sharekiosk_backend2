@@ -1,5 +1,19 @@
 {# Based on django_tables2/bootstrap4 #}
-{# Use AJAX for sorting table by column header #}
+{# Adds an 'ajax-url' class to all of the table headings that can be used to #}
+{# sort the talbe using AJAX calls. This makes the table more responsive. #}
+{# Add this section below to any template file that requires AJAX table sorting #}
+{#{% block javascript %}#}
+{##}
+{#    <script>#}
+{#        // Use AJAX when sorting by table header#}
+{#        $('.ajax-url').click(function (event) {#}
+{#            event.preventDefault()#}
+{#            let url = $(this).attr('href')#}
+{#            ...<javascript function for performing the sorting call>...#}
+{#        })#}
+{#    </script>#}
+{##}
+{#{% endblock javascript %}#}
 
 {% load django_tables2 %}
 {% load i18n %}

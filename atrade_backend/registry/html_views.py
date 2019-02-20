@@ -87,6 +87,7 @@ class HoldingsTable(tables.Table):
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
+        template_name = "registry/records-table.html"
 
     def render_symbol(self, record, value):
         if value == Holdings.CASH_SYMBOL:
@@ -213,6 +214,7 @@ class TransactionsTable(tables.Table):
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
+        template_name = "registry/records-table.html"
 
     def render_symbol(self, record, value):
         if value == Transaction.CASH_SYMBOL:

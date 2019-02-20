@@ -10,7 +10,7 @@ class RegistryTableFilterView(
     LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 ):
     permission_required = None
-    template_name = "registry/records-table.html"
+    template_name = "registry/records_list.html"
 
     def __init__(self, *args, **kwargs):
         if self.permission_required is None:

@@ -1,50 +1,17 @@
-{% extends "base.html" %}
-{% load static i18n compress%}
-{% load crispy_forms_tags %}
-{% block title %}{{ table_type }}{% endblock %}
-
-{% block content %}
-<div class="col-md-9 content mt-md-4 mb-md-4">
-    <div class="dashhead pb-md-3">
-        <div class="dashhead-titles">
-            <h6 class="dashhead-subtitle">Registry</h6>
-            <h2 class="dashhead-title">{{ table_type }}</h2>
-        </div>
-    </div>
-    <div class="card">
-        <div class="card-body p-2">
-            <h6 class="card-subtitle text-muted">Filter table by:</h6>
-            <form action="" method="GET">
-                <div class="form-row justify-content-between">
-                    <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
-                    <div class="col-sm-12 col-md-6">
-                        {% crispy filter_form filter_form_helper %}
-                         <!-- Preserve sort order between searches -->
-                        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-    <div class="row mt-4">
-        <div class="col">
-            <div id="records_table" class="col"></div>
-        </div>
-    </div>
-</div>
-{% endblock content %}
+{% include 'django_tables2/bootstrap4-responsive.html' %}
 
 {% block javascript %}
-
-    {% compress js %}
-        <script src="{% static 'js/registry/records_table.js' %}"></script>
-    {% endcompress %}
 
     <script>
     // Alias for $(document).ready()
     $(function () {
-        // Initialize the user interface as soon as the page is ready.
-        recordsTable.initUI('{{ table_type }}', '{{ request.user.auth_token }}')
+        // Listen for changes to the current select2 selection.
+        $('.ajax-url').click(function (event) {
+            // Use AJAX when sorting by table header - see templates/django_tables2/bootstrap4-ajax.html for details
+            event.preventDefault()
+            let url = $(this).attr('href')
+            recordsTable.updateTable($('#records_table'), url)
+        })
     })
     </script>
 
