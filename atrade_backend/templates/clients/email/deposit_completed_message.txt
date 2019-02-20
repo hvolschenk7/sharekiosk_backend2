@@ -1,0 +1,13 @@
+{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_domain=broker.trading_url|friendly_domain broker_email=broker.support_email broker_phone=broker.support_phone client_name=instruction.client.get_short_name instruction_type=instruction.get_instruction_type_display amount=instruction.amount|floatformat:"2"|intcomma %}Dear {{ client_name }},
+
+Your cash deposit instruction has been completed and R {{ amount }} has just been allocated to your {{ broker_name }} account.
+
+Please visit our online trading platform at {{ broker_trading_url }} should you wish to make your next investment.
+
+Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

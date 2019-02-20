@@ -202,6 +202,65 @@ class TestCashInstruction:
             )
             instruction._validate_available_cash()
 
+    def test_new_instruction_sends_instruction_receipt_email(
+        self
+    ):
+        instruction = CashInstructionFactory.build(
+            client=IndividualClientFactory.create(),
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new
+        )
+
+        instruction.save()
+        assert len(mail.outbox) == 1
+        assert "New cash instruction received" in mail.outbox[0].subject
+
+    def test_edit_new_does_not_send_instruction_receipt_email(
+        self
+    ):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new
+        )
+
+        mail.outbox.clear()
+
+        instruction.amount = Decimal(10.00)
+        instruction.save()
+        assert len(mail.outbox) == 0
+
+    def test_new_reconciled_deposit_sends_deposit_completed_email(
+        self
+    ):
+        instruction = CashInstructionFactory.create(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new
+        )
+
+        mail.outbox.clear()
+
+        instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+        instruction.save()
+        assert len(mail.outbox) == 1
+        assert "New funds have been allocated to your account" in mail.outbox[0].subject
+
+    def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
+        self,
+        proto_client_individual_with_holdings
+    ):
+        instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            status=CashInstruction.STATUS_CHOICES.new,
+            amount=Decimal(10.00),
+        )
+
+        mail.outbox.clear()
+
+        instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+        instruction.save()
+        assert len(mail.outbox) == 0
+
 
 class TestClientGroup:
     def test_string_representation(self):

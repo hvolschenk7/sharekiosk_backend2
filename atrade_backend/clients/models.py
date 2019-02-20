@@ -25,7 +25,11 @@ from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.registry.models import Holdings
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
-from ..clients.queries import ClientQueryset, DocumentTypeQueryset, CashInstructionQueryset
+from ..clients.queries import (
+    ClientQueryset,
+    DocumentTypeQueryset,
+    CashInstructionQueryset,
+)
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
@@ -1396,7 +1400,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         broker = connection.tenant
         ctx = {"broker": broker, "client": self}
 
-        email_template = "account/email/new_client_team_notification"
+        email_template = "clients/email/new_client_team_notification"
 
         users = get_new_client_notification_recipients()
         for user in users:
@@ -1696,6 +1700,39 @@ class CashInstruction(AuditedModel):
             using=using,
             update_fields=update_fields,
         )
+
+        if (
+            self.change_tracker.saved_data in EMPTY_VALUES
+            and self.instruction_type == CashInstruction.STATUS_CHOICES.new
+        ):
+            # 'New' cash instruction was just created
+            self._send_instruction_receipt_email()
+
+        elif (
+            self.instruction_type == CashInstruction.TYPE_CHOICES.deposit and
+            self.change_tracker.saved_data["status"] != self.status and
+            self.status == CashInstruction.STATUS_CHOICES.reconciled
+        ):
+            # Cash has just been reconciled / allocated to user's trading account
+            self._send_deposit_completed_email()
+
+    def _send_instruction_receipt_email(self):
+        # Email confirming that cash instruction is being received.
+        broker = connection.tenant
+        ctx = {"broker": broker, "instruction": self}
+
+        email_template = "clients/email/cash_instruction_receipt"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
+    def _send_deposit_completed_email(self):
+        # Email confirming that deposit has been allocated to client's eaccount
+        broker = connection.tenant
+        ctx = {"broker": broker, "instruction": self}
+
+        email_template = "clients/email/deposit_completed"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def __str__(self):
         return f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."

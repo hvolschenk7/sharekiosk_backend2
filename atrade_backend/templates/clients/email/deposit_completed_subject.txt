@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}New funds have been allocated to your account{% endblocktrans %}
+{% endautoescape %}
