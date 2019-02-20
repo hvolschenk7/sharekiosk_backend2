@@ -57,18 +57,24 @@
                     <a class="nav-link {% if request.resolver_match.app_name == 'dashboards' %} active {% endif %}" href="{% url 'dashboards:overview' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                 <li class="nav-item">
-                    <a id="cash_instructions" class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">
+                    <a id="cash_instructions" class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">
                         <span id="cash_instruction_menu_option">
                             Cash Instructions
-                            <span id="new-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="New">
-                                {% new_instruction_count %}
-                            </span>
-                            <span id="pending-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Pending reconciliation">
-                                {% processing_cash_instruction_count %}
-                            </span>
+                            {% new_instruction_count as new_count %}
+                            {% if new_count > 0 %}
+                                <span id="new-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="New">
+                                {{ new_count }}
+                                </span>
+                            {% endif %}
+                            {% processing_cash_instruction_count as processing_count %}
+                            {% if processing_count > 0 %}
+                                <span id="pending-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Pending reconciliation">
+                                    {{ processing_count }}
+                                </span>
+                            {% endif %}
                         </span>
                     </a>
                 </li>
@@ -87,9 +93,12 @@
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.url_name == 'fica_list' %} active {% endif %}" href="{% url 'clients:fica_list' %}">
                         FIC Inbox
-                        <span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">
-                            {% not_fica_compliant_count %}
-                        </span>
+                        {% not_fica_compliant_count as fica_count %}
+                        {% if fica_count > 0 %}
+                            <span id="not_fica_compliant-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Not FICA compliant">
+                                {{ fica_count }}
+                            </span>
+                        {% endif %}
                     </a>
                 </li>
                 <li class="nav-header">Registry</li>
