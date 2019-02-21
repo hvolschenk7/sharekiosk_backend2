@@ -1699,7 +1699,7 @@ class CashInstruction(AuditedModel):
 
         if (
             self.change_tracker.saved_data in EMPTY_VALUES
-            and self.instruction_type == CashInstruction.STATUS_CHOICES.new
+            and self.status == CashInstruction.STATUS_CHOICES.new
         ):
             # 'New' cash instruction was just created
             self._send_instruction_receipt_email()
