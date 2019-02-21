@@ -1,6 +1,8 @@
 import logging
 
 from django.db import connection
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import Client
@@ -10,6 +12,7 @@ from . import tasks
 logger = logging.getLogger(__name__)
 
 
+@receiver(post_save, sender=Client)
 def update_registry_client_record(sender, instance: Client, created, **kwargs):
     """
     Update the registry whenever a model is saved.

@@ -10,12 +10,12 @@
         <span>
             {% if object %}
                 {{ object.get_full_name }}
-                {% if object.is_broker_linked %}
-                    {% if not object.has_been_synced %}
-                        <span class="ml-1 align-baseline icon icon-power-plug text-warning" data-toggle="tooltip" title="Not synced with registry"></span>
-                    {% endif %}
-                {% else %}
-                        <span class="ml-1 align-baseline icon icon-power-plug text-danger" data-toggle="tooltip" title="Registry syncing disabled"></span>
+                {% if not object.registry_sync_active %}
+                     <span class="ml-1 align-baseline icon icon-power-plug text-danger" data-toggle="tooltip" title="Registry sync deactivated"></span>
+                {% elif not object.is_broker_linked %}
+                    <span class="ml-1 align-baseline icon icon-power-plug text-warning" data-toggle="tooltip" title="Not linked to broker at registry"></span>
+                {% elif not object.has_been_synced %}
+                    <span class="ml-1 align-baseline icon icon-power-plug text-secondary" data-toggle="tooltip" title="Registry sync pending"></span>
                 {% endif %}
                 {% if zanibal_url %}
                     <a href="{{ zanibal_url }}" class="ml-1" target="_blank"><span class="icon text-secondary icon-popup" data-toggle="tooltip" title="View record in Zanibal"></span></a></span>

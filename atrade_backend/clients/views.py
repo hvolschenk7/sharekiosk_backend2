@@ -687,6 +687,10 @@ class ClientUpdateView(ClientView, UpdateView):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
+    @property
+    def success_message(self):
+        return f"{super().success_message} It may take a few minutes for data obtained from the registry to reflect."
+
     def get(self, request, *args, **kwargs):
 
         self.object = self.get_object()

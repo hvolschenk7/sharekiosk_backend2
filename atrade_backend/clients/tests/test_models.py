@@ -880,10 +880,11 @@ class TestClientModel:
 
         assert len(mail.outbox) == 1
 
-    def test_has_been_synced_not_modified(self):
-        proto_client_company = CompanyClientFactory.create()
+    def test_has_been_synced_not_modified_returns_true(self):
+        proto_client_company = CompanyClientFactory.create(
+            registry_sync_active=True
+        )
         assert proto_client_company.registry_sync_time is None
-
         assert proto_client_company.has_been_synced is False
 
         sync_timestamp = timezone.now()
@@ -895,18 +896,23 @@ class TestClientModel:
 
         assert proto_client_company.has_been_synced is True
 
-    def test_has_been_synced_self_modified(self):
+    def test_has_been_synced_self_modified_returns_false(self):
         sync_timestamp = timezone.now()
         proto_client_company = CompanyClientFactory.create(
+            registry_sync_active=True,
             registry_sync_time=sync_timestamp
         )
 
+        proto_client_company.registration_number = "123"
+        proto_client_company.save()
         proto_client_company.refresh_from_db()
 
         assert proto_client_company.has_been_synced is False
 
     def test_has_been_synced_related_modified(self):
-        proto_client_company = CompanyClientFactory.create()
+        proto_client_company = CompanyClientFactory.create(
+            registry_sync_active=True
+        )
         proto_client_company.registry_sync_time = proto_client_company.modified
         proto_client_company.save(update_fields=["registry_sync_time"])
 

@@ -1113,11 +1113,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     @property
     def is_broker_linked(self):
-        return (
-            self.registry_sync_active is True
-            and (self.client_id not in EMPTY_VALUES)
-            and (self.account_id not in EMPTY_VALUES)
-        )
+        return self.client_id not in EMPTY_VALUES and self.account_id not in EMPTY_VALUES
 
     @cached_property
     def has_been_synced(self):
@@ -1697,12 +1693,11 @@ class CashInstruction(AuditedModel):
             update_fields=update_fields,
         )
 
-        if (
-            self.change_tracker.saved_data in EMPTY_VALUES
-            and self.status == CashInstruction.STATUS_CHOICES.new
-        ):
-            # 'New' cash instruction was just created
-            self._send_instruction_receipt_email()
+        if self.change_tracker.saved_data in EMPTY_VALUES:
+            #  Cash instruction was just created
+            if self.status == CashInstruction.STATUS_CHOICES.new:
+                # It is also a 'New' instruction - send email confirmation
+                self._send_instruction_receipt_email()
 
         elif (
             self.instruction_type == CashInstruction.TYPE_CHOICES.deposit and
