@@ -1,5 +1,6 @@
 import abc
 
+from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -14,10 +15,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
+from atrade_backend.registry.models import Holdings
 from .permissions import ClientViewPermission
 from .serializers import ClientSerializerV2, ClientSerializerV1, DocumentSerializerV1
-from ..models import Client
+from ..models import Client, CashInstruction
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
 
@@ -190,9 +193,7 @@ class UserClientAPIView(abc.ABC, GenericAPIView):
         return obj
 
 
-class RetrieveUpdateUserClientAPIViewBase(
-    RetrieveUpdateAPIView, UserClientAPIView
-):
+class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIView):
     """
     Retrieves the client for an associated user based on the user's AuthenticationToken.
     """
@@ -296,3 +297,61 @@ class RetrieveClientNameAPIViewV1(APIView):
 
 
 client_name_view_v1 = RetrieveClientNameAPIViewV1.as_view()
+
+
+class ClientCashPositionAPIViewV1(APIView):
+    """
+    Retrieve's the client's current cash position (cash available, locked, and total balance).
+
+    Also shows any un-reconciled cash instructions that are waiting on the back-end.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            raise Http404
+
+        registry_holdings = get_object_or_404(
+            Holdings, account_id=client.account_id, security_id=Holdings.CASH_ID
+        )
+
+        registry_position = {
+            "balance": utils.round_decimal(registry_holdings.cash_balance),
+            "locked": utils.round_decimal(registry_holdings.locked_cash),
+            "available": utils.round_decimal(registry_holdings.available_cash),
+        }
+
+        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client)
+        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(client)
+        unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
+
+        backend_position = {
+            "unreconciled_deposits": utils.round_decimal(unreconciled_deposits),
+            "unreconciled_withdrawals": utils.round_decimal(unreconciled_withdrawals),
+            "unreconciled_balance": utils.round_decimal(unreconciled_balance),
+        }
+
+        cash_available = registry_holdings.available_cash + unreconciled_withdrawals
+
+        return JsonResultResponse(
+            True,
+            f"Successfully determined cash position for '{client}'.",
+            {
+                "client_name": client.get_full_name(),
+                "client_id": client.client_id,
+                "account_id": client.account_id,
+                "cash_available": utils.round_decimal(cash_available),
+                "registry": registry_position,
+                "backend": backend_position},
+        )
+
+
+client_cash_position_view_v1 = ClientCashPositionAPIViewV1.as_view()

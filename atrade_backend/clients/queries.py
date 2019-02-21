@@ -1,6 +1,8 @@
+from decimal import Decimal
+
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils.encoding import force_text
 
 
@@ -31,6 +33,45 @@ class CashInstructionQueryset(models.QuerySet):
             Q(status=CashInstruction.STATUS_CHOICES.pending)
             | Q(status=CashInstruction.STATUS_CHOICES.processed)
         )
+
+    def unreconciled_balance(self, client):
+        return self.unreconciled_deposits(client) + self.unreconciled_withdrawals(client)
+
+    def unreconciled_deposits(self, client):
+        from atrade_backend.clients.models import CashInstruction
+        deposits = self.filter(
+            Q(client=client)
+            & Q(instruction_type=CashInstruction.TYPE_CHOICES.deposit)
+            & (
+                Q(status=CashInstruction.STATUS_CHOICES.new)
+                | Q(status=CashInstruction.STATUS_CHOICES.pending)
+                | Q(status=CashInstruction.STATUS_CHOICES.processed)
+            )
+        )
+
+        unreconciled_deposts = deposits.aggregate(Sum("amount"))["amount__sum"]
+
+        if unreconciled_deposts is None:
+            unreconciled_deposts = Decimal(0.00)
+        return unreconciled_deposts
+
+    def unreconciled_withdrawals(self, client):
+        from atrade_backend.clients.models import CashInstruction
+        withdrawals = self.filter(
+            Q(client=client)
+            & Q(instruction_type=CashInstruction.TYPE_CHOICES.withdraw)
+            & (
+                Q(status=CashInstruction.STATUS_CHOICES.new)
+                | Q(status=CashInstruction.STATUS_CHOICES.pending)
+                | Q(status=CashInstruction.STATUS_CHOICES.processed)
+            )
+        )
+
+        unreconciled_withdrawals = withdrawals.aggregate(Sum("amount"))["amount__sum"]
+
+        if unreconciled_withdrawals is None:
+            unreconciled_withdrawals = Decimal(0.00)
+        return unreconciled_withdrawals
 
 
 class DocumentTypeQueryset(models.QuerySet):

@@ -34,6 +34,11 @@ urlpatterns = [
         view=api_views.fica_upload_doc_view_v1,
         name="fica_upload_api_v1",
     ),
+    path(
+        "api/v1/cash_position/",
+        view=api_views.client_cash_position_view_v1,
+        name="cash_position_api_v1",
+    ),
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),

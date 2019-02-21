@@ -41,11 +41,15 @@ def test_render_value_number():
     assert utils.render_value(10000, decimals=0) == "10,000"
     assert utils.render_value(10000.000000, decimals=0) == "10,000"
 
+    assert utils.render_value(Decimal(10000.00000), decimals=0) == "10,000"
+
 
 def test_render_value_amount():
     assert utils.render_value(1000) == "1,000.00"
     assert utils.render_value(10000) == "10,000.00"
     assert utils.render_value(10000.125000) == "10,000.12"
+
+    assert utils.render_value(Decimal(10000.00000)) == "10,000.00"
 
 
 # Assumes market hours is 8:30 to 16:30

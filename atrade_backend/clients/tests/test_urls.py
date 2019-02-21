@@ -65,6 +65,14 @@ def test_fica_upload_api_v1():
     )
 
 
+def test_client_cash_position_api_v1():
+    assert reverse("clients:cash_position_api_v1") == f"/clients/api/v1/cash_position/"
+    assert (
+        resolve(f"/clients/api/v1/cash_position/").view_name
+        == "clients:cash_position_api_v1"
+    )
+
+
 def test_cash_instruction_list():
     assert (
         reverse("clients:cash_instruction_list")
