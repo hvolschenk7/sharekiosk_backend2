@@ -985,7 +985,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     )
 
     account_id = models.CharField(
-        _("registry broker account ID"),
+        _("registry broker account number"),
         unique=True,
         max_length=10,
         blank=True,
