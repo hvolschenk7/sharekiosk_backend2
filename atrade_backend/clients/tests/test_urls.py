@@ -11,6 +11,14 @@ def test_user_client_api_v2():
     assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
 
 
+def test_cash_instruction_create_api_v1():
+    assert reverse("clients:cash_instruction_create_api_v1") == f"/clients/api/v1/cash_instruction/create/"
+    assert (
+        resolve(f"/clients/api/v1/cash_instruction/create/").view_name
+        == "clients:cash_instruction_create_api_v1"
+    )
+
+
 def test_client_create_api_v1():
     assert reverse("clients:client_create_api_v1") == f"/clients/api/v1/client/create/"
     assert (

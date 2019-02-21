@@ -10,6 +10,11 @@ urlpatterns = [
     path("api/v1/user/", view=api_views.user_client_view_v1, name="user_client_api_v1"),
     path("api/v2/user/", view=api_views.user_client_view_v2, name="user_client_api_v2"),
     path(
+        "api/v1/cash_instruction/create/",
+        view=api_views.cash_instruction_create_view_v1,
+        name="cash_instruction_create_api_v1",
+    ),
+    path(
         "api/v1/client/create/",
         view=api_views.client_create_view_v1,
         name="client_create_api_v1",

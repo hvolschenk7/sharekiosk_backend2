@@ -1,6 +1,5 @@
 import abc
 
-from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -14,15 +13,82 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
-from atrade_backend.registry.models import Holdings
 from .permissions import ClientViewPermission
-from .serializers import ClientSerializerV2, ClientSerializerV1, DocumentSerializerV1
+from .serializers import (
+    ClientSerializerV2,
+    ClientSerializerV1,
+    DocumentSerializerV1,
+    CashInstructionSerializerV1,
+)
 from ..models import Client, CashInstruction
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
+
+
+class CreateCashInstructionAPIViewV1(GenericAPIView):
+    """
+    Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
+    """
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    model = CashInstruction
+    serializer_class = CashInstructionSerializerV1
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.serializer = None
+
+    def create(self, request, *args, **kwargs):
+
+        self.serializer = self.get_serializer(data=request.data)
+        self.serializer.is_valid(raise_exception=True)
+
+        self.perform_create(self.serializer)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.create(request, *args, **kwargs)
+
+            return JsonResultResponse(
+                True,
+                _("New cash instruction submitted successfully!"),
+                self.serializer.data,
+            )
+        except ValidationError as e:  # Validation error on serializer.
+            return JsonResultResponse(
+                False,
+                _("Could not create cash instruction."),
+                serializers.get_error_details(e.detail),
+            )
+        except DjangoValidationError as e:  # Validation error on Django model.
+            return JsonResultResponse(
+                False,
+                _("Could not create cash instruction."),
+                [
+                    {"code": error.code, "detail": " ".join(error.messages)}
+                    for error in e.error_list
+                ],
+            )
+        except Client.DoesNotExist:  # Client does not exist
+            return JsonResultResponse(
+                False,
+                _("No client could be found for the specified account_id."),
+                [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
+            )
+
+
+cash_instruction_create_view_v1 = CreateCashInstructionAPIViewV1.as_view()
 
 
 class CreateClientAPIViewV1(GenericAPIView):
@@ -317,20 +383,27 @@ class ClientCashPositionAPIViewV1(APIView):
 
         if client is None:
             # No client assigned to this user
-            raise Http404
-
-        registry_holdings = get_object_or_404(
-            Holdings, account_id=client.account_id, security_id=Holdings.CASH_ID
-        )
+            return JsonResultResponse(
+                False,
+                _("Could not determine cash position for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
 
         registry_position = {
-            "balance": utils.round_decimal(registry_holdings.cash_balance),
-            "locked": utils.round_decimal(registry_holdings.locked_cash),
-            "available": utils.round_decimal(registry_holdings.available_cash),
+            "balance": utils.round_decimal(client.registry_cash_balance),
+            "locked": utils.round_decimal(client.registry_cash_locked),
+            "available": utils.round_decimal(client.registry_cash_available),
         }
 
         unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client)
-        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(client)
+        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
+            client
+        )
         unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
 
         backend_position = {
@@ -339,18 +412,18 @@ class ClientCashPositionAPIViewV1(APIView):
             "unreconciled_balance": utils.round_decimal(unreconciled_balance),
         }
 
-        cash_available = registry_holdings.available_cash + unreconciled_withdrawals
-
         return JsonResultResponse(
             True,
-            f"Successfully determined cash position for '{client}'.",
+            _("Successfully determined cash position for client."),
             {
                 "client_name": client.get_full_name(),
                 "client_id": client.client_id,
                 "account_id": client.account_id,
-                "cash_available": utils.round_decimal(cash_available),
+                "balance": utils.round_decimal(client.cash_balance),
+                "available_to_trade": utils.round_decimal(client.available_to_trade),
                 "registry": registry_position,
-                "backend": backend_position},
+                "backend": backend_position,
+            },
         )
 
 

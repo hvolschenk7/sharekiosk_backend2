@@ -1163,61 +1163,28 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         except Holdings.DoesNotExist:
             return Decimal(0.00)
 
-    def _get_pending_cash_instructions(self):
+    @property
+    def cash_balance(self):
         """
-        :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
-        fall into this category: instructions that have either
-
-            (1) not been processed by the registry yet (i.e. 'pending' - cash instruction registry API net
-            yet invoked), or
-
-            (2) instructions that have been processed by the registry put have not yet been reconciled against
-            the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
-        """
-        return CashInstruction.objects.filter(
-            client=self,
-            status__in=[
-                CashInstruction.STATUS_CHOICES.pending,
-                CashInstruction.STATUS_CHOICES.processed,
-            ],
-        )
-
-    def _get_pending_cash_value(self):
-        """
-        :return: The total value of all pending cash transactions in Decimal format.
-        """
-        pending_cash = Decimal(0.00)
-
-        pending_instructions = self._get_pending_cash_instructions()
-
-        if pending_instructions.exists():
-            pending_cash = pending_instructions.aggregate(Sum("amount"))["amount__sum"]
-
-        return pending_cash
-
-    def _get_total_cash(self):
-        """
-        :return:  Total cash, defined as the Client's registry cash balance plus any pending instructions that
+        :return: Total cash balance, defined as the Client's registry cash balance plus any pending instructions that
         have been loaded on our backend.
         """
-        return self.cash_balance + abs(self.cash_pending)
+        return self.registry_cash_balance + self.pending_deposits + self.pending_withdrawals
 
     @cached_property
-    def cash_available(self):
+    def registry_cash_available(self):
         """
-        :return: Cash available to trade as determined by the registry. We specifically ignore any pending deposits
-        and withdrawals that have been loaded on the backend system - assuming this cash has to clear first
-        before it can affect the available cash balance.
+        :return: Cash available to trade as determined by the registry.
         """
         return self._get_holdings_cash_value("available_cash")
 
-    def cash_available_perc(self):
+    def registry_cash_available_perc(self):
         """
-        :return: The available cash, expressed as a percentage of total cash holdings.
+        :return: The available registry cash, expressed as a percentage of total cash holdings.
         """
         try:
             return (
-                utils.round_decimal(self.cash_available / self._get_total_cash()) * 100
+                utils.round_decimal(self.registry_cash_available / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
@@ -1227,7 +1194,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return Decimal(0.00)
 
     @cached_property
-    def cash_locked(self):
+    def registry_cash_locked(self):
         """
         :return: The total value of cash that has been locked by the registry (e.g. due to pending buy orders),
         expressed as a negative value.
@@ -1236,13 +1203,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             abs(self._get_holdings_cash_value("locked_cash")) * -1
         )  # Locked cash should always be negative
 
-    def cash_locked_perc(self):
+    def registry_cash_locked_perc(self):
         """
         :return: Locked cash as a percentage of total cash.
         """
         try:
             return abs(
-                utils.round_decimal(self.cash_locked / self._get_total_cash()) * 100
+                utils.round_decimal(self.registry_cash_locked / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
@@ -1252,19 +1219,26 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return Decimal(0.00)
 
     @cached_property
-    def cash_pending(self):
+    def registry_cash_balance(self):
         """
-        :return: Total value of all pending cash instructions.
+        :return: The Client's cash balance as determined by the registry
         """
-        return self._get_pending_cash_value()
+        return self._get_holdings_cash_value("cash_balance")
 
-    def cash_pending_perc(self):
+    @cached_property
+    def pending_deposits(self):
         """
-        :return: The total value of pending cash instructions as a percentage of total cash.
+        :return: Total value of all pending cash deposit instructions.
+        """
+        return CashInstruction.objects.unreconciled_deposits(self)
+
+    def pending_deposits_perc(self):
+        """
+        :return: The total value of pending cash deposit instructions as a percentage of total cash.
         """
         try:
             return abs(
-                utils.round_decimal(self.cash_pending / self._get_total_cash()) * 100
+                utils.round_decimal(self.pending_deposits / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
@@ -1274,12 +1248,34 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return Decimal(0.00)
 
     @cached_property
-    def cash_balance(self):
+    def pending_withdrawals(self):
         """
-        :return: The Client's cash balance as determined by the registry, plus the absolute value of any pending
-        cash instructions that have been loaded on the backend.
+        :return: Total value of all pending cash withdrawal instructions.
         """
-        return self._get_holdings_cash_value("cash_balance") + abs(self.cash_pending)
+        return CashInstruction.objects.unreconciled_withdrawals(self)
+
+    def pending_withdrawals_perc(self):
+        """
+        :return: The total value of pending cash withdrawal instructions as a percentage of total cash.
+        """
+        try:
+            return abs(
+                utils.round_decimal(self.pending_withdrawals / self.cash_balance) * 100
+            )
+        except (
+            decimal.DivisionUndefined,
+            decimal.DivisionByZero,
+            decimal.InvalidOperation,
+        ):
+            return Decimal(0.00)
+
+    @property
+    def available_to_trade(self):
+        """
+        :return: The amount that is actually available to trade at this moment, defined as the amount available
+        at the registry less any pending withdrawal instructions that have already been submitted.
+        """
+        return self.registry_cash_available + self.pending_withdrawals
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()
@@ -1676,13 +1672,13 @@ class CashInstruction(AuditedModel):
     def _validate_available_cash(self):
         if (
             self.instruction_type == self.TYPE_CHOICES.withdraw
-            and self.client.cash_available < abs(self.amount)
+            and self.client.available_to_trade < abs(self.amount)
         ):
             raise ValidationError(
                 _("Withdrawal request exceeds cash available (%(cash_available)s)."),
                 code="insufficient_funds",
                 params={
-                    "cash_available": utils.round_decimal(self.client.cash_available)
+                    "cash_available": utils.round_decimal(self.client.available_to_trade)
                 },
             )
 

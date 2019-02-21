@@ -8,31 +8,58 @@
             </h3>
         </div>
         <div class="list-group">
-            <div class="list-group-item justify-content-between border-0 d-flex">
+            <div class="list-group-header justify-content-between border-0 d-flex pb-1">
+                Registry
+            </div>
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                Balance
+                <span>
+                    {{ object.registry_cash_balance|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                Locked
+                <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
+                <span>
+                    {{ object.registry_cash_locked|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
                 Available
                 <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
                 <span>
-                    {{ object.cash_available|floatformat:"2"|intcomma }}
+                    {{ object.registry_cash_available|floatformat:"2"|intcomma }}
                 </span>
             </div>
-            <div class="list-group-item justify-content-between border-0 d-flex">
-                Locked by registry
-                <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
-                <span>
-                    {{ object.cash_locked|floatformat:"2"|intcomma }}
-                </span>
+            <div class="list-group-header justify-content-between border-0 d-flex pb-1">
+                Broker
             </div>
-            <div class="list-group-item justify-content-between border-0 d-flex">
-                Pending deposits / withdrawals
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                Pending withdrawals
                 <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
-                    {{ object.cash_pending|floatformat:"2"|intcomma }}
+                    {{ object.pending_withdrawals|floatformat:"2"|intcomma }}
                 </span>
             </div>
-            <div class="list-group-header justify-content-between border-0 d-flex">
-                Balance
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                Pending deposits
+                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                <span>
+                    {{ object.pending_deposits|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-header justify-content-between border-0 d-flex pb-1">
+                Overall Cash Position
+                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
                     {{ object.cash_balance|floatformat:"2"|intcomma }}
+                </span>
+            </div>
+            <div class="list-group-header text-primary justify-content-between border-0 d-flex pb-1">
+                Currently Available to Trade
+                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                <span>
+                    {{ object.available_to_trade|floatformat:"2"|intcomma }}
                 </span>
             </div>
         </div>

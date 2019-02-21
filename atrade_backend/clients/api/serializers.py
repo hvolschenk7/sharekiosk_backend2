@@ -21,6 +21,7 @@ from atrade_backend.clients.forms import (
 from atrade_backend.clients.views import _remove_alternate_contact_form_if_empty
 from atrade_backend.core.forms import NestedModelForm
 from atrade_backend.core.utils import rec_merge
+from atrade_backend.core.validators import isdigit
 from atrade_backend.zanibal.utils import (
     get_date_from_zanibal_timestamp,
     get_zanibal_timestamp_from_date,
@@ -39,8 +40,7 @@ from ...clients.models import (
     JURISTIC_PERSON_COMPANY,
     Bank,
     Document,
-    DocumentType,
-)
+    DocumentType)
 from ...core.api.serializers import (
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
@@ -368,6 +368,52 @@ class BankAccountSerializerV2(
             "modified",
             "modified_by",
         )
+
+
+class CashInstructionSerializerV1(DataProcessingSerializerMixin, serializers.ModelSerializer):
+
+    account_id = serializers.CharField(
+        max_length=10,
+        validators=[isdigit],
+        read_only=True
+    )
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.CashInstruction
+        fields = (
+            "client",
+            "account_id",
+            "instruction_type",
+            "amount",
+            "status",
+            "status_message",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+        )
+
+        extra_kwargs = {"status_message": {"required": False}}
+
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
+
+        ret["client"] = Client.objects.get(account_id=ret["account_id"]).id
+        return ret
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        ret["account_id"] = instance.client.account_id
+        del ret["client"]
+        ret["client_name"] = instance.client.get_full_name()
+        ret["instruction_type"] = instance.get_instruction_type_display()
+        ret["amount"] = f"{format(float(ret['amount']), '.2f')}"
+        ret["status"] = instance.get_status_display()
+
+        return ret
 
 
 class ResidentialAddressSerializerV1(

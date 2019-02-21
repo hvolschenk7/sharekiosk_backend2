@@ -38,6 +38,19 @@ class CashInstructionQueryset(models.QuerySet):
         return self.unreconciled_deposits(client) + self.unreconciled_withdrawals(client)
 
     def unreconciled_deposits(self, client):
+        """
+        Provides the total amount of un-reconciled deposits for a Client.
+
+        :param client: The client to calculate the total for.
+        :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
+        fall into this category: instructions that have either
+
+        (1) not been processed by the registry yet (i.e. 'new' or 'pending' - cash instruction registry API not
+        yet invoked), or
+
+        (2) instructions that have been processed by the registry put have not yet been reconciled against
+        the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
+        """
         from atrade_backend.clients.models import CashInstruction
         deposits = self.filter(
             Q(client=client)
@@ -56,6 +69,19 @@ class CashInstructionQueryset(models.QuerySet):
         return unreconciled_deposts
 
     def unreconciled_withdrawals(self, client):
+        """
+        Provides the total amount of un-reconciled withdrawals for a Client.
+
+        :param client: The client to calculate the total for.
+        :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
+        fall into this category: instructions that have either
+
+        (1) not been processed by the registry yet (i.e. 'new' or 'pending' - cash instruction registry API not
+        yet invoked), or
+
+        (2) instructions that have been processed by the registry put have not yet been reconciled against
+        the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
+        """
         from atrade_backend.clients.models import CashInstruction
         withdrawals = self.filter(
             Q(client=client)

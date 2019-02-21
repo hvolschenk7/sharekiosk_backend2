@@ -36,6 +36,7 @@ from ...api.views import (
     CreateClientAPIViewV1,
     FicaUploadAPIViewV1,
     ClientCashPositionAPIViewV1,
+    CreateCashInstructionAPIViewV1,
 )
 
 
@@ -46,15 +47,19 @@ class TestClientCashPositionAPIViewV1:
 
         assert response.status_code == 401
 
-    def test_get_404_no_client_assigned_to_user(self, api_rf, api_user):
+    def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
         request = api_rf.get(f"/api/cash_position")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = ClientCashPositionAPIViewV1.as_view()(request)
 
-        assert response.status_code == 404
+        assert response.status_code == 200
 
-    def test_get_404_no_registry_holdings_available(self, api_rf, api_user):
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "no_clients_assigned_to_user"
+
+    def test_no_registry_holdings_available_returns_zero_balances(self, api_rf, api_user):
         client = IndividualClientFactory.create(
             user=api_user, juristic_person_individual__identifier="7703175014085"
         )
@@ -63,7 +68,12 @@ class TestClientCashPositionAPIViewV1:
 
         response = ClientCashPositionAPIViewV1.as_view()(request)
 
-        assert response.status_code == 404
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["balance"] == "0.00"
+        assert result["data"]["available_to_trade"] == "0.00"
 
     def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
         self, api_rf, api_user, proto_client_individual_with_holdings
@@ -91,17 +101,115 @@ class TestClientCashPositionAPIViewV1:
         response = ClientCashPositionAPIViewV1.as_view()(request)
 
         assert response.status_code == 200
+
         result = json.loads(response.content)
         assert result["success"] is True
-        assert result["data"]["cash_available"] == "40.00"
+        assert result["data"]["balance"] == "1090.00"
+        assert result["data"]["available_to_trade"] == "40.00"
 
         assert result["data"]["registry"]["balance"] == "100.00"
-        assert result["data"]["registry"]["locked"] == "50.00"
+        assert result["data"]["registry"]["locked"] == "-50.00"
         assert result["data"]["registry"]["available"] == "50.00"
 
         assert result["data"]["backend"]["unreconciled_deposits"] == "1000.00"
         assert result["data"]["backend"]["unreconciled_withdrawals"] == "-10.00"
         assert result["data"]["backend"]["unreconciled_balance"] == "990.00"
+
+
+class TestCreateCashInstructionAPIViewV1:
+    def test_post_unauthorized(self, api_rf, api_user):
+        request = api_rf.post(
+            f"/api/v1/cash_position/",
+            data=[],
+            content_type="application/json",
+        )
+        response = CreateCashInstructionAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_post_invalid_account_id_results_in_failure(
+        self, api_rf, api_user
+    ):
+        data = {
+            "account_id": "1234567890",
+            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "amount": "123.45"
+        }
+
+        request = api_rf.post(
+            f"/api/v1/client/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "invalid_account_id"
+
+    def test_post_deposit_creates_instance_and_returns_correct_data_structure(
+        self, api_rf, api_user
+    ):
+        client = CompanyClientFactory.create(
+            user=api_user
+        )
+
+        data = {
+            "account_id": client.account_id,
+            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "amount": "123.45"
+        }
+
+        request = api_rf.post(
+            f"/api/v1/client/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        assert CashInstruction.objects.filter(
+            client=client,
+        ).exists()
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+
+        assert result["data"]["account_id"] == str(client.account_id)
+        assert result["data"]["instruction_type"] == CashInstruction.TYPE_CHOICES[1]
+        assert result["data"]["amount"] == "123.45"
+
+    def test_post_withdrawal_fails_if_amount_exceeds_cash_available(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        data = {
+            "account_id": proto_client_individual_with_holdings.account_id,
+            "instruction_type": CashInstruction.TYPE_CHOICES.withdraw,
+            "amount": "123.45"
+        }
+
+        request = api_rf.post(
+            f"/api/v1/client/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+
+        assert result["data"][0]["code"] == "insufficient_funds"
 
 
 @pytest.fixture(
