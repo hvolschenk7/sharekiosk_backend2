@@ -461,7 +461,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     def get_outstanding_document_types(self):
 
         doc_types = DocumentType.objects.get_document_types(self)
-        current_doc_types = [doc.type for doc in self.documents.all()]
+        current_doc_types = [doc.type for doc in self.documents.exclude(status=Document.STATUS_CHOICES.R).all()]
         return [
             doc_type
             for doc_type in doc_types

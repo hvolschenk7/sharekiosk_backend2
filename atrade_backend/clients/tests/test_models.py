@@ -447,6 +447,18 @@ class TestJuristicPersonModel:
             == 1
         )
 
+    def test_get_outstanding_document_types_ignores_rejected_docs(self, individual_client_with_docs):
+        doc = individual_client_with_docs.juristic_person.documents.first()
+        doc.status = Document.STATUS_CHOICES.R
+        doc.save()
+
+        assert (
+            len(
+                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+            )
+            == 2
+        )
+
     def test_get_outstanding_document_types_optional(self, individual_client_with_docs):
         bank_doc = DocumentType.objects.get(type="Bank account")
         bank_doc.required = False
