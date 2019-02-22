@@ -366,6 +366,7 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 
 ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Convenience for giving users quick access after a password reset
 ACCOUNT_PRESERVE_USERNAME_CASING = False  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
+ACCOUNT_USERNAME_MIN_LENGTH = 6
 
 ACCOUNT_FORMS = {
     "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm",  # Custom form that can be used in APIs.

@@ -23,6 +23,16 @@ class TestLoginAPIViewV1:
 
         assert result["success"] is True
 
+    def test_login_is_case_insensitive(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/login/",
+            data={"username": api_user.username.upper(), "password": get_test_password()},
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+
     def test_login_wrong_password_fails(self, api_client, api_user):
         response = api_client.post(
             "/users/api/v1/login/",

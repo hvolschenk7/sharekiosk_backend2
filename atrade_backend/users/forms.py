@@ -26,6 +26,9 @@ class UserChangeForm(forms.UserChangeForm):
     class Meta(forms.UserChangeForm.Meta):
         model = User
 
+    def clean_username(self):
+        return self.cleaned_data["username"].lower()  # Always convert to lowercase
+
 
 class UserCreationForm(forms.UserCreationForm):
 
@@ -37,7 +40,7 @@ class UserCreationForm(forms.UserCreationForm):
         model = get_user_model()
 
     def clean_username(self):
-        username = self.cleaned_data["username"]
+        username = self.cleaned_data["username"].lower()
 
         try:
             get_user_model().objects.get(username=username)
