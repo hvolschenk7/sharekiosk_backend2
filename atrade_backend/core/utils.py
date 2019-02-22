@@ -166,7 +166,7 @@ def render_value(value, decimals=2):
     return format_string.format(value)
 
 
-def is_market_open():
+def is_market_open(retries_so_far, exception):
     """
     Checks if the market is open, based on scheduled market hours.
 
