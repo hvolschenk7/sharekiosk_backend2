@@ -15,7 +15,7 @@ from ..clients.models import (
     ResidentialAddress,
     BankAccount,
     AlternateContact,
-    CashInstruction)
+    CashInstruction, Document)
 from ..users.models import User
 from ..comments.models import WorkflowComment
 from ..core.fields import AuditedModelFieldTracker
@@ -34,6 +34,7 @@ from ..core.fields import AuditedModelFieldTracker
 @receiver(post_save, sender=BankAccount)
 @receiver(post_save, sender=AlternateContact)
 @receiver(post_save, sender=CashInstruction)
+@receiver(post_save, sender=Document)
 def log_changes(sender, instance, **kwargs):
     """
     Log all changes that are made to the relevant sender model instances.

@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils.encoding import force_text, smart_text
 
-from atrade_backend.clients.models import CashInstruction
+from atrade_backend.clients.models import CashInstruction, Document
 
 
 class WorkflowCommentQueryset(models.QuerySet):
@@ -71,6 +71,12 @@ class WorkflowCommentQueryset(models.QuerySet):
                     client.juristic_person.bank_account
                 ),
                 object_pk=smart_text(client.juristic_person.bank_account.pk),
+            ),
+            Q(
+                content_type=ContentType.objects.get_for_model(
+                    Document
+                ),
+                object_pk__in=[smart_text(document.pk) for document in client.juristic_person.documents.all()],
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(

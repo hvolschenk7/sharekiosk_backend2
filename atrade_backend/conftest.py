@@ -38,7 +38,7 @@ from .clients.models import (
     Individual,
     ResidentialAddress,
     Trust,
-    CashInstruction)
+    CashInstruction, Document)
 
 from django.core.management import call_command
 from selenium import webdriver
@@ -87,6 +87,7 @@ def disconnect_signal_listeners():
     post_save.disconnect(log_changes, sender=BankAccount)
     post_save.disconnect(log_changes, sender=AlternateContact)
     post_save.disconnect(log_changes, sender=CashInstruction)
+    post_save.disconnect(log_changes, sender=Document)
 
     # Disconnect signal listener for updating registry Client records.
     post_save.disconnect(update_registry_client_record, sender=Client)
