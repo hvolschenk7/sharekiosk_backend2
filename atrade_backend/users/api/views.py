@@ -330,8 +330,16 @@ class UserExistsAPIViewV1(GenericAPIView):
 
     permission_classes = (AllowAny,)
 
-    queryset = get_user_model().objects
-    lookup_field = "username"
+    def get_object(self):
+        try:
+            obj = get_user_model().objects.get(username=self.kwargs["username"].lower())
+        except get_user_model().DoesNotExist:
+            raise Http404
+
+        # May raise a permission denied
+        self.check_object_permissions(self.request, obj)
+
+        return obj
 
     def post(self, request, *args, **kwargs):
         try:

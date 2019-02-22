@@ -347,6 +347,15 @@ class TestUserExistsAPIViewV1:
 
         assert result["success"] is True
 
+    def test_post_user_exists_is_case_insensitive(self, api_client, api_user):
+        response = api_client.post(
+            "/users/api/v1/exists/", data={"username": api_user.username.upper()}
+        )
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert result["success"] is True
+
     def test_post_user_does_not_exists(self, api_client, api_user):
         response = api_client.post(
             "/users/api/v1/exists/",
