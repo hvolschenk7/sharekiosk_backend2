@@ -8,8 +8,10 @@ from coreapi import exceptions
 import dramatiq
 from django.conf import settings
 from django.db import transaction
+from django_tenants.utils import get_public_schema_name
 from redis import Redis
 
+from atrade_backend.brokers.models import Broker
 from ..core.logging.redis import RedisHandler
 from ..zanibal.api import transports
 from config.settings.base import REDIS_LOGGER
@@ -22,6 +24,10 @@ redis_logger = logging.getLogger(REDIS_LOGGER)
 @dramatiq.actor(max_retries=0, time_limit=1_800_000)  # Timeout after 30 mins
 @transaction.non_atomic_requests
 def sync_clients_from_zanibal_backend(ids):
+
+    # Migrations should always be run against the public schema.
+    Broker.objects.get(schema_name=get_public_schema_name()).activate()
+
     auth = coreapi.auth.BasicAuthentication(
         username=settings.ZANIBAL_API_USERNAME, password=settings.ZANIBAL_API_PASSWORD
     )
