@@ -1361,7 +1361,14 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if self.juristic_person.is_newly_ficad and self.user.is_active is True:
             # Account just activated!
-            self._send_account_activation_email()
+            try:
+                self._send_account_activation_email()
+            except AttributeError:
+                # 'FakeTenant' object has no attribute 'pk'
+                # Should only occur during migrations, run in the background
+                # Safe to ignore as we shouldn't be sending confirmation emails during
+                # migrations anyway.
+                pass
 
     def _update_user_name_info(self):
         # Initializes user model with first and last names from client contact.
