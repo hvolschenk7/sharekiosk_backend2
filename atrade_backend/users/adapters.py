@@ -27,11 +27,18 @@ class AccountAdapter(DefaultAccountAdapter):
         if emailconfirmation.email_address.user.clients.exists():
             # This is a broker client user - generate URL for a specific client front-end
 
-            if connection.tenant.email_confirmation_url not in EMPTY_VALUES:
-                # Use the email confirmation URL that has been configured for the current broker.
-                return f"{connection.tenant.email_confirmation_url}".replace(
-                    "%s", emailconfirmation.key
-                )
+            try:
+                if connection.tenant.email_confirmation_url not in EMPTY_VALUES:
+                    # Use the email confirmation URL that has been configured for the current broker.
+                    return f"{connection.tenant.email_confirmation_url}".replace(
+                        "%s", emailconfirmation.key
+                    )
+            except AttributeError:
+                # 'FakeTenant' object has no attribute 'email_confirmation_url'
+                # Should only occur during migrations, run in the background
+                # Safe to ignore as we shouldn't be sending confirmation emails during
+                # migrations anyway.
+                pass
 
         # Back-end system user or no email confirmation URL configured for this borker
         # Revert to standard django-allauth implementation.
