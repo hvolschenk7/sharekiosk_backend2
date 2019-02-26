@@ -69,7 +69,7 @@ def log_changes(sender, instance, **kwargs):
 
         model_field = instance._meta.get_field(field)
         if model_field.choices:
-            old_value = model_field.choices[old_value]
+            old_value = model_field.choices.get(old_value, None)
             new_value = getattr(instance, f"get_{field}_display")()
         else:
             new_value = getattr(instance, field)
