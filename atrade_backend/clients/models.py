@@ -22,7 +22,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
-from atrade_backend.registry.models import Holdings
+from atrade_backend.registry.models import Holdings, Transaction
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import (
@@ -1621,6 +1621,15 @@ class CashInstruction(AuditedModel):
         help_text=_(
             "Required. Status message or reason received from the party that processed the instruction."
         ),
+    )
+
+    matched_transaction = models.ForeignKey(
+        Transaction,
+        related_name="matched_instruction",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text=_("The registry transaction that this instruction has been reconciled against.")
     )
 
     class Meta:

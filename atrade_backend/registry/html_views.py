@@ -77,7 +77,7 @@ class HoldingsTable(tables.Table):
     available = columns.Column()
     locked = columns.Column()
     balance = columns.Column()
-    last_update_time = columns.DateColumn(
+    modified = columns.DateColumn(
         verbose_name="Last Sync", format="D, N j, Y, G:i"
     )
 
@@ -124,7 +124,7 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
     table_class = HoldingsTable
 
     model = Holdings
-    ordering = "-last_update_time"
+    ordering = "-account_id"
 
     @classmethod
     def _sort_table_data(cls, list_):
@@ -175,7 +175,7 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
                     "available": getattr(holdings, f"available_{field_name}"),
                     "locked": getattr(holdings, f"locked_{field_name}"),
                     "balance": getattr(holdings, f"{field_name}_balance"),
-                    "last_update_time": holdings.last_update_time,
+                    "modified": holdings.modified,
                 }
             )
             account_ids.add(holdings.account_id)
@@ -202,7 +202,7 @@ class TransactionsTable(tables.Table):
     price = columns.Column()
     total = columns.Column()
     date = columns.DateColumn(verbose_name="Date", format="D, N j, Y")
-    last_update_time = columns.DateColumn(
+    modified = columns.DateColumn(
         verbose_name="Last Sync", format="D, N j, Y, G:i"
     )
 
@@ -246,7 +246,7 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
     model = Transaction
     filterset_class = TransactionFilter
 
-    ordering = "-date"
+    ordering = ("-date", "-trade_id",)
 
     def get_table_data(self):
         """
@@ -281,7 +281,7 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
                     "price": transaction.price,
                     "total": total,
                     "date": transaction.date,
-                    "last_update_time": transaction.last_update_time,
+                    "modified": transaction.modified,
                 }
             )
 

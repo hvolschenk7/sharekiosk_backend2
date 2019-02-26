@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Q, Sum
 from django.utils.encoding import force_text
 
+from atrade_backend.registry.models import Transaction
+
 
 class ClientQueryset(models.QuerySet):
     def fica_compliant(self):
@@ -34,6 +36,11 @@ class CashInstructionQueryset(models.QuerySet):
             | Q(status=CashInstruction.STATUS_CHOICES.processed)
         )
 
+    def processed(self):
+        from atrade_backend.clients.models import CashInstruction
+
+        return self.filter(status=CashInstruction.STATUS_CHOICES.processed)
+
     def unreconciled_balance(self, client):
         return self.unreconciled_deposits(client) + self.unreconciled_withdrawals(client)
 
@@ -62,11 +69,11 @@ class CashInstructionQueryset(models.QuerySet):
             )
         )
 
-        unreconciled_deposts = deposits.aggregate(Sum("amount"))["amount__sum"]
+        unreconciled_deposits = deposits.aggregate(Sum("amount"))["amount__sum"]
 
-        if unreconciled_deposts is None:
-            unreconciled_deposts = Decimal(0.00)
-        return unreconciled_deposts
+        if unreconciled_deposits is None:
+            unreconciled_deposits = Decimal(0.00)
+        return unreconciled_deposits
 
     def unreconciled_withdrawals(self, client):
         """
@@ -98,6 +105,37 @@ class CashInstructionQueryset(models.QuerySet):
         if unreconciled_withdrawals is None:
             unreconciled_withdrawals = Decimal(0.00)
         return unreconciled_withdrawals
+
+    def recon_cash_instructions(self):
+        """
+        Try to reconcile cash instructions that have already been processed against the registry transaction log.
+
+        """
+        from atrade_backend.clients.models import CashInstruction
+
+        reconciled_instructions = []
+
+        for instruction in self.processed().all():
+            try:
+                match = Transaction.objects.select_related().get(
+                    account_id=instruction.client.account_id,
+                    date__lte=instruction.created,
+                    transaction_type=instruction.instruction_type,
+                    quantity=instruction.amount,
+                    matched_instruction=None  # Not yet reconciled against other instructions
+                )
+            except Transaction.DoesNotExist:
+                # No match found, continue
+                continue
+
+            instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+            instruction.status_message = f"Reconciled with trade ID {match.trade_id}"
+            instruction.matched_transaction = match
+            instruction.save()
+
+            reconciled_instructions.append(instruction)
+
+        return reconciled_instructions
 
 
 class DocumentTypeQueryset(models.QuerySet):

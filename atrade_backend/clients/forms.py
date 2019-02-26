@@ -4,6 +4,8 @@ from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
 from django.forms import Form, ModelForm
+from django.contrib.auth import get_user_model
+from django.forms import Form, ModelForm, ModelChoiceField
 from django.forms.utils import ErrorList
 
 from ..core.forms import NestedModelForm
@@ -30,7 +32,7 @@ from ..users.models import User
 
 class UserForm(NestedModelForm):
     class Meta:
-        model = User
+        model = get_user_model()
         fields = [
             "username",
             "email",
@@ -44,6 +46,9 @@ class UserForm(NestedModelForm):
         foreign_key_field = "user"
 
         widgets = {"security_question": autocomplete.ListSelect2()}
+
+    def clean_username(self):
+        return self.cleaned_data["username"].lower()  # Always convert to lowercase
 
 
 class BankAccountForm(NestedModelForm):
