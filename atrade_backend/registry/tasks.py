@@ -349,7 +349,7 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             extra["DepositDate"] = utils.get_registry_date_string_from_datetime(instruction.created)
             extra["DepRefNo"] = Broker.objects.get(registry_id=broker_registry_id).socgen_reference_number
         else:
-            extra["WithdrawalAmt"] = str(instruction.amount)
+            extra["WithdrawalAmt"] = str(abs(instruction.amount))
 
         params = {
             "ClientID": instruction.client.client_id,
