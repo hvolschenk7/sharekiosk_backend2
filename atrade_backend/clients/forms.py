@@ -3,10 +3,8 @@ from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
-from django.forms import Form, ModelForm, ModelChoiceField
+from django.forms import Form, ModelForm
 from django.forms.utils import ErrorList
-from django.urls import reverse
-from django.utils.translation import ugettext_lazy as _
 
 from ..core.forms import NestedModelForm
 from .models import (
@@ -28,31 +26,6 @@ from .models import (
     JURISTIC_PERSON_TRUST,
     CashInstruction)
 from ..users.models import User
-
-
-class ClientAutoCompleteForm(Form):
-    """
-    django-autocomplete-light form that does auto-completion based on a Client's account_id or name.
-    """
-
-    query_string = ModelChoiceField(
-        queryset=Client.objects.none(),
-        widget=autocomplete.ModelSelect2(
-            attrs={"data-placeholder": _("Client name or account ID")}
-        ),
-        required=False,
-    )
-
-    def __init__(self, *args, **kwargs):
-        """
-        Wait until the form is being constructed before setting the widget URL.
-
-        Avoids referential import issues on 'reverse' method call.
-        :param args: The standard form arguments.
-        :param kwargs: The standard form keyword arguments.
-        """
-        super().__init__(*args, **kwargs)
-        self.fields["query_string"].widget.url = reverse("clients:autocomplete")
 
 
 class UserForm(NestedModelForm):

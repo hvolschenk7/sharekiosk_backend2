@@ -6,11 +6,12 @@ from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin, tables, columns, A
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.clients.filters import ClientFilter
 from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLFragmentView
 from atrade_backend.core.utils import render_value
-from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.models import Security
+from atrade_backend.registry.filters import TransactionFilter
 from .models import Holdings, Transaction
 
 
@@ -22,7 +23,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
     allow_empty = False  # Raise exception if table is empty.
 
     model = None
-    filterset_fields = None
+    filterset_class = ClientFilter
 
     strict = False
 
@@ -30,7 +31,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
         filterset_class = self.get_filterset_class()
         self.filterset = self.get_filterset(filterset_class)
 
-        if self.filterset.is_valid() or not self.get_strict():
+        if not self.filterset.is_bound or self.filterset.is_valid() or not self.get_strict():
             self.object_list = self.filterset.qs
         else:
             self.object_list = self.filterset.queryset.none()
@@ -64,11 +65,6 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
         fragment = utils.get_django_tables2_html(Context(dict_=context), request)
         self.success = True
         return fragment
-
-    def get(self, request, *args, **kwargs):
-        self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
-
-        return JsonResultResponse(self.success, self.message, self.html_fragment)
 
 
 class HoldingsTable(tables.Table):
@@ -128,8 +124,6 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
     table_class = HoldingsTable
 
     model = Holdings
-    filterset_fields = ("account_id", "symbol")
-
     ordering = "-last_update_time"
 
     @classmethod
@@ -250,7 +244,7 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
     table_class = TransactionsTable
 
     model = Transaction
-    filterset_fields = ("account_id",)
+    filterset_class = TransactionFilter
 
     ordering = "-date"
 

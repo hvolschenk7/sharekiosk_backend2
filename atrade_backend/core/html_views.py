@@ -29,5 +29,9 @@ class HTMLFragmentView(
         self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
         return JsonResultResponse(self.success, self.message, self.html_fragment)
 
+    def post(self, request, *args, **kwargs):
+        self.html_fragment = self._get_html_fragment(request, *args, **kwargs)
+        return JsonResultResponse(self.success, self.message, self.html_fragment)
+
     class Meta:
         abstract = True

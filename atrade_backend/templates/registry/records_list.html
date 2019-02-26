@@ -14,11 +14,11 @@
     <div class="card">
         <div class="card-body p-2">
             <h6 class="card-subtitle text-muted pb-3">Filter table by:</h6>
-            <form action="" method="GET">
+            <form id="filter-form" action="" method="POST">
                 <div class="form-row justify-content-between">
                     <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
                     <div class="col-sm-12 col-md-6">
-                        {% crispy filter_form filter_form_helper %}
+                        {% crispy filter.form filter_form_helper %}
                          <!-- Preserve sort order between searches -->
                         <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                     </div>

@@ -71,7 +71,7 @@
             'selected_text': result.data.name
           }
           let option = new Option(data.text, data.id, true, true)
-          $('#id_query_string').append(option).trigger('change')
+          $('#id_account_id').append(option).trigger('change')
 
           // Manually trigger the `select2:select` event to notify other handlers.
           $selectElement.trigger({
@@ -130,7 +130,7 @@
 
       let ajaxCall = $.ajax({
         url: '/registry/html/' + type + '/table/' + urlSuffix,
-        type: 'GET'
+        type: 'POST'
       })
 
       ajaxCall.done(function (result) {
