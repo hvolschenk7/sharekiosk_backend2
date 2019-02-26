@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django_tenants.utils import get_public_schema_name
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.registry import utils
@@ -63,11 +64,13 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
     :param account_ids: A list of Client.account_ids to pull holdings for.
     :return: None.
     """
-    if broker_id is None and (account_ids is None or len(account_ids) == 0):
-        logger.warning(
-            f"No broker ID or client IDs specified. Pulling holdings for all existing clients."
-        )
-        account_ids = Client.objects.values_list("account_id", flat=True)
+    if broker_id is None:
+        broker = Broker.objects.get(schema_name=get_public_schema_name())
+        broker.activate()
+        broker_id = broker.registry_id
+        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
+    else:
+        Broker.objects.get(registry_id=broker_id).activate()
 
     api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
     document = RegistryDocument()
@@ -107,11 +110,13 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
     :param account_ids: A list of Client.account_ids to get transactions for.
     :return: None.
     """
-    if broker_id is None and (account_ids is None or len(account_ids) == 0):
-        logger.warning(
-            f"No broker ID or client IDs specified. Getting transactions for all existing clients."
-        )
-        account_ids = Client.objects.values_list("account_id", flat=True)
+    if broker_id is None:
+        broker = Broker.objects.get(schema_name=get_public_schema_name())
+        broker.activate()
+        broker_id = broker.registry_id
+        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
+    else:
+        Broker.objects.get(registry_id=broker_id).activate()
 
     api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
     document = RegistryDocument()
@@ -142,6 +147,11 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
             count += _save_registry_records(transactions, TransactionSerializerV1)
 
     logger.info(f"Successfully retrieved {count} transaction record(s)!")
+
+    recons = CashInstruction.objects.recon_cash_instructions()
+    if len(recons) > 0:
+        logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
+
     return count
 
 
@@ -204,6 +214,8 @@ def update_registry_client_record(client_id, broker_registry_id):
     :param client_id: The 'id' of the Client instance to replicate to the registry.
     :return:
     """
+
+    Broker.objects.get(registry_id=broker_registry_id).activate()
 
     client = Client.objects.select_related().get(id=client_id)
     if not _sync_required(client):
@@ -325,6 +337,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
     :param instruction_id: The 'id' of the CashInstruction instance to submit to the registry.
     :return:
     """
+
+    Broker.objects.get(registry_id=broker_registry_id).activate()
+
     with transaction.atomic():
         instruction = (
             CashInstruction.objects.select_related(

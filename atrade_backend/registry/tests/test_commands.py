@@ -9,7 +9,8 @@ from atrade_backend.clients.tests.factories import IndividualClientFactory
 
 
 class TestPullHoldings:
-    def test_pull_holdings_all_existing(self, get_holdings_sample):
+    @pytest.mark.skip("Test cases do not currently include a 'public' tenant")
+    def test_pull_holdings_default_broker(self, get_holdings_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",
             autospec=True,
@@ -28,9 +29,10 @@ class TestPullHoldings:
             return_value=get_holdings_sample,
         ):
             IndividualClientFactory.create(account_id="3724631")
+            broker = connection.tenant
 
             out = StringIO()
-            call_command("pull_holdings", account_id=["3724631"], stdout=out)
+            call_command("pull_holdings", broker_id=broker.registry_id, account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_pull_holdings_by_broker_id(self, get_holdings_sample):
@@ -55,12 +57,15 @@ class TestPullHoldings:
             autospec=True,
             return_value=[],
         ):
+            broker = connection.tenant
+
             out = StringIO()
-            call_command("pull_holdings", stdout=out)
+            call_command("pull_holdings", broker_id=broker.registry_id, stdout=out)
             assert out.getvalue() == "No records found for the inputs provided!\n"
 
 
 class TestGetTransactions:
+    @pytest.mark.skip("Test cases do not currently include a 'public' tenant")
     def test_get_transactions_all_existing(self, get_transactions_sample):
         with mock.patch(
             "atrade_backend.registry.tasks.coreapi.Client.action",
@@ -80,9 +85,10 @@ class TestGetTransactions:
             return_value=get_transactions_sample,
         ):
             IndividualClientFactory.create(account_id="3724631")
+            broker = connection.tenant
 
             out = StringIO()
-            call_command("get_transactions", account_id=["3724631"], stdout=out)
+            call_command("get_transactions", broker_id=broker.registry_id, account_id=["3724631"], stdout=out)
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_get_transactions_by_broker_id(self, get_transactions_sample):
@@ -106,6 +112,8 @@ class TestGetTransactions:
             autospec=True,
             return_value=[],
         ):
+            broker = connection.tenant
+
             out = StringIO()
-            call_command("get_transactions", stdout=out)
+            call_command("get_transactions", broker_id=broker.registry_id, stdout=out)
             assert out.getvalue() == "No records found for the inputs provided!\n"

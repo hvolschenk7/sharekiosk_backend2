@@ -32,7 +32,7 @@ def test_pull_holdings(get_holdings_sample):
         assert len(Holdings.objects.all()) == 0
 
         IndividualClientFactory.create()
-        assert tasks.pull_holdings() == 1
+        assert tasks.pull_holdings(broker_id=connection.tenant.registry_id) == 1
 
         assert len(Holdings.objects.all()) == len(get_holdings_sample)
 
@@ -96,7 +96,6 @@ def test_update_registry_client_record_first_sync(create_update_client_success):
         autospec=True,
         return_value=create_update_client_success,
     ):
-        broker = BrokerFactory.build()
         registry_client = create_update_client_success["Client"]
 
         # New client that has never been synced.
@@ -108,7 +107,7 @@ def test_update_registry_client_record_first_sync(create_update_client_success):
         assert client.account_id is None
         assert client.registry_sync_time is None
 
-        tasks.update_registry_client_record(client.id, broker.registry_id)
+        tasks.update_registry_client_record(client.id, connection.tenant.registry_id)
 
         client.refresh_from_db()
 
@@ -124,7 +123,6 @@ def test_update_registry_client_record_subsequent_sync(create_update_client_succ
         autospec=True,
         return_value=create_update_client_success,
     ):
-        broker = BrokerFactory.build()
         registry_client = create_update_client_success["Client"]
 
         sync_time = timezone.now()
@@ -137,7 +135,7 @@ def test_update_registry_client_record_subsequent_sync(create_update_client_succ
             registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
         )
 
-        tasks.update_registry_client_record(client.id, broker.registry_id)
+        tasks.update_registry_client_record(client.id, connection.tenant.registry_id)
 
         client.refresh_from_db()
 
