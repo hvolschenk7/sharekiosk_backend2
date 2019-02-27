@@ -3,9 +3,9 @@ from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
-from django.forms import Form, ModelForm
+from django.forms import Form
 from django.contrib.auth import get_user_model
-from django.forms import Form, ModelForm, ModelChoiceField
+from django.forms import ModelForm
 from django.forms.utils import ErrorList
 
 from ..core.forms import NestedModelForm
@@ -27,7 +27,6 @@ from .models import (
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
     CashInstruction)
-from ..users.models import User
 
 
 class UserForm(NestedModelForm):

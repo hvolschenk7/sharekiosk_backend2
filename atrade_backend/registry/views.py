@@ -28,20 +28,20 @@ class RegistryTableFilterView(
 
     def get_context_data(self, **kwargs):
         """
-        Injects the client 'filter_form' into the context.
+        Injects the client 'filter' into the context.
 
         :param kwargs: The usual keyword arguments.
-        :return: Context with 'filter_form' added to it.
+        :return: Context with 'filter' and 'helper' added to it.
         """
         context = super().get_context_data(**kwargs)
-        filter = self.filterset_class()
 
         helper = FormHelper()
         helper.html5_required = True
         helper.form_show_labels = False
 
-        context["filter"] = filter
-        context["filter_form_helper"] = helper
+        context["filter"] = self.filterset_class()
+        context["helper"] = helper
+
         return context
 
 
@@ -65,8 +65,6 @@ class TransactionsView(RegistryTableFilterView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["table_type"] = "Transactions"
-
-        context["filter"] = self.filterset_class()
 
         return context
 

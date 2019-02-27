@@ -130,7 +130,8 @@
 
       let ajaxCall = $.ajax({
         url: '/registry/html/' + type + '/table/' + urlSuffix,
-        type: 'POST'
+        type: 'POST',
+        data: $('#filter-form').serialize()
       })
 
       ajaxCall.done(function (result) {

@@ -5,7 +5,7 @@ from crispy_forms.layout import Layout
 from dal import autocomplete
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
-
+from django.db import models
 from atrade_backend.clients.models import CashInstruction, Client
 
 
@@ -14,7 +14,7 @@ class ClientFilter(django_filters.FilterSet):
     django-autocomplete-light form that does auto-completion based on a Client's account_id or name.
     """
 
-    account_id = django_filters.ModelChoiceFilter(
+    client = django_filters.ModelChoiceFilter(
         queryset=Client.objects.all(),
         widget=autocomplete.ModelSelect2(
             attrs={"data-placeholder": _("Client name or account ID")}
@@ -23,7 +23,7 @@ class ClientFilter(django_filters.FilterSet):
 
     class Meta:
         model = Client
-        fields = ["account_id"]
+        fields = ["client"]
 
     def __init__(self, *args, **kwargs):
         """
@@ -34,15 +34,28 @@ class ClientFilter(django_filters.FilterSet):
         :param kwargs: The standard form keyword arguments.
         """
         super().__init__(*args, **kwargs)
-        self.form.fields["account_id"].widget.url = reverse("clients:autocomplete")
+        self.form.fields["client"].widget.url = reverse("clients:autocomplete")
+
+    def coerce_filter_value(self, name, value):
+        return value
+
+    def filter_queryset(self, queryset):
+        for name, value in self.form.cleaned_data.items():
+            queryset = self.filters[name].filter(queryset, self.coerce_filter_value(name, value))
+
+            assert isinstance(queryset, models.QuerySet), \
+                "Expected '%s.%s' to return a QuerySet, but got a %s instead." \
+                % (type(self).__name__, name, type(queryset).__name__)
+
+        return queryset
 
 
-class CashInstructionFilter(django_filters.FilterSet):
+class CashInstructionFilter(ClientFilter):
     status = django_filters.MultipleChoiceFilter(choices=CashInstruction.STATUS_CHOICES)
 
     class Meta:
         model = CashInstruction
-        fields = ["status"]
+        fields = ["status", "client"]
 
 
 class CashInstructionFilterHelper(FormHelper):
@@ -56,8 +69,9 @@ class CashInstructionFilterHelper(FormHelper):
             InlineField(
                 "status",
                 css_class="custom-select-multiple",
-                # Hide multi-select box until after 'select2' formatting is applied.
+                # d-none: hide multi-select box until after 'select2' formatting is applied.
                 # (reduces screen flicker).
-                wrapper_class="d-none",
-            )
+                wrapper_class="d-none col-sm-0 col-md-6",
+            ),
+            InlineField("client", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
         )

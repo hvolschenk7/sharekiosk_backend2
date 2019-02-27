@@ -11,7 +11,7 @@ from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLFragmentView
 from atrade_backend.core.utils import render_value
 from atrade_backend.market.models import Security
-from atrade_backend.registry.filters import TransactionFilter
+from atrade_backend.registry.filters import TransactionFilter, HoldingsFilter
 from .models import Holdings, Transaction
 
 
@@ -23,7 +23,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
     allow_empty = False  # Raise exception if table is empty.
 
     model = None
-    filterset_class = ClientFilter
+    filterset_class = None
 
     strict = False
 
@@ -36,13 +36,8 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
         else:
             self.object_list = self.filterset.queryset.none()
 
-        extra = {}
-        account_id = request.GET.get("account_id", None)
-        if account_id is not None:
-            extra["account_id"] = account_id
-
         context = self.get_context_data(
-            filter=self.filterset, object_list=self.object_list, **extra
+            filter=self.filterset, object_list=self.object_list
         )
 
         allow_empty = self.get_allow_empty()
@@ -64,6 +59,7 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
                 )
         fragment = utils.get_django_tables2_html(Context(dict_=context), request)
         self.success = True
+
         return fragment
 
 
@@ -124,7 +120,21 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
     table_class = HoldingsTable
 
     model = Holdings
+    filterset_class = HoldingsFilter
+
     ordering = "-account_id"
+
+    def get_filterset(self, filterset_class):
+        """
+        Returns an instance of the filterset to be used in this view.
+        """
+        kwargs = self.get_filterset_kwargs(filterset_class)
+
+        filterset = filterset_class(**kwargs)
+        filterset.filters["client"].field_name = "account_id"
+        filterset.filters["client"].to_field_name = "account_id"
+
+        return filterset
 
     @classmethod
     def _sort_table_data(cls, list_):

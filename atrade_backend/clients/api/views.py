@@ -353,11 +353,11 @@ class RetrieveClientNameAPIViewV1(APIView):
     permission_classes = (ClientViewPermission,)
     renderer_classes = (JSONRenderer,)
 
-    def get(self, request, account_id, *args, **kwargs):
-        client = get_object_or_404(Client, account_id=account_id)
+    def get(self, request, id, *args, **kwargs):
+        client = get_object_or_404(Client, id=id)
         return JsonResultResponse(
             True,
-            f"Successfully retrieved client with account_id '{account_id}'.",
+            f"Successfully retrieved client with id '{id}'.",
             {"uuid": client.uuid, "account_id": client.account_id, "name": str(client)},
         )
 

@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
-from django.core.exceptions import ValidationError, SuspiciousOperation
+from django.core.exceptions import ValidationError, SuspiciousOperation, ImproperlyConfigured
 from django.db import connection
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
@@ -26,7 +26,7 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
-)
+    ClientFilter)
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
@@ -180,21 +180,8 @@ class CashInstructionListView(
     permission_required = "clients.view_cashinstruction"
     template_name = "clients/cash_instruction_list.html"
 
-    search_fields = [
-        "client__user__username",
-        "client__juristic_person_individual__identifier",
-        "client__juristic_person_company__registration_number",
-        "client__juristic_person_trust__trust_number",
-        "client__account_id",
-    ]
-
-    for person in JuristicPersonMixin.get_configured_person_types():
-        search_fields.append(f"client__{person}__contact__first_name")
-        search_fields.append(f"client__{person}__contact__last_name")
-        search_fields.append(f"client__{person}__contact__cell_phone")
-        search_fields.append(f"client__{person}__contact__email_address")
-
     filterset_class = CashInstructionFilter
+    strict = False
 
     ordering = "-modified"
 
@@ -205,10 +192,39 @@ class CashInstructionListView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        context["filter"] = self.filterset_class()
         context["helper"] = CashInstructionFilterHelper()
         context["redirect_url_name"] = "clients:cash_instruction_list"
 
         return context
+
+    # def get_filterset_kwargs(self, filterset_class):
+    #     """
+    #     Returns the keyword arguments for instanciating the filterset.
+    #     """
+    #     kwargs = {
+    #         'data': self.request.POST or None,
+    #         'request': self.request,
+    #     }
+    #     try:
+    #         kwargs.update({
+    #             'queryset': self.get_queryset(),
+    #         })
+    #     except ImproperlyConfigured:
+    #         # ignore the error here if the filterset has a model defined
+    #         # to acquire a queryset from
+    #         if filterset_class._meta.model is None:
+    #
+    #             msg = ("'%s' does not define a 'model' and the view '%s' does "
+    #                    "not return a valid queryset from 'get_queryset'.  You "
+    #                    "must fix one of them.")
+    #             args = (filterset_class.__name__, self.__class__.__name__)
+    #             raise ImproperlyConfigured(msg % args)
+    #
+    #     return kwargs
+    #
+    # def post(self, request, *args, **kwargs):
+    #     return self.get(request, *args, **kwargs)
 
 
 cash_instruction_list_view = CashInstructionListView.as_view()
@@ -545,8 +561,8 @@ class ClientAutoCompleteView(
     permission_required = "clients.view_client"
 
     def get_result_value(self, result: Client):
-        """Returns the Client account_id as the result."""
-        return str(result.account_id)
+        """Returns the Client pk as the result."""
+        return str(result.pk)
 
     def get_queryset(self):
         qs = Client.objects.none()

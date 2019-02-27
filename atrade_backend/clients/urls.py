@@ -30,7 +30,7 @@ urlpatterns = [
         name="client_api_v2",
     ),
     path(
-        "api/v1/client_name/<str:account_id>/",
+        "api/v1/client_name/<str:id>/",
         view=api_views.client_name_view_v1,
         name="client_name_api_v1",
     ),

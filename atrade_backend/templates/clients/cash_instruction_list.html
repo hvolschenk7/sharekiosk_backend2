@@ -14,22 +14,20 @@
     <div class="card">
         <div class="card-body p-2">
             <h6 class="card-subtitle text-muted pb-3">Filter table by:</h6>
-            <form id="search" action="" method="GET">
+            <form id="filter-form" action="" method="GET">
                 <div class="form-row justify-content-between">
                     <div class="col">
-                        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                         <div class="form-group mb-0">
                             <div class="form-row justify-content-between">
-                                <div class="col-sm-0 col-md-6">
-                                    {% crispy filter.form helper %}
-                                </div>
-                                <div class="col-sm-12 col-md-6">
-                                    <div class="input-group mb-3">
-                                        <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
-                                         <!-- Preserve sort order between searches -->
-                                        <div class="input-group-append">
-                                            <button id="search-button" class="btn btn-outline-secondary" type="submit">Search</button>
-                                        </div>
+                                {% crispy filter.form helper %}
+                                <!-- Preserve sort order between searches -->
+                                <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+{#                                <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>#}
+                            </div>
+                            <div class="form-row">
+                                <div class="col">
+                                    <div class="float-right">
+                                        <button id="filter-button" class="btn btn-secondary" type="submit">Filter</button>
                                     </div>
                                 </div>
                             </div>
@@ -58,6 +56,7 @@
     $(function () {
         $('.custom-select-multiple').select2()
         $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
+        $('#div_id_client').removeClass('d-none')
     })
     </script>
 
