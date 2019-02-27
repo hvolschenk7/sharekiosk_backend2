@@ -74,6 +74,10 @@ def log_changes(sender, instance, **kwargs):
             except KeyError:
                 # Old value was either null or not valid - use as-is
                 pass
+            except AttributeError:
+                # Choices for django-countries are stored in a 'Countries' object instead of
+                # dict - try to convert it.
+                old_value = dict(model_field.choices)[old_value]
             new_value = getattr(instance, f"get_{field}_display")()
         else:
             new_value = getattr(instance, field)
