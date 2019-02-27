@@ -28,7 +28,7 @@
       $selectElement.on('select2:select', function (e) {
         let data = e.params.data
         if (data.id.length > 0) {
-          recordsTable.updateTable(recordsTableElement, 'account_id=' + data.id)
+          recordsTable.updateTable(recordsTableElement, 'client=' + data.id)
         } else {
           // Shortcut to avoid expense request: without an account ID we won't be able to find the record.
           messages.error(
@@ -42,7 +42,7 @@
       // Listen for events where user clears the current selection.
       $selectElement.on('select2:unselect', function (e) {
         // Retrieve all available records.
-        recordsTable.updateTable(recordsTableElement, 'account_id=')
+        recordsTable.updateTable(recordsTableElement, 'client=')
       })
 
       recordsTable.filterRecords($selectElement, recordsTableElement, token)
@@ -54,24 +54,24 @@
        * @type {URLSearchParams}
        */
       let urlParams = new URLSearchParams(window.location.search)
-      let accountID = urlParams.get('account_id')
+      let clientID = urlParams.get('client')
 
-      if (accountID !== null && accountID.length > 0) {
-        // Filter contains account_id - update selection.
+      if (clientID !== null && clientID.length > 0) {
+        // Filter contains Client id - update selection.
         let ajaxCall = $.ajax({
-          url: '/clients/api/v1/client_name/' + accountID + '/',
+          url: '/clients/api/v1/client_name/' + clientID + '/',
           type: 'GET',
           headers: {'Authorization': 'Token ' + token}
         })
 
         ajaxCall.done(function (result) {
           let data = {
-            'id': result.data.account_id,
+            'client': result.data.id,
             'text': result.data.name,
             'selected_text': result.data.name
           }
           let option = new Option(data.text, data.id, true, true)
-          $('#id_account_id').append(option).trigger('change')
+          $('#id_client').append(option).trigger('change')
 
           // Manually trigger the `select2:select` event to notify other handlers.
           $selectElement.trigger({
@@ -93,14 +93,14 @@
 
     getURLParams: function (url) {
       /**
-       * Remove 'account_id' from the url parameters if it is not defined.
+       * Remove 'id' from the url parameters if it is not defined.
        * @type {URLSearchParams}
        */
       let urlParams = new URLSearchParams(url)
-      let accountID = urlParams.get('account_id')
-      if (accountID === null || accountID.length === 0) {
+      let clientID = urlParams.get('client')
+      if (clientID === null || clientID.length === 0) {
         // No account ID available, clear filter.
-        urlParams.delete('account_id')
+        urlParams.delete('client')
       }
       return urlParams
     },
@@ -110,7 +110,7 @@
      *
      * @param $element - The jQuery object to append the table to. Will usually be an empty div.
      *
-     * @param url {string}- Optional. A url containing the account_id of the client to retrieve the records for.
+     * @param url {string}- Optional. A url containing the Client id to retrieve the records for.
      *                      Will select all available records if omitted or an empty string.
      */
     updateTable: function ($element, url) {
