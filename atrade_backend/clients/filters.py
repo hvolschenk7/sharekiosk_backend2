@@ -6,6 +6,8 @@ from dal import autocomplete
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 from django.db import models
+from django_filters.constants import EMPTY_VALUES
+
 from atrade_backend.clients.models import CashInstruction, Client
 
 
@@ -42,7 +44,12 @@ class ClientFilter(django_filters.FilterSet):
 
     def filter_queryset(self, queryset):
         for name, value in self.form.cleaned_data.items():
-            queryset = self.filters[name].filter(queryset, self.coerce_filter_value(name, value))
+            value = self.coerce_filter_value(name, value)
+
+            if value in EMPTY_VALUES:
+                continue
+
+            queryset = self.filters[name].filter(queryset, value)
 
             assert isinstance(queryset, models.QuerySet), \
                 "Expected '%s.%s' to return a QuerySet, but got a %s instead." \
