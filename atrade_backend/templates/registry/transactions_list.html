@@ -16,9 +16,20 @@
             <h6 class="card-subtitle text-muted pb-3">Filter table by:</h6>
             <form id="filter-form" action="" method="GET">
                 <div class="form-row justify-content-between">
-                    <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
-                    <div class="col-sm-12 col-md-6">
-                        {% crispy filter.form helper %}
+                    <div class="col">
+                        <div class="form-group mb-0">
+                            <div class="form-row justify-content-between">
+                                {% crispy filter.form helper %}
+                            </div>
+                            <div class="form-row">
+                                <div class="col">
+                                    <div class="float-right">
+                                        <!--We'll use the 'onClick' event to trigger a table refresh-->
+                                        <a href="" id="filter-button" class="btn btn-secondary">Filter</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </form>
@@ -44,6 +55,13 @@
     $(function () {
         // Initialize the user interface as soon as the page is ready.
         filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
+
+        $('#div_id_client_uuid').removeClass('d-none')
+
+        $('#filter-button').on('click', function (e) {
+            e.preventDefault()
+            filteredTable.updateTable($('#filtered_table'))
+        })
     })
     </script>
 

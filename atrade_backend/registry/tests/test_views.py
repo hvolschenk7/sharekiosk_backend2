@@ -10,7 +10,7 @@ from atrade_backend.clients.tests.factories import IndividualClientFactory
 from atrade_backend.conftest import wait_for_ajax
 from .factories import HoldingsFactory, TransactionFactory
 from ..models import Holdings, Transaction
-from ..views import HoldingsView, TransactionsView
+from ..views import HoldingsListView, TransactionsListView
 
 
 class TestHoldingsView:
@@ -18,7 +18,7 @@ class TestHoldingsView:
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/registry/holdings/")
             request.user = logged_in_user
-            HoldingsView.as_view()(request)
+            HoldingsListView.as_view()(request)
 
     def test_get_authorized(self, rf, logged_in_user):
         content_type = ContentType.objects.get_for_model(Holdings)
@@ -28,14 +28,14 @@ class TestHoldingsView:
         )
         request = rf.get(f"/registry/holdings/", follow=False)
         request.user = logged_in_user
-        response = HoldingsView.as_view()(request)
+        response = HoldingsListView.as_view()(request)
 
         assert response.status_code == 200
         assert response.template_name[0] == "registry/records_list.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
-        context = HoldingsView().get_context_data()
+        context = HoldingsListView().get_context_data()
         assert "filter_form" in context
         assert "filter_form_helper" in context
 
@@ -110,7 +110,7 @@ class TestTransactionsView:
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/registry/transactions/")
             request.user = logged_in_user
-            TransactionsView.as_view()(request)
+            TransactionsListView.as_view()(request)
 
     def test_get_authorized(self, rf, logged_in_user):
         content_type = ContentType.objects.get_for_model(Transaction)
@@ -122,14 +122,14 @@ class TestTransactionsView:
         )
         request = rf.get(f"/registry/transactions/", follow=False)
         request.user = logged_in_user
-        response = TransactionsView.as_view()(request)
+        response = TransactionsListView.as_view()(request)
 
         assert response.status_code == 200
         assert response.template_name[0] == "registry/records_list.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
-        context = TransactionsView().get_context_data()
+        context = TransactionsListView().get_context_data()
         assert "filter_form" in context
         assert "filter_form_helper" in context
 

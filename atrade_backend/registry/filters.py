@@ -1,10 +1,13 @@
 import collections
+
+from crispy_forms.bootstrap import InlineField
+from crispy_forms.layout import Layout, Hidden
 from django_filters import DateTimeFromToRangeFilter
 from django_filters.constants import EMPTY_VALUES
 from django_filters.widgets import RangeWidget
 from django.db import models
 
-from atrade_backend.clients.filters import ClientFilter
+from atrade_backend.clients.filters import ClientFilter, ClientFilterHelper
 from atrade_backend.registry.models import Transaction
 
 
@@ -30,10 +33,13 @@ class TransactionFilter(ClientFilter):
 
     def get_form_class(self):
         fields = {}
+        date_labels = ["From date", "To date"]
         for name, filter_ in self.filters.items():
             if name == "date":
-                for widget in range(2):
-                    fields[f"{name}_{filter_.field.widget.suffixes[widget]}"] = filter_.field.fields[widget]
+                for widget_no in range(2):
+                    field = filter_.field.fields[widget_no]
+                    field.label = date_labels[widget_no]
+                    fields[f"{name}_{filter_.field.widget.suffixes[widget_no]}"] = field
             else:
                 fields[name] = filter_.field
 
@@ -65,3 +71,32 @@ class TransactionFilter(ClientFilter):
     class Meta:
         model = Transaction
         fields = ["date"]
+
+
+class TransactionFilterHelper(ClientFilterHelper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.form_class = "form-inline"
+        self.field_template = "bootstrap4/layout/inline_field.html"
+
+        min_date = InlineField(
+                "date_min",
+                css_class="form-control",
+                data_provide="datepicker",
+                wrapper_class="col-sm-0 col-md-3 mb-3",
+            )
+
+        self.layout = Layout(
+            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
+            min_date,
+            InlineField(
+                "date_max",
+                css_class="form-control",
+                data_provide="datepicker",
+                wrapper_class="col-sm-0 col-md-3 mb-3",
+            ),
+            # Add hidden inputs that will be used to preserve table sort order and pagination
+            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
+            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
+        )

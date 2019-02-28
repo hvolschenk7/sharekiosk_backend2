@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static i18n compress%}
+{% load crispy_forms_tags %}
+{% block title %}{{ table_type }}{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Registry</h6>
+            <h2 class="dashhead-title">{{ table_type }}</h2>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body p-2">
+            <h6 class="card-subtitle text-muted pb-3">Filter table by:</h6>
+            <form id="filter-form" action="" method="GET">
+                <div class="form-row justify-content-between">
+                    {% crispy filter.form helper %}
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col">
+            <div id="filtered_table" class="col"></div>
+            <!--Filtered table will be rendered here -->
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/core/filtered_table.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        // Initialize the user interface as soon as the page is ready.
+        $('#div_id_client_uuid').removeClass('d-none')
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
+    })
+    </script>
+
+{% endblock javascript %}

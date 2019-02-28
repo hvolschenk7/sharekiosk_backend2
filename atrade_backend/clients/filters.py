@@ -1,7 +1,7 @@
 import django_filters
 from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Hidden
+from crispy_forms.layout import Layout, Hidden, Div
 from dal import autocomplete
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -67,7 +67,8 @@ class ClientFilterHelper(FormHelper):
         self.disable_csrf = True  # Don't need CSRF protection for GET
 
         self.layout = Layout(
-            InlineField("client_uuid",),
+            Div(css_class="col-sm-0 col-md-6"),
+            InlineField("client_uuid", wrapper_class="col-sm-12 col-md-6"),
             # Add hidden inputs that will be used to preserve table sort order and pagination
             Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
             Hidden(id="page", name="page", value="{{ request.GET.page }}"),
@@ -75,7 +76,9 @@ class ClientFilterHelper(FormHelper):
 
 
 class CashInstructionFilter(ClientFilter):
-    status = django_filters.MultipleChoiceFilter(choices=CashInstruction.STATUS_CHOICES)
+    status = django_filters.MultipleChoiceFilter(
+        choices=CashInstruction.STATUS_CHOICES
+    )
 
     class Meta:
         model = CashInstruction

@@ -4,14 +4,14 @@ from django.urls import reverse
 from django.views.generic.base import TemplateView
 
 from atrade_backend.clients.filters import ClientFilter, ClientFilterHelper
-from atrade_backend.registry.filters import TransactionFilter
+from atrade_backend.registry.filters import TransactionFilter, TransactionFilterHelper
 
 
-class RegistryTableView(
+class RegistryListView(
     LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 ):
     permission_required = None
-    template_name = "registry/records_list.html"
+    template_name = None
 
     filterset_class = ClientFilter
 
@@ -41,8 +41,9 @@ class RegistryTableView(
         return context
 
 
-class HoldingsView(RegistryTableView):
+class HoldingsListView(RegistryListView):
     permission_required = "registry.view_holdings"
+    template_name = "registry/holdings_list.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -52,19 +53,22 @@ class HoldingsView(RegistryTableView):
         return context
 
 
-holdings_view = HoldingsView.as_view()
+holdings_list_view = HoldingsListView.as_view()
 
 
-class TransactionsView(RegistryTableView):
+class TransactionsListView(RegistryListView):
     permission_required = "registry.view_transaction"
+    template_name = "registry/transactions_list.html"
+
     filterset_class = TransactionFilter
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["helper"] = TransactionFilterHelper()
         context["table_type"] = "Transactions"
         context["html_table_view_url"] = reverse("registry:transactions_html_table")
 
         return context
 
 
-transactions_view = TransactionsView.as_view()
+transactions_list_view = TransactionsListView.as_view()

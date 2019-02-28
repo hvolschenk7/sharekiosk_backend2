@@ -54,7 +54,17 @@
     // Alias for $(document).ready()
     $(function () {
         // Initialize the user interface as soon as the page is ready.
-        $('.custom-select-multiple').select2()
+
+        let $select = $('.custom-select-multiple')
+        $select.select2({
+                placeholder: "Status",
+            }
+        )
+
+        // WORKAROUND: Search field width is initialized to 0px by default - this causes the placeholder to be
+        // hidden. Not sure why!?
+        let $searchfield = $select.parent().find('.select2-search__field');
+        $searchfield.attr('style', 'width: 100%')
 
         filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
 

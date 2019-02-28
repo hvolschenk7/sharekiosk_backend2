@@ -29,8 +29,8 @@ urlpatterns = [
         name="connection_status_api_v1",
     ),
     # Views
-    path("holdings/", view=views.holdings_view, name="holdings"),
-    path("transactions/", view=views.transactions_view, name="transactions"),
+    path("holdings/", view=views.holdings_list_view, name="holdings"),
+    path("transactions/", view=views.transactions_list_view, name="transactions"),
     # Rendered HTML fragments
     path(
         "html/holdings/table/",
