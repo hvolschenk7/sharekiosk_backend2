@@ -1,7 +1,7 @@
 import django_filters
 from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout
+from crispy_forms.layout import Layout, Hidden
 from dal import autocomplete
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -51,6 +51,22 @@ class ClientFilter(django_filters.FilterSet):
         return queryset
 
 
+class ClientFilterHelper(FormHelper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.html5_required = True
+        self.form_show_labels = False
+        self.disable_csrf = True  # Don't need CSRF protection for GET
+
+        self.layout = Layout(
+            InlineField("client_uuid",),
+            # Add hidden inputs that will be used to preserve table sort order and pagination
+            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
+            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
+        )
+
+
 class CashInstructionFilter(ClientFilter):
     status = django_filters.MultipleChoiceFilter(choices=CashInstruction.STATUS_CHOICES)
 
@@ -59,7 +75,7 @@ class CashInstructionFilter(ClientFilter):
         fields = ["status", "client_uuid"]
 
 
-class CashInstructionFilterHelper(FormHelper):
+class CashInstructionFilterHelper(ClientFilterHelper):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -67,6 +83,10 @@ class CashInstructionFilterHelper(FormHelper):
         self.field_template = "bootstrap4/layout/inline_field.html"
 
         self.layout = Layout(
+            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
+            # Add hidden inputs that will be used to preserve table sort order and pagination
+            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
+            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
             InlineField(
                 "status",
                 css_class="custom-select-multiple",
@@ -74,5 +94,4 @@ class CashInstructionFilterHelper(FormHelper):
                 # (reduces screen flicker).
                 wrapper_class="d-none col-sm-0 col-md-6",
             ),
-            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
         )

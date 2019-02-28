@@ -19,9 +19,6 @@
                     <div class="col-sm-0 col-md-6"><!--intentionally left blank--></div>
                     <div class="col-sm-12 col-md-6">
                         {% crispy filter.form helper %}
-                        <!-- Preserve sort order and page number between searches -->
-                        <input id="sort" type="hidden" name="sort" value="{{ request.GET.sort }}"/>
-                        <input id="page" type="hidden" name="page" value="{{ request.GET.page }}"/>
                     </div>
                 </div>
             </form>
@@ -29,7 +26,8 @@
     </div>
     <div class="row mt-4">
         <div class="col">
-            <div id="records_table" class="col"></div>
+            <div id="filtered_table" class="col"></div>
+            <!--Filtered table will be rendered here -->
         </div>
     </div>
 </div>
@@ -38,14 +36,14 @@
 {% block javascript %}
 
     {% compress js %}
-        <script src="{% static 'js/registry/records_table.js' %}"></script>
+        <script src="{% static 'js/core/filtered_table.js' %}"></script>
     {% endcompress %}
 
     <script>
     // Alias for $(document).ready()
     $(function () {
         // Initialize the user interface as soon as the page is ready.
-        recordsTable.initUI('{{ table_type }}', '{{ request.user.auth_token }}')
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
     })
     </script>
 

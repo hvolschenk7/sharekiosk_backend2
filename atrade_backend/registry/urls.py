@@ -34,12 +34,12 @@ urlpatterns = [
     # Rendered HTML fragments
     path(
         "html/holdings/table/",
-        view=html_views.holdings_table_view,
+        view=html_views.holdings_html_table_view,
         name="holdings_html_table",
     ),
     path(
         "html/transactions/table/",
-        view=html_views.transactions_table_view,
+        view=html_views.transactions_html_table_view,
         name="transactions_html_table",
     ),
 ]

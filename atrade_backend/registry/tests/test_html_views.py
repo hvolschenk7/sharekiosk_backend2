@@ -3,23 +3,23 @@ from django.http import Http404
 
 from atrade_backend.clients.tests.factories import IndividualClientFactory
 from ..models import Holdings
-from ..html_views import HoldingsTableHTMLView
+from ..html_views import HoldingsHTMLTableView
 from .factories import HoldingsFactory
 
 
-class TestHoldingsTableHTMLView:
+class TestHoldingsHTMLTableView:
     def test_sort_table_data_sorts_and_moves_cash_to_bottom(self):
         symbol_a = {"symbol": "AAA"}
         symbol_b = {"symbol": "AAA"}
         symbol_c = {"symbol": "AAA"}
         symbol_cash = {"symbol": Holdings.CASH_SYMBOL}
 
-        assert HoldingsTableHTMLView._sort_table_data(
+        assert HoldingsHTMLTableView._sort_table_data(
             [symbol_b, symbol_a, symbol_cash, symbol_c]
         ) == [symbol_a, symbol_b, symbol_c, symbol_cash]
 
     def test_sort_table_data_none(self):
-        assert HoldingsTableHTMLView._sort_table_data([]) == []
+        assert HoldingsHTMLTableView._sort_table_data([]) == []
 
     def test_get_table_data_single_account_also_sorts_table(self):
         holdings_a = HoldingsFactory.build(account_id="12345", symbol="AAA")
@@ -27,7 +27,7 @@ class TestHoldingsTableHTMLView:
         holdings_c = HoldingsFactory.build(account_id="12345", symbol="CCC")
         holdings_cash = HoldingsFactory(account_id="12345", symbol=Holdings.CASH_SYMBOL)
 
-        test_view = HoldingsTableHTMLView()
+        test_view = HoldingsHTMLTableView()
         test_view.object_list = [holdings_b, holdings_a, holdings_cash, holdings_c]
         data = test_view.get_table_data()
 
@@ -39,7 +39,7 @@ class TestHoldingsTableHTMLView:
 
     def test_get_html_fragment_404(self, rf):
         with pytest.raises(Http404):
-            test_view = HoldingsTableHTMLView()
+            test_view = HoldingsHTMLTableView()
             request = rf.get("/")
             test_view.request = request
             test_view._get_html_fragment(rf.get("/"))
@@ -47,7 +47,7 @@ class TestHoldingsTableHTMLView:
     def test_get_html_fragment_no_filter(self, rf):
         holdings = HoldingsFactory.create()
 
-        test_view = HoldingsTableHTMLView()
+        test_view = HoldingsHTMLTableView()
         request = rf.get("/")
         test_view.request = request
         fragment = test_view._get_html_fragment(request)
@@ -61,7 +61,7 @@ class TestHoldingsTableHTMLView:
         holdings = HoldingsFactory.create(account_id=client.account_id)
         filtered_holdings = HoldingsFactory.create()
 
-        test_view = HoldingsTableHTMLView()
+        test_view = HoldingsHTMLTableView()
         request = rf.get(f"/?account_id={client.account_id}")
         test_view.request = request
         fragment = test_view._get_html_fragment(request)

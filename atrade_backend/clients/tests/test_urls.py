@@ -229,3 +229,11 @@ def test_workflow(proto_client_individual):
 def test_fica():
     assert reverse("clients:fica_list") == f"/clients/fica/"
     assert resolve(f"/clients/fica/").view_name == "clients:fica_list"
+
+
+def test_cash_instructions_table():
+    assert reverse("clients:cash_instructions_html_table") == f"/clients/html/cash_instructions/table/"
+    assert (
+        resolve(f"/clients/html/cash_instructions/table/").view_name
+        == "clients:cash_instructions_html_table"
+    )

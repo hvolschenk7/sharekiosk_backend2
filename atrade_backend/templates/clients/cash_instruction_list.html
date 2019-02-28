@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load static compress i18n humanize %}
-{% load django_tables2 %}
 {% load crispy_forms_tags %}
 
 {% block content %}
@@ -20,13 +19,12 @@
                         <div class="form-group mb-0">
                             <div class="form-row justify-content-between">
                                 {% crispy filter.form helper %}
-                                <!-- Preserve sort order between searches -->
-                                <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                             </div>
                             <div class="form-row">
                                 <div class="col">
                                     <div class="float-right">
-                                        <button id="filter-button" class="btn btn-secondary" type="submit">Filter</button>
+                                        <!--We'll use the 'onClick' event to trigger a table refresh-->
+                                        <a href="" id="filter-button" class="btn btn-secondary">Filter</a>
                                     </div>
                                 </div>
                             </div>
@@ -38,7 +36,8 @@
     </div>
     <div class="row">
         <div class="col">
-            {% render_table table %}
+            <div id="filtered_table" class="col"></div>
+            <!--Filtered table will be rendered here -->
         </div>
     </div>
 </div>
@@ -48,16 +47,25 @@
 
     {% compress js %}
         <script src="{% static 'admin/js/vendor/select2/select2.full.js' %}"></script>
+        <script src="{% static 'js/core/filtered_table.js' %}"></script>
     {% endcompress %}
 
     <script>
     // Alias for $(document).ready()
     $(function () {
+        // Initialize the user interface as soon as the page is ready.
         $('.custom-select-multiple').select2()
+
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
+
         $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
         $('#div_id_client_uuid').removeClass('d-none')
+
+        $('#filter-button').on('click', function (e) {
+            e.preventDefault()
+            filteredTable.updateTable($('#filtered_table'))
+        })
     })
     </script>
 
 {% endblock javascript %}
-

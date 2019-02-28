@@ -1,21 +1,15 @@
 from operator import itemgetter
 
-from django.http import Http404
-from django.template import Context
-from django_filters.views import FilterView
-from django_tables2 import SingleTableMixin, tables, columns, A
-from django.utils.translation import ugettext_lazy as _
+from django_tables2 import tables, columns, A
 
-from atrade_backend.clients.filters import ClientFilter
-from atrade_backend.core import utils
-from atrade_backend.core.html_views import HTMLFragmentView
+from atrade_backend.core.html_views import HTMLTableView
 from atrade_backend.core.utils import render_value
 from atrade_backend.market.models import Security
 from atrade_backend.registry.filters import TransactionFilter, HoldingsFilter
 from .models import Holdings, Transaction
 
 
-class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
+class RegistryHTMLTableView(HTMLTableView):
     template_name_suffix = ""  # Don't use usual '_list' suffix.
     permission_required = None
 
@@ -39,41 +33,6 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
 
         return filterset
 
-    def _get_html_fragment(self, request, *args, **kwargs):
-        filterset_class = self.get_filterset_class()
-        self.filterset = self.get_filterset(filterset_class)
-
-        if not self.filterset.is_bound or self.filterset.is_valid() or not self.get_strict():
-            self.object_list = self.filterset.qs
-        else:
-            self.object_list = self.filterset.queryset.none()
-
-        context = self.get_context_data(
-            filter=self.filterset, object_list=self.object_list
-        )
-
-        allow_empty = self.get_allow_empty()
-
-        if not allow_empty:
-            # When pagination is enabled and object_list is a queryset,
-            # it's better to do a cheap query than to load the unpaginated
-            # queryset in memory.
-            if self.get_paginate_by(self.object_list) is not None and hasattr(
-                self.object_list, "exists"
-            ):
-                is_empty = not self.object_list.exists()
-            else:
-                is_empty = not self.object_list
-            if is_empty:
-                raise Http404(
-                    _("Empty list and '%(class_name)s.allow_empty' is False.")
-                    % {"class_name": self.__class__.__name__}
-                )
-        fragment = utils.get_django_tables2_html(Context(dict_=context), request)
-        self.success = True
-
-        return fragment
-
 
 class HoldingsTable(tables.Table):
 
@@ -91,7 +50,7 @@ class HoldingsTable(tables.Table):
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
-        template_name = "registry/records-table.html"
+        template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
     def render_symbol(self, record, value):
         if value == Holdings.CASH_SYMBOL:
@@ -126,7 +85,7 @@ class HoldingsTable(tables.Table):
         return render_value(value, decimals=decimals)
 
 
-class HoldingsTableHTMLView(RegistryTableHTMLView):
+class HoldingsHTMLTableView(RegistryHTMLTableView):
     permission_required = "holdings.view_holdings"
 
     table_class = HoldingsTable
@@ -196,7 +155,7 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
             return data
 
 
-holdings_table_view = HoldingsTableHTMLView.as_view()
+holdings_html_table_view = HoldingsHTMLTableView.as_view()
 
 
 class TransactionsTable(tables.Table):
@@ -218,7 +177,7 @@ class TransactionsTable(tables.Table):
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
-        template_name = "registry/records-table.html"
+        template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
     def render_symbol(self, record, value):
         if value == Transaction.CASH_SYMBOL:
@@ -248,7 +207,7 @@ class TransactionsTable(tables.Table):
         return render_value(value)
 
 
-class TransactionsTableHTMLView(RegistryTableHTMLView):
+class TransactionsHTMLTableView(RegistryHTMLTableView):
     permission_required = "transaction.view_transaction"
 
     table_class = TransactionsTable
@@ -298,4 +257,4 @@ class TransactionsTableHTMLView(RegistryTableHTMLView):
         return data
 
 
-transactions_table_view = TransactionsTableHTMLView.as_view()
+transactions_html_table_view = TransactionsHTMLTableView.as_view()

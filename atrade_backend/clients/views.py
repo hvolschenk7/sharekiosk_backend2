@@ -7,7 +7,6 @@ from django.core import validators
 from django.core.exceptions import (
     ValidationError,
     SuspiciousOperation,
-    ImproperlyConfigured,
 )
 from django.db import connection
 from django.db.models import Q
@@ -16,13 +15,11 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.urls import reverse
-from django.utils.html import format_html
 from django.utils.text import slugify
 from django.utils import timezone
 from django.views import View
-from django.views.generic import UpdateView, CreateView, DetailView, RedirectView
-from django_filters.views import FilterView
-from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
+from django.views.generic import UpdateView, CreateView, DetailView, RedirectView, TemplateView
+from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
@@ -30,8 +27,8 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
-    ClientFilter,
 )
+from atrade_backend.clients.html_views import CashInstructionTable
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
@@ -95,88 +92,10 @@ def _get_client_type_options():
     return client_type_options
 
 
-class CashInstructionTable(tables.Table):
-    class Meta:
-        model = CashInstruction
-        fields = (
-            "name",
-            "status",
-            "amount",
-            "status_message",
-            "created_by",
-            "modified",
-            "approve",
-            "cancel",
-        )
-        sequence = fields
-
-        status_css_mappings = {
-            CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
-            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
-            CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
-            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
-        }
-
-    name = columns.Column(
-        verbose_name="Name",
-        accessor=A("client"),
-        order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
-        ),
-        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
-    )
-
-    status_message = columns.Column(verbose_name="Message", accessor="status_message")
-
-    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
-
-    modified = columns.DateColumn(format="D, N j, Y, G:i")
-
-    approve = TemplateColumn(
-        verbose_name="",
-        template_name="clients/cash_instruction_approve_column.html",
-        orderable=False,
-        accessor="approve",
-    )
-
-    cancel = TemplateColumn(
-        verbose_name="",
-        template_name="clients/cash_instruction_cancel_column.html",
-        orderable=False,
-        accessor="cancel",
-    )
-
-    def _get_status_css_mapping(self, status):
-        status_key = 1
-        for choice in CashInstruction.STATUS_CHOICES:
-            if status.lower() == choice[1].lower():
-                status_key = choice[0]
-                break
-
-        return self.Meta.status_css_mappings.get(status_key, "")
-
-    def render_status(self, value):
-        return format_html(
-            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
-            f"data-toggle='tooltip'></span>{{}}</span>",
-            value,
-        )
-
-    def render_amount(self, value):
-        return utils.render_value(value)
-
-
 class CashInstructionListView(
     LoginRequiredMixin,
     PermissionRequiredMixin,
-    SearchableListMixin,
-    FilterView,
-    SingleTableView,
+    TemplateView,
 ):
     """
     Renders the list of cash instructions for the client specified by the UUID parameter.
@@ -186,13 +105,6 @@ class CashInstructionListView(
     template_name = "clients/cash_instruction_list.html"
 
     filterset_class = CashInstructionFilter
-    strict = False
-
-    ordering = "-modified"
-
-    model = CashInstruction
-    queryset = CashInstruction.objects.all()
-    table_class = CashInstructionTable
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -200,48 +112,9 @@ class CashInstructionListView(
         context["filter"] = self.filterset_class()
         context["helper"] = CashInstructionFilterHelper()
         context["redirect_url_name"] = "clients:cash_instruction_list"
+        context["html_table_view_url"] = reverse("clients:cash_instructions_html_table")
 
         return context
-
-    def get_filterset(self, filterset_class):
-        """
-        Returns an instance of the filterset to be used in this view.
-        """
-        kwargs = self.get_filterset_kwargs(filterset_class)
-
-        filterset = filterset_class(**kwargs)
-        filterset.filters["client_uuid"].to_field_name = "id"
-        filterset.filters["client_uuid"].field_name = "client_id"
-
-        return filterset
-
-    # def get_filterset_kwargs(self, filterset_class):
-    #     """
-    #     Returns the keyword arguments for instanciating the filterset.
-    #     """
-    #     kwargs = {
-    #         'data': self.request.POST or None,
-    #         'request': self.request,
-    #     }
-    #     try:
-    #         kwargs.update({
-    #             'queryset': self.get_queryset(),
-    #         })
-    #     except ImproperlyConfigured:
-    #         # ignore the error here if the filterset has a model defined
-    #         # to acquire a queryset from
-    #         if filterset_class._meta.model is None:
-    #
-    #             msg = ("'%s' does not define a 'model' and the view '%s' does "
-    #                    "not return a valid queryset from 'get_queryset'.  You "
-    #                    "must fix one of them.")
-    #             args = (filterset_class.__name__, self.__class__.__name__)
-    #             raise ImproperlyConfigured(msg % args)
-    #
-    #     return kwargs
-    #
-    # def post(self, request, *args, **kwargs):
-    #     return self.get(request, *args, **kwargs)
 
 
 cash_instruction_list_view = CashInstructionListView.as_view()

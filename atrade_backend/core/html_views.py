@@ -1,6 +1,11 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.http import Http404
+from django.template import Context
 from django.views.generic.base import View
+from django_filters.views import FilterView
+from django_tables2 import SingleTableMixin
 
+from atrade_backend.core import utils
 from .views import JsonResultResponse
 
 
@@ -37,3 +42,46 @@ class HTMLFragmentView(
 
     class Meta:
         abstract = True
+
+
+class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
+    """
+    A view that can be used to filter a table, and dynamically render the table using
+    django-tables2.
+    """
+
+    def _get_html_fragment(self, request, *args, **kwargs):
+        filterset_class = self.get_filterset_class()
+        self.filterset = self.get_filterset(filterset_class)
+
+        if not self.filterset.is_bound or self.filterset.is_valid() or not self.get_strict():
+            self.object_list = self.filterset.qs
+        else:
+            self.object_list = self.filterset.queryset.none()
+
+        context = self.get_context_data(
+            filter=self.filterset, object_list=self.object_list
+        )
+
+        allow_empty = self.get_allow_empty()
+
+        if not allow_empty:
+            # When pagination is enabled and object_list is a queryset,
+            # it's better to do a cheap query than to load the unpaginated
+            # queryset in memory.
+            if self.get_paginate_by(self.object_list) is not None and hasattr(
+                self.object_list, "exists"
+            ):
+                is_empty = not self.object_list.exists()
+            else:
+                is_empty = not self.object_list
+            if is_empty:
+                raise Http404(
+                    _("Empty list and '%(class_name)s.allow_empty' is False.")
+                    % {"class_name": self.__class__.__name__}
+                )
+        fragment = utils.get_django_tables2_html(Context(dict_=context), request)
+        self.success = True
+        self.message = f"Retrieved {len(self.object_list)} records."
+
+        return fragment

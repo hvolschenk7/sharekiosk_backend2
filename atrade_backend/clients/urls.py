@@ -1,5 +1,6 @@
 from django.urls import path
 
+from atrade_backend.clients import html_views
 from . import views
 from .api import views as api_views
 
@@ -67,4 +68,10 @@ urlpatterns = [
     ),
     path("workflow/<uuid:uuid>/", views.workflow_view, name="workflow"),
     path("fica/", views.fica_list_view, name="fica_list"),
+    # Rendered HTML fragments
+    path(
+        "html/cash_instructions/table/",
+        view=html_views.cash_instructions_html_table_view,
+        name="cash_instructions_html_table",
+    ),
 ]

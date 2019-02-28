@@ -1,9 +1,9 @@
-from crispy_forms.helper import FormHelper
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ImproperlyConfigured
+from django.urls import reverse
 from django.views.generic.base import TemplateView
 
-from atrade_backend.clients.filters import ClientFilter
+from atrade_backend.clients.filters import ClientFilter, ClientFilterHelper
 from atrade_backend.registry.filters import TransactionFilter
 
 
@@ -35,12 +35,8 @@ class RegistryTableView(
         """
         context = super().get_context_data(**kwargs)
 
-        helper = FormHelper()
-        helper.html5_required = True
-        helper.form_show_labels = False
-
         context["filter"] = self.filterset_class()
-        context["helper"] = helper
+        context["helper"] = ClientFilterHelper()
 
         return context
 
@@ -51,6 +47,7 @@ class HoldingsView(RegistryTableView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["table_type"] = "Holdings"
+        context["html_table_view_url"] = reverse("registry:holdings_html_table")
 
         return context
 
@@ -65,6 +62,7 @@ class TransactionsView(RegistryTableView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["table_type"] = "Transactions"
+        context["html_table_view_url"] = reverse("registry:transactions_html_table")
 
         return context
 
