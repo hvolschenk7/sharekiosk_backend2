@@ -16,7 +16,7 @@
     /**
      * Initialize the user interface for the filtered table page.
      */
-    initUI: function (htmlTableViewUrl, token) {
+    initUI: function (htmlTableViewUrl, token, filterCallable) {
       tableViewURL = htmlTableViewUrl
       let filteredTableElement = $('#filtered_table')
       // Use django-autocomplete-light's jQuery instance for registering the event listeners.
@@ -48,7 +48,7 @@
         filteredTable.updateTable(filteredTableElement)
       })
 
-      filteredTable.filterRecords($selectElement, filteredTableElement, token)
+      filterCallable($selectElement, filteredTableElement, token)
     },
 
     filterRecords: function ($selectElement, filteredTableElement, token) {

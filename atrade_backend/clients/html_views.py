@@ -8,29 +8,6 @@ from atrade_backend.core.html_views import HTMLTableView
 
 
 class CashInstructionTable(tables.Table):
-    class Meta:
-        model = CashInstruction
-        fields = (
-            "name",
-            "status",
-            "amount",
-            "status_message",
-            "created_by",
-            "modified",
-            "approve",
-            "cancel",
-        )
-        sequence = fields
-
-        status_css_mappings = {
-            CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
-            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
-            CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
-            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
-        }
-
-        empty_text = "No cash instructions found"
-
     name = columns.Column(
         verbose_name="Name",
         accessor=A("client"),
@@ -64,6 +41,30 @@ class CashInstructionTable(tables.Table):
         orderable=False,
         accessor="cancel",
     )
+
+    class Meta:
+        model = CashInstruction
+        fields = (
+            "name",
+            "status",
+            "amount",
+            "status_message",
+            "created_by",
+            "modified",
+            "approve",
+            "cancel",
+        )
+        sequence = fields
+
+        status_css_mappings = {
+            CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
+            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
+            CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
+            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
+        }
+
+        attrs = {"class": "table text-nowrap"}
+        template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
     def _get_status_css_mapping(self, status):
         status_key = 1

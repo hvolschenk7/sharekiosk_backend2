@@ -1,3 +1,6 @@
+import importlib
+
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.http import Http404
 from django.template import Context
@@ -7,6 +10,7 @@ from django_tables2 import SingleTableMixin
 
 from atrade_backend.core import utils
 from .views import JsonResultResponse
+from django.utils.translation import ugettext_lazy as _
 
 
 class HTMLFragmentView(
@@ -50,6 +54,21 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
     django-tables2.
     """
 
+    def _run_context_processors(self, request, context):
+        """
+        Run through all of the configured context processors to ensure that the context is populated
+        with default parameters (especially 'user' and 'perms').
+
+        :param request: The current request
+        :param context: The context that has been generated so far
+        """
+        # TODO: Is there a Django-standard way of populating the context instead?
+        for context_processor in settings.TEMPLATES[0]["OPTIONS"]["context_processors"]:
+            mod_name, func_name = context_processor.rsplit('.', 1)
+            module = importlib.import_module(mod_name)
+            func = getattr(module, func_name)
+            context.update(func(request))
+
     def _get_html_fragment(self, request, *args, **kwargs):
         filterset_class = self.get_filterset_class()
         self.filterset = self.get_filterset(filterset_class)
@@ -62,6 +81,8 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
         context = self.get_context_data(
             filter=self.filterset, object_list=self.object_list
         )
+
+        self._run_context_processors(request, context)
 
         allow_empty = self.get_allow_empty()
 
@@ -82,6 +103,6 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
                 )
         fragment = utils.get_django_tables2_html(Context(dict_=context), request)
         self.success = True
-        self.message = f"Retrieved {len(self.object_list)} records."
+        self.message = f"Retrieved {len(self.object_list)} record(s)."
 
         return fragment

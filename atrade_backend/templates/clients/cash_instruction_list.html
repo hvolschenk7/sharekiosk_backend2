@@ -48,6 +48,7 @@
     {% compress js %}
         <script src="{% static 'admin/js/vendor/select2/select2.full.js' %}"></script>
         <script src="{% static 'js/core/filtered_table.js' %}"></script>
+        <script src="{% static 'js/clients/filtered_table.js' %}"></script>
     {% endcompress %}
 
     <script>
@@ -61,15 +62,15 @@
             }
         )
 
-        // WORKAROUND: Search field width is initialized to 0px by default - this causes the placeholder to be
-        // hidden. Not sure why!?
-        let $searchfield = $select.parent().find('.select2-search__field');
-        $searchfield.attr('style', 'width: 100%')
-
-        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', clientFilteredTable.filterCashInstructions)
 
         $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
         $('#div_id_client_uuid').removeClass('d-none')
+
+        // WORKAROUND: Search field width is initialized to 0px by default - this causes the placeholder to be
+        // hidden. Not sure why!?
+        let $searchfield = $select.parent().find('.select2-search__field')
+        $searchfield.attr('style', 'width: 100%')
 
         $('#filter-button').on('click', function (e) {
             e.preventDefault()

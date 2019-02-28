@@ -216,6 +216,7 @@ def media_storage(settings, tmpdir):
 def wait_for_page_load(browser, element_ref=None, timeout=15):
     """
     Used in Selenium tests to ensure that page load has been completed.
+
     :param browser: The Selenium webdriver instance to use.
     :param element_ref: Reference element to use to detect change. Defaults to the root 'html' tag.
     :param timeout: Maximum wait time before exception is raised.
@@ -233,6 +234,7 @@ def wait_for_page_load(browser, element_ref=None, timeout=15):
 def wait_for_ajax(browser, timeout=15):
     """
     Used in Selenium tests to ensure that all Ajax calls have been completed.
+
     :param browser: The Selenium webdriver instance to use.
     :param timeout: Maximum wait time before exception is raised.
     :return:

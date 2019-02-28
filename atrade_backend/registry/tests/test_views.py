@@ -13,7 +13,7 @@ from ..models import Holdings, Transaction
 from ..views import HoldingsListView, TransactionsListView
 
 
-class TestHoldingsView:
+class TestHoldingsListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/registry/holdings/")
@@ -31,16 +31,16 @@ class TestHoldingsView:
         response = HoldingsListView.as_view()(request)
 
         assert response.status_code == 200
-        assert response.template_name[0] == "registry/records_list.html"
+        assert response.template_name[0] == "registry/holdings_list.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
         context = HoldingsListView().get_context_data()
-        assert "filter_form" in context
-        assert "filter_form_helper" in context
+        assert "filter" in context
+        assert "helper" in context
 
-        assert context["filter_form_helper"].html5_required is True
-        assert context["filter_form_helper"].form_show_labels is False
+        assert context["helper"].html5_required is True
+        assert context["helper"].form_show_labels is False
 
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
@@ -105,7 +105,7 @@ class TestHoldingsView:
                 )
 
 
-class TestTransactionsView:
+class TestTransactionsListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(f"/registry/transactions/")
@@ -125,16 +125,16 @@ class TestTransactionsView:
         response = TransactionsListView.as_view()(request)
 
         assert response.status_code == 200
-        assert response.template_name[0] == "registry/records_list.html"
+        assert response.template_name[0] == "registry/transactions_list.html"
 
     def test_get_context_data(self):
         # Check that search form has been injected and configured.
         context = TransactionsListView().get_context_data()
-        assert "filter_form" in context
-        assert "filter_form_helper" in context
+        assert "filter" in context
+        assert "helper" in context
 
-        assert context["filter_form_helper"].html5_required is True
-        assert context["filter_form_helper"].form_show_labels is False
+        assert context["helper"].html5_required is True
+        assert context["helper"].form_show_labels is False
 
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):

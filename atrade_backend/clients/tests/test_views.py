@@ -13,7 +13,7 @@ from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
 
 from ...comments.models import WorkflowComment
-from ...conftest import wait_for_page_load
+from ...conftest import wait_for_page_load, wait_for_ajax
 from ...clients import views
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -269,25 +269,24 @@ class TestCashInstructionClientListView:
             f"{live_server.url}/clients/cash_instructions/"
         )
 
-        table = admin_browser.find_element_by_xpath(
-            "//table[@class='table']"
-        )
-
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
 
-        with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
-            table = admin_browser.find_element_by_xpath(
-                "//table[@class='table']"
-            )
-            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
+        with wait_for_ajax(admin_browser, timeout=5):
+            # We have at least two AJAX calls on this page (including one to check registry connection)
 
-        admin_browser.find_element_by_id("pending-badge").click()  # Pending badge click
+            with wait_for_ajax(admin_browser, timeout=5):
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
+                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
 
-        with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
-            table = admin_browser.find_element_by_xpath(
-                "//table[@class='table']"
-            )
-            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
+            admin_browser.find_element_by_id("pending-badge").click()  # Pending badge click
+
+            with wait_for_ajax(admin_browser, timeout=5):
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
+                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
@@ -663,7 +662,7 @@ class TestClientAutoCompleteView:
     def test_get_result_value(self):
         client = IndividualClientFactory.build()
         assert ClientAutoCompleteView().get_result_value(client) == str(
-            client.account_id
+            client.uuid
         )
 
     def test_get_queryset_none(self):

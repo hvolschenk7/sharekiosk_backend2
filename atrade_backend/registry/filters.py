@@ -87,14 +87,14 @@ class TransactionFilterHelper(ClientFilterHelper):
             )
 
         self.layout = Layout(
-            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
             min_date,
+            # Add hidden inputs that will be used to preserve table sort order and pagination
+            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
+            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
             InlineField(
                 "date_max",
                 data_provide="datepicker",
                 wrapper_class="col-sm-0 col-md-3 mb-3",
             ),
-            # Add hidden inputs that will be used to preserve table sort order and pagination
-            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
-            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
+            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
         )

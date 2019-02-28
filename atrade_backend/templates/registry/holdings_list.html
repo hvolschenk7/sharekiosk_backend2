@@ -41,7 +41,7 @@
     $(function () {
         // Initialize the user interface as soon as the page is ready.
         $('#div_id_client_uuid').removeClass('d-none')
-        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', filteredTable.filterRecords)
     })
     </script>
 

@@ -14,7 +14,7 @@ class RegistryHTMLTableView(HTMLTableView):
     permission_required = None
 
     table_class = None
-    allow_empty = False  # Raise exception if table is empty.
+    allow_empty = True
 
     model = None
     filterset_class = None

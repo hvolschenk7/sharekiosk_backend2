@@ -664,7 +664,7 @@ class TestRetrieveClientNameAPIViewV1:
         request = api_rf.get("/api/v1/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(request, account_id="1234")
+        response = RetrieveClientNameAPIViewV1.as_view()(request, uuid="1234")
 
         assert response.status_code == 404
 
@@ -688,7 +688,7 @@ class TestRetrieveClientNameAPIViewV1:
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV1.as_view()(
-            request, account_id=client.account_id
+            request, uuid=client.uuid
         )
 
         result = json.loads(response.content.decode("utf-8"))

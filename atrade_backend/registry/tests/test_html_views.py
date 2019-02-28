@@ -37,12 +37,14 @@ class TestHoldingsHTMLTableView:
         assert data[2]["symbol"] == holdings_c.symbol
         assert data[3]["symbol"] == holdings_cash.symbol
 
-    def test_get_html_fragment_404(self, rf):
-        with pytest.raises(Http404):
-            test_view = HoldingsHTMLTableView()
-            request = rf.get("/")
-            test_view.request = request
-            test_view._get_html_fragment(rf.get("/"))
+    def test_get_html_fragment_404_reports_zero_record_count(self, rf):
+        test_view = HoldingsHTMLTableView()
+        request = rf.get("/")
+        test_view.request = request
+        test_view._get_html_fragment(rf.get("/"))
+
+        assert test_view.success is True
+        assert test_view.message == "Retrieved 0 record(s)."
 
     def test_get_html_fragment_no_filter(self, rf):
         holdings = HoldingsFactory.create()
@@ -54,19 +56,19 @@ class TestHoldingsHTMLTableView:
 
         assert test_view.success is True
         assert str(holdings.account_id) in fragment
-        assert test_view.message is None
+        assert test_view.message == "Retrieved 1 record(s)."
 
-    def test_get_html_fragment_account_id_filter(self, rf):
+    def test_get_html_fragment_uuid_filter(self, rf):
         client = IndividualClientFactory.create(account_id="12345")
         holdings = HoldingsFactory.create(account_id=client.account_id)
         filtered_holdings = HoldingsFactory.create()
 
         test_view = HoldingsHTMLTableView()
-        request = rf.get(f"/?account_id={client.account_id}")
+        request = rf.get(f"/?client_uuid={client.uuid}")
         test_view.request = request
         fragment = test_view._get_html_fragment(request)
 
         assert test_view.success is True
-        assert test_view.message is None
+        assert test_view.message == "Retrieved 1 record(s)."
         assert str(holdings.account_id) in fragment
         assert str(filtered_holdings.account_id) not in fragment
