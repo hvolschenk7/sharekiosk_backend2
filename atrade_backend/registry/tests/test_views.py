@@ -57,7 +57,7 @@ class TestHoldingsView:
     def test_get_shows_holdings_for_all_clients(self, live_server, admin_browser):
         now = timezone.now()
 
-        client_x = IndividualClientFactory.create(account_id="XXX")
+        client_x = IndividualClientFactory.create(account_id="123")
         security_x = HoldingsFactory.create(
             symbol="XAA",
             account_id=client_x.account_id,
@@ -69,7 +69,7 @@ class TestHoldingsView:
             last_update_time=now - timedelta(days=4),
         )
 
-        client_y = IndividualClientFactory.create(account_id="YYY")
+        client_y = IndividualClientFactory.create(account_id="456")
         security_y = HoldingsFactory.create(
             symbol="YAA",
             account_id=client_y.account_id,
@@ -151,7 +151,7 @@ class TestTransactionsView:
     def test_get_shows_transactions_for_all_clients(self, live_server, admin_browser):
         now = timezone.now()
 
-        client_x = IndividualClientFactory.create(account_id="XXX")
+        client_x = IndividualClientFactory.create(account_id="123")
         security_x = TransactionFactory.create(
             symbol="XAA", account_id=client_x.account_id, date=now - timedelta(days=5)
         )
@@ -161,7 +161,7 @@ class TestTransactionsView:
             date=now - timedelta(days=4),
         )
 
-        client_y = IndividualClientFactory.create(account_id="YYY")
+        client_y = IndividualClientFactory.create(account_id="456")
         security_y = TransactionFactory.create(
             symbol="YAA", account_id=client_y.account_id, date=now - timedelta(days=3)
         )

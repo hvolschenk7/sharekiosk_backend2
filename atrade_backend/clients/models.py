@@ -402,7 +402,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         choices=RESIDENT_STATUS,
         default=RESIDENT_STATUS.R,
         max_length=1,
-        help_text=_("The client's resident status for their country of domicile."),
+        help_text=_("The client's resident status in South Africa."),
     )
 
     fica_compliant = models.BooleanField(
@@ -1282,61 +1282,31 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
+    def clean(self):
+        if self.dwt_exemption_code in validators.EMPTY_VALUES and self.dwt_percentage != 20:
+            raise ValidationError(
+                {
+                    "dwt_exemption_code": ValidationError(
+                        _(
+                            "You need to provide an exemption code if a different withholding tax percentage "
+                            "should apply than the standard '20'."
+                        ),
+                        code="invalid_dwt_code"
+                    )
+                }
+            )
+
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+
+        self.full_clean()
 
         if self.juristic_person is None:
             raise ValidationError(
                 _("No juristic person has been set for client '%(person)s'."),
                 code="no_juristic_person",
                 params={"person": self},
-            )
-
-        if (
-            self.is_individual
-            and self.dwt_exemption_code not in validators.EMPTY_VALUES
-        ):
-            raise ValidationError(
-                _(
-                    "Invalid dividend withholding exemption code "
-                    "'%(code)s' for %(type)s account."
-                ),
-                code="invalid_dwt_code",
-                params={"code": self.dwt_exemption_code, "type": self.type},
-            )
-
-        if self.is_individual and self.dwt_percentage != 20:
-            raise ValidationError(
-                _(
-                    "Invalid dividend withholding percentage "
-                    "(%(percentage)s%) specified for %(type)s account. Expected '20'."
-                ),
-                code="invalid_dwt_percentage",
-                params={"percentage": self.dwt_percentage, "type": self.type},
-            )
-
-        if self.is_company and not (
-            self.dwt_exemption_code in validators.EMPTY_VALUES
-            or force_text(self.dwt_exemption_code).startswith("64F")
-        ):
-            raise ValidationError(
-                _(
-                    "Invalid dividend withholding exemption code "
-                    "'%(code)s' for %(type)s account. Should be blank or start with '64F'."
-                ),
-                code="invalid_dwt_code",
-                params={"code": self.dwt_exemption_code, "type": self.type},
-            )
-
-        if self.is_company and self.dwt_percentage != 0:
-            raise ValidationError(
-                _(
-                    "Invalid dividend withholding percentage "
-                    "(%(percentage)s%) specified for %(type)s account. Expected '0'."
-                ),
-                code="invalid_dwt_percentage",
-                params={"percentage": self.dwt_percentage, "type": self.type},
             )
 
         new_client_registration = self.pk is None and self.zanibal_id in EMPTY_VALUES
@@ -1680,20 +1650,27 @@ class CashInstruction(AuditedModel):
             and self.client.available_to_trade < abs(self.amount)
         ):
             raise ValidationError(
-                _("Withdrawal request exceeds cash available (%(cash_available)s)."),
-                code="insufficient_funds",
-                params={
-                    "cash_available": utils.round_decimal(self.client.available_to_trade)
-                },
+                {
+                    "amount": ValidationError(
+                        _("Withdrawal request exceeds cash available (%(cash_available)s)."),
+                        code="insufficient_funds",
+                        params={
+                            "cash_available": utils.round_decimal(self.client.available_to_trade)
+                        },
+                    )
+                }
             )
+
+    def full_clean(self, exclude=None, validate_unique=True):
+        self._validate_state_transition()
+        self._validate_amount_sign()
+        self._validate_available_cash()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
 
-        self._validate_state_transition()
-        self._validate_amount_sign()
-        self._validate_available_cash()
+        self.full_clean()
 
         super().save(
             force_insert=force_insert,

@@ -33,6 +33,7 @@ class NestedFormView(ModelFormMixin):
 
         # Get parent form
         form = self.form_class(**form_kwargs)
+
         return form.get_nested_forms(**form_kwargs)
 
     def get_context_data(self, **kwargs):
@@ -59,17 +60,15 @@ class NestedFormView(ModelFormMixin):
         return kwargs
 
     def post(self, request, *args, **kwargs):
-
+        self.request = request
         forms = self.get_forms()
 
         # Run through all of the form validations so that the
         # error dictionaries are populated
         forms_valid = all(form.is_valid() for form in forms.values())
         if not forms_valid:
-            messages.error(request, self.error_message)
             return self.forms_invalid(forms)
 
-        messages.success(request, self.success_message)
         return self.forms_valid(forms)
 
     def form_invalid(self, form):
@@ -77,6 +76,8 @@ class NestedFormView(ModelFormMixin):
 
     def forms_invalid(self, forms):
         """If the forms are invalid, render the invalid forms."""
+        messages.error(self.request, self.error_message)
+
         return self.render_to_response(self.get_context_data(forms=forms))
 
     def form_valid(self, form):
@@ -85,6 +86,7 @@ class NestedFormView(ModelFormMixin):
     def forms_valid(self, forms):
         """If the forms are valid, save the associated models."""
         self.object = NestedModelForm.save_forms(forms)
+        messages.success(self.request, self.success_message)
 
         return HttpResponseRedirect(self.get_success_url())
 

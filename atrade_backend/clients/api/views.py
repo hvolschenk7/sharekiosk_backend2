@@ -33,6 +33,7 @@ class CreateCashInstructionAPIViewV1(GenericAPIView):
     """
     Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
     """
+
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
@@ -72,13 +73,21 @@ class CreateCashInstructionAPIViewV1(GenericAPIView):
                 serializers.get_error_details(e.detail),
             )
         except DjangoValidationError as e:  # Validation error on Django model.
+            # This Django ValidationError seems overly complex, but we need it to get field-level details
+            # TODO: extract this into a generic ValidationError parser for API views?
+            errors = []
+            for error_list in e.error_dict.values():
+                for error in error_list:
+                    errors += [
+                        {
+                            "code": field_error.code,
+                            "detail": " ".join(field_error.messages),
+                        }
+                        for field_error in error.error_list
+                    ]
+
             return JsonResultResponse(
-                False,
-                _("Could not create cash instruction."),
-                [
-                    {"code": error.code, "detail": " ".join(error.messages)}
-                    for error in e.error_list
-                ],
+                False, _("Could not create cash instruction."), errors
             )
         except Client.DoesNotExist:  # Client does not exist
             return JsonResultResponse(
