@@ -10,14 +10,14 @@
 }(this, function ($) {
   'use strict'
 
-  var tableType = '' // Used to store the type of records being rendered.
+  var tableViewURL = '' // Used to store the URL to be used to render the table HTML fragment
   var filteredTable = {
 
     /**
      * Initialize the user interface for the filtered table page.
      */
-    initUI: function (type, token) {
-      tableType = type.toLowerCase()
+    initUI: function (htmlTableViewUrl, token) {
+      tableViewURL = htmlTableViewUrl
       let filteredTableElement = $('#filtered_table')
       // Use django-autocomplete-light's jQuery instance for registering the event listeners.
       // See: https://django-autocomplete-light.readthedocs.io/en/master/install.html?highlight=jquery#configuration
@@ -109,14 +109,18 @@
       utils.showSpinnerFor($parentDiv)
 
       let ajaxCall = $.ajax({
-        url: '/registry/html/' + tableType + '/table/',
+        url: tableViewURL,
         type: 'GET',
         data: $('#filter-form').serialize()
       })
 
       ajaxCall.done(function (result) {
         if (result.success) {
-          $element.html(result.data)
+          if (result.message === 'Retrieved 0 records.') {
+            utils.showEmptyTableMessage($element)
+          } else {
+            $element.html(result.data)
+          }
         } else {
           messages.error(result.message, false)
           utils.showEmptyTableMessage($element)
