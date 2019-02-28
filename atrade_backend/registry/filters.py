@@ -82,7 +82,6 @@ class TransactionFilterHelper(ClientFilterHelper):
 
         min_date = InlineField(
                 "date_min",
-                css_class="form-control",
                 data_provide="datepicker",
                 wrapper_class="col-sm-0 col-md-3 mb-3",
             )
@@ -92,7 +91,6 @@ class TransactionFilterHelper(ClientFilterHelper):
             min_date,
             InlineField(
                 "date_max",
-                css_class="form-control",
                 data_provide="datepicker",
                 wrapper_class="col-sm-0 col-md-3 mb-3",
             ),
