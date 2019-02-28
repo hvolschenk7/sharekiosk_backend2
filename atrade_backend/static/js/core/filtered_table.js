@@ -116,7 +116,7 @@
 
       ajaxCall.done(function (result) {
         if (result.success) {
-          if (result.message === 'Retrieved 0 records.') {
+          if (result.message.startsWith('Retrieved 0')) {
             utils.showEmptyTableMessage($element)
           } else {
             $element.html(result.data)
