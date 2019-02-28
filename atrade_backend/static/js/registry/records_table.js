@@ -27,12 +27,12 @@
       // Listen for changes to the current select2 selection.
       $selectElement.on('select2:select', function (e) {
         let data = e.params.data
-        if (data.id.length > 0) {
-          recordsTable.updateTable(recordsTableElement, 'client=' + data.id)
+        if (data.account_id !== null) {
+          recordsTable.updateTable(recordsTableElement)
         } else {
           // Shortcut to avoid expense request: without an account ID we won't be able to find the record.
           messages.error(
-            'Cannot retrieve record. Client ' + data.text + 'does not yet have a registry ' +
+            'Cannot retrieve record. Client ' + data.text + ' does not yet have a registry ' +
             'account ID assigned.'
           )
           utils.showEmptyTableMessage(recordsTableElement)
@@ -42,7 +42,10 @@
       // Listen for events where user clears the current selection.
       $selectElement.on('select2:unselect', function (e) {
         // Retrieve all available records.
-        recordsTable.updateTable(recordsTableElement, 'client=')
+        $('#id_client_uuid option[value!=""]').each(function () {
+          $(this).remove()
+        })
+        recordsTable.updateTable(recordsTableElement)
       })
 
       recordsTable.filterRecords($selectElement, recordsTableElement, token)
@@ -54,24 +57,26 @@
        * @type {URLSearchParams}
        */
       let urlParams = new URLSearchParams(window.location.search)
-      let clientID = urlParams.get('client')
+      let clientUUID = urlParams.get('client_uuid')
 
-      if (clientID !== null && clientID.length > 0) {
-        // Filter contains Client id - update selection.
+      if (clientUUID !== null && clientUUID.length > 0) {
+        // Filter contains client UUID - update selection.
         let ajaxCall = $.ajax({
-          url: '/clients/api/v1/client_name/' + clientID + '/',
+          url: '/clients/api/v1/client_name/' + clientUUID + '/',
           type: 'GET',
           headers: {'Authorization': 'Token ' + token}
         })
 
         ajaxCall.done(function (result) {
           let data = {
-            'client': result.data.id,
+            'id': result.data.uuid,
+            'account_id': result.data.account_id,
             'text': result.data.name,
             'selected_text': result.data.name
           }
           let option = new Option(data.text, data.id, true, true)
-          $('#id_client').append(option).trigger('change')
+          // $('#id_client_uuid option[value=""]').removeAttr('selected') // Unselect default value
+          $('#id_client_uuid').append(option) // Add and select new value
 
           // Manually trigger the `select2:select` event to notify other handlers.
           $selectElement.trigger({
@@ -86,23 +91,8 @@
           messages.error('Error populating client filter - ' + jqXHR.status + ': ' + errorThrown, false)
         })
       } else {
-        // Show all records as soon as the page loads.
         recordsTable.updateTable(recordsTableElement)
       }
-    },
-
-    getURLParams: function (url) {
-      /**
-       * Remove 'id' from the url parameters if it is not defined.
-       * @type {URLSearchParams}
-       */
-      let urlParams = new URLSearchParams(url)
-      let clientID = urlParams.get('client')
-      if (clientID === null || clientID.length === 0) {
-        // No account ID available, clear filter.
-        urlParams.delete('client')
-      }
-      return urlParams
     },
 
     /**
@@ -110,27 +100,17 @@
      *
      * @param $element - The jQuery object to append the table to. Will usually be an empty div.
      *
-     * @param url {string}- Optional. A url containing the Client id to retrieve the records for.
+     * @param url {string}- Optional. A url containing the UUID of the client to retrieve the records for.
      *                      Will select all available records if omitted or an empty string.
      */
-    updateTable: function ($element, url) {
+    updateTable: function ($element) {
       let $parentDiv = $element.parent('div')
       $element.addClass('d-none')
       utils.showSpinnerFor($parentDiv)
 
-      let urlSuffix = ''
-      if (typeof url !== 'undefined') {
-        let urlParams = recordsTable.getURLParams(url)
-        urlSuffix = urlParams.toString()
-
-        if (urlSuffix.length > 0) {
-          urlSuffix = '?' + urlSuffix
-        }
-      }
-
       let ajaxCall = $.ajax({
-        url: '/registry/html/' + type + '/table/' + urlSuffix,
-        type: 'POST',
+        url: '/registry/html/' + type + '/table/',
+        type: 'GET',
         data: $('#filter-form').serialize()
       })
 

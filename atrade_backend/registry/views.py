@@ -7,7 +7,7 @@ from atrade_backend.clients.filters import ClientFilter
 from atrade_backend.registry.filters import TransactionFilter
 
 
-class RegistryTableFilterView(
+class RegistryTableView(
     LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 ):
     permission_required = None
@@ -45,7 +45,7 @@ class RegistryTableFilterView(
         return context
 
 
-class HoldingsView(RegistryTableFilterView):
+class HoldingsView(RegistryTableView):
     permission_required = "registry.view_holdings"
 
     def get_context_data(self, **kwargs):
@@ -58,7 +58,7 @@ class HoldingsView(RegistryTableFilterView):
 holdings_view = HoldingsView.as_view()
 
 
-class TransactionsView(RegistryTableFilterView):
+class TransactionsView(RegistryTableView):
     permission_required = "registry.view_transaction"
     filterset_class = TransactionFilter
 

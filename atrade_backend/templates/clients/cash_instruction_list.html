@@ -22,7 +22,6 @@
                                 {% crispy filter.form helper %}
                                 <!-- Preserve sort order between searches -->
                                 <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
-{#                                <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>#}
                             </div>
                             <div class="form-row">
                                 <div class="col">
@@ -56,7 +55,7 @@
     $(function () {
         $('.custom-select-multiple').select2()
         $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
-        $('#div_id_client').removeClass('d-none')
+        $('#div_id_client_uuid').removeClass('d-none')
     })
     </script>
 

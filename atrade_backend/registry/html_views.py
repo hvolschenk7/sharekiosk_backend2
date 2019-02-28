@@ -27,6 +27,18 @@ class RegistryTableHTMLView(HTMLFragmentView, SingleTableMixin, FilterView):
 
     strict = False
 
+    def get_filterset(self, filterset_class):
+        """
+        Returns an instance of the filterset to be used in this view.
+        """
+        kwargs = self.get_filterset_kwargs(filterset_class)
+
+        filterset = filterset_class(**kwargs)
+        filterset.filters["client_uuid"].to_field_name = "account_id"
+        filterset.filters["client_uuid"].field_name = "account_id"
+
+        return filterset
+
     def _get_html_fragment(self, request, *args, **kwargs):
         filterset_class = self.get_filterset_class()
         self.filterset = self.get_filterset(filterset_class)
@@ -123,18 +135,6 @@ class HoldingsTableHTMLView(RegistryTableHTMLView):
     filterset_class = HoldingsFilter
 
     ordering = "-account_id"
-
-    def get_filterset(self, filterset_class):
-        """
-        Returns an instance of the filterset to be used in this view.
-        """
-        kwargs = self.get_filterset_kwargs(filterset_class)
-
-        filterset = filterset_class(**kwargs)
-        filterset.filters["client"].field_name = "account_id"
-        filterset.filters["client"].to_field_name = "account_id"
-
-        return filterset
 
     @classmethod
     def _sort_table_data(cls, list_):

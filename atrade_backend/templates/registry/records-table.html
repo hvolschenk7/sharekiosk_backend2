@@ -10,7 +10,15 @@
             // Use AJAX when sorting by table header - see templates/django_tables2/bootstrap4-ajax.html for details
             event.preventDefault()
             let url = $(this).attr('href')
-            recordsTable.updateTable($('#records_table'), url)
+            let urlParams = new URLSearchParams(url)
+
+            let sort = urlParams.get('sort')
+            $('#sort').val(sort)
+
+            let page = urlParams.get('page')
+            $('#page').val(page)
+
+            recordsTable.updateTable($('#records_table'))
         })
     })
     </script>

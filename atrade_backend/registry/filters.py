@@ -11,7 +11,7 @@ from atrade_backend.registry.models import Transaction
 class HoldingsFilter(ClientFilter):
 
     def coerce_filter_value(self, name, value):
-        if name == "client" and value not in EMPTY_VALUES:
+        if name == "client_uuid" and value not in EMPTY_VALUES:
             return value.account_id
 
         return super().coerce_filter_value(name, value)
@@ -21,6 +21,12 @@ class TransactionFilter(ClientFilter):
     date = DateTimeFromToRangeFilter(
         widget=RangeWidget(attrs={'placeholder': 'YYYY/MM/DD H:MM'})
     )
+
+    def coerce_filter_value(self, name, value):
+        if name == "client_uuid" and value not in EMPTY_VALUES:
+            return value.account_id
+
+        return super().coerce_filter_value(name, value)
 
     def get_form_class(self):
         fields = {}
@@ -35,7 +41,9 @@ class TransactionFilter(ClientFilter):
                     (self._meta.form,), fields)
 
     def filter_queryset(self, queryset):
-        queryset = self.filters["account_id"].filter(queryset, self.form.cleaned_data["account_id"].account_id)
+        uuid = self.form.cleaned_data.get("client_uuid", None)
+        if uuid is not None:
+            queryset = self.filters["client_uuid"].filter(queryset, self.form.cleaned_data["client_uuid"].account_id)
 
         assert isinstance(queryset, models.QuerySet), \
             "Expected '%s.%s' to return a QuerySet, but got a %s instead." \

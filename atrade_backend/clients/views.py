@@ -4,7 +4,11 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
-from django.core.exceptions import ValidationError, SuspiciousOperation, ImproperlyConfigured
+from django.core.exceptions import (
+    ValidationError,
+    SuspiciousOperation,
+    ImproperlyConfigured,
+)
 from django.db import connection
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
@@ -26,7 +30,8 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
-    ClientFilter)
+    ClientFilter,
+)
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
@@ -109,7 +114,7 @@ class CashInstructionTable(tables.Table):
             CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
             CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
             CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
-            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'"
+            CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
         }
 
     name = columns.Column(
@@ -159,7 +164,7 @@ class CashInstructionTable(tables.Table):
         return format_html(
             f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
             f"data-toggle='tooltip'></span>{{}}</span>",
-            value
+            value,
         )
 
     def render_amount(self, value):
@@ -197,6 +202,18 @@ class CashInstructionListView(
         context["redirect_url_name"] = "clients:cash_instruction_list"
 
         return context
+
+    def get_filterset(self, filterset_class):
+        """
+        Returns an instance of the filterset to be used in this view.
+        """
+        kwargs = self.get_filterset_kwargs(filterset_class)
+
+        filterset = filterset_class(**kwargs)
+        filterset.filters["client_uuid"].to_field_name = "id"
+        filterset.filters["client_uuid"].field_name = "client_id"
+
+        return filterset
 
     # def get_filterset_kwargs(self, filterset_class):
     #     """
@@ -560,14 +577,26 @@ class ClientAutoCompleteView(
     LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
 ):
     """
-    django-autocomplete-light view that performs queries based on a Client's account_id or name.
+    An instantiation of django-autocomplete-light view that performs queries based on a Client's account_id or name.
     """
 
     permission_required = "clients.view_client"
 
     def get_result_value(self, result: Client):
-        """Returns the Client pk as the result."""
-        return str(result.pk)
+        """Returns the Client uuid as the result."""
+        return str(result.uuid)
+
+    def get_results(self, context):
+        """Return data for the 'results' key of the response."""
+        return [
+            {
+                "id": self.get_result_value(result),
+                "account_id": result.account_id,  # Inject the account_id if available
+                "text": self.get_result_label(result),
+                "selected_text": self.get_selected_result_label(result),
+            }
+            for result in context["object_list"]
+        ]
 
     def get_queryset(self):
         qs = Client.objects.none()

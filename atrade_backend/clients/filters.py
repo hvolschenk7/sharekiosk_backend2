@@ -14,8 +14,9 @@ class ClientFilter(django_filters.FilterSet):
     django-autocomplete-light form that does auto-completion based on a Client's account_id or name.
     """
 
-    client = django_filters.ModelChoiceFilter(
+    client_uuid = django_filters.ModelChoiceFilter(
         queryset=Client.objects.all(),
+        to_field_name="uuid",
         widget=autocomplete.ModelSelect2(
             attrs={"data-placeholder": _("Client name or account ID")}
         ),
@@ -23,7 +24,7 @@ class ClientFilter(django_filters.FilterSet):
 
     class Meta:
         model = Client
-        fields = ["client"]
+        fields = ["client_uuid"]
 
     def __init__(self, *args, **kwargs):
         """
@@ -34,7 +35,7 @@ class ClientFilter(django_filters.FilterSet):
         :param kwargs: The standard form keyword arguments.
         """
         super().__init__(*args, **kwargs)
-        self.form.fields["client"].widget.url = reverse("clients:autocomplete")
+        self.form.fields["client_uuid"].widget.url = reverse("clients:autocomplete")
 
     def coerce_filter_value(self, name, value):
         return value
@@ -55,7 +56,7 @@ class CashInstructionFilter(ClientFilter):
 
     class Meta:
         model = CashInstruction
-        fields = ["status", "client"]
+        fields = ["status", "client_uuid"]
 
 
 class CashInstructionFilterHelper(FormHelper):
@@ -73,5 +74,5 @@ class CashInstructionFilterHelper(FormHelper):
                 # (reduces screen flicker).
                 wrapper_class="d-none col-sm-0 col-md-6",
             ),
-            InlineField("client", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
+            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
         )
