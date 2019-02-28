@@ -315,6 +315,11 @@ class CashInstructionCreateView(
 
         return context
 
+    def form_invalid(self, form):
+        messages.error(self.request, self.error_message)
+
+        return super().form_invalid(form)
+
 
 cash_instruction_create_view = CashInstructionCreateView.as_view()
 
@@ -647,10 +652,8 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
         # error dictionaries are populated
         forms_valid = all(form.is_valid() for form in forms.values())
         if not forms_valid:
-            messages.error(request, self.error_message)
             return self.forms_invalid(forms)
 
-        messages.success(request, self.success_message)
         response = self.forms_valid(forms)
 
         _delete_alternate_contact_instance_if_empty(forms)
@@ -692,7 +695,6 @@ class ClientUpdateView(ClientView, UpdateView):
         return f"{super().success_message} It may take a few minutes for data obtained from the registry to reflect."
 
     def get(self, request, *args, **kwargs):
-
         self.object = self.get_object()
 
         kwargs["has_identical_addresses"] = (
@@ -701,6 +703,7 @@ class ClientUpdateView(ClientView, UpdateView):
         )
 
         context = self.get_context_data(**kwargs)
+
         return self.render_to_response(context)
 
     def post(self, request, *args, **kwargs):

@@ -800,11 +800,12 @@ class TestClientModel:
         proto_client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_empty_code(self):
-        proto_client_company = CompanyClientFactory.create()
-        proto_client_company.dwt_exemption_code = ""
-        proto_client_company.dwt_percentage = 0
+        with pytest.raises(ValidationError):
+            proto_client_company = CompanyClientFactory.create()
+            proto_client_company.dwt_exemption_code = ""
+            proto_client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+            proto_client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_wrong_code(
         self, proto_client_company

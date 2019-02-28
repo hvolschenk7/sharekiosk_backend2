@@ -22,9 +22,6 @@
       clientType = clientType.replace('-', '_')
 
       if (clientType === 'individual') {
-        // Set default dividend withholding tax percentage for individuals and estate late
-        $('#id_client-dwt_percentage').val(20)
-
         // Set date of birth from ID number
         $('#id_juristic_person_individual-identifier').on('change', function () {
           if ($('#id_juristic_person_individual-identifier_type').find(':selected').text().includes('(checked)')) {

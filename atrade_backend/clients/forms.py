@@ -1,5 +1,4 @@
 import django
-from crispy_forms.bootstrap import InlineField
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
@@ -27,8 +26,8 @@ from .models import (
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
-    CashInstruction)
-from ..users.models import User
+    CashInstruction,
+)
 
 
 class ClientAutoCompleteForm(Form):
@@ -320,21 +319,129 @@ class ClientForm(NestedModelForm):
 
 
 class IndividualClientForm(ClientForm):
-    class Meta(ClientForm.Meta):
 
+    class Meta(ClientForm.Meta):
         nested_forms = [UserForm, IndividualForm]
+
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        if initial is None:
+            initial = {}
+
+        initial.update(dwt_percentage=20)
+
+        super().__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            parent_instance=parent_instance,
+            use_required_attribute=use_required_attribute,
+            read_only=read_only,
+        )
 
 
 class CompanyClientForm(ClientForm):
-    class Meta(ClientForm.Meta):
 
+    class Meta(ClientForm.Meta):
         nested_forms = [UserForm, CompanyForm]
+
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        if initial is None:
+            initial = {}
+
+        initial.update(dwt_exemption_code="64F(a)")
+
+        super().__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            parent_instance=parent_instance,
+            use_required_attribute=use_required_attribute,
+            read_only=read_only,
+        )
 
 
 class TrustClientForm(ClientForm):
-    class Meta(ClientForm.Meta):
 
+    class Meta(ClientForm.Meta):
         nested_forms = [UserForm, TrustForm]
+
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        if initial is None:
+            initial = {}
+
+        initial.update(dwt_percentage=20)
+
+        super().__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            parent_instance=parent_instance,
+            use_required_attribute=use_required_attribute,
+            read_only=read_only,
+        )
 
 
 class DocumentForm(ModelForm):
@@ -392,7 +499,6 @@ class DocumentFormHelper(FormHelper):
 
 
 class CashInstructionForm(ModelForm):
-
     class Meta:
         model = CashInstruction
         fields = ["client", "instruction_type", "amount"]
@@ -403,9 +509,8 @@ class CashInstructionFormHelper(FormHelper):
         super().__init__(*args, **kwargs)
 
         self.form_class = "form-inline"
-        self.field_template = "bootstrap4/layout/inline_field.html"
 
         self.layout = Layout(
-            Div(InlineField("instruction_type", css_class="custom-select"), css_class="col-md-3"),
-            Div("amount", css_class="col-md-9")
+            Field("instruction_type", css_class="custom-select", wrapper_class="col-md-3"),
+            Div("amount", css_class="col-md-9"),
         )
