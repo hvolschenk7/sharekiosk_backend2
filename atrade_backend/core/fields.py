@@ -46,16 +46,7 @@ class AutoCreatedByField(models.ForeignKey):
         )
 
     def pre_save(self, model_instance, add):
-        tracker = getattr(model_instance, AuditedModelFieldTracker.FIELD_NAME)
-
-        changed_fields = tracker.changed()
-        try:
-            created = changed_fields["created"]
-        except KeyError:
-            # Model has been saved before - ignore
-            return
-
-        if created is None:
+        if model_instance.pk is None:
             # First time this model is being saved, set created_by
             current_user = get_current_authenticated_user()
             if current_user is None:
@@ -65,8 +56,11 @@ class AutoCreatedByField(models.ForeignKey):
             setattr(model_instance, self.attname, value)
             return value
 
+        # Model has been saved before - use current value
+        return super().pre_save(model_instance, add)
 
-class AutoLastModifiedByField(AutoCreatedByField):
+
+class AutoLastModifiedByField(models.ForeignKey):
     """
     A ForeignKey field that updates itself on each save() of the model.
 
@@ -88,6 +82,7 @@ class AutoLastModifiedByField(AutoCreatedByField):
     ):
         to = to if to is not None else settings.AUTH_USER_MODEL
         kwargs.setdefault("editable", False)
+        kwargs.setdefault("null", True)
         kwargs.setdefault(
             "help_text", _("The user account that was used to modify this record last.")
         )
@@ -105,11 +100,14 @@ class AutoLastModifiedByField(AutoCreatedByField):
 
     def pre_save(self, model_instance, add):
         current_user = get_current_authenticated_user()
+
         if current_user is None:
-            return
+            return  # Cannot determine user - set to 'None' so that the audit trail is explicitly broken
+
         value = current_user.id
         setattr(model_instance, self.attname, value)
-        return value
+
+        return super().pre_save(model_instance, add)
 
 
 class AuditedModelFieldTracker(FieldTracker):
