@@ -1,6 +1,3 @@
-import pytest
-from django.http import Http404
-
 from atrade_backend.clients.tests.factories import IndividualClientFactory
 from ..models import Holdings
 from ..html_views import HoldingsHTMLTableView

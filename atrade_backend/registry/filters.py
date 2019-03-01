@@ -34,9 +34,10 @@ class TransactionFilter(ClientFilter):
     def get_form_class(self):
         fields = {}
         date_labels = ["From date", "To date"]
+
         for name, filter_ in self.filters.items():
             if name == "date":
-                for widget_no in range(2):
+                for widget_no in range(2):  # DateTimeFromToRangeFilter provides two fields for the min and max values
                     field = filter_.field.fields[widget_no]
                     field.label = date_labels[widget_no]
                     fields[f"{name}_{filter_.field.widget.suffixes[widget_no]}"] = field
@@ -80,17 +81,15 @@ class TransactionFilterHelper(ClientFilterHelper):
         self.form_class = "form-inline"
         self.field_template = "bootstrap4/layout/inline_field.html"
 
-        min_date = InlineField(
-                "date_min",
-                data_provide="datepicker",
-                wrapper_class="col-sm-0 col-md-3 mb-3",
-            )
-
         self.layout = Layout(
-            min_date,
             # Add hidden inputs that will be used to preserve table sort order and pagination
             Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
             Hidden(id="page", name="page", value="{{ request.GET.page }}"),
+            InlineField(
+                "date_min",
+                data_provide="datepicker",
+                wrapper_class="col-sm-0 col-md-3 mb-3",
+            ),
             InlineField(
                 "date_max",
                 data_provide="datepicker",

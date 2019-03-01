@@ -57,12 +57,13 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
     def _run_context_processors(self, request, context):
         """
         Run through all of the configured context processors to ensure that the context is populated
-        with default parameters (especially 'user' and 'perms').
+        with default parameters (especially 'user' and 'perms') so that these can be accessed in the
+        HTML fragment's template.
 
         :param request: The current request
         :param context: The context that has been generated so far
         """
-        # TODO: Is there a Django-standard way of populating the context instead?
+        # TODO: Is there a Django-standard way of rendering the template with this context instead?
         for context_processor in settings.TEMPLATES[0]["OPTIONS"]["context_processors"]:
             mod_name, func_name = context_processor.rsplit('.', 1)
             module = importlib.import_module(mod_name)

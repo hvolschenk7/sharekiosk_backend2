@@ -53,7 +53,10 @@
 
     filterRecords: function ($selectElement, filteredTableElement, token) {
       /**
-       * Pre-selects the relevant client if a filter is active in the current URL
+       * Pre-selects the relevant client if a filter is active in the current URL. This function
+       * can be swapped out dynamically for a local view implementation by passing a callable in the
+       * 'filterCallable' parameter of 'initUI'.
+       *
        * @type {URLSearchParams}
        */
       let urlParams = new URLSearchParams(window.location.search)

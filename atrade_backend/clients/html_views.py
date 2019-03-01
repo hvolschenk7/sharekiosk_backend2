@@ -56,7 +56,7 @@ class CashInstructionTable(tables.Table):
         )
         sequence = fields
 
-        status_css_mappings = {
+        status_css_mappings = {  # Used for displaying the status badges on screen.
             CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
             CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
             CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
@@ -102,9 +102,6 @@ class CashInstructionHTMLTableView(HTMLTableView):
     ordering = "-modified"
 
     def get_filterset(self, filterset_class):
-        """
-        Returns an instance of the filterset to be used in this view.
-        """
         kwargs = self.get_filterset_kwargs(filterset_class)
 
         filterset = filterset_class(**kwargs)

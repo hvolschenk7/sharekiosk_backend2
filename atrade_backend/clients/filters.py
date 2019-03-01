@@ -30,9 +30,9 @@ class ClientFilter(django_filters.FilterSet):
 
     def __init__(self, *args, **kwargs):
         """
-        Wait until the form is being constructed before setting the widget URL.
+        Wait until the form is being constructed before setting the widget URL - avoids referential
+        import issues on 'reverse' method call.
 
-        Avoids referential import issues on 'reverse' method call.
         :param args: The standard form arguments.
         :param kwargs: The standard form keyword arguments.
         """
@@ -40,6 +40,9 @@ class ClientFilter(django_filters.FilterSet):
         self.form.fields["client_uuid"].widget.url = reverse("clients:autocomplete")
 
     def coerce_filter_value(self, name, value):
+        """
+        Can be used to retrieve a specific attribute of a model instead of the default 'pk'.
+        """
         return value
 
     def filter_queryset(self, queryset):
@@ -64,7 +67,7 @@ class ClientFilterHelper(FormHelper):
 
         self.html5_required = True
         self.form_show_labels = False
-        self.disable_csrf = True  # Don't need CSRF protection for GET
+        self.disable_csrf = True  # Don't need CSRF protection for GET requests
 
         self.layout = Layout(
             Div(css_class="col-sm-0 col-md-6"),

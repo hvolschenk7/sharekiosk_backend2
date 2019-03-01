@@ -54,17 +54,18 @@
     <script>
     // Alias for $(document).ready()
     $(function () {
-        // Initialize the user interface as soon as the page is ready.
-
+        // Seems like a select2 widget's placeholder can only be set via Javascript :(
         let $select = $('.custom-select-multiple')
         $select.select2({
                 placeholder: "Status",
             }
         )
 
+        // Initialize the user interface as soon as the page is ready.
         filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', clientFilteredTable.filterCashInstructions)
 
-        $('#div_id_status').removeClass('d-none')  // Show multi-select after 'select2' formatting is applied.
+        // Un-hide divs after 'select2' formatting is applied - reduces screen flicker.
+        $('#div_id_status').removeClass('d-none')
         $('#div_id_client_uuid').removeClass('d-none')
 
         // WORKAROUND: Search field width is initialized to 0px by default - this causes the placeholder to be
@@ -72,6 +73,7 @@
         let $searchfield = $select.parent().find('.select2-search__field')
         $searchfield.attr('style', 'width: 100%')
 
+        // Do submit on HTML table fragment when the 'filter' button is clicked.
         $('#filter-button').on('click', function (e) {
             e.preventDefault()
             filteredTable.updateTable($('#filtered_table'))
