@@ -65,7 +65,7 @@ def save_market_data_history(message):
             if any(fields[price] is not None for price in price_fields):
                 # We don't save 'None' trading days so that we can fill the history gaps later on
                 # Only care about errors due to pricing information only being partially complete
-                raise e
+                logger.error(f"Could not save save market data history using fields {fields}: {e}.")
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
