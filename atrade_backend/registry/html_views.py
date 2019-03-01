@@ -191,16 +191,13 @@ class TransactionsTable(tables.Table):
             return value
 
     def render_quantity(self, record, value):
+        decimals = 0
         if record["symbol"] == Transaction.CASH_SYMBOL:
-            # Don't show quantities for cash rows
-            return "-"
-        return render_value(value)
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
 
     def render_price(self, record, value):
-        if record["symbol"] == Transaction.CASH_SYMBOL:
-            # Don't show price for cash rows
-            return "-"
-
         return render_value(value)
 
     def render_total(self, record, value):
