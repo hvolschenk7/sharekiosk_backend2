@@ -10,27 +10,27 @@ from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
 
 ENTRY_TYPE = Choices(
-    ("0", _("Bid")),
-    ("1", _("Offer")),
-    ("2", _("Trade")),
-    ("4", _("Opening Price")),
-    ("5", _("Closing Price")),
-    ("6", _("Settlement Price")),
-    ("7", _("Trading Session High Price")),
-    ("8", _("Trading Session Low Price")),
-    ("9", _("Trading Session VWAP Price")),
-    ("B", _("Total Traded Volume")),
-    ("D", _("Best Bid")),
-    ("F", _("Best Offer")),
-    ("K", _("Market Capital")),
-    ("x", _("7 Days High")),
-    ("w", _("7 Days Low")),
-    ("y", _("28 Days High")),
-    ("z", _("28 Days Low")),
-    ("X", _("52 Week High")),
-    ("W", _("52 Week Low")),
-    ("v", _("Trade Value")),
-    ("l", _("Previous Closing")),
+    ("0", "bid", _("Bid")),
+    ("1", "offer", _("Offer")),
+    ("2", "trade", _("Trade")),
+    ("4", "opening_price", _("Opening Price")),
+    ("5", "closing_price", _("Closing Price")),
+    ("6", "settlement_price", _("Settlement Price")),
+    ("7", "session_high", _("Trading Session High Price")),
+    ("8", "session_low", _("Trading Session Low Price")),
+    ("9", "session_vwap", _("Trading Session VWAP Price")),
+    ("B", "total_volume", _("Total Traded Volume")),
+    ("D", "best_bid", _("Best Bid")),
+    ("F", "best_offer", _("Best Offer")),
+    ("K", "market_cap", _("Market Capital")),
+    ("x", "7_day_high", _("7 Days High")),
+    ("w", "7_day_low", _("7 Days Low")),
+    ("y", "28_day_high", _("28 Days High")),
+    ("z", "28_day_low", _("28 Days Low")),
+    ("X", "52_week_high", _("52 Week High")),
+    ("W", "52_week_low", _("52 Week Low")),
+    ("v", "trade_value", _("Trade Value")),
+    ("l", "previous_close", _("Previous Closing")),
 )
 
 
@@ -230,6 +230,14 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
     class Meta:
         verbose_name_plural = _("securities")
+
+    @property
+    def bids(self):
+        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.bid).order_by("position_no")
+
+    @property
+    def offers(self):
+        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.offer).order_by("position_no")
 
     @classmethod
     def get_field_defaults_from_fieldset(cls, fieldset):

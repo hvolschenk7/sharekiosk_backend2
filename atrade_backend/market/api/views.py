@@ -157,11 +157,23 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
         today_change_perc = Decimal(0.00)
 
         if prev_close_field_name in data and last_trade_field_name in data:
-            today_change = data[last_trade_field_name] - data[prev_close_field_name]
-            today_change_perc = (today_change / data[prev_close_field_name]) * 100
+            today_change = data[last_trade_field_name][0] - data[prev_close_field_name][0]
+            today_change_perc = (today_change / data[prev_close_field_name][0]) * 100
 
-        data["today_change"] = utils.round_decimal(today_change)
-        data["today_change_perc"] = utils.round_decimal(today_change_perc)
+        data["today_change"] = (utils.round_decimal(today_change), )
+        data["today_change_perc"] = (utils.round_decimal(today_change_perc), )
+
+    def _get_bids_and_offers(self):
+        security = self.get_object()
+
+        return {
+            "bids": [
+                (bid.price, bid.size) for bid in security.bids if bid.price is not None
+            ],
+            "offers": [
+                (offer.price, offer.size) for offer in security.offers if offer.price is not None
+            ],
+        }
 
     def get(self, request, *args, **kwargs):
         security = self.get_object()
@@ -188,13 +200,14 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
         for entry in security.market_data_entries.all():
 
             if entry.entry_type in entry_types:
-                data[generate_entry_type_field_name(entry.entry_type)] = entry.price
+                data[generate_entry_type_field_name(entry.entry_type)] = (entry.price, entry.size)
 
                 if modified is None or modified > entry.modified:
                     # Keep most recent modification date
                     modified = entry.modified
 
         self._calc_todays_change(data)
+        data = {**data, **self._get_bids_and_offers()}
 
         return JsonResultResponse(
             True, f"Session data last updated at {modified}.", data

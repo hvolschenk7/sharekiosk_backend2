@@ -109,8 +109,8 @@ class TestSecurityOverviewAPIViewV1:
 
         content = json.loads(response.content)
         assert content["success"] is True
-        assert content["data"]["today_change"] == "-0.65"
-        assert content["data"]["today_change_perc"] == "-7.98"
+        assert content["data"]["today_change"][0] == "-0.65"
+        assert content["data"]["today_change_perc"][0] == "-7.98"
 
     def test_get_calculates_todays_change_no_trades(self, api_rf):
         security = SecurityFactory.create()
@@ -124,4 +124,4 @@ class TestSecurityOverviewAPIViewV1:
 
         content = json.loads(response.content)
         assert content["success"] is True
-        assert content["data"]["today_change"] == content["data"]["today_change_perc"] == "0.00"
+        assert content["data"]["today_change"][0] == content["data"]["today_change_perc"][0] == "0.00"

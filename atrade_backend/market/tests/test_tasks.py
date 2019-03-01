@@ -89,7 +89,7 @@ async def test_save_market_data_snapshot(
         tasks.save_market_data_snapshot(sample_w_snapshot_msg)
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
-        assert data.count() == 0
+        assert data.count() == 10
 
         return
 
