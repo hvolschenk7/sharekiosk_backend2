@@ -98,7 +98,7 @@ class TestAddressMigrationSerializerMixinV1:
         [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
     )
     def test_to_internal_value_pre_fixes_province_capitalization(
-        self, address_serializer,
+        self, address_serializer
     ):
         address_data = {
             "primaryAddress1": "123 Some Street\r\nSome City",
@@ -286,7 +286,9 @@ class TestJuristicPersonMigrationSerializerV1:
 
         assert data["residential_address"]["country"] == "US"
 
-    def test_to_internal_value_no_bank_details_raises_validation_error(self, zanibal_organization_data_sample):
+    def test_to_internal_value_no_bank_details_raises_validation_error(
+        self, zanibal_organization_data_sample
+    ):
         with pytest.raises(ValidationError):
             zanibal_organization_data_sample = {
                 k: v

@@ -361,8 +361,12 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         extra = {}
         if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
             extra["DepositAmt"] = str(instruction.amount)
-            extra["DepositDate"] = utils.get_registry_date_string_from_datetime(instruction.created)
-            extra["DepRefNo"] = Broker.objects.get(registry_id=broker_registry_id).socgen_reference_number
+            extra["DepositDate"] = utils.get_registry_date_string_from_datetime(
+                instruction.created
+            )
+            extra["DepRefNo"] = Broker.objects.get(
+                registry_id=broker_registry_id
+            ).socgen_reference_number
         else:
             extra["WithdrawalAmt"] = str(abs(instruction.amount))
 
@@ -377,7 +381,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         params = {**params, **extra}
 
         api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-        response = api_client.action(RegistryDocument(), ["CashInstructionSave"], params)
+        response = api_client.action(
+            RegistryDocument(), ["CashInstructionSave"], params
+        )
 
         if response["Result"] == 1:
             # Success
@@ -389,9 +395,7 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
 
-            logger.info(
-                f"Processed cash instruction '{instruction}'."
-            )
+            logger.info(f"Processed cash instruction '{instruction}'.")
         else:
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed

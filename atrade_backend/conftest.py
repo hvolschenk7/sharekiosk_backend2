@@ -38,7 +38,9 @@ from .clients.models import (
     Individual,
     ResidentialAddress,
     Trust,
-    CashInstruction, Document)
+    CashInstruction,
+    Document,
+)
 
 from django.core.management import call_command
 from selenium import webdriver
@@ -155,7 +157,9 @@ def django_db_setup(
             # tenant = get_tenant_model()(
             #     schema_name=TenantTestCase.get_test_schema_name()
             # )
-            TenantTestCase.setup_tenant(tenant)  # Retain in case future versions of django-tenants do some standard setup.
+            TenantTestCase.setup_tenant(
+                tenant
+            )  # Retain in case future versions of django-tenants do some standard setup.
             tenant.save(verbosity=TenantTestCase.get_verbosity())
 
             # Set up domain
@@ -421,10 +425,7 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 @pytest.fixture
 def proto_client_individual_with_holdings(db):
     # A client with holdings assigned
-    client = IndividualClientFactory.create(
-        account_id="12345",
-        client_id="54321"
-    )
+    client = IndividualClientFactory.create(account_id="12345", client_id="54321")
 
     holdings = HoldingsFactory.create(
         account_id=client.account_id,
@@ -433,7 +434,7 @@ def proto_client_individual_with_holdings(db):
         locked_cash=Decimal(50.00),
         cash_balance=Decimal(100.00),
         security_id=Holdings.CASH_ID,
-        symbol=Holdings.CASH_SYMBOL
+        symbol=Holdings.CASH_SYMBOL,
     )
 
     return client

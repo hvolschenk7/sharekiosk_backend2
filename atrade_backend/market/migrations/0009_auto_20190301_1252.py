@@ -5,39 +5,67 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0008_auto_20190301_1245'),
-    ]
+    dependencies = [("market", "0008_auto_20190301_1245")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketdata',
-            name='closing_price',
-            field=models.DecimalField(decimal_places=4, help_text='Required. Closing price for this security on the given date.', max_digits=20, verbose_name='closing price'),
+            model_name="marketdata",
+            name="closing_price",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. Closing price for this security on the given date.",
+                max_digits=20,
+                verbose_name="closing price",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='high_price',
-            field=models.DecimalField(decimal_places=4, help_text='Required. Highest trading price for this security on the given date.', max_digits=20, verbose_name='trading session high price'),
+            model_name="marketdata",
+            name="high_price",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. Highest trading price for this security on the given date.",
+                max_digits=20,
+                verbose_name="trading session high price",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='low_price',
-            field=models.DecimalField(decimal_places=4, help_text='Required. Lowest trading price for this security on the given date.', max_digits=20, verbose_name='trading session low price'),
+            model_name="marketdata",
+            name="low_price",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. Lowest trading price for this security on the given date.",
+                max_digits=20,
+                verbose_name="trading session low price",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='opening_price',
-            field=models.DecimalField(decimal_places=4, help_text='Required. Opening price for this security on the given date.', max_digits=20, verbose_name='opening price'),
+            model_name="marketdata",
+            name="opening_price",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. Opening price for this security on the given date.",
+                max_digits=20,
+                verbose_name="opening price",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='total_value',
-            field=models.DecimalField(decimal_places=4, help_text='Required. The total value of all trades for this security on the given date.', max_digits=20, verbose_name='total value traded'),
+            model_name="marketdata",
+            name="total_value",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. The total value of all trades for this security on the given date.",
+                max_digits=20,
+                verbose_name="total value traded",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketdata',
-            name='total_volume',
-            field=models.DecimalField(decimal_places=4, help_text='Required. The total volume traded for this security on the given date.', max_digits=20, verbose_name='total volume traded'),
+            model_name="marketdata",
+            name="total_volume",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. The total volume traded for this security on the given date.",
+                max_digits=20,
+                verbose_name="total volume traded",
+            ),
         ),
     ]

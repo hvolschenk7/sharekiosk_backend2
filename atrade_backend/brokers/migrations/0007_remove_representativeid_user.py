@@ -5,13 +5,6 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('brokers', '0006_auto_20190219_0412'),
-    ]
+    dependencies = [("brokers", "0006_auto_20190219_0412")]
 
-    operations = [
-        migrations.RemoveField(
-            model_name='representativeid',
-            name='user',
-        ),
-    ]
+    operations = [migrations.RemoveField(model_name="representativeid", name="user")]

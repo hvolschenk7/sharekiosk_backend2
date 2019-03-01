@@ -5,9 +5,7 @@ from atrade_backend.users.tests.factories import UserFactory
 class TestUserChangeForm:
     def test_clean_username_converts_to_lowercase(self):
         # A user with proto_user params does not exist yet.
-        proto_user = UserFactory.build(
-            username="CaSeInSeNsItIvE"
-        )
+        proto_user = UserFactory.build(username="CaSeInSeNsItIvE")
 
         form = UserChangeForm(
             {
@@ -58,9 +56,7 @@ class TestUserCreationForm:
 
     def test_clean_username_converts_to_lowercase(self):
         # A user with proto_user params does not exist yet.
-        proto_user = UserFactory.build(
-            username="CaSeInSeNsItIvE"
-        )
+        proto_user = UserFactory.build(username="CaSeInSeNsItIvE")
 
         form = UserCreationForm(
             {
@@ -74,9 +70,7 @@ class TestUserCreationForm:
         assert form.clean_username() == proto_user.username.lower()
 
     def test_clean_username_does_case_insensitive_user_lookup(self):
-        UserFactory.create(
-            username="caseinsensitive"
-        )
+        UserFactory.create(username="caseinsensitive")
 
         proto_user = UserFactory.build(
             username="CaSeInSeNsItIvE"  # Try to create another user with the same username

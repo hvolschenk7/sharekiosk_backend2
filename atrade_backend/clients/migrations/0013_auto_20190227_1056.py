@@ -5,24 +5,40 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0012_cashinstruction_matched_transaction'),
-    ]
+    dependencies = [("clients", "0012_cashinstruction_matched_transaction")]
 
     operations = [
         migrations.AlterField(
-            model_name='company',
-            name='resident_status',
-            field=models.CharField(choices=[('R', 'Resident'), ('N', 'Non-Resident')], default='R', help_text="The client's resident status in South Africa.", max_length=1, verbose_name='resident status'),
+            model_name="company",
+            name="resident_status",
+            field=models.CharField(
+                choices=[("R", "Resident"), ("N", "Non-Resident")],
+                default="R",
+                help_text="The client's resident status in South Africa.",
+                max_length=1,
+                verbose_name="resident status",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='resident_status',
-            field=models.CharField(choices=[('R', 'Resident'), ('N', 'Non-Resident')], default='R', help_text="The client's resident status in South Africa.", max_length=1, verbose_name='resident status'),
+            model_name="individual",
+            name="resident_status",
+            field=models.CharField(
+                choices=[("R", "Resident"), ("N", "Non-Resident")],
+                default="R",
+                help_text="The client's resident status in South Africa.",
+                max_length=1,
+                verbose_name="resident status",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='resident_status',
-            field=models.CharField(choices=[('R', 'Resident'), ('N', 'Non-Resident')], default='R', help_text="The client's resident status in South Africa.", max_length=1, verbose_name='resident status'),
+            model_name="trust",
+            name="resident_status",
+            field=models.CharField(
+                choices=[("R", "Resident"), ("N", "Non-Resident")],
+                default="R",
+                help_text="The client's resident status in South Africa.",
+                max_length=1,
+                verbose_name="resident status",
+            ),
         ),
     ]

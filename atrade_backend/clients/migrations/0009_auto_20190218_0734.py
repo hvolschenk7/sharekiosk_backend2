@@ -5,14 +5,24 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0008_auto_20190216_1106'),
-    ]
+    dependencies = [("clients", "0008_auto_20190216_1106")]
 
     operations = [
         migrations.AlterField(
-            model_name='cashinstruction',
-            name='status',
-            field=models.IntegerField(choices=[(1, 'New'), (2, 'Pending'), (3, 'Processed'), (4, 'Reconciled'), (5, 'Cancelled'), (6, 'Failed')], default=1, help_text='Required. Status of the instruction.', verbose_name='status'),
-        ),
+            model_name="cashinstruction",
+            name="status",
+            field=models.IntegerField(
+                choices=[
+                    (1, "New"),
+                    (2, "Pending"),
+                    (3, "Processed"),
+                    (4, "Reconciled"),
+                    (5, "Cancelled"),
+                    (6, "Failed"),
+                ],
+                default=1,
+                help_text="Required. Status of the instruction.",
+                verbose_name="status",
+            ),
+        )
     ]

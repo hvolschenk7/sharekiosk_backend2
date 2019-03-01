@@ -12,9 +12,7 @@ class TestJsonResultResponse:
         )
 
     def test_get_result_no_message(self):
-        result = JsonResultResponse(
-            False, None, data={"test_key": "test_value"}
-        )
+        result = JsonResultResponse(False, None, data={"test_key": "test_value"})
         assert (
             result.content
             == b'{"success": false, "message": null, "data": {"test_key": "test_value"}}'

@@ -6,14 +6,19 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('users', '0002_user_broker_rep_id'),
-    ]
+    dependencies = [("users", "0002_user_broker_rep_id")]
 
     operations = [
         migrations.AlterField(
-            model_name='user',
-            name='broker_rep_id',
-            field=models.ForeignKey(blank=True, help_text='This broker representative ID that has been assigned to this user (staff members only).', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='users', to='brokers.RepresentativeID'),
-        ),
+            model_name="user",
+            name="broker_rep_id",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="This broker representative ID that has been assigned to this user (staff members only).",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="users",
+                to="brokers.RepresentativeID",
+            ),
+        )
     ]

@@ -233,11 +233,15 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
     @property
     def bids(self):
-        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.bid).order_by("position_no")
+        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.bid).order_by(
+            "position_no"
+        )
 
     @property
     def offers(self):
-        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.offer).order_by("position_no")
+        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.offer).order_by(
+            "position_no"
+        )
 
     @classmethod
     def get_field_defaults_from_fieldset(cls, fieldset):

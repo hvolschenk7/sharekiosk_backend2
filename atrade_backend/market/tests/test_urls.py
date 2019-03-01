@@ -29,9 +29,7 @@ def test_security_overview_view_v1():
     security_id = faker.pystr(min_chars=15, max_chars=50)
 
     assert (
-        reverse(
-            "market:security_overview_view_v1", kwargs={"security_id": security_id}
-        )
+        reverse("market:security_overview_view_v1", kwargs={"security_id": security_id})
         == f"/market/api/v1/overview/{security_id}/"
     )
     assert (

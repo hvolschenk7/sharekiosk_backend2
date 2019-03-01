@@ -15,7 +15,9 @@ from ..clients.models import (
     ResidentialAddress,
     BankAccount,
     AlternateContact,
-    CashInstruction, Document)
+    CashInstruction,
+    Document,
+)
 from ..users.models import User
 from ..comments.models import WorkflowComment
 from ..core.fields import AuditedModelFieldTracker
@@ -87,10 +89,14 @@ def log_changes(sender, instance, **kwargs):
     if len(logged_changes) > 0:
 
         instance_name = force_text(sender._meta.verbose_name).lower()
-        change_log = f"Modified {instance_name} details for record '{str(instance)}'\n\n"
+        change_log = (
+            f"Modified {instance_name} details for record '{str(instance)}'\n\n"
+        )
 
         for field, values in logged_changes.items():
-            change_log += f"'{field.capitalize()}' from '{values[0]}' to '{values[1]}'\n"
+            change_log += (
+                f"'{field.capitalize()}' from '{values[0]}' to '{values[1]}'\n"
+            )
 
         WorkflowComment.log_workflow_comment(
             get_current_authenticated_user(), instance, change_log

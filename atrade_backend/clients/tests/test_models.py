@@ -202,25 +202,21 @@ class TestCashInstruction:
             )
             instruction._validate_available_cash()
 
-    def test_new_instruction_sends_instruction_receipt_email(
-        self
-    ):
+    def test_new_instruction_sends_instruction_receipt_email(self):
         instruction = CashInstructionFactory.build(
             client=IndividualClientFactory.create(),
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            status=CashInstruction.STATUS_CHOICES.new
+            status=CashInstruction.STATUS_CHOICES.new,
         )
 
         instruction.save()
         assert len(mail.outbox) == 1
         assert "New cash instruction received" in mail.outbox[0].subject
 
-    def test_edit_new_does_not_send_instruction_receipt_email(
-        self
-    ):
+    def test_edit_new_does_not_send_instruction_receipt_email(self):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            status=CashInstruction.STATUS_CHOICES.new
+            status=CashInstruction.STATUS_CHOICES.new,
         )
 
         mail.outbox.clear()
@@ -229,12 +225,10 @@ class TestCashInstruction:
         instruction.save()
         assert len(mail.outbox) == 0
 
-    def test_new_reconciled_deposit_sends_deposit_completed_email(
-        self
-    ):
+    def test_new_reconciled_deposit_sends_deposit_completed_email(self):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            status=CashInstruction.STATUS_CHOICES.new
+            status=CashInstruction.STATUS_CHOICES.new,
         )
 
         mail.outbox.clear()
@@ -245,8 +239,7 @@ class TestCashInstruction:
         assert "New funds have been allocated to your account" in mail.outbox[0].subject
 
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self,
-        proto_client_individual_with_holdings
+        self, proto_client_individual_with_holdings
     ):
         instruction = CashInstructionFactory.create(
             client=proto_client_individual_with_holdings,
@@ -447,7 +440,9 @@ class TestJuristicPersonModel:
             == 1
         )
 
-    def test_get_outstanding_document_types_ignores_rejected_docs(self, individual_client_with_docs):
+    def test_get_outstanding_document_types_ignores_rejected_docs(
+        self, individual_client_with_docs
+    ):
         doc = individual_client_with_docs.juristic_person.documents.first()
         doc.status = Document.STATUS_CHOICES.R
         doc.save()
@@ -894,9 +889,7 @@ class TestClientModel:
         assert len(mail.outbox) == 1
 
     def test_has_been_synced_not_modified_returns_true(self):
-        proto_client_company = CompanyClientFactory.create(
-            registry_sync_active=True
-        )
+        proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
         assert proto_client_company.registry_sync_time is None
         assert proto_client_company.has_been_synced is False
 
@@ -912,8 +905,7 @@ class TestClientModel:
     def test_has_been_synced_self_modified_returns_false(self):
         sync_timestamp = timezone.now()
         proto_client_company = CompanyClientFactory.create(
-            registry_sync_active=True,
-            registry_sync_time=sync_timestamp
+            registry_sync_active=True, registry_sync_time=sync_timestamp
         )
 
         proto_client_company.registration_number = "123"
@@ -923,9 +915,7 @@ class TestClientModel:
         assert proto_client_company.has_been_synced is False
 
     def test_has_been_synced_related_modified(self):
-        proto_client_company = CompanyClientFactory.create(
-            registry_sync_active=True
-        )
+        proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
         proto_client_company.registry_sync_time = proto_client_company.modified
         proto_client_company.save(update_fields=["registry_sync_time"])
 

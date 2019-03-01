@@ -159,10 +159,6 @@ def exception_handler(exc, context):
 
         set_rollback()
 
-        return Response(
-            data,
-            status=exc.status_code,
-            headers=headers,
-        )
+        return Response(data, status=exc.status_code, headers=headers)
 
     return Response(data)

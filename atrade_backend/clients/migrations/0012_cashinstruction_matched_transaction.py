@@ -7,14 +7,21 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('registry', '0003_auto_20190216_1106'),
-        ('clients', '0011_auto_20190221_1437'),
+        ("registry", "0003_auto_20190216_1106"),
+        ("clients", "0011_auto_20190221_1437"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='cashinstruction',
-            name='matched_transaction',
-            field=models.ForeignKey(blank=True, help_text='The registry transaction that this instruction has been reconciled against.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_instruction', to='registry.Transaction'),
-        ),
+            model_name="cashinstruction",
+            name="matched_transaction",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="The registry transaction that this instruction has been reconciled against.",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="matched_instruction",
+                to="registry.Transaction",
+            ),
+        )
     ]

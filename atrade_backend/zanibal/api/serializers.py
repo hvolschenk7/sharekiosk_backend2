@@ -209,7 +209,10 @@ class AddressMigrationSerializerMixinV1:
             return ret
 
         province_name = ret.get("province", None)
-        if province_name is not None and province_name not in AddressModel.PROVINCE_CHOICES:
+        if (
+            province_name is not None
+            and province_name not in AddressModel.PROVINCE_CHOICES
+        ):
             # Not a valid choice, check capitalization
             for province in AddressModel.PROVINCE_CHOICES:
                 if province_name.lower() == province[0].lower():
@@ -495,9 +498,7 @@ class IndividualMigrationSerializerV1(JuristicPersonMigrationSerializerV1):
                 and data["nationality"] == "ZA"
             ):
                 # Try to derive date of birth from ID number (if available)
-                dob = (
-                    datetime.strptime(data["identifier"][0:6], "%y%m%d")
-                ).date()
+                dob = (datetime.strptime(data["identifier"][0:6], "%y%m%d")).date()
 
                 redis_logger.info(
                     f"Derived missing date of birth from ID number.",
@@ -587,7 +588,9 @@ class CompanyMigrationSerializerV1(
                 ret["contact"].get("first_name", None) is None
                 or len(ret["contact"].get("first_name")) == 0
             ):
-                alternate_contact_name = ret["contact"]["alternate_contact"]["name"].split()
+                alternate_contact_name = ret["contact"]["alternate_contact"][
+                    "name"
+                ].split()
                 if len(alternate_contact_name) > 2:
                     redis_logger.info(
                         f"Name and surname check required for {alternate_contact_name}",

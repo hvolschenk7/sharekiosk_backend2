@@ -13,27 +13,112 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('brokers', '0005_broker_socgen_reference_number'),
+        ("brokers", "0005_broker_socgen_reference_number"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='RepresentativeID',
+            name="RepresentativeID",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('start', models.DateField(blank=True, default=datetime.date.today, help_text='Read-only. Date on which this record was created.', null=True, verbose_name='start')),
-                ('end', models.DateField(blank=True, help_text='Date up until which this record was valid for. Blank if currently still active.', null=True, verbose_name='end')),
-                ('registry_id', models.CharField(help_text='Required. The registry-assigned broker representative ID.', max_length=32, verbose_name='registry broker representative ID')),
-                ('broker', models.ForeignKey(blank=True, help_text='The broker that this representative is assigned to.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='rep_ids', to='brokers.Broker')),
-                ('created_by', atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_representativeids', to=settings.AUTH_USER_MODEL)),
-                ('modified_by', atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_representativeids', to=settings.AUTH_USER_MODEL)),
-                ('user', models.OneToOneField(blank=True, help_text='The user(s) that this representative ID is assigned to.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='broker_rep_id', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "start",
+                    models.DateField(
+                        blank=True,
+                        default=datetime.date.today,
+                        help_text="Read-only. Date on which this record was created.",
+                        null=True,
+                        verbose_name="start",
+                    ),
+                ),
+                (
+                    "end",
+                    models.DateField(
+                        blank=True,
+                        help_text="Date up until which this record was valid for. Blank if currently still active.",
+                        null=True,
+                        verbose_name="end",
+                    ),
+                ),
+                (
+                    "registry_id",
+                    models.CharField(
+                        help_text="Required. The registry-assigned broker representative ID.",
+                        max_length=32,
+                        verbose_name="registry broker representative ID",
+                    ),
+                ),
+                (
+                    "broker",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="The broker that this representative is assigned to.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="rep_ids",
+                        to="brokers.Broker",
+                    ),
+                ),
+                (
+                    "created_by",
+                    atrade_backend.core.fields.AutoCreatedByField(
+                        editable=False,
+                        help_text="The user account that was used to create this object.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="created_representativeids",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "modified_by",
+                    atrade_backend.core.fields.AutoLastModifiedByField(
+                        editable=False,
+                        help_text="The user account that was used to modify this record last.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="modified_representativeids",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "user",
+                    models.OneToOneField(
+                        blank=True,
+                        help_text="The user(s) that this representative ID is assigned to.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="broker_rep_id",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.AlterUniqueTogether(
-            name='representativeid',
-            unique_together={('registry_id', 'broker')},
+            name="representativeid", unique_together={("registry_id", "broker")}
         ),
     ]

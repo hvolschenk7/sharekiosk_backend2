@@ -32,7 +32,12 @@ class TestPullHoldings:
             broker = connection.tenant
 
             out = StringIO()
-            call_command("pull_holdings", broker_id=broker.registry_id, account_id=["3724631"], stdout=out)
+            call_command(
+                "pull_holdings",
+                broker_id=broker.registry_id,
+                account_id=["3724631"],
+                stdout=out,
+            )
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_pull_holdings_by_broker_id(self, get_holdings_sample):
@@ -88,7 +93,12 @@ class TestGetTransactions:
             broker = connection.tenant
 
             out = StringIO()
-            call_command("get_transactions", broker_id=broker.registry_id, account_id=["3724631"], stdout=out)
+            call_command(
+                "get_transactions",
+                broker_id=broker.registry_id,
+                account_id=["3724631"],
+                stdout=out,
+            )
             assert out.getvalue() == "Registry task completed successfully!\n"
 
     def test_get_transactions_by_broker_id(self, get_transactions_sample):

@@ -5,10 +5,7 @@ from allauth.account.forms import (
     default_token_generator,
     SignupForm as AllAuthSignupForm,
 )
-from allauth.account.utils import (
-    user_pk_to_url_str,
-    user_username,
-)
+from allauth.account.utils import user_pk_to_url_str, user_username
 from allauth.utils import build_absolute_uri
 from django.contrib.auth import get_user_model, forms
 from django.core.exceptions import ValidationError

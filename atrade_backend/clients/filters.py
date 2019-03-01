@@ -54,9 +54,10 @@ class ClientFilter(django_filters.FilterSet):
 
             queryset = self.filters[name].filter(queryset, value)
 
-            assert isinstance(queryset, models.QuerySet), \
-                "Expected '%s.%s' to return a QuerySet, but got a %s instead." \
+            assert isinstance(queryset, models.QuerySet), (
+                "Expected '%s.%s' to return a QuerySet, but got a %s instead."
                 % (type(self).__name__, name, type(queryset).__name__)
+            )
 
         return queryset
 
@@ -79,9 +80,7 @@ class ClientFilterHelper(FormHelper):
 
 
 class CashInstructionFilter(ClientFilter):
-    status = django_filters.MultipleChoiceFilter(
-        choices=CashInstruction.STATUS_CHOICES
-    )
+    status = django_filters.MultipleChoiceFilter(choices=CashInstruction.STATUS_CHOICES)
 
     class Meta:
         model = CashInstruction

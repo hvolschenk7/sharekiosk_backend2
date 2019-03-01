@@ -40,7 +40,8 @@ from ...clients.models import (
     JURISTIC_PERSON_COMPANY,
     Bank,
     Document,
-    DocumentType)
+    DocumentType,
+)
 from ...core.api.serializers import (
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
@@ -77,7 +78,9 @@ def validate_phone_number(value):
         return international_number
 
     except NumberParseException as e:
-        raise ValidationError(f"Invalid phone number: {e._msg}", code="invalid_phone_number")
+        raise ValidationError(
+            f"Invalid phone number: {e._msg}", code="invalid_phone_number"
+        )
 
 
 def _get_identifier_type_mappings():
@@ -370,12 +373,12 @@ class BankAccountSerializerV2(
         )
 
 
-class CashInstructionSerializerV1(DataProcessingSerializerMixin, serializers.ModelSerializer):
+class CashInstructionSerializerV1(
+    DataProcessingSerializerMixin, serializers.ModelSerializer
+):
 
     account_id = serializers.CharField(
-        max_length=10,
-        validators=[isdigit],
-        read_only=True
+        max_length=10, validators=[isdigit], read_only=True
     )
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")

@@ -145,9 +145,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
             # Include common variables for rendering the admin template.
             self.admin_site.each_context(request),
             num_processed=LogRecordUtils.enumerate_by(log_records, [EVENT_TYPE]),
-            results=list(
-                LogRecordUtils.enumerate_by(log_records, [RESULT]).items()
-            ),
+            results=list(LogRecordUtils.enumerate_by(log_records, [RESULT]).items()),
             event_log=log_records,
             title="Sync results",
             background=False,
@@ -161,9 +159,7 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
         ids = (force_text(client_id.id) for client_id in queryset)
 
         return HttpResponseRedirect(
-            reverse(
-                "admin:sync", kwargs={"ids": ",".join(ids)}
-            )
+            reverse("admin:sync", kwargs={"ids": ",".join(ids)})
         )
 
     sync_selected_clients.short_description = (

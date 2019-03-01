@@ -26,7 +26,10 @@ class TestLoginAPIViewV1:
     def test_login_is_case_insensitive(self, api_client, api_user):
         response = api_client.post(
             "/users/api/v1/login/",
-            data={"username": api_user.username.upper(), "password": get_test_password()},
+            data={
+                "username": api_user.username.upper(),
+                "password": get_test_password(),
+            },
         )
 
         result = json.loads(response.content.decode("utf-8"))
@@ -239,7 +242,9 @@ class TestResetPasswordFromKeyAPIViewV1:
         assert result["success"] is True
         assert result["data"][0]["key"] == str(api_user.auth_token)
 
-    @pytest.mark.skip("No longer possible to have a saved used without a pirmary email address")
+    @pytest.mark.skip(
+        "No longer possible to have a saved used without a pirmary email address"
+    )
     def test_post_force_login_fails_if_email_not_primary_email(
         self, api_client, api_user
     ):

@@ -41,4 +41,3 @@ class TestUser:
         user.save()
 
         assert "Please confirm your email address" in mail.outbox[0].subject
-

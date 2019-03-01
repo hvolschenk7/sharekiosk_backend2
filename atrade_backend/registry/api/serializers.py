@@ -1,4 +1,7 @@
-from atrade_backend.core.api.serializers import UpdateOrCreateSerializer, MappedFieldsSerializerMixin
+from atrade_backend.core.api.serializers import (
+    UpdateOrCreateSerializer,
+    MappedFieldsSerializerMixin,
+)
 from atrade_backend.registry.utils import get_datetime_from_registry_date_string
 from ...registry.models import Holdings, Transaction
 
@@ -45,7 +48,9 @@ class HoldingsSerializerV1(MappedFieldsSerializerMixin, UpdateOrCreateSerializer
 
     def _to_internal_value_pre(self, data):
         ret = {**data}
-        ret["LastUpdateTime"] = get_datetime_from_registry_date_string(ret["LastUpdateTime"])
+        ret["LastUpdateTime"] = get_datetime_from_registry_date_string(
+            ret["LastUpdateTime"]
+        )
 
         return super()._to_internal_value_pre(ret)
 
@@ -119,7 +124,11 @@ class TransactionSerializerV1(MappedFieldsSerializerMixin, UpdateOrCreateSeriali
 
     def _to_internal_value_pre(self, data):
         ret = {**data}
-        ret["LastUpdateTime"] = get_datetime_from_registry_date_string(ret["LastUpdateTime"])
-        ret["TransactionDate"] = get_datetime_from_registry_date_string(ret["TransactionDate"])
+        ret["LastUpdateTime"] = get_datetime_from_registry_date_string(
+            ret["LastUpdateTime"]
+        )
+        ret["TransactionDate"] = get_datetime_from_registry_date_string(
+            ret["TransactionDate"]
+        )
 
         return super()._to_internal_value_pre(ret)

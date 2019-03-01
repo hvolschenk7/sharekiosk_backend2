@@ -59,7 +59,9 @@ class TestClientCashPositionAPIViewV1:
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
-    def test_no_registry_holdings_available_returns_zero_balances(self, api_rf, api_user):
+    def test_no_registry_holdings_available_returns_zero_balances(
+        self, api_rf, api_user
+    ):
         client = IndividualClientFactory.create(
             user=api_user, juristic_person_individual__identifier="7703175014085"
         )
@@ -119,21 +121,17 @@ class TestClientCashPositionAPIViewV1:
 class TestCreateCashInstructionAPIViewV1:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/cash_position/",
-            data=[],
-            content_type="application/json",
+            f"/api/v1/cash_position/", data=[], content_type="application/json"
         )
         response = CreateCashInstructionAPIViewV1.as_view()(request)
 
         assert response.status_code == 401
 
-    def test_post_invalid_account_id_results_in_failure(
-        self, api_rf, api_user
-    ):
+    def test_post_invalid_account_id_results_in_failure(self, api_rf, api_user):
         data = {
             "account_id": "1234567890",
             "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
-            "amount": "123.45"
+            "amount": "123.45",
         }
 
         request = api_rf.post(
@@ -153,14 +151,12 @@ class TestCreateCashInstructionAPIViewV1:
     def test_post_deposit_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user
     ):
-        client = CompanyClientFactory.create(
-            user=api_user
-        )
+        client = CompanyClientFactory.create(user=api_user)
 
         data = {
             "account_id": client.account_id,
             "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
-            "amount": "123.45"
+            "amount": "123.45",
         }
 
         request = api_rf.post(
@@ -173,9 +169,7 @@ class TestCreateCashInstructionAPIViewV1:
         response = CreateCashInstructionAPIViewV1.as_view()(request)
         assert response.status_code == 200
 
-        assert CashInstruction.objects.filter(
-            client=client,
-        ).exists()
+        assert CashInstruction.objects.filter(client=client).exists()
 
         result = json.loads(response.content)
         assert result["success"] is True
@@ -193,7 +187,7 @@ class TestCreateCashInstructionAPIViewV1:
         data = {
             "account_id": proto_client_individual_with_holdings.account_id,
             "instruction_type": CashInstruction.TYPE_CHOICES.withdraw,
-            "amount": "123.45"
+            "amount": "123.45",
         }
 
         request = api_rf.post(
@@ -687,9 +681,7 @@ class TestRetrieveClientNameAPIViewV1:
         request = api_rf.get("/api/v1/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(
-            request, uuid=client.uuid
-        )
+        response = RetrieveClientNameAPIViewV1.as_view()(request, uuid=client.uuid)
 
         result = json.loads(response.content.decode("utf-8"))
 

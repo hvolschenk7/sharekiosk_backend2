@@ -6,14 +6,21 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0010_auto_20190219_0412'),
-    ]
+    dependencies = [("clients", "0010_auto_20190219_0412")]
 
     operations = [
         migrations.AlterField(
-            model_name='client',
-            name='account_id',
-            field=models.CharField(blank=True, db_index=True, help_text='The unique broker account identifier that was assigned by the registry.', max_length=10, null=True, unique=True, validators=[atrade_backend.core.validators.isdigit], verbose_name='registry broker account number'),
-        ),
+            model_name="client",
+            name="account_id",
+            field=models.CharField(
+                blank=True,
+                db_index=True,
+                help_text="The unique broker account identifier that was assigned by the registry.",
+                max_length=10,
+                null=True,
+                unique=True,
+                validators=[atrade_backend.core.validators.isdigit],
+                verbose_name="registry broker account number",
+            ),
+        )
     ]

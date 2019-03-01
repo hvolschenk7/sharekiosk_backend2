@@ -56,10 +56,26 @@ urlpatterns = [
     path("update/<uuid:uuid>/", views.client_update_view, name="update"),
     path("create/<str:type>/", views.client_create_view, name="create"),
     path("autocomplete/", view=views.client_autocomplete_view, name="autocomplete"),
-    path("cash_instructions/", views.cash_instruction_list_view, name="cash_instruction_list"),
-    path("cash_instruction/<uuid:uuid>/", views.cash_instruction_client_list_view, name="cash_instruction_client_list"),
-    path("cash_instruction/create/<uuid:uuid>/", views.cash_instruction_create_view, name="cash_instruction_create"),
-    path("cash_instruction/update/<int:id>/<int:status>/", views.cash_instruction_update_view, name="cash_instruction_update"),
+    path(
+        "cash_instructions/",
+        views.cash_instruction_list_view,
+        name="cash_instruction_list",
+    ),
+    path(
+        "cash_instruction/<uuid:uuid>/",
+        views.cash_instruction_client_list_view,
+        name="cash_instruction_client_list",
+    ),
+    path(
+        "cash_instruction/create/<uuid:uuid>/",
+        views.cash_instruction_create_view,
+        name="cash_instruction_create",
+    ),
+    path(
+        "cash_instruction/update/<int:id>/<int:status>/",
+        views.cash_instruction_update_view,
+        name="cash_instruction_update",
+    ),
     path("documents/<uuid:uuid>/", views.document_detail_view, name="documents_detail"),
     path(
         "documents/update/<uuid:uuid>/",

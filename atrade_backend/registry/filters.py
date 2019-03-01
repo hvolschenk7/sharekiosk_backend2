@@ -12,7 +12,6 @@ from atrade_backend.registry.models import Transaction
 
 
 class HoldingsFilter(ClientFilter):
-
     def coerce_filter_value(self, name, value):
         if name == "client_uuid" and value not in EMPTY_VALUES:
             return value.account_id
@@ -22,7 +21,7 @@ class HoldingsFilter(ClientFilter):
 
 class TransactionFilter(ClientFilter):
     date = DateTimeFromToRangeFilter(
-        widget=RangeWidget(attrs={'placeholder': 'YYYY/MM/DD H:MM'})
+        widget=RangeWidget(attrs={"placeholder": "YYYY/MM/DD H:MM"})
     )
 
     def coerce_filter_value(self, name, value):
@@ -37,35 +36,42 @@ class TransactionFilter(ClientFilter):
 
         for name, filter_ in self.filters.items():
             if name == "date":
-                for widget_no in range(2):  # DateTimeFromToRangeFilter provides two fields for the min and max values
+                for widget_no in range(
+                    2
+                ):  # DateTimeFromToRangeFilter provides two fields for the min and max values
                     field = filter_.field.fields[widget_no]
                     field.label = date_labels[widget_no]
                     fields[f"{name}_{filter_.field.widget.suffixes[widget_no]}"] = field
             else:
                 fields[name] = filter_.field
 
-        return type(str('%sForm' % self.__class__.__name__),
-                    (self._meta.form,), fields)
+        return type(str("%sForm" % self.__class__.__name__), (self._meta.form,), fields)
 
     def filter_queryset(self, queryset):
         uuid = self.form.cleaned_data.get("client_uuid", None)
         if uuid is not None:
-            queryset = self.filters["client_uuid"].filter(queryset, self.form.cleaned_data["client_uuid"].account_id)
+            queryset = self.filters["client_uuid"].filter(
+                queryset, self.form.cleaned_data["client_uuid"].account_id
+            )
 
-        assert isinstance(queryset, models.QuerySet), \
-            "Expected '%s.%s' to return a QuerySet, but got a %s instead." \
+        assert isinstance(queryset, models.QuerySet), (
+            "Expected '%s.%s' to return a QuerySet, but got a %s instead."
             % (type(self).__name__, "account_id", type(queryset).__name__)
+        )
 
         DateRange = collections.namedtuple("DateRange", ["start", "stop"])
 
-        date_range = DateRange(self.form.cleaned_data["date_min"], self.form.cleaned_data["date_max"])
+        date_range = DateRange(
+            self.form.cleaned_data["date_min"], self.form.cleaned_data["date_max"]
+        )
 
         if date_range.start is not None or date_range.stop is not None:
             queryset = self.filters["date"].filter(queryset, date_range)
 
-            assert isinstance(queryset, models.QuerySet), \
-                "Expected '%s.%s' to return a QuerySet, but got a %s instead." \
+            assert isinstance(queryset, models.QuerySet), (
+                "Expected '%s.%s' to return a QuerySet, but got a %s instead."
                 % (type(self).__name__, "date", type(queryset).__name__)
+            )
 
         return queryset
 

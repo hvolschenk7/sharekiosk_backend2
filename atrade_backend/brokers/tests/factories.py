@@ -36,7 +36,9 @@ class RepresentativeIDFactory(DjangoModelFactory):
     @factory.post_generation
     def broker(self, create: bool, extracted: Sequence[Any], **kwargs):
         if extracted is None:
-            self.broker = connection.tenant  # Link to current test broker / tenant by default
+            self.broker = (
+                connection.tenant
+            )  # Link to current test broker / tenant by default
 
     class Meta:
         model = RepresentativeID

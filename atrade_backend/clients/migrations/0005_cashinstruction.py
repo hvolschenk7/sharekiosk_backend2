@@ -12,27 +12,113 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('clients', '0004_auto_20190215_1222'),
+        ("clients", "0004_auto_20190215_1222"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='CashInstruction',
+            name="CashInstruction",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('instruction_type', models.IntegerField(choices=[(1, 'Deposit'), (2, 'Withdraw')], help_text='Required. The type of transaction processed.', verbose_name='transaction type')),
-                ('amount', models.DecimalField(decimal_places=6, help_text='Required. The amount that the instruction is for.', max_digits=18, verbose_name='amount')),
-                ('status', models.IntegerField(choices=[(1, 'New'), (2, 'Approved'), (3, 'Pending'), (4, 'completed'), (5, 'failed')], default=1, help_text='Required. Status of the instruction.', verbose_name='status')),
-                ('status_message', models.CharField(help_text='Required. Status message or reason received from the party that processed the instruction.', max_length=150, verbose_name='status message')),
-                ('client', models.ForeignKey(help_text='Required. The client that this instruction is for.', on_delete=django.db.models.deletion.PROTECT, related_name='instructions', to='clients.Client')),
-                ('created_by', atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_cashinstructions', to=settings.AUTH_USER_MODEL)),
-                ('modified_by', atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_cashinstructions', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "instruction_type",
+                    models.IntegerField(
+                        choices=[(1, "Deposit"), (2, "Withdraw")],
+                        help_text="Required. The type of transaction processed.",
+                        verbose_name="transaction type",
+                    ),
+                ),
+                (
+                    "amount",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Required. The amount that the instruction is for.",
+                        max_digits=18,
+                        verbose_name="amount",
+                    ),
+                ),
+                (
+                    "status",
+                    models.IntegerField(
+                        choices=[
+                            (1, "New"),
+                            (2, "Approved"),
+                            (3, "Pending"),
+                            (4, "completed"),
+                            (5, "failed"),
+                        ],
+                        default=1,
+                        help_text="Required. Status of the instruction.",
+                        verbose_name="status",
+                    ),
+                ),
+                (
+                    "status_message",
+                    models.CharField(
+                        help_text="Required. Status message or reason received from the party that processed the instruction.",
+                        max_length=150,
+                        verbose_name="status message",
+                    ),
+                ),
+                (
+                    "client",
+                    models.ForeignKey(
+                        help_text="Required. The client that this instruction is for.",
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="instructions",
+                        to="clients.Client",
+                    ),
+                ),
+                (
+                    "created_by",
+                    atrade_backend.core.fields.AutoCreatedByField(
+                        editable=False,
+                        help_text="The user account that was used to create this object.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="created_cashinstructions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "modified_by",
+                    atrade_backend.core.fields.AutoLastModifiedByField(
+                        editable=False,
+                        help_text="The user account that was used to modify this record last.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="modified_cashinstructions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'cash instruction',
-                'verbose_name_plural': 'cash instructions',
+                "verbose_name": "cash instruction",
+                "verbose_name_plural": "cash instructions",
             },
-        ),
+        )
     ]

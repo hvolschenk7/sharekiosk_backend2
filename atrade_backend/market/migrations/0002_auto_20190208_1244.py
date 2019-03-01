@@ -5,14 +5,17 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0001_initial'),
-    ]
+    dependencies = [("market", "0001_initial")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketdata',
-            name='closing_price',
-            field=models.DecimalField(decimal_places=4, help_text='Required. Closing price for this security on the given date.', max_digits=13, verbose_name='closing price'),
-        ),
+            model_name="marketdata",
+            name="closing_price",
+            field=models.DecimalField(
+                decimal_places=4,
+                help_text="Required. Closing price for this security on the given date.",
+                max_digits=13,
+                verbose_name="closing price",
+            ),
+        )
     ]

@@ -20,5 +20,5 @@ urlpatterns = [
         "api/v1/overview/<str:security_id>/",
         view=api_views.security_overview_view_v1,
         name="security_overview_view_v1",
-    )
+    ),
 ]

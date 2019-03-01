@@ -52,8 +52,8 @@ def sync_user_email_address_primary(user):
 
                 changed = False
                 if email_address is not None:
-                   email_address.delete()
-                   changed = True
+                    email_address.delete()
+                    changed = True
 
                 # Create new primary address
                 email_address = EmailAddress.objects.create(
@@ -119,14 +119,18 @@ def setup_user_email(request, user, addresses):
 
     if stashed_email:
         priority_addresses.append(
-            EmailAddress.objects.get(user=user, email=stashed_email, primary=True, verified=True)
+            EmailAddress.objects.get(
+                user=user, email=stashed_email, primary=True, verified=True
+            )
         )
 
     email = user_email(user)
 
     if email:
         priority_addresses.append(
-            EmailAddress.objects.get(user=user, email=email, primary=True, verified=False)
+            EmailAddress.objects.get(
+                user=user, email=email, primary=True, verified=False
+            )
         )
     addresses, primary = cleanup_email_addresses(
         request, priority_addresses + addresses

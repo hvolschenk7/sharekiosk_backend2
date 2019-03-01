@@ -5,14 +5,18 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('brokers', '0004_auto_20190206_0711'),
-    ]
+    dependencies = [("brokers", "0004_auto_20190206_0711")]
 
     operations = [
         migrations.AddField(
-            model_name='broker',
-            name='socgen_reference_number',
-            field=models.CharField(blank=True, help_text="The broker's SOCGEN account reference number - used for deposits.", max_length=32, null=True, verbose_name='broker SOCGEN number'),
-        ),
+            model_name="broker",
+            name="socgen_reference_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The broker's SOCGEN account reference number - used for deposits.",
+                max_length=32,
+                null=True,
+                verbose_name="broker SOCGEN number",
+            ),
+        )
     ]

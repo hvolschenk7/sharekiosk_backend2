@@ -73,16 +73,18 @@ class WorkflowCommentQueryset(models.QuerySet):
                 object_pk=smart_text(client.juristic_person.bank_account.pk),
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(
-                    Document
-                ),
-                object_pk__in=[smart_text(document.pk) for document in client.juristic_person.documents.all()],
+                content_type=ContentType.objects.get_for_model(Document),
+                object_pk__in=[
+                    smart_text(document.pk)
+                    for document in client.juristic_person.documents.all()
+                ],
             ),
             Q(
-                content_type=ContentType.objects.get_for_model(
-                    CashInstruction
-                ),
-                object_pk__in=[smart_text(instruction.pk) for instruction in client.instructions.all()],
+                content_type=ContentType.objects.get_for_model(CashInstruction),
+                object_pk__in=[
+                    smart_text(instruction.pk)
+                    for instruction in client.instructions.all()
+                ],
             ),
         ]
 

@@ -5,13 +5,14 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('brokers', '0007_remove_representativeid_user'),
-    ]
+    dependencies = [("brokers", "0007_remove_representativeid_user")]
 
     operations = [
         migrations.AlterModelOptions(
-            name='representativeid',
-            options={'verbose_name': 'broker representative ID', 'verbose_name_plural': 'broker representative IDs'},
-        ),
+            name="representativeid",
+            options={
+                "verbose_name": "broker representative ID",
+                "verbose_name_plural": "broker representative IDs",
+            },
+        )
     ]

@@ -4,10 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
-from django.core.exceptions import (
-    ValidationError,
-    SuspiciousOperation,
-)
+from django.core.exceptions import ValidationError, SuspiciousOperation
 from django.db import connection
 from django.db.models import Q
 from django.forms import modelformset_factory, modelform_factory
@@ -18,7 +15,13 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.utils import timezone
 from django.views import View
-from django.views.generic import UpdateView, CreateView, DetailView, RedirectView, TemplateView
+from django.views.generic import (
+    UpdateView,
+    CreateView,
+    DetailView,
+    RedirectView,
+    TemplateView,
+)
 from django_tables2 import columns, tables, SingleTableView, A
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
@@ -93,9 +96,7 @@ def _get_client_type_options():
 
 
 class CashInstructionListView(
-    LoginRequiredMixin,
-    PermissionRequiredMixin,
-    TemplateView,
+    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 ):
     """
     Renders the list of cash instructions for the client specified by the UUID parameter.

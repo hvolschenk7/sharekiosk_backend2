@@ -6,54 +6,88 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0003_auto_20190205_1454'),
-    ]
+    dependencies = [("clients", "0003_auto_20190205_1454")]
 
     operations = [
         migrations.AlterField(
-            model_name='company',
-            name='bank_account',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='company', to='clients.BankAccount'),
+            model_name="company",
+            name="bank_account",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="company",
+                to="clients.BankAccount",
+            ),
         ),
         migrations.AlterField(
-            model_name='company',
-            name='postal_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='company', to='clients.PostalAddress'),
+            model_name="company",
+            name="postal_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="company",
+                to="clients.PostalAddress",
+            ),
         ),
         migrations.AlterField(
-            model_name='company',
-            name='residential_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='company', to='clients.ResidentialAddress'),
+            model_name="company",
+            name="residential_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="company",
+                to="clients.ResidentialAddress",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='bank_account',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='individual', to='clients.BankAccount'),
+            model_name="individual",
+            name="bank_account",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="individual",
+                to="clients.BankAccount",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='postal_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='individual', to='clients.PostalAddress'),
+            model_name="individual",
+            name="postal_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="individual",
+                to="clients.PostalAddress",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='residential_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='individual', to='clients.ResidentialAddress'),
+            model_name="individual",
+            name="residential_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="individual",
+                to="clients.ResidentialAddress",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='bank_account',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trust', to='clients.BankAccount'),
+            model_name="trust",
+            name="bank_account",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="trust",
+                to="clients.BankAccount",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='postal_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trust', to='clients.PostalAddress'),
+            model_name="trust",
+            name="postal_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="trust",
+                to="clients.PostalAddress",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='residential_address',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trust', to='clients.ResidentialAddress'),
+            model_name="trust",
+            name="residential_address",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="trust",
+                to="clients.ResidentialAddress",
+            ),
         ),
     ]

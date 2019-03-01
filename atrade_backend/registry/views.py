@@ -7,9 +7,7 @@ from atrade_backend.clients.filters import ClientFilter, ClientFilterHelper
 from atrade_backend.registry.filters import TransactionFilter, TransactionFilterHelper
 
 
-class RegistryListView(
-    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
-):
+class RegistryListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = None
     template_name = None
 

@@ -48,7 +48,9 @@ class LoginAPIViewV1(GenericAPIView):
     def login(self):
         self.user = self.serializer.validated_data["user"]
         django_login(
-            self.request, self.user, backend="allauth.account.auth_backends.AuthenticationBackend"
+            self.request,
+            self.user,
+            backend="allauth.account.auth_backends.AuthenticationBackend",
         )
         self.token = self.user.auth_token
 
@@ -211,7 +213,9 @@ class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
     def login(self, user):
         utils.check_email_verification_status(user)
         django_login(
-            self.request, user, backend="allauth.account.auth_backends.AuthenticationBackend"
+            self.request,
+            user,
+            backend="allauth.account.auth_backends.AuthenticationBackend",
         )
         self.token = user.auth_token
 
@@ -226,9 +230,7 @@ class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
 
             token_data = serializer.data
 
-        return JsonResultResponse(
-            True, _("Password reset successfully!"), [token_data]
-        )
+        return JsonResultResponse(True, _("Password reset successfully!"), [token_data])
 
     def post(self, request, **kwargs):
         self.request = request

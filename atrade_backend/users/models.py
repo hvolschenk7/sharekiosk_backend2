@@ -76,7 +76,9 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
         null=True,
         blank=True,
         related_name="users",
-        help_text=_("This broker representative ID that has been assigned to this user (staff members only)."),
+        help_text=_(
+            "This broker representative ID that has been assigned to this user (staff members only)."
+        ),
     )
 
     force_password_reset = models.BooleanField(
@@ -164,11 +166,16 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
     def get_absolute_url(self):
         return reverse("users:detail", kwargs={"uuid": self.uuid})
 
-    def save(self, force_insert=False, force_update=False, using=None,
-             update_fields=None):
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
 
-        super().save(force_insert=force_insert, force_update=force_update, using=using,
-            update_fields=update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
         changed, email_address = sync_user_email_address_primary(
             self

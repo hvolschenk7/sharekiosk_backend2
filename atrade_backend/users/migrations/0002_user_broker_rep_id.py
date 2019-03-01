@@ -7,14 +7,21 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('brokers', '0007_remove_representativeid_user'),
-        ('users', '0001_initial'),
+        ("brokers", "0007_remove_representativeid_user"),
+        ("users", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='broker_rep_id',
-            field=models.OneToOneField(blank=True, help_text='This broker representative ID that has been assigned to this user (staff members only).', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='users', to='brokers.RepresentativeID'),
-        ),
+            model_name="user",
+            name="broker_rep_id",
+            field=models.OneToOneField(
+                blank=True,
+                help_text="This broker representative ID that has been assigned to this user (staff members only).",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="users",
+                to="brokers.RepresentativeID",
+            ),
+        )
     ]

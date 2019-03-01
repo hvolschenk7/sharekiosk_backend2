@@ -4,13 +4,7 @@ from ..clients import models
 
 @admin.register(models.AlternateContact)
 class AlternateContactAdmin(admin.ModelAdmin):
-    list_display = (
-        "name",
-        "phone",
-        "email",
-        "created",
-        "modified",
-    )
+    list_display = ("name", "phone", "email", "created", "modified")
     search_fields = ("name", "phone", "email")
     list_filter = ("created", "modified")
 
@@ -30,11 +24,7 @@ class BankAccountAdmin(admin.ModelAdmin):
 
 @admin.register(models.Bank)
 class BankAdmin(admin.ModelAdmin):
-    list_display = (
-        "name",
-        "created",
-        "modified",
-    )
+    list_display = ("name", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "created", "modified")
 
@@ -55,12 +45,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
 
 @admin.register(models.ClientGroup)
 class ClientGroupAdmin(admin.ModelAdmin):
-    list_display = (
-        "name",
-        "default",
-        "created",
-        "modified",
-    )
+    list_display = ("name", "default", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "default", "created", "modified")
 
@@ -81,12 +66,7 @@ class ClientAdmin(admin.ModelAdmin):
 
 @admin.register(models.Company)
 class CompanyAdmin(admin.ModelAdmin):
-    list_display = (
-        "registration_number",
-        "name",
-        "created",
-        "modified",
-    )
+    list_display = ("registration_number", "name", "created", "modified")
     search_fields = ("name", "registration_number")
     list_filter = ("created", "modified")
 
@@ -109,11 +89,7 @@ class ContactAdmin(admin.ModelAdmin):
 
 @admin.register(models.DocumentType)
 class DocumentTypeAdmin(admin.ModelAdmin):
-    list_display = (
-        "__str__",
-        "created",
-        "modified",
-    )
+    list_display = ("__str__", "created", "modified")
     search_fields = ("type",)
     list_filter = ("juristic_person_type", "created", "modified")
 
@@ -136,13 +112,7 @@ class DocumentAdmin(admin.ModelAdmin):
 
 @admin.register(models.IdentifierType)
 class IdentifierTypeAdmin(admin.ModelAdmin):
-    list_display = (
-        "type",
-        "luhn_formula_check",
-        "default",
-        "created",
-        "modified",
-    )
+    list_display = ("type", "luhn_formula_check", "default", "created", "modified")
     search_fields = ("type",)
     list_filter = ("created", "modified")
 
@@ -186,11 +156,6 @@ class ResidentialAddressAdmin(admin.ModelAdmin):
 
 @admin.register(models.Trust)
 class TrustAdmin(admin.ModelAdmin):
-    list_display = (
-        "trust_number",
-        "name",
-        "created",
-        "modified",
-    )
+    list_display = ("trust_number", "name", "created", "modified")
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")

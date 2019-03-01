@@ -461,7 +461,10 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     def get_outstanding_document_types(self):
 
         doc_types = DocumentType.objects.get_document_types(self)
-        current_doc_types = [doc.type for doc in self.documents.exclude(status=Document.STATUS_CHOICES.R).all()]
+        current_doc_types = [
+            doc.type
+            for doc in self.documents.exclude(status=Document.STATUS_CHOICES.R).all()
+        ]
         return [
             doc_type
             for doc_type in doc_types
@@ -1113,7 +1116,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     @property
     def is_broker_linked(self):
-        return self.client_id not in EMPTY_VALUES and self.account_id not in EMPTY_VALUES
+        return (
+            self.client_id not in EMPTY_VALUES and self.account_id not in EMPTY_VALUES
+        )
 
     @cached_property
     def has_been_synced(self):
@@ -1165,7 +1170,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: Total cash balance, defined as the Client's registry cash balance plus any pending instructions that
         have been loaded on our backend.
         """
-        return self.registry_cash_balance + self.pending_deposits + self.pending_withdrawals
+        return (
+            self.registry_cash_balance
+            + self.pending_deposits
+            + self.pending_withdrawals
+        )
 
     @cached_property
     def registry_cash_available(self):
@@ -1180,7 +1189,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         try:
             return (
-                utils.round_decimal(self.registry_cash_available / self.cash_balance) * 100
+                utils.round_decimal(self.registry_cash_available / self.cash_balance)
+                * 100
             )
         except (
             decimal.DivisionUndefined,
@@ -1283,7 +1293,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
     def clean(self):
-        if self.dwt_exemption_code in validators.EMPTY_VALUES and self.dwt_percentage != 20:
+        if (
+            self.dwt_exemption_code in validators.EMPTY_VALUES
+            and self.dwt_percentage != 20
+        ):
             raise ValidationError(
                 {
                     "dwt_exemption_code": ValidationError(
@@ -1291,7 +1304,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                             "You need to provide an exemption code if a different withholding tax percentage "
                             "should apply than the standard '20'."
                         ),
-                        code="invalid_dwt_code"
+                        code="invalid_dwt_code",
                     )
                 }
             )
@@ -1599,7 +1612,9 @@ class CashInstruction(AuditedModel):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        help_text=_("The registry transaction that this instruction has been reconciled against.")
+        help_text=_(
+            "The registry transaction that this instruction has been reconciled against."
+        ),
     )
 
     class Meta:
@@ -1652,10 +1667,14 @@ class CashInstruction(AuditedModel):
             raise ValidationError(
                 {
                     "amount": ValidationError(
-                        _("Withdrawal request exceeds cash available (%(cash_available)s)."),
+                        _(
+                            "Withdrawal request exceeds cash available (%(cash_available)s)."
+                        ),
                         code="insufficient_funds",
                         params={
-                            "cash_available": utils.round_decimal(self.client.available_to_trade)
+                            "cash_available": utils.round_decimal(
+                                self.client.available_to_trade
+                            )
                         },
                     )
                 }
@@ -1686,9 +1705,9 @@ class CashInstruction(AuditedModel):
                 self._send_instruction_receipt_email()
 
         elif (
-            self.instruction_type == CashInstruction.TYPE_CHOICES.deposit and
-            self.change_tracker.saved_data["status"] != self.status and
-            self.status == CashInstruction.STATUS_CHOICES.reconciled
+            self.instruction_type == CashInstruction.TYPE_CHOICES.deposit
+            and self.change_tracker.saved_data["status"] != self.status
+            and self.status == CashInstruction.STATUS_CHOICES.reconciled
         ):
             # Cash has just been reconciled / allocated to user's trading account
             self._send_deposit_completed_email()

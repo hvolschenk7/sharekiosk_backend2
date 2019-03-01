@@ -319,7 +319,6 @@ class ClientForm(NestedModelForm):
 
 
 class IndividualClientForm(ClientForm):
-
     class Meta(ClientForm.Meta):
         nested_forms = [UserForm, IndividualForm]
 
@@ -361,7 +360,6 @@ class IndividualClientForm(ClientForm):
 
 
 class CompanyClientForm(ClientForm):
-
     class Meta(ClientForm.Meta):
         nested_forms = [UserForm, CompanyForm]
 
@@ -403,7 +401,6 @@ class CompanyClientForm(ClientForm):
 
 
 class TrustClientForm(ClientForm):
-
     class Meta(ClientForm.Meta):
         nested_forms = [UserForm, TrustForm]
 
@@ -511,6 +508,8 @@ class CashInstructionFormHelper(FormHelper):
         self.form_class = "form-inline"
 
         self.layout = Layout(
-            Field("instruction_type", css_class="custom-select", wrapper_class="col-md-3"),
+            Field(
+                "instruction_type", css_class="custom-select", wrapper_class="col-md-3"
+            ),
             Div("amount", css_class="col-md-9"),
         )

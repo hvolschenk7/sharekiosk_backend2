@@ -46,7 +46,8 @@ from ...clients.views import (
     CashInstructionCreateView,
     CashInstructionClientListView,
     CashInstructionUpdateView,
-    CashInstructionListView)
+    CashInstructionListView,
+)
 from ...core.views import NestedFormView
 
 
@@ -149,10 +150,7 @@ class TestNestedFormView:
 class TestCashInstructionListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(
-                f"/clients/cash_instructions/",
-                follow=False,
-            )
+            request = rf.get(f"/clients/cash_instructions/", follow=False)
             request.user = logged_in_user
             CashInstructionListView.as_view()(request)
 
@@ -164,9 +162,7 @@ class TestCashInstructionListView:
                 codename="view_cashinstruction", content_type=content_type
             )
         )
-        response = client.get(
-            f"/clients/cash_instructions/", follow=False
-        )
+        response = client.get(f"/clients/cash_instructions/", follow=False)
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_list.html"
@@ -221,9 +217,7 @@ class TestCashInstructionClientListView:
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
-        admin_browser.get(
-            f"{live_server.url}/clients/cash_instructions/"
-        )
+        admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
         # 'Cash instructions' nav link is active
         assert "active" in admin_browser.find_element_by_id(
@@ -265,9 +259,7 @@ class TestCashInstructionClientListView:
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
-        admin_browser.get(
-            f"{live_server.url}/clients/cash_instructions/"
-        )
+        admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
 
@@ -280,7 +272,9 @@ class TestCashInstructionClientListView:
                 )
                 assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
 
-            admin_browser.find_element_by_id("pending-badge").click()  # Pending badge click
+            admin_browser.find_element_by_id(
+                "pending-badge"
+            ).click()  # Pending badge click
 
             with wait_for_ajax(admin_browser, timeout=5):
                 table = admin_browser.find_element_by_xpath(
@@ -328,9 +322,7 @@ class TestCashInstructionClientListView:
     def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(
-            registry_sync_active=True
-        )
+        proto_client = IndividualClientFactory.create(registry_sync_active=True)
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -352,8 +344,7 @@ class TestCashInstructionClientListView:
     ):
         with pytest.raises(NoSuchElementException):
             proto_client = IndividualClientFactory.create(
-                client_id=None,
-                account_id=None
+                client_id=None, account_id=None
             )
             content_type = ContentType.objects.get_for_model(CashInstruction)
 
@@ -525,11 +516,10 @@ class TestCashInstructionCreateView:
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_form.html"
 
-    def test_get_authorized_add_raises_exception_if_not_broker_linked(self, client, logged_in_user):
-        proto_client = IndividualClientFactory.create(
-            client_id=None,
-            account_id=None,
-        )
+    def test_get_authorized_add_raises_exception_if_not_broker_linked(
+        self, client, logged_in_user
+    ):
+        proto_client = IndividualClientFactory.create(client_id=None, account_id=None)
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -562,7 +552,9 @@ class TestCashInstructionUpdateView:
     @pytest.mark.skip(
         "To test views that contain dramtiq tasks: call task directly in the view instead of using the .send() method"
     )
-    def test_post_authorized_update_updates_status(self, transactional_db, broker, worker, client, logged_in_user):
+    def test_post_authorized_update_updates_status(
+        self, transactional_db, broker, worker, client, logged_in_user
+    ):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
@@ -575,7 +567,7 @@ class TestCashInstructionUpdateView:
             ),
             Permission.objects.get(
                 codename="change_cashinstruction", content_type=content_type
-            )
+            ),
         )
 
         response = client.post(
@@ -589,7 +581,9 @@ class TestCashInstructionUpdateView:
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.processed
 
-    def test_post_only_allows_status_changes_for_pending_and_cancelled(self, client, logged_in_user):
+    def test_post_only_allows_status_changes_for_pending_and_cancelled(
+        self, client, logged_in_user
+    ):
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
@@ -602,7 +596,7 @@ class TestCashInstructionUpdateView:
             ),
             Permission.objects.get(
                 codename="change_cashinstruction", content_type=content_type
-            )
+            ),
         )
         response = client.post(
             f"/clients/cash_instruction/update/{instruction.id}/{CashInstruction.STATUS_CHOICES.reconciled}/",
@@ -613,14 +607,24 @@ class TestCashInstructionUpdateView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.post(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/", follow=False)
+            request = rf.post(
+                f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/",
+                follow=False,
+            )
             request.user = admin_user
-            CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending)
+            CashInstructionUpdateView.as_view()(
+                request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending
+            )
 
     def test_get_returns_405(self, rf, admin_user):
-        request = rf.get(f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/", follow=False)
+        request = rf.get(
+            f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/",
+            follow=False,
+        )
         request.user = admin_user
-        response = CashInstructionUpdateView.as_view()(request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending)
+        response = CashInstructionUpdateView.as_view()(
+            request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending
+        )
 
         assert response.status_code == 405
 
@@ -661,9 +665,7 @@ class TestClientAutoCompleteView:
 
     def test_get_result_value(self):
         client = IndividualClientFactory.build()
-        assert ClientAutoCompleteView().get_result_value(client) == str(
-            client.uuid
-        )
+        assert ClientAutoCompleteView().get_result_value(client) == str(client.uuid)
 
     def test_get_queryset_none(self):
         test_view = ClientAutoCompleteView()
@@ -1416,7 +1418,9 @@ class TestFicaListView:
         admin_browser.get(f"{live_server.url}/clients/fica/")
 
         # 'FIC Inbox' nav link is active
-        assert "active" in admin_browser.find_element_by_id("fic_inbox").get_attribute("class")
+        assert "active" in admin_browser.find_element_by_id("fic_inbox").get_attribute(
+            "class"
+        )
 
         # Shows the non-compliant client only
         admin_browser.find_element_by_xpath(

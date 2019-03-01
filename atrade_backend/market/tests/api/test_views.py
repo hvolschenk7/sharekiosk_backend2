@@ -5,8 +5,16 @@ from decimal import Decimal
 from faker import Faker
 
 from atrade_backend.market.api.serializers import MarketDataSerializerV1
-from atrade_backend.market.api.views import SecurityListAPIViewV1, MarketDataListAPIViewV1, SecurityOverviewAPIViewV1
-from atrade_backend.market.tests.factories import SecurityFactory, MarketDataFactory, MarketDataEntryFactory
+from atrade_backend.market.api.views import (
+    SecurityListAPIViewV1,
+    MarketDataListAPIViewV1,
+    SecurityOverviewAPIViewV1,
+)
+from atrade_backend.market.tests.factories import (
+    SecurityFactory,
+    MarketDataFactory,
+    MarketDataEntryFactory,
+)
 
 
 class TestSecurityListAPIViewV1:
@@ -52,7 +60,10 @@ class TestMarketDataListAPIViewV1:
 
         assert response.status_code == 404
         assert response.data["success"] is False
-        assert response.data["data"]["detail"] == "Failed to find any market data for this security."
+        assert (
+            response.data["data"]["detail"]
+            == "Failed to find any market data for this security."
+        )
 
     def test_gap_fill_dates_fills_gaps_between_dates(self):
         security = SecurityFactory.build()
@@ -98,8 +109,12 @@ class TestSecurityOverviewAPIViewV1:
 
     def test_get_calculates_todays_change(self, api_rf):
         security = SecurityFactory.create()
-        prev_close = MarketDataEntryFactory.create(security=security, entry_type="l", price=Decimal(8.15))
-        trade = MarketDataEntryFactory.create(security=security, entry_type="2", price=Decimal(7.50))
+        prev_close = MarketDataEntryFactory.create(
+            security=security, entry_type="l", price=Decimal(8.15)
+        )
+        trade = MarketDataEntryFactory.create(
+            security=security, entry_type="2", price=Decimal(7.50)
+        )
 
         request = api_rf.get(f"/api/v1/overview/{security.id}/")
 
@@ -124,4 +139,8 @@ class TestSecurityOverviewAPIViewV1:
 
         content = json.loads(response.content)
         assert content["success"] is True
-        assert content["data"]["today_change"][0] == content["data"]["today_change_perc"][0] == "0.00"
+        assert (
+            content["data"]["today_change"][0]
+            == content["data"]["today_change_perc"][0]
+            == "0.00"
+        )

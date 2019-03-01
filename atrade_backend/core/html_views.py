@@ -13,9 +13,7 @@ from .views import JsonResultResponse
 from django.utils.translation import ugettext_lazy as _
 
 
-class HTMLFragmentView(
-    LoginRequiredMixin, PermissionRequiredMixin, View
-):
+class HTMLFragmentView(LoginRequiredMixin, PermissionRequiredMixin, View):
     """
     Secured base class for views that return HTML fragments that can be injected directly into templates that were
     rendered by other views.
@@ -65,7 +63,7 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
         """
         # TODO: Is there a Django-standard way of rendering the template with this context instead?
         for context_processor in settings.TEMPLATES[0]["OPTIONS"]["context_processors"]:
-            mod_name, func_name = context_processor.rsplit('.', 1)
+            mod_name, func_name = context_processor.rsplit(".", 1)
             module = importlib.import_module(mod_name)
             func = getattr(module, func_name)
             context.update(func(request))
@@ -74,7 +72,11 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
         filterset_class = self.get_filterset_class()
         self.filterset = self.get_filterset(filterset_class)
 
-        if not self.filterset.is_bound or self.filterset.is_valid() or not self.get_strict():
+        if (
+            not self.filterset.is_bound
+            or self.filterset.is_valid()
+            or not self.get_strict()
+        ):
             self.object_list = self.filterset.qs
         else:
             self.object_list = self.filterset.queryset.none()

@@ -6,29 +6,51 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0004_auto_20190212_1331'),
-    ]
+    dependencies = [("market", "0004_auto_20190212_1331")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='industry_sector',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Industry sector of the security.', max_length=150, null=True, verbose_name='industry sector'),
+            model_name="security",
+            name="industry_sector",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Industry sector of the security.",
+                max_length=150,
+                null=True,
+                verbose_name="industry sector",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='issue_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(blank=True, help_text='The date on which a bond or stock offering is issued.', max_length=150, null=True, verbose_name='issue date'),
+            model_name="security",
+            name="issue_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                blank=True,
+                help_text="The date on which a bond or stock offering is issued.",
+                max_length=150,
+                null=True,
+                verbose_name="issue date",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='remark_tag',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Free text remarks.', max_length=150, null=True, verbose_name='remarks'),
+            model_name="security",
+            name="remark_tag",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Free text remarks.",
+                max_length=150,
+                null=True,
+                verbose_name="remarks",
+            ),
         ),
         migrations.AlterField(
-            model_name='security',
-            name='settl_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Number of business days (T+), the trade for the instrument will be settled.', max_length=1, null=True, verbose_name='settlement type'),
+            model_name="security",
+            name="settl_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Number of business days (T+), the trade for the instrument will be settled.",
+                max_length=1,
+                null=True,
+                verbose_name="settlement type",
+            ),
         ),
     ]

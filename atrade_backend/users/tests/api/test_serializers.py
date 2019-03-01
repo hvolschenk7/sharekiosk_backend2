@@ -80,7 +80,9 @@ class TestLoginSerializerV1:
             user.set_password("test_123")
             user.save()
 
-            EmailAddress.objects.get_primary(user).delete()  # Delete email address created on save()
+            EmailAddress.objects.get_primary(
+                user
+            ).delete()  # Delete email address created on save()
 
             serializer = LoginSerializerV1()
             serializer.validate({"username": user.username, "password": "test_123"})

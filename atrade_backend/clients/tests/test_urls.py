@@ -12,7 +12,10 @@ def test_user_client_api_v2():
 
 
 def test_cash_instruction_create_api_v1():
-    assert reverse("clients:cash_instruction_create_api_v1") == f"/clients/api/v1/cash_instruction/create/"
+    assert (
+        reverse("clients:cash_instruction_create_api_v1")
+        == f"/clients/api/v1/cash_instruction/create/"
+    )
     assert (
         resolve(f"/clients/api/v1/cash_instruction/create/").view_name
         == "clients:cash_instruction_create_api_v1"
@@ -52,8 +55,7 @@ def test_client_api_v2(proto_client_individual):
 def test_client_api_client_name_v1(proto_client_individual):
     assert (
         reverse(
-            "clients:client_name_api_v1",
-            kwargs={"uuid": proto_client_individual.uuid},
+            "clients:client_name_api_v1", kwargs={"uuid": proto_client_individual.uuid}
         )
         == f"/clients/api/v1/client_name/{proto_client_individual.uuid}/"
     )
@@ -82,10 +84,7 @@ def test_client_cash_position_api_v1():
 
 
 def test_cash_instruction_list():
-    assert (
-        reverse("clients:cash_instruction_list")
-        == f"/clients/cash_instructions/"
-    )
+    assert reverse("clients:cash_instruction_list") == f"/clients/cash_instructions/"
     assert (
         resolve(f"/clients/cash_instructions/").view_name
         == "clients:cash_instruction_list"
@@ -94,7 +93,10 @@ def test_cash_instruction_list():
 
 def test_cash_instruction_client_list(proto_client_individual):
     assert (
-        reverse("clients:cash_instruction_client_list", kwargs={"uuid": proto_client_individual.uuid})
+        reverse(
+            "clients:cash_instruction_client_list",
+            kwargs={"uuid": proto_client_individual.uuid},
+        )
         == f"/clients/cash_instruction/{proto_client_individual.uuid}/"
     )
     assert (
@@ -121,16 +123,11 @@ def test_cash_instruction_create(proto_client_individual):
 
 def test_cash_instruction_update():
     assert (
-        reverse(
-            "clients:cash_instruction_update",
-            kwargs={"id": "12345", "status": 1},
-        )
+        reverse("clients:cash_instruction_update", kwargs={"id": "12345", "status": 1})
         == "/clients/cash_instruction/update/12345/1/"
     )
     assert (
-        resolve(
-            f"/clients/cash_instruction/update/12345/1/"
-        ).view_name
+        resolve(f"/clients/cash_instruction/update/12345/1/").view_name
         == "clients:cash_instruction_update"
     )
 
@@ -232,7 +229,10 @@ def test_fica():
 
 
 def test_cash_instructions_table():
-    assert reverse("clients:cash_instructions_html_table") == f"/clients/html/cash_instructions/table/"
+    assert (
+        reverse("clients:cash_instructions_html_table")
+        == f"/clients/html/cash_instructions/table/"
+    )
     assert (
         resolve(f"/clients/html/cash_instructions/table/").view_name
         == "clients:cash_instructions_html_table"

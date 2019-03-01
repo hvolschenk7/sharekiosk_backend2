@@ -44,9 +44,7 @@ class HoldingsTable(tables.Table):
     available = columns.Column()
     locked = columns.Column()
     balance = columns.Column()
-    modified = columns.DateColumn(
-        verbose_name="Last Sync", format="D, N j, Y, G:i"
-    )
+    modified = columns.DateColumn(verbose_name="Last Sync", format="D, N j, Y, G:i")
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
@@ -171,9 +169,7 @@ class TransactionsTable(tables.Table):
     price = columns.Column()
     total = columns.Column()
     date = columns.DateColumn(verbose_name="Date", format="D, N j, Y")
-    modified = columns.DateColumn(
-        verbose_name="Last Sync", format="D, N j, Y, G:i"
-    )
+    modified = columns.DateColumn(verbose_name="Last Sync", format="D, N j, Y, G:i")
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
@@ -212,7 +208,7 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
     model = Transaction
     filterset_class = TransactionFilter
 
-    ordering = ("-date", "-trade_id",)
+    ordering = ("-date", "-trade_id")
 
     def get_table_data(self):
         """

@@ -6,14 +6,19 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0006_auto_20190213_0607'),
-    ]
+    dependencies = [("market", "0006_auto_20190213_0607")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketdataentry',
-            name='price',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=4, help_text='Price of the market data entry.', max_digits=13, null=True, verbose_name='entry price'),
-        ),
+            model_name="marketdataentry",
+            name="price",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=4,
+                help_text="Price of the market data entry.",
+                max_digits=13,
+                null=True,
+                verbose_name="entry price",
+            ),
+        )
     ]

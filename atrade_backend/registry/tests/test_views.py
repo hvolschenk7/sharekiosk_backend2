@@ -156,9 +156,7 @@ class TestTransactionsListView:
             symbol="XAA", account_id=client_x.account_id, date=now - timedelta(days=5)
         )
         cash_x = TransactionFactory(
-            symbol="Cash",
-            account_id=client_x.account_id,
-            date=now - timedelta(days=4),
+            symbol="Cash", account_id=client_x.account_id, date=now - timedelta(days=4)
         )
 
         client_y = IndividualClientFactory.create(account_id="456")
@@ -166,9 +164,7 @@ class TestTransactionsListView:
             symbol="YAA", account_id=client_y.account_id, date=now - timedelta(days=3)
         )
         cash_y = TransactionFactory.create(
-            symbol="Cash",
-            account_id=client_y.account_id,
-            date=now - timedelta(days=2),
+            symbol="Cash", account_id=client_y.account_id, date=now - timedelta(days=2)
         )
 
         admin_browser.get(f"{live_server.url}/registry/transactions/")

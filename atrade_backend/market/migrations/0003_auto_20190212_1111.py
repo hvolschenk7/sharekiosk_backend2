@@ -6,14 +6,39 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0002_auto_20190208_1244'),
-    ]
+    dependencies = [("market", "0002_auto_20190208_1244")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketdataentry',
-            name='entry_type',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[(0, 'Bid'), (1, 'Offer'), (2, 'Trade'), (4, 'Opening Price'), (5, 'Closing Price'), (6, 'Settlement Price'), (7, 'Trading Session High Price'), (8, 'Trading Session Low Price'), (9, 'Trading Session VWAP Price'), ('B', 'Total Traded Volume'), ('D', 'Best Bid'), ('F', 'Best Offer'), ('K', 'Market Capital'), ('x', '7 Days High'), ('w', '7 Days Low'), ('y', '28 Days High'), ('z', '28 Days Low'), ('X', '52 Week High'), ('W', '52 Week Low'), ('v', 'Trade Value'), ('l', 'Previous Closing')], help_text='Required. Market data entry type.', max_length=1, verbose_name='entry type'),
-        ),
+            model_name="marketdataentry",
+            name="entry_type",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    (0, "Bid"),
+                    (1, "Offer"),
+                    (2, "Trade"),
+                    (4, "Opening Price"),
+                    (5, "Closing Price"),
+                    (6, "Settlement Price"),
+                    (7, "Trading Session High Price"),
+                    (8, "Trading Session Low Price"),
+                    (9, "Trading Session VWAP Price"),
+                    ("B", "Total Traded Volume"),
+                    ("D", "Best Bid"),
+                    ("F", "Best Offer"),
+                    ("K", "Market Capital"),
+                    ("x", "7 Days High"),
+                    ("w", "7 Days Low"),
+                    ("y", "28 Days High"),
+                    ("z", "28 Days Low"),
+                    ("X", "52 Week High"),
+                    ("W", "52 Week Low"),
+                    ("v", "Trade Value"),
+                    ("l", "Previous Closing"),
+                ],
+                help_text="Required. Market data entry type.",
+                max_length=1,
+                verbose_name="entry type",
+            ),
+        )
     ]

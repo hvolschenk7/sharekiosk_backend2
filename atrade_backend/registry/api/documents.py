@@ -356,7 +356,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
-                                        "to.",
+                            "to.",
                         ),
                         coreapi.Field(
                             name="BrokerRepID",
@@ -364,7 +364,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the Broker Representative associated with "
-                                        "the instruction.",
+                            "the instruction.",
                         ),
                         coreapi.Field(
                             name="InstructionType",
@@ -386,7 +386,7 @@ class RegistryDocument(coreapi.Document):
                             location="form",
                             schema=coreschema.String(),
                             description="Indicates the deposit reference number used. Only required for "
-                                        "'deposit' instructions.",
+                            "'deposit' instructions.",
                         ),
                         coreapi.Field(
                             name="DepositAmt",
@@ -406,5 +406,4 @@ class RegistryDocument(coreapi.Document):
                     description="",
                 ),
             },
-
         )
