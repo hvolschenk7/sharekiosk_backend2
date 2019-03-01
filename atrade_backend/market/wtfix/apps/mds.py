@@ -127,8 +127,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         request.set_group(
             Group(
-                (Tag.NoMDEntryTypes, 11),
-                (Tag.MDEntryType, "l"),  # Previous close
+                (Tag.NoMDEntryTypes, 10),
+                # (Tag.MDEntryType, "l"),  # Previous close
                 (Tag.MDEntryType, "2"),  # Last trade
                 (Tag.MDEntryType, "7"),  # Trading session high
                 (Tag.MDEntryType, "8"),  # Trading session low
