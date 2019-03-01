@@ -60,7 +60,12 @@ def save_market_data_history(message):
                 security=security, date=fields["date"], defaults=fields
             )
         except db.IntegrityError as e:
-            logger.warning(f"Could not save save market data history using fields {fields}: {e}.")
+            price_fields = ["opening_price", "high_price", "low_price", "closing_price"]
+
+            if any(fields[price] is not None for price in price_fields):
+                # We don't save 'None' trading days so that we can fill the history gaps later on
+                # Only care about errors due to pricing information only being partially complete
+                raise e
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -82,14 +87,9 @@ def save_market_data_snapshot(message):
                 position_no=fields["position_no"],
             ).delete()
         else:
-            try:
-                MarketDataEntry.objects.update_or_create(
-                    security=security,
-                    entry_type=fields["entry_type"],
-                    position_no=fields["position_no"],
-                    defaults=fields,
-                )
-            except db.IntegrityError as e:
-                logger.error(
-                    f"Could not save market data entry using fields {fields}: {e}."
-                )
+            MarketDataEntry.objects.update_or_create(
+                security=security,
+                entry_type=fields["entry_type"],
+                position_no=fields["position_no"],
+                defaults=fields,
+            )

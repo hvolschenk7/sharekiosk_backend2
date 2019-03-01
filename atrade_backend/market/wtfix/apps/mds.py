@@ -61,6 +61,12 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
+    @on(MsgType.MarketDataIncrementalRefresh)
+    def on_market_data_snapshot_incremental_refresh(self, message):
+        tasks.save_market_data_snapshot.send(message)
+
+        return message
+
     @on(MsgType.SecurityStatus)
     def on_security_status(self, message):
         tasks.save_security_trading_status.send(message)

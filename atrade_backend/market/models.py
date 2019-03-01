@@ -340,21 +340,21 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     opening_price = models.DecimalField(  # MDEntryType 4
         _("opening price"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_("Required. Opening price for this security on the given date."),
     )
 
     closing_price = models.DecimalField(  # MDEntryType 5
         _("closing price"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_("Required. Closing price for this security on the given date."),
     )
 
     high_price = models.DecimalField(  # MDEntryType 7
         _("trading session high price"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_(
             "Required. Highest trading price for this security on the given date."
@@ -363,7 +363,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     low_price = models.DecimalField(  # MDEntryType 8
         _("trading session low price"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_(
             "Required. Lowest trading price for this security on the given date."
@@ -372,7 +372,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     total_volume = models.DecimalField(  # MDEntryType B
         _("total volume traded"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_(
             "Required. The total volume traded for this security on the given date."
@@ -381,7 +381,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
     total_value = models.DecimalField(  # MDEntryType v
         _("total value traded"),
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_(
             "Required. The total value of all trades for this security on the given date."
@@ -491,7 +491,9 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     price = fields.FIXDecimalField(
         _("entry price"),
         tag=270,
-        max_digits=13,
+        null=True,
+        blank=True,
+        max_digits=20,
         decimal_places=4,
         help_text=_("Price of the market data entry."),
     )
@@ -501,7 +503,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         tag=271,
         null=True,
         blank=True,
-        max_digits=13,
+        max_digits=20,
         decimal_places=4,
         help_text=_("Quantity or volume represented by the market data entry."),
     )

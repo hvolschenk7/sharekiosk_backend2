@@ -33,7 +33,7 @@ admin.site.register(models.MarketData, MarketDataAdmin)
 
 class MarketDataEntryAdmin(admin.ModelAdmin):
 
-    list_display = ("security", "entry_type", "price", "date", "created", "modified")
+    list_display = ("security", "entry_type", "price", "position_no", "date", "created", "modified")
     search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["security", "entry_type", "date", "modified"]
 
