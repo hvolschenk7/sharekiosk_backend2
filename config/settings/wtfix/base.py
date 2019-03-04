@@ -65,7 +65,7 @@ GROUP_TEMPLATES = {
     # Historical Market Data Request (V)
     Tag.NoRelatedSym: [Tag.SecurityID],
     Tag.NoMDEntryTypes: [Tag.MDEntryType],
-    # Market Data (W)
+    # Market Data Snapshot (W), Market Data Incremental Refresh (X)
     Tag.NoMDEntries: [
         Tag.MDEntryType,
         Tag.MDEntryPx,
