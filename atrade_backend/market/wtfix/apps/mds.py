@@ -111,11 +111,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             Group((Tag.NoMDEntryTypes, 2), (Tag.MDEntryType, 2), (Tag.MDEntryType, "h"))
         )
 
-        request[9956] = 1
-        request[9957] = 4  # Daily OHLC bars
+        request[9956] = 1  # OHCL interval
+        request[9957] = 4  # OHLC type = days
         request[9958] = int(from_date.timestamp())
         request[9959] = int(to_date.timestamp())
-        request[9960] = 1
+        request[9960] = 1  # Historical OHLC
 
         self.pipeline.send(request)
 
@@ -125,7 +125,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MsgType, MsgType.MarketDataRequest),
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-            (Tag.MarketDepth, 0),
+            (Tag.MarketDepth, 0),  # Full book
             (Tag.AggregatedBook, False),
         )
 
