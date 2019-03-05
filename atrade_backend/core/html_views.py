@@ -63,6 +63,7 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
         """
         # TODO: Is there a Django-standard way of rendering the template with this context instead?
         for context_processor in settings.TEMPLATES[0]["OPTIONS"]["context_processors"]:
+
             mod_name, func_name = context_processor.rsplit(".", 1)
             module = importlib.import_module(mod_name)
             func = getattr(module, func_name)

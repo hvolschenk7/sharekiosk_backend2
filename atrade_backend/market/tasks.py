@@ -3,6 +3,7 @@ import logging
 import dramatiq
 from django import db
 from django.core.exceptions import ValidationError
+from wtfix.protocol.common import Tag
 
 from atrade_backend.market.models import (
     Security,
@@ -78,9 +79,11 @@ def save_market_data_snapshot(message):
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     security = Security.objects.get(id=message.SecurityID.as_str)
-    for fields in MarketDataEntry.get_field_defaults_from_fieldset(message):
+    md_entries = message.get_group(Tag.NoMDEntries)
 
-        md_update_action = message.get("MDUpdateAction", 0)  # Default to 'New'
+    for idx, fields in enumerate(MarketDataEntry.get_field_defaults_from_fieldset(message)):
+
+        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
 
         if md_update_action == 2:  # Delete
             MarketDataEntry.objects.filter(

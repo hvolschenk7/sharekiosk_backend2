@@ -591,5 +591,19 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
 
             yield data
 
+    @classmethod
+    def get_action_for_group(cls, md_entries_group):
+        """
+        Determine the update action that should be performed for the given MDEntries group.
+
+        :param md_entries_group:
+        :return: the value of the MDUpdateAction tag for this group
+        """
+        for field in md_entries_group.fields:
+            if field.tag == Tag.MDUpdateAction:
+                return field.as_int
+
+        return None
+
     def __str__(self):
         return f"{self.security.name} ({self.get_entry_type_display()})"

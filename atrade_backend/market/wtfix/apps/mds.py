@@ -1,6 +1,7 @@
 import uuid
 from datetime import date, datetime
 
+from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.fieldset import Group
@@ -8,6 +9,7 @@ from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
 from atrade_backend.market import tasks
+from atrade_backend.market.models import MarketDataEntry
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -19,6 +21,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         self._security_definitions = dict()
         self._security_req_id = None
+
+    @unsync
+    async def initialize(self, *args, **kwargs):
+        # Clear previous session's market data info
+        MarketDataEntry.objects.all().delete()
 
     @on(MsgType.Logon)
     def on_logon(self, message):
