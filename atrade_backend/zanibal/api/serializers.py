@@ -727,31 +727,25 @@ class ClientMigrationSerializerV1(ClientSerializerV1):
 
         if ret.get(JURISTIC_PERSON_INDIVIDUAL, None) is not None:
 
-            if ret["dwt_exemption_code"] != "":
+            if ret["dwt_percentage"] != 20 and ret["dwt_exemption_code"] == "":
                 redis_logger.info(
-                    f"Converted invalid dividend withholding tax exemption code {ret['dwt_exemption_code']} "
-                    f"for individuals to empty value ''.",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
-                ret["dwt_exemption_code"] = ""
-
-            if ret["dwt_percentage"] != 20:
-                redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage {ret['dwt_percentage']} "
-                    f"for individuals to '20'.",
+                    f"Converted invalid dividend withholding tax percentage / exemption code combination "
+                    f"'{ret['dwt_percentage']}' / '{ret['dwt_exemption_code']}' for individuals to '20' / ''.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
                 ret["dwt_percentage"] = 20
+                ret["dwt_exemption_code"] = ""
 
         if ret.get(JURISTIC_PERSON_COMPANY, None) is not None:
 
-            if ret["dwt_percentage"] != 0:
+            if ret["dwt_percentage"] == 20.0 and ret["dwt_exemption_code"] == "0":  # Invalid state detected
                 redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage {ret['dwt_percentage']} "
-                    f"for companies to '0'.",
+                    f"Converted invalid dividend withholding tax percentage / exemption code combination "
+                    f"'{ret['dwt_percentage']}' / '{ret['dwt_exemption_code']}' for companies to '0' / '64F(a)'.",
                     extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
                 )
                 ret["dwt_percentage"] = 0
+                ret["dwt_exemption_code"] = "64F(a)"
 
         return ret
 
