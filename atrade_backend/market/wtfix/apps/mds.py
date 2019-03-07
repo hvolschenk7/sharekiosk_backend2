@@ -112,10 +112,21 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MarketDepth, 0),
         )
 
-        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
+        request.set_group(
+            Group(
+                (Tag.NoRelatedSym, 1),
+                (Tag.SecurityID, security_id),
+                template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            )
+        )
 
         request.set_group(
-            Group((Tag.NoMDEntryTypes, 2), (Tag.MDEntryType, 2), (Tag.MDEntryType, "h"))
+            Group(
+                (Tag.NoMDEntryTypes, 2),
+                (Tag.MDEntryType, 2),
+                (Tag.MDEntryType, "h"),
+                template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+            )
         )
 
         request[9956] = 1  # OHCL interval
@@ -136,7 +147,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.AggregatedBook, False),
         )
 
-        request.set_group(Group((Tag.NoRelatedSym, 1), (Tag.SecurityID, security_id)))
+        request.set_group(
+            Group(
+                (Tag.NoRelatedSym, 1),
+                (Tag.SecurityID, security_id),
+                template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            )
+        )
 
         request.set_group(
             Group(
@@ -152,6 +169,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 (Tag.MDEntryType, "1"),  # Offer
                 (Tag.MDEntryType, "X"),  # 52 week high
                 (Tag.MDEntryType, "W"),  # 52 week low
+                template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
             )
         )
 

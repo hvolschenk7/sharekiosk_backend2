@@ -24,57 +24,66 @@ USE_TZ = True
 
 # SESSIONS
 # ------------------------------------------------------------------------------
-SESSIONS = {
-    "market_data": {
-        "HEARTBEAT_INTERVAL": 30,
-        "HOST": os.getenv("HOST"),
-        "PORT": os.getenv("PORT"),
-        "SENDER_COMP_ID": os.getenv("SENDER_COMP_ID"),
-        "TARGET_COMP_ID": os.getenv("TARGET_COMP_ID"),
-        "USERNAME": os.getenv("USERNAME", os.getenv("SENDER_COMP_ID")),
-        "PASSWORD": os.getenv("PASSWORD"),
-        # APPS
-        "PIPELINE_APPS": [
-            "atrade_backend.market.wtfix.apps.mds.MarketDataServerApp",
-            "wtfix.apps.admin.HeartbeatApp",
-            "wtfix.apps.admin.AuthenticationApp",
-            "wtfix.apps.admin.SeqNumManagerApp",
-            "wtfix.apps.parsers.RawMessageParserApp",
-            "wtfix.apps.wire.WireCommsApp",
-            "wtfix.apps.sessions.ClientSessionApp",
-        ],
-        # REPEATING GROUPS
-        "GROUP_TEMPLATES": {
-            # Security Definition (d)
-            Tag.NoSecurityAltID: [
-                Tag.SecurityAltID,
-                Tag.SecurityAltIDSource,
-            ],  # Security display name
-            Tag.DerivativeSymbolSfx: [
-                Tag.DerivativeSecurityIDSource,
-                Tag.DerivativeSecurityID,
-            ],  # Derivative ID
-            Tag.NoEvents: [
-                Tag.EventType,
-                Tag.EventDate,
-                Tag.EventTime,
-                Tag.UnitOfMeasureQty,
-            ],  # Events
-            # Historical Market Data Request (V)
-            Tag.NoRelatedSym: [Tag.SecurityID],
-            Tag.NoMDEntryTypes: [Tag.MDEntryType],
-            # Market Data Snapshot (W), Market Data Incremental Refresh (X)
-            Tag.NoMDEntries: [
-                Tag.MDEntryType,
-                Tag.MDEntryPx,
-                Tag.MDEntrySize,
-                Tag.MDEntryDate,
-                Tag.MDEntryTime,
-                Tag.MDUpdateAction,
-                Tag.OpenCloseSettlFlag,
-                Tag.NumberOfOrders,
-                Tag.MDEntryPositionNo,
-            ],  # Market data
-        }
+
+MARKET_DATA_SETTINGS = {
+    "HEARTBEAT_INT": 30,
+    "HOST": os.getenv("HOST"),
+    "PORT": os.getenv("MARKET_DATA_PORT"),
+    "SENDER": os.getenv("SENDER"),
+    "TARGET": os.getenv("TARGET"),
+    "USERNAME": os.getenv("USERNAME", os.getenv("SENDER")),
+    "PASSWORD": os.getenv("PASSWORD"),
+    # APPS
+    "PIPELINE_APPS": [
+        "atrade_backend.market.wtfix.apps.mds.MarketDataServerApp",
+        "wtfix.apps.admin.HeartbeatApp",
+        "wtfix.apps.admin.AuthenticationApp",
+        "wtfix.apps.admin.SeqNumManagerApp",
+        "wtfix.apps.parsers.RawMessageParserApp",
+        "wtfix.apps.wire.WireCommsApp",
+        "wtfix.apps.sessions.ClientSessionApp",
+    ],
+    # REPEATING GROUPS
+    "GROUP_TEMPLATES": {
+        # Security Definition (d)
+        Tag.NoSecurityAltID: [
+            Tag.SecurityAltID,
+            Tag.SecurityAltIDSource,
+        ],  # Security display name
+        Tag.DerivativeSymbolSfx: [
+            Tag.DerivativeSecurityIDSource,
+            Tag.DerivativeSecurityID,
+        ],  # Derivative ID
+        Tag.NoEvents: [
+            Tag.EventType,
+            Tag.EventDate,
+            Tag.EventTime,
+            Tag.UnitOfMeasureQty,
+        ],  # Events
+        # Historical Market Data Request (V)
+        Tag.NoRelatedSym: [Tag.SecurityID],
+        Tag.NoMDEntryTypes: [Tag.MDEntryType],
+        # Market Data Snapshot (W), Market Data Incremental Refresh (X)
+        Tag.NoMDEntries: [
+            Tag.MDEntryType,
+            Tag.MDEntryPx,
+            Tag.MDEntrySize,
+            Tag.MDEntryDate,
+            Tag.MDEntryTime,
+            Tag.MDUpdateAction,
+            Tag.OpenCloseSettlFlag,
+            Tag.NumberOfOrders,
+            Tag.MDEntryPositionNo,
+        ],  # Market data
     }
+}
+
+ORDER_MANAGEMENT_SETTINGS = MARKET_DATA_SETTINGS.copy()
+ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
+ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
+ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {}
+
+SESSIONS = {
+    "market_data": MARKET_DATA_SETTINGS,
+    "order_management": ORDER_MANAGEMENT_SETTINGS,
 }
