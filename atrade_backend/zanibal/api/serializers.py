@@ -718,37 +718,6 @@ class ClientMigrationSerializerV1(ClientSerializerV1):
 
         return value
 
-    def _to_internal_value_pre(self, data):
-        """
-        Perform some basic dividend withholding tax code checks based on the client type.
-        """
-
-        ret = super()._to_internal_value_pre(data)
-
-        if ret.get(JURISTIC_PERSON_INDIVIDUAL, None) is not None:
-
-            if ret["dwt_percentage"] != 20 and ret["dwt_exemption_code"] == "":
-                redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage / exemption code combination "
-                    f"'{ret['dwt_percentage']}' / '{ret['dwt_exemption_code']}' for individuals to '20' / ''.",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
-                ret["dwt_percentage"] = 20
-                ret["dwt_exemption_code"] = ""
-
-        if ret.get(JURISTIC_PERSON_COMPANY, None) is not None:
-
-            if ret["dwt_percentage"] == 20.0 and ret["dwt_exemption_code"] == "0":  # Invalid state detected
-                redis_logger.info(
-                    f"Converted invalid dividend withholding tax percentage / exemption code combination "
-                    f"'{ret['dwt_percentage']}' / '{ret['dwt_exemption_code']}' for companies to '0' / '64F(a)'.",
-                    extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
-                )
-                ret["dwt_percentage"] = 0
-                ret["dwt_exemption_code"] = "64F(a)"
-
-        return ret
-
     def update(self, instance, validated_data):
         # Use ClientSerializerV1 for converting to internal values - prevents data migration conversions
         # from running again.

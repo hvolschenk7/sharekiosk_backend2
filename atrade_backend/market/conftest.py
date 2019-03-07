@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
+from wtfix.conf import settings
 from wtfix.core import utils
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
@@ -17,7 +18,10 @@ def decoder_app():
 
 @pytest.fixture
 def msg_parser_app():
-    return RawMessageParserApp(MagicMock(BasePipeline))
+    parser = RawMessageParserApp(MagicMock(BasePipeline))
+    parser.add_group_templates(settings.default_session.GROUP_TEMPLATES)
+
+    return parser
 
 
 @pytest.fixture
