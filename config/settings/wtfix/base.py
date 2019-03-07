@@ -1,6 +1,7 @@
 """
 Base settings to build other settings files upon.
 """
+import copy
 import logging
 import os
 from distutils.util import strtobool
@@ -75,12 +76,21 @@ MARKET_DATA_SETTINGS = {
             Tag.NumberOfOrders,
             Tag.MDEntryPositionNo,
         ],  # Market data
-    }
+    },
 }
 
-ORDER_MANAGEMENT_SETTINGS = MARKET_DATA_SETTINGS.copy()
+ORDER_MANAGEMENT_SETTINGS = copy.deepcopy(MARKET_DATA_SETTINGS)
 ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
+ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
+    "atrade_backend.market.wtfix.apps.orders.TradeCaptureApp",
+    "wtfix.apps.admin.HeartbeatApp",
+    "wtfix.apps.admin.AuthenticationApp",
+    "wtfix.apps.admin.SeqNumManagerApp",
+    "wtfix.apps.parsers.RawMessageParserApp",
+    "wtfix.apps.wire.WireCommsApp",
+    "wtfix.apps.sessions.ClientSessionApp",
+]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {}
 
 SESSIONS = {
