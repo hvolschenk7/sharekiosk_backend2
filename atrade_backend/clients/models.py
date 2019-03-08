@@ -1,5 +1,6 @@
 import decimal
 import re
+import uuid
 from datetime import datetime
 from decimal import Decimal
 
@@ -22,6 +23,9 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
+from atrade_backend.core.wtfix import fields
+from atrade_backend.core.wtfix.models import FIXMessageMixin
+from atrade_backend.market.models import Security
 from atrade_backend.registry.models import Holdings, Transaction
 from ..core import utils
 from ..core.fields import AuditedModelFieldTracker
@@ -29,7 +33,7 @@ from ..clients.queries import (
     ClientQueryset,
     DocumentTypeQueryset,
     CashInstructionQueryset,
-)
+    MarketOrderQueryset)
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
@@ -1732,3 +1736,160 @@ class CashInstruction(AuditedModel):
 
     def __str__(self):
         return f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
+
+
+class MarketOrder(FIXMessageMixin, AuditedModel):
+    SIDE_CHOICES = Choices(("1", "buy", _("Buy")), ("2", "sell", _("Sell")))
+    TIME_IN_FORCE_CHOICES = Choices(
+        ("0", "day", _("Day")),
+        ("1", "till_cancel", _("Good till cancelled")),
+        ("3", "immediate", _("Immediate or cancel")),
+        ("4", "fill", _("Fill or kill")),
+        ("6", "till_date", _("Good till date")),
+        ("Y", "all", _("All or none")),
+        ("Z", "auction", _("At auction")),
+    )
+
+    TYPE_CHOICES = Choices(("2", "limit", _("Limit")))
+
+    STATUS_CHOICES = Choices(
+        ("b", "booked", _("Booked")),
+        ("p", "pending", _("Pending")),
+        ("c", "cancelled", _("Cancelled")),
+        ("0", "new", _("New")),
+        ("8", "rejected", _("Rejected")),
+        # ("1", "new", _("New")),
+        # ("2", "pending", _("Pending")),
+        # ("3", "processed", _("Processed")),
+        # ("4", "reconciled", _("Reconciled")),
+        # ("5", "cancelled", _("Cancelled")),
+        # ("6", "failed", _("Failed")),
+    )
+
+    id = fields.FIXUUIDField(
+        _("order ID"),
+        tag=11,
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+        help_text=_("Required. Order identifier assigned by the client."),
+    )
+
+    execution_id = fields.FIXCharField(
+        _("execution ID"),
+        tag=17,
+        max_length=50,
+        null=True,
+        blank=True,
+        help_text=_("Execution ID assigned by the order management system."),
+    )
+
+    order_id = fields.FIXCharField(
+        _("order ID"),
+        tag=37,
+        max_length=50,
+        null=True,
+        blank=True,
+        help_text=_("Order ID assigned by the exchange (matching engine)."),
+    )
+
+    client = models.ForeignKey(
+        Client,
+        related_name="orders",
+        on_delete=models.PROTECT,
+        help_text=_("Required. The client that this order is for."),
+    )
+
+    quantity = fields.FIXDecimalField(
+        _("quantity"),
+        tag=38,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Required. Order size (number of shares)."),
+    )
+
+    quantity_remaining = fields.FIXDecimalField(
+        _("quantity remaining"),
+        tag=151,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Number of unfilled shares that are still open for execution."),
+    )
+
+    status = fields.FIXCharField(
+        _("status"),
+        tag=39,
+        max_length=1,
+        choices=STATUS_CHOICES,
+        default="0",
+        help_text=_("Required. The order's current status."),
+    )
+
+    status_text = fields.FIXCharField(
+        _("status text"),
+        tag=58,
+        max_length=50,
+        null=True,
+        blank=True,
+        help_text=_("Description or reason for the current status."),
+    )
+
+    type = fields.FIXCharField(
+        _("order type"),
+        tag=40,
+        max_length=1,
+        choices=TYPE_CHOICES,
+        default="2",
+        help_text=_("Required. Order type."),
+    )
+
+    price = fields.FIXDecimalField(
+        _("price"),
+        tag=44,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Required. Order price (cents)."),
+    )
+
+    side = fields.FIXCharField(
+        _("side"),
+        tag=54,
+        max_length=1,
+        choices=SIDE_CHOICES,
+        help_text=_("Required. Order side (buy / sell)."),
+    )
+
+    security = models.ForeignKey(
+        Security,
+        related_name="orders",
+        on_delete=models.PROTECT,
+        help_text=_("Required. The security that this order is for."),
+    )
+
+    time_in_force = fields.FIXCharField(
+        _("time in force"),
+        tag=59,
+        max_length=1,
+        choices=TIME_IN_FORCE_CHOICES,
+        default="0",
+        help_text=_("Required. Specified for how long order remains in effect."),
+    )
+
+    history = fields.FIXCharField(
+        _("order history"),
+        tag=10037,
+        max_length=150,
+        null=True,
+        blank=True,
+        help_text=_("Proprietary order history string."),
+    )
+
+    class Meta:
+        verbose_name = _("market order instruction")
+        verbose_name_plural = _("market order instructions")
+
+    change_tracker = AuditedModelFieldTracker()
+
+    objects = MarketOrderQueryset.as_manager()

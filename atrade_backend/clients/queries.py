@@ -186,3 +186,22 @@ class DocumentTypeQueryset(models.QuerySet):
         )
 
         return self._apply_filter_string(all_doc_types, juristic_person)
+
+
+class MarketOrderQueryset(models.QuerySet):
+    def booked(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(status=MarketOrder.STATUS_CHOICES.booked)
+
+    def pending(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(status=MarketOrder.STATUS_CHOICES.pending)
+
+    def in_processing(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(
+            Q(status=MarketOrder.STATUS_CHOICES.new)
+        )
