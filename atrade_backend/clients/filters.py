@@ -8,7 +8,7 @@ from django.utils.translation import ugettext_lazy as _
 from django.db import models
 from django_filters.constants import EMPTY_VALUES
 
-from atrade_backend.clients.models import CashInstruction, Client
+from atrade_backend.clients.models import CashInstruction, Client, MarketOrder
 
 
 class ClientFilter(django_filters.FilterSet):
@@ -107,3 +107,15 @@ class CashInstructionFilterHelper(ClientFilterHelper):
             ),
             InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
         )
+
+
+class MarketOrderFilter(ClientFilter):
+    status = django_filters.MultipleChoiceFilter(choices=MarketOrder.STATUS_CHOICES)
+
+    class Meta:
+        model = MarketOrder
+        fields = ["status", "client_uuid"]
+
+
+class MarketOrderFilterHelper(CashInstructionFilterHelper):
+    pass
