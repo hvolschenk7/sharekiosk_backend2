@@ -27,7 +27,7 @@ from .models import (
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
     CashInstruction,
-)
+    MarketOrder)
 
 
 class ClientAutoCompleteForm(Form):
@@ -512,4 +512,25 @@ class CashInstructionFormHelper(FormHelper):
                 "instruction_type", css_class="custom-select", wrapper_class="col-md-3"
             ),
             Div("amount", css_class="col-md-9"),
+        )
+
+
+class MarketOrderForm(ModelForm):
+    class Meta:
+        model = MarketOrder
+        fields = ["client", "side", "quantity", "price"]
+
+
+class MarketOrderFormHelper(FormHelper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.form_class = "form-inline"
+
+        self.layout = Layout(
+            Field(
+                "side", css_class="custom-select", wrapper_class="col-md-2"
+            ),
+            Div("quantity", css_class="col-md-5"),
+            Div("price", css_class="col-md-5"),
         )
