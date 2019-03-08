@@ -30,10 +30,11 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
-)
-from atrade_backend.clients.html_views import CashInstructionTable
+    MarketOrderFilter, MarketOrderFilterHelper)
+from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from atrade_backend.core import utils
-from atrade_backend.registry import tasks
+from atrade_backend.registry import tasks as registry_tasks
+from atrade_backend.market import tasks as market_tasks
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (
@@ -44,7 +45,7 @@ from .models import (
     JuristicPersonMixin,
     Trust,
     CashInstruction,
-)
+    MarketOrder)
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
@@ -53,7 +54,7 @@ from .forms import (
     TrustClientForm,
     CashInstructionForm,
     CashInstructionFormHelper,
-)
+    MarketOrderForm, MarketOrderFormHelper)
 
 
 def _remove_alternate_contact_form_if_empty(forms):
@@ -235,7 +236,7 @@ class CashInstructionUpdateView(
     LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, RedirectView
 ):
     """
-    User's should only be able to either 'approve', or 'reject' a cash instruction - all other fields are
+    User's should only be able to either 'approve', or 'cancel' a cash instruction - all other fields are
     read-only.
 
     As such, we don't need a conventional Django 'update' screen and instead rely on using a post request for
@@ -312,7 +313,7 @@ class CashInstructionUpdateView(
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
         # follows
-        tasks.submit_cash_instruction.send_with_options(
+        registry_tasks.submit_cash_instruction.send_with_options(
             args=(
                 self.instruction.id,
                 broker.registry_id,
@@ -322,7 +323,7 @@ class CashInstructionUpdateView(
             log_failures=True,
         )
 
-        # tasks.submit_cash_instruction(
+        # registry_tasks.submit_cash_instruction(
         #     self.instruction.id,
         #     broker.registry_id,
         #     self.request.user.broker_rep_id.registry_id,
@@ -855,6 +856,248 @@ class DocumentUpdateView(DocumentView):
 
 
 document_update_view = DocumentUpdateView.as_view()
+
+
+class MarketOrderListView(
+    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
+):
+    """
+    Renders the list of market orders for the client specified by the UUID parameter.
+    """
+
+    permission_required = "clients.view_marketorder"
+    template_name = "clients/market_order_list.html"
+
+    filterset_class = MarketOrderFilter
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context["filter"] = self.filterset_class()
+        context["helper"] = MarketOrderFilterHelper()
+        context["redirect_url_name"] = "clients:market_order_list"
+        context["html_table_view_url"] = reverse("clients:market_orders_html_table")
+
+        return context
+
+
+market_order_list_view = MarketOrderListView.as_view()
+
+
+class MarketOrderCreateView(
+    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView
+):
+    permission_required = "clients.add_marketorder"
+    template_name = "clients/market_order_form.html"
+
+    model = MarketOrder
+    form_class = MarketOrderForm
+
+    def get_success_url(self):
+        return reverse(
+            "clients:market_order_client_list", kwargs={"uuid": self.kwargs["uuid"]}
+        )
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} created!"
+
+    @property
+    def error_message(self):
+        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+
+    def get_form_kwargs(self):
+        """
+        :return: The form context, with the client ID injected into the context for the form that will be submitted.
+        """
+        kwargs = super().get_form_kwargs()
+
+        if self.request.method.lower() in ("post", "put"):
+            client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+            if not client.is_broker_linked:
+                # UI only allows loading market orders for broker-linked clients - something suspicious here...
+                raise SuspiciousOperation(
+                    f"Cannot create market order: client '{client}' has not been broker linked yet."
+                )
+
+            kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
+            kwargs["data"].update({"client": str(client.id)})
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+        helper = MarketOrderFormHelper()
+
+        context["object"] = client
+        context["helper"] = helper
+        context["zanibal_url"] = get_zanibal_url_for_client(client)
+
+        return context
+
+    def form_invalid(self, form):
+        messages.error(self.request, self.error_message)
+
+        return super().form_invalid(form)
+
+
+market_order_create_view = MarketOrderCreateView.as_view()
+
+
+class MarketOrderUpdateView(
+    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, RedirectView
+):
+    """
+    User's should only be able to either 'approve', or 'cancel' a market order - all other fields are
+    read-only.
+
+    As such, we don't need a conventional Django 'update' screen and instead rely on using a post request for
+    updating the MarketOrder's status and then redirecting back to the list view.
+    """
+
+    permission_required = "clients.change_marketorder"
+    http_method_names = ["post"]  # Only accept 'POST' requests
+
+    def _validate_status_transition(self, status):
+        if status not in [
+            MarketOrder.STATUS_CHOICES.pending,
+            MarketOrder.STATUS_CHOICES.cancelled,
+        ]:
+            # UI only allows status changes to 'pending' or 'cancelled' - something suspicious here...
+            raise SuspiciousOperation(
+                f"Invalid status transition to '{MarketOrder.STATUS_CHOICES[status]}' attempted for "
+                f"{self.order}."
+            )
+
+    def get_redirect_url(self, id, status):
+        return self.request.META["HTTP_REFERER"]
+
+    def post(self, request, *args, **kwargs):
+        self.order = get_object_or_404(MarketOrder, id=kwargs["uuid"])
+
+        # Set the status as well as the user that made the change.
+        status = kwargs["status"]
+        self._validate_status_transition(status)
+
+        try:
+            if status == MarketOrder.STATUS_CHOICES.pending:
+                # Order approved, submit to registry for processing
+                message = self.submit_market_order()
+                messages.info(self.request, message)
+            else:
+                # Cancelled, update status and status message.
+                self.order.status = status
+                status_text = self.order.get_status_display()
+
+                self.order.status_message = f"{status_text} by {request.user}"
+                self.order.save()
+
+                messages.success(
+                    self.request, f"Market order {status_text.lower()}!"
+                )
+
+        except ValidationError as e:
+            messages.error(self.request, " ".join(e.messages))
+
+        return super().post(request, *args, **kwargs)
+
+    def submit_market_order(self):
+        """
+        Submit a new market order to the exchange.
+
+        NOTE: We specifically add this method to the view (as opposed to MarketOrder.save()) as we only want
+        order to be submitted to the exchange via the backend view and not whenever the MarketOrder is
+        saved. This will avoid duplicate orders from being submitted as the view also enforces the status
+        transition from 'New' to 'Pending'.
+        """
+        delay = utils.delay_to_market_hours()
+        if delay == 0:
+            message = f"Submitted for immediate processing at {timezone.localtime()}."
+        else:
+            message = f"Submitted for processing at {timezone.localtime()} for when the market opens "
+            f"in {delay / 1000 * 60} minutes."
+
+        self.order.status = MarketOrder.STATUS_CHOICES.pending
+        self.order.status_message = message
+        self.order.save()
+
+        broker = Broker.objects.get(schema_name=connection.schema_name)
+
+        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_market_order that
+        # follows
+        market_tasks.submit_market_order.send_with_options(
+            args=(
+                self.order.id,
+                broker.registry_id,
+                self.request.user.broker_rep_id.registry_id,
+            ),
+            delay=delay,
+            log_failures=True,
+        )
+
+        # market_tasks.submit_market_order(
+        #     self.order.id,
+        #     broker.registry_id,
+        #     self.request.user.broker_rep_id.registry_id,
+        # )
+
+        return message
+
+
+market_order_update_view = MarketOrderUpdateView.as_view()
+
+
+class MarketOrderClientTable(MarketOrderTable):
+    class Meta:
+        fields = (
+            # "status",
+            "side",
+            "security",
+            "quantity",
+            "price",
+            "status_text",
+            "created_by",
+            "modified",
+            "approve",
+            "cancel",
+        )
+
+        status_css_mappings = MarketOrderTable.Meta.status_css_mappings
+
+    name = None
+
+
+class MarketOrderClientListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SingleTableView
+):
+    """
+    Renders the list of market order for the client specified by the UUID parameter.
+    """
+
+    permission_required = "clients.view_marketorder"
+    template_name = "clients/market_order_client_list.html"
+
+    ordering = "-modified"
+
+    model = MarketOrder
+    table_class = MarketOrderClientTable
+
+    def get_queryset(self):
+        self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+        self.queryset = MarketOrder.objects.filter(client=self.client)
+
+        return super().get_queryset()
+
+    def get_context_data(self, *, object_list=None, **kwargs):
+        context = {
+            "object": self.client,
+            "zanibal_url": get_zanibal_url_for_client(self.client),
+        }
+        return super().get_context_data(**context)
+
+
+market_order_client_list_view = MarketOrderClientListView.as_view()
 
 
 class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):

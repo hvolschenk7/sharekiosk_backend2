@@ -1,8 +1,8 @@
 from django.utils.html import format_html
 from django_tables2 import tables, columns, A, TemplateColumn
 
-from atrade_backend.clients.filters import CashInstructionFilter
-from atrade_backend.clients.models import CashInstruction
+from atrade_backend.clients.filters import CashInstructionFilter, MarketOrderFilter
+from atrade_backend.clients.models import CashInstruction, MarketOrder
 from atrade_backend.core import utils
 from atrade_backend.core.html_views import HTMLTableView
 
@@ -112,3 +112,120 @@ class CashInstructionHTMLTableView(HTMLTableView):
 
 
 cash_instructions_html_table_view = CashInstructionHTMLTableView.as_view()
+
+
+class MarketOrderTable(tables.Table):
+    name = columns.Column(
+        verbose_name="Name",
+        accessor=A("client"),
+        order_by=(
+            "juristic_person_individual.contact.first_name",
+            "juristic_person_individual.contact.last_name",
+            "juristic_person_company.contact.first_name",
+            "juristic_person_company.contact.last_name",
+            "juristic_person_trust.contact.first_name",
+            "juristic_person_trust.contact.last_name",
+        ),
+        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
+    )
+
+    security = columns.Column(
+        verbose_name="Security",
+        accessor=A("security.name"),
+        order_by=A("security.name"),
+    )
+
+    status_text = columns.Column(verbose_name="Message", accessor="status_text")
+
+    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
+
+    modified = columns.DateColumn(format="D, N j, Y, G:i")
+
+    approve = TemplateColumn(
+        verbose_name="",
+        template_name="clients/market_order_approve_column.html",
+        orderable=False,
+        accessor="approve",
+    )
+
+    cancel = TemplateColumn(
+        verbose_name="",
+        template_name="clients/market_order_cancel_column.html",
+        orderable=False,
+        accessor="cancel",
+    )
+
+    class Meta:
+        model = MarketOrder
+        fields = (
+            "name",
+            "status",
+            "side",
+            "security",
+            "quantity",
+            "price",
+            "status_text",
+            "created_by",
+            "modified",
+            "approve",
+            "cancel",
+        )
+        sequence = fields
+
+        status_css_mappings = {  # Used for displaying the status badges on screen.
+            MarketOrder.STATUS_CHOICES.booked: "text-success icon-new' title='New'",
+            MarketOrder.STATUS_CHOICES.rejected: "text-danger icon-warning' title='Rejected!'",
+        }
+
+        attrs = {"class": "table text-nowrap"}
+        template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
+
+    def _get_status_css_mapping(self, status):
+        status_key = 1
+        for choice in MarketOrder.STATUS_CHOICES:
+            if status.lower() == choice[1].lower():
+                status_key = choice[0]
+                break
+
+        return self.Meta.status_css_mappings.get(status_key, "")
+
+    def render_status(self, value):
+        return format_html(
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"data-toggle='tooltip'></span>{{}}</span>",
+            value,
+        )
+
+    def render_quantity(self, value):
+        return utils.render_value(value, decimals=0)
+
+    def render_price(self, value):
+        return utils.render_value(value)
+
+
+class MarketOrderHTMLTableView(HTMLTableView):
+    template_name_suffix = ""  # Don't use usual '_list' suffix.
+    permission_required = "clients.view_marketorder"
+
+    table_class = MarketOrderTable
+    allow_empty = True
+
+    model = MarketOrder
+    queryset = MarketOrder.objects.all()
+    filterset_class = MarketOrderFilter
+
+    strict = False
+
+    ordering = "-modified"
+
+    def get_filterset(self, filterset_class):
+        kwargs = self.get_filterset_kwargs(filterset_class)
+
+        filterset = filterset_class(**kwargs)
+        filterset.filters["client_uuid"].to_field_name = "id"
+        filterset.filters["client_uuid"].field_name = "client_id"
+
+        return filterset
+
+
+market_orders_html_table_view = MarketOrderHTMLTableView.as_view()

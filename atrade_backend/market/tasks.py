@@ -98,3 +98,16 @@ def save_market_data_snapshot(message):
                 position_no=fields["position_no"],
                 defaults=fields,
             )
+
+
+# Retry forever, timeout after 5 minutes
+@dramatiq.actor(time_limit=300_000)
+def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
+    """
+    Submit a new market order to the exchange.
+
+    :param order_id: The 'id' of the MarketOrder instance to submit to the exchange.
+    :return:
+    """
+    # TODO: Implement this stub.
+    pass
