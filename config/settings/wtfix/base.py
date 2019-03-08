@@ -36,7 +36,7 @@ MARKET_DATA_SETTINGS = {
     "PASSWORD": os.getenv("PASSWORD"),
     # APPS
     "PIPELINE_APPS": [
-        "atrade_backend.market.wtfix.apps.mds.MarketDataServerApp",
+        "atrade_backend.market.wtfix.apps.data.MarketDataServerApp",
         "wtfix.apps.admin.HeartbeatApp",
         "wtfix.apps.admin.AuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
