@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static i18n humanize %}
+{% load django_tables2 %}
+
+{% block title %}
+    {% if object %}
+        Client: {{ object.id }}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    {% include "clients/client_header.html" %}
+    {% include "clients/cash_holdings_header.html" %}
+    <div class="row">
+        <div class="col">
+            <div class="hr-divider pt-3 pb-3">
+                <h3 class="hr-divider-content hr-divider-heading">
+                    Market orders
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col">
+            {% render_table table %}
+        </div>
+    </div>
+    <div class="form-group float-right">
+        <div class="">
+            <a id="registry-button" class="btn btn-outline-primary" href="{% url 'registry:transactions' %}?client_uuid={{ object.uuid }}" role="button">All Transactions</a>
+            {% if perms.clients.add_marketorder and object.is_broker_linked %}
+                <a id="new-button" class="btn btn-primary" href="{% url 'clients:market_order_create' object.uuid %}" role="button">New Order</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}

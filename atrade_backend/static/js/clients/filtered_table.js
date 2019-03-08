@@ -12,7 +12,7 @@
 
   var clientFilteredTable = {
 
-    filterCashInstructions: function ($selectElement, filteredTableElement, token) {
+    filterClient: function ($selectElement, filteredTableElement, token) {
       /**
        * Pre-selects the relevant client if a filter is active in the current URL
        * @type {URLSearchParams}

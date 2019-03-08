@@ -1,0 +1,6 @@
+{% if record.status == record.STATUS_CHOICES.booked and perms.clients.update_marketorder %}
+    <form id="id-marketorder-cancel-{{ record.id }}" action="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.cancelled %}" method="post">
+        {% csrf_token %}
+        <input id="submit-cancel-{{ record.id }}" name="submit" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit">
+    </form>
+{% endif %}

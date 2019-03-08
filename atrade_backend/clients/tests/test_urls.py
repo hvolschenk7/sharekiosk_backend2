@@ -1,3 +1,4 @@
+import uuid
 from django.urls import reverse, resolve
 
 
@@ -212,6 +213,61 @@ def test_documents_update(proto_client_individual):
     )
 
 
+def test_fica():
+    assert reverse("clients:fica_list") == f"/clients/fica/"
+    assert resolve(f"/clients/fica/").view_name == "clients:fica_list"
+
+
+def test_market_order_list():
+    assert reverse("clients:market_order_list") == f"/clients/market_orders/"
+    assert (
+        resolve(f"/clients/market_orders/").view_name
+        == "clients:market_order_list"
+    )
+
+
+def test_market_order_client_list(proto_client_individual):
+    assert (
+        reverse(
+            "clients:market_order_client_list",
+            kwargs={"uuid": proto_client_individual.uuid},
+        )
+        == f"/clients/market_order/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(f"/clients/market_order/{proto_client_individual.uuid}/").view_name
+        == "clients:market_order_client_list"
+    )
+
+
+def test_market_order_create(proto_client_individual):
+    assert (
+        reverse(
+            "clients:market_order_create",
+            kwargs={"uuid": proto_client_individual.uuid},
+        )
+        == f"/clients/market_order/create/{proto_client_individual.uuid}/"
+    )
+    assert (
+        resolve(
+            f"/clients/market_order/create/{proto_client_individual.uuid}/"
+        ).view_name
+        == "clients:market_order_create"
+    )
+
+
+def test_market_order_update():
+    order_uuid = uuid.uuid4()
+    assert (
+        reverse("clients:market_order_update", kwargs={"uuid": order_uuid, "status": "1"})
+        == f"/clients/market_order/update/{order_uuid}/1/"
+    )
+    assert (
+        resolve(f"/clients/market_order/update/{order_uuid}/1/").view_name
+        == "clients:market_order_update"
+    )
+
+
 def test_workflow(proto_client_individual):
     assert (
         reverse("clients:workflow", kwargs={"uuid": proto_client_individual.uuid})
@@ -223,11 +279,6 @@ def test_workflow(proto_client_individual):
     )
 
 
-def test_fica():
-    assert reverse("clients:fica_list") == f"/clients/fica/"
-    assert resolve(f"/clients/fica/").view_name == "clients:fica_list"
-
-
 def test_cash_instructions_table():
     assert (
         reverse("clients:cash_instructions_html_table")
@@ -236,4 +287,15 @@ def test_cash_instructions_table():
     assert (
         resolve(f"/clients/html/cash_instructions/table/").view_name
         == "clients:cash_instructions_html_table"
+    )
+
+
+def test_market_orders_table():
+    assert (
+        reverse("clients:market_orders_html_table")
+        == f"/clients/html/market_orders/table/"
+    )
+    assert (
+        resolve(f"/clients/html/market_orders/table/").view_name
+        == "clients:market_orders_html_table"
     )

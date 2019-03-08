@@ -82,12 +82,43 @@ urlpatterns = [
         views.document_update_view,
         name="documents_update",
     ),
-    path("workflow/<uuid:uuid>/", views.workflow_view, name="workflow"),
     path("fica/", views.fica_list_view, name="fica_list"),
+    path(
+        "market_orders/",
+        views.market_order_list_view,
+        name="market_order_list",
+    ),
+    path(
+        "market_order/<uuid:uuid>/",
+        views.market_order_client_list_view,
+        name="market_order_client_list",
+    ),
+    path(
+        "market_order/create/<uuid:uuid>/",
+        views.market_order_create_view,
+        name="market_order_create",
+    ),
+    path(
+        "market_order/update/<uuid:uuid>/<str:status>/",
+        views.market_order_update_view,
+        name="market_order_update",
+    ),
+    path("documents/<uuid:uuid>/", views.document_detail_view, name="documents_detail"),
+    path(
+        "documents/update/<uuid:uuid>/",
+        views.document_update_view,
+        name="documents_update",
+    ),
+    path("workflow/<uuid:uuid>/", views.workflow_view, name="workflow"),
     # Rendered HTML fragments
     path(
         "html/cash_instructions/table/",
         view=html_views.cash_instructions_html_table_view,
         name="cash_instructions_html_table",
+    ),
+    path(
+        "html/market_orders/table/",
+        view=html_views.market_orders_html_table_view,
+        name="market_orders_html_table",
     ),
 ]

@@ -57,7 +57,7 @@
                     <a class="nav-link {% if request.resolver_match.app_name == 'dashboards' %} active {% endif %}" href="{% url 'dashboards:overview' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'cash_instruction_list' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'cash_instruction_list' and request.resolver_match.url_name != 'market_order_list' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                 <li class="nav-item">
                     <a id="cash_instructions" class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">
@@ -72,6 +72,25 @@
                             {% processing_cash_instruction_count as processing_count %}
                             {% if processing_count > 0 %}
                                 <span id="pending-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Pending reconciliation">
+                                    {{ processing_count }}
+                                </span>
+                            {% endif %}
+                        </span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a id="market_orders" class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'market_order_list' %} active {% endif %}" href="{% url 'clients:market_order_list' %}">
+                        <span id="market_order_menu_option">
+                            Market Orders
+                            {% booked_market_orders_count as new_count %}
+                            {% if new_count > 0 %}
+                                <span id="new-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="New">
+                                {{ new_count }}
+                                </span>
+                            {% endif %}
+                            {% processing_market_orders_count as processing_count %}
+                            {% if processing_count > 0 %}
+                                <span id="pending-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="Pending">
                                     {{ processing_count }}
                                 </span>
                             {% endif %}

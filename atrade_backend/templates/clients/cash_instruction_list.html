@@ -62,7 +62,7 @@
         )
 
         // Initialize the user interface as soon as the page is ready.
-        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', clientFilteredTable.filterCashInstructions)
+        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', clientFilteredTable.filterClient)
 
         // Un-hide divs after 'select2' formatting is applied - reduces screen flicker.
         $('#div_id_status').removeClass('d-none')

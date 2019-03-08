@@ -30,6 +30,10 @@ class FIXField(models.Field):
         return f"{super().__repr__()[:-1]} ({self.tag})>"
 
 
+class FIXUUIDField(FIXField, models.UUIDField):
+    pass
+
+
 class FIXCharField(FIXField, models.CharField):
     pass
 
