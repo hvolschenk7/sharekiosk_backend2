@@ -4,6 +4,8 @@ from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
+from atrade_backend.market import tasks
+
 
 class TradeCaptureApp(MessageTypeHandlerApp):
 
@@ -27,3 +29,9 @@ class TradeCaptureApp(MessageTypeHandlerApp):
         )
 
         self.pipeline.send(request)
+
+    @on(MsgType.ExecutionReport)
+    def on_execution_report(self, message):
+        tasks.update_market_order.send(message)
+
+        return message

@@ -1,5 +1,6 @@
 from django.utils.html import format_html
 from django_tables2 import tables, columns, A, TemplateColumn
+from django.utils.translation import ugettext_lazy as _
 
 from atrade_backend.clients.filters import CashInstructionFilter, MarketOrderFilter
 from atrade_backend.clients.models import CashInstruction, MarketOrder
@@ -9,7 +10,7 @@ from atrade_backend.core.html_views import HTMLTableView
 
 class CashInstructionTable(tables.Table):
     name = columns.Column(
-        verbose_name="Name",
+        verbose_name=_("Name"),
         accessor=A("client"),
         order_by=(
             "juristic_person_individual.contact.first_name",
@@ -22,7 +23,7 @@ class CashInstructionTable(tables.Table):
         linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
     )
 
-    status_message = columns.Column(verbose_name="Message", accessor="status_message")
+    status_message = columns.Column(verbose_name=_("Message"), accessor="status_message")
 
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
@@ -116,7 +117,7 @@ cash_instructions_html_table_view = CashInstructionHTMLTableView.as_view()
 
 class MarketOrderTable(tables.Table):
     name = columns.Column(
-        verbose_name="Name",
+        verbose_name=_("Name"),
         accessor=A("client"),
         order_by=(
             "juristic_person_individual.contact.first_name",
@@ -126,16 +127,24 @@ class MarketOrderTable(tables.Table):
             "juristic_person_trust.contact.first_name",
             "juristic_person_trust.contact.last_name",
         ),
-        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
+        linkify=("clients:market_order_client_list", [A("client.uuid")]),
     )
 
     security = columns.Column(
-        verbose_name="Security",
+        verbose_name=_("Security"),
         accessor=A("security.name"),
         order_by=A("security.name"),
     )
+    
+    quantity_filled = columns.Column(
+        verbose_name=_("Filled"),
+    )
 
-    status_text = columns.Column(verbose_name="Message", accessor="status_text")
+    quantity_remaining = columns.Column(
+        verbose_name=_("Remaining"),
+    )
+
+    status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
@@ -163,6 +172,8 @@ class MarketOrderTable(tables.Table):
             "side",
             "security",
             "quantity",
+            "quantity_filled",
+            "quantity_remaining",
             "price",
             "status_text",
             "created_by",
@@ -197,6 +208,12 @@ class MarketOrderTable(tables.Table):
         )
 
     def render_quantity(self, value):
+        return utils.render_value(value, decimals=0)
+
+    def render_quantity_filled(self, value):
+        return utils.render_value(value, decimals=0)
+
+    def render_quantity_remaining(self, value):
         return utils.render_value(value, decimals=0)
 
     def render_price(self, value):

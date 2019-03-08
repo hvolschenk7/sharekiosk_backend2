@@ -1,10 +1,12 @@
 import logging
+from decimal import Decimal
 
 import dramatiq
 from django import db
 from django.core.exceptions import ValidationError
 from wtfix.protocol.common import Tag
 
+from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.market.models import (
     Security,
     MarketData,
@@ -81,7 +83,9 @@ def save_market_data_snapshot(message):
     security = Security.objects.get(id=message.SecurityID.as_str)
     md_entries = message.get_group(Tag.NoMDEntries)
 
-    for idx, fields in enumerate(MarketDataEntry.get_field_defaults_from_fieldset(message)):
+    for idx, fields in enumerate(
+        MarketDataEntry.get_field_defaults_from_fieldset(message)
+    ):
 
         md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
 
@@ -111,3 +115,40 @@ def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
     """
     # TODO: Implement this stub.
     pass
+
+
+@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+def update_market_order(message):
+    """
+    Update / create a MarketOrder for this message.
+
+    :param message: A Trade Capture Report FIX message (MsgType "8").
+    """
+    try:
+        client = Client.objects.get(account_id=message.Account.as_str)
+    except Client.DoesNotExist:
+        # Client does not exist - should only happen during migration
+        logger.warning(
+            f"Client with broker ID {message.Account.as_str} does not exist in broker system. "
+            f"Could not save order for message {message}."
+        )
+        return
+
+    security = Security.objects.get(id=message.SecurityID.as_str)
+
+    defaults = {
+        **{"client_id": client.id, "security_id": security.id},
+        **{
+            field: value
+            for field, value in MarketOrder.get_field_defaults_from_fieldset(
+                message
+            ).items()
+            if value is not None
+        },
+    }
+
+    defaults["quantity"] = (
+        Decimal(defaults["quantity_filled"]) + Decimal(defaults["quantity_remaining"])
+    )
+
+    MarketOrder.objects.update_or_create(id=defaults.pop("id"), defaults=defaults)

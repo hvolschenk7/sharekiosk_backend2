@@ -124,6 +124,21 @@ class IndividualAdmin(admin.ModelAdmin):
     list_filter = ("created", "modified")
 
 
+@admin.register(models.MarketOrder)
+class MarketOrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "client",
+        "side",
+        "security",
+        "quantity",
+        "price",
+        "created",
+        "modified",
+    )
+    search_fields = ("client__account_id",)
+    list_filter = ("side", "security", "created", "modified")
+
+
 @admin.register(models.PostalAddress)
 class PostalAddressAdmin(admin.ModelAdmin):
     list_display = (

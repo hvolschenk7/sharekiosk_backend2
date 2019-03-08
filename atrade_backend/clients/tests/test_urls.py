@@ -259,7 +259,7 @@ def test_market_order_create(proto_client_individual):
 def test_market_order_update():
     order_uuid = uuid.uuid4()
     assert (
-        reverse("clients:market_order_update", kwargs={"uuid": order_uuid, "status": "1"})
+        reverse("clients:market_order_update", kwargs={"id": order_uuid, "status": "1"})
         == f"/clients/market_order/update/{order_uuid}/1/"
     )
     assert (

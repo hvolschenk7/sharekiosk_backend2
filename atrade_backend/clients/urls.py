@@ -99,7 +99,7 @@ urlpatterns = [
         name="market_order_create",
     ),
     path(
-        "market_order/update/<uuid:uuid>/<str:status>/",
+        "market_order/update/<str:id>/<str:status>/",
         views.market_order_update_view,
         name="market_order_update",
     ),

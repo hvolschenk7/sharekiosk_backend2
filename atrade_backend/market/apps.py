@@ -1,7 +1,7 @@
 from django.apps import AppConfig
 
 
-class MDSConfig(AppConfig):
+class MarketConfig(AppConfig):
 
     name = "atrade_backend.market"
-    verbose_name = "Market Data Server"
+    verbose_name = "Market Data"
