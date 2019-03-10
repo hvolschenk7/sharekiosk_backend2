@@ -1,6 +1,10 @@
+import base64
+import pickle
 import uuid
 
+import requests
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.message.admin import TestRequestMessage
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
@@ -13,8 +17,15 @@ class TradeCaptureApp(MessageTypeHandlerApp):
 
     @on(MsgType.Logon)
     def on_logon(self, message):
-        self.send_trade_capture_report_request()
+        # self.send_trade_capture_report_request()
+        self.send_test_message()
         return message
+
+    def send_test_message(self):
+        pickled = pickle.dumps(TestRequestMessage("TEST123"))
+        pickled_b64 = base64.b64encode(pickled)
+
+        requests.post("http://localhost:5000/send", data={"message": pickled_b64})
 
     def send_trade_capture_report_request(self, req_id=None):
         if req_id is None:

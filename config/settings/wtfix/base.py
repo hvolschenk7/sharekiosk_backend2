@@ -41,6 +41,7 @@ MARKET_DATA_SETTINGS = {
         "wtfix.apps.admin.AuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
         "wtfix.apps.parsers.RawMessageParserApp",
+        "wtfix.apps.utils.LoggingApp",
         "wtfix.apps.wire.WireCommsApp",
         "wtfix.apps.sessions.ClientSessionApp",
     ],
@@ -84,10 +85,12 @@ ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "atrade_backend.market.wtfix.apps.orders.TradeCaptureApp",
+    "wtfix.apps.api.rest.RESTfulServiceApp",
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",
     "wtfix.apps.parsers.RawMessageParserApp",
+    "wtfix.apps.utils.LoggingApp",
     "wtfix.apps.wire.WireCommsApp",
     "wtfix.apps.sessions.ClientSessionApp",
 ]
