@@ -110,6 +110,7 @@ CACHES = {
 # ------------------------------------------------------------------------------
 # https://github.com/andymccurdy/redis-py
 REDIS_URL = os.getenv("REDIS_URL")
+REDIS_QUEUE_URL = os.getenv("REDIS_QUEUE_URL")
 
 # URLS
 # ------------------------------------------------------------------------------
@@ -429,7 +430,7 @@ EXPLORER_TOKEN = "4f06da499af608fa22de620c54963ba1cbed245fcdb0fe72"
 # https://github.com/Bogdanp/django_dramatiq
 DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.redis.RedisBroker",
-    "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_URL)},
+    "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_QUEUE_URL)},
     "MIDDLEWARE": [
         "atrade_backend.taskapp.middleware.LoggingMiddleware",
         "dramatiq.middleware.AgeLimit",
