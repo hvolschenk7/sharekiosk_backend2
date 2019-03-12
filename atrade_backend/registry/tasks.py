@@ -399,6 +399,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             instruction.save(update_fields=["status", "status_message"])
 
             logger.info(f"Processed cash instruction '{instruction}'.")
+
+            return  # Success, return to avoid catch-all exception below
+
         else:
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed
@@ -406,7 +409,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
 
-            raise ResultError(
-                f"Processing of cash instruction '{instruction}' failed: "
-                f"{response['Reason']}."
-            )
+    # We need the 'atomic' block to complete successfully so that status changes can be committed.
+    # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+    raise ResultError(
+        f"Processing of cash instruction '{instruction}' failed: "
+        f"{response['Reason']}."
+    )
