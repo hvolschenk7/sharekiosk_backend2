@@ -974,7 +974,7 @@ class MarketOrderUpdateView(
         return self.request.META["HTTP_REFERER"]
 
     def post(self, request, *args, **kwargs):
-        self.order = get_object_or_404(MarketOrder, id=kwargs["uuid"])
+        self.order = get_object_or_404(MarketOrder, id=kwargs["id"])
 
         # Set the status as well as the user that made the change.
         status = kwargs["status"]
@@ -1026,21 +1026,21 @@ class MarketOrderUpdateView(
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_market_order that
         # follows
-        market_tasks.submit_market_order.send_with_options(
-            args=(
-                self.order.id,
-                broker.registry_id,
-                self.request.user.broker_rep_id.registry_id,
-            ),
-            delay=delay,
-            log_failures=True,
-        )
-
-        # market_tasks.submit_market_order(
-        #     self.order.id,
-        #     broker.registry_id,
-        #     self.request.user.broker_rep_id.registry_id,
+        # market_tasks.submit_market_order.send_with_options(
+        #     args=(
+        #         self.order.id,
+        #         broker.registry_id,
+        #         self.request.user.broker_rep_id.registry_id,
+        #     ),
+        #     delay=delay,
+        #     log_failures=True,
         # )
+
+        market_tasks.submit_market_order(
+            self.order.id,
+            broker.registry_id,
+            self.request.user.broker_rep_id.registry_id,
+        )
 
         return message
 

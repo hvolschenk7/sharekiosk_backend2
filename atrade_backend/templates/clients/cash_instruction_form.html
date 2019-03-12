@@ -13,26 +13,30 @@
     {% include "clients/client_header.html" %}
     {% include "clients/cash_holdings_header.html" %}
     {% if perms.clients.add_cashinstruction %}
-        <form id="id-cashinstruction-add" action="{% url 'clients:cash_instruction_create' object.uuid %}" method="post">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Cash instruction</h5>
-                    <span class="card-text">
-                        <div class="form-row">
-                            {% crispy form helper %}
-                        </div>
-                        <div class="form-row pt-3">
-                            <div class="col">
-                                <div class="form-group float-right">
-                                    <a class="btn btn-outline-primary" href="{% url 'clients:cash_instruction_client_list' object.uuid %}" role="button">Cancel</a>
-                                    <input name="submit" value="Submit" class="btn btn-primary" id="submit-id-submit" type="submit">
+        <div class="row">
+            <div class="col">
+                <form id="id-cashinstruction-add" action="{% url 'clients:cash_instruction_create' object.uuid %}" method="post">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Cash instruction</h5>
+                            <span class="card-text">
+                                <div class="form-row">
+                                    {% crispy form helper %}
                                 </div>
-                            </div>
+                                <div class="form-row pt-3">
+                                    <div class="col">
+                                        <div class="form-group float-right">
+                                            <a class="btn btn-outline-primary" href="{% url 'clients:cash_instruction_client_list' object.uuid %}" role="button">Cancel</a>
+                                            <input name="submit" value="Submit" class="btn btn-primary" id="submit-id-submit" type="submit">
+                                        </div>
+                                    </div>
+                                </div>
+                            </span>
                         </div>
-                    </span>
-                </div>
+                    </div>
+                </form>
             </div>
-        </form>
+        </div>
     {% endif %}
 </div>
 

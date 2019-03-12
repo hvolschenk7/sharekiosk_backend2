@@ -160,6 +160,7 @@
     // Alias for $(document).ready()
     $(function () {
         let cashInstructionList = '{% url 'clients:cash_instruction_list' %}'
+        let markerOrderList = '{% url 'clients:market_order_list' %}'
 
         $('#cash_instructions').click(function(event) {
 
@@ -171,6 +172,18 @@
             }
 
             window.location.href = cashInstructionList
+        });
+
+        $('#market_orders').click(function(event) {
+
+            event.preventDefault()
+            if (event.target.id === 'new-badge') {
+                markerOrderList += '?status=b'
+            } else if (event.target.id === 'pending-badge') {
+                markerOrderList += '?status=p&status=s'
+            }
+
+            window.location.href = markerOrderList
         });
     })
     </script>

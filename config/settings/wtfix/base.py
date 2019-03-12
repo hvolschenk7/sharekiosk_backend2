@@ -40,8 +40,9 @@ MARKET_DATA_SETTINGS = {
         "wtfix.apps.admin.HeartbeatApp",
         "wtfix.apps.admin.AuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
+        "wtfix.apps.utils.InboundLoggingApp",
         "wtfix.apps.parsers.RawMessageParserApp",
-        "wtfix.apps.utils.LoggingApp",
+        "wtfix.apps.utils.OutboundLoggingApp",
         "wtfix.apps.wire.WireCommsApp",
         "wtfix.apps.sessions.ClientSessionApp",
     ],
@@ -90,8 +91,9 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "wtfix.apps.admin.AuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",
     "wtfix.apps.parsers.RawMessageParserApp",
-    "wtfix.apps.utils.LoggingApp",
-    "wtfix.apps.wire.WireCommsApp",
+    "wtfix.apps.utils.InboundLoggingApp",
+    "wtfix.apps.parsers.RawMessageParserApp",
+    "wtfix.apps.utils.OutboundLoggingApp",
     "wtfix.apps.sessions.ClientSessionApp",
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {

@@ -203,5 +203,6 @@ class MarketOrderQueryset(models.QuerySet):
         from atrade_backend.clients.models import MarketOrder
 
         return self.filter(
-            Q(status=MarketOrder.STATUS_CHOICES.new)
+            Q(status=MarketOrder.STATUS_CHOICES.pending)
+            | Q(status=MarketOrder.STATUS_CHOICES.submitted)
         )

@@ -1,11 +1,20 @@
+import base64
+import json
 import logging
+import pickle
+import textwrap
 from decimal import Decimal
 
 import dramatiq
+import requests
 from django import db
 from django.core.exceptions import ValidationError
-from wtfix.protocol.common import Tag
+from django.db import transaction
+from dramatiq.results import ResultError
+from django.utils import timezone
+from wtfix.protocol.common import Tag, MsgType
 
+from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.market.models import (
     Security,
@@ -113,8 +122,58 @@ def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
     :param order_id: The 'id' of the MarketOrder instance to submit to the exchange.
     :return:
     """
-    # TODO: Implement this stub.
-    pass
+
+    Broker.objects.get(registry_id=broker_registry_id).activate()
+
+    with transaction.atomic():
+        instruction = (
+            MarketOrder.objects.select_related("client", "security")
+            .select_for_update(of=("self",))
+            .get(id=order_id)
+        )
+
+        if (
+            not instruction.status == MarketOrder.STATUS_CHOICES.pending
+            or instruction.status == MarketOrder.STATUS_CHOICES.failed
+        ):
+            # Only process pending order that have not been submitted to the market yet, or orders that failed to
+            # submit on previous attempts.
+            return
+
+        order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
+        del order_msg[Tag.OrdStatus]  # Never submit status to the market
+
+        pickled = pickle.dumps(order_msg)
+        pickled_b64 = base64.b64encode(pickled)
+
+        response = requests.post(
+            "http://localhost:5000/send", data={"message": pickled_b64}
+        )
+        result = json.loads(response.content)
+
+        if result["success"] is True:
+            # Success
+            instruction.status = MarketOrder.STATUS_CHOICES.submitted
+            instruction.status_text = f"Submitted at {timezone.localtime()}."
+
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["status", "status_text"])
+
+            logger.info(f"Processed market order '{instruction}'.")
+        else:
+            # Failed
+            instruction.status = MarketOrder.STATUS_CHOICES.failed
+            instruction.status_text = textwrap.shorten(
+                f"Submission failed: {result['message']} ({timezone.localtime()}).",
+                width=64
+            )
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["status", "status_text"])
+
+            raise ResultError(
+                f"Submission of market order '{instruction}' failed: "
+                f"{result['message']}."
+            )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -147,8 +206,8 @@ def update_market_order(message):
         },
     }
 
-    defaults["quantity"] = (
-        Decimal(defaults["quantity_filled"]) + Decimal(defaults["quantity_remaining"])
+    defaults["quantity"] = Decimal(defaults["quantity_filled"]) + Decimal(
+        defaults["quantity_remaining"]
     )
 
     MarketOrder.objects.update_or_create(id=defaults.pop("id"), defaults=defaults)

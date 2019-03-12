@@ -107,10 +107,10 @@ def can_connect(host, port):
 
 def get_django_tables2_html(context, request, template_name=None):
     """
-    Based on django_tables2.templatetags.render_table. Given a fully populated context, returns the rendered HTML
-    for the django_tables2 table.
-
+    Based on django_tables2.templatetags.RenderTableNode. Given a fully populated context, returns the rendered HTML
+    for the django_tables
     Useful for AJAX calls that only need to update the table's content.
+
     :param context: Django context. Must contain a fully initialized 'table' object (either the queryset of results to
                     display in the table or a tables.TableBase object).
     :param request: The request object for rendering the table.

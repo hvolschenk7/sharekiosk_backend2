@@ -1,4 +1,9 @@
+from wtfix.message.message import generic_message_factory
+from wtfix.protocol.common import Tag
+
+
 class FIXMessageMixin:
+
     @classmethod
     def get_field_defaults_from_fieldset(cls, fieldset):
         """
@@ -21,3 +26,19 @@ class FIXMessageMixin:
             data[f.attname] = value
 
         return data
+
+    def generate_fix_message(self, msg_type, *extra):
+        fields = [(Tag.MsgType, msg_type)]
+        fields += extra
+
+        for f in self._meta.concrete_fields:
+            fix_tag = getattr(f, "tag", None)
+            if fix_tag is None:
+                # Not a FIX field - ignore
+                continue
+
+            value = getattr(self, f.name)
+            if value is not None:
+                fields.append((fix_tag, str(value)))
+
+        return generic_message_factory(*fields)

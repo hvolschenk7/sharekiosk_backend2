@@ -8,6 +8,7 @@ from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 
+from atrade_backend.market.models import Security
 from ..core.forms import NestedModelForm
 from .models import (
     Client,
@@ -27,7 +28,8 @@ from .models import (
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
     CashInstruction,
-    MarketOrder)
+    MarketOrder,
+)
 
 
 class ClientAutoCompleteForm(Form):
@@ -518,19 +520,47 @@ class CashInstructionFormHelper(FormHelper):
 class MarketOrderForm(ModelForm):
     class Meta:
         model = MarketOrder
-        fields = ["client", "side", "quantity", "price"]
+        fields = ["client", "security", "side", "quantity", "price", "time_in_force"]
+
+    security = ModelChoiceField(
+        queryset=Security.objects.all(),
+        widget=autocomplete.ModelSelect2(
+            attrs={"data-placeholder": _("Security name or symbol")}
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        """
+        Wait until the form is being constructed before setting the widget URL.
+
+        Avoids referential import issues on 'reverse' method call.
+        :param args: The standard form arguments.
+        :param kwargs: The standard form keyword arguments.
+        """
+        super().__init__(*args, **kwargs)
+        self.fields["security"].widget.url = reverse("market:autocomplete")
 
 
 class MarketOrderFormHelper(FormHelper):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.form_class = "form-inline"
-
         self.layout = Layout(
-            Field(
-                "side", css_class="custom-select", wrapper_class="col-md-2"
+            Div(
+                Div(
+                    Field("security", wrapper_class="col-md-7"),
+                    Field(
+                        "time_in_force",
+                        css_class="custom-select", wrapper_class="col-md-5",
+                    ),
+                    css_class="row",
+                ),
+                Div(
+                    Field("side", css_class="custom-select", wrapper_class="col-md-2"),
+                    Div("quantity", css_class="col-md-5"),
+                    Div("price", css_class="col-md-5"),
+                    css_class="row",
+                ),
+                css_class="col"
             ),
-            Div("quantity", css_class="col-md-5"),
-            Div("price", css_class="col-md-5"),
         )

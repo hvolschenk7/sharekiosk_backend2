@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.http import Http404
 from django.template import Context
+from django.template.context import _builtin_context_processors
 from django.views.generic.base import View
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin
@@ -62,7 +63,10 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
         :param context: The context that has been generated so far
         """
         # TODO: Is there a Django-standard way of rendering the template with this context instead?
-        for context_processor in settings.TEMPLATES[0]["OPTIONS"]["context_processors"]:
+        context_processors = settings.TEMPLATES[0]["OPTIONS"]["context_processors"]
+        context_processors += _builtin_context_processors
+
+        for context_processor in context_processors:
 
             mod_name, func_name = context_processor.rsplit(".", 1)
             module = importlib.import_module(mod_name)

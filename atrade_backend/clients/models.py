@@ -21,6 +21,7 @@ from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
+from wtfix.protocol.common import Tag
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.core.wtfix import fields
@@ -1738,6 +1739,11 @@ class CashInstruction(AuditedModel):
         return f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
 
 
+def _uuid_hex():
+    # Needed to set default ID for new MarketOrders below
+    return uuid.uuid4().hex
+
+
 class MarketOrder(FIXMessageMixin, AuditedModel):
     SIDE_CHOICES = Choices(("1", "buy", _("Buy")), ("2", "sell", _("Sell")))
     TIME_IN_FORCE_CHOICES = Choices(
@@ -1756,6 +1762,8 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         ("b", "booked", _("Booked")),
         ("p", "pending", _("Pending")),
         ("c", "cancelled", _("Cancelled")),
+        ("s", "submitted", _("Submitted")),
+        ("f", "failed", _("Failed")),
         ("0", "new", _("New")),
         ("1", "partially_filled", _("Partially filled")),
         ("2", "filled", _("Filled")),
@@ -1771,7 +1779,7 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         tag=11,
         primary_key=True,
         max_length=32,
-        default=uuid.uuid4,
+        default=_uuid_hex,
         editable=False,
         help_text=_("Required. Order identifier assigned by the client."),
     )
@@ -1844,7 +1852,7 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
     status_text = fields.FIXCharField(
         _("status text"),
         tag=58,
-        max_length=50,
+        max_length=64,
         null=True,
         blank=True,
         help_text=_("Description or reason for the current status."),
@@ -1907,3 +1915,16 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
     change_tracker = AuditedModelFieldTracker()
 
     objects = MarketOrderQueryset.as_manager()
+
+    def generate_fix_message(self, msg_type, *extra):
+        fields_ = [
+            (Tag.Account, self.client.account_id),
+            (Tag.Symbol, self.security.symbol),
+            (Tag.TransactTime, datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")),
+            (Tag.ExDestination, self.security.ex_destination),
+            (Tag.SecurityType, self.security.security_type)
+        ]
+
+        fields_ += extra
+
+        return super().generate_fix_message(msg_type, *fields_)

@@ -1,10 +1,13 @@
 from django.urls import path
 
+from atrade_backend.market import views
 from .api import views as api_views
 
 app_name = "market"
 
 urlpatterns = [
+    # Views
+    path("autocomplete/", view=views.security_autocomplete_view, name="autocomplete"),
     # APIs
     path(
         "api/v1/securities/",

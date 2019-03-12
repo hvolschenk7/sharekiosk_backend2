@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django_tenants.utils import get_public_schema_name
+from dramatiq.results import ResultError
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.registry import utils
@@ -322,7 +323,7 @@ def update_registry_client_record(client_id, broker_registry_id):
             f"{registry_client['ClientID']}, Account: {registry_client['Account']}, BrokerID: {registry_client['BrokerID']}."
         )
     else:
-        logger.error(
+        raise ResultError(
             f"Error updating registry client record for {client}: "
             f"{response['ResponseId']} - {response['Reason']}."
         )
@@ -354,8 +355,12 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             .select_for_update(of=("self",))
             .get(id=instruction_id)
         )
-        if not instruction.status == CashInstruction.STATUS_CHOICES.pending:
-            # Nothing to do
+        if not (
+            instruction.status == CashInstruction.STATUS_CHOICES.pending
+            or instruction.status == CashInstruction.STATUS_CHOICES.failed
+        ):
+            # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
+            # a previous attempt failed. Nothing to do.
             return
 
         extra = {}
@@ -388,9 +393,7 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         if response["Result"] == 1:
             # Success
             instruction.status = CashInstruction.STATUS_CHOICES.processed
-            instruction.status_message = (
-                f"Successfully processed by registry at {timezone.localtime()}."
-            )
+            instruction.status_message = f"Successfully processed by registry at {timezone.localtime()}."
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
@@ -399,13 +402,11 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         else:
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed
-            instruction.status_message = (
-                f"Processing failed at {timezone.localtime()}: {response['Reason']}."
-            )
+            instruction.status_message = f"Processing failed at {timezone.localtime()}: {response['Reason']}."
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
 
-            logger.error(
+            raise ResultError(
                 f"Processing of cash instruction '{instruction}' failed: "
                 f"{response['Reason']}."
             )

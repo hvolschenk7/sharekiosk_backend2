@@ -2,6 +2,14 @@ from django.urls import reverse, resolve
 from faker import Faker
 
 
+def test_security_autocomplete_view():
+    assert reverse("market:autocomplete") == f"/market/autocomplete/"
+    assert (
+        resolve(f"/market/autocomplete/").view_name
+        == "market:autocomplete"
+    )
+
+
 def test_security_list_view_v1():
     assert reverse("market:security_list_view_v1") == f"/market/api/v1/securities/"
     assert (
