@@ -34,7 +34,8 @@ from ..clients.queries import (
     ClientQueryset,
     DocumentTypeQueryset,
     CashInstructionQueryset,
-    MarketOrderQueryset)
+    MarketOrderQueryset,
+)
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
@@ -1288,6 +1289,105 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         return self.registry_cash_available + self.pending_withdrawals
 
+    def _get_security_holdings_pair(self, security=None, holdings=None):
+        """
+        Convenience method: given either a security or a holdings record, try to find the matching other.
+
+        :param security: The Security object to find.
+        :param holdings: The Holdings object to find.
+        :return: A security, holdings tuple.
+        :raises: ValueError if neither values are provided, or both values are provided but cannot be matched.
+        """
+        if security is None and holdings is None:
+            raise ValueError(
+                _("Need to provide either a security or a holdings record to match.")
+            )
+
+        if holdings is None:
+            try:
+                holdings = Holdings.objects.get(
+                    account_id=self.account_id, symbol=security.symbol
+                )
+            except Holdings.DoesNotExist:
+                # Client does not currently hold this security
+                return security, None
+
+        if security is None:
+            # Don't catch DoesNotExist exception here. Failing to find the security is an error that cannot be
+            # recovered from.
+            security = Security.objects.get(symbol=holdings.symbol)
+
+        elif security.symbol != holdings.symbol:
+            raise ValueError(
+                f"Mismatch between security ({security.symbol}) and holdings ({holdings.symbol}) records provided."
+            )
+
+        return security, holdings
+
+    @cached_property
+    def new_instruction_count(self):
+        return self.instructions.filter(status=CashInstruction.STATUS_CHOICES.new).count()
+
+    @cached_property
+    def processing_instruction_count(self):
+        return self.instructions.filter(
+            Q(status=CashInstruction.STATUS_CHOICES.pending)
+            | Q(status=CashInstruction.STATUS_CHOICES.processed)
+        ).count()
+
+    def get_unsynced_locked(self, security=None, holdings=None):
+        """
+        Calculate the number of securities that are ACTUALLY locked (i.e. sell orders that have been submitted since
+        the last time that we 'pulled_holdings' for this client.
+
+        :param security: The Security object to check.
+        :param holdings: A holdings record that contains a security 'symbol'.
+        :return: The total quantity of unsynced sells for this security that have been submitted by this client.
+        """
+        security, holdings = self._get_security_holdings_pair(
+            security=security, holdings=holdings
+        )
+
+        if holdings is None:
+            return (
+                0
+            )  # If the client does not hold the share than nothing can be locked, right?
+
+        unsynced_locked = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            security__id=security.id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            created__gt=holdings.modified,
+        ).aggregate(Sum("quantity"))
+
+        return unsynced_locked["quantity__sum"]
+
+    def get_unsynced_available(self, security=None, holdings=None):
+        """
+        Calculate the number of securities that are ACTUALLY available (i.e. excluding sell orders that have been
+        submitted since the last time that we 'pulled_holdings' for this client.
+        """
+        security, holdings = self._get_security_holdings_pair(
+            security=security, holdings=holdings
+        )
+
+        if holdings is None:
+            return 0
+
+        unsynced_locked = self.get_unsynced_locked(security)
+        return holdings.available_security - unsynced_locked
+
+    @cached_property
+    def booked_orders_count(self):
+        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.booked).count()
+
+    @cached_property
+    def processing_orders_count(self):
+        return self.orders.filter(
+            Q(status=MarketOrder.STATUS_CHOICES.pending)
+            | Q(status=MarketOrder.STATUS_CHOICES.submitted)
+        ).count()
+
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 
@@ -1922,9 +2022,56 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
             (Tag.Symbol, self.security.symbol),
             (Tag.TransactTime, datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")),
             (Tag.ExDestination, self.security.ex_destination),
-            (Tag.SecurityType, self.security.security_type)
+            (Tag.SecurityType, self.security.security_type),
         ]
 
         fields_ += extra
 
         return super().generate_fix_message(msg_type, *fields_)
+
+    def clean(self):
+        if self.side == self.SIDE_CHOICES.sell:
+            # Check that client owns enough shares to sell
+            try:
+                actual_available = self.client.get_unsynced_available(
+                    security=self.security
+                )
+                if actual_available == 0:
+                    raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
+
+                if actual_available < self.quantity:
+                    raise ValidationError(
+                        {
+                            "quantity": ValidationError(
+                                _("Only %(qty)s '%(id)s' shares available to sell."),
+                                code="no_holdings",
+                                params={
+                                    "qty": actual_available,
+                                    "id": self.security.name,
+                                },
+                            )
+                        }
+                    )
+
+            except Holdings.DoesNotExist:
+                raise ValidationError(
+                    {
+                        "security": ValidationError(
+                            _("No '%(id)s' shares available to sell."),
+                            code="no_holdings",
+                            params={"id": self.security.name},
+                        )
+                    }
+                )
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        self.full_clean()  # Always apply validation so that we do not inadevertently submit invalid orders to the market.
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )

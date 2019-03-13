@@ -6,7 +6,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
 from django.core.exceptions import ValidationError, SuspiciousOperation
 from django.db import connection
-from django.db.models import Q
+from django.db.models import Q, Min
 from django.forms import modelformset_factory, modelform_factory
 from django.http import HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
@@ -22,7 +22,7 @@ from django.views.generic import (
     RedirectView,
     TemplateView,
 )
-from django_tables2 import columns, tables, SingleTableView, A
+from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
@@ -30,11 +30,15 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
-    MarketOrderFilter, MarketOrderFilterHelper)
+    MarketOrderFilter,
+    MarketOrderFilterHelper,
+)
 from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks as registry_tasks
 from atrade_backend.market import tasks as market_tasks
+from atrade_backend.registry.html_views import HoldingsTable
+from atrade_backend.registry.models import Holdings
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (
@@ -45,7 +49,8 @@ from .models import (
     JuristicPersonMixin,
     Trust,
     CashInstruction,
-    MarketOrder)
+    MarketOrder,
+)
 from .forms import (
     IndividualClientForm,
     CompanyClientForm,
@@ -54,7 +59,9 @@ from .forms import (
     TrustClientForm,
     CashInstructionForm,
     CashInstructionFormHelper,
-    MarketOrderForm, MarketOrderFormHelper)
+    MarketOrderForm,
+    MarketOrderFormHelper,
+)
 
 
 def _remove_alternate_contact_form_if_empty(forms):
@@ -135,6 +142,7 @@ class CashInstructionClientTable(CashInstructionTable):
         )
 
         status_css_mappings = CashInstructionTable.Meta.status_css_mappings
+        template_name = "django_tables2/bootstrap4-responsive.html"
 
     name = None
 
@@ -438,11 +446,10 @@ class ClientAccountIDRedirectView(RedirectView):
     Given an account ID, redirect to the detail page of the corresponding Client.
     """
 
-    def get_redirect_url(self, *args, **kwargs):
-        account_id = kwargs["account_id"]
+    def get_redirect_url(self, account_id, view_name, *args, **kwargs):
         client = get_object_or_404(Client, account_id=account_id)
 
-        return reverse("clients:detail", kwargs={"uuid": client.uuid})
+        return reverse(f"clients:{view_name}", kwargs={"uuid": client.uuid})
 
 
 client_account_id_redirect_view = ClientAccountIDRedirectView.as_view()
@@ -858,9 +865,7 @@ class DocumentUpdateView(DocumentView):
 document_update_view = DocumentUpdateView.as_view()
 
 
-class MarketOrderListView(
-    LoginRequiredMixin, PermissionRequiredMixin, TemplateView
-):
+class MarketOrderListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     """
     Renders the list of market orders for the client specified by the UUID parameter.
     """
@@ -884,14 +889,68 @@ class MarketOrderListView(
 market_order_list_view = MarketOrderListView.as_view()
 
 
+class HoldingsClientTable(HoldingsTable):
+    class Meta:
+        template_name = "django_tables2/bootstrap4-responsive.html"
+
+    account_id = None
+    modified = None
+
+    @classmethod
+    def prep_client_table_data(self, queryset, client):
+        """
+        Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
+        fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
+
+        This method moves the field values to a generic 'available', 'locked' and 'balance' column instead to
+        increase readability.
+
+        :return: Table data for the SingleTableView with consolidated holdings information.
+        """
+        data = []
+
+        for holdings in queryset:
+            locked = holdings.locked_security
+            available = holdings.available_security
+
+            unsynced_locked = client.get_unsynced_locked(holdings=holdings)
+            if unsynced_locked > 0:
+                locked = f"{utils.render_value(locked + unsynced_locked, decimals=0)} " \
+                         f"(+{utils.render_value(unsynced_locked, decimals=0)})"
+
+                available = f"{utils.render_value(available - unsynced_locked, decimals=0)} " \
+                            f"(-{utils.render_value(unsynced_locked, decimals=0)})"
+
+            data.append(
+                {
+                    "symbol": holdings.symbol,
+                    "balance": holdings.security_balance,
+                    "locked": locked,
+                    "available": available,
+                }
+            )
+
+        return self._sort_table_data(data)
+
+
 class MarketOrderCreateView(
-    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SuccessMessageMixin,
+    SingleTableView,
+    CreateView,
 ):
     permission_required = "clients.add_marketorder"
     template_name = "clients/market_order_form.html"
 
     model = MarketOrder
     form_class = MarketOrderForm
+    table_class = HoldingsClientTable
+
+    object = None
+    object_list = None
+
+    last_sync = None
 
     def get_success_url(self):
         return reverse(
@@ -906,6 +965,11 @@ class MarketOrderCreateView(
     def error_message(self):
         return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
 
+    def get(self, request, *args, **kwargs):
+        self.object = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+
+        return super().get(request, *args, **kwargs)
+
     def get_form_kwargs(self):
         """
         :return: The form context, with the client ID injected into the context for the form that will be submitted.
@@ -913,26 +977,51 @@ class MarketOrderCreateView(
         kwargs = super().get_form_kwargs()
 
         if self.request.method.lower() in ("post", "put"):
-            client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-            if not client.is_broker_linked:
+
+            self.object = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+
+            if not self.object.is_broker_linked:
                 # UI only allows loading market orders for broker-linked clients - something suspicious here...
                 raise SuspiciousOperation(
-                    f"Cannot create market order: client '{client}' has not been broker linked yet."
+                    f"Cannot create market order: client '{self.object}' has not been broker linked yet."
                 )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({"client": str(client.id)})
+            kwargs["data"].update({"client": str(self.object.id)})
+
         return kwargs
+
+    def get_queryset(self):
+        queryset = Holdings.objects.filter(account_id=self.object.account_id).exclude(
+            symbol__exact=Holdings.CASH_SYMBOL
+        )
+        self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
+
+        return queryset
+
+    def get_table_data(self):
+        self.object_list = HoldingsClientTable.prep_client_table_data(
+            self.get_queryset(), self.object
+        )
+
+        return super().get_table_data()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
         helper = MarketOrderFormHelper()
 
-        context["object"] = client
-        context["helper"] = helper
-        context["zanibal_url"] = get_zanibal_url_for_client(client)
+        context.update(
+            {
+                "object": self.object,
+                "tables": [
+                    context["table"]
+                ],  # Generic client header template expects a list of tables.
+                "helper": helper,
+                "last_sync": self.last_sync,
+                "zanibal_url": get_zanibal_url_for_client(self.object),
+            }
+        )
 
         return context
 
@@ -993,9 +1082,7 @@ class MarketOrderUpdateView(
                 self.order.status_message = f"{status_text} by {request.user}"
                 self.order.save()
 
-                messages.success(
-                    self.request, f"Market order {status_text.lower()}!"
-                )
+                messages.success(self.request, f"Market order {status_text.lower()}!")
 
         except ValidationError as e:
             messages.error(self.request, " ".join(e.messages))
@@ -1066,12 +1153,14 @@ class MarketOrderClientTable(MarketOrderTable):
         )
 
         status_css_mappings = MarketOrderTable.Meta.status_css_mappings
+        template_name = "django_tables2/bootstrap4-responsive.html"
+        attrs = {"class": "table text-nowrap"}
 
     name = None
 
 
 class MarketOrderClientListView(
-    LoginRequiredMixin, PermissionRequiredMixin, SingleTableView
+    LoginRequiredMixin, PermissionRequiredMixin, MultiTableMixin, TemplateView
 ):
     """
     Renders the list of market order for the client specified by the UUID parameter.
@@ -1080,23 +1169,53 @@ class MarketOrderClientListView(
     permission_required = "clients.view_marketorder"
     template_name = "clients/market_order_client_list.html"
 
+    client = None
+
     ordering = "-modified"
 
     model = MarketOrder
-    table_class = MarketOrderClientTable
+    tables = [HoldingsClientTable, MarketOrderClientTable]
+    tables_data = None
+    table_pagination = {"per_page": 10}
 
-    def get_queryset(self):
-        self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-        self.queryset = MarketOrder.objects.filter(client=self.client)
+    def get_client_holdings_queryset(self):
+        queryset = Holdings.objects.filter(account_id=self.client.account_id).exclude(
+            symbol__exact=Holdings.CASH_SYMBOL
+        )
+        self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
-        return super().get_queryset()
+        return queryset
+
+    def get_market_orders_queryset(self):
+        queryset = MarketOrder.objects.filter(client=self.client)
+
+        return queryset
+
+    def get_tables_data(self):
+
+        self.tables_data = [
+            HoldingsClientTable.prep_client_table_data(
+                self.get_client_holdings_queryset(), self.client
+            ),
+            self.get_market_orders_queryset(),
+        ]
+
+        return super().get_tables_data()
 
     def get_context_data(self, *, object_list=None, **kwargs):
-        context = {
-            "object": self.client,
-            "zanibal_url": get_zanibal_url_for_client(self.client),
-        }
-        return super().get_context_data(**context)
+        self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
+
+        context = super().get_context_data(**kwargs)
+
+        context.update(
+            {
+                "object": self.client,
+                "last_sync": self.last_sync,
+                "zanibal_url": get_zanibal_url_for_client(self.client),
+            }
+        )
+
+        return context
 
 
 market_order_client_list_view = MarketOrderClientListView.as_view()

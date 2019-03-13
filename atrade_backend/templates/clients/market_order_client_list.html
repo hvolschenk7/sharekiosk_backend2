@@ -11,7 +11,7 @@
 {% block content %}
 <div class="col-md-9 content mt-md-4 mb-md-4">
     {% include "clients/client_header.html" %}
-    {% include "clients/cash_holdings_header.html" %}
+    {% include "clients/portfolio_holdings_header.html" %}
     <div class="row">
         <div class="col">
             <div class="hr-divider pt-3 pb-3">
@@ -23,7 +23,7 @@
     </div>
     <div class="row">
         <div class="col">
-            {% render_table table %}
+            {% render_table tables.1 %}
         </div>
     </div>
     <div class="form-group float-right">

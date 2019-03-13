@@ -3,6 +3,7 @@ from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.forms import Form, ModelForm, ModelChoiceField
 from django.forms.utils import ErrorList
 from django.urls import reverse
@@ -539,6 +540,20 @@ class MarketOrderForm(ModelForm):
         """
         super().__init__(*args, **kwargs)
         self.fields["security"].widget.url = reverse("market:autocomplete")
+
+    def clean_quantity(self):
+        data = self.cleaned_data["quantity"]
+        if data.as_tuple().exponent != 0:
+            raise ValidationError(_("Quantity must be a whole number and cannot contain any decimals."))
+
+        return data
+
+    def clean_price(self):
+        data = self.cleaned_data["price"]
+        if data.as_tuple().exponent != 0:
+            raise ValidationError(_("Price must be in cents and cannot contain any decimals."))
+
+        return data
 
 
 class MarketOrderFormHelper(FormHelper):

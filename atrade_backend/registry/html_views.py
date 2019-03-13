@@ -1,3 +1,4 @@
+from decimal import Decimal
 from operator import itemgetter
 
 from django_tables2 import tables, columns, A
@@ -38,60 +39,58 @@ class HoldingsTable(tables.Table):
 
     account_id = columns.Column(
         verbose_name="Account ID",
-        linkify=("clients:account_id_redirect", [A("account_id")]),
+        linkify=(
+            "clients:account_id_redirect",
+            {
+                "account_id": A("account_id"),
+                "view_name": "market_order_client_list",
+            }
+        )
     )
     symbol = columns.Column()
-    available = columns.Column()
-    locked = columns.Column()
     balance = columns.Column()
+    locked = columns.Column()
+    available = columns.Column()
     modified = columns.DateColumn(verbose_name="Last Sync", format="D, N j, Y, G:i")
 
     class Meta:
         attrs = {"class": "table text-nowrap"}
         template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
-    def render_symbol(self, record, value):
-        if value == Holdings.CASH_SYMBOL:
-            return "Cash"
+    @classmethod
+    def prep_table_data(self, queryset):
+        """
+        Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
+        fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
 
-        # Must be a share
-        try:
-            security = Security.objects.get(symbol=value)
-            return security.symbol
-        except Security.DoesNotExist:
-            return value
+        This method moves the field values to a generic 'available', 'locked' and 'balance' column instead to
+        increase readability.
+        :return: Table data for the SingleTableView with consolidated holdings information.
+        """
+        data = []
+        account_ids = set()
 
-    def render_available(self, record, value):
-        decimals = 0
-        if record["symbol"] == Holdings.CASH_SYMBOL:
-            decimals = 2
-
-        return render_value(value, decimals=decimals)
-
-    def render_locked(self, record, value):
-        decimals = 0
-        if record["symbol"] == Holdings.CASH_SYMBOL:
-            decimals = 2
-
-        return render_value(value, decimals=decimals)
-
-    def render_balance(self, record, value):
-        decimals = 0
-        if record["symbol"] == Holdings.CASH_SYMBOL:
-            decimals = 2
-
-        return render_value(value, decimals=decimals)
-
-
-class HoldingsHTMLTableView(RegistryHTMLTableView):
-    permission_required = "holdings.view_holdings"
-
-    table_class = HoldingsTable
-
-    model = Holdings
-    filterset_class = HoldingsFilter
-
-    ordering = "-account_id"
+        for holdings in queryset:
+            if holdings.is_cash:
+                field_name = "cash"
+            else:
+                field_name = "security"
+            data.append(
+                {
+                    "account_id": holdings.account_id,
+                    "symbol": holdings.symbol,
+                    "balance": getattr(holdings, f"{field_name}_balance"),
+                    "locked": getattr(holdings, f"locked_{field_name}"),
+                    "available": getattr(holdings, f"available_{field_name}"),
+                    "modified": holdings.modified,
+                }
+            )
+            account_ids.add(holdings.account_id)
+        if len(account_ids) == 1:
+            # Viewing holdings for a single account: sort and move cash to bottom.
+            return self._sort_table_data(data)
+        else:
+            return data
 
     @classmethod
     def _sort_table_data(cls, list_):
@@ -118,39 +117,58 @@ class HoldingsHTMLTableView(RegistryHTMLTableView):
 
         return new_list
 
+    def render_symbol(self, record, value):
+        if value == Holdings.CASH_SYMBOL:
+            return "Cash"
+
+        # Must be a share
+        try:
+            security = Security.objects.get(symbol=value)
+            return security.symbol
+        except Security.DoesNotExist:
+            return value
+
+    def render_available(self, record, value):
+        if not isinstance(value, Decimal):
+            return value
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
+
+    def render_locked(self, record, value):
+        if not isinstance(value, Decimal):
+            return value
+
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
+
+    def render_balance(self, record, value):
+        decimals = 0
+        if record["symbol"] == Holdings.CASH_SYMBOL:
+            decimals = 2
+
+        return render_value(value, decimals=decimals)
+
+
+class HoldingsHTMLTableView(RegistryHTMLTableView):
+    permission_required = "holdings.view_holdings"
+
+    table_class = HoldingsTable
+
+    model = Holdings
+    filterset_class = HoldingsFilter
+
+    ordering = "-account_id"
+
     def get_table_data(self):
-        """
-        Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
-        fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
+        self.table_data = HoldingsTable.prep_table_data(self.object_list)
 
-        This method moves the field values to a generic 'available', 'locked' and 'balance' column instead to
-        increase readability.
-        :return: Table data for the SingleTableView with consolidated holdings information.
-        """
-        data = []
-        account_ids = set()
-
-        for holdings in self.object_list:
-            if holdings.is_cash:
-                field_name = "cash"
-            else:
-                field_name = "security"
-            data.append(
-                {
-                    "account_id": holdings.account_id,
-                    "symbol": holdings.symbol,
-                    "available": getattr(holdings, f"available_{field_name}"),
-                    "locked": getattr(holdings, f"locked_{field_name}"),
-                    "balance": getattr(holdings, f"{field_name}_balance"),
-                    "modified": holdings.modified,
-                }
-            )
-            account_ids.add(holdings.account_id)
-        if len(account_ids) == 1:
-            # Viewing holdings for a single account: sort and move cash to bottom.
-            return self._sort_table_data(data)
-        else:
-            return data
+        return super().get_table_data()
 
 
 holdings_html_table_view = HoldingsHTMLTableView.as_view()
@@ -160,7 +178,13 @@ class TransactionsTable(tables.Table):
 
     account_id = columns.Column(
         verbose_name="Account ID",
-        linkify=("clients:account_id_redirect", [A("account_id")]),
+        linkify=(
+            "clients:account_id_redirect",
+            {
+                "account_id": A("account_id"),
+                "view_name": "market_order_client_list",
+            }
+        )
     )
     trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()

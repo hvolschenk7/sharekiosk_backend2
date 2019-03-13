@@ -16,15 +16,15 @@ def new_instruction_count():
 
 
 @register.simple_tag
-def processing_cash_instruction_count():
+def processing_instruction_count():
     return CashInstruction.objects.in_processing().count()
 
 
 @register.simple_tag
-def booked_market_orders_count():
+def booked_orders_count():
     return MarketOrder.objects.booked().count()
 
 
 @register.simple_tag
-def processing_market_orders_count():
+def processing_orders_count():
     return MarketOrder.objects.in_processing().count()

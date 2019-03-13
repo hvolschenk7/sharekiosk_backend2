@@ -49,7 +49,7 @@ urlpatterns = [
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
     path(
-        "account_id/<str:account_id>/",
+        "account_id/<str:account_id>/<str:view_name>/",
         views.client_account_id_redirect_view,
         name="account_id_redirect",
     ),
