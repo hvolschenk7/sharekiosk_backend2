@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
-from wtfix.conf import settings
+from wtfix.conf import SessionSettings
 from wtfix.core import utils
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
@@ -12,14 +12,22 @@ from wtfix.protocol.common import Tag
 
 
 @pytest.fixture
-def decoder_app():
-    return DecoderApp(MagicMock(BasePipeline))
+def base_pipeline():
+    pipeline = MagicMock(BasePipeline)
+    pipeline.settings = SessionSettings("market_data")
+
+    return pipeline
 
 
 @pytest.fixture
-def msg_parser_app():
-    parser = RawMessageParserApp(MagicMock(BasePipeline))
-    parser.add_group_templates(settings.default_session.GROUP_TEMPLATES)
+def decoder_app(base_pipeline):
+    return DecoderApp(base_pipeline)
+
+
+@pytest.fixture
+def msg_parser_app(base_pipeline):
+    parser = RawMessageParserApp(base_pipeline)
+    parser.add_group_templates(base_pipeline.settings.GROUP_TEMPLATES)
 
     return parser
 
@@ -101,6 +109,7 @@ def d_msg():
             (Tag.NoSecurityAltID, 1),
             (Tag.SecurityAltID, "TEST Desc"),
             (Tag.SecurityAltIDSource, "001"),
+            template=[Tag.SecurityAltID, Tag.SecurityAltIDSource],
         )
     )
 
@@ -110,6 +119,12 @@ def d_msg():
             (Tag.EventType, 5),
             (Tag.EventDate, "20160712"),
             (Tag.EventTime, "16:00:00"),
+            template=[
+                Tag.EventType,
+                Tag.EventDate,
+                Tag.EventTime,
+                Tag.UnitOfMeasureQty,
+            ],
         )
     )
 
@@ -118,6 +133,7 @@ def d_msg():
             (Tag.DerivativeSymbolSfx, 1),
             (Tag.DerivativeSecurityIDSource, 4),
             (Tag.DerivativeSecurityID, "ZAE400000"),
+            template=[Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID],
         )
     )
 
@@ -200,6 +216,17 @@ def w_historical_msg():
             (Tag.MDEntryType, "s"),  # Date?
             (Tag.MDEntryDate, "20181202"),
             (Tag.MDEntryTime, "00:00:00"),
+            template=[
+                Tag.MDEntryType,
+                Tag.MDEntryPx,
+                Tag.MDEntrySize,
+                Tag.MDEntryDate,
+                Tag.MDEntryTime,
+                Tag.MDUpdateAction,
+                Tag.OpenCloseSettlFlag,
+                Tag.NumberOfOrders,
+                Tag.MDEntryPositionNo,
+            ],
         )
     )
 
@@ -303,6 +330,17 @@ def w_snapshot_msg():
             (Tag.MDEntrySize, "0"),  # Size
             (Tag.NumberOfOrders, "0"),  # No. of individual orders
             (Tag.MDEntryPositionNo, 4),  # Position
+            template=[
+                Tag.MDEntryType,
+                Tag.MDEntryPx,
+                Tag.MDEntrySize,
+                Tag.MDEntryDate,
+                Tag.MDEntryTime,
+                Tag.MDUpdateAction,
+                Tag.OpenCloseSettlFlag,
+                Tag.NumberOfOrders,
+                Tag.MDEntryPositionNo,
+            ],
         )
     )
 

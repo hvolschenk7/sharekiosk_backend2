@@ -1,4 +1,5 @@
 import pytest
+from wtfix.core import encoders
 
 from atrade_backend.market.models import (
     Security,
@@ -15,7 +16,7 @@ def test_save_security_definition(d_msg):
         Security.objects.get(id=d_msg.SecurityID.as_str)
     except Security.DoesNotExist:
 
-        tasks.save_security_definition(d_msg)
+        tasks.save_security_definition(encoders.to_json(d_msg))
         security = Security.objects.get(id=d_msg.SecurityID.as_str)
 
         assert security.id == d_msg.SecurityID
@@ -36,7 +37,7 @@ def test_save_security_trading_status(sample_f_msg):
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
 
-        tasks.save_security_trading_status(sample_f_msg)
+        tasks.save_security_trading_status(encoders.to_json(sample_f_msg))
         status = SecurityTradingStatus.objects.get(security__id=security_id)
 
         assert status.security.id == security_id
@@ -61,7 +62,7 @@ async def test_save_market_data_history(
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
 
-        tasks.save_market_data_history(sample_w_historical_msg)
+        tasks.save_market_data_history(encoders.to_json(sample_w_historical_msg))
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
@@ -86,7 +87,7 @@ async def test_save_market_data_snapshot(
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
 
-        tasks.save_market_data_snapshot(sample_w_snapshot_msg)
+        tasks.save_market_data_snapshot(encoders.to_json(sample_w_snapshot_msg))
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
         assert data.count() == 10

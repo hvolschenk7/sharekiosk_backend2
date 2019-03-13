@@ -3,6 +3,7 @@ from datetime import date, datetime
 
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.core import encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.fieldset import Group
 from wtfix.message.message import generic_message_factory
@@ -51,7 +52,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 Tag.SecurityID
             ].as_str
             # Update security definition in the database.
-            tasks.save_security_definition.send(message)
+            tasks.save_security_definition.send(encoders.to_json(message))
 
         return message
 
@@ -59,10 +60,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     def on_market_data_snapshot_full_refresh(self, message):
         try:
             if message.SubscriptionRequestType.as_str == "h":
-                tasks.save_market_data_history.send(message)
+                tasks.save_market_data_history.send(encoders.to_json(message))
         except TagNotFound as e:
             if e.tag == Tag.SubscriptionRequestType:
-                tasks.save_market_data_snapshot.send(message)
+                tasks.save_market_data_snapshot.send(encoders.to_json(message))
             else:
                 raise e
 
@@ -70,13 +71,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.MarketDataIncrementalRefresh)
     def on_market_data_snapshot_incremental_refresh(self, message):
-        tasks.save_market_data_snapshot.send(message)
+        tasks.save_market_data_snapshot.send(encoders.to_json(message))
 
         return message
 
     @on(MsgType.SecurityStatus)
     def on_security_status(self, message):
-        tasks.save_security_trading_status.send(message)
+        tasks.save_security_trading_status.send(encoders.to_json(message))
         return message
 
     def send_security_definition_request(self, symbol=b"^.*$", req_id=None):

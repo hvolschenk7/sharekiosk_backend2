@@ -441,6 +441,8 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
             try:
                 md_entry_price = md_entry.MDEntryPx.as_str
+                if md_entry_price == "None":
+                    md_entry_price = None
 
             except TagNotFound:
                 md_entry_price = None

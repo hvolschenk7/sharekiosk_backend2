@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
+from wtfix.core import decoders
 from wtfix.protocol.common import Tag, MsgType
 
 from atrade_backend.brokers.models import Broker
@@ -36,6 +37,7 @@ def save_security_definition(message):
 
     :param message: A Security Definition FIX message (MsgType "d").
     """
+    message = decoders.from_json(message)
     fields = Security.get_field_defaults_from_fieldset(message)
     try:
         Security.objects.update_or_create(id=message.SecurityID.as_str, defaults=fields)
@@ -47,6 +49,7 @@ def save_security_definition(message):
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_trading_status(message):
+    message = decoders.from_json(message)
     fields = SecurityTradingStatus.get_field_defaults_from_fieldset(message)
     try:
         SecurityTradingStatus.objects.update_or_create(
@@ -65,6 +68,7 @@ def save_market_data_history(message):
 
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
+    message = decoders.from_json(message)
     security = Security.objects.get(id=message.SecurityID.as_str)
     for fields in MarketData.get_field_defaults_from_fieldset(message):
         try:
@@ -89,6 +93,7 @@ def save_market_data_snapshot(message):
 
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
+    message = decoders.from_json(message)
     security = Security.objects.get(id=message.SecurityID.as_str)
     md_entries = message.get_group(Tag.NoMDEntries)
 
@@ -188,6 +193,7 @@ def update_market_order(message):
 
     :param message: A Trade Capture Report FIX message (MsgType "8").
     """
+    message = decoders.from_json(message)
     try:
         client = Client.objects.get(account_id=message.Account.as_str)
     except Client.DoesNotExist:

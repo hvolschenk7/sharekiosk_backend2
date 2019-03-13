@@ -22,6 +22,8 @@ class FIXMessageMixin:
 
             if fix_tag in fieldset:
                 value = fieldset[fix_tag].as_str
+                if value == "None":
+                    value = None
 
             data[f.attname] = value
 

@@ -1,6 +1,7 @@
 import uuid
 
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.core import encoders
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
@@ -32,6 +33,6 @@ class TradeCaptureApp(MessageTypeHandlerApp):
 
     @on(MsgType.ExecutionReport)
     def on_execution_report(self, message):
-        tasks.update_market_order.send(message)
+        tasks.update_market_order.send(encoders.to_json(message))
 
         return message

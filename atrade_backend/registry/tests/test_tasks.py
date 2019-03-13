@@ -4,8 +4,8 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.utils import timezone
+from dramatiq.results import ResultError
 
-from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clients.models import Client, CashInstruction
 from atrade_backend.users.tests.factories import UserFactory
 from ..api.serializers import HoldingsSerializerV1
@@ -176,18 +176,19 @@ def test_submit_cash_instruction_fail_sets_status_and_message(
         autospec=True,
         return_value=cash_instruction_withdrawal_failure,
     ):
-        instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
-            amount=10.00,
-            status=CashInstruction.STATUS_CHOICES.pending,
-        )
+        with pytest.raises(ResultError):
+            instruction = CashInstructionFactory.create(
+                client=proto_client_individual_with_holdings,
+                instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+                amount=10.00,
+                status=CashInstruction.STATUS_CHOICES.pending,
+            )
 
-        broker = connection.tenant
-        user = UserFactory.create()
-        tasks.submit_cash_instruction(
-            instruction.id, broker.registry_id, user.broker_rep_id
-        )
+            broker = connection.tenant
+            user = UserFactory.create()
+            tasks.submit_cash_instruction(
+                instruction.id, broker.registry_id, user.broker_rep_id
+            )
 
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.failed

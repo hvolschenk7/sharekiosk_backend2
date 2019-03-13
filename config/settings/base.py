@@ -442,10 +442,6 @@ DRAMATIQ_BROKER = {
     ],
 }
 
-# Dramatic uses JSON encoder by default, which cannot encode custom Python objects.
-# Switch to pickled encoder instead - see: https://github.com/Bogdanp/dramatiq/issues/17
-DRAMATIQ_ENCODER = "dramatiq.encoder.PickleEncoder"
-
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
 
