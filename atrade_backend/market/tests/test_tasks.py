@@ -95,3 +95,17 @@ async def test_save_market_data_snapshot(
         return
 
     assert False  # Should not reach here.
+
+
+# @pytest.mark.asyncio
+# async def test_submit_market_order(unsync_event_loop):
+#     order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.pending)
+#     broker_rep_id = RepresentativeIDFactory.build()
+#
+#     with mock.patch("requests.post") as mock_post:
+#         mock_response = mock.MagicMock(Response)
+#         mock_response.content = mock.PropertyMock(return_value=json.dumps(JsonResultResponse(True, "", {})).encode())()
+#
+#         mock_post.return_value = mock_response
+#
+#         tasks.submit_market_order(order.id, broker_rep_id)

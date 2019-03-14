@@ -1,7 +1,5 @@
-import base64
 import json
 import logging
-import pickle
 import textwrap
 from decimal import Decimal
 
@@ -12,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
-from wtfix.core import decoders
+from wtfix.core import decoders, encoders
 from wtfix.protocol.common import Tag, MsgType
 
 from atrade_backend.brokers.models import Broker
@@ -120,7 +118,7 @@ def save_market_data_snapshot(message):
 
 # Retry forever, timeout after 5 minutes
 @dramatiq.actor(time_limit=300_000)
-def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
+def submit_market_order(order_id, broker_rep_registry_id):
     """
     Submit a new market order to the exchange.
 
@@ -128,7 +126,7 @@ def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
     :return:
     """
 
-    Broker.objects.get(registry_id=broker_registry_id).activate()
+    Broker.objects.get(rep_ids__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
         instruction = (
@@ -148,11 +146,8 @@ def submit_market_order(order_id, broker_registry_id, broker_rep_registry_id):
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
         del order_msg[Tag.OrdStatus]  # Never submit status to the market
 
-        pickled = pickle.dumps(order_msg)
-        pickled_b64 = base64.b64encode(pickled)
-
         response = requests.post(
-            "http://localhost:5000/send", data={"message": pickled_b64}
+            "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
         )
         result = json.loads(response.content)
 

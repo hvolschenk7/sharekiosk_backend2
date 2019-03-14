@@ -1100,25 +1100,21 @@ class MarketOrderUpdateView(
         self.order.status_message = message
         self.order.save()
 
-        broker = Broker.objects.get(schema_name=connection.schema_name)
-
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_market_order that
         # follows
-        # market_tasks.submit_market_order.send_with_options(
-        #     args=(
-        #         self.order.id,
-        #         broker.registry_id,
-        #         self.request.user.broker_rep_id.registry_id,
-        #     ),
-        #     delay=delay,
-        #     log_failures=True,
-        # )
-
-        market_tasks.submit_market_order(
-            self.order.id,
-            broker.registry_id,
-            self.request.user.broker_rep_id.registry_id,
+        market_tasks.submit_market_order.send_with_options(
+            args=(
+                self.order.id,
+                self.request.user.broker_rep_id.registry_id,
+            ),
+            delay=delay,
+            log_failures=True,
         )
+
+        # market_tasks.submit_market_order(
+        #     self.order.id,
+        #     self.request.user.broker_rep_id.registry_id,
+        # )
 
         return message
 
