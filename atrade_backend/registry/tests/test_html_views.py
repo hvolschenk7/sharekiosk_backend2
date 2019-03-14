@@ -11,12 +11,12 @@ class TestHoldingsHTMLTableView:
         symbol_c = {"symbol": "AAA"}
         symbol_cash = {"symbol": Holdings.CASH_SYMBOL}
 
-        assert HoldingsHTMLTableView._sort_table_data(
+        assert HoldingsHTMLTableView.table_class._sort_table_data(
             [symbol_b, symbol_a, symbol_cash, symbol_c]
         ) == [symbol_a, symbol_b, symbol_c, symbol_cash]
 
     def test_sort_table_data_none(self):
-        assert HoldingsHTMLTableView._sort_table_data([]) == []
+        assert HoldingsHTMLTableView.table_class._sort_table_data([]) == []
 
     def test_get_table_data_single_account_also_sorts_table(self):
         holdings_a = HoldingsFactory.build(account_id="12345", symbol="AAA")

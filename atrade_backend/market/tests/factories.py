@@ -16,6 +16,7 @@ class SecurityFactory(DjangoModelFactory):
 
     id = Faker("pystr", max_chars=20)
 
+    symbol = Faker("pystr", max_chars=10)
     quantity = Faker("pyint")
     ex_destination = "4 AXT Showcase"
     security_desc = "TEST"

@@ -9,8 +9,12 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from wtfix.protocol.common import MsgType
 
 from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
+from atrade_backend.market.tests.factories import SecurityFactory
+from atrade_backend.registry.models import Holdings
+from atrade_backend.registry.tests.factories import HoldingsFactory
 from atrade_backend.users.tests.factories import UserFactory
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
@@ -23,7 +27,7 @@ from .factories import (
     CompanyClientFactory,
     TrustFactory,
     CashInstructionFactory,
-)
+    MarketOrderFactory)
 from ..models import (
     Bank,
     BankAccount,
@@ -43,7 +47,7 @@ from ..models import (
     Client,
     Trust,
     CashInstruction,
-)
+    MarketOrder)
 
 
 def test_get_default_id_type():
@@ -929,6 +933,367 @@ class TestClientModel:
         proto_client_company = Client.objects.get(id=proto_client_company.id)
         assert proto_client_company.has_been_synced is False
 
+    def test_get_cash_holdings_client_no_linked_raises_exception(self):
+        with pytest.raises(Holdings.DoesNotExist):
+            proto_client_company = CompanyClientFactory.build(account_id=None)
+            assert proto_client_company._get_cash_holdings()
+
+    def test_get_cash_holdings_returns_cash_holdings(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id, symbol=Holdings.CASH_SYMBOL
+        )
+        assert proto_client_company._get_cash_holdings() == holdings
+
+    def test_get_holdings_cash_value_client_no_linked_returns_zero(self):
+        proto_client_company = CompanyClientFactory.build(account_id=None)
+        assert proto_client_company._get_holdings_cash_value(
+            "available_cash"
+        ) == Decimal(0.0)
+
+    def test_get_holdings_cash_value_returns_cash_holdings(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id, symbol=Holdings.CASH_SYMBOL
+        )
+        assert (
+            proto_client_company._get_holdings_cash_value("cash_balance")
+            == holdings.cash_balance
+        )
+
+    def test_cash_balance_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            available_cash=Decimal(123.45),
+            cash_balance=Decimal(123.45),
+        )
+        deposit = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        withdrawal = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            status=CashInstruction.STATUS_CHOICES.pending,
+            amount=-Decimal(10.00),
+        )
+
+        del proto_client_company.pending_withdrawals  # Clear cached property
+
+        assert round(proto_client_company.cash_balance, 2) == round(
+            holdings.cash_balance + deposit.amount + withdrawal.amount, 2
+        )
+
+    def test_registry_cash_available_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.build()
+        HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            available_cash=Decimal(123.45),
+        )
+        assert round(proto_client_company.registry_cash_available, 2) == round(Decimal(123.45), 2)
+
+    def test_registry_cash_locked_returns_negative_amount(self):
+        proto_client_company = CompanyClientFactory.build()
+        HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            locked_cash=Decimal(123.45),
+        )
+        assert round(proto_client_company.registry_cash_locked, 2) == -round(Decimal(123.45), 2)
+
+    def test_registry_cash_balance_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.build()
+        HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            cash_balance=Decimal(123.45),
+        )
+        assert round(proto_client_company.registry_cash_balance, 2) == round(Decimal(123.45), 2)
+
+    def test_pending_deposits_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            available_cash=Decimal(123.45),
+            cash_balance=Decimal(123.45),
+        )
+        deposit = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        assert round(proto_client_company.pending_deposits, 2) == round(
+            deposit.amount, 2
+        )
+
+    def test_pending_withdrawals_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            available_cash=Decimal(123.45),
+            cash_balance=Decimal(123.45),
+        )
+        deposit = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        withdrawal = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            status=CashInstruction.STATUS_CHOICES.pending,
+            amount=-Decimal(10.00),
+        )
+
+        del proto_client_company.pending_withdrawals  # Clear cached property
+
+        assert round(proto_client_company.pending_withdrawals, 2) == round(
+            withdrawal.amount, 2
+        )
+
+    def test_available_to_trade(self):
+        proto_client_company = CompanyClientFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=Holdings.CASH_SYMBOL,
+            available_cash=Decimal(123.45),
+            cash_balance=Decimal(123.45),
+        )
+
+        withdrawal = CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            status=CashInstruction.STATUS_CHOICES.pending,
+            amount=-Decimal(10.00),
+        )
+
+        del proto_client_company.pending_withdrawals  # Clear cached property
+
+        assert round(proto_client_company.available_to_trade, 2) == round(
+            holdings.available_cash + withdrawal.amount, 2
+        )
+
+    def test_get_security_holdings_pair_raises_exception_if_invalid_parameters(self):
+        with pytest.raises(ValueError):
+            proto_client_company = CompanyClientFactory.build()
+            proto_client_company._get_security_holdings_pair()
+
+    def test_get_security_holdings_pair_finds_matching_security(self):
+        proto_client_company = CompanyClientFactory.build()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+        )
+
+        pair = proto_client_company._get_security_holdings_pair(holdings=holdings)
+        assert pair[0] == security
+        assert pair[1] == holdings
+
+    def test_get_security_holdings_pair_finds_matching_holdings(self):
+        proto_client_company = CompanyClientFactory.build()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+        )
+
+        pair = proto_client_company._get_security_holdings_pair(security=security)
+        assert pair[0] == security
+        assert pair[1] == holdings
+
+    def test_get_security_holdings_pair_mismatch_raises_exception(self):
+        with pytest.raises(ValueError):
+            proto_client_company = CompanyClientFactory.build()
+            security = SecurityFactory.create()
+            another_security = SecurityFactory.create()
+            holdings = HoldingsFactory.create(
+                account_id=proto_client_company.account_id,
+                symbol=security.symbol,
+            )
+
+            proto_client_company._get_security_holdings_pair(security=another_security, holdings=holdings)
+
+    def test_new_instruction_count_counts_only_new_instructions(self):
+        proto_client_company = CompanyClientFactory.create()
+
+        CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+
+        CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        assert proto_client_company.new_instruction_count == 1
+
+    def test_processing_instruction_count_counts_pending_and_processed_instructions(self):
+        proto_client_company = CompanyClientFactory.create()
+
+        CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+
+        CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        CashInstructionFactory.create(
+            client=proto_client_company,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            status=CashInstruction.STATUS_CHOICES.processed,
+        )
+
+        assert proto_client_company.processing_instruction_count == 2
+
+    def test_get_unsynced_locked_returns_0_for_no_holdings(self):
+        proto_client_company = CompanyClientFactory.build()
+        security = SecurityFactory.create()
+
+        assert proto_client_company.get_unsynced_locked(security=security) == 0
+
+    def test_get_unsynced_locked_ignores_synced_sell_orders(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=90,
+            locked_security=10
+        )
+
+        synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=50,
+        )
+
+        holdings.locked_security = 20
+        holdings.available_security = 80
+        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
+
+        un_synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=40,
+        )
+
+        assert proto_client_company.get_unsynced_locked(security=security) == 40
+
+    def test_get_unsynced_available_returns_correct_amount(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=90,
+            locked_security=10
+        )
+
+        synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=50,
+        )
+
+        holdings.locked_security = 20
+        holdings.available_security = 80
+        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
+
+        un_synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=30,
+        )
+
+        assert proto_client_company.get_unsynced_available(security=security) == 50
+
+    def test_get_unsynced_available_returns_0_for_no_holdings(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        assert proto_client_company.get_unsynced_available(security=security) == 0
+
+    def test_booked_orders_count_returns_correct_quantity(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=90,
+            locked_security=10
+        )
+
+        MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=50,
+        )
+
+        MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=30,
+        )
+
+        assert proto_client_company.booked_orders_count == 1
+
+    def test_processing_orders_count_returns_correct_quantity(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=100,
+            locked_security=0
+        )
+
+        MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=50,
+        )
+
+        MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=30,
+        )
+
+        assert proto_client_company.processing_orders_count == 1
+
 
 class TestDocumentTypeModel:
     def test_string_representation_no_client_type(self):
@@ -1025,3 +1390,68 @@ class TestIdentifierType:
         db_id.delete()
         current_default.default = True
         current_default.save()
+
+
+class TestMarketOrder:
+    def test_generate_fix_message_generates_correct_message(self):
+        order = MarketOrderFactory.build()
+        fix_order = order.generate_fix_message(MsgType.NewOrderSingle, (999, "abc"))
+
+        assert fix_order.Account == order.client.account_id
+        assert fix_order.Symbol == order.security.symbol
+        assert fix_order.TransactTime is not None
+        assert fix_order.ExDestination == order.security.ex_destination
+        assert fix_order.SecurityType == order.security.security_type
+        assert fix_order[999] == "abc"
+
+    def test_clean_no_holdings_fails_validation(self):
+        with pytest.raises(ValidationError):
+            proto_client_company = CompanyClientFactory.create()
+            security = SecurityFactory.create()
+
+            MarketOrderFactory.create(
+                client=proto_client_company,
+                security=security,
+                side=MarketOrder.SIDE_CHOICES.sell,
+                quantity=50,
+            )
+
+    def test_clean_sell_checks_available_quantity(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_company.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=90,
+            locked_security=10
+        )
+
+        synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=50,
+        )
+
+        holdings.locked_security = 20
+        holdings.available_security = 80
+        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
+
+        un_synced_order = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            quantity=30,
+        )
+
+        un_synced_order.clean()  # Test no exception
+
+        un_synced_order.quantity = 51
+
+        try:
+            un_synced_order.save()
+            assert False  # Should not reach here
+        except ValidationError as e:
+            assert e
+

@@ -12,13 +12,22 @@
             <div class="col">
                 <div class="list-group">
                     <div class="list-group-header justify-content-between border-0 d-flex pt-0 pb-1">
+                    {% if tables.0.data|length > 0 %}
                         <span>Registry (Broker)</span>
-                        <span class="text-primary text-right">Last sync: {{ last_sync|date:"D, N j, Y, G:i" }}</span>
-
+                        <span class="text-primary text-right">Last sync: {{ last_sync|date:"D, N j, Y, G:i"|default:"Never" }}</span>
                     </div>
+
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
                         {% render_table tables.0 %}
                     </div>
+                    {% else %}
+                    </div>
+                        <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                            <div class="text-muted text-center w-100">
+                                <div class="text-primary text-center">No securities found</div>
+                            </div>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

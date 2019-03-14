@@ -3,7 +3,11 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
-from ...clients.tests.factories import IndividualClientFactory, DocumentTypeFactory
+from ...clients.tests.factories import (
+    IndividualClientFactory,
+    DocumentTypeFactory,
+    MarketOrderFactory,
+)
 from ...core.api.serializers import FlatJSONSerializer
 from ...clients.models import (
     Client,
@@ -14,7 +18,12 @@ from ...clients.models import (
     JURISTIC_PERSON_INDIVIDUAL,
 )
 
-from ...clients.forms import IndividualClientForm, DocumentForm, DocumentFormHelper
+from ...clients.forms import (
+    IndividualClientForm,
+    DocumentForm,
+    DocumentFormHelper,
+    MarketOrderForm,
+)
 from ...core.forms import NestedModelForm, Span
 
 
@@ -242,4 +251,46 @@ class TestDocumentFormHelper:
         helper = DocumentFormHelper(read_only=True)
         assert all(
             ("disabled" in field.attrs for field in helper.layout.fields[0].fields)
+        )
+
+
+class TestMarketOrderForm:
+    def test_clean_quantity_with_decimals_fails_validation(self):
+        order = MarketOrderFactory.create()
+
+        test_form = MarketOrderForm(
+            data={
+                "client": order.client_id,
+                "security": order.security_id,
+                "side": order.side,
+                "quantity": 12.34,
+                "price": order.price,
+                "time_in_force": order.time_in_force,
+            }
+        )
+
+        assert test_form.is_valid() is False
+        assert (
+            test_form.errors["quantity"][0]
+            == "Quantity must be a whole number and cannot contain any decimals."
+        )
+
+    def test_clean_price_with_decimals_fails_validation(self):
+        order = MarketOrderFactory.create()
+
+        test_form = MarketOrderForm(
+            data={
+                "client": order.client_id,
+                "security": order.security_id,
+                "side": order.side,
+                "quantity": order.quantity,
+                "price": 12.34,
+                "time_in_force": order.time_in_force,
+            }
+        )
+
+        assert test_form.is_valid() is False
+        assert (
+            test_form.errors["price"][0]
+            == "Price must be in cents and cannot contain any decimals."
         )

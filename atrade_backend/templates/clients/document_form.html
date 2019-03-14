@@ -45,7 +45,7 @@
         </div>
     {% elif formset|length == 0%}
         <div class="mt-md-2 text-muted text-center">
-            <span class="icon icon-info">No documents uploaded yet</span>
+            <div class="text-primary text-center">No documents uploaded yet</div>
         </div>
     {% endif %}
     {% crispy formset helper %}

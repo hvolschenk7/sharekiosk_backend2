@@ -153,12 +153,15 @@ def test_account_id_redirect(proto_client_individual):
     assert (
         reverse(
             "clients:account_id_redirect",
-            kwargs={"account_id": proto_client_individual.account_id},
+            kwargs={
+                "account_id": proto_client_individual.account_id,
+                "view_name": "detail"
+            },
         )
-        == f"/clients/account_id/{proto_client_individual.account_id}/"
+        == f"/clients/account_id/{proto_client_individual.account_id}/detail/"
     )
     assert (
-        resolve(f"/clients/account_id/{proto_client_individual.account_id}/").view_name
+        resolve(f"/clients/account_id/{proto_client_individual.account_id}/detail/").view_name
         == "clients:account_id_redirect"
     )
 

@@ -10,6 +10,7 @@ from atrade_backend.market.api.views import (
     MarketDataListAPIViewV1,
     SecurityOverviewAPIViewV1,
 )
+from atrade_backend.market.models import Security
 from atrade_backend.market.tests.factories import (
     SecurityFactory,
     MarketDataFactory,
@@ -19,6 +20,8 @@ from atrade_backend.market.tests.factories import (
 
 class TestSecurityListAPIViewV1:
     def test_get_404(self, api_rf):
+        # Ensure that there are no securities left over from previous tests
+        Security.objects.all().delete()
         request = api_rf.get(f"/api/v1/securities/")
 
         response = SecurityListAPIViewV1.as_view()(request)
@@ -28,6 +31,9 @@ class TestSecurityListAPIViewV1:
         assert response.data["data"]["detail"] == "No Security matches the given query."
 
     def test_get_retrieves_list_of_securities(self, api_rf):
+        # Ensure that there are no securities left over from previous tests
+        Security.objects.all().delete()
+
         SecurityFactory.create_batch(3)
         request = api_rf.get(f"/api/v1/securities/")
 

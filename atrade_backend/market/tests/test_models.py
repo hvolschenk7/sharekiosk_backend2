@@ -1,6 +1,7 @@
 from wtfix.protocol.common import Tag
 
 from atrade_backend.market.models import Security, MarketData, MarketDataEntry
+from atrade_backend.market.tests.factories import SecurityFactory
 
 
 class TestSecurity:
@@ -15,8 +16,7 @@ class TestSecurity:
 
 class TestMarketData:
     def test_get_field_defaults_from_fieldset(self, d_msg, w_historical_msg):
-        security = Security(**Security.get_field_defaults_from_fieldset(d_msg))
-        security.save()
+        SecurityFactory.create(**Security.get_field_defaults_from_fieldset(d_msg))
 
         fields = list(MarketData.get_field_defaults_from_fieldset(w_historical_msg))
 
@@ -34,8 +34,7 @@ class TestMarketData:
 
 class TestMarketDataEntry:
     def test_get_field_defaults_from_fieldset(self, d_msg, w_snapshot_msg):
-        security = Security(**Security.get_field_defaults_from_fieldset(d_msg))
-        security.save()
+        security = SecurityFactory.create(**Security.get_field_defaults_from_fieldset(d_msg))
 
         fields = list(MarketDataEntry.get_field_defaults_from_fieldset(w_snapshot_msg))
 

@@ -1350,7 +1350,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if holdings is None:
             return (
-                0
+                Decimal(0)
             )  # If the client does not hold the share than nothing can be locked, right?
 
         unsynced_locked = MarketOrder.objects.filter(
@@ -1360,7 +1360,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             created__gt=holdings.modified,
         ).aggregate(Sum("quantity"))
 
-        return unsynced_locked["quantity__sum"]
+        unsynced_locked = unsynced_locked["quantity__sum"]
+
+        if unsynced_locked is None:
+            unsynced_locked = Decimal(0)
+
+        return unsynced_locked
 
     def get_unsynced_available(self, security=None, holdings=None):
         """
@@ -1372,7 +1377,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         )
 
         if holdings is None:
-            return 0
+            return Decimal(0)
 
         unsynced_locked = self.get_unsynced_locked(security)
         return holdings.available_security - unsynced_locked
@@ -2067,7 +2072,8 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        self.full_clean()  # Always apply validation so that we do not inadevertently submit invalid orders to the market.
+        # Always apply validation so that we do not inadevertently submit invalid orders to the market.
+        self.full_clean()
 
         super().save(
             force_insert=force_insert,

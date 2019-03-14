@@ -510,8 +510,8 @@ class TestRetrieveUpdateUserClientAPIViews:
             ] = "7703175014085"
 
         client = client_factories.create(**factory_params)
-        assert client.juristic_person.contact.first_name != "John"
-        assert client.juristic_person.contact.last_name != "Smith"
+        assert client.juristic_person.contact.first_name != "SomeUnusualFirstName"
+        assert client.juristic_person.contact.last_name != "SomeUnusualLastName"
 
         client_field = client.juristic_person_field_name
 
@@ -526,8 +526,8 @@ class TestRetrieveUpdateUserClientAPIViews:
             first_name_label = "first_name"
             last_name_label = "last_name"
 
-        updated_data[client_field]["contact"][first_name_label] = "John"
-        updated_data[client_field]["contact"][last_name_label] = "Smith"
+        updated_data[client_field]["contact"][first_name_label] = "SomeUnusualFirstName"
+        updated_data[client_field]["contact"][last_name_label] = "SomeUnusualLastName"
 
         request = api_rf.put(
             f"/api/{retrieve_update_user_client_view_class[0]}/user/",
@@ -569,8 +569,8 @@ class TestRetrieveUpdateUserClientAPIViews:
                 identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
 
         assert identifier == client.juristic_person.identifier
-        assert db_client.juristic_person.contact.first_name == "John"
-        assert db_client.juristic_person.contact.last_name == "Smith"
+        assert db_client.juristic_person.contact.first_name == "SomeUnusualFirstName"
+        assert db_client.juristic_person.contact.last_name == "SomeUnusualLastName"
 
     def test_get_no_linked_client(
         self, api_rf, api_user, retrieve_update_user_client_view_class

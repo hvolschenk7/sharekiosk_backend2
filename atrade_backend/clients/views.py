@@ -897,16 +897,7 @@ class HoldingsClientTable(HoldingsTable):
     modified = None
 
     @classmethod
-    def prep_client_table_data(self, queryset, client):
-        """
-        Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
-        fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
-
-        This method moves the field values to a generic 'available', 'locked' and 'balance' column instead to
-        increase readability.
-
-        :return: Table data for the SingleTableView with consolidated holdings information.
-        """
+    def prep_client_table_data(cls, queryset, client):
         data = []
 
         for holdings in queryset:
@@ -930,7 +921,7 @@ class HoldingsClientTable(HoldingsTable):
                 }
             )
 
-        return self._sort_table_data(data)
+        return cls._sort_table_data(data)
 
 
 class MarketOrderCreateView(
@@ -1178,6 +1169,11 @@ class MarketOrderClientListView(
     tables_data = None
     table_pagination = {"per_page": 10}
 
+    def get(self, request, *args, **kwargs):
+        self.client = get_object_or_404(Client, uuid=kwargs["uuid"])
+
+        return super().get(request, *args, **kwargs)
+
     def get_client_holdings_queryset(self):
         queryset = Holdings.objects.filter(account_id=self.client.account_id).exclude(
             symbol__exact=Holdings.CASH_SYMBOL
@@ -1203,8 +1199,6 @@ class MarketOrderClientListView(
         return super().get_tables_data()
 
     def get_context_data(self, *, object_list=None, **kwargs):
-        self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-
         context = super().get_context_data(**kwargs)
 
         context.update(

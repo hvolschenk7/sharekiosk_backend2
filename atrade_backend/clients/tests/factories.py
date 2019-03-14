@@ -13,6 +13,7 @@ from djangoyearlessdate.helpers import YearlessDate
 from faker import Faker
 from faker_e164.providers import E164Provider
 
+from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.users.tests.factories import UserFactory
 from ...clients.models import (
     Client,
@@ -32,7 +33,7 @@ from ...clients.models import (
     AddressModel,
     JuristicPersonMixin,
     CashInstruction,
-)
+    MarketOrder)
 
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
@@ -162,6 +163,32 @@ class ResidentialAddressFactory(factory.DjangoModelFactory):
 
     class Meta:
         model = ResidentialAddress
+
+
+class MarketOrderFactory(factory.DjangoModelFactory):
+    client = factory.SubFactory(
+        "atrade_backend.clients.tests.factories.IndividualClientFactory"
+    )
+
+    security = factory.SubFactory(SecurityFactory)
+
+    quantity = factory.Faker("pyint")
+    status = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in MarketOrder.STATUS_CHOICES]
+    )
+
+    type = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in MarketOrder.TYPE_CHOICES]
+    )
+
+    price = factory.Faker("pyint")
+
+    side = MarketOrder.SIDE_CHOICES.buy  # Can't do sell without also providing client with holdings.
+
+    time_in_force = MarketOrder.TIME_IN_FORCE_CHOICES.day  # Need to populate additional FIX fields for other time_in_force.
+
+    class Meta:
+        model = MarketOrder
 
 
 class PostalAddressFactory(factory.DjangoModelFactory):

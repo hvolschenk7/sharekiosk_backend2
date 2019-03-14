@@ -58,7 +58,7 @@ class HoldingsTable(tables.Table):
         template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
     @classmethod
-    def prep_table_data(self, queryset):
+    def prep_table_data(cls, queryset):
         """
         Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
         fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
@@ -88,7 +88,7 @@ class HoldingsTable(tables.Table):
             account_ids.add(holdings.account_id)
         if len(account_ids) == 1:
             # Viewing holdings for a single account: sort and move cash to bottom.
-            return self._sort_table_data(data)
+            return cls._sort_table_data(data)
         else:
             return data
 

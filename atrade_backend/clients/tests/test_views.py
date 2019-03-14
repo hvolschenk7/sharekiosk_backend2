@@ -12,6 +12,8 @@ from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
 
+from atrade_backend.market.tests.factories import SecurityFactory
+from atrade_backend.registry.tests.factories import HoldingsFactory
 from ...comments.models import WorkflowComment
 from ...conftest import wait_for_page_load, wait_for_ajax
 from ...clients import views
@@ -24,7 +26,7 @@ from ...clients.tests.factories import (
     CompanyFactory,
     TrustFactory,
     CashInstructionFactory,
-)
+    MarketOrderFactory)
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -32,7 +34,7 @@ from ...clients.forms import (
     CompanyClientForm,
     AlternateContactForm,
 )
-from ...clients.models import Client, AlternateContact, Document, CashInstruction
+from ...clients.models import Client, AlternateContact, Document, CashInstruction, MarketOrder
 from ...clients.views import (
     ClientView,
     ClientCreateView,
@@ -47,7 +49,7 @@ from ...clients.views import (
     CashInstructionClientListView,
     CashInstructionUpdateView,
     CashInstructionListView,
-)
+    MarketOrderCreateView, MarketOrderUpdateView, MarketOrderClientListView)
 from ...core.views import NestedFormView
 
 
@@ -607,23 +609,25 @@ class TestCashInstructionUpdateView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
+            uuid_ = uuid.uuid4()
             request = rf.post(
-                f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/",
+                f"/clients/cash_instruction/update/{uuid_}/{CashInstruction.STATUS_CHOICES.pending}/",
                 follow=False,
             )
             request.user = admin_user
             CashInstructionUpdateView.as_view()(
-                request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending
+                request, id=uuid_, status=CashInstruction.STATUS_CHOICES.pending
             )
 
     def test_get_returns_405(self, rf, admin_user):
+        uuid_ = uuid.uuid4()
         request = rf.get(
-            f"/clients/cash_instruction/update/1234567890/{CashInstruction.STATUS_CHOICES.pending}/",
+            f"/clients/cash_instruction/update/{uuid_}/{CashInstruction.STATUS_CHOICES.pending}/",
             follow=False,
         )
         request.user = admin_user
         response = CashInstructionUpdateView.as_view()(
-            request, id="1234567890", status=CashInstruction.STATUS_CHOICES.pending
+            request, id=uuid_, status=CashInstruction.STATUS_CHOICES.pending
         )
 
         assert response.status_code == 405
@@ -633,13 +637,13 @@ class TestClientAccountIDRedirectView:
     def test_get_redirect_url_404(self, rf, logged_in_user):
         with pytest.raises(Http404):
             test_view = ClientAccountIDRedirectView()
-            test_view.get_redirect_url(account_id="12345")
+            test_view.get_redirect_url(account_id="12345", view_name="detail")
 
     def test_get_redirect_url(self, rf, logged_in_user):
         client = IndividualClientFactory.create()
         test_view = ClientAccountIDRedirectView()
         assert (
-            test_view.get_redirect_url(account_id=client.account_id)
+            test_view.get_redirect_url(account_id=client.account_id, view_name="detail")
             == f"/clients/{client.uuid}/"
         )
 
@@ -1436,3 +1440,465 @@ class TestFicaListView:
 
         # Shows the non-compliant count badge
         assert admin_browser.find_element_by_id("not_fica_compliant-badge").text == "1"
+
+
+class TestMarketOrderCreateView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(f"/clients/create/market_order/", follow=False)
+            request.user = logged_in_user
+            MarketOrderCreateView.as_view()(request)
+
+    def test_get_authorized_add(self, client, logged_in_user):
+        content_type = ContentType.objects.get_for_model(MarketOrder)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(codename="add_marketorder", content_type=content_type)
+        )
+        response = client.get(f"/clients/market_order/create/{CompanyClientFactory.create().uuid}/", follow=False)
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/market_order_form.html"
+
+    def test_get_404(self, rf, admin_user):
+        with pytest.raises(Http404):
+            request = rf.get(f"/clients/market_order/create/")
+            request.user = admin_user
+            MarketOrderCreateView.as_view()(request, uuid=uuid.uuid4())
+
+    @pytest.mark.webtest
+    def test_ui(self, live_server, admin_browser):
+        client = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        holdings = HoldingsFactory.create(
+            account_id=client.account_id,
+            symbol=security.symbol,
+            security_balance=100,
+            available_security=90,
+            locked_security=10
+        )
+
+        admin_browser.get(f"{live_server.url}/clients/market_order/create/{client.uuid}/")
+
+        # Shows current holdings
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'{security.symbol}')]")
+
+    @pytest.mark.webtest
+    def test_ui_no_holdings(self, live_server, admin_browser):
+        client = CompanyClientFactory.create()
+
+        admin_browser.get(f"{live_server.url}/clients/market_order/create/{client.uuid}/")
+
+        # Shows 'no securities found' message
+        admin_browser.find_element_by_xpath(f"//div[contains(text(),'No securities found')]")
+
+
+class TestMarketOrderClientListView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get(
+                f"/clients/market_order/",
+                follow=False,
+                kwargs={"uuid": uuid.uuid4()},
+            )
+            request.user = logged_in_user
+            MarketOrderClientListView.as_view()(request)
+
+    def test_get_authorized_view(self, client, logged_in_user):
+        proto_client = IndividualClientFactory.create()
+        content_type = ContentType.objects.get_for_model(MarketOrder)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=content_type
+            )
+        )
+        response = client.get(
+            f"/clients/market_order/{proto_client.uuid}/", follow=False
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/market_order_client_list.html"
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_orders(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=Decimal(10),
+        )
+        pending_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=Decimal(20),
+        )
+        processing_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.submitted,
+            quantity=Decimal(30),
+        )
+        admin_browser.get(f"{live_server.url}/clients/market_orders/")
+
+        # 'Portfolio' nav link is active
+        assert "active" in admin_browser.find_element_by_id(
+            "market_orders"
+        ).get_attribute("class")
+
+        with wait_for_ajax(admin_browser, timeout=5):
+            # Shows the three market order instructions
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+
+            # Shows approve and cancel button for new order
+            admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+
+            # Shows 'new' and 'pending' counters with correct values
+            assert admin_browser.find_element_by_id("new-badge").text == "1"
+            assert admin_browser.find_element_by_id("pending-badge").text == "2"
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_clicking_counters_shows_only_those_orders(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=Decimal(10),
+        )
+        pending_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=Decimal(20),
+        )
+        processing_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.submitted,
+            quantity=Decimal(30),
+        )
+        admin_browser.get(f"{live_server.url}/clients/market_orders/")
+
+        admin_browser.find_element_by_id("new-badge").click()  # New badge click
+
+        with wait_for_ajax(admin_browser, timeout=5):
+            # We have at least two AJAX calls on this page (including one to check registry connection)
+
+            with wait_for_ajax(admin_browser, timeout=5):
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
+                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
+
+            admin_browser.find_element_by_id(
+                "pending-badge"
+            ).click()  # Pending badge click
+
+            with wait_for_ajax(admin_browser, timeout=5):
+                table = admin_browser.find_element_by_xpath(
+                    "//table[@class='table text-nowrap']"
+                )
+                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
+
+    def test_get_404(self, rf, admin_user):
+        with pytest.raises(Http404):
+            request = rf.get(f"/clients/market_orders/", follow=False)
+            request.user = admin_user
+            MarketOrderClientListView.as_view()(request, uuid=uuid.uuid4())
+
+    def test_get_context_data_adds_client_to_context(self, rf):
+        proto_client = IndividualClientFactory.create()
+        test_view = MarketOrderClientListView()
+        test_view.object_list = []
+        test_view.client = proto_client
+        request = rf.get(
+            "/clients/market_orders/", kwargs={"uuid": proto_client.uuid}
+        )
+        test_view.request = request
+
+        assert test_view.get_context_data()["object"] == proto_client
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_new_order_button_if_not_authorized(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        with pytest.raises(NoSuchElementException):
+            proto_client = IndividualClientFactory.create()
+            content_type = ContentType.objects.get_for_model(MarketOrder)
+
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_marketorder", content_type=content_type
+                )
+            )
+            authenticated_browser.get(
+                f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+            )
+            authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_shows_new_order_button_if_authorized_and_broker_linked(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        proto_client = IndividualClientFactory.create(registry_sync_active=True)
+        content_type = ContentType.objects.get_for_model(MarketOrder)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="add_marketorder", content_type=content_type
+            ),
+        )
+        authenticated_browser.get(
+            f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+        )
+        authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_new_order_button_if_not_broker_linked(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        with pytest.raises(NoSuchElementException):
+            proto_client = IndividualClientFactory.create(
+                client_id=None, account_id=None
+            )
+            content_type = ContentType.objects.get_for_model(MarketOrder)
+
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_marketorder", content_type=content_type
+                ),
+                Permission.objects.get(
+                    codename="add_marketorder", content_type=content_type
+                ),
+            )
+            authenticated_browser.get(
+                f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+            )
+            authenticated_browser.find_element_by_id("new-button")
+
+    @pytest.mark.webtest
+    def test_ui_view_lists_orders_and_shows_approve_and_cancel_buttons_for_new_orders(
+        self, live_server, admin_browser, proto_client_individual_with_holdings
+    ):
+        new_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=Decimal(10),
+        )
+        pending_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=Decimal(20),
+        )
+        processing_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.submitted,
+            quantity=Decimal(30),
+        )
+
+        admin_browser.get(
+            f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
+        )
+
+        # 'Portfolio' nav link is active
+        assert "active" in admin_browser.find_element_by_xpath(
+            "//a[text()='Portfolio']"
+        ).get_attribute("class")
+
+        # Shows the three orders
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+
+        # Shows approve and cancel button for new orders
+        admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+        admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+
+        try:
+            # Does not show approve and cancel button for other order
+            admin_browser.find_element_by_id(f"submit-approve-{pending_order.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+    @pytest.mark.webtest
+    def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
+        self,
+        live_server,
+        authenticated_browser,
+        logged_in_user,
+        proto_client_individual_with_holdings,
+    ):
+
+        instruction_content_type = ContentType.objects.get_for_model(MarketOrder)
+        client_content_type = ContentType.objects.get_for_model(Client)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=instruction_content_type
+            ),
+            Permission.objects.get(
+                codename="view_client", content_type=client_content_type
+            ),
+        )
+
+        new_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=Decimal(10),
+        )
+        pending_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.pending,
+            quantity=Decimal(20),
+        )
+
+        authenticated_browser.get(
+            f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
+        )
+
+        # 'Portfolio' nav link is active
+        assert "active" in authenticated_browser.find_element_by_xpath(
+            "//a[text()='Portfolio']"
+        ).get_attribute("class")
+
+        # Shows the two deposit instructions
+        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
+        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+
+        # Does not show any approve or cancel buttons
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-approve-{new_order.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-cancel-{new_order.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-approve-{pending_order.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(
+                f"submit-cancel-{pending_order.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+
+class TestMarketOrderUpdateView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        order = MarketOrderFactory.create(
+            status=MarketOrder.STATUS_CHOICES.new,
+        )
+        with pytest.raises(PermissionDenied):
+            request = rf.get(
+                f"/clients/market_order/update/{order.id}/{MarketOrder.STATUS_CHOICES.pending}/",
+                follow=False,
+            )
+            request.user = logged_in_user
+            MarketOrderUpdateView.as_view()(request)
+
+    @pytest.mark.skip(
+        "To test views that contain dramtiq tasks: call task directly in the view instead of using the .send() method"
+    )
+    def test_post_authorized_update_updates_status(
+        self, transactional_db, broker, worker, client, logged_in_user
+    ):
+        order = MarketOrderFactory.create(
+            status=MarketOrder.STATUS_CHOICES.new,
+        )
+        content_type = ContentType.objects.get_for_model(MarketOrder)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="change_marketorder", content_type=content_type
+            ),
+        )
+
+        response = client.post(
+            f"/clients/market_order/update/{order.id}/{MarketOrder.STATUS_CHOICES.pending}/",
+            follow=True,
+        )
+
+        assert response.status_code == 200
+        assert response.template_name[0] == "clients/market_order_client_list.html"
+
+        order.refresh_from_db()
+        assert order.status == MarketOrder.STATUS_CHOICES.processed
+
+    def test_post_only_allows_status_changes_for_pending_and_cancelled(
+        self, client, logged_in_user
+    ):
+        order = MarketOrderFactory.create(
+            status=MarketOrder.STATUS_CHOICES.new,
+        )
+        content_type = ContentType.objects.get_for_model(MarketOrder)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=content_type
+            ),
+            Permission.objects.get(
+                codename="change_marketorder", content_type=content_type
+            ),
+        )
+        response = client.post(
+            f"/clients/market_order/update/{order.id}/{MarketOrder.STATUS_CHOICES.submitted}/",
+            follow=True,
+        )
+
+        assert response.status_code == 400  # Bad request status code
+
+    def test_post_404(self, rf, admin_user):
+        with pytest.raises(Http404):
+            uuid_ = uuid.uuid4()
+            request = rf.post(
+                f"/clients/market_order/update/{uuid_}/{MarketOrder.STATUS_CHOICES.pending}/",
+                follow=False,
+            )
+            request.user = admin_user
+            MarketOrderUpdateView.as_view()(
+                request, id=uuid_, status=MarketOrder.STATUS_CHOICES.pending
+            )
+
+    def test_get_returns_405(self, rf, admin_user):
+        uuid_ = uuid.uuid4()
+        request = rf.get(
+            f"/clients/market_order/update/{uuid_}/{MarketOrder.STATUS_CHOICES.pending}/",
+            follow=False,
+        )
+        request.user = admin_user
+        response = MarketOrderUpdateView.as_view()(
+            request, id=uuid_, status=MarketOrder.STATUS_CHOICES.pending
+        )
+
+        assert response.status_code == 405
