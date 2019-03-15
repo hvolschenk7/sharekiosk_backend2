@@ -21,6 +21,7 @@ from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
+from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
@@ -2021,6 +2022,22 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
 
     objects = MarketOrderQueryset.as_manager()
 
+    def _format_price_and_quantity(self, fields_):
+        # FIX convention is for price and quantity to be transmitted as whole numbers.
+        try:
+            if fields_.Price is not None:
+                fields_.Price = fields_.Price.as_int
+        except TagNotFound:
+            pass
+
+        try:
+            if fields_.OrderQty is not None:
+                fields_.OrderQty = fields_.OrderQty.as_int
+        except TagNotFound:
+            pass
+
+        return fields_
+
     def generate_fix_message(self, msg_type, *extra):
         fields_ = [
             (Tag.Account, self.client.account_id),
@@ -2031,8 +2048,9 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         ]
 
         fields_ += extra
+        fields_ = super().generate_fix_message(msg_type, *fields_)
 
-        return super().generate_fix_message(msg_type, *fields_)
+        return self._format_price_and_quantity(fields_)
 
     def clean(self):
         if self.side == self.SIDE_CHOICES.sell:

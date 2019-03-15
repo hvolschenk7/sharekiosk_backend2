@@ -118,15 +118,16 @@ def save_market_data_snapshot(message):
 
 # Retry forever, timeout after 5 minutes
 @dramatiq.actor(time_limit=300_000)
-def submit_market_order(order_id, broker_rep_registry_id):
+def submit_new_single_order(order_id, broker_rep_registry_id):
     """
     Submit a new market order to the exchange.
 
     :param order_id: The 'id' of the MarketOrder instance to submit to the exchange.
+    :param broker_rep_registry_id: The broker representative that is submitting this message to the exchange.
     :return:
     """
 
-    Broker.objects.get(rep_ids__in=[broker_rep_registry_id]).activate()
+    Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
         instruction = (
@@ -136,8 +137,7 @@ def submit_market_order(order_id, broker_rep_registry_id):
         )
 
         if (
-            not instruction.status == MarketOrder.STATUS_CHOICES.pending
-            or instruction.status == MarketOrder.STATUS_CHOICES.failed
+            instruction.status not in[MarketOrder.STATUS_CHOICES.pending, MarketOrder.STATUS_CHOICES.failed]
         ):
             # Only process pending order that have not been submitted to the market yet, or orders that failed to
             # submit on previous attempts.
@@ -179,6 +179,78 @@ def submit_market_order(order_id, broker_rep_registry_id):
         f"Submission of market order '{instruction}' failed: "
         f"{result['message']}."
     )
+
+
+# TODO
+# Retry forever, timeout after 5 minutes
+# @dramatiq.actor(time_limit=300_000)
+# def submit_order_cancel_request(order_id, broker_rep_registry_id):
+#     """
+#     Submit an order cancellation request to the exchange.
+#
+#     :param order_id: The 'id' of the MarketOrder instance to submit to submit the cancellation for.
+#     :param broker_rep_registry_id: The broker representative that is submitting this message to the exchange.
+#     :return:
+#     """
+#
+#     Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
+#
+#     with transaction.atomic():
+#         instruction = (
+#             MarketOrder.objects.select_related("client", "security")
+#             .select_for_update(of=("self",))
+#             .get(id=order_id)
+#         )
+#
+#         if (
+#             instruction.status not in [
+#             MarketOrder.STATUS_CHOICES.fix_new,
+#             MarketOrder.STATUS_CHOICES.fix_partially_filled,
+#             MarketOrder.STATUS_CHOICES.failed,
+#         ]
+#         ):
+#             # Only process pending order that have not been submitted to the market yet, or orders that failed to
+#             # submit on previous attempts.
+#             return
+#
+#         order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
+#         current_status = order_msg.OrdStatus
+#
+#         del order_msg[Tag.OrdStatus]  # Never submit status to the market
+#
+#         response = requests.post(
+#             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
+#         )
+#         result = json.loads(response.content)
+#
+#         if result["success"] is True:
+#             # Success
+#             instruction.status = MarketOrder.STATUS_CHOICES.cancel_request
+#             instruction.status_text = f"Cancelled at {timezone.localtime()}."
+#
+#             # Save only specific fields so that we do not change 'modified' timestamp again.
+#             instruction.save(update_fields=["status", "status_text"])
+#
+#             logger.info(f"Processed market order '{instruction}'.")
+#
+#             return  # Success, return to avoid catch-all exception below
+#
+#         else:
+#             # Failed
+#             instruction.status = current_status
+#             instruction.status_text = textwrap.shorten(
+#                 f"Cancellation failed: {result['message']} ({timezone.localtime()}).",
+#                 width=64
+#             )
+#             # Save only specific fields so that we do not change 'modified' timestamp again.
+#             instruction.save(update_fields=["status", "status_text"])
+#
+#     # We need the 'atomic' block to complete successfully so that status changes can be committed.
+#     # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+#     raise ResultError(
+#         f"Submission of market order '{instruction}' failed: "
+#         f"{result['message']}."
+#     )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)

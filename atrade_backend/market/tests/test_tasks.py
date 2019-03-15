@@ -98,7 +98,7 @@ async def test_save_market_data_snapshot(
 
 
 # @pytest.mark.asyncio
-# async def test_submit_market_order(unsync_event_loop):
+# async def test_submit_new_single_order(unsync_event_loop):
 #     order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.pending)
 #     broker_rep_id = RepresentativeIDFactory.build()
 #
@@ -108,4 +108,4 @@ async def test_save_market_data_snapshot(
 #
 #         mock_post.return_value = mock_response
 #
-#         tasks.submit_market_order(order.id, broker_rep_id)
+#         tasks.submit_new_single_order(order.id, broker_rep_id)

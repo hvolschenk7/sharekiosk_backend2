@@ -1062,8 +1062,8 @@ class MarketOrderUpdateView(
 
         try:
             if status == MarketOrder.STATUS_CHOICES.pending:
-                # Order approved, submit to registry for processing
-                message = self.submit_market_order()
+                # Order approved, submit to exchange for processing
+                message = self.submit_new_single_order()
                 messages.info(self.request, message)
             else:
                 # Cancelled, update status and status message.
@@ -1080,14 +1080,14 @@ class MarketOrderUpdateView(
 
         return super().post(request, *args, **kwargs)
 
-    def submit_market_order(self):
+    def submit_new_single_order(self):
         """
         Submit a new market order to the exchange.
 
         NOTE: We specifically add this method to the view (as opposed to MarketOrder.save()) as we only want
-        order to be submitted to the exchange via the backend view and not whenever the MarketOrder is
-        saved. This will avoid duplicate orders from being submitted as the view also enforces the status
-        transition from 'New' to 'Pending'.
+        orders to be submitted to the exchange via the backend view and not whenever the MarketOrder is
+        saved (e.g. via django-admin). This will avoid duplicate orders from being submitted as the view also
+        enforces the status transition from 'New' to 'Pending'.
         """
         delay = utils.delay_to_market_hours()
         if delay == 0:
@@ -1100,9 +1100,9 @@ class MarketOrderUpdateView(
         self.order.status_message = message
         self.order.save()
 
-        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_market_order that
+        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
         # follows
-        market_tasks.submit_market_order.send_with_options(
+        market_tasks.submit_new_single_order.send_with_options(
             args=(
                 self.order.id,
                 self.request.user.broker_rep_id.registry_id,
@@ -1111,12 +1111,50 @@ class MarketOrderUpdateView(
             log_failures=True,
         )
 
-        # market_tasks.submit_market_order(
+        # market_tasks.submit_new_single_order(
         #     self.order.id,
         #     self.request.user.broker_rep_id.registry_id,
         # )
 
         return message
+
+    # TODO
+    # def submit_order_cancel_request(self):
+    #     """
+    #     Submit a cancellation request for this order to the exchange.
+    #
+    #     NOTE: We specifically add this method to the view (as opposed to MarketOrder.save()) as we only want
+    #     orders to be submitted to the exchange via the backend view and not whenever the MarketOrder is
+    #     saved (e.g. via django-admin). This will avoid duplicate orders from being submitted as the view also
+    #     enforces the status transition from 'New' to 'Pending'.
+    #     """
+    #     delay = utils.delay_to_market_hours()
+    #     if delay == 0:
+    #         message = f"Submitted for immediate cancellation at {timezone.localtime()}."
+    #     else:
+    #         message = f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
+    #         f"in {delay / 1000 * 60} minutes."
+    #
+    #     self.order.status_message = message
+    #     self.order.save()
+    #
+    #     # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_order_cancel_request that
+    #     # follows
+    #     market_tasks.submit_order_cancel_request.send_with_options(
+    #         args=(
+    #             self.order.id,
+    #             self.request.user.broker_rep_id.registry_id,
+    #         ),
+    #         delay=delay,
+    #         log_failures=True,
+    #     )
+    #
+    #     # market_tasks.submit_order_cancel_request(
+    #     #     self.order.id,
+    #     #     self.request.user.broker_rep_id.registry_id,
+    #     # )
+    #
+    #     return message
 
 
 market_order_update_view = MarketOrderUpdateView.as_view()

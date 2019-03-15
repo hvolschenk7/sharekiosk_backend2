@@ -9,7 +9,9 @@ tenacity==5.0.3  # https://github.com/jd/tenacity
 python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
 
 # Dramatiq
-dramatiq==1.5.0  # https://github.com/Bogdanp/dramatiq
+# TODO: Revert to official releases of dramatiq once below fix for https://github.com/Bogdanp/dramatiq/issues/185 is merged and released.
+# dramatiq==1.6.0  # https://github.com/Bogdanp/dramatiq
+git+git://github.com/Bogdanp/dramatiq.git@f37cd91e0dda25a4f58dc9674d4dfc419306440a
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.5.3  # https://github.com/Bogdanp/django_dramatiq
@@ -59,4 +61,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 # TODO: Revert to official branch of unsync once https://github.com/alex-sherman/unsync/pull/5 is merged and released.
 # unsync==1.1  # https://github.com/alex-sherman/unsync
 git+git://github.com/jcass77/unsync.git@enh/update_wrapper
-wtfix==0.4.0
+wtfix==0.5.0
