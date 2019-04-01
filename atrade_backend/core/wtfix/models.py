@@ -5,11 +5,11 @@ from wtfix.protocol.common import Tag
 class FIXMessageMixin:
 
     @classmethod
-    def get_field_defaults_from_fieldset(cls, fieldset):
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
         """
         Retrieves the field / value pairs for this model from the provided message.
 
-        :param fieldset: A FIX FieldSet
+        :param fieldmap: A FIX FieldMap
         :return: A dictionary of fields for this model with values set from message.
         """
         data = {}
@@ -20,8 +20,8 @@ class FIXMessageMixin:
                 # Not a FIX field - ignore
                 continue
 
-            if fix_tag in fieldset:
-                value = fieldset[fix_tag].as_str
+            if fix_tag in fieldmap:
+                value = str(fieldmap[fix_tag])
                 if value == "None":
                     value = None
 

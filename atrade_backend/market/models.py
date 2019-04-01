@@ -244,37 +244,37 @@ class Security(FIXMessageMixin, TimeStampedModel):
         )
 
     @classmethod
-    def get_field_defaults_from_fieldset(cls, fieldset):
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
         """
         Extract custom fields and repeating groups.
 
-        :param fieldset: A Security Definition (i.e. MsgType "d") message.
+        :param fieldmap: A Security Definition (i.e. MsgType "d") message.
         :return: A dictionary of fields for this Security Definition with values set from message.
         """
-        data = super().get_field_defaults_from_fieldset(fieldset)
+        data = super().get_field_defaults_from_fieldmap(fieldmap)
 
         try:
             # Closed period
-            data["closed_period"] = fieldset[10200].as_bool
+            data["closed_period"] = bool(fieldmap[10200])
         except TagNotFound:
             data["closed_period"] = False
 
         # Listing date
         try:
-            events = fieldset.get_group(Tag.NoEvents)
+            events = fieldmap[Tag.NoEvents].instances
             for event in events:
                 if event[Tag.EventType] == 5:
-                    data["listing_date"] = event[Tag.EventDate].as_str
+                    data["listing_date"] = str(event[Tag.EventDate])
                     break
         except TagNotFound:
             # Not a required field - skip
             pass
 
         # Display name
-        alt_ids = fieldset.get_group(Tag.NoSecurityAltID)
+        alt_ids = fieldmap[Tag.NoSecurityAltID].instances
         for id_ in alt_ids:
             # TODO: This will use only the last alt_id - what if there are more than one?
-            data["name"] = id_[Tag.SecurityAltID].as_str
+            data["name"] = str(id_[Tag.SecurityAltID])
 
         return data
 
@@ -406,20 +406,20 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         unique_together = ("security", "date")
 
     @classmethod
-    def get_field_defaults_from_fieldset(cls, fieldset):
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
         """
         Extract custom fields and repeating groups.
 
-        :param fieldset: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
+        :param fieldmap: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
         # Market data entries
-        md_entries = fieldset.get_group(Tag.NoMDEntries)
+        md_entries = fieldmap[Tag.NoMDEntries]
 
         if md_entries.size == 0:
             return []
 
-        return cls._get_values_from_md_entry(fieldset.SecurityID.as_str, md_entries)
+        return cls._get_values_from_md_entry(str(fieldmap.SecurityID), md_entries)
 
     @classmethod
     def _get_values_from_md_entry(cls, security_id, md_entries):
@@ -432,7 +432,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         types_seen = set()
 
         for md_entry in md_entries.instances:
-            if md_entry.MDEntryType.as_str in types_seen:
+            if str(md_entry.MDEntryType) in types_seen:
                 # Next entry
                 yield data
 
@@ -440,23 +440,23 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 data = {"security": security}
 
             try:
-                md_entry_price = md_entry.MDEntryPx.as_str
+                md_entry_price = str(md_entry.MDEntryPx)
                 if md_entry_price == "None":
                     md_entry_price = None
 
             except TagNotFound:
                 md_entry_price = None
 
-            if md_entry.MDEntryType == 4:  # Opening price
+            if md_entry.MDEntryType == "4":  # Opening price
                 data["opening_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == 5:  # Closing price
+            elif md_entry.MDEntryType == "5":  # Closing price
                 data["closing_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == 7:  # Session high
+            elif md_entry.MDEntryType == "7":  # Session high
                 data["high_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == 8:  # Session low
+            elif md_entry.MDEntryType == "8":  # Session low
                 data["low_price"] = md_entry_price
 
             elif md_entry.MDEntryType == "B":  # Volume traded
@@ -466,14 +466,14 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 data["total_value"] = md_entry_price
 
             elif md_entry.MDEntryType == "s":  # Timestamp
-                data["date"] = md_entry.MDEntryDate.as_str
-                data["time"] = md_entry.MDEntryTime.as_str
+                data["date"] = str(md_entry.MDEntryDate)
+                data["time"] = str(md_entry.MDEntryTime)
             else:
                 raise UnknownTag(
                     f"Unknown market data entry type {md_entry.MDEntryType}."
                 )
 
-            types_seen.add(md_entry.MDEntryType.as_str)
+            types_seen.add(str(md_entry.MDEntryType))
 
         yield data  # Ensure we yield the last market data entry
 
@@ -565,20 +565,20 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         unique_together = ("security", "entry_type", "position_no")
 
     @classmethod
-    def get_field_defaults_from_fieldset(cls, fieldset):
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
         """
         Extract custom fields and repeating groups.
 
-        :param fieldset: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
+        :param fieldmap: A MarketDataSnapshotFullRefresh (i.e. MsgType "W") message.
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
         # Market data entries
-        md_entries = fieldset.get_group(Tag.NoMDEntries)
+        md_entries = fieldmap[Tag.NoMDEntries]
 
         if md_entries.size == 0:
             return []
 
-        return cls._get_md_entries(fieldset.SecurityID.as_str, md_entries)
+        return cls._get_md_entries(str(fieldmap.SecurityID), md_entries)
 
     @classmethod
     def _get_md_entries(cls, security_id, md_entries):
@@ -588,7 +588,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         )  # Security must already exist in the database.
 
         for md_entry in md_entries.instances:
-            data = super().get_field_defaults_from_fieldset(md_entry)
+            data = super().get_field_defaults_from_fieldmap(md_entry)
             data["security"] = security
 
             yield data
@@ -601,9 +601,9 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         :param md_entries_group:
         :return: the value of the MDUpdateAction tag for this group
         """
-        for field in md_entries_group.fields:
+        for field in md_entries_group.values():
             if field.tag == Tag.MDUpdateAction:
-                return field.as_int
+                return int(field)
 
         return None
 

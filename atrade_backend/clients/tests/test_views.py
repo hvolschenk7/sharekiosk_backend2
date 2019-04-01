@@ -221,23 +221,25 @@ class TestCashInstructionClientListView:
         )
         admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
-        # 'Cash instructions' nav link is active
-        assert "active" in admin_browser.find_element_by_id(
-            "cash_instructions"
-        ).get_attribute("class")
+        with wait_for_ajax(admin_browser, timeout=5):
 
-        # Shows the three deposit instructions
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
+            # 'Cash instructions' nav link is active
+            assert "active" in admin_browser.find_element_by_id(
+                "cash_instructions"
+            ).get_attribute("class")
 
-        # Shows approve and cancel button for new instruction
-        admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
-        admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+            # Shows the three deposit instructions
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
 
-        # Shows 'new' and 'pending' counters with correct values
-        assert admin_browser.find_element_by_id("new-badge").text == "1"
-        assert admin_browser.find_element_by_id("pending-badge").text == "2"
+            # Shows approve and cancel button for new instruction
+            admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+
+            # Shows 'new' and 'pending' counters with correct values
+            assert admin_browser.find_element_by_id("new-badge").text == "1"
+            assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
     def test_ui_view_lists_clicking_counters_shows_only_those_instructions(

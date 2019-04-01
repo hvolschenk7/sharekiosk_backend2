@@ -5,8 +5,8 @@ from atrade_backend.market.tests.factories import SecurityFactory
 
 
 class TestSecurity:
-    def test_get_field_defaults_from_fieldset(self, d_msg):
-        fields = Security.get_field_defaults_from_fieldset(d_msg)
+    def test_get_field_defaults_from_fieldmap(self, d_msg):
+        fields = Security.get_field_defaults_from_fieldmap(d_msg)
 
         assert fields["id"] == d_msg[Tag.SecurityID]
         assert fields["closed_period"] is True
@@ -15,10 +15,10 @@ class TestSecurity:
 
 
 class TestMarketData:
-    def test_get_field_defaults_from_fieldset(self, d_msg, w_historical_msg):
-        SecurityFactory.create(**Security.get_field_defaults_from_fieldset(d_msg))
+    def test_get_field_defaults_from_fieldmap(self, d_msg, w_historical_msg):
+        SecurityFactory.create(**Security.get_field_defaults_from_fieldmap(d_msg))
 
-        fields = list(MarketData.get_field_defaults_from_fieldset(w_historical_msg))
+        fields = list(MarketData.get_field_defaults_from_fieldmap(w_historical_msg))
 
         assert len(fields) == 2
 
@@ -33,10 +33,10 @@ class TestMarketData:
 
 
 class TestMarketDataEntry:
-    def test_get_field_defaults_from_fieldset(self, d_msg, w_snapshot_msg):
-        security = SecurityFactory.create(**Security.get_field_defaults_from_fieldset(d_msg))
+    def test_get_field_defaults_from_fieldmap(self, d_msg, w_snapshot_msg):
+        security = SecurityFactory.create(**Security.get_field_defaults_from_fieldmap(d_msg))
 
-        fields = list(MarketDataEntry.get_field_defaults_from_fieldset(w_snapshot_msg))
+        fields = list(MarketDataEntry.get_field_defaults_from_fieldmap(w_snapshot_msg))
 
         assert len(list(fields)) == 10
 

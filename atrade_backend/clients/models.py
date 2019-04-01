@@ -2026,13 +2026,13 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         # FIX convention is for price and quantity to be transmitted as whole numbers.
         try:
             if fields_.Price is not None:
-                fields_.Price = fields_.Price.as_int
+                fields_.Price = int(fields_.Price)
         except TagNotFound:
             pass
 
         try:
             if fields_.OrderQty is not None:
-                fields_.OrderQty = fields_.OrderQty.as_int
+                fields_.OrderQty = int(fields_.OrderQty)
         except TagNotFound:
             pass
 

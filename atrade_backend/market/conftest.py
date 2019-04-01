@@ -5,7 +5,7 @@ from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
 from wtfix.conf import SessionSettings
 from wtfix.core import utils
-from wtfix.message.fieldset import Group
+from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.pipeline import BasePipeline
 from wtfix.protocol.common import Tag
@@ -104,37 +104,31 @@ def d_msg():
         (10200, "Y"),
     )
 
-    security_definition_message.set_group(
-        Group(
-            (Tag.NoSecurityAltID, 1),
-            (Tag.SecurityAltID, "TEST Desc"),
-            (Tag.SecurityAltIDSource, "001"),
-            template=[Tag.SecurityAltID, Tag.SecurityAltIDSource],
-        )
+    security_definition_message[Tag.NoSecurityAltID] = Group(
+        (Tag.NoSecurityAltID, 1),
+        (Tag.SecurityAltID, "TEST Desc"),
+        (Tag.SecurityAltIDSource, "001"),
+        template=[Tag.SecurityAltID, Tag.SecurityAltIDSource],
     )
 
-    security_definition_message.set_group(
-        Group(
-            (Tag.NoEvents, 1),
-            (Tag.EventType, 5),
-            (Tag.EventDate, "20160712"),
-            (Tag.EventTime, "16:00:00"),
-            template=[
-                Tag.EventType,
-                Tag.EventDate,
-                Tag.EventTime,
-                Tag.UnitOfMeasureQty,
-            ],
-        )
+    security_definition_message[Tag.NoEvents] = Group(
+        (Tag.NoEvents, 1),
+        (Tag.EventType, 5),
+        (Tag.EventDate, "20160712"),
+        (Tag.EventTime, "16:00:00"),
+        template=[
+            Tag.EventType,
+            Tag.EventDate,
+            Tag.EventTime,
+            Tag.UnitOfMeasureQty,
+        ],
     )
 
-    security_definition_message.set_group(
-        Group(
-            (Tag.DerivativeSymbolSfx, 1),
-            (Tag.DerivativeSecurityIDSource, 4),
-            (Tag.DerivativeSecurityID, "ZAE400000"),
-            template=[Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID],
-        )
+    security_definition_message[Tag.DerivativeSymbolSfx] = Group(
+        (Tag.DerivativeSymbolSfx, 1),
+        (Tag.DerivativeSecurityIDSource, 4),
+        (Tag.DerivativeSecurityID, "ZAE400000"),
+        template=[Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID],
     )
 
     return security_definition_message
@@ -181,53 +175,51 @@ def w_historical_msg():
         (10046, 100),
     )
 
-    market_data_snapshot_message.set_group(
-        Group(
-            (Tag.NoMDEntries, 14),
-            # Dec 1st, 2018 data:
-            (Tag.MDEntryType, "4"),  # Opening price
-            (Tag.MDEntryPx, "5"),
-            (Tag.MDEntryType, "5"),  # Closing price
-            (Tag.MDEntryPx, "10"),
-            (Tag.MDEntryType, "7"),  # Trading session high price
-            (Tag.MDEntryPx, "15"),
-            (Tag.MDEntryType, "8"),  # Trading session low price
-            (Tag.MDEntryPx, "12"),
-            (Tag.MDEntryType, "B"),  # Total traded volume
-            (Tag.MDEntryPx, "100"),
-            (Tag.MDEntryType, "v"),  # Trade value
-            (Tag.MDEntryPx, "1000"),
-            (Tag.MDEntryType, "s"),  # Date?
-            (Tag.MDEntryDate, "20181201"),
-            (Tag.MDEntryTime, "00:00:00"),
-            # Dec 2nd, 2018 data:
-            (Tag.MDEntryType, "4"),  # Opening price
-            (Tag.MDEntryPx, "6"),
-            (Tag.MDEntryType, "5"),  # Closing price
-            (Tag.MDEntryPx, "11"),
-            (Tag.MDEntryType, "7"),  # Trading session high price
-            (Tag.MDEntryPx, "16"),
-            (Tag.MDEntryType, "8"),  # Trading session low price
-            (Tag.MDEntryPx, "13"),
-            (Tag.MDEntryType, "B"),  # Total traded volume
-            (Tag.MDEntryPx, "101"),
-            (Tag.MDEntryType, "v"),  # Trade value
-            (Tag.MDEntryPx, "1001"),
-            (Tag.MDEntryType, "s"),  # Date?
-            (Tag.MDEntryDate, "20181202"),
-            (Tag.MDEntryTime, "00:00:00"),
-            template=[
-                Tag.MDEntryType,
-                Tag.MDEntryPx,
-                Tag.MDEntrySize,
-                Tag.MDEntryDate,
-                Tag.MDEntryTime,
-                Tag.MDUpdateAction,
-                Tag.OpenCloseSettlFlag,
-                Tag.NumberOfOrders,
-                Tag.MDEntryPositionNo,
-            ],
-        )
+    market_data_snapshot_message[Tag.NoMDEntries] = Group(
+        (Tag.NoMDEntries, 14),
+        # Dec 1st, 2018 data:
+        (Tag.MDEntryType, "4"),  # Opening price
+        (Tag.MDEntryPx, "5"),
+        (Tag.MDEntryType, "5"),  # Closing price
+        (Tag.MDEntryPx, "10"),
+        (Tag.MDEntryType, "7"),  # Trading session high price
+        (Tag.MDEntryPx, "15"),
+        (Tag.MDEntryType, "8"),  # Trading session low price
+        (Tag.MDEntryPx, "12"),
+        (Tag.MDEntryType, "B"),  # Total traded volume
+        (Tag.MDEntryPx, "100"),
+        (Tag.MDEntryType, "v"),  # Trade value
+        (Tag.MDEntryPx, "1000"),
+        (Tag.MDEntryType, "s"),  # Date?
+        (Tag.MDEntryDate, "20181201"),
+        (Tag.MDEntryTime, "00:00:00"),
+        # Dec 2nd, 2018 data:
+        (Tag.MDEntryType, "4"),  # Opening price
+        (Tag.MDEntryPx, "6"),
+        (Tag.MDEntryType, "5"),  # Closing price
+        (Tag.MDEntryPx, "11"),
+        (Tag.MDEntryType, "7"),  # Trading session high price
+        (Tag.MDEntryPx, "16"),
+        (Tag.MDEntryType, "8"),  # Trading session low price
+        (Tag.MDEntryPx, "13"),
+        (Tag.MDEntryType, "B"),  # Total traded volume
+        (Tag.MDEntryPx, "101"),
+        (Tag.MDEntryType, "v"),  # Trade value
+        (Tag.MDEntryPx, "1001"),
+        (Tag.MDEntryType, "s"),  # Date?
+        (Tag.MDEntryDate, "20181202"),
+        (Tag.MDEntryTime, "00:00:00"),
+        template=[
+            Tag.MDEntryType,
+            Tag.MDEntryPx,
+            Tag.MDEntrySize,
+            Tag.MDEntryDate,
+            Tag.MDEntryTime,
+            Tag.MDUpdateAction,
+            Tag.OpenCloseSettlFlag,
+            Tag.NumberOfOrders,
+            Tag.MDEntryPositionNo,
+        ],
     )
 
     return market_data_snapshot_message
@@ -267,81 +259,79 @@ def w_snapshot_msg():
         (Tag.SecurityID, "1000000001"), (Tag.MDReqID, 0), (10046, 100), (10216, 0)
     )
 
-    market_data_snapshot_message.set_group(
-        Group(
-            (Tag.NoMDEntries, 10),
-            # Leading bid
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, "10"),  # Price
-            (Tag.MDEntrySize, "10"),  # Size
-            (Tag.NumberOfOrders, "2"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 0),  # Position
-            # 2nd bid
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, "8"),  # Price
-            (Tag.MDEntrySize, "100"),  # Size
-            (Tag.NumberOfOrders, "1"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 1),  # Position
-            # 3rd bid
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, "7"),  # Price
-            (Tag.MDEntrySize, "1000"),  # Size
-            (Tag.NumberOfOrders, "50"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 2),  # Position
-            # 4th bid - empty
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 3),  # Position
-            # 5th bid - empty
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 4),  # Position
-            # Leading offer
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryPx, "11"),  # Price
-            (Tag.MDEntrySize, "1000"),  # Size
-            (Tag.NumberOfOrders, "25"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 0),  # Position
-            # 2nd offer - empty
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 1),  # Position
-            # 3rd offer - empty
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 2),  # Position
-            # 4th offer - empty
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 3),  # Position
-            # 5th offer - empty
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryPx, utils.null),  # Price
-            (Tag.MDEntrySize, "0"),  # Size
-            (Tag.NumberOfOrders, "0"),  # No. of individual orders
-            (Tag.MDEntryPositionNo, 4),  # Position
-            template=[
-                Tag.MDEntryType,
-                Tag.MDEntryPx,
-                Tag.MDEntrySize,
-                Tag.MDEntryDate,
-                Tag.MDEntryTime,
-                Tag.MDUpdateAction,
-                Tag.OpenCloseSettlFlag,
-                Tag.NumberOfOrders,
-                Tag.MDEntryPositionNo,
-            ],
-        )
+    market_data_snapshot_message[Tag.NoMDEntries] = Group(
+        (Tag.NoMDEntries, 10),
+        # Leading bid
+        (Tag.MDEntryType, "0"),  # Bid
+        (Tag.MDEntryPx, "10"),  # Price
+        (Tag.MDEntrySize, "10"),  # Size
+        (Tag.NumberOfOrders, "2"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 0),  # Position
+        # 2nd bid
+        (Tag.MDEntryType, "0"),  # Bid
+        (Tag.MDEntryPx, "8"),  # Price
+        (Tag.MDEntrySize, "100"),  # Size
+        (Tag.NumberOfOrders, "1"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 1),  # Position
+        # 3rd bid
+        (Tag.MDEntryType, "0"),  # Bid
+        (Tag.MDEntryPx, "7"),  # Price
+        (Tag.MDEntrySize, "1000"),  # Size
+        (Tag.NumberOfOrders, "50"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 2),  # Position
+        # 4th bid - empty
+        (Tag.MDEntryType, "0"),  # Bid
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 3),  # Position
+        # 5th bid - empty
+        (Tag.MDEntryType, "0"),  # Bid
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 4),  # Position
+        # Leading offer
+        (Tag.MDEntryType, "1"),  # Offer
+        (Tag.MDEntryPx, "11"),  # Price
+        (Tag.MDEntrySize, "1000"),  # Size
+        (Tag.NumberOfOrders, "25"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 0),  # Position
+        # 2nd offer - empty
+        (Tag.MDEntryType, "1"),  # Offer
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 1),  # Position
+        # 3rd offer - empty
+        (Tag.MDEntryType, "1"),  # Offer
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 2),  # Position
+        # 4th offer - empty
+        (Tag.MDEntryType, "1"),  # Offer
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 3),  # Position
+        # 5th offer - empty
+        (Tag.MDEntryType, "1"),  # Offer
+        (Tag.MDEntryPx, utils.null),  # Price
+        (Tag.MDEntrySize, "0"),  # Size
+        (Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (Tag.MDEntryPositionNo, 4),  # Position
+        template=[
+            Tag.MDEntryType,
+            Tag.MDEntryPx,
+            Tag.MDEntrySize,
+            Tag.MDEntryDate,
+            Tag.MDEntryTime,
+            Tag.MDUpdateAction,
+            Tag.OpenCloseSettlFlag,
+            Tag.NumberOfOrders,
+            Tag.MDEntryPositionNo,
+        ],
     )
 
     return market_data_snapshot_message

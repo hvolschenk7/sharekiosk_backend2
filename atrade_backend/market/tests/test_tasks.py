@@ -13,11 +13,11 @@ from atrade_backend.market.tests.factories import SecurityFactory
 
 def test_save_security_definition(d_msg):
     try:
-        Security.objects.get(id=d_msg.SecurityID.as_str)
+        Security.objects.get(id=str(d_msg.SecurityID))
     except Security.DoesNotExist:
 
         tasks.save_security_definition(encoders.to_json(d_msg))
-        security = Security.objects.get(id=d_msg.SecurityID.as_str)
+        security = Security.objects.get(id=str(d_msg.SecurityID))
 
         assert security.id == d_msg.SecurityID
 
@@ -27,7 +27,7 @@ def test_save_security_definition(d_msg):
 
 
 def test_save_security_trading_status(sample_f_msg):
-    security_id = sample_f_msg.SecurityID.as_str
+    security_id = str(sample_f_msg.SecurityID)
 
     SecurityFactory(
         id=security_id
@@ -53,7 +53,7 @@ async def test_save_market_data_history(
 ):
     await msg_parser_app.initialize()
 
-    security_id = sample_w_historical_msg.SecurityID.as_str
+    security_id = str(sample_w_historical_msg.SecurityID)
     SecurityFactory(
         id=security_id
     ).save()  # Create the security instance that this market data will be linked to.
@@ -78,7 +78,7 @@ async def test_save_market_data_snapshot(
 ):
     await msg_parser_app.initialize()
 
-    security_id = sample_w_snapshot_msg.SecurityID.as_str
+    security_id = str(sample_w_snapshot_msg.SecurityID)
     SecurityFactory(
         id=security_id
     ).save()  # Create the security instance that this market data will be linked to.

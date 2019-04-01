@@ -36,9 +36,9 @@ def save_security_definition(message):
     :param message: A Security Definition FIX message (MsgType "d").
     """
     message = decoders.from_json(message)
-    fields = Security.get_field_defaults_from_fieldset(message)
+    fields = Security.get_field_defaults_from_fieldmap(message)
     try:
-        Security.objects.update_or_create(id=message.SecurityID.as_str, defaults=fields)
+        Security.objects.update_or_create(id=str(message.SecurityID), defaults=fields)
     except ValidationError as e:
         logger.error(
             f"Error trying to save security definition using fields {fields}: {e}."
@@ -48,10 +48,10 @@ def save_security_definition(message):
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_trading_status(message):
     message = decoders.from_json(message)
-    fields = SecurityTradingStatus.get_field_defaults_from_fieldset(message)
+    fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(message)
     try:
         SecurityTradingStatus.objects.update_or_create(
-            security__id=message.SecurityID.as_str, defaults=fields
+            security__id=str(message.SecurityID), defaults=fields
         )
     except ValidationError as e:
         logger.error(
@@ -67,8 +67,8 @@ def save_market_data_history(message):
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     message = decoders.from_json(message)
-    security = Security.objects.get(id=message.SecurityID.as_str)
-    for fields in MarketData.get_field_defaults_from_fieldset(message):
+    security = Security.objects.get(id=str(message.SecurityID))
+    for fields in MarketData.get_field_defaults_from_fieldmap(message):
         try:
             MarketData.objects.update_or_create(
                 security=security, date=fields["date"], defaults=fields
@@ -92,11 +92,11 @@ def save_market_data_snapshot(message):
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     message = decoders.from_json(message)
-    security = Security.objects.get(id=message.SecurityID.as_str)
-    md_entries = message.get_group(Tag.NoMDEntries)
+    security = Security.objects.get(id=str(message.SecurityID))
+    md_entries = message[Tag.NoMDEntries]
 
     for idx, fields in enumerate(
-        MarketDataEntry.get_field_defaults_from_fieldset(message)
+        MarketDataEntry.get_field_defaults_from_fieldmap(message)
     ):
 
         md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
@@ -262,22 +262,22 @@ def update_market_order(message):
     """
     message = decoders.from_json(message)
     try:
-        client = Client.objects.get(account_id=message.Account.as_str)
+        client = Client.objects.get(account_id=str(message.Account))
     except Client.DoesNotExist:
         # Client does not exist - should only happen during migration
         logger.warning(
-            f"Client with broker ID {message.Account.as_str} does not exist in broker system. "
+            f"Client with broker ID {str(message.Account)} does not exist in broker system. "
             f"Could not save order for message {message}."
         )
         return
 
-    security = Security.objects.get(id=message.SecurityID.as_str)
+    security = Security.objects.get(id=str(message.SecurityID))
 
     defaults = {
         **{"client_id": client.id, "security_id": security.id},
         **{
             field: value
-            for field, value in MarketOrder.get_field_defaults_from_fieldset(
+            for field, value in MarketOrder.get_field_defaults_from_fieldmap(
                 message
             ).items()
             if value is not None
