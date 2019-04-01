@@ -144,7 +144,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             return
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
-        del order_msg[Tag.OrdStatus]  # Never submit status to the market
+        del order_msg.OrdStatus  # Never submit status to the market
 
         response = requests.post(
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
@@ -216,7 +216,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 #         order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
 #         current_status = order_msg.OrdStatus
 #
-#         del order_msg[Tag.OrdStatus]  # Never submit status to the market
+#         del order_msg.OrdStatus  # Never submit status to the market
 #
 #         response = requests.post(
 #             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}

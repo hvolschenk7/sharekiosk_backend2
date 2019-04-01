@@ -18,9 +18,9 @@ class TestMessageParsing:
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
-        assert msg[Tag.NoSecurityAltID]
-        assert msg[Tag.NoEvents]
-        assert msg[Tag.DerivativeSymbolSfx]
+        assert msg.NoSecurityAltID
+        assert msg.NoEvents
+        assert msg.DerivativeSymbolSfx
 
     @pytest.mark.asyncio
     async def test_parse_market_data_snapshot_full_refresh_historical(
@@ -40,7 +40,7 @@ class TestMessageParsing:
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
-        entries = msg[Tag.NoMDEntries]
+        entries = msg.NoMDEntries
         assert entries.size == 483
         assert len(entries.instances) == 483
 
@@ -58,7 +58,7 @@ class TestMessageParsing:
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
-        entries = msg[Tag.NoMDEntries]
+        entries = msg.NoMDEntries
         assert entries.size == 10
         assert len(entries.instances) == 10
 

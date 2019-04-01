@@ -261,17 +261,17 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
         # Listing date
         try:
-            events = fieldmap[Tag.NoEvents].instances
+            events = fieldmap.NoEvents.instances
             for event in events:
-                if event[Tag.EventType] == 5:
-                    data["listing_date"] = str(event[Tag.EventDate])
+                if event.EventType == 5:
+                    data["listing_date"] = str(event.EventDate)
                     break
         except TagNotFound:
             # Not a required field - skip
             pass
 
         # Display name
-        alt_ids = fieldmap[Tag.NoSecurityAltID].instances
+        alt_ids = fieldmap.NoSecurityAltID.instances
         for id_ in alt_ids:
             # TODO: This will use only the last alt_id - what if there are more than one?
             data["name"] = str(id_[Tag.SecurityAltID])

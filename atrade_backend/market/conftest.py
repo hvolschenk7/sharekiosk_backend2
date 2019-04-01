@@ -104,14 +104,14 @@ def d_msg():
         (10200, "Y"),
     )
 
-    security_definition_message[Tag.NoSecurityAltID] = Group(
+    security_definition_message.NoSecurityAltID = Group(
         (Tag.NoSecurityAltID, 1),
         (Tag.SecurityAltID, "TEST Desc"),
         (Tag.SecurityAltIDSource, "001"),
         template=[Tag.SecurityAltID, Tag.SecurityAltIDSource],
     )
 
-    security_definition_message[Tag.NoEvents] = Group(
+    security_definition_message.NoEvents = Group(
         (Tag.NoEvents, 1),
         (Tag.EventType, 5),
         (Tag.EventDate, "20160712"),
@@ -124,7 +124,7 @@ def d_msg():
         ],
     )
 
-    security_definition_message[Tag.DerivativeSymbolSfx] = Group(
+    security_definition_message.DerivativeSymbolSfx = Group(
         (Tag.DerivativeSymbolSfx, 1),
         (Tag.DerivativeSecurityIDSource, 4),
         (Tag.DerivativeSecurityID, "ZAE400000"),
@@ -175,7 +175,7 @@ def w_historical_msg():
         (10046, 100),
     )
 
-    market_data_snapshot_message[Tag.NoMDEntries] = Group(
+    market_data_snapshot_message.NoMDEntries = Group(
         (Tag.NoMDEntries, 14),
         # Dec 1st, 2018 data:
         (Tag.MDEntryType, "4"),  # Opening price
@@ -259,7 +259,7 @@ def w_snapshot_msg():
         (Tag.SecurityID, "1000000001"), (Tag.MDReqID, 0), (10046, 100), (10216, 0)
     )
 
-    market_data_snapshot_message[Tag.NoMDEntries] = Group(
+    market_data_snapshot_message.NoMDEntries = Group(
         (Tag.NoMDEntries, 10),
         # Leading bid
         (Tag.MDEntryType, "0"),  # Bid

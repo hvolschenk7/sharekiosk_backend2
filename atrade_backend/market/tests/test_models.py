@@ -8,7 +8,7 @@ class TestSecurity:
     def test_get_field_defaults_from_fieldmap(self, d_msg):
         fields = Security.get_field_defaults_from_fieldmap(d_msg)
 
-        assert fields["id"] == d_msg[Tag.SecurityID]
+        assert fields["id"] == d_msg.SecurityID
         assert fields["closed_period"] is True
         assert fields["listing_date"] == "20160712"
         assert fields["name"] == "TEST Desc"

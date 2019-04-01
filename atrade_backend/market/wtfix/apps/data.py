@@ -36,8 +36,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @on(MsgType.SecurityDefinition)
     def on_security_definition(self, message):
         if (
-            message[Tag.SecurityID] == "#END"
-            and message[Tag.SecurityReqID] == self._security_req_id
+            message.SecurityID == "#END"
+            and message.SecurityReqID == self._security_req_id
         ):
             # All securities received - done
             self._security_req_id = None
@@ -48,7 +48,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 self.send_market_data_request(security_id)
 
         else:
-            self._security_definitions[str(message[Tag.Symbol])] = str(message[
+            self._security_definitions[str(message.Symbol)] = str(message[
                 Tag.SecurityID
             ])
             # Update security definition in the database.
@@ -113,7 +113,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MarketDepth, 0),
         )
 
-        request[Tag.NoRelatedSym] = Group(
+        request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
@@ -144,13 +144,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.AggregatedBook, False),
         )
 
-        request[Tag.NoRelatedSym] = Group(
+        request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
         )
 
-        request[Tag.NoMDEntryTypes] = Group(
+        request.NoMDEntryTypes = Group(
             (Tag.NoMDEntryTypes, 10),
             # (Tag.MDEntryType, "l"),  # Previous close
             (Tag.MDEntryType, "2"),  # Last trade
