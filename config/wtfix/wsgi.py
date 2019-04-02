@@ -34,8 +34,8 @@ def get_wsgi_application(session_name=None):
         )
 
     atexit.register(
-        app.fix_pipeline.stop
+        app.fix_pipeline.stop().result
     )  # Stop the pipeline when the server is shut down
-    app.fix_pipeline.start()
+    app.fix_pipeline.start().result()
 
     return app
