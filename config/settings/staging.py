@@ -159,6 +159,7 @@ LOGGING = {
         },
         "atrade_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
         REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
+        "wtfix": {"level": "DEBUG"},
     },
 }
 
