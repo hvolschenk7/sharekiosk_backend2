@@ -102,7 +102,7 @@ SENTRY_CLIENT = os.getenv(
 
 LOGGING = {
     "version": 1,
-    "disable_existing_loggers": True,
+    "disable_existing_loggers": False,
     "filters": {"tenant_context": {"()": "django_tenants.log.TenantContextFilter"}},
     "root": {"level": "WARNING", "handlers": ["sentry"]},
     "formatters": {
