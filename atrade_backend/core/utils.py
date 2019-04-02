@@ -108,7 +108,8 @@ def can_connect(host, port):
 def get_django_tables2_html(context, request, template_name=None):
     """
     Based on django_tables2.templatetags.RenderTableNode. Given a fully populated context, returns the rendered HTML
-    for the django_tables
+    for the django_tables.
+
     Useful for AJAX calls that only need to update the table's content.
 
     :param context: Django context. Must contain a fully initialized 'table' object (either the queryset of results to
@@ -175,6 +176,7 @@ def is_market_open(retries_so_far, exception):
     return delay_to_market_hours() == 0
 
 
+# TODO: we should ideally be able to interrogate the market directly, instead of relying on a schedule.
 def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     """
     Utility method for scheduling Dramatiq tasks.
@@ -327,12 +329,11 @@ def rec_merge(d1, d2):
 
     Based on: https://stackoverflow.com/questions/7204805/dictionaries-of-dictionaries-merge/24088493#24088493
     """
-    for k, v in d1.items():  # in Python 2, use .iteritems()!
+    for k, v in d1.items():
         if k in d2:
-            # this next check is the only difference!
             if all(isinstance(e, MutableMapping) for e in (v, d2[k])):
                 d2[k] = rec_merge(v, d2[k])
-            # we could further check types and merge as appropriate here.
+            # We could further check types and merge as appropriate here.
     d3 = d1.copy()
     d3.update(d2)
     return d3
