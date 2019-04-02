@@ -122,7 +122,7 @@ LOGGING = {
             "class": "raven.contrib.django.raven_compat.handlers.SentryHandler",
         },
         "console": {
-            "filters": ["tenant_context"],
+            # "filters": ["tenant_context"],
             "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",
