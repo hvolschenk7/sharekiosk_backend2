@@ -102,7 +102,7 @@ SENTRY_CLIENT = os.getenv(
 
 LOGGING = {
     "version": 1,
-    "disable_existing_loggers": False,
+    "disable_existing_loggers": True,
     "filters": {"tenant_context": {"()": "django_tenants.log.TenantContextFilter"}},
     "root": {"level": "WARNING", "handlers": ["sentry"]},
     "formatters": {
@@ -159,7 +159,7 @@ LOGGING = {
         },
         "atrade_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
         REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
-        "wtfix": {"level": "DEBUG"},
+        "wtfix": {"handlers": ["console", "sentry"], "level": "DEBUG"},
     },
 }
 
