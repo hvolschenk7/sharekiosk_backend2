@@ -15,6 +15,7 @@ from wtfix.protocol.common import Tag, MsgType
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import MarketOrder, Client
+from atrade_backend.core import utils
 from atrade_backend.market.models import (
     Security,
     MarketData,
@@ -116,8 +117,7 @@ def save_market_data_snapshot(message):
             )
 
 
-# Retry forever, timeout after 5 minutes
-@dramatiq.actor(time_limit=300_000)
+@dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def submit_new_single_order(order_id, broker_rep_registry_id):
     """
     Submit a new market order to the exchange.
@@ -139,7 +139,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
         if (
             instruction.status not in[MarketOrder.STATUS_CHOICES.pending, MarketOrder.STATUS_CHOICES.failed]
         ):
-            # Only process pending order that have not been submitted to the market yet, or orders that failed to
+            # Only process pending orders that have not been submitted to the market yet, or orders that failed to
             # submit on previous attempts.
             return
 
@@ -161,7 +161,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
             logger.info(f"Processed market order '{instruction}'.")
 
-            return  # Success, return to avoid catch-all exception below
+            return  # Success: return to avoid catch-all exception below
 
         else:
             # Failed
@@ -183,7 +183,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
 # TODO
 # Retry forever, timeout after 5 minutes
-# @dramatiq.actor(time_limit=300_000)
+# @dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
 # def submit_order_cancel_request(order_id, broker_rep_registry_id):
 #     """
 #     Submit an order cancellation request to the exchange.
@@ -265,7 +265,7 @@ def update_market_order(message):
         client = Client.objects.get(account_id=str(message.Account))
     except Client.DoesNotExist:
         # Client does not exist - should only happen during migration
-        logger.warning(
+        logger.error(
             f"Client with broker ID {str(message.Account)} does not exist in broker system. "
             f"Could not save order for message {message}."
         )
