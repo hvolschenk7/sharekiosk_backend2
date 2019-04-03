@@ -3,10 +3,15 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from rest_framework.exceptions import NotFound
-from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
-from rest_framework.permissions import AllowAny
+from rest_framework.generics import (
+    ListAPIView,
+    GenericAPIView,
+    get_object_or_404,
+)
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from django.utils.translation import ugettext_lazy as _
+from rest_framework.views import APIView
 from wtfix.conf import settings as wtfix_settings
 
 from atrade_backend.core import utils
@@ -16,7 +21,12 @@ from atrade_backend.market.api.serializers import (
     SecuritySerializerV1,
     MarketDataSerializerV1,
 )
-from ..models import Security, MarketData, generate_entry_type_field_name
+from ..models import (
+    Security,
+    MarketData,
+    generate_entry_type_field_name,
+    SecurityTradingStatus,
+)
 
 
 class SecurityListAPIViewV1(ListAPIView):
@@ -249,4 +259,42 @@ class OrderManagementConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     port = int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"])
 
 
-order_management_connection_status_view_v1 = OrderManagementConnectionStatusViewV1.as_view()
+order_management_connection_status_view_v1 = (
+    OrderManagementConnectionStatusViewV1.as_view()
+)
+
+
+class MarketStatusViewV1(APIView):
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        all_statuses = SecurityTradingStatus.objects.all()
+
+        if all(
+            trading_status.status == SecurityTradingStatus.TRADING_STATUS.open
+            for trading_status in all_statuses
+        ):
+            return JsonResultResponse(True, "Market is open!", {"status": "open"})
+
+        elif any(
+            trading_status.status == SecurityTradingStatus.TRADING_STATUS.open
+            for trading_status in all_statuses
+        ):
+            data = {"status": "caution"}
+            return JsonResultResponse(
+                True,
+                "Some securities are not available!",
+                data.update({
+                    trading_status.security.name: trading_status.status
+                    for trading_status in all_statuses
+                    if trading_status.status
+                    != SecurityTradingStatus.TRADING_STATUS.open
+                }),
+            )
+        else:
+            return JsonResultResponse(False, "Market is closed!", {"status": "closed"})
+
+
+market_status_view_v1 = (MarketStatusViewV1.as_view())

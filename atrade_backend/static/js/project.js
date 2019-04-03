@@ -52,6 +52,7 @@ $(function () {
   connections.updateRegistryConnectionStatus()
   connections.updateMarketDataConnectionStatus()
   connections.updateOrderManagementConnectionStatus()
+  connections.updateMarketStatus()
 
   // TODO: Replace interval with socket connections to eliminate expensive continuous polling.
   let registryHandler = setInterval(connections.updateRegistryConnectionStatus, 300000)
@@ -62,5 +63,8 @@ $(function () {
 
   let omsStatusHandler = setInterval(connections.updateOrderManagementConnectionStatus, 300000)
   connections.setMarketDataStatusHandler(omsStatusHandler)
+
+  let marketStatusHandler = setInterval(connections.updateMarketStatus, 300000)
+  connections.setMarketStatusHandler(marketStatusHandler)
 
 })

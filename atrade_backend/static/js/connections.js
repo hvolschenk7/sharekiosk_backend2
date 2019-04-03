@@ -103,8 +103,6 @@
       })
     },
 
-    // Clumsy way of setting a specific interval handler that can be used in this module.
-    // TODO: find a better way for dealing with interval handlers on a per-module basis.
     setMarketDataStatusHandler: function (handler) {
       mdsStatusHandler = handler
     },
@@ -144,17 +142,56 @@
 
       ajaxCall.fail(function (xhr, errmsg, err) {
         if (xhr.status !== 403) { // Mute permission denied errors for status checks
-          messages.error('Error checking market data system status - ' + xhr.status + ': ' + err, false)
+          messages.error('Error checking order management system status - ' + xhr.status + ': ' + err, false)
         }
         // Stop polling after the first AJAX failure.
         clearInterval(omsStatusHandler)
       })
     },
 
-    // Clumsy way of setting a specific interval handler that can be used in this module.
-    // TODO: find a better way for dealing with interval handlers on a per-module basis.
     setOrderManagementStatusHandler: function (handler) {
       omsStatusHandler = handler
+    },
+
+    /**
+     * Check the status of the connection to the 4AX order management server.
+     */
+    updateMarketStatus: function () {
+      let $statusElement = $('#market_status')
+
+      let ajaxCall = $.ajax({
+        url: '/market/api/v1/status/',
+        type: 'GET'
+      })
+
+      ajaxCall.done(function (data) {
+        if (data['data']['status'] !== marketStatus) {
+          marketStatus = data['data']['status']
+          if (marketStatus === 'open') {
+            $statusElement.removeClass('badge-warning badge-danger')
+            $statusElement.addClass('badge-success')
+          } else if (marketStatus === 'caution') {
+            $statusElement.removeClass('badge-success badge-danger')
+            $statusElement.addClass('badge-warning')
+          } else {
+            $statusElement.removeClass('badge-success badge-warning')
+            $statusElement.addClass('badge-danger')
+          }
+          $statusElement.text('Market ' + marketStatus)
+        }
+      })
+
+      ajaxCall.fail(function (xhr, errmsg, err) {
+        if (xhr.status !== 403) { // Mute permission denied errors for status checks
+          messages.error('Error checking market status - ' + xhr.status + ': ' + err, false)
+        }
+        // Stop polling after the first AJAX failure.
+        clearInterval(marketStatusHandler)
+      })
+    },
+
+    setMarketStatusHandler: function (handler) {
+      marketStatusHandler = handler
     }
   }
 
@@ -172,3 +209,6 @@ var mdsStatusChange
 var omsStatusHandler
 var omsStatus
 var omsStatusChange
+
+var marketStatusHandler
+var marketStatus

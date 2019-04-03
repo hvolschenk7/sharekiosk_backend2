@@ -54,6 +54,14 @@ def test_oms_connection_status_api_v1():
     )
 
 
+def test_market_status_api_v1():
+    assert reverse("market:market_status_api_v1") == f"/market/api/v1/status/"
+    assert (
+        resolve(f"/market/api/v1/status/").view_name
+        == "market:market_status_api_v1"
+    )
+
+
 def test_security_autocomplete_view():
     assert reverse("market:autocomplete") == f"/market/autocomplete/"
     assert (

@@ -288,21 +288,21 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
     """
 
     TRADING_STATUS = Choices(
-        (20, _("Unknown or Invalid")),
-        (21, _("Pre-Open")),
-        (23, _("Fast Market")),
-        (24, _("Open")),
-        (25, _("Pre-Close")),
-        (26, _("Closed")),
-        (28, _("Market Suspended")),
-        (29, _("Rotating")),
-        (30, _("Cross")),
-        (31, _("No Cancel")),
-        (32, _("Pre-Cross")),
-        (33, _("Trading Full")),
-        (34, _("Limit Price Enabled")),
-        (36, _("Market State Call Auction")),
-        (37, _("Market State Surveillance")),
+        (20, "unknown", _("Unknown or Invalid")),
+        (21, "pre_open", _("Pre-Open")),
+        (23, "fast_market", _("Fast Market")),
+        (24, "open", _("Open")),
+        (25, "pre_close", _("Pre-Close")),
+        (26, "closed", _("Closed")),
+        (28, "market_suspended", _("Market Suspended")),
+        (29, "rotating", _("Rotating")),
+        (30, "cross", _("Cross")),
+        (31, "no_cancel", _("No Cancel")),
+        (32, "pre_cross", _("Pre-Cross")),
+        (33, "trading_full", _("Trading Full")),
+        (34, "limit_price_enabled", _("Limit Price Enabled")),
+        (36, "call_auction", _("Market State Call Auction")),
+        (37, "surveillance", _("Market State Surveillance")),
     )
 
     class Meta:

@@ -32,6 +32,11 @@ urlpatterns = [
         view=api_views.order_management_connection_status_view_v1,
         name="oms_connection_status_api_v1",
     ),
+    path(
+        "api/v1/status/",
+        view=api_views.market_status_view_v1,
+        name="market_status_api_v1",
+    ),
     # Views
     path("autocomplete/", view=views.security_autocomplete_view, name="autocomplete"),
 ]

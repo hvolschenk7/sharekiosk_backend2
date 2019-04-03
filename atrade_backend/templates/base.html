@@ -12,8 +12,19 @@
 
     <div class="row bg-white">
         <div class="container">
-            {% include "nav-menu.html" %}
-            <span class="badge badge-secondary">BACKEND PROTOTYPE</span>
+            <div class="row">
+                <div class="col">
+                    {% include "nav-menu.html" %}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-6 pl-4">
+                    <span class="badge badge-secondary">BACKEND PROTOTYPE</span>
+                </div>
+                <div class="col-6 pr-4">
+                    <span id="market_status" class="float-right badge badge-danger"></span>
+                </div>
+            </div>
         </div>
     </div>
     <div class="container">
