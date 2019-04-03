@@ -139,8 +139,8 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
         if (
             instruction.status not in[MarketOrder.STATUS_CHOICES.pending, MarketOrder.STATUS_CHOICES.failed]
         ):
-            # Only process pending orders that have not been submitted to the market yet, or orders that failed to
-            # submit on previous attempts.
+            # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
+            # orders that failed to submit on previous attempts.
             return
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)

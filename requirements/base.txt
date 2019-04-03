@@ -41,9 +41,10 @@ django-contrib-comments==1.9.1  # https://github.com/django/django-contrib-comme
 django-currentuser==0.2.3  # https://github.com/PaesslerAG/django-currentuser
 django-sql-explorer==1.1.2  # https://github.com/groveco/django-sql-explorer
 django-chartjs==1.3  # https://github.com/peopledoc/django-chartjs
-# TODO: Revert to official releases of django-apscheduler once https://github.com/jarekwg/django-apscheduler/pull/43 is merged and released.
+# TODO: Revert to official releases of django-apscheduler once https://github.com/jarekwg/django-apscheduler/pull/58 is merged and released.
 # django-apscheduler==0.2.13  # https://github.com/jarekwg/django-apscheduler
-git+git://github.com/jarekwg/django-apscheduler.git
+#git+git://github.com/jarekwg/django-apscheduler.git
+git+git://github.com/jcass77/django-apscheduler.git@enh/delete_old_job_executions
 django-autocomplete-light==3.3.2  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.1.0  # https://github.com/carltongibson/django-filter
 django-tenants==2.1.0  # https://github.com/tomturner/django-tenants

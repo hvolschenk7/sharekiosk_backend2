@@ -7,25 +7,23 @@ from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
-from ....registry.tasks import (
-    check_registry_connection,
-    pull_holdings,
-    get_transactions,
-)
+from atrade_backend.core import tasks as core_tasks
+from atrade_backend.registry import tasks
+
 
 logger = logging.getLogger(__name__)
 
 
 def check_registry_connection_job():
-    check_registry_connection.send()
+    tasks.check_registry_connection.send()
 
 
 def pull_holdings_job():
-    pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
+    tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
 
 
 def get_transactions_job():
-    get_transactions.send_with_options(
+    tasks.get_transactions.send_with_options(
         kwargs={"broker_id": "A_TRADE"}, log_failures=True
     )
 
@@ -35,7 +33,10 @@ def weekly_jobs():
     Maintenance jobs to be run weekly.
     """
     # Delete django_dramatiq task history older than 7 days.
-    delete_old_tasks.send_with_options(max_task_age=10080, log_failures=True)
+    delete_old_tasks.send_with_options(kwargs={"max_task_age": 604_800}, log_failures=True)
+
+    # Delete apscheduler job execution history older than 7 days.
+    core_tasks.delete_old_job_executions.send_with_options(kwargs={"max_age": 604_800}, log_failures=True)
 
 
 class Command(BaseCommand):
@@ -48,8 +49,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_registry_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", minute="*"
-            ),  # Every minute on weekdays
+                day_of_week="mon-fri", hour="6-20", minute="*"
+            ),  # Every minute on weekdays between 6am and 8 pm
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
@@ -59,8 +60,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             pull_holdings_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="45"
-            ),  # 19:45 on weekdays
+                day_of_week="mon-fri", hour="18", minute="45"
+            ),  # 18:45 on weekdays
             id="pull_holdings",
             max_instances=1,
             replace_existing=True,
@@ -70,8 +71,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             get_transactions_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="45"
-            ),  # 19:45 on weekdays
+                day_of_week="mon-fri", hour="18", minute="45"
+            ),  # 18:45 on weekdays
             id="get_transactions",
             max_instances=1,
             replace_existing=True,
