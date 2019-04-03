@@ -48,9 +48,19 @@ $(function () {
     $('[data-toggle="tooltip"]').tooltip()
   })
 
-  // Set polling of registry connection status every 5 minutes.
+  // Set polling of various system connection status every 5 minutes.
   connections.updateRegistryConnectionStatus()
+  connections.updateMarketDataConnectionStatus()
+  connections.updateOrderManagementConnectionStatus()
+
   // TODO: Replace interval with socket connections to eliminate expensive continuous polling.
-  let handler = setInterval(connections.updateRegistryConnectionStatus, 300000)
-  connections.setRegistryStatusHandler(handler)
+  let registryHandler = setInterval(connections.updateRegistryConnectionStatus, 300000)
+  connections.setRegistryStatusHandler(registryHandler)
+
+  let mdsStatusHandler = setInterval(connections.updateMarketDataConnectionStatus, 300000)
+  connections.setMarketDataStatusHandler(mdsStatusHandler)
+
+  let omsStatusHandler = setInterval(connections.updateOrderManagementConnectionStatus, 300000)
+  connections.setMarketDataStatusHandler(omsStatusHandler)
+
 })

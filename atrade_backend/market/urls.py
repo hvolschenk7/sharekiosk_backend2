@@ -6,8 +6,6 @@ from .api import views as api_views
 app_name = "market"
 
 urlpatterns = [
-    # Views
-    path("autocomplete/", view=views.security_autocomplete_view, name="autocomplete"),
     # APIs
     path(
         "api/v1/securities/",
@@ -24,4 +22,16 @@ urlpatterns = [
         view=api_views.security_overview_view_v1,
         name="security_overview_view_v1",
     ),
+    path(
+        "api/v1/mds_connection_status/",
+        view=api_views.market_data_connection_status_view_v1,
+        name="mds_connection_status_api_v1",
+    ),
+    path(
+        "api/v1/oms_connection_status/",
+        view=api_views.order_management_connection_status_view_v1,
+        name="oms_connection_status_api_v1",
+    ),
+    # Views
+    path("autocomplete/", view=views.security_autocomplete_view, name="autocomplete"),
 ]

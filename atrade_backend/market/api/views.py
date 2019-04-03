@@ -7,8 +7,10 @@ from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_4
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from django.utils.translation import ugettext_lazy as _
+from wtfix.conf import settings as wtfix_settings
 
 from atrade_backend.core import utils
+from atrade_backend.core.api.views import ConnectionStatusAPIViewV1
 from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.api.serializers import (
     SecuritySerializerV1,
@@ -222,3 +224,29 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
 
 
 security_overview_view_v1 = SecurityOverviewAPIViewV1.as_view()
+
+
+class MarketDataConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+    """
+    Returns the last known 4AX market data connection status in JSON format. The host and port information is read
+    directly from the Django configuration settings via 'HOST' and 'MARKET_DATA_PORT' respectively.
+    """
+
+    host = wtfix_settings.MARKET_DATA_SETTINGS["HOST"]
+    port = int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"])
+
+
+market_data_connection_status_view_v1 = MarketDataConnectionStatusViewV1.as_view()
+
+
+class OrderManagementConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+    """
+    Returns the last known 4AX order management connection status in JSON format. The host and port information is read
+    directly from the Django configuration settings via 'HOST' and 'ORDER_MANAGEMENT_PORT' respectively.
+    """
+
+    host = wtfix_settings.ORDER_MANAGEMENT_SETTINGS["HOST"]
+    port = int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"])
+
+
+order_management_connection_status_view_v1 = OrderManagementConnectionStatusViewV1.as_view()

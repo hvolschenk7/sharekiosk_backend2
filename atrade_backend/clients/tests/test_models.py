@@ -1437,6 +1437,7 @@ class TestMarketOrder:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=50,
+            transact_time=timezone.now(),
         )
 
         holdings.locked_security = 20
@@ -1448,6 +1449,7 @@ class TestMarketOrder:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=30,
+            transact_time=timezone.now(),
         )
 
         un_synced_order.clean()  # Test no exception

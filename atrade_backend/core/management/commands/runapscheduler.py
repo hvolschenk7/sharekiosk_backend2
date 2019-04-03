@@ -8,22 +8,31 @@ from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
 from atrade_backend.core import tasks as core_tasks
-from atrade_backend.registry import tasks
+from atrade_backend.registry import tasks as registry_tasks
+from atrade_backend.market import tasks as market_tasks
 
 
 logger = logging.getLogger(__name__)
 
 
 def check_registry_connection_job():
-    tasks.check_registry_connection.send()
+    registry_tasks.check_registry_connection.send()
+
+
+def check_mds_connection_job():
+    market_tasks.check_mds_connection.send()
+
+
+def check_oms_connection_job():
+    market_tasks.check_oms_connection.send()
 
 
 def pull_holdings_job():
-    tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
+    registry_tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"}, log_failures=True)
 
 
 def get_transactions_job():
-    tasks.get_transactions.send_with_options(
+    registry_tasks.get_transactions.send_with_options(
         kwargs={"broker_id": "A_TRADE"}, log_failures=True
     )
 
@@ -56,6 +65,28 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'check_registry_connection'.")
+
+        scheduler.add_job(
+            check_mds_connection_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="6-20", minute="*"
+            ),  # Every minute on weekdays between 6am and 8 pm
+            id="check_mds_connection",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'check_mds_connection'.")
+
+        scheduler.add_job(
+            check_oms_connection_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="6-20", minute="*"
+            ),  # Every minute on weekdays between 6am and 8 pm
+            id="check_oms_connection",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'check_oms_connection'.")
 
         scheduler.add_job(
             pull_holdings_job,

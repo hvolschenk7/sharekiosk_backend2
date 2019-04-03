@@ -12,10 +12,12 @@ from dramatiq.results import ResultError
 from django.utils import timezone
 from wtfix.core import decoders, encoders
 from wtfix.protocol.common import Tag, MsgType
+from wtfix.conf import settings as wtfix_settings
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.core import utils
+from atrade_backend.core.models import ConnectionStatus
 from atrade_backend.market.models import (
     Security,
     MarketData,
@@ -27,6 +29,40 @@ logger = logging.getLogger(__name__)
 
 
 FIX_MSG_SAVE_TIMEOUT = 300_000  # 5 minutes
+
+
+# Don't retry - next scheduled check should only be 60 seconds away
+@dramatiq.actor(max_retries=0, time_limit=30000)
+def check_mds_connection():
+    """
+    Check the status of the connection to the 4AX market data server.
+
+    Will update the relevant ConnectionStatus database entry.
+
+    :return: The newly created or updated ConnectionStatus object for the registry system.
+    """
+
+    return ConnectionStatus.update_or_create(
+        wtfix_settings.MARKET_DATA_SETTINGS["HOST"],
+        int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"])
+    )
+
+
+# Don't retry - next scheduled check should only be 60 seconds away
+@dramatiq.actor(max_retries=0, time_limit=30000)
+def check_oms_connection():
+    """
+    Check the status of the connection to the 4AX order management server.
+
+    Will update the relevant ConnectionStatus database entry.
+
+    :return: The newly created or updated ConnectionStatus object for the registry system.
+    """
+
+    return ConnectionStatus.update_or_create(
+        wtfix_settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
+        int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"])
+    )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
