@@ -1868,6 +1868,7 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         ("b", "booked", _("Booked")),
         ("p", "pending", _("Pending")),
         ("c", "cancelled", _("Cancelled")),
+        ("r", "request_cancel", _("Cancellation requested")),
         ("s", "submitted", _("Submitted")),
         ("f", "failed", _("Failed")),
         ("0", "new", _("New")),
@@ -2005,6 +2006,15 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
         help_text=_("Required. Specified for how long order remains in effect."),
     )
 
+    transact_time = fields.FIXDateTimeField(
+        _("transact time"),
+        tag=60,
+        null=True,
+        blank=True,
+        max_length=150,
+        help_text=_("Transaction time."),
+    )
+
     history = fields.FIXCharField(
         _("order history"),
         tag=10037,
@@ -2090,7 +2100,7 @@ class MarketOrder(FIXMessageMixin, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        # Always apply validation so that we do not inadevertently submit invalid orders to the market.
+        # Always apply validation so that we do not inadvertently submit invalid orders to the market.
         self.full_clean()
 
         super().save(

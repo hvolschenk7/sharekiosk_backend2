@@ -5,7 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
 from django.core.exceptions import ValidationError, SuspiciousOperation
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Q, Min
 from django.forms import modelformset_factory, modelform_factory
 from django.http import HttpResponseRedirect
@@ -1063,24 +1063,17 @@ class MarketOrderUpdateView(
         try:
             if status == MarketOrder.STATUS_CHOICES.pending:
                 # Order approved, submit to exchange for processing
-                message = self.submit_new_single_order()
-                messages.info(self.request, message)
+                self.submit_new_single_order(request, status)
             else:
-                # Cancelled, update status and status message.
-                self.order.status = status
-                status_text = self.order.get_status_display()
-
-                self.order.status_message = f"{status_text} by {request.user}"
-                self.order.save()
-
-                messages.success(self.request, f"Market order {status_text.lower()}!")
+                # Cancellation
+                self.submit_order_cancel_request(request, status)
 
         except ValidationError as e:
             messages.error(self.request, " ".join(e.messages))
 
         return super().post(request, *args, **kwargs)
 
-    def submit_new_single_order(self):
+    def submit_new_single_order(self, request, status):
         """
         Submit a new market order to the exchange.
 
@@ -1089,16 +1082,30 @@ class MarketOrderUpdateView(
         saved (e.g. via django-admin). This will avoid duplicate orders from being submitted as the view also
         enforces the status transition from 'New' to 'Pending'.
         """
+        with transaction.atomic():
+            instruction = (
+                MarketOrder.objects.select_related("client", "security")
+                    .select_for_update(of=("self",))
+                    .get(id=self.order.id)
+            )
+
+            if instruction.status == MarketOrder.STATUS_CHOICES.booked:
+                instruction.status = status
+                status_text = instruction.get_status_display()
+
+                instruction.status_message = f"{status_text} by {request.user}"
+                instruction.save()
+
+            else:
+                messages.error(request, f"Invalid state: {instruction.status}. Market order cannot be submitted!")
+                return
+
         delay = utils.delay_to_market_hours()
         if delay == 0:
-            message = f"Submitted for immediate processing at {timezone.localtime()}."
+            messages.info(request, f"Submitted for immediate processing at {timezone.localtime()}.")
         else:
-            message = f"Submitted for processing at {timezone.localtime()} for when the market opens "
-            f"in {delay / 1000 * 60} minutes."
-
-        self.order.status = MarketOrder.STATUS_CHOICES.pending
-        self.order.status_message = message
-        self.order.save()
+            messages.info(request, f"Submitted for processing at {timezone.localtime()} for when the market opens "
+                                   f"in {delay / 1000 * 60} minutes.")
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
         # follows
@@ -1116,45 +1123,64 @@ class MarketOrderUpdateView(
         #     self.request.user.broker_rep_id.registry_id,
         # )
 
-        return message
+    def submit_order_cancel_request(self, request, status):
+        """
+        Cancel an order, potentially submitting a new cancellation request to the exchange.
 
-    # TODO
-    # def submit_order_cancel_request(self):
-    #     """
-    #     Submit a cancellation request for this order to the exchange.
-    #
-    #     NOTE: We specifically add this method to the view (as opposed to MarketOrder.save()) as we only want
-    #     orders to be submitted to the exchange via the backend view and not whenever the MarketOrder is
-    #     saved (e.g. via django-admin). This will avoid duplicate orders from being submitted as the view also
-    #     enforces the status transition from 'New' to 'Pending'.
-    #     """
-    #     delay = utils.delay_to_market_hours()
-    #     if delay == 0:
-    #         message = f"Submitted for immediate cancellation at {timezone.localtime()}."
-    #     else:
-    #         message = f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
-    #         f"in {delay / 1000 * 60} minutes."
-    #
-    #     self.order.status_message = message
-    #     self.order.save()
-    #
-    #     # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_order_cancel_request that
-    #     # follows
-    #     market_tasks.submit_order_cancel_request.send_with_options(
-    #         args=(
-    #             self.order.id,
-    #             self.request.user.broker_rep_id.registry_id,
-    #         ),
-    #         delay=delay,
-    #         log_failures=True,
-    #     )
-    #
-    #     # market_tasks.submit_order_cancel_request(
-    #     #     self.order.id,
-    #     #     self.request.user.broker_rep_id.registry_id,
-    #     # )
-    #
-    #     return message
+        NOTE: We specifically add this method to the view (as opposed to MarketOrder.save()) as we only want
+        orders to be cancelled via the backend view and not whenever the MarketOrder is saved (e.g. via django-admin).
+        """
+        with transaction.atomic():
+            instruction = (
+                MarketOrder.objects.select_related("client", "security")
+                    .select_for_update(of=("self",))
+                    .get(id=self.order.id)
+            )
+
+            if instruction.status == MarketOrder.STATUS_CHOICES.pending:
+                # Order has not been submitted yet
+                instruction.status = status
+                status_text = instruction.get_status_display()
+
+                instruction.status_message = f"{status_text} by {request.user}"
+                instruction.save()
+
+                messages.success(request, "Order has been cancelled!")
+                return
+
+            elif instruction.status in [MarketOrder.STATUS_CHOICES.new, MarketOrder.STATUS_CHOICES.partially_filled]:
+                # Order has already been submitted to the market.
+                instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
+                status_text = instruction.get_status_display()
+
+                instruction.status_message = f"{status_text} by {request.user}"
+                instruction.save()
+            else:
+                messages.error(request, f"Invalid state: {instruction.status}. Market order cannot be cancelled!")
+                return
+
+        delay = utils.delay_to_market_hours()
+        if delay == 0:
+            messages.info(request, f"Submitted for immediate cancellation at {timezone.localtime()}.")
+        else:
+            messages.info(request, f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
+                                   f"in {delay / 1000 * 60} minutes.")
+
+        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_order_cancel_request that
+        # follows
+        market_tasks.submit_order_cancel_request.send_with_options(
+            args=(
+                self.order.id,
+                self.request.user.broker_rep_id.registry_id,
+            ),
+            delay=delay,
+            log_failures=True,
+        )
+
+        # market_tasks.submit_order_cancel_request(
+        #     self.order.id,
+        #     self.request.user.broker_rep_id.registry_id,
+        # )
 
 
 market_order_update_view = MarketOrderUpdateView.as_view()

@@ -43,10 +43,8 @@ class FIXDateField(FIXField, models.DateField):
         try:
             return super().to_python(value)
         except ValidationError:
-            # 4AX stores dates in YYYYMMDD format - reformat to YYYY-MM-DD
-            return super().to_python(
-                datetime.strptime(value, "%Y%m%d").strftime("%Y-%m-%d")
-            )
+            # 4AX stores dates in YYYYMMDD format
+            return super().to_python(datetime.strptime(value, "%Y%m%d"))
 
 
 class FIXTimeField(FIXField, models.TimeField):
@@ -54,7 +52,17 @@ class FIXTimeField(FIXField, models.TimeField):
 
 
 class FIXDateTimeField(FIXField, models.DateTimeField):
-    pass
+    def to_python(self, value):
+        try:
+            return super().to_python(value)
+        except ValidationError:
+            # 4AX stores datetime in YYYYMMDD-HH:MM:SS.uuu format
+            time_components = value.rsplit(".")  # Get micro seconds
+            micro = time_components[-1].ljust(6, "0")  # Right fill with up to 6 zeros
+
+            return super().to_python(
+                datetime.strptime(f"{time_components[0]}.{micro} +0000", "%Y%m%d-%H:%M:%S.%f %z")
+            )
 
 
 class FIXIntegerField(FIXField, models.IntegerField):
