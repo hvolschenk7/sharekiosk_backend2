@@ -1189,6 +1189,7 @@ market_order_update_view = MarketOrderUpdateView.as_view()
 class MarketOrderClientTable(MarketOrderTable):
     class Meta:
         fields = (
+            "order_id",
             "status",
             "side",
             "security",
@@ -1198,6 +1199,7 @@ class MarketOrderClientTable(MarketOrderTable):
             "price",
             "status_text",
             "created_by",
+            'transact_time',
             "modified",
             "approve",
             "cancel",

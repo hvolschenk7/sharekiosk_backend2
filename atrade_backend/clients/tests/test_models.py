@@ -1185,6 +1185,7 @@ class TestClientModel:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=50,
+            transact_time=timezone.now(),
         )
 
         holdings.locked_security = 20
@@ -1196,6 +1197,7 @@ class TestClientModel:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=40,
+            transact_time=timezone.now(),
         )
 
         assert proto_client_company.get_unsynced_locked(security=security) == 40
@@ -1216,6 +1218,7 @@ class TestClientModel:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=50,
+            transact_time=timezone.now(),
         )
 
         holdings.locked_security = 20
@@ -1227,6 +1230,7 @@ class TestClientModel:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=30,
+            transact_time=timezone.now(),
         )
 
         assert proto_client_company.get_unsynced_available(security=security) == 50
@@ -1414,6 +1418,7 @@ class TestMarketOrder:
                 security=security,
                 side=MarketOrder.SIDE_CHOICES.sell,
                 quantity=50,
+                transact_time=timezone.now(),
             )
 
     def test_clean_sell_checks_available_quantity(self):

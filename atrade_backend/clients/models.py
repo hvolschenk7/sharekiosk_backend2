@@ -1359,6 +1359,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             security__id=security.id,
             side=MarketOrder.SIDE_CHOICES.sell,
             created__gt=holdings.modified,
+            transact_time__gt=holdings.modified,
         ).aggregate(Sum("quantity"))
 
         unsynced_locked = unsynced_locked["quantity__sum"]

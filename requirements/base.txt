@@ -7,6 +7,8 @@ redis==3.0.1  # https://github.com/andymccurdy/redis-py
 phonenumbers==8.10.6  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==5.0.3  # https://github.com/jd/tenacity
 python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
+# TODO: implement state machine for market order state transitions?
+# state_machine==0.2.10  # https://github.com/jtushman/state_machine
 
 # Dramatiq
 # TODO: Revert to official releases of dramatiq once below fix for https://github.com/Bogdanp/dramatiq/issues/185 is merged and released.

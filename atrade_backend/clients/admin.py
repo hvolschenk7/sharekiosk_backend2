@@ -34,8 +34,8 @@ class CashInstructionAdmin(admin.ModelAdmin):
     list_display = (
         "client",
         "instruction_type",
-        "amount",
         "status",
+        "amount",
         "created",
         "modified",
     )
@@ -127,18 +127,22 @@ class IndividualAdmin(admin.ModelAdmin):
 @admin.register(models.MarketOrder)
 class MarketOrderAdmin(admin.ModelAdmin):
     list_display = (
+        "order_id",
         "client",
+        "status",
         "side",
         "security",
         "quantity",
+        "quantity_filled",
+        "quantity_remaining",
         "price",
-        "status",
+        "status_text",
         "transact_time",
         "created",
         "modified",
     )
-    search_fields = ("client__account_id",)
-    list_filter = ("side", "status", "security", "created", "modified")
+    search_fields = ("order_id", "client__account_id",)
+    list_filter = ("status", "side", "security", "transact_time", "created", "modified")
 
 
 @admin.register(models.PostalAddress)

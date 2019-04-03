@@ -20,6 +20,12 @@
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
                         {% render_table tables.0 %}
                     </div>
+                    <div class="list-group-header text-primary justify-content-between border-0 d-flex py-0">
+                        Currently Available to Trade
+                        <span>
+                            {{ object.available_to_trade|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
                     {% else %}
                     </div>
                         <div class="list-group-item justify-content-between border-0 d-flex py-1">
