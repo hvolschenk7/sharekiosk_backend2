@@ -521,7 +521,8 @@ class CashInstructionFormHelper(FormHelper):
 class MarketOrderForm(ModelForm):
     class Meta:
         model = MarketOrder
-        fields = ["client", "security", "side", "quantity", "price", "time_in_force"]
+        # fields = ["client", "security", "side", "quantity", "price", "time_in_force"]
+        fields = ["client", "security"]
 
     security = ModelChoiceField(
         queryset=Security.objects.all(),
