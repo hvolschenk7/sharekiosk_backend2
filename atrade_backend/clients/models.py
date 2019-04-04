@@ -1879,24 +1879,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         help_text=_("Required. The security that this order is for."),
     )
 
-    # Not a FIX field since an order might be cancelled before being submitted.
-    status = models.CharField(
-        _("status"),
-        max_length=1,
-        choices=STATUS_CHOICES,
-        default=STATUS_CHOICES.booked,
-        help_text=_("Required. The order's current status."),
-    )
-
-    # Not a FIX field since an order might be cancelled before being submitted.
-    status_text = models.CharField(
-        _("status text"),
-        max_length=64,
-        null=True,
-        blank=True,
-        help_text=_("Description or reason for the current status."),
-    )
-
     class Meta:
         verbose_name = _("market order instruction")
         verbose_name_plural = _("market order instructions")

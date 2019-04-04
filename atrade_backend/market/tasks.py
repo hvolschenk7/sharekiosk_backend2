@@ -343,15 +343,19 @@ def update_market_order(message, client, security):
 
 def create_historical_market_order(message, client, security):
     defaults = {
-        **{"client_id": client.id, "security_id": security.id},
-        **{
+        "client_id": client.id,
+        "security_id": security.id
+    }
+
+    defaults.update(
+        {
             field: value
             for field, value in MarketOrder.get_field_defaults_from_fieldmap(
                 message
             ).items()
             if value is not None
-        },
-    }
+        }
+    )
 
     order, _ = MarketOrder.objects.create(id=defaults.pop("id"), defaults=defaults)
     return order
@@ -359,22 +363,23 @@ def create_historical_market_order(message, client, security):
 
 def update_execution_report(message, order):
     defaults = {
-        **{"client_order_id": order.id, "client_id": order.client.id, "security_id": order.security.id},
-        **{
+       "client_order_id": order.id,
+       "client_id": order.client.id,
+       "security_id": order.security.id
+    }
+
+    defaults.update(
+        {
             field: value
             for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
                 message
             ).items()
             if value is not None
-        },
-    }
-
-    # defaults["quantity"] = Decimal(defaults["quantity_filled"]) + Decimal(
-    #     defaults["quantity_remaining"]
-    # )
+        }
+    )
 
     order, _ = ExecutionReport.objects.update_or_create(
-        client_order_id=defaults.pop("client_order_id"),
+        client_order_id=order.id,
         order_id=defaults.pop("order_id"),
         execution_id=defaults.pop("execution_id"),
         defaults=defaults

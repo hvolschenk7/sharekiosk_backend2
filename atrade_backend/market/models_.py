@@ -61,24 +61,6 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         help_text=_("Number of unfilled shares that are still open for execution."),
     )
 
-    status = fields.FIXCharField(
-        _("status"),
-        tag=39,
-        max_length=1,
-        choices=FIXOrderMixin.STATUS_CHOICES,
-        default=FIXOrderMixin.STATUS_CHOICES.new,
-        help_text=_("Required. The order's current status."),
-    )
-
-    status_text = fields.FIXCharField(
-        _("status text"),
-        tag=58,
-        max_length=64,
-        null=True,
-        blank=True,
-        help_text=_("Description or reason for the current status."),
-    )
-
     history = fields.FIXCharField(
         _("order history"),
         tag=10037,

@@ -707,6 +707,24 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         help_text=_("Required. Specified for how long order remains in effect."),
     )
 
+    status = fields.FIXCharField(
+        _("status"),
+        tag=39,
+        max_length=1,
+        choices=STATUS_CHOICES,
+        default=STATUS_CHOICES.new,
+        help_text=_("Required. The order's current status."),
+    )
+
+    status_text = fields.FIXCharField(
+        _("status text"),
+        tag=58,
+        max_length=64,
+        null=True,
+        blank=True,
+        help_text=_("Description or reason for the current status."),
+    )
+
     transact_time = fields.FIXDateTimeField(
         _("transact time"),
         tag=60,
