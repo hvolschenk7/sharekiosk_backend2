@@ -1,4 +1,3 @@
-from datetime import datetime
 from distutils.util import strtobool
 
 from django.core.exceptions import ValidationError
@@ -6,6 +5,7 @@ from django.db import models
 
 # This module contains a collection of Django Fields that just have a 'tag' attribute mixed in - useful for
 # parsing FIX messages into Django models.
+from atrade_backend.core.wtfix import utils
 
 
 class FIXField(models.Field):
@@ -44,7 +44,7 @@ class FIXDateField(FIXField, models.DateField):
             return super().to_python(value)
         except ValidationError:
             # 4AX stores dates in YYYYMMDD format
-            return super().to_python(datetime.strptime(value, "%Y%m%d"))
+            return super().to_python(utils.date_from_fix_value(value))
 
 
 class FIXTimeField(FIXField, models.TimeField):
@@ -57,11 +57,8 @@ class FIXDateTimeField(FIXField, models.DateTimeField):
             return super().to_python(value)
         except ValidationError:
             # 4AX stores datetime in YYYYMMDD-HH:MM:SS.uuu format
-            time_components = value.rsplit(".")  # Get micro seconds
-            micro = time_components[-1].ljust(6, "0")  # Right fill with up to 6 zeros
-
             return super().to_python(
-                datetime.strptime(f"{time_components[0]}.{micro} +0000", "%Y%m%d-%H:%M:%S.%f %z")
+                utils.datetime_from_fix_value(value)
             )
 
 

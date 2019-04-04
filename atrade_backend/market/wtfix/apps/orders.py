@@ -33,6 +33,7 @@ class TradeCaptureApp(MessageTypeHandlerApp):
 
     @on(MsgType.ExecutionReport)
     def on_execution_report(self, message):
-        tasks.update_market_order.send(encoders.to_json(message))
+        # tasks.process_order_update.send(encoders.to_json(message))
+        tasks.process_order_update(encoders.to_json(message))
 
         return message

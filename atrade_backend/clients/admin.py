@@ -130,20 +130,19 @@ class MarketOrderAdmin(admin.ModelAdmin):
         "order_id",
         "client",
         "status",
-        # "side",
-        # "security",
+        "side",
+        "security",
         "quantity",
         "quantity_filled",
         "quantity_remaining",
         "price",
         "status_text",
-        # "transact_time",
+        "transact_time",
         "created",
         "modified",
     )
     search_fields = ("order_id", "client__account_id",)
-    # list_filter = ("status", "side", "security", "transact_time", "created", "modified")
-    list_filter = ("status", "created", "modified")
+    list_filter = ("status", "side", "security", "transact_time", "created", "modified")
 
 
 @admin.register(models.PostalAddress)

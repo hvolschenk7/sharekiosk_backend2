@@ -1,16 +1,17 @@
 from django.contrib import admin
-from . import models
+
+import atrade_backend.market.models_
+from atrade_backend.market import models
 
 
+@admin.register(models.Security)
 class SecurityAdmin(admin.ModelAdmin):
 
     list_display = ("symbol", "name", "id", "created", "modified")
     search_fields = ["symbol", "name", "id"]
 
 
-admin.site.register(models.Security, SecurityAdmin)
-
-
+@admin.register(models.SecurityTradingStatus)
 class SecurityTradingStatusAdmin(admin.ModelAdmin):
 
     list_display = ("security", "status", "created", "modified")
@@ -18,9 +19,7 @@ class SecurityTradingStatusAdmin(admin.ModelAdmin):
     list_filter = ["status"]
 
 
-admin.site.register(models.SecurityTradingStatus, SecurityTradingStatusAdmin)
-
-
+@admin.register(models.MarketData)
 class MarketDataAdmin(admin.ModelAdmin):
 
     list_display = (
@@ -36,9 +35,7 @@ class MarketDataAdmin(admin.ModelAdmin):
     list_filter = ["security", "date", "modified"]
 
 
-admin.site.register(models.MarketData, MarketDataAdmin)
-
-
+@admin.register(models.MarketDataEntry)
 class MarketDataEntryAdmin(admin.ModelAdmin):
 
     list_display = (
@@ -55,4 +52,25 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
     list_filter = ["security", "entry_type", "date", "modified"]
 
 
-admin.site.register(models.MarketDataEntry, MarketDataEntryAdmin)
+@admin.register(atrade_backend.market.models_.ExecutionReport)
+class ExecutionReportAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "client",
+        "order_id",
+        "execution_id",
+        "client",
+        "status",
+        "side",
+        "security",
+        "quantity",
+        "quantity_filled",
+        "quantity_remaining",
+        "price",
+        "status_text",
+        "transact_time",
+        "created",
+        "modified",
+    )
+    search_fields = ("order_id", "client__account_id",)
+    list_filter = ("status", "side", "security", "transact_time", "created", "modified")

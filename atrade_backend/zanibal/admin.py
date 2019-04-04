@@ -19,6 +19,7 @@ from ..core.logging.utils import LogRecordUtils, EVENT_TYPE, RESULT
 redis_logger = logging.getLogger(REDIS_LOGGER)
 
 
+@admin.register(zanibal_models.ZanibalClientReport)
 class ZanibalClientReportAdmin(admin.ModelAdmin):
 
     fieldsets = [(None, {"fields": ["file", "notes"]})]
@@ -85,9 +86,7 @@ class ZanibalClientReportAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(zanibal_models.ZanibalClientReport, ZanibalClientReportAdmin)
-
-
+@admin.register(zanibal_models.ZanibalClientID)
 class ZanibalClientIDAdmin(admin.ModelAdmin):
 
     fieldsets = [
@@ -186,6 +185,3 @@ class ZanibalClientIDAdmin(admin.ModelAdmin):
     sync_selected_clients_background.short_description = (
         "Sync selected clients from Zanibal back-end (background)"
     )
-
-
-admin.site.register(zanibal_models.ZanibalClientID, ZanibalClientIDAdmin)

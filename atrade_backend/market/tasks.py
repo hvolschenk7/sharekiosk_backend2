@@ -1,7 +1,6 @@
 import json
 import logging
 import textwrap
-from decimal import Decimal
 
 import dramatiq
 import requests
@@ -11,19 +10,21 @@ from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
 from wtfix.core import decoders, encoders
+from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.core import utils
+from atrade_backend.core.wtfix import utils as fix_utils
 from atrade_backend.core.models import ConnectionStatus
 from atrade_backend.market.models import (
     Security,
     MarketData,
     SecurityTradingStatus,
-    MarketDataEntry,
-)
+    MarketDataEntry)
+from atrade_backend.market.models_ import ExecutionReport
 
 logger = logging.getLogger(__name__)
 
@@ -240,7 +241,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
         if (
             instruction.status not in [MarketOrder.STATUS_CHOICES.request_cancel, MarketOrder.STATUS_CHOICES.failed,]
         ):
-            # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be aknowledged yet, or
+            # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
             # cancellation requests that failed to submit on previous attempts.
             return
 
@@ -290,11 +291,11 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def update_market_order(message):
+def process_order_update(message):
     """
-    Update / create a MarketOrder for this message.
+    Update / create an ExecutionReport (and related historical MarketOrders) for this message.
 
-    :param message: A Trade Capture Report FIX message (MsgType "8").
+    :param message: An Execution Report FIX message (MsgType "8").
     """
     message = decoders.from_json(message)
     try:
@@ -309,6 +310,38 @@ def update_market_order(message):
 
     security = Security.objects.get(id=str(message.SecurityID))
 
+    order = update_market_order(message, client, security)
+    update_execution_report(message, order)
+
+
+def update_market_order(message, client, security):
+    with transaction.atomic():
+        try:
+            order = MarketOrder.objects.get(id=message.ClOrdID)
+            transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+
+            if transact_time > order.transact_time:
+                # This is a more recent execution report message: update order info
+                order.transact_time = transact_time
+                try:
+                    order.status = str(message.OrdStatus)
+                except TagNotFound:
+                    # Ignore
+                    pass
+                try:
+                    order.status_text = str(message.Text)
+                except TagNotFound:
+                    # Ignore
+                    pass
+
+                order.save()
+                return order
+
+        except MarketOrder.DoesNotExist:
+            return create_historical_market_order(message, client, security)
+
+
+def create_historical_market_order(message, client, security):
     defaults = {
         **{"client_id": client.id, "security_id": security.id},
         **{
@@ -320,8 +353,30 @@ def update_market_order(message):
         },
     }
 
-    defaults["quantity"] = Decimal(defaults["quantity_filled"]) + Decimal(
-        defaults["quantity_remaining"]
-    )
+    order, _ = MarketOrder.objects.create(id=defaults.pop("id"), defaults=defaults)
+    return order
 
-    MarketOrder.objects.update_or_create(id=defaults.pop("id"), defaults=defaults)
+
+def update_execution_report(message, order):
+    defaults = {
+        **{"client_order_id": order.id, "client_id": order.client.id, "security_id": order.security.id},
+        **{
+            field: value
+            for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
+                message
+            ).items()
+            if value is not None
+        },
+    }
+
+    # defaults["quantity"] = Decimal(defaults["quantity_filled"]) + Decimal(
+    #     defaults["quantity_remaining"]
+    # )
+
+    order, _ = ExecutionReport.objects.update_or_create(
+        client_order_id=defaults.pop("client_order_id"),
+        order_id=defaults.pop("order_id"),
+        execution_id=defaults.pop("execution_id"),
+        defaults=defaults
+    )
+    return order
