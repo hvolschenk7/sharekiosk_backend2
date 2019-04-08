@@ -321,7 +321,6 @@ class Contact(AuditedModel, DateFramedModel):
 
     cell_phone = PhoneNumberField(
         _("cell phone"),
-        unique=True,
         max_length=17,
         help_text=_(
             "Required. Must be unique to this client and provided in international "
