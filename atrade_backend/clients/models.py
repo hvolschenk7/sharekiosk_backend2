@@ -121,7 +121,7 @@ class AddressModel(AuditedModel, DateFramedModel):
         "Eastern Cape",
         "Free State",
         "Gauteng",
-        "Kwazulu Natal",
+        "KwaZulu-Natal",
         "Limpopo",
         "Mpumalanga",
         "North West",
