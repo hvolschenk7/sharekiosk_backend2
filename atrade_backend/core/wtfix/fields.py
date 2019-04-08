@@ -38,6 +38,10 @@ class FIXCharField(FIXField, models.CharField):
     pass
 
 
+class FIXTextField(FIXField, models.TextField):
+    pass
+
+
 class FIXDateField(FIXField, models.DateField):
     def to_python(self, value):
         try:

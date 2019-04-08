@@ -55,22 +55,25 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
 @admin.register(atrade_backend.market.models_.ExecutionReport)
 class ExecutionReportAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
-        "client",
+        "client_order_id",
         "order_id",
-        "execution_id",
+        "trade_report_id",
         "client",
         "status",
         "side",
         "security",
-        "quantity",
         "quantity_filled",
+        "last_quantity",
         "quantity_remaining",
         "price",
+        "last_price",
         "status_text",
         "transact_time",
         "created",
         "modified",
     )
-    search_fields = ("order_id", "client__account_id",)
+
+    ordering = ("-transact_time", )
+
+    search_fields = ("client_order__id", "order_id", "execution_id", "trade_report_id", "client__account_id",)
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")

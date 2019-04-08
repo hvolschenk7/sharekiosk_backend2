@@ -85,7 +85,7 @@ ORDER_MANAGEMENT_SETTINGS = copy.deepcopy(MARKET_DATA_SETTINGS)
 ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
-    "atrade_backend.market.wtfix.apps.orders.TradeCaptureApp",
+    "atrade_backend.market.wtfix.apps.orders.OrderManagementServerApp",
     "wtfix.apps.api.rest.RESTfulServiceApp",
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",

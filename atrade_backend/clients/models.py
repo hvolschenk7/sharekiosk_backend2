@@ -1872,6 +1872,26 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         help_text=_("Required. The client that this order is for."),
     )
 
+    average_price = fields.FIXDecimalField(
+        _("average price"),
+        tag=6,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Required. Order price (cents)."),
+    )
+
+    quantity = fields.FIXDecimalField(
+        _("quantity"),
+        tag=38,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Order size (number of shares)."),
+    )
+
     security = models.ForeignKey(
         Security,
         related_name="orders",
@@ -1887,14 +1907,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     objects = MarketOrderQueryset.as_manager()
 
-    @property
-    def quantity_filled(self):
-        return 0
-
-    @property
-    def quantity_remaining(self):
-        return 0
-
     def generate_fix_message(self, msg_type, *extra):
         fields_ = [
             (Tag.Account, self.client.account_id),
@@ -1908,6 +1920,29 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         fields_ = super().generate_fix_message(msg_type, *fields_)
 
         return self.format_price_and_quantity(fields_)
+
+    # TODO: Remove this method if we fail to obtain version 5 of the Argo spec for tag 10037.
+    def update_from_history(self, serialized_history):
+
+        raise NotImplementedError("Need version 5 of the spec for Argo tag 10037 to make this work.")
+
+        # history = OrderHistory(serialized_history)
+        # try:
+        #     transact_timestamp = self.transact_time.timestamp()
+        # except AttributeError:
+        #     # transact_time has not been converted to Python object yet
+        #     transact_timestamp = datetime.strptime(self.transact_time, "%Y%m%d-%H:%M:%S.%f").timestamp()
+        #
+        # for entry in history:
+        #     if float(entry.timestamp) > transact_timestamp:
+        #         self.status = entry.order_state
+        #         self.transact_time = datetime.fromtimestamp(float(entry.timestamp), timezone.utc)
+        #
+        #         try:
+        #             self.status_text = entry.text
+        #         except AttributeError:
+        #             # No text provided - ignore
+        #             self.status_text = "(generated from order history)"
 
     def clean(self):
         if self.side == self.SIDE_CHOICES.sell:
@@ -1947,9 +1982,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        # Always apply validation so that we do not inadvertently submit invalid orders to the market.
-        # self.full_clean()
-
         super().save(
             force_insert=force_insert,
             force_update=force_update,

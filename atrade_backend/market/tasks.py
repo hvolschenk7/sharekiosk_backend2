@@ -10,7 +10,6 @@ from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
 from wtfix.core import decoders, encoders
-from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings
 
@@ -105,11 +104,10 @@ def save_market_data_history(message):
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     message = decoders.from_json(message)
-    security = Security.objects.get(id=str(message.SecurityID))
     for fields in MarketData.get_field_defaults_from_fieldmap(message):
         try:
             MarketData.objects.update_or_create(
-                security=security, date=fields["date"], defaults=fields
+                security_id=str(message.SecurityID), date=fields["date"], defaults=fields
             )
         except db.IntegrityError as e:
             price_fields = ["opening_price", "high_price", "low_price", "closing_price"]
@@ -130,7 +128,7 @@ def save_market_data_snapshot(message):
     :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
     """
     message = decoders.from_json(message)
-    security = Security.objects.get(id=str(message.SecurityID))
+    security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
     for idx, fields in enumerate(
@@ -141,13 +139,13 @@ def save_market_data_snapshot(message):
 
         if md_update_action == 2:  # Delete
             MarketDataEntry.objects.filter(
-                security=security,
+                security_id=security_id,
                 entry_type=fields["entry_type"],
                 position_no=fields["position_no"],
             ).delete()
         else:
             MarketDataEntry.objects.update_or_create(
-                security=security,
+                security_id=security_id,
                 entry_type=fields["entry_type"],
                 position_no=fields["position_no"],
                 defaults=fields,
@@ -168,8 +166,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
     with transaction.atomic():
         instruction = (
-            MarketOrder.objects.select_related("client", "security")
-            .select_for_update(of=("self",))
+            MarketOrder.objects.select_for_update(of=("self",))
             .get(id=order_id)
         )
 
@@ -182,6 +179,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
         del order_msg.OrdStatus  # Never submit status to the market
+        order_msg[10041] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
 
         response = requests.post(
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
@@ -233,8 +231,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
     with transaction.atomic():
         instruction = (
-            MarketOrder.objects.select_related("client", "security")
-            .select_for_update(of=("self",))
+            MarketOrder.objects.select_for_update(of=("self",))
             .get(id=order_id)
         )
 
@@ -290,82 +287,135 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
     )
 
 
+def validate_client_id_from_message(message):
+    account_id = str(message.Account)
+    try:
+        client_id = Client.objects.values_list("id").get(account_id=account_id)[0]
+    except Client.DoesNotExist as e:
+        # Client does not exist - should only happen during migration
+        raise ValidationError(f"No client record found for broker account ID '{account_id}'.")
+
+    return client_id
+
+
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_order_update(message):
+def process_status_update(message):
     """
-    Update / create an ExecutionReport (and related historical MarketOrders) for this message.
+    Update / create an ExecutionReport (and related MarketOrders) for this message.
 
     :param message: An Execution Report FIX message (MsgType "8").
     """
     message = decoders.from_json(message)
+    security_id = str(message.SecurityID)
     try:
-        client = Client.objects.get(account_id=str(message.Account))
-    except Client.DoesNotExist:
-        # Client does not exist - should only happen during migration
-        logger.error(
-            f"Client with broker ID {str(message.Account)} does not exist in broker system. "
-            f"Could not save order for message {message}."
-        )
+        client_id = validate_client_id_from_message(message)
+    except ValidationError as e:
+        # Problem with client or security ID, abort status update without retrying.
+        logger.error(e)
         return
 
-    security = Security.objects.get(id=str(message.SecurityID))
-
-    order = update_market_order(message, client, security)
-    update_execution_report(message, order)
+    client_order_id = str(message.ClOrdID)
+    update_market_order(message, client_order_id, client_id, security_id)
 
 
-def update_market_order(message, client, security):
+@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+def process_execution_report(message):
+    """
+    Update / create an ExecutionReport (and related MarketOrders) for this message.
+
+    :param message: An Execution Report FIX message (MsgType "8").
+    """
+    message = decoders.from_json(message)
+    client_order_id = str(message.ClOrdID)
+    security_id = str(message.SecurityID)
+    try:
+        client_id = validate_client_id_from_message(message)
+    except ValidationError as e:
+        # Problem with client or security ID, abort processing of execution report without retrying.
+        logger.error(e)
+        return
+
+    update_execution_report(message, client_order_id, client_id, security_id)
+
+
+def update_market_order(message, client_order_id, client_id, security_id):
+    """
+    Update a market order (most recent transaction time and status info) from the execution report message.
+
+    The order should only be updated if the report has a more recent transact_time.
+
+    :param message: An Execution Report (MsgType=8) FIX message
+    :param client_order_id: The client order that this report relates to.
+    :param client_id: The Client that the order was placed for.
+    :param security_id: The Security that this order relates to.
+    """
     with transaction.atomic():
         try:
-            order = MarketOrder.objects.get(id=message.ClOrdID)
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+            # Optimization: Fetch only those fields from the database that are required to test if the order should
+            # be updated. We'll retrieve the full order only if more recent status information is available.
+            order_transact_time = MarketOrder.objects.values_list("transact_time").get(id=client_order_id)[0]
 
-            if transact_time > order.transact_time:
+            if transact_time > order_transact_time:
                 # This is a more recent execution report message: update order info
-                order.transact_time = transact_time
-                try:
-                    order.status = str(message.OrdStatus)
-                except TagNotFound:
-                    # Ignore
-                    pass
-                try:
-                    order.status_text = str(message.Text)
-                except TagNotFound:
-                    # Ignore
-                    pass
+                order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
+
+                for field, value in MarketOrder.get_field_defaults_from_fieldmap(message).items():
+                    if value:
+                        setattr(order, field, value)
 
                 order.save()
-                return order
 
         except MarketOrder.DoesNotExist:
-            return create_historical_market_order(message, client, security)
+            create_historical_market_order(message, client_id, security_id)
 
 
-def create_historical_market_order(message, client, security):
-    defaults = {
-        "client_id": client.id,
-        "security_id": security.id
+def create_historical_market_order(message, client_id, security_id):
+    """
+    Create a historical market order from the provided execution report.
+
+    Allows the system to keep track of orders that were placed by external systems for all registered Clients.
+    :param message: An Execution Report (MsgType=8) FIX message
+    :param client_id: The Client that the order was placed for.
+    :param security_id: The Security that this order relates to.
+    :return the newly created MarketOrder
+    """
+    order_details = {
+        "client_id": client_id,
+        "security_id": security_id,
+        "quantity": str(message.CumQty),  # Default to 'CumQty'.
+        "price": 0,  # Default to 0.
     }
 
-    defaults.update(
+    order_details.update(
         {
             field: value
             for field, value in MarketOrder.get_field_defaults_from_fieldmap(
                 message
             ).items()
-            if value is not None
+            if value
         }
     )
 
-    order, _ = MarketOrder.objects.create(id=defaults.pop("id"), defaults=defaults)
-    return order
+    return MarketOrder.objects.create(**order_details)
 
 
-def update_execution_report(message, order):
+def update_execution_report(message, client_order_id, client_id, security_id):
+    """
+    Update the execution report information.
+
+    :param message: An Execution Report (MsgType=8) FIX message
+    :param client_order_id: The client order that this report relates to.
+    :param client_id: The Client that the order was placed for.
+    :param security_id: The Security that this order relates to.
+    :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
+    created (True) or updated (False).
+    """
     defaults = {
-       "client_order_id": order.id,
-       "client_id": order.client.id,
-       "security_id": order.security.id
+       "client_order_id": client_order_id,
+       "client_id": client_id,
+       "security_id": security_id,
+       "price": 0,  # Default to 0.
     }
 
     defaults.update(
@@ -374,14 +424,13 @@ def update_execution_report(message, order):
             for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
                 message
             ).items()
-            if value is not None
+            if value
         }
     )
 
-    order, _ = ExecutionReport.objects.update_or_create(
-        client_order_id=order.id,
-        order_id=defaults.pop("order_id"),
-        execution_id=defaults.pop("execution_id"),
+    return ExecutionReport.objects.update_or_create(
+        client_order_id=client_order_id,
+        order_id=defaults.pop("order_id", None),
+        trade_report_id=defaults.pop("trade_report_id", None),
         defaults=defaults
     )
-    return order

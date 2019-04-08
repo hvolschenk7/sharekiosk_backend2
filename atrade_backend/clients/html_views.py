@@ -236,7 +236,7 @@ class MarketOrderHTMLTableView(HTMLTableView):
 
     strict = False
 
-    ordering = "-modified"
+    ordering = "-transact_time"
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)

@@ -200,6 +200,8 @@ class Security(FIXMessageMixin, TimeStampedModel):
     reference_price = fields.FIXIntegerField(
         _("reference price"),
         tag=10197,
+        null=True,
+        blank=True,
         help_text=_("Required. Manually entered reference price."),
     )
 
@@ -645,9 +647,18 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         ("0", "new", _("New")),
         ("1", "partially_filled", _("Partially filled")),
         ("2", "filled", _("Filled")),
+        ("3", "done", _("Done for day")),
         ("4", "cancelled", _("Cancelled")),
         ("5", "replaced", _("Replaced")),
+        ("6", "pending_cancel", _("Pending cancel")),
+        ("7", "stopped", _("Stopped")),
         ("8", "rejected", _("Rejected")),
+        ("9", "suspended", _("Suspended")),
+        ("A", "pending_new", _("Pending new")),
+        ("B", "calculated", _("Calculated")),
+        ("C", "expired", _("Expired")),
+        ("D", "accepted", _("Accepted for bidding")),
+        ("E", "pending_replace", _("Pending replace")),
     )
 
     class Meta:
@@ -661,16 +672,6 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         blank=True,
         db_index=True,
         help_text=_("Order ID assigned by the exchange (matching engine)."),
-    )
-
-    quantity = fields.FIXDecimalField(
-        _("quantity"),
-        tag=38,
-        null=True,
-        blank=True,
-        max_digits=20,
-        decimal_places=4,
-        help_text=_("Order size (number of shares)."),
     )
 
     type = fields.FIXCharField(
@@ -688,6 +689,46 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         max_digits=20,
         decimal_places=4,
         help_text=_("Required. Order price (cents)."),
+    )
+
+    last_price = fields.FIXDecimalField(
+        _("last price"),
+        tag=31,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Required. Last fill price (cents)."),
+    )
+
+    quantity_filled = fields.FIXDecimalField(
+        _("quantity filled"),
+        tag=14,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Total quantity of all fills on order."),
+    )
+
+    last_quantity = fields.FIXDecimalField(
+        _("last quantity filled"),
+        tag=32,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Quantity filled on this leg of order."),
+    )
+
+    quantity_remaining = fields.FIXDecimalField(
+        _("quantity remaining"),
+        tag=151,
+        null=True,
+        blank=True,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_("Number of unfilled shares that are still open for execution."),
     )
 
     side = fields.FIXCharField(

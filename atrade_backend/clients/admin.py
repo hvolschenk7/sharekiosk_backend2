@@ -127,6 +127,7 @@ class IndividualAdmin(admin.ModelAdmin):
 @admin.register(models.MarketOrder)
 class MarketOrderAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "order_id",
         "client",
         "status",
@@ -141,7 +142,10 @@ class MarketOrderAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
-    search_fields = ("order_id", "client__account_id",)
+
+    ordering = ("-transact_time", )
+
+    search_fields = ("id", "order_id", "client__account_id",)
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
 
 

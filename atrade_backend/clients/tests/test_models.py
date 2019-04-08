@@ -1,5 +1,5 @@
 import copy
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -1408,18 +1408,54 @@ class TestMarketOrder:
         assert fix_order.SecurityType == order.security.security_type
         assert fix_order[999] == "abc"
 
+    @pytest.mark.skip("Need version 5 of the spec for Argo tag 10037 to make this work.")
+    def test_update_from_history_updates_status_and_transact_time(self):
+        transact_time = timezone.now()
+        last_change_time = transact_time + timedelta(seconds=60)  # More recent change
+
+        order = MarketOrderFactory.build(
+            status=MarketOrder.STATUS_CHOICES.new,
+            transact_time=transact_time.strftime("%Y%m%d-%H:%M:%S.%f")[:-3],  # Test using datetime string format
+        )
+
+        history = f"5;S;6;3;{MarketOrder.STATUS_CHOICES.filled};{last_change_time.timestamp()};0;47482;54585|"
+
+        order.update_from_history(history)
+
+        assert order.status == MarketOrder.STATUS_CHOICES.filled
+        assert order.transact_time == last_change_time
+
+    @pytest.mark.skip("Need version 5 of the spec for Argo tag 10037 to make this work.")
+    def test_update_from_history_old_does_not_update(self):
+        transact_time = timezone.now()
+        last_change_time = transact_time - timedelta(seconds=60)  # Change in the past
+
+        order = MarketOrderFactory.build(
+            status=MarketOrder.STATUS_CHOICES.pending_cancel,
+            transact_time=transact_time,
+        )
+
+        history = f"5;S;6;3;{MarketOrder.STATUS_CHOICES.filled};{last_change_time.timestamp()};0;47482;54585|"
+
+        order.update_from_history(history)
+
+        assert order.status == MarketOrder.STATUS_CHOICES.pending_cancel
+        assert order.transact_time == transact_time
+
     def test_clean_no_holdings_fails_validation(self):
         with pytest.raises(ValidationError):
             proto_client_company = CompanyClientFactory.create()
             security = SecurityFactory.create()
 
-            MarketOrderFactory.create(
+            order = MarketOrderFactory.create(
                 client=proto_client_company,
                 security=security,
                 side=MarketOrder.SIDE_CHOICES.sell,
                 quantity=50,
                 transact_time=timezone.now(),
             )
+
+            order.clean()
 
     def test_clean_sell_checks_available_quantity(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1457,7 +1493,7 @@ class TestMarketOrder:
         un_synced_order.quantity = 51
 
         try:
-            un_synced_order.save()
+            un_synced_order.clean()
             assert False  # Should not reach here
         except ValidationError as e:
             assert e

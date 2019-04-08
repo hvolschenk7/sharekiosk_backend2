@@ -20,7 +20,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
 
-        self._security_definitions = dict()
+        self._security_definitions = []
         self._security_req_id = None
 
     @unsync
@@ -42,15 +42,14 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             # All securities received - done
             self._security_req_id = None
 
-            for symbol, security_id in self._security_definitions.items():
+            for security_id in self._security_definitions:
                 # Get latest market data for each security.
                 self.send_historical_market_data_request(security_id)
                 self.send_market_data_request(security_id)
 
         else:
-            self._security_definitions[str(message.Symbol)] = str(message[
-                Tag.SecurityID
-            ])
+            self._security_definitions.append(str(message.SecurityID))
+
             # Update security definition in the database.
             tasks.save_security_definition.send(encoders.to_json(message))
 

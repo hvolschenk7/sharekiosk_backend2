@@ -34,37 +34,25 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
     execution_id = fields.FIXCharField(
         _("execution ID"),
         tag=17,
-        db_index=True,
         max_length=50,
         null=True,
         blank=True,
         help_text=_("Execution ID assigned by the order management system."),
     )
 
-    quantity_filled = fields.FIXDecimalField(
-        _("quantity_filled"),
-        tag=14,
+    trade_report_id = fields.FIXCharField(
+        _("trade report ID"),
+        tag=571,
+        db_index=True,
+        max_length=50,
         null=True,
         blank=True,
-        max_digits=20,
-        decimal_places=4,
-        help_text=_("Total quantity filled."),
+        help_text=_("Unique trade identifier."),
     )
 
-    quantity_remaining = fields.FIXDecimalField(
-        _("quantity remaining"),
-        tag=151,
-        null=True,
-        blank=True,
-        max_digits=20,
-        decimal_places=4,
-        help_text=_("Number of unfilled shares that are still open for execution."),
-    )
-
-    history = fields.FIXCharField(
+    history = fields.FIXTextField(
         _("order history"),
         tag=10037,
-        max_length=150,
         null=True,
         blank=True,
         help_text=_("Proprietary order history string."),
@@ -73,7 +61,7 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
     class Meta:
         verbose_name = _("market order execution report")
         verbose_name_plural = _("market order execution reports")
-        unique_together = ("client_order", "order_id", "execution_id")
+        unique_together = ("client_order", "order_id", "trade_report_id")
 
     objects = MarketOrderQueryset.as_manager()
 

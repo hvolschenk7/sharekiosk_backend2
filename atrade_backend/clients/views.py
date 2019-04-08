@@ -1224,8 +1224,6 @@ class MarketOrderClientListView(
 
     client = None
 
-    ordering = "-modified"
-
     model = MarketOrder
     tables = [HoldingsClientTable, MarketOrderClientTable]
     tables_data = None
@@ -1245,7 +1243,7 @@ class MarketOrderClientListView(
         return queryset
 
     def get_market_orders_queryset(self):
-        queryset = MarketOrder.objects.filter(client=self.client)
+        queryset = MarketOrder.objects.filter(client=self.client).order_by("-transact_time")
 
         return queryset
 
