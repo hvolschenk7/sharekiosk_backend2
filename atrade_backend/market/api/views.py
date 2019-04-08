@@ -272,6 +272,9 @@ class MarketStatusViewV1(APIView):
     def get(self, request, *args, **kwargs):
         all_statuses = SecurityTradingStatus.objects.all()
 
+        if len(all_statuses) == 0:
+            return JsonResultResponse(False, "No securities available", {"status": "caution"})
+
         if all(
             trading_status.status == SecurityTradingStatus.TRADING_STATUS.open
             for trading_status in all_statuses

@@ -178,6 +178,7 @@
             $statusElement.addClass('badge-danger')
           }
           $statusElement.text('Market ' + marketStatus)
+          $statusElement.attr('data-original-title', data['message'])
         }
       })
 
