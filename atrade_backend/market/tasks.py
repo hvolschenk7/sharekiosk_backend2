@@ -10,6 +10,7 @@ from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
 from wtfix.core import decoders, encoders
+from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings
 
@@ -23,7 +24,7 @@ from atrade_backend.market.models import (
     MarketData,
     SecurityTradingStatus,
     MarketDataEntry)
-from atrade_backend.market.models_ import ExecutionReport
+from atrade_backend.market.models_import_conflicts import ExecutionReport, Fees
 
 logger = logging.getLogger(__name__)
 
@@ -326,7 +327,16 @@ def process_execution_report(message):
     :param message: An Execution Report FIX message (MsgType "8").
     """
     message = decoders.from_json(message)
-    client_order_id = str(message.ClOrdID)
+    try:
+        client_order_id = str(message.ClOrdID)
+    except TagNotFound:
+        if bool(message.LastRptRequested) is False:
+            # No client order ID provided!
+            raise ValidationError(f"No client order ID provided for message '{message}'.")
+        else:
+            # End of execution reports - done
+            return
+
     security_id = str(message.SecurityID)
     try:
         client_id = validate_client_id_from_message(message)
@@ -428,9 +438,25 @@ def update_execution_report(message, client_order_id, client_id, security_id):
         }
     )
 
-    return ExecutionReport.objects.update_or_create(
-        client_order_id=client_order_id,
-        order_id=defaults.pop("order_id", None),
-        trade_report_id=defaults.pop("trade_report_id", None),
-        defaults=defaults
-    )
+    with transaction.atomic():
+        report, created = ExecutionReport.objects.update_or_create(
+            client_order_id=client_order_id,
+            order_id=defaults.pop("order_id", None),
+            trade_report_id=defaults.pop("trade_report_id", None),
+            defaults=defaults
+        )
+
+        try:
+            fees = message.NoMiscFees
+        except TagNotFound:
+            # No fees available for this execution report - skip fee creation.
+            return
+
+        for fee in fees.instances:
+            Fees.objects.update_or_create(
+                execution_report_id=report.id,
+                type=str(fee.MiscFeeType),
+                defaults={"amount": float(fee.MiscFeeAmt)}
+            )
+
+        return report, created

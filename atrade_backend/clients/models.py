@@ -1987,3 +1987,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             using=using,
             update_fields=update_fields,
         )
+
+    def __str__(self):
+        return f"{self.get_side_display()}: {self.quantity} {self.security}"

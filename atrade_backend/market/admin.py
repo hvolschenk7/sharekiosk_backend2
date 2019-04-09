@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-import atrade_backend.market.models_
+import atrade_backend.market.models_import_conflicts
 from atrade_backend.market import models
 
 
@@ -52,7 +52,7 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
     list_filter = ["security", "entry_type", "date", "modified"]
 
 
-@admin.register(atrade_backend.market.models_.ExecutionReport)
+@admin.register(atrade_backend.market.models_import_conflicts.ExecutionReport)
 class ExecutionReportAdmin(admin.ModelAdmin):
     list_display = (
         "client_order_id",
@@ -75,5 +75,22 @@ class ExecutionReportAdmin(admin.ModelAdmin):
 
     ordering = ("-transact_time", )
 
-    search_fields = ("client_order__id", "order_id", "execution_id", "trade_report_id", "client__account_id",)
+    search_fields = ("client_order_id", "order_id", "execution_id", "trade_report_id", "client__account_id",)
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
+
+
+@admin.register(atrade_backend.market.models_import_conflicts.Fees)
+class FeeAdmin(admin.ModelAdmin):
+    list_display = (
+        "__str__",
+        "type",
+        "amount",
+        "created",
+        "modified",
+    )
+
+    ordering = ("-created", )
+
+    search_fields = ("execution_report__id", "execution_report__client_order__id", "execution_report__order_id",
+                     "execution_report__client__account_id")
+    list_filter = ("type", "created", "modified")
