@@ -630,6 +630,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         2. security: market.models.Security
 
     """
+
     SIDE_CHOICES = Choices(("1", "buy", _("Buy")), ("2", "sell", _("Sell")))
     TIME_IN_FORCE_CHOICES = Choices(
         ("0", "day", _("Day")),

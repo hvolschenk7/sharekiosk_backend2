@@ -6,19 +6,36 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0002_auto_20190404_1410'),
-    ]
+    dependencies = [("clients", "0002_auto_20190404_1410")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='status',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('0', 'New'), ('1', 'Partially filled'), ('2', 'Filled'), ('4', 'Cancelled'), ('5', 'Replaced'), ('8', 'Rejected')], default='0', help_text="Required. The order's current status.", max_length=1, verbose_name='status'),
+            model_name="marketorder",
+            name="status",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("0", "New"),
+                    ("1", "Partially filled"),
+                    ("2", "Filled"),
+                    ("4", "Cancelled"),
+                    ("5", "Replaced"),
+                    ("8", "Rejected"),
+                ],
+                default="0",
+                help_text="Required. The order's current status.",
+                max_length=1,
+                verbose_name="status",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketorder',
-            name='status_text',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(blank=True, help_text='Description or reason for the current status.', max_length=64, null=True, verbose_name='status text'),
+            model_name="marketorder",
+            name="status_text",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                blank=True,
+                help_text="Description or reason for the current status.",
+                max_length=64,
+                null=True,
+                verbose_name="status text",
+            ),
         ),
     ]

@@ -23,7 +23,9 @@ class CashInstructionTable(tables.Table):
         linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
     )
 
-    status_message = columns.Column(verbose_name=_("Message"), accessor="status_message")
+    status_message = columns.Column(
+        verbose_name=_("Message"), accessor="status_message"
+    )
 
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
@@ -135,14 +137,10 @@ class MarketOrderTable(tables.Table):
         accessor=A("security.name"),
         order_by=A("security.name"),
     )
-    
-    quantity_filled = columns.Column(
-        verbose_name=_("Filled"),
-    )
 
-    quantity_remaining = columns.Column(
-        verbose_name=_("Remaining"),
-    )
+    quantity_filled = columns.Column(verbose_name=_("Filled"))
+
+    quantity_remaining = columns.Column(verbose_name=_("Remaining"))
 
     status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 

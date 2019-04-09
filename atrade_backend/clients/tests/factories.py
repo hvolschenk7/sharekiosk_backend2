@@ -33,7 +33,8 @@ from ...clients.models import (
     AddressModel,
     JuristicPersonMixin,
     CashInstruction,
-    MarketOrder)
+    MarketOrder,
+)
 
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
@@ -177,15 +178,17 @@ class MarketOrderFactory(factory.DjangoModelFactory):
         [choice[0] for choice in MarketOrder.STATUS_CHOICES]
     )
 
-    type = factory.fuzzy.FuzzyChoice(
-        [choice[0] for choice in MarketOrder.TYPE_CHOICES]
-    )
+    type = factory.fuzzy.FuzzyChoice([choice[0] for choice in MarketOrder.TYPE_CHOICES])
 
     price = factory.Faker("pyint")
 
-    side = MarketOrder.SIDE_CHOICES.buy  # Can't do sell without also providing client with holdings.
+    side = (
+        MarketOrder.SIDE_CHOICES.buy
+    )  # Can't do sell without also providing client with holdings.
 
-    time_in_force = MarketOrder.TIME_IN_FORCE_CHOICES.day  # Need to populate additional FIX fields for other time_in_force.
+    time_in_force = (
+        MarketOrder.TIME_IN_FORCE_CHOICES.day
+    )  # Need to populate additional FIX fields for other time_in_force.
 
     class Meta:
         model = MarketOrder

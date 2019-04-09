@@ -3,7 +3,6 @@ from wtfix.protocol.common import Tag
 
 
 class FIXMessageMixin:
-
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
         """

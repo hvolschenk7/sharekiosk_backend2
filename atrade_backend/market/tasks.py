@@ -23,7 +23,8 @@ from atrade_backend.market.models import (
     Security,
     MarketData,
     SecurityTradingStatus,
-    MarketDataEntry)
+    MarketDataEntry,
+)
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fees
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ def check_mds_connection():
 
     return ConnectionStatus.update_or_create(
         wtfix_settings.MARKET_DATA_SETTINGS["HOST"],
-        int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"])
+        int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"]),
     )
 
 
@@ -62,7 +63,7 @@ def check_oms_connection():
 
     return ConnectionStatus.update_or_create(
         wtfix_settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
-        int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"])
+        int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"]),
     )
 
 
@@ -108,7 +109,9 @@ def save_market_data_history(message):
     for fields in MarketData.get_field_defaults_from_fieldmap(message):
         try:
             MarketData.objects.update_or_create(
-                security_id=str(message.SecurityID), date=fields["date"], defaults=fields
+                security_id=str(message.SecurityID),
+                date=fields["date"],
+                defaults=fields,
             )
         except db.IntegrityError as e:
             price_fields = ["opening_price", "high_price", "low_price", "closing_price"]
@@ -166,21 +169,23 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
     Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
-        instruction = (
-            MarketOrder.objects.select_for_update(of=("self",))
-            .get(id=order_id)
+        instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+            id=order_id
         )
 
-        if (
-            instruction.status not in[MarketOrder.STATUS_CHOICES.pending, MarketOrder.STATUS_CHOICES.failed]
-        ):
+        if instruction.status not in [
+            MarketOrder.STATUS_CHOICES.pending,
+            MarketOrder.STATUS_CHOICES.failed,
+        ]:
             # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
             # orders that failed to submit on previous attempts.
             return
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
         del order_msg.OrdStatus  # Never submit status to the market
-        order_msg[10041] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
+        order_msg[
+            10041
+        ] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
 
         response = requests.post(
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
@@ -204,7 +209,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
                 f"Submission failed: {result['message']} ({timezone.localtime()}).",
-                width=64
+                width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -212,8 +217,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
     # We need the 'atomic' block to complete successfully so that status changes can be committed.
     # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
     raise ResultError(
-        f"Submission of market order '{instruction}' failed: "
-        f"{result['message']}."
+        f"Submission of market order '{instruction}' failed: " f"{result['message']}."
     )
 
 
@@ -231,14 +235,14 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
     Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
-        instruction = (
-            MarketOrder.objects.select_for_update(of=("self",))
-            .get(id=order_id)
+        instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+            id=order_id
         )
 
-        if (
-            instruction.status not in [MarketOrder.STATUS_CHOICES.request_cancel, MarketOrder.STATUS_CHOICES.failed,]
-        ):
+        if instruction.status not in [
+            MarketOrder.STATUS_CHOICES.request_cancel,
+            MarketOrder.STATUS_CHOICES.failed,
+        ]:
             # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
             # cancellation requests that failed to submit on previous attempts.
             return
@@ -261,7 +265,9 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
         if result["success"] is True:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-            instruction.status_text = f"Cancellation requested at {timezone.localtime()}."
+            instruction.status_text = (
+                f"Cancellation requested at {timezone.localtime()}."
+            )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -275,7 +281,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
                 f"Cancellation failed: {result['message']} ({timezone.localtime()}).",
-                width=64
+                width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -294,7 +300,9 @@ def validate_client_id_from_message(message):
         client_id = Client.objects.values_list("id").get(account_id=account_id)[0]
     except Client.DoesNotExist as e:
         # Client does not exist - should only happen during migration
-        raise ValidationError(f"No client record found for broker account ID '{account_id}'.")
+        raise ValidationError(
+            f"No client record found for broker account ID '{account_id}'."
+        )
 
     return client_id
 
@@ -332,7 +340,9 @@ def process_execution_report(message):
     except TagNotFound:
         if bool(message.LastRptRequested) is False:
             # No client order ID provided!
-            raise ValidationError(f"No client order ID provided for message '{message}'.")
+            raise ValidationError(
+                f"No client order ID provided for message '{message}'."
+            )
         else:
             # End of execution reports - done
             return
@@ -364,13 +374,19 @@ def update_market_order(message, client_order_id, client_id, security_id):
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
             # Optimization: Fetch only those fields from the database that are required to test if the order should
             # be updated. We'll retrieve the full order only if more recent status information is available.
-            order_transact_time = MarketOrder.objects.values_list("transact_time").get(id=client_order_id)[0]
+            order_transact_time = MarketOrder.objects.values_list("transact_time").get(
+                id=client_order_id
+            )[0]
 
             if transact_time > order_transact_time:
                 # This is a more recent execution report message: update order info
-                order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
+                order = MarketOrder.objects.select_for_update(of=("self",)).get(
+                    id=client_order_id
+                )
 
-                for field, value in MarketOrder.get_field_defaults_from_fieldmap(message).items():
+                for field, value in MarketOrder.get_field_defaults_from_fieldmap(
+                    message
+                ).items():
                     if value:
                         setattr(order, field, value)
 
@@ -422,10 +438,10 @@ def update_execution_report(message, client_order_id, client_id, security_id):
     created (True) or updated (False).
     """
     defaults = {
-       "client_order_id": client_order_id,
-       "client_id": client_id,
-       "security_id": security_id,
-       "price": 0,  # Default to 0.
+        "client_order_id": client_order_id,
+        "client_id": client_id,
+        "security_id": security_id,
+        "price": 0,  # Default to 0.
     }
 
     defaults.update(
@@ -443,7 +459,7 @@ def update_execution_report(message, client_order_id, client_id, security_id):
             client_order_id=client_order_id,
             order_id=defaults.pop("order_id", None),
             trade_report_id=defaults.pop("trade_report_id", None),
-            defaults=defaults
+            defaults=defaults,
         )
 
         try:
@@ -456,7 +472,7 @@ def update_execution_report(message, client_order_id, client_id, security_id):
             Fees.objects.update_or_create(
                 execution_report_id=report.id,
                 type=str(fee.MiscFeeType),
-                defaults={"amount": float(fee.MiscFeeAmt)}
+                defaults={"amount": float(fee.MiscFeeAmt)},
             )
 
         return report, created

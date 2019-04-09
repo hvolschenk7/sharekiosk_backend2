@@ -116,12 +116,7 @@ def d_msg():
         (Tag.EventType, 5),
         (Tag.EventDate, "20160712"),
         (Tag.EventTime, "16:00:00"),
-        template=[
-            Tag.EventType,
-            Tag.EventDate,
-            Tag.EventTime,
-            Tag.UnitOfMeasureQty,
-        ],
+        template=[Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty],
     )
 
     security_definition_message.DerivativeSymbolSfx = Group(

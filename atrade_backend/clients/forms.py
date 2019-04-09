@@ -544,14 +544,18 @@ class MarketOrderForm(ModelForm):
     def clean_quantity(self):
         data = self.cleaned_data["quantity"]
         if data.as_tuple().exponent != 0:
-            raise ValidationError(_("Quantity must be a whole number and cannot contain any decimals."))
+            raise ValidationError(
+                _("Quantity must be a whole number and cannot contain any decimals.")
+            )
 
         return data
 
     def clean_price(self):
         data = self.cleaned_data["price"]
         if data.as_tuple().exponent != 0:
-            raise ValidationError(_("Price must be in cents and cannot contain any decimals."))
+            raise ValidationError(
+                _("Price must be in cents and cannot contain any decimals.")
+            )
 
         return data
 
@@ -566,7 +570,8 @@ class MarketOrderFormHelper(FormHelper):
                     Field("security", wrapper_class="col-md-7"),
                     Field(
                         "time_in_force",
-                        css_class="custom-select", wrapper_class="col-md-5",
+                        css_class="custom-select",
+                        wrapper_class="col-md-5",
                     ),
                     css_class="row",
                 ),
@@ -576,6 +581,6 @@ class MarketOrderFormHelper(FormHelper):
                     Div("price", css_class="col-md-5"),
                     css_class="row",
                 ),
-                css_class="col"
-            ),
+                css_class="col",
+            )
         )

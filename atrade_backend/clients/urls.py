@@ -83,11 +83,7 @@ urlpatterns = [
         name="documents_update",
     ),
     path("fica/", views.fica_list_view, name="fica_list"),
-    path(
-        "market_orders/",
-        views.market_order_list_view,
-        name="market_order_list",
-    ),
+    path("market_orders/", views.market_order_list_view, name="market_order_list"),
     path(
         "market_order/<uuid:uuid>/",
         views.market_order_client_list_view,

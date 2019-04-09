@@ -6,14 +6,34 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0002_auto_20190404_1410'),
-    ]
+    dependencies = [("market", "0002_auto_20190404_1410")]
 
     operations = [
         migrations.AlterField(
-            model_name='executionreport',
-            name='status',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('0', 'New'), ('1', 'Partially filled'), ('2', 'Filled'), ('3', 'Done for day'), ('4', 'Cancelled'), ('5', 'Replaced'), ('6', 'Pending cancel'), ('7', 'Stopped'), ('8', 'Rejected'), ('9', 'Suspended'), ('A', 'Pending new'), ('B', 'Calculated'), ('C', 'Expired'), ('D', 'Accepted for bidding'), ('E', 'Pending replace')], default='0', help_text="Required. The order's current status.", max_length=1, verbose_name='status'),
-        ),
+            model_name="executionreport",
+            name="status",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("0", "New"),
+                    ("1", "Partially filled"),
+                    ("2", "Filled"),
+                    ("3", "Done for day"),
+                    ("4", "Cancelled"),
+                    ("5", "Replaced"),
+                    ("6", "Pending cancel"),
+                    ("7", "Stopped"),
+                    ("8", "Rejected"),
+                    ("9", "Suspended"),
+                    ("A", "Pending new"),
+                    ("B", "Calculated"),
+                    ("C", "Expired"),
+                    ("D", "Accepted for bidding"),
+                    ("E", "Pending replace"),
+                ],
+                default="0",
+                help_text="Required. The order's current status.",
+                max_length=1,
+                verbose_name="status",
+            ),
+        )
     ]

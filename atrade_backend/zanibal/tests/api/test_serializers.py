@@ -444,7 +444,9 @@ class TestClientMigrationSerializerV1:
         serializer = ClientMigrationSerializerV1()
         assert serializer.validate_dWTExemptCd("824") == ""
 
-    def test_validate_individual_leaves_existing_dwt_combination_as_is(self, zanibal_individual_data_sample):
+    def test_validate_individual_leaves_existing_dwt_combination_as_is(
+        self, zanibal_individual_data_sample
+    ):
 
         zanibal_individual_data_sample["dWTExemptCd"] = "123"
         zanibal_individual_data_sample["dWTOverridePerc"] = 10

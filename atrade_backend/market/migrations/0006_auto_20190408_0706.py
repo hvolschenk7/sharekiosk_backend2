@@ -6,13 +6,13 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('clients', '0006_auto_20190408_0706'),
-        ('market', '0005_auto_20190408_0658'),
+        ("clients", "0006_auto_20190408_0706"),
+        ("market", "0005_auto_20190408_0658"),
     ]
 
     operations = [
         migrations.AlterUniqueTogether(
-            name='executionreport',
-            unique_together={('client_order', 'order_id', 'trade_report_id')},
-        ),
+            name="executionreport",
+            unique_together={("client_order", "order_id", "trade_report_id")},
+        )
     ]

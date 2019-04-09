@@ -155,13 +155,15 @@ def test_account_id_redirect(proto_client_individual):
             "clients:account_id_redirect",
             kwargs={
                 "account_id": proto_client_individual.account_id,
-                "view_name": "detail"
+                "view_name": "detail",
             },
         )
         == f"/clients/account_id/{proto_client_individual.account_id}/detail/"
     )
     assert (
-        resolve(f"/clients/account_id/{proto_client_individual.account_id}/detail/").view_name
+        resolve(
+            f"/clients/account_id/{proto_client_individual.account_id}/detail/"
+        ).view_name
         == "clients:account_id_redirect"
     )
 
@@ -223,10 +225,7 @@ def test_fica():
 
 def test_market_order_list():
     assert reverse("clients:market_order_list") == f"/clients/market_orders/"
-    assert (
-        resolve(f"/clients/market_orders/").view_name
-        == "clients:market_order_list"
-    )
+    assert resolve(f"/clients/market_orders/").view_name == "clients:market_order_list"
 
 
 def test_market_order_client_list(proto_client_individual):
@@ -246,8 +245,7 @@ def test_market_order_client_list(proto_client_individual):
 def test_market_order_create(proto_client_individual):
     assert (
         reverse(
-            "clients:market_order_create",
-            kwargs={"uuid": proto_client_individual.uuid},
+            "clients:market_order_create", kwargs={"uuid": proto_client_individual.uuid}
         )
         == f"/clients/market_order/create/{proto_client_individual.uuid}/"
     )

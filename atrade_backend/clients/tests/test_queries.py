@@ -8,7 +8,8 @@ from ...clients.tests.factories import (
     TrustClientFactory,
     DocumentTypeFactory,
     IndividualFactory,
-    MarketOrderFactory)
+    MarketOrderFactory,
+)
 
 
 class TestClientQueryset:
@@ -104,37 +105,19 @@ class TestDocumentTypeQueryset:
 
 class TestMarketOrderQueryset:
     def test_booked_returns_correct_instances(self):
-        MarketOrderFactory.create_batch(
-            2,
-            status=MarketOrder.STATUS_CHOICES.booked
-        )
-        MarketOrderFactory.create_batch(
-            3,
-            status=MarketOrder.STATUS_CHOICES.pending
-        )
+        MarketOrderFactory.create_batch(2, status=MarketOrder.STATUS_CHOICES.booked)
+        MarketOrderFactory.create_batch(3, status=MarketOrder.STATUS_CHOICES.pending)
 
         assert len(MarketOrder.objects.booked()) == 2
 
     def test_pending_returns_correct_instances(self):
-        MarketOrderFactory.create_batch(
-            2,
-            status=MarketOrder.STATUS_CHOICES.pending
-        )
-        MarketOrderFactory.create_batch(
-            3,
-            status=MarketOrder.STATUS_CHOICES.submitted
-        )
+        MarketOrderFactory.create_batch(2, status=MarketOrder.STATUS_CHOICES.pending)
+        MarketOrderFactory.create_batch(3, status=MarketOrder.STATUS_CHOICES.submitted)
 
         assert len(MarketOrder.objects.pending()) == 2
 
     def test_in_processing_returns_correct_instances(self):
-        MarketOrderFactory.create_batch(
-            2,
-            status=MarketOrder.STATUS_CHOICES.pending
-        )
-        MarketOrderFactory.create_batch(
-            3,
-            status=MarketOrder.STATUS_CHOICES.submitted
-        )
+        MarketOrderFactory.create_batch(2, status=MarketOrder.STATUS_CHOICES.pending)
+        MarketOrderFactory.create_batch(3, status=MarketOrder.STATUS_CHOICES.submitted)
 
         assert len(MarketOrder.objects.in_processing()) == 5

@@ -41,11 +41,8 @@ class HoldingsTable(tables.Table):
         verbose_name="Account ID",
         linkify=(
             "clients:account_id_redirect",
-            {
-                "account_id": A("account_id"),
-                "view_name": "market_order_client_list",
-            }
-        )
+            {"account_id": A("account_id"), "view_name": "market_order_client_list"},
+        ),
     )
     symbol = columns.Column()
     balance = columns.Column()
@@ -180,11 +177,8 @@ class TransactionsTable(tables.Table):
         verbose_name="Account ID",
         linkify=(
             "clients:account_id_redirect",
-            {
-                "account_id": A("account_id"),
-                "view_name": "market_order_client_list",
-            }
-        )
+            {"account_id": A("account_id"), "view_name": "market_order_client_list"},
+        ),
     )
     trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()

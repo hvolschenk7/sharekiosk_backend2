@@ -34,7 +34,9 @@ class TestMarketData:
 
 class TestMarketDataEntry:
     def test_get_field_defaults_from_fieldmap(self, d_msg, w_snapshot_msg):
-        security = SecurityFactory.create(**Security.get_field_defaults_from_fieldmap(d_msg))
+        security = SecurityFactory.create(
+            **Security.get_field_defaults_from_fieldmap(d_msg)
+        )
 
         fields = list(MarketDataEntry.get_field_defaults_from_fieldmap(w_snapshot_msg))
 

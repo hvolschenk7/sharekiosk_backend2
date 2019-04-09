@@ -12,41 +12,71 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('brokers', '0001_initial'),
+        ("brokers", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='representativeid',
-            name='created_by',
-            field=atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_representativeids', to=settings.AUTH_USER_MODEL),
+            model_name="representativeid",
+            name="created_by",
+            field=atrade_backend.core.fields.AutoCreatedByField(
+                editable=False,
+                help_text="The user account that was used to create this object.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="created_representativeids",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='representativeid',
-            name='modified_by',
-            field=atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_representativeids', to=settings.AUTH_USER_MODEL),
+            model_name="representativeid",
+            name="modified_by",
+            field=atrade_backend.core.fields.AutoLastModifiedByField(
+                editable=False,
+                help_text="The user account that was used to modify this record last.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="modified_representativeids",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='domain',
-            name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='domains', to='brokers.Broker'),
+            model_name="domain",
+            name="tenant",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="domains",
+                to="brokers.Broker",
+            ),
         ),
         migrations.AddField(
-            model_name='broker',
-            name='created_by',
-            field=atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_brokers', to=settings.AUTH_USER_MODEL),
+            model_name="broker",
+            name="created_by",
+            field=atrade_backend.core.fields.AutoCreatedByField(
+                editable=False,
+                help_text="The user account that was used to create this object.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="created_brokers",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='broker',
-            name='modified_by',
-            field=atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_brokers', to=settings.AUTH_USER_MODEL),
+            model_name="broker",
+            name="modified_by",
+            field=atrade_backend.core.fields.AutoLastModifiedByField(
+                editable=False,
+                help_text="The user account that was used to modify this record last.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="modified_brokers",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='representativeid',
-            unique_together={('registry_id', 'broker')},
+            name="representativeid", unique_together={("registry_id", "broker")}
         ),
         migrations.AlterUniqueTogether(
-            name='broker',
-            unique_together={('registry_id', 'exchange_id')},
+            name="broker", unique_together={("registry_id", "exchange_id")}
         ),
     ]

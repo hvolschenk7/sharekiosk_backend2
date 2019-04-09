@@ -44,7 +44,9 @@ def test_wrong_length_raises_exception():
 
 
 def test_parse_order_history_snapshot():
-    snapshot = "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    snapshot = (
+        "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    )
 
     history = utils.OrderHistory(snapshot)
     assert history.version == 4
@@ -66,7 +68,9 @@ def test_parse_order_history_incremental():
 
 
 def test_iter():
-    snapshot = "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    snapshot = (
+        "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    )
 
     history = utils.OrderHistory(snapshot)
 
@@ -83,7 +87,9 @@ def test_iter():
 
 
 def test_next():
-    snapshot = "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    snapshot = (
+        "4;S;10;1;0;1323899370;1;20000000;;0;1;0;5372|6;3;1;1323899370;0;19238;27380|"
+    )
 
     history = utils.OrderHistory(snapshot)
 

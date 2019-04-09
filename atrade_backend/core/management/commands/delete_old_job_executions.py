@@ -20,13 +20,17 @@ class Command(BaseCommand):
             dest="max_age",
             default=max_age,
             help=f"The maximum age in seconds (defaults to {max_age} or 7 days). Job executions that are older "
-                 "than this will be deleted from the database.",
+            "than this will be deleted from the database.",
         )
 
     def handle(self, *args, **options):
         max_age = int(options["max_age"])
-        logger.info(f"Deleting all django-apscheduler job executions older than {max_age} seconds...")
+        logger.info(
+            f"Deleting all django-apscheduler job executions older than {max_age} seconds..."
+        )
 
-        tasks.delete_old_job_executions.send_with_options(kwargs={"max_age": max_age}, log_failures=True)
+        tasks.delete_old_job_executions.send_with_options(
+            kwargs={"max_age": max_age}, log_failures=True
+        )
 
         logger.info(f"Job execution deletion has been scheduled in the background!")

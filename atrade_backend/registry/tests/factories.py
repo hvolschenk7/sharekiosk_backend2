@@ -18,7 +18,9 @@ class HoldingsFactory(DjangoModelFactory):
 
     cash_balance = (
         available_cash
-    ) = locked_cash = security_balance = available_security = locked_security = Decimal(0.00)
+    ) = locked_cash = security_balance = available_security = locked_security = Decimal(
+        0.00
+    )
 
     class Meta:
         model = Holdings

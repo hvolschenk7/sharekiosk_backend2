@@ -55,7 +55,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.ExecutionReport)
     def on_execution_report(self, message):
-        if self._mass_status_req_id and message.MassStatusReqID == self._mass_status_req_id:
+        if (
+            self._mass_status_req_id
+            and message.MassStatusReqID == self._mass_status_req_id
+        ):
             # Part of a response to the mass status update request that was submitted at logon.
             if bool(message.LastRptRequested) is True:
                 # All statuses received - done

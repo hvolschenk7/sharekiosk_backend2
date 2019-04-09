@@ -27,7 +27,8 @@ from .factories import (
     CompanyClientFactory,
     TrustFactory,
     CashInstructionFactory,
-    MarketOrderFactory)
+    MarketOrderFactory,
+)
 from ..models import (
     Bank,
     BankAccount,
@@ -47,7 +48,8 @@ from ..models import (
     Client,
     Trust,
     CashInstruction,
-    MarketOrder)
+    MarketOrder,
+)
 
 
 def test_get_default_id_type():
@@ -995,7 +997,9 @@ class TestClientModel:
             symbol=Holdings.CASH_SYMBOL,
             available_cash=Decimal(123.45),
         )
-        assert round(proto_client_company.registry_cash_available, 2) == round(Decimal(123.45), 2)
+        assert round(proto_client_company.registry_cash_available, 2) == round(
+            Decimal(123.45), 2
+        )
 
     def test_registry_cash_locked_returns_negative_amount(self):
         proto_client_company = CompanyClientFactory.build()
@@ -1004,7 +1008,9 @@ class TestClientModel:
             symbol=Holdings.CASH_SYMBOL,
             locked_cash=Decimal(123.45),
         )
-        assert round(proto_client_company.registry_cash_locked, 2) == -round(Decimal(123.45), 2)
+        assert round(proto_client_company.registry_cash_locked, 2) == -round(
+            Decimal(123.45), 2
+        )
 
     def test_registry_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
@@ -1013,7 +1019,9 @@ class TestClientModel:
             symbol=Holdings.CASH_SYMBOL,
             cash_balance=Decimal(123.45),
         )
-        assert round(proto_client_company.registry_cash_balance, 2) == round(Decimal(123.45), 2)
+        assert round(proto_client_company.registry_cash_balance, 2) == round(
+            Decimal(123.45), 2
+        )
 
     def test_pending_deposits_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1091,8 +1099,7 @@ class TestClientModel:
         proto_client_company = CompanyClientFactory.build()
         security = SecurityFactory.create()
         holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=security.symbol,
+            account_id=proto_client_company.account_id, symbol=security.symbol
         )
 
         pair = proto_client_company._get_security_holdings_pair(holdings=holdings)
@@ -1103,8 +1110,7 @@ class TestClientModel:
         proto_client_company = CompanyClientFactory.build()
         security = SecurityFactory.create()
         holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=security.symbol,
+            account_id=proto_client_company.account_id, symbol=security.symbol
         )
 
         pair = proto_client_company._get_security_holdings_pair(security=security)
@@ -1117,11 +1123,12 @@ class TestClientModel:
             security = SecurityFactory.create()
             another_security = SecurityFactory.create()
             holdings = HoldingsFactory.create(
-                account_id=proto_client_company.account_id,
-                symbol=security.symbol,
+                account_id=proto_client_company.account_id, symbol=security.symbol
             )
 
-            proto_client_company._get_security_holdings_pair(security=another_security, holdings=holdings)
+            proto_client_company._get_security_holdings_pair(
+                security=another_security, holdings=holdings
+            )
 
     def test_new_instruction_count_counts_only_new_instructions(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1140,7 +1147,9 @@ class TestClientModel:
 
         assert proto_client_company.new_instruction_count == 1
 
-    def test_processing_instruction_count_counts_pending_and_processed_instructions(self):
+    def test_processing_instruction_count_counts_pending_and_processed_instructions(
+        self
+    ):
         proto_client_company = CompanyClientFactory.create()
 
         CashInstructionFactory.create(
@@ -1177,7 +1186,7 @@ class TestClientModel:
             symbol=security.symbol,
             security_balance=100,
             available_security=90,
-            locked_security=10
+            locked_security=10,
         )
 
         synced_order = MarketOrderFactory.create(
@@ -1210,7 +1219,7 @@ class TestClientModel:
             symbol=security.symbol,
             security_balance=100,
             available_security=90,
-            locked_security=10
+            locked_security=10,
         )
 
         synced_order = MarketOrderFactory.create(
@@ -1248,7 +1257,7 @@ class TestClientModel:
             symbol=security.symbol,
             security_balance=100,
             available_security=90,
-            locked_security=10
+            locked_security=10,
         )
 
         MarketOrderFactory.create(
@@ -1277,7 +1286,7 @@ class TestClientModel:
             symbol=security.symbol,
             security_balance=100,
             available_security=100,
-            locked_security=0
+            locked_security=0,
         )
 
         MarketOrderFactory.create(
@@ -1408,14 +1417,18 @@ class TestMarketOrder:
         assert fix_order.SecurityType == order.security.security_type
         assert fix_order[999] == "abc"
 
-    @pytest.mark.skip("Need version 5 of the spec for Argo tag 10037 to make this work.")
+    @pytest.mark.skip(
+        "Need version 5 of the spec for Argo tag 10037 to make this work."
+    )
     def test_update_from_history_updates_status_and_transact_time(self):
         transact_time = timezone.now()
         last_change_time = transact_time + timedelta(seconds=60)  # More recent change
 
         order = MarketOrderFactory.build(
             status=MarketOrder.STATUS_CHOICES.new,
-            transact_time=transact_time.strftime("%Y%m%d-%H:%M:%S.%f")[:-3],  # Test using datetime string format
+            transact_time=transact_time.strftime("%Y%m%d-%H:%M:%S.%f")[
+                :-3
+            ],  # Test using datetime string format
         )
 
         history = f"5;S;6;3;{MarketOrder.STATUS_CHOICES.filled};{last_change_time.timestamp()};0;47482;54585|"
@@ -1425,7 +1438,9 @@ class TestMarketOrder:
         assert order.status == MarketOrder.STATUS_CHOICES.filled
         assert order.transact_time == last_change_time
 
-    @pytest.mark.skip("Need version 5 of the spec for Argo tag 10037 to make this work.")
+    @pytest.mark.skip(
+        "Need version 5 of the spec for Argo tag 10037 to make this work."
+    )
     def test_update_from_history_old_does_not_update(self):
         transact_time = timezone.now()
         last_change_time = transact_time - timedelta(seconds=60)  # Change in the past
@@ -1465,7 +1480,7 @@ class TestMarketOrder:
             symbol=security.symbol,
             security_balance=100,
             available_security=90,
-            locked_security=10
+            locked_security=10,
         )
 
         synced_order = MarketOrderFactory.create(
@@ -1497,4 +1512,3 @@ class TestMarketOrder:
             assert False  # Should not reach here
         except ValidationError as e:
             assert e
-

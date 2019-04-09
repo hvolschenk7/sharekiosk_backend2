@@ -6,14 +6,17 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0007_auto_20190408_0753'),
-    ]
+    dependencies = [("market", "0007_auto_20190408_0753")]
 
     operations = [
         migrations.AlterField(
-            model_name='security',
-            name='reference_price',
-            field=atrade_backend.core.wtfix.fields.FIXIntegerField(blank=True, help_text='Required. Manually entered reference price.', null=True, verbose_name='reference price'),
-        ),
+            model_name="security",
+            name="reference_price",
+            field=atrade_backend.core.wtfix.fields.FIXIntegerField(
+                blank=True,
+                help_text="Required. Manually entered reference price.",
+                null=True,
+                verbose_name="reference price",
+            ),
+        )
     ]

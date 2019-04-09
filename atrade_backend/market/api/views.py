@@ -3,11 +3,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from rest_framework.exceptions import NotFound
-from rest_framework.generics import (
-    ListAPIView,
-    GenericAPIView,
-    get_object_or_404,
-)
+from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from django.utils.translation import ugettext_lazy as _
@@ -273,7 +269,9 @@ class MarketStatusViewV1(APIView):
         all_statuses = SecurityTradingStatus.objects.all()
 
         if len(all_statuses) == 0:
-            return JsonResultResponse(False, "No securities available", {"status": "caution"})
+            return JsonResultResponse(
+                False, "No securities available", {"status": "caution"}
+            )
 
         if all(
             trading_status.status == SecurityTradingStatus.TRADING_STATUS.open
@@ -289,15 +287,17 @@ class MarketStatusViewV1(APIView):
             return JsonResultResponse(
                 True,
                 "Some securities are not available!",
-                data.update({
-                    trading_status.security.name: trading_status.status
-                    for trading_status in all_statuses
-                    if trading_status.status
-                    != SecurityTradingStatus.TRADING_STATUS.open
-                }),
+                data.update(
+                    {
+                        trading_status.security.name: trading_status.status
+                        for trading_status in all_statuses
+                        if trading_status.status
+                        != SecurityTradingStatus.TRADING_STATUS.open
+                    }
+                ),
             )
         else:
             return JsonResultResponse(False, "Market is closed!", {"status": "closed"})
 
 
-market_status_view_v1 = (MarketStatusViewV1.as_view())
+market_status_view_v1 = MarketStatusViewV1.as_view()

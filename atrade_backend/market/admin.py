@@ -73,24 +73,28 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "modified",
     )
 
-    ordering = ("-transact_time", )
+    ordering = ("-transact_time",)
 
-    search_fields = ("client_order_id", "order_id", "execution_id", "trade_report_id", "client__account_id",)
+    search_fields = (
+        "client_order_id",
+        "order_id",
+        "execution_id",
+        "trade_report_id",
+        "client__account_id",
+    )
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
 
 
 @admin.register(atrade_backend.market.models_import_conflicts.Fees)
 class FeeAdmin(admin.ModelAdmin):
-    list_display = (
-        "__str__",
-        "type",
-        "amount",
-        "created",
-        "modified",
+    list_display = ("__str__", "type", "amount", "created", "modified")
+
+    ordering = ("-created",)
+
+    search_fields = (
+        "execution_report__id",
+        "execution_report__client_order__id",
+        "execution_report__order_id",
+        "execution_report__client__account_id",
     )
-
-    ordering = ("-created", )
-
-    search_fields = ("execution_report__id", "execution_report__client_order__id", "execution_report__order_id",
-                     "execution_report__client__account_id")
     list_filter = ("type", "created", "modified")

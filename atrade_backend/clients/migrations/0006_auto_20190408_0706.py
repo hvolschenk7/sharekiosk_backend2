@@ -6,19 +6,31 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0005_auto_20190408_0658'),
-    ]
+    dependencies = [("clients", "0005_auto_20190408_0658")]
 
     operations = [
         migrations.AddField(
-            model_name='marketorder',
-            name='quantity_filled',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=4, help_text='Total quantity of all fills on order.', max_digits=20, null=True, verbose_name='quantity filled'),
+            model_name="marketorder",
+            name="quantity_filled",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=4,
+                help_text="Total quantity of all fills on order.",
+                max_digits=20,
+                null=True,
+                verbose_name="quantity filled",
+            ),
         ),
         migrations.AddField(
-            model_name='marketorder',
-            name='quantity_remaining',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=4, help_text='Number of unfilled shares that are still open for execution.', max_digits=20, null=True, verbose_name='quantity remaining'),
+            model_name="marketorder",
+            name="quantity_remaining",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=4,
+                help_text="Number of unfilled shares that are still open for execution.",
+                max_digits=20,
+                null=True,
+                verbose_name="quantity remaining",
+            ),
         ),
     ]

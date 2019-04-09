@@ -26,7 +26,8 @@ from ...clients.tests.factories import (
     CompanyFactory,
     TrustFactory,
     CashInstructionFactory,
-    MarketOrderFactory)
+    MarketOrderFactory,
+)
 from ...clients.forms import (
     ClientForm,
     IndividualForm,
@@ -34,7 +35,13 @@ from ...clients.forms import (
     CompanyClientForm,
     AlternateContactForm,
 )
-from ...clients.models import Client, AlternateContact, Document, CashInstruction, MarketOrder
+from ...clients.models import (
+    Client,
+    AlternateContact,
+    Document,
+    CashInstruction,
+    MarketOrder,
+)
 from ...clients.views import (
     ClientView,
     ClientCreateView,
@@ -49,7 +56,10 @@ from ...clients.views import (
     CashInstructionClientListView,
     CashInstructionUpdateView,
     CashInstructionListView,
-    MarketOrderCreateView, MarketOrderUpdateView, MarketOrderClientListView)
+    MarketOrderCreateView,
+    MarketOrderUpdateView,
+    MarketOrderClientListView,
+)
 from ...core.views import NestedFormView
 
 
@@ -1455,9 +1465,14 @@ class TestMarketOrderCreateView:
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="add_marketorder", content_type=content_type)
+            Permission.objects.get(
+                codename="add_marketorder", content_type=content_type
+            )
         )
-        response = client.get(f"/clients/market_order/create/{CompanyClientFactory.create().uuid}/", follow=False)
+        response = client.get(
+            f"/clients/market_order/create/{CompanyClientFactory.create().uuid}/",
+            follow=False,
+        )
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/market_order_form.html"
@@ -1477,31 +1492,37 @@ class TestMarketOrderCreateView:
             symbol=security.symbol,
             security_balance=100,
             available_security=90,
-            locked_security=10
+            locked_security=10,
         )
 
-        admin_browser.get(f"{live_server.url}/clients/market_order/create/{client.uuid}/")
+        admin_browser.get(
+            f"{live_server.url}/clients/market_order/create/{client.uuid}/"
+        )
 
         # Shows current holdings
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'{security.symbol}')]")
+        admin_browser.find_element_by_xpath(
+            f"//td[contains(text(),'{security.symbol}')]"
+        )
 
     @pytest.mark.webtest
     def test_ui_no_holdings(self, live_server, admin_browser):
         client = CompanyClientFactory.create()
 
-        admin_browser.get(f"{live_server.url}/clients/market_order/create/{client.uuid}/")
+        admin_browser.get(
+            f"{live_server.url}/clients/market_order/create/{client.uuid}/"
+        )
 
         # Shows 'no securities found' message
-        admin_browser.find_element_by_xpath(f"//div[contains(text(),'No securities found')]")
+        admin_browser.find_element_by_xpath(
+            f"//div[contains(text(),'No securities found')]"
+        )
 
 
 class TestMarketOrderClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(
-                f"/clients/market_order/",
-                follow=False,
-                kwargs={"uuid": uuid.uuid4()},
+                f"/clients/market_order/", follow=False, kwargs={"uuid": uuid.uuid4()}
             )
             request.user = logged_in_user
             MarketOrderClientListView.as_view()(request)
@@ -1615,9 +1636,7 @@ class TestMarketOrderClientListView:
         test_view = MarketOrderClientListView()
         test_view.object_list = []
         test_view.client = proto_client
-        request = rf.get(
-            "/clients/market_orders/", kwargs={"uuid": proto_client.uuid}
-        )
+        request = rf.get("/clients/market_orders/", kwargs={"uuid": proto_client.uuid})
         test_view.request = request
 
         assert test_view.get_context_data()["object"] == proto_client
@@ -1781,17 +1800,13 @@ class TestMarketOrderClientListView:
 
         # Does not show any approve or cancel buttons
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-approve-{new_order.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-approve-{new_order.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-cancel-{new_order.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
@@ -1815,9 +1830,7 @@ class TestMarketOrderClientListView:
 
 class TestMarketOrderUpdateView:
     def test_get_unauthorized(self, rf, logged_in_user):
-        order = MarketOrderFactory.create(
-            status=MarketOrder.STATUS_CHOICES.new,
-        )
+        order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         with pytest.raises(PermissionDenied):
             request = rf.get(
                 f"/clients/market_order/update/{order.id}/{MarketOrder.STATUS_CHOICES.pending}/",
@@ -1832,9 +1845,7 @@ class TestMarketOrderUpdateView:
     def test_post_authorized_update_updates_status(
         self, transactional_db, broker, worker, client, logged_in_user
     ):
-        order = MarketOrderFactory.create(
-            status=MarketOrder.STATUS_CHOICES.new,
-        )
+        order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
@@ -1860,9 +1871,7 @@ class TestMarketOrderUpdateView:
     def test_post_only_allows_status_changes_for_pending_and_cancelled(
         self, client, logged_in_user
     ):
-        order = MarketOrderFactory.create(
-            status=MarketOrder.STATUS_CHOICES.new,
-        )
+        order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(

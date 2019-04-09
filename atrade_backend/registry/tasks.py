@@ -393,7 +393,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         if response["Result"] == 1:
             # Success
             instruction.status = CashInstruction.STATUS_CHOICES.processed
-            instruction.status_message = f"Successfully processed by registry at {timezone.localtime()}."
+            instruction.status_message = (
+                f"Successfully processed by registry at {timezone.localtime()}."
+            )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
@@ -405,7 +407,9 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         else:
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed
-            instruction.status_message = f"Processing failed at {timezone.localtime()}: {response['Reason']}."
+            instruction.status_message = (
+                f"Processing failed at {timezone.localtime()}: {response['Reason']}."
+            )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
 

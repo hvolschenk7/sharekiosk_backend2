@@ -61,9 +61,7 @@ class FIXDateTimeField(FIXField, models.DateTimeField):
             return super().to_python(value)
         except ValidationError:
             # 4AX stores datetime in YYYYMMDD-HH:MM:SS.uuu format
-            return super().to_python(
-                utils.datetime_from_fix_value(value)
-            )
+            return super().to_python(utils.datetime_from_fix_value(value))
 
 
 class FIXIntegerField(FIXField, models.IntegerField):

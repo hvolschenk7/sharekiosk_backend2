@@ -91,14 +91,14 @@ class Fees(AuditedModel):
         ("E", "VAT", _("VAT")),
         ("F", "stt", _("Securities transfer tax")),
         ("G", "settlement", _("Settlement fee")),
-        ("H", "regulatory", _("Regulatory fee"))
+        ("H", "regulatory", _("Regulatory fee")),
     )
 
     execution_report = models.ForeignKey(
         ExecutionReport,
         related_name="fees",
         on_delete=models.PROTECT,
-        help_text=_("Required. The execution report that these fees are linked to.")
+        help_text=_("Required. The execution report that these fees are linked to."),
     )
 
     amount = fields.FIXDecimalField(

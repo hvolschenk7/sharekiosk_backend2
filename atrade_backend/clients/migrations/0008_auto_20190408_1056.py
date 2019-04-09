@@ -6,24 +6,60 @@ import phonenumber_field.modelfields
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0007_auto_20190408_0753'),
-    ]
+    dependencies = [("clients", "0007_auto_20190408_0753")]
 
     operations = [
         migrations.AlterField(
-            model_name='contact',
-            name='cell_phone',
-            field=phonenumber_field.modelfields.PhoneNumberField(help_text='Required. Must be unique to this client and provided in international format (e.g. +27 83 123 4567).', max_length=17, verbose_name='cell phone'),
+            model_name="contact",
+            name="cell_phone",
+            field=phonenumber_field.modelfields.PhoneNumberField(
+                help_text="Required. Must be unique to this client and provided in international format (e.g. +27 83 123 4567).",
+                max_length=17,
+                verbose_name="cell phone",
+            ),
         ),
         migrations.AlterField(
-            model_name='postaladdress',
-            name='province',
-            field=models.CharField(blank=True, choices=[('Eastern Cape', 'Eastern Cape'), ('Free State', 'Free State'), ('Gauteng', 'Gauteng'), ('KwaZulu-Natal', 'KwaZulu-Natal'), ('Limpopo', 'Limpopo'), ('Mpumalanga', 'Mpumalanga'), ('North West', 'North West'), ('Northern Cape', 'Northern Cape'), ('Western Cape', 'Western Cape'), ('Other', 'Other')], help_text="Province or state for this address. Select 'Other' if not one of the available options.", max_length=50, null=True, verbose_name='province'),
+            model_name="postaladdress",
+            name="province",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("Eastern Cape", "Eastern Cape"),
+                    ("Free State", "Free State"),
+                    ("Gauteng", "Gauteng"),
+                    ("KwaZulu-Natal", "KwaZulu-Natal"),
+                    ("Limpopo", "Limpopo"),
+                    ("Mpumalanga", "Mpumalanga"),
+                    ("North West", "North West"),
+                    ("Northern Cape", "Northern Cape"),
+                    ("Western Cape", "Western Cape"),
+                    ("Other", "Other"),
+                ],
+                help_text="Province or state for this address. Select 'Other' if not one of the available options.",
+                max_length=50,
+                null=True,
+                verbose_name="province",
+            ),
         ),
         migrations.AlterField(
-            model_name='residentialaddress',
-            name='province',
-            field=models.CharField(choices=[('Eastern Cape', 'Eastern Cape'), ('Free State', 'Free State'), ('Gauteng', 'Gauteng'), ('KwaZulu-Natal', 'KwaZulu-Natal'), ('Limpopo', 'Limpopo'), ('Mpumalanga', 'Mpumalanga'), ('North West', 'North West'), ('Northern Cape', 'Northern Cape'), ('Western Cape', 'Western Cape'), ('Other', 'Other')], help_text="Province or state for this address. Select 'Other' if not one of the available options.", max_length=50, verbose_name='province'),
+            model_name="residentialaddress",
+            name="province",
+            field=models.CharField(
+                choices=[
+                    ("Eastern Cape", "Eastern Cape"),
+                    ("Free State", "Free State"),
+                    ("Gauteng", "Gauteng"),
+                    ("KwaZulu-Natal", "KwaZulu-Natal"),
+                    ("Limpopo", "Limpopo"),
+                    ("Mpumalanga", "Mpumalanga"),
+                    ("North West", "North West"),
+                    ("Northern Cape", "Northern Cape"),
+                    ("Western Cape", "Western Cape"),
+                    ("Other", "Other"),
+                ],
+                help_text="Province or state for this address. Select 'Other' if not one of the available options.",
+                max_length=50,
+                verbose_name="province",
+            ),
         ),
     ]

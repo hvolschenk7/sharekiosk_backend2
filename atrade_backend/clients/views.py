@@ -906,11 +906,15 @@ class HoldingsClientTable(HoldingsTable):
 
             unsynced_locked = client.get_unsynced_locked(holdings=holdings)
             if unsynced_locked > 0:
-                locked = f"{utils.render_value(locked + unsynced_locked, decimals=0)} " \
-                         f"(+{utils.render_value(unsynced_locked, decimals=0)})"
+                locked = (
+                    f"{utils.render_value(locked + unsynced_locked, decimals=0)} "
+                    f"(+{utils.render_value(unsynced_locked, decimals=0)})"
+                )
 
-                available = f"{utils.render_value(available - unsynced_locked, decimals=0)} " \
-                            f"(-{utils.render_value(unsynced_locked, decimals=0)})"
+                available = (
+                    f"{utils.render_value(available - unsynced_locked, decimals=0)} "
+                    f"(-{utils.render_value(unsynced_locked, decimals=0)})"
+                )
 
             data.append(
                 {
@@ -1085,8 +1089,8 @@ class MarketOrderUpdateView(
         with transaction.atomic():
             instruction = (
                 MarketOrder.objects.select_related("client", "security")
-                    .select_for_update(of=("self",))
-                    .get(id=self.order.id)
+                .select_for_update(of=("self",))
+                .get(id=self.order.id)
             )
 
             if instruction.status == MarketOrder.STATUS_CHOICES.booked:
@@ -1097,23 +1101,29 @@ class MarketOrderUpdateView(
                 instruction.save()
 
             else:
-                messages.error(request, f"Invalid state: {instruction.status}. Market order cannot be submitted!")
+                messages.error(
+                    request,
+                    f"Invalid state: {instruction.status}. Market order cannot be submitted!",
+                )
                 return
 
         delay = utils.delay_to_market_hours()
         if delay == 0:
-            messages.info(request, f"Submitted for immediate processing at {timezone.localtime()}.")
+            messages.info(
+                request,
+                f"Submitted for immediate processing at {timezone.localtime()}.",
+            )
         else:
-            messages.info(request, f"Submitted for processing at {timezone.localtime()} for when the market opens "
-                                   f"in {delay / 1000 * 60} minutes.")
+            messages.info(
+                request,
+                f"Submitted for processing at {timezone.localtime()} for when the market opens "
+                f"in {delay / 1000 * 60} minutes.",
+            )
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
         # follows
         market_tasks.submit_new_single_order.send_with_options(
-            args=(
-                self.order.id,
-                self.request.user.broker_rep_id.registry_id,
-            ),
+            args=(self.order.id, self.request.user.broker_rep_id.registry_id),
             delay=delay,
             log_failures=True,
         )
@@ -1133,8 +1143,8 @@ class MarketOrderUpdateView(
         with transaction.atomic():
             instruction = (
                 MarketOrder.objects.select_related("client", "security")
-                    .select_for_update(of=("self",))
-                    .get(id=self.order.id)
+                .select_for_update(of=("self",))
+                .get(id=self.order.id)
             )
 
             if instruction.status == MarketOrder.STATUS_CHOICES.pending:
@@ -1148,7 +1158,10 @@ class MarketOrderUpdateView(
                 messages.success(request, "Order has been cancelled!")
                 return
 
-            elif instruction.status in [MarketOrder.STATUS_CHOICES.new, MarketOrder.STATUS_CHOICES.partially_filled]:
+            elif instruction.status in [
+                MarketOrder.STATUS_CHOICES.new,
+                MarketOrder.STATUS_CHOICES.partially_filled,
+            ]:
                 # Order has already been submitted to the market.
                 instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
                 status_text = instruction.get_status_display()
@@ -1156,23 +1169,29 @@ class MarketOrderUpdateView(
                 instruction.status_message = f"{status_text} by {request.user}"
                 instruction.save()
             else:
-                messages.error(request, f"Invalid state: {instruction.status}. Market order cannot be cancelled!")
+                messages.error(
+                    request,
+                    f"Invalid state: {instruction.status}. Market order cannot be cancelled!",
+                )
                 return
 
         delay = utils.delay_to_market_hours()
         if delay == 0:
-            messages.info(request, f"Submitted for immediate cancellation at {timezone.localtime()}.")
+            messages.info(
+                request,
+                f"Submitted for immediate cancellation at {timezone.localtime()}.",
+            )
         else:
-            messages.info(request, f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
-                                   f"in {delay / 1000 * 60} minutes.")
+            messages.info(
+                request,
+                f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
+                f"in {delay / 1000 * 60} minutes.",
+            )
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_order_cancel_request that
         # follows
         market_tasks.submit_order_cancel_request.send_with_options(
-            args=(
-                self.order.id,
-                self.request.user.broker_rep_id.registry_id,
-            ),
+            args=(self.order.id, self.request.user.broker_rep_id.registry_id),
             delay=delay,
             log_failures=True,
         )
@@ -1199,7 +1218,7 @@ class MarketOrderClientTable(MarketOrderTable):
             "price",
             "status_text",
             "created_by",
-            'transact_time',
+            "transact_time",
             "modified",
             "approve",
             "cancel",
@@ -1243,7 +1262,9 @@ class MarketOrderClientListView(
         return queryset
 
     def get_market_orders_queryset(self):
-        queryset = MarketOrder.objects.filter(client=self.client).order_by("-transact_time")
+        queryset = MarketOrder.objects.filter(client=self.client).order_by(
+            "-transact_time"
+        )
 
         return queryset
 
