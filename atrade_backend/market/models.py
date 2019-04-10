@@ -2,6 +2,7 @@ import uuid
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
+from django.utils.timezone import now
 from model_utils import Choices
 
 from model_utils.models import TimeStampedModel
@@ -770,8 +771,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     transact_time = fields.FIXDateTimeField(
         _("transact time"),
         tag=60,
-        null=True,
-        blank=True,
+        default=now,
         max_length=150,
         help_text=_("Transaction time."),
     )

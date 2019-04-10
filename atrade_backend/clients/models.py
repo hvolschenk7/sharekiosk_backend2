@@ -1907,6 +1907,15 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         help_text=_("Required. The security that this order is for."),
     )
 
+    status = fields.FIXCharField(
+        _("status"),
+        tag=39,
+        max_length=1,
+        choices=STATUS_CHOICES,
+        default=STATUS_CHOICES.booked,
+        help_text=_("Required. The order's current status."),
+    )
+
     class Meta:
         verbose_name = _("market order instruction")
         verbose_name_plural = _("market order instructions")

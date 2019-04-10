@@ -828,8 +828,30 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
 class MarketOrderListInputSerializerV1(serializers.Serializer):
 
     status = serializers.CharField(required=False, allow_null=True, default=None)
-    start_date = serializers.DateTimeField(required=False, allow_null=True, default=None)
-    end_date = serializers.DateTimeField(required=False, allow_null=True, default=None)
+    start = serializers.DateTimeField(required=False, allow_null=True, default=None)
+    end = serializers.DateTimeField(required=False, allow_null=True, default=None)
+
+    def validate_start(self, value):
+        try:
+            # Convert datetime to earliest time for the given date
+            return datetime.datetime.combine(value, datetime.time.min)
+        except TypeError as e:
+            if value is None:
+                # Not a valid date, use as-is
+                return value
+
+            raise e
+
+    def validate_end(self, value):
+        try:
+            # Convert datetime to latest time for the given date
+            return datetime.datetime.combine(value, datetime.time.max)
+        except TypeError as e:
+            if value is None:
+                # Not a valid date, use as-is
+                return value
+
+            raise e
 
 
 class MarketOrderListSerializerV1(serializers.ModelSerializer):
@@ -856,6 +878,9 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+
+        if ret["order_id"] is None:
+            ret["order_id"] = "––"  # Ensure that we always have an order ID representation to click on in the browser.
 
         ret["symbol"] = instance.security.symbol
         ret["side_display"] = instance.get_side_display()

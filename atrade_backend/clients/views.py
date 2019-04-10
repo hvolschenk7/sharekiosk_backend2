@@ -1147,7 +1147,10 @@ class MarketOrderUpdateView(
                 .get(id=self.order.id)
             )
 
-            if instruction.status == MarketOrder.STATUS_CHOICES.pending:
+            if instruction.status in [
+                MarketOrder.STATUS_CHOICES.booked,
+                MarketOrder.STATUS_CHOICES.pending
+            ]:
                 # Order has not been submitted yet
                 instruction.status = status
                 status_text = instruction.get_status_display()

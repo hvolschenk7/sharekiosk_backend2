@@ -571,8 +571,8 @@ class ListClientOrdersAPIViewV1(ListAPIView):
         return MarketOrder.objects.get_client_orders(
             self.client.id,
             input_serializer.validated_data["status"],
-            input_serializer.validated_data["start_date"],
-            input_serializer.validated_data["end_date"]
+            input_serializer.validated_data["start"],
+            input_serializer.validated_data["end"]
         )
 
     def list(self, request, *args, **kwargs):

@@ -1,3 +1,4 @@
+import datetime
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
@@ -225,7 +226,7 @@ class MarketOrderQueryset(models.QuerySet):
 
         return total_price / total_quantity if total_quantity != 0 else 0
 
-    def get_client_orders(self, client_id, status=None, start_date=None, end_date=None):
+    def get_client_orders(self, client_id, status=None, start: datetime.datetime = None, end: datetime.datetime = None):
         queries = [
             Q(client_id=client_id)
         ]
@@ -233,15 +234,15 @@ class MarketOrderQueryset(models.QuerySet):
         if status is not None:
             queries.append(Q(status=status))
 
-        if start_date is not None:
-            if end_date is not None:
-                queries.append(Q(transact_time__range=(start_date, end_date)))
+        if start is not None:
+            if end is not None:
+                queries.append(Q(transact_time__range=(start, end)))
 
             else:
-                queries.append(Q(transact_time__gte=start_date))
+                queries.append(Q(transact_time__gte=start))
 
-        elif end_date is not None:
-            queries.append(Q(transact_time__lte=end_date))
+        elif end is not None:
+            queries.append(Q(transact_time__lte=end))
 
         # Take one Q object from the list
         query = queries.pop()
