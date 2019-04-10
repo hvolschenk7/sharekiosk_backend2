@@ -19,10 +19,13 @@ CSRF_TRUSTED_ORIGINS = [
 # ------------------------------------------------------------------------------
 # https://www.django-rest-framework.org/api-guide/throttling/#setting-the-throttling-policy
 REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-    )
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"anon": "50/day", "user": "500/day"}  # Set throttles to avoid API abuse
+    "rest_framework.throttling.AnonRateThrottle",
+    "rest_framework.throttling.UserRateThrottle",
+)
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    "anon": "50/day",
+    "user": "500/day",
+}  # Set throttles to avoid API abuse
 
 # https://docs.sentry.io/clients/python/advanced/#client-arguments
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "production"}
@@ -30,4 +33,6 @@ RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "production"}
 # ------------------------------------------------------------------------------
 ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "False")))
 
-STATIC_URL_PREFIX = "http://backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = (
+    "http://backend.atrade.co.za"
+)  # Used to generate static URLs for images in system-generated HTML emails

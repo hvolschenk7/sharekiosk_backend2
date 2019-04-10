@@ -9,13 +9,17 @@ from rest_framework.generics import (
     get_object_or_404,
     GenericAPIView,
     RetrieveUpdateAPIView,
-    ListAPIView)
+    ListAPIView,
+)
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
-from django.core.exceptions import ValidationError as DjangoValidationError, SuspiciousOperation
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+    SuspiciousOperation,
+)
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
@@ -26,7 +30,9 @@ from .serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
     CashInstructionSerializerV1,
-    MarketOrderListSerializerV1, MarketOrderListInputSerializerV1)
+    MarketOrderListSerializerV1,
+    MarketOrderListInputSerializerV1,
+)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -66,7 +72,10 @@ class CancelClientOrderAPIViewV1(GenericAPIView):
         id_ = request.data["id"]
 
         try:
-            if MarketOrder.objects.values_list("client_id", flat=True).get(id=id_) != self.client.id:
+            if (
+                MarketOrder.objects.values_list("client_id", flat=True).get(id=id_)
+                != self.client.id
+            ):
                 raise SuspiciousOperation(
                     f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order. "
                 )
@@ -79,12 +88,8 @@ class CancelClientOrderAPIViewV1(GenericAPIView):
             return JsonResultResponse(
                 False,
                 _("No MarketOrder matches the given query."),
-                [
-                    {
-                        "code": "order_does_not_exist",
-                        "detail": id_
-                    }
-                ])
+                [{"code": "order_does_not_exist", "detail": id_}],
+            )
 
 
 client_orders_cancel_view_v1 = CancelClientOrderAPIViewV1.as_view()
@@ -550,7 +555,9 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
             vwap = MarketOrder.objects.weighted_average_price(client.id, security_id)
 
             cost_value = holdings.security_balance * vwap
-            gain_perc = current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)
+            gain_perc = (
+                current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)
+            )
 
             portfolio[holdings.symbol] = {
                 "quantity": holdings.security_balance,
@@ -630,7 +637,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
             self.client.id,
             input_serializer.validated_data["status"],
             input_serializer.validated_data["start"],
-            input_serializer.validated_data["end"]
+            input_serializer.validated_data["end"],
         )
 
     def list(self, request, *args, **kwargs):
@@ -646,9 +653,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
         serializer = self.get_serializer(queryset, many=True)
 
         return JsonResultResponse(
-            True,
-            _("Successfully retrieved orders for client."),
-            serializer.data,
+            True, _("Successfully retrieved orders for client."), serializer.data
         )
 
 

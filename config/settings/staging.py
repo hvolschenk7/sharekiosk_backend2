@@ -28,12 +28,16 @@ CSRF_COOKIE_HTTPONLY = False
 # TODO: set this to 60 seconds first and then to 518400 once you prove the former works
 SECURE_HSTS_SECONDS = 518_400
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-include-subdomains
-SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(strtobool(os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "True")))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(
+    strtobool(os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "True"))
+)
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-hsts-preload
 SECURE_HSTS_PRELOAD = bool(strtobool(os.getenv("DJANGO_SECURE_HSTS_PRELOAD", "True")))
 # https://docs.djangoproject.com/en/dev/ref/middleware/#x-content-type-options-nosniff
-SECURE_CONTENT_TYPE_NOSNIFF = bool(strtobool(os.getenv("DJANGO_SECURE_CONTENT_TYPE_NOSNIFF", "True")))
+SECURE_CONTENT_TYPE_NOSNIFF = bool(
+    strtobool(os.getenv("DJANGO_SECURE_CONTENT_TYPE_NOSNIFF", "True"))
+)
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-browser-xss-filter
 SECURE_BROWSER_XSS_FILTER = True
@@ -169,4 +173,6 @@ RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "staging"}
 # ------------------------------------------------------------------------------
 ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "True")))
 
-STATIC_URL_PREFIX = "http://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = (
+    "http://test.backend.atrade.co.za"
+)  # Used to generate static URLs for images in system-generated HTML emails

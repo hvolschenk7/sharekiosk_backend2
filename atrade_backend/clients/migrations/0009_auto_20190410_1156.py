@@ -7,19 +7,44 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0008_auto_20190408_1056'),
-    ]
+    dependencies = [("clients", "0008_auto_20190408_1056")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='status',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('0', 'New'), ('1', 'Partially filled'), ('2', 'Filled'), ('3', 'Done for day'), ('4', 'Cancelled'), ('5', 'Replaced'), ('6', 'Pending cancel'), ('7', 'Stopped'), ('8', 'Rejected'), ('9', 'Suspended'), ('A', 'Pending new'), ('B', 'Calculated'), ('C', 'Expired'), ('D', 'Accepted for bidding'), ('E', 'Pending replace')], default='b', help_text="Required. The order's current status.", max_length=1, verbose_name='status'),
+            model_name="marketorder",
+            name="status",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("0", "New"),
+                    ("1", "Partially filled"),
+                    ("2", "Filled"),
+                    ("3", "Done for day"),
+                    ("4", "Cancelled"),
+                    ("5", "Replaced"),
+                    ("6", "Pending cancel"),
+                    ("7", "Stopped"),
+                    ("8", "Rejected"),
+                    ("9", "Suspended"),
+                    ("A", "Pending new"),
+                    ("B", "Calculated"),
+                    ("C", "Expired"),
+                    ("D", "Accepted for bidding"),
+                    ("E", "Pending replace"),
+                ],
+                default="b",
+                help_text="Required. The order's current status.",
+                max_length=1,
+                verbose_name="status",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketorder',
-            name='transact_time',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(default=django.utils.timezone.now, help_text='Transaction time.', max_length=150, verbose_name='transact time'),
+            model_name="marketorder",
+            name="transact_time",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                default=django.utils.timezone.now,
+                help_text="Transaction time.",
+                max_length=150,
+                verbose_name="transact time",
+            ),
         ),
     ]

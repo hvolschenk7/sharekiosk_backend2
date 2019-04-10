@@ -214,11 +214,15 @@ class MarketOrderQueryset(models.QuerySet):
         """
         from atrade_backend.clients.models import MarketOrder
 
-        orders = self.values_list("order_id", "average_price", "quantity_filled").filter(
-            client=client_id,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-        ).exclude(status=MarketOrder.STATUS_CHOICES.replaced)
+        orders = (
+            self.values_list("order_id", "average_price", "quantity_filled")
+            .filter(
+                client=client_id,
+                security_id=security_id,
+                side=MarketOrder.SIDE_CHOICES.buy,
+            )
+            .exclude(status=MarketOrder.STATUS_CHOICES.replaced)
+        )
 
         total_quantity = Decimal(0.00)
         total_price = Decimal(0.00)
@@ -230,10 +234,14 @@ class MarketOrderQueryset(models.QuerySet):
 
         return total_price / total_quantity if total_quantity > 0.00 else Decimal(0.00)
 
-    def get_client_orders(self, client_id, status=None, start: datetime.datetime = None, end: datetime.datetime = None):
-        queries = [
-            Q(client_id=client_id)
-        ]
+    def get_client_orders(
+        self,
+        client_id,
+        status=None,
+        start: datetime.datetime = None,
+        end: datetime.datetime = None,
+    ):
+        queries = [Q(client_id=client_id)]
 
         if status is not None:
             queries.append(Q(status=status))

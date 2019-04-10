@@ -50,11 +50,7 @@ urlpatterns = [
         view=api_views.client_portfolio_view_v1,
         name="portfolio_api_v1",
     ),
-    path(
-        "api/v1/orders/",
-        view=api_views.client_orders_view_v1,
-        name="orders_api_v1",
-    ),
+    path("api/v1/orders/", view=api_views.client_orders_view_v1, name="orders_api_v1"),
     path(
         "api/v1/orders/cancel/<uuid:id>/",
         view=api_views.client_orders_cancel_view_v1,

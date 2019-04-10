@@ -144,4 +144,6 @@ class TestMarketOrderQueryset:
             quantity_filled=20,
         )
 
-        assert float(MarketOrder.objects.weighted_average_price(client.id, security.id)) == float((10*10 + 20*20) / 30)
+        assert float(
+            MarketOrder.objects.weighted_average_price(client.id, security.id)
+        ) == float((10 * 10 + 20 * 20) / 30)

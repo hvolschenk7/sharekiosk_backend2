@@ -1547,9 +1547,15 @@ class TestMarketOrderClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_orders(
-        self, live_server, django_user_model, admin_browser, proto_client_individual_with_holdings
+        self,
+        live_server,
+        django_user_model,
+        admin_browser,
+        proto_client_individual_with_holdings,
     ):
-        with mock.patch.object(django_user_model, "is_broker_representative", return_value=True):
+        with mock.patch.object(
+            django_user_model, "is_broker_representative", return_value=True
+        ):
             new_order = MarketOrderFactory.create(
                 client=proto_client_individual_with_holdings,
                 status=MarketOrder.STATUS_CHOICES.booked,
@@ -1707,9 +1713,15 @@ class TestMarketOrderClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_orders_and_shows_approve_and_cancel_buttons_for_new_orders(
-        self, live_server, django_user_model, admin_browser, proto_client_individual_with_holdings
+        self,
+        live_server,
+        django_user_model,
+        admin_browser,
+        proto_client_individual_with_holdings,
     ):
-        with mock.patch.object(django_user_model, "is_broker_representative", return_value=True):
+        with mock.patch.object(
+            django_user_model, "is_broker_representative", return_value=True
+        ):
             new_order = MarketOrderFactory.create(
                 client=proto_client_individual_with_holdings,
                 status=MarketOrder.STATUS_CHOICES.booked,
@@ -1894,7 +1906,9 @@ class TestMarketOrderUpdateView:
         assert response.status_code == 400  # Bad request status code
 
     def test_post_404(self, rf, django_user_model, admin_user):
-        with mock.patch.object(django_user_model, "broker_rep_id") as broker_rep_id_mock:
+        with mock.patch.object(
+            django_user_model, "broker_rep_id"
+        ) as broker_rep_id_mock:
             broker_rep_id_mock.return_value = RepresentativeIDFactory.build()
 
             with pytest.raises(Http404):

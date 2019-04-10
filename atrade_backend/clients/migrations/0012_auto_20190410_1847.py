@@ -6,14 +6,40 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0011_auto_20190410_1602'),
-    ]
+    dependencies = [("clients", "0011_auto_20190410_1602")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='status',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('b', 'Booked'), ('p', 'Pending'), ('r', 'Cancellation requested'), ('a', 'Aborted'), ('s', 'Submitted'), ('f', 'Failed'), ('0', 'New'), ('1', 'Partially filled'), ('2', 'Filled'), ('3', 'Done for day'), ('4', 'Cancelled'), ('5', 'Replaced'), ('6', 'Pending cancel'), ('7', 'Stopped'), ('8', 'Rejected'), ('9', 'Suspended'), ('A', 'Pending new'), ('B', 'Calculated'), ('C', 'Expired'), ('D', 'Accepted for bidding'), ('E', 'Pending replace')], default='b', help_text="Required. The order's current status.", max_length=1, verbose_name='status'),
-        ),
+            model_name="marketorder",
+            name="status",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("b", "Booked"),
+                    ("p", "Pending"),
+                    ("r", "Cancellation requested"),
+                    ("a", "Aborted"),
+                    ("s", "Submitted"),
+                    ("f", "Failed"),
+                    ("0", "New"),
+                    ("1", "Partially filled"),
+                    ("2", "Filled"),
+                    ("3", "Done for day"),
+                    ("4", "Cancelled"),
+                    ("5", "Replaced"),
+                    ("6", "Pending cancel"),
+                    ("7", "Stopped"),
+                    ("8", "Rejected"),
+                    ("9", "Suspended"),
+                    ("A", "Pending new"),
+                    ("B", "Calculated"),
+                    ("C", "Expired"),
+                    ("D", "Accepted for bidding"),
+                    ("E", "Pending replace"),
+                ],
+                default="b",
+                help_text="Required. The order's current status.",
+                max_length=1,
+                verbose_name="status",
+            ),
+        )
     ]

@@ -87,25 +87,21 @@ def test_client_cash_position_api_v1():
 def test_client_portfolio_api_v1():
     assert reverse("clients:portfolio_api_v1") == f"/clients/api/v1/portfolio/"
     assert (
-        resolve(f"/clients/api/v1/portfolio/").view_name
-        == "clients:portfolio_api_v1"
+        resolve(f"/clients/api/v1/portfolio/").view_name == "clients:portfolio_api_v1"
     )
 
 
 def test_client_orders_api_v1():
     assert reverse("clients:orders_api_v1") == f"/clients/api/v1/orders/"
-    assert (
-        resolve(f"/clients/api/v1/orders/").view_name
-        == "clients:orders_api_v1"
-    )
+    assert resolve(f"/clients/api/v1/orders/").view_name == "clients:orders_api_v1"
 
 
 def test_client_orders_cancel_api_v1():
     uuid_ = uuid.uuid4()
-    assert reverse(
-        "clients:orders_cancel_api_v1",
-        kwargs={"id": uuid_}
-    ) == f"/clients/api/v1/orders/cancel/{uuid_}/"
+    assert (
+        reverse("clients:orders_cancel_api_v1", kwargs={"id": uuid_})
+        == f"/clients/api/v1/orders/cancel/{uuid_}/"
+    )
     assert (
         resolve(f"/clients/api/v1/orders/cancel/{uuid_}/").view_name
         == "clients:orders_cancel_api_v1"

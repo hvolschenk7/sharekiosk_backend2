@@ -1186,7 +1186,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     @property
     def holdings(self):
-        return Holdings.objects.filter(account_id=self.account_id).exclude(symbol=Holdings.CASH_SYMBOL)
+        return Holdings.objects.filter(account_id=self.account_id).exclude(
+            symbol=Holdings.CASH_SYMBOL
+        )
 
     @cached_property
     def registry_cash_available(self):
@@ -1934,7 +1936,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         return self.status in [
             MarketOrder.STATUS_CHOICES.booked,
             MarketOrder.STATUS_CHOICES.pending,
-
             MarketOrder.STATUS_CHOICES.new,
             MarketOrder.STATUS_CHOICES.partially_filled,
         ]
@@ -1952,9 +1953,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         from 'New' to 'Pending'.
         """
         with transaction.atomic():
-            order = (
-                MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
-            )
+            order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
             if order.status == MarketOrder.STATUS_CHOICES.booked:
                 order.status = MarketOrder.STATUS_CHOICES.pending
@@ -1970,28 +1969,32 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             else:
                 raise ValidationError(
-                    f"Invalid state: {order.status}. Market order cannot be submitted!",
+                    f"Invalid state: {order.status}. Market order cannot be submitted!"
                 )
 
             delay = utils.delay_to_market_hours()
             if delay == 0:
-                message = f"Submitted for immediate processing at {timezone.localtime()}."
+                message = (
+                    f"Submitted for immediate processing at {timezone.localtime()}."
+                )
             else:
-                message = f"Submitted for processing at {timezone.localtime()} for when the market opens " \
+                message = (
+                    f"Submitted for processing at {timezone.localtime()} for when the market opens "
                     f"in {delay / 1000 * 60} minutes.",
+                )
 
             # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
             # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id()
+                broker_rep_registry_id = (
+                    RepresentativeID.get_default_broker_rep_registry_id()
+                )
 
             from atrade_backend.market import tasks as market_tasks
 
             market_tasks.submit_new_single_order.send_with_options(
-                args=(order_id, broker_rep_registry_id),
-                delay=delay,
-                log_failures=True,
+                args=(order_id, broker_rep_registry_id), delay=delay, log_failures=True
             )
 
             # market_tasks.submit_new_single_order(
@@ -2011,12 +2014,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         (e.g. via django-admin).
         """
         with transaction.atomic():
-            order = (
-                MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
-            )
+            order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
             if order.can_be_cancelled:
-                if order.status in [MarketOrder.STATUS_CHOICES.booked, MarketOrder.STATUS_CHOICES.pending]:
+                if order.status in [
+                    MarketOrder.STATUS_CHOICES.booked,
+                    MarketOrder.STATUS_CHOICES.pending,
+                ]:
                     # Order has not been submitted yet
                     order.status = MarketOrder.STATUS_CHOICES.aborted
 
@@ -2024,7 +2028,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     # Order has already been submitted to the market.
                     order.status = MarketOrder.STATUS_CHOICES.request_cancel
             else:
-                raise ValidationError(f"Invalid state: {order.status}. Market order cannot be cancelled!")
+                raise ValidationError(
+                    f"Invalid state: {order.status}. Market order cannot be cancelled!"
+                )
 
             order.status_text = order.get_status_display()
             order.status_message = f"{order.status_text}"
@@ -2044,14 +2050,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 if delay == 0:
                     message = f"Submitted for immediate cancellation at {timezone.localtime()}."
                 else:
-                    message = f"Submitted for cancellation at {timezone.localtime()} for when the market opens " \
+                    message = (
+                        f"Submitted for cancellation at {timezone.localtime()} for when the market opens "
                         f"in {delay / 1000 * 60} minutes."
+                    )
 
                 # TO TEST THIS action: comment out the .send() call below and uncomment the task.submit_order_
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id()
+                    broker_rep_registry_id = (
+                        RepresentativeID.get_default_broker_rep_registry_id()
+                    )
 
                 from atrade_backend.market import tasks
 

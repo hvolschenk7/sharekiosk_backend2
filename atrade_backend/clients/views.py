@@ -316,7 +316,9 @@ class CashInstructionUpdateView(
         self.instruction.status_message = message
         self.instruction.save()
 
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(schema_name=connection.schema_name)
+        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
+            schema_name=connection.schema_name
+        )
 
         # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
         # follows
@@ -1066,11 +1068,15 @@ class MarketOrderUpdateView(
         try:
             if status == MarketOrder.STATUS_CHOICES.pending:
                 # Order approved, submit to exchange for processing
-                message = MarketOrder.submit(order_id, self.request.user.broker_rep_id.registry_id)
+                message = MarketOrder.submit(
+                    order_id, self.request.user.broker_rep_id.registry_id
+                )
                 messages.info(request, message)
             else:
                 # Cancellation
-                message = MarketOrder.cancel(order_id, self.request.user.broker_rep_id.registry_id)
+                message = MarketOrder.cancel(
+                    order_id, self.request.user.broker_rep_id.registry_id
+                )
                 messages.info(request, message)
 
         except ValidationError as e:

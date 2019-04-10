@@ -112,7 +112,11 @@ class RepresentativeID(AuditedModel, DateFramedModel):
     @classmethod
     def get_default_broker_rep_registry_id(cls):
         # TODO: How should a default representative be determined for 'system' submissions to the market?
-        return RepresentativeID.objects.values_list("registry_id", flat=True).filter().first()
+        return (
+            RepresentativeID.objects.values_list("registry_id", flat=True)
+            .filter()
+            .first()
+        )
 
     def __str__(self):
         return f"{self.registry_id}"

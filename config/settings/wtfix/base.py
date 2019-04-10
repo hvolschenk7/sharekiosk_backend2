@@ -97,11 +97,8 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "wtfix.apps.sessions.ClientSessionApp",
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
-        # Execution Report (8)
-        Tag.NoMiscFees: [
-            Tag.MiscFeeAmt,
-            Tag.MiscFeeType,
-        ],  # Fees
+    # Execution Report (8)
+    Tag.NoMiscFees: [Tag.MiscFeeAmt, Tag.MiscFeeType]  # Fees
 }
 
 SESSIONS = {

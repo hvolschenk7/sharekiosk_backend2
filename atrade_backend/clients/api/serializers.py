@@ -91,9 +91,15 @@ def _get_identifier_type_mappings():
         # Only three types are known at present. Expand mappings here if more are added later.
         raise ValidationError(_("Unknown identifier type."), code="invalid_identifier")
 
-    id_doc = IdentifierType.objects.values_list("id", "type").get(type="Identity document")
-    drivers_license = IdentifierType.objects.values_list("id", "type").get(type="Driver's license")
-    passport = IdentifierType.objects.values_list("id", "type").get(type="International passport")
+    id_doc = IdentifierType.objects.values_list("id", "type").get(
+        type="Identity document"
+    )
+    drivers_license = IdentifierType.objects.values_list("id", "type").get(
+        type="Driver's license"
+    )
+    passport = IdentifierType.objects.values_list("id", "type").get(
+        type="International passport"
+    )
 
     identifier_type_mappings = {
         "I": (id_doc[0], id_doc[1]),
@@ -403,7 +409,9 @@ class CashInstructionSerializerV1(
     def _to_internal_value_pre(self, data):
         ret = super()._to_internal_value_pre(data)
 
-        ret["client"] = Client.objects.values_list("id", flat=True).get(account_id=ret["account_id"])
+        ret["client"] = Client.objects.values_list("id", flat=True).get(
+            account_id=ret["account_id"]
+        )
         return ret
 
     def to_representation(self, instance):
@@ -880,7 +888,11 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
         ret = super().to_representation(instance)
 
         if ret["order_id"] is None:
-            ret["order_id"] = "––"  # Ensure that we always have an order ID representation to click on in the browser.
+            ret[
+                "order_id"
+            ] = (
+                "––"
+            )  # Ensure that we always have an order ID representation to click on in the browser.
 
         ret["symbol"] = instance.security.symbol
         ret["side_display"] = instance.get_side_display()
@@ -1130,7 +1142,9 @@ class ClientSerializerMixin:
 
         # Move bank name into the 'bank_account' section
         form_data["bank_account-bank_name"] = str(
-            Bank.objects.values_list("id", flat=True).get(name=(form_data["bank_name-name"]))
+            Bank.objects.values_list("id", flat=True).get(
+                name=(form_data["bank_name-name"])
+            )
         )
         del form_data["bank_name-name"]
 

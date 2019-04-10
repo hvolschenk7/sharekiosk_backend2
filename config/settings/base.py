@@ -359,19 +359,27 @@ MANAGERS = ADMINS
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
 ACCOUNT_ADAPTER = "atrade_backend.users.adapters.AccountAdapter"
 SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
-ACCOUNT_ALLOW_REGISTRATION = bool(strtobool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", "True")))
-ACCOUNT_AUTHENTICATION_METHOD = "username"  # Can't use email address as well for login: can be shared by more than one client.
+ACCOUNT_ALLOW_REGISTRATION = bool(
+    strtobool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", "True"))
+)
+ACCOUNT_AUTHENTICATION_METHOD = (
+    "username"
+)  # Can't use email address as well for login: can be shared by more than one client.
 ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addresses :(
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 
-ACCOUNT_LOGIN_ON_PASSWORD_RESET = True  # Convenience for giving users quick access after a password reset
-ACCOUNT_PRESERVE_USERNAME_CASING = False  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
+ACCOUNT_LOGIN_ON_PASSWORD_RESET = (
+    True
+)  # Convenience for giving users quick access after a password reset
+ACCOUNT_PRESERVE_USERNAME_CASING = (
+    False
+)  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
 ACCOUNT_USERNAME_MIN_LENGTH = 6
 
 ACCOUNT_FORMS = {
     "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm",  # Custom form that can be used in APIs.
-    "signup": "atrade_backend.users.forms.SignupForm"
+    "signup": "atrade_backend.users.forms.SignupForm",
 }
 
 # django-compressor
@@ -391,7 +399,7 @@ REST_FRAMEWORK = {
     # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     # https://www.django-rest-framework.org/api-guide/settings/#exception_handler
-    "EXCEPTION_HANDLER": "atrade_backend.core.views.exception_handler"
+    "EXCEPTION_HANDLER": "atrade_backend.core.views.exception_handler",
 }
 
 # Your stuff...
