@@ -1,7 +1,7 @@
 from typing import Optional, Any
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponseRedirect, Http404
 from django.views.generic.edit import ModelFormMixin
@@ -135,6 +135,11 @@ def exception_handler(exc, context):
     This allows the client to check for success, obtain a useful error message with the request URL,
     and exception status codes and details.
     """
+
+    if isinstance(exc, SuspiciousOperation):
+        # Don't handle suspicious operation exception.
+        # We want these to propagate and trigger a Sentry notification.
+        raise exc
 
     data = {
         "success": False,

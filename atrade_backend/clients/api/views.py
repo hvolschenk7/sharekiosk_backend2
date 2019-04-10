@@ -15,7 +15,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError, SuspiciousOperation
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
@@ -30,6 +30,64 @@ from .serializers import (
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
+
+
+class CancelClientOrderAPIViewV1(GenericAPIView):
+    """
+    Version 1 of the API for cancelling one of the logged-in clients' orders.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    client = None
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        self.client = self.request.user.clients.first()
+
+        if self.client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not find orders for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        id_ = request.data["id"]
+
+        try:
+            if MarketOrder.objects.values_list("client_id", flat=True).get(id=id_) != self.client.id:
+                raise SuspiciousOperation(
+                    f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order. "
+                )
+
+            message = MarketOrder.cancel(id_)
+
+            return JsonResultResponse(True, message, [])
+
+        except MarketOrder.DoesNotExist:
+            return JsonResultResponse(
+                False,
+                _("No MarketOrder matches the given query."),
+                [
+                    {
+                        "code": "order_does_not_exist",
+                        "detail": id_
+                    }
+                ])
+
+
+client_orders_cancel_view_v1 = CancelClientOrderAPIViewV1.as_view()
 
 
 class CreateCashInstructionAPIViewV1(GenericAPIView):
@@ -489,7 +547,7 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
-            vwap = Decimal(MarketOrder.objects.weighted_average_price(client.id, security_id) / 100)
+            vwap = MarketOrder.objects.weighted_average_price(client.id, security_id)
 
             cost_value = holdings.security_balance * vwap
             gain_perc = current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)

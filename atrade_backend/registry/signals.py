@@ -17,9 +17,9 @@ def update_registry_client_record(sender, instance: Client, created, **kwargs):
     """
     Update the registry whenever a model is saved.
     """
-    broker = Broker.objects.get(schema_name=connection.schema_name)
+    broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(schema_name=connection.schema_name)
     tasks.update_registry_client_record.send_with_options(
-        args=(instance.id, broker.registry_id),
+        args=(instance.id, broker_registry_id),
         delay=utils.delay_to_market_hours(),
         log_failures=True,
     )

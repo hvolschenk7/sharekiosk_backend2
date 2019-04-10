@@ -181,7 +181,9 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # orders that failed to submit on previous attempts.
             return
 
+        instruction.transact_time = None  # Ensure we generate a new transaction time
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
+
         del order_msg.OrdStatus  # Never submit status to the market
         order_msg[
             10041
@@ -356,6 +358,10 @@ def process_execution_report(message):
         return
 
     update_execution_report(message, client_order_id, client_id, security_id)
+
+    if Tag.MassStatusReqID not in message:
+        # Not part of a mass status request, also update market order.
+        update_market_order(message, client_order_id, client_id, security_id)
 
 
 def update_market_order(message, client_order_id, client_id, security_id):

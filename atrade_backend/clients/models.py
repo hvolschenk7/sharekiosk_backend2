@@ -12,15 +12,20 @@ from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
 from django.db.models import Q, Sum
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.encoding import force_text
 from django.utils.functional import cached_property
+from django.utils.timezone import now
 from django_countries.fields import CountryField
+from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 from wtfix.protocol.common import Tag
+
+from atrade_backend.brokers.models import RepresentativeID
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.core.wtfix import fields
@@ -1853,8 +1858,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         Choices(
             ("b", "booked", _("Booked")),
             ("p", "pending", _("Pending")),
-            ("c", "cancelled", _("Cancelled")),
             ("r", "request_cancel", _("Cancellation requested")),
+            ("a", "aborted", _("Aborted")),
             ("s", "submitted", _("Submitted")),
             ("f", "failed", _("Failed")),
         )
@@ -1887,7 +1892,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         blank=True,
         max_digits=20,
         decimal_places=4,
-        help_text=_("Required. Order price (cents)."),
+        help_text=_("Required. Average price of all legs for order (Rands)."),
     )
 
     quantity = fields.FIXDecimalField(
@@ -1923,6 +1928,145 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     change_tracker = AuditedModelFieldTracker()
 
     objects = MarketOrderQueryset.as_manager()
+
+    @property
+    def can_be_cancelled(self):
+        return self.status in [
+            MarketOrder.STATUS_CHOICES.booked,
+            MarketOrder.STATUS_CHOICES.pending,
+
+            MarketOrder.STATUS_CHOICES.new,
+            MarketOrder.STATUS_CHOICES.partially_filled,
+        ]
+
+    @classmethod
+    def submit(cls, order_id, broker_rep_registry_id=None):
+        """
+        Submit an order to the exchange.
+
+        NOTE: We specifically add this functionality in a separate method (as opposed to MarketOrder.save())
+        as we only want orders to be submitted to the exchange via the backend view and not whenever the
+        MarketOrder is saved (e.g. via django-admin).
+
+        This will avoid duplicate orders from being submitted as the method also enforces the status transition
+        from 'New' to 'Pending'.
+        """
+        with transaction.atomic():
+            order = (
+                MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
+            )
+
+            if order.status == MarketOrder.STATUS_CHOICES.booked:
+                order.status = MarketOrder.STATUS_CHOICES.pending
+
+                order.status_text = order.get_status_display()
+
+                current_user = get_current_authenticated_user()
+                if current_user:
+                    order.status_text += f" by {current_user}"
+
+                order.transact_time = now()
+                order.save()
+
+            else:
+                raise ValidationError(
+                    f"Invalid state: {order.status}. Market order cannot be submitted!",
+                )
+
+            delay = utils.delay_to_market_hours()
+            if delay == 0:
+                message = f"Submitted for immediate processing at {timezone.localtime()}."
+            else:
+                message = f"Submitted for processing at {timezone.localtime()} for when the market opens " \
+                    f"in {delay / 1000 * 60} minutes.",
+
+            # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
+            # follows
+            if broker_rep_registry_id is None:
+                # No broker rep ID (instruction submitted by user) - use default.
+                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id()
+
+            from atrade_backend.market import tasks as market_tasks
+
+            market_tasks.submit_new_single_order.send_with_options(
+                args=(order_id, broker_rep_registry_id),
+                delay=delay,
+                log_failures=True,
+            )
+
+            # market_tasks.submit_new_single_order(
+            #     order_id,
+            #     broker_rep_registry_id,
+            # )
+
+            return message
+
+    @classmethod
+    def cancel(cls, order_id, broker_rep_registry_id=None):
+        """
+        Cancel an order, potentially submitting a new cancellation request to the exchange.
+
+        NOTE: We specifically add this functionality in a separate method (as opposed to MarketOrder.save())
+        as we only want to allow orders to be cancelled explicitly, and not whenever the MarketOrder is saved
+        (e.g. via django-admin).
+        """
+        with transaction.atomic():
+            order = (
+                MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
+            )
+
+            if order.can_be_cancelled:
+                if order.status in [MarketOrder.STATUS_CHOICES.booked, MarketOrder.STATUS_CHOICES.pending]:
+                    # Order has not been submitted yet
+                    order.status = MarketOrder.STATUS_CHOICES.aborted
+
+                else:
+                    # Order has already been submitted to the market.
+                    order.status = MarketOrder.STATUS_CHOICES.request_cancel
+            else:
+                raise ValidationError(f"Invalid state: {order.status}. Market order cannot be cancelled!")
+
+            order.status_text = order.get_status_display()
+            order.status_message = f"{order.status_text}"
+
+            current_user = get_current_authenticated_user()
+            if current_user:
+                order.status_text += f" by {current_user}"
+
+            order.transact_time = now()
+            order.save()
+
+            message = "Order cancelled!"
+
+            if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
+                # Also need to send cancellation request to market.
+                delay = utils.delay_to_market_hours()
+                if delay == 0:
+                    message = f"Submitted for immediate cancellation at {timezone.localtime()}."
+                else:
+                    message = f"Submitted for cancellation at {timezone.localtime()} for when the market opens " \
+                        f"in {delay / 1000 * 60} minutes."
+
+                # TO TEST THIS action: comment out the .send() call below and uncomment the task.submit_order_
+                # cancel_request that follows
+                if broker_rep_registry_id is None:
+                    # No broker rep ID (instruction submitted by user) - use default.
+                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id()
+
+                from atrade_backend.market import tasks
+
+                tasks.submit_order_cancel_request.send_with_options(
+                    args=(order_id, broker_rep_registry_id),
+                    delay=delay,
+                    log_failures=True,
+                )
+
+                # tasks.submit_order_cancel_request(
+                #     order_id,
+                #     broker_rep_registry_id,
+                # )
+
+            return message
 
     def generate_fix_message(self, msg_type, *extra):
         fields_ = [

@@ -131,6 +131,13 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
         primary_email = EmailAddress.objects.get_primary(self)
         return primary_email is not None and primary_email.verified
 
+    @property
+    def is_broker_representative(self):
+        try:
+            return self.broker_rep_id.registry_id is not None
+        except AttributeError:
+            return False
+
     def get_full_name(self):
         """
         Return the first_name plus the last_name, with a space in between.

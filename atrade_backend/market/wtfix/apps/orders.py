@@ -2,6 +2,7 @@ import uuid
 
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.core import encoders
+from wtfix.core.exceptions import TagNotFound
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
@@ -55,19 +56,21 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
     @on(MsgType.ExecutionReport)
     def on_execution_report(self, message):
-        if (
-            self._mass_status_req_id
-            and message.MassStatusReqID == self._mass_status_req_id
-        ):
-            # Part of a response to the mass status update request that was submitted at logon.
-            if bool(message.LastRptRequested) is True:
-                # All statuses received - done
-                self._mass_status_req_id = None
-                self.send_trade_capture_report_request()
-            else:
-                # Update security status
-                tasks.process_status_update.send(encoders.to_json(message))
-
+        if self._mass_status_req_id:
+            # Busy processing a mass status update
+            try:
+                if message.MassStatusReqID == self._mass_status_req_id:
+                    # Part of a response to the mass status update request that was submitted at logon.
+                    if bool(message.LastRptRequested) is True:
+                        # All statuses received - done
+                        self._mass_status_req_id = None
+                        self.send_trade_capture_report_request()
+                    else:
+                        # Update security status
+                        tasks.process_status_update.send(encoders.to_json(message))
+            except TagNotFound:
+                # Not part of the mass status request
+                tasks.process_execution_report.send(encoders.to_json(message))
         else:
             # Normal execution report
             # TODO: should these be queued if a mass status update is being processed?

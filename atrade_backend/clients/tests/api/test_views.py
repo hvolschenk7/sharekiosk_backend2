@@ -3,8 +3,10 @@ import json
 from decimal import Decimal
 
 import pytest
+import uuid
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import SuspiciousOperation
 from django.utils import timezone
 from rest_framework.test import force_authenticate
 
@@ -39,7 +41,106 @@ from ...api.views import (
     FicaUploadAPIViewV1,
     ClientCashPositionAPIViewV1,
     CreateCashInstructionAPIViewV1,
-    RetrieveClientPortfolioAPIViewV1, ListClientOrdersAPIViewV1)
+    RetrieveClientPortfolioAPIViewV1, ListClientOrdersAPIViewV1, CancelClientOrderAPIViewV1)
+
+
+class TestCancelClientOrderAPIViewV1:
+    def test_get_not_allowed(self, api_rf, api_user):
+        request = api_rf.get(
+            "/api/v1/orders/cancel/",
+            kwargs={"id": uuid.uuid4().hex},
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CancelClientOrderAPIViewV1.as_view()(request)
+
+        assert response.status_code == 405
+
+    def test_post_unauthorized(self, api_rf, api_user):
+        request = api_rf.post("/api/v1/orders/cancel/", data={}, content_type="application/json")
+        response = CancelClientOrderAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_post_no_client_account(self, api_rf, api_user):
+        request = api_rf.post(
+            "/api/v1/orders/cancel/",
+            data=json.dumps({"id": uuid.uuid4().hex}),
+            content_type="application/json"
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CancelClientOrderAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+        assert result["success"] is False
+        assert result["message"] == "Could not find orders for client."
+
+    def test_post_order_does_not_exist(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        uuid_ = uuid.uuid4().hex
+        request = api_rf.post(
+            "/api/v1/orders/",
+            data=json.dumps({"id": uuid_}),
+            content_type="application/json"
+        )
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CancelClientOrderAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+        assert result["success"] is False
+        assert result["message"] == "No MarketOrder matches the given query."
+        assert result["data"][0]["detail"] == uuid_
+
+    def test_post_order_does_not_belong_to_user_raises_exception(self, api_rf, api_user, proto_client_individual_with_holdings):
+        with pytest.raises(SuspiciousOperation):
+            proto_client_individual_with_holdings.user = api_user
+            proto_client_individual_with_holdings.save()
+
+            order = MarketOrderFactory.create()
+            request = api_rf.post(
+                "/api/v1/orders/",
+                data=json.dumps({"id": order.id}),
+                content_type="application/json"
+            )
+
+            force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+            CancelClientOrderAPIViewV1.as_view()(request)
+
+    def test_post_cancels_order(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked
+        )
+
+        request = api_rf.post(
+            "/api/v1/orders/",
+            data=json.dumps({"id": order.id}),
+            content_type="application/json"
+        )
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CancelClientOrderAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+
+        assert result["success"] is True
+        assert result["message"] == "Order cancelled!"
 
 
 class TestClientCashPositionAPIViewV1:

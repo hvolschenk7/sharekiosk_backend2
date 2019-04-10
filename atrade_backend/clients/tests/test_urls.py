@@ -100,6 +100,18 @@ def test_client_orders_api_v1():
     )
 
 
+def test_client_orders_cancel_api_v1():
+    uuid_ = uuid.uuid4()
+    assert reverse(
+        "clients:orders_cancel_api_v1",
+        kwargs={"id": uuid_}
+    ) == f"/clients/api/v1/orders/cancel/{uuid_}/"
+    assert (
+        resolve(f"/clients/api/v1/orders/cancel/{uuid_}/").view_name
+        == "clients:orders_cancel_api_v1"
+    )
+
+
 def test_cash_instruction_list():
     assert reverse("clients:cash_instruction_list") == f"/clients/cash_instructions/"
     assert (

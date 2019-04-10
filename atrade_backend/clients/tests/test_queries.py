@@ -130,6 +130,7 @@ class TestMarketOrderQueryset:
             client=client,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="123",
             average_price=10.00,
             quantity_filled=10,
         )
@@ -138,6 +139,7 @@ class TestMarketOrderQueryset:
             client=client,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="123",
             average_price=20.00,
             quantity_filled=20,
         )

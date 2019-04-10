@@ -49,10 +49,9 @@ class RegistryTaskCommand(BaseCommand):
         params = {}
         broker_id = options.get("broker_id", None)
         if broker_id is not None:
-            try:
-                self.broker = Broker.objects.get(registry_id=broker_id)
-                params["broker_id"] = self.broker.registry_id
-            except Broker.DoesNotExist:
+            if Broker.objects.filter(registry_id=broker_id).exists():
+                params["broker_id"] = broker_id
+            else:
                 raise CommandError(f"Broker '{broker_id}' does not exist!")
 
         account_ids = options["account_id"]

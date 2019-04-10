@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 import uuid
@@ -12,6 +13,7 @@ from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
 
+from atrade_backend.brokers.tests.factories import RepresentativeIDFactory
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.tests.factories import HoldingsFactory
 from ...comments.models import WorkflowComment
@@ -1545,43 +1547,44 @@ class TestMarketOrderClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_orders(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self, live_server, django_user_model, admin_browser, proto_client_individual_with_holdings
     ):
-        new_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.booked,
-            quantity=Decimal(10),
-        )
-        pending_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.pending,
-            quantity=Decimal(20),
-        )
-        processing_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.submitted,
-            quantity=Decimal(30),
-        )
-        admin_browser.get(f"{live_server.url}/clients/market_orders/")
+        with mock.patch.object(django_user_model, "is_broker_representative", return_value=True):
+            new_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.booked,
+                quantity=Decimal(10),
+            )
+            pending_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.pending,
+                quantity=Decimal(20),
+            )
+            processing_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.submitted,
+                quantity=Decimal(30),
+            )
+            admin_browser.get(f"{live_server.url}/clients/market_orders/")
 
-        # 'Portfolio' nav link is active
-        assert "active" in admin_browser.find_element_by_id(
-            "market_orders"
-        ).get_attribute("class")
+            # 'Portfolio' nav link is active
+            assert "active" in admin_browser.find_element_by_id(
+                "market_orders"
+            ).get_attribute("class")
 
-        with wait_for_ajax(admin_browser, timeout=5):
-            # Shows the three market order instructions
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+            with wait_for_ajax(admin_browser, timeout=5):
+                # Shows the three market order instructions
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
 
-            # Shows approve and cancel button for new order
-            admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
-            admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+                # Shows approve and cancel button for new order
+                admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+                admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
 
-            # Shows 'new' and 'pending' counters with correct values
-            assert admin_browser.find_element_by_id("new-badge").text == "1"
-            assert admin_browser.find_element_by_id("pending-badge").text == "2"
+                # Shows 'new' and 'pending' counters with correct values
+                assert admin_browser.find_element_by_id("new-badge").text == "1"
+                assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
     def test_ui_view_lists_clicking_counters_shows_only_those_orders(
@@ -1704,54 +1707,55 @@ class TestMarketOrderClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_orders_and_shows_approve_and_cancel_buttons_for_new_orders(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self, live_server, django_user_model, admin_browser, proto_client_individual_with_holdings
     ):
-        new_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.booked,
-            quantity=Decimal(10),
-        )
-        pending_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.pending,
-            quantity=Decimal(20),
-        )
-        processing_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            status=MarketOrder.STATUS_CHOICES.submitted,
-            quantity=Decimal(30),
-        )
+        with mock.patch.object(django_user_model, "is_broker_representative", return_value=True):
+            new_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.booked,
+                quantity=Decimal(10),
+            )
+            pending_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.pending,
+                quantity=Decimal(20),
+            )
+            processing_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.submitted,
+                quantity=Decimal(30),
+            )
 
-        admin_browser.get(
-            f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
-        )
+            admin_browser.get(
+                f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
+            )
 
-        # 'Portfolio' nav link is active
-        assert "active" in admin_browser.find_element_by_xpath(
-            "//a[text()='Portfolio']"
-        ).get_attribute("class")
+            # 'Portfolio' nav link is active
+            assert "active" in admin_browser.find_element_by_xpath(
+                "//a[text()='Portfolio']"
+            ).get_attribute("class")
 
-        # Shows the three orders
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+            # Shows the three orders
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
 
-        # Shows approve and cancel button for new orders
-        admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
-        admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+            # Shows approve and cancel button for new orders
+            admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
 
-        try:
-            # Does not show approve and cancel button for other order
-            admin_browser.find_element_by_id(f"submit-approve-{pending_order.id}")
-            assert False  # Should not reach here
-        except NoSuchElementException:
-            pass
+            try:
+                # Does not show approve and cancel button for other order
+                admin_browser.find_element_by_id(f"submit-approve-{pending_order.id}")
+                assert False  # Should not reach here
+            except NoSuchElementException:
+                pass
 
-        try:
-            admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
-            assert False  # Should not reach here
-        except NoSuchElementException:
-            pass
+            try:
+                admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
+                assert False  # Should not reach here
+            except NoSuchElementException:
+                pass
 
     @pytest.mark.webtest
     def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
@@ -1889,17 +1893,20 @@ class TestMarketOrderUpdateView:
 
         assert response.status_code == 400  # Bad request status code
 
-    def test_post_404(self, rf, admin_user):
-        with pytest.raises(Http404):
-            uuid_ = uuid.uuid4()
-            request = rf.post(
-                f"/clients/market_order/update/{uuid_}/{MarketOrder.STATUS_CHOICES.pending}/",
-                follow=False,
-            )
-            request.user = admin_user
-            MarketOrderUpdateView.as_view()(
-                request, id=uuid_, status=MarketOrder.STATUS_CHOICES.pending
-            )
+    def test_post_404(self, rf, django_user_model, admin_user):
+        with mock.patch.object(django_user_model, "broker_rep_id") as broker_rep_id_mock:
+            broker_rep_id_mock.return_value = RepresentativeIDFactory.build()
+
+            with pytest.raises(Http404):
+                uuid_ = uuid.uuid4()
+                request = rf.post(
+                    f"/clients/market_order/update/{uuid_}/{MarketOrder.STATUS_CHOICES.pending}/",
+                    follow=False,
+                )
+                request.user = admin_user
+                MarketOrderUpdateView.as_view()(
+                    request, id=uuid_, status=MarketOrder.STATUS_CHOICES.pending
+                )
 
     def test_get_returns_405(self, rf, admin_user):
         uuid_ = uuid.uuid4()
