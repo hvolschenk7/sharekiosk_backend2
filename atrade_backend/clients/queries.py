@@ -224,3 +224,30 @@ class MarketOrderQueryset(models.QuerySet):
             total_price += order[1] * order[0]
 
         return total_price / total_quantity if total_quantity != 0 else 0
+
+    def get_client_orders(self, client_id, status=None, start_date=None, end_date=None):
+        queries = [
+            Q(client_id=client_id)
+        ]
+
+        if status is not None:
+            queries.append(Q(status=status))
+
+        if start_date is not None:
+            if end_date is not None:
+                queries.append(Q(transact_time__range=(start_date, end_date)))
+
+            else:
+                queries.append(Q(transact_time__gte=start_date))
+
+        elif end_date is not None:
+            queries.append(Q(transact_time__lte=end_date))
+
+        # Take one Q object from the list
+        query = queries.pop()
+
+        # 'and' the Q object with the ones remaining in the list
+        for item in queries:
+            query &= item
+
+        return self.filter(query).order_by("-transact_time")

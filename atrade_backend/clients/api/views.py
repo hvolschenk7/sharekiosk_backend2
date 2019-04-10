@@ -1,6 +1,7 @@
 import abc
 from decimal import Decimal
 
+from django.db.models import QuerySet
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -8,7 +9,7 @@ from rest_framework.generics import (
     get_object_or_404,
     GenericAPIView,
     RetrieveUpdateAPIView,
-)
+    ListAPIView)
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
@@ -25,7 +26,7 @@ from .serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
     CashInstructionSerializerV1,
-)
+    MarketOrderListSerializerV1, MarketOrderListInputSerializerV1)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -469,8 +470,8 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
             )
 
         portfolio = {}
-        base_cost = 0
-        valuation = 0
+        base_cost = Decimal(0.00)
+        valuation = Decimal(0.00)
 
         for holdings in client.holdings:
             security_id = Security.objects.values_list("id", flat=True).get(
@@ -525,3 +526,72 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
 
 
 client_portfolio_view_v1 = RetrieveClientPortfolioAPIViewV1.as_view()
+
+
+class ListClientOrdersAPIViewV1(ListAPIView):
+    """
+    Version 1 of the API for retrieving clients replicates the data structure produced by the legacy Zanibal system.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    client = None
+
+    model = MarketOrder
+    serializer_class = MarketOrderListSerializerV1
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        self.client = self.request.user.clients.first()
+
+        if self.client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not find orders for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return self.list(request, *args, **kwargs)
+
+    def get_queryset(self) -> QuerySet:
+        input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
+        input_serializer.is_valid(raise_exception=True)
+
+        return MarketOrder.objects.get_client_orders(
+            self.client.id,
+            input_serializer.validated_data["status"],
+            input_serializer.validated_data["start_date"],
+            input_serializer.validated_data["end_date"]
+        )
+
+    def list(self, request, *args, **kwargs):
+        try:
+            queryset = self.filter_queryset(self.get_queryset())
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client orders."),
+                serializers.get_error_details(e.detail),
+            )
+
+        serializer = self.get_serializer(queryset, many=True)
+
+        return JsonResultResponse(
+            True,
+            _("Successfully retrieved orders for client."),
+            serializer.data,
+        )
+
+
+client_orders_view_v1 = ListClientOrdersAPIViewV1.as_view()

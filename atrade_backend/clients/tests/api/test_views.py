@@ -1,9 +1,11 @@
+import datetime
 import json
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.utils import timezone
 from rest_framework.test import force_authenticate
 
 from atrade_backend.clients.api.serializers import (
@@ -17,7 +19,7 @@ from ...models import (
     JURISTIC_PERSON_TRUST,
     Individual,
     CashInstruction,
-)
+    MarketOrder)
 from ..factories import (
     IndividualClientFactory,
     CompanyClientFactory,
@@ -26,7 +28,7 @@ from ..factories import (
     DocumentTypeFactory,
     IndividualFactory,
     CashInstructionFactory,
-)
+    MarketOrderFactory)
 from ...api.views import (
     RetrieveClientAPIViewV1,
     RetrieveClientAPIViewV2,
@@ -37,7 +39,7 @@ from ...api.views import (
     FicaUploadAPIViewV1,
     ClientCashPositionAPIViewV1,
     CreateCashInstructionAPIViewV1,
-    RetrieveClientPortfolioAPIViewV1)
+    RetrieveClientPortfolioAPIViewV1, ListClientOrdersAPIViewV1)
 
 
 class TestClientCashPositionAPIViewV1:
@@ -121,7 +123,7 @@ class TestClientCashPositionAPIViewV1:
 class TestCreateCashInstructionAPIViewV1:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/cash_position/", data=[], content_type="application/json"
+            f"/api/v1/cash_position/", data={}, content_type="application/json"
         )
         response = CreateCashInstructionAPIViewV1.as_view()(request)
 
@@ -376,6 +378,123 @@ class TestRetrieveClientAPIViews:
                 response.data[client_field]["identifier"]
                 == client.juristic_person.identifier
             )
+
+
+class TestListClientOrdersAPIViewV1:
+    def test_get_not_allowed(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/orders/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        assert response.status_code == 405
+
+    def test_post_unauthorized(self, api_rf, api_user):
+        request = api_rf.post("/api/v1/orders/", data={}, content_type="application/json")
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_post_authorized_view(self, api_rf, api_user):
+        request = api_rf.post("/api/v1/orders/", data={}, content_type="application/json")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+    def test_post_no_client_account(self, api_rf, api_user):
+        request = api_rf.post("/api/v1/orders/", data={}, content_type="application/json")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+        assert result["success"] is False
+        assert result["message"] == "Could not find orders for client."
+
+    def test_post_no_orders(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        request = api_rf.post("/api/v1/orders/", data={}, content_type="application/json")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+        assert result["success"] is True
+        assert result["message"] == "Successfully retrieved orders for client."
+        assert len(result["data"]) == 0
+
+    def test_post_orders_all(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        MarketOrderFactory.create_batch(
+            3,
+            client=proto_client_individual_with_holdings
+        )
+
+        request = api_rf.post("/api/v1/orders/", data={}, content_type="application/json")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+
+        assert result["success"] is True
+        data = result["data"]
+
+        assert len(data) == 3
+
+    def test_post_orders_filter(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        now = timezone.now()
+        transact_time = now + datetime.timedelta(seconds=1)
+
+        start_date = now.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
+
+        MarketOrderFactory.create_batch(
+            2,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            client=proto_client_individual_with_holdings,
+        )
+
+        MarketOrderFactory.create(
+            status=MarketOrder.STATUS_CHOICES.new,
+            client=proto_client_individual_with_holdings,
+            transact_time=transact_time,
+        )
+
+        request = api_rf.post(
+            "/api/v1/orders/",
+            data=json.dumps({
+                "status": MarketOrder.STATUS_CHOICES.new,
+                "start_date": start_date
+            }),
+            content_type="application/json"
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ListClientOrdersAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+
+        assert result["success"] is True
+        data = result["data"]
+
+        assert len(data) == 1
 
 
 @pytest.fixture(

@@ -825,6 +825,45 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
         )
 
 
+class MarketOrderListInputSerializerV1(serializers.Serializer):
+
+    status = serializers.CharField(required=False, allow_null=True, default=None)
+    start_date = serializers.DateTimeField(required=False, allow_null=True, default=None)
+    end_date = serializers.DateTimeField(required=False, allow_null=True, default=None)
+
+
+class MarketOrderListSerializerV1(serializers.ModelSerializer):
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = models.MarketOrder
+        fields = (
+            "id",
+            "order_id",
+            "security",
+            "side",
+            "quantity",
+            "quantity_remaining",
+            "price",
+            "status",
+            "transact_time",
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+        )
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        ret["symbol"] = instance.security.symbol
+        ret["side_display"] = instance.get_side_display()
+        ret["status_display"] = instance.get_status_display()
+
+        return ret
+
+
 class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer):
     class Meta:
         model = models.Company

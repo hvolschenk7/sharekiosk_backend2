@@ -92,6 +92,14 @@ def test_client_portfolio_api_v1():
     )
 
 
+def test_client_orders_api_v1():
+    assert reverse("clients:orders_api_v1") == f"/clients/api/v1/orders/"
+    assert (
+        resolve(f"/clients/api/v1/orders/").view_name
+        == "clients:orders_api_v1"
+    )
+
+
 def test_cash_instruction_list():
     assert reverse("clients:cash_instruction_list") == f"/clients/cash_instructions/"
     assert (
