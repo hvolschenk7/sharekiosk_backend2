@@ -52,7 +52,7 @@ urlpatterns = [
     ),
     path("api/v1/orders/", view=api_views.client_orders_view_v1, name="orders_api_v1"),
     path(
-        "api/v1/orders/cancel/<uuid:id>/",
+        "api/v1/orders/cancel/<str:id>/",
         view=api_views.client_orders_cancel_view_v1,
         name="orders_cancel_api_v1",
     ),

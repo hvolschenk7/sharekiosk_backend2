@@ -51,7 +51,7 @@ from ...api.views import (
 
 class TestCancelClientOrderAPIViewV1:
     def test_get_not_allowed(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/orders/cancel/", kwargs={"id": uuid.uuid4().hex})
+        request = api_rf.get(f"/api/v1/orders/cancel/{uuid.uuid4().hex}/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = CancelClientOrderAPIViewV1.as_view()(request)
@@ -59,22 +59,18 @@ class TestCancelClientOrderAPIViewV1:
         assert response.status_code == 405
 
     def test_post_unauthorized(self, api_rf, api_user):
-        request = api_rf.post(
-            "/api/v1/orders/cancel/", data={}, content_type="application/json"
-        )
-        response = CancelClientOrderAPIViewV1.as_view()(request)
+        uuid_ = uuid.uuid4().hex
+        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
+        response = CancelClientOrderAPIViewV1.as_view()(request, id=uuid_)
 
         assert response.status_code == 401
 
     def test_post_no_client_account(self, api_rf, api_user):
-        request = api_rf.post(
-            "/api/v1/orders/cancel/",
-            data=json.dumps({"id": uuid.uuid4().hex}),
-            content_type="application/json",
-        )
+        uuid_ = uuid.uuid4().hex
+        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request)
+        response = CancelClientOrderAPIViewV1.as_view()(request, uuid_)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -89,15 +85,11 @@ class TestCancelClientOrderAPIViewV1:
         proto_client_individual_with_holdings.save()
 
         uuid_ = uuid.uuid4().hex
-        request = api_rf.post(
-            "/api/v1/orders/",
-            data=json.dumps({"id": uuid_}),
-            content_type="application/json",
-        )
+        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request)
+        response = CancelClientOrderAPIViewV1.as_view()(request, id=uuid_)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -114,15 +106,11 @@ class TestCancelClientOrderAPIViewV1:
             proto_client_individual_with_holdings.save()
 
             order = MarketOrderFactory.create()
-            request = api_rf.post(
-                "/api/v1/orders/",
-                data=json.dumps({"id": order.id}),
-                content_type="application/json",
-            )
+            request = api_rf.post(f"/api/v1/orders/cancel/{order.id}/", data={})
 
             force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-            CancelClientOrderAPIViewV1.as_view()(request)
+            CancelClientOrderAPIViewV1.as_view()(request, id=order.id)
 
     def test_post_cancels_order(
         self, api_rf, api_user, proto_client_individual_with_holdings
@@ -135,15 +123,11 @@ class TestCancelClientOrderAPIViewV1:
             status=MarketOrder.STATUS_CHOICES.booked,
         )
 
-        request = api_rf.post(
-            "/api/v1/orders/",
-            data=json.dumps({"id": order.id}),
-            content_type="application/json",
-        )
+        request = api_rf.post(f"/api/v1/orders/cancel/{order.id}/", data={})
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request)
+        response = CancelClientOrderAPIViewV1.as_view()(request, id=order.id)
 
         result = json.loads(response.content.decode("utf-8"))
 

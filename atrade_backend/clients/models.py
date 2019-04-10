@@ -2023,6 +2023,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 ]:
                     # Order has not been submitted yet
                     order.status = MarketOrder.STATUS_CHOICES.aborted
+                    message = "Order aborted!"
 
                 else:
                     # Order has already been submitted to the market.
@@ -2041,8 +2042,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             order.transact_time = now()
             order.save()
-
-            message = "Order cancelled!"
 
             if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
                 # Also need to send cancellation request to market.

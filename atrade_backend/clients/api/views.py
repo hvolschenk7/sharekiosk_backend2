@@ -69,7 +69,7 @@ class CancelClientOrderAPIViewV1(GenericAPIView):
                 ],
             )
 
-        id_ = request.data["id"]
+        id_ = kwargs["id"]
 
         try:
             if (
