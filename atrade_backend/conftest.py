@@ -16,6 +16,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clickatell import utils
 from atrade_backend.clients.tests.factories import IndividualClientFactory
+from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
 from atrade_backend.registry.signals import update_registry_client_record
 from atrade_backend.registry.tests.factories import HoldingsFactory
@@ -427,7 +428,7 @@ def proto_client_individual_with_holdings(db):
     # A client with holdings assigned
     client = IndividualClientFactory.create(account_id="12345", client_id="54321")
 
-    holdings = HoldingsFactory.create(
+    cash_holdings = HoldingsFactory.create(
         account_id=client.account_id,
         client_id=client.client_id,
         available_cash=Decimal(50.00),
@@ -435,6 +436,18 @@ def proto_client_individual_with_holdings(db):
         cash_balance=Decimal(100.00),
         security_id=Holdings.CASH_ID,
         symbol=Holdings.CASH_SYMBOL,
+    )
+
+    security = SecurityFactory.create()
+
+    security_holdings = HoldingsFactory.create(
+        account_id=client.account_id,
+        client_id=client.client_id,
+        available_security=Decimal(50.00),
+        locked_security=Decimal(50.00),
+        security_balance=Decimal(100.00),
+        security_id=security.id,
+        symbol=security.symbol,
     )
 
     return client

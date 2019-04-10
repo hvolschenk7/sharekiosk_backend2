@@ -1,4 +1,5 @@
 import abc
+from decimal import Decimal
 
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
@@ -17,6 +18,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
+from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -24,7 +26,7 @@ from .serializers import (
     DocumentSerializerV1,
     CashInstructionSerializerV1,
 )
-from ..models import Client, CashInstruction
+from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
 
@@ -437,3 +439,89 @@ class ClientCashPositionAPIViewV1(APIView):
 
 
 client_cash_position_view_v1 = ClientCashPositionAPIViewV1.as_view()
+
+
+class RetrieveClientPortfolioAPIViewV1(APIView):
+    """
+    Version 1 of the API for retrieving client portfolio information.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine portfolio holdings for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        portfolio = {}
+        base_cost = 0
+        valuation = 0
+
+        for holdings in client.holdings:
+            security_id = Security.objects.values_list("id", flat=True).get(
+                symbol=holdings.symbol
+            )
+            try:
+                previous_close = (
+                    MarketDataEntry.objects.values_list("price", flat=True).get(
+                        security_id=security_id, entry_type=ENTRY_TYPE.previous_close
+                    )
+                    / 100
+                )
+                current_value = holdings.security_balance * previous_close
+            except MarketDataEntry.DoesNotExist:
+                previous_close = Decimal(0.00)
+                current_value = Decimal(0.00)
+
+            vwap = Decimal(MarketOrder.objects.weighted_average_price(client.id, security_id) / 100)
+
+            cost_value = holdings.security_balance * vwap
+            gain_perc = current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)
+
+            portfolio[holdings.symbol] = {
+                "quantity": holdings.security_balance,
+                "cost": utils.round_decimal(vwap),
+                "cost_value": utils.round_decimal(cost_value),
+                "current": utils.round_decimal(previous_close),
+                "current_value": utils.round_decimal(current_value),
+                "gain": utils.round_decimal(current_value - cost_value),
+                "gain_perc": utils.round_decimal(gain_perc),
+            }
+
+            base_cost += cost_value
+            valuation += current_value
+
+        cash = utils.round_decimal(client.registry_cash_balance)
+
+        return JsonResultResponse(
+            True,
+            _("Successfully retrieved portfolio for client."),
+            {
+                "client_name": client.get_full_name(),
+                "client_id": client.client_id,
+                "account_id": client.account_id,
+                "holdings": portfolio,
+                "base_cost": utils.round_decimal(base_cost),
+                "valuation": utils.round_decimal(valuation),
+                "cash": utils.round_decimal(cash),
+                "total_value": utils.round_decimal(cash + valuation),
+            },
+        )
+
+
+client_portfolio_view_v1 = RetrieveClientPortfolioAPIViewV1.as_view()

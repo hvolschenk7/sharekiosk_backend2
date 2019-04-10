@@ -91,14 +91,14 @@ def _get_identifier_type_mappings():
         # Only three types are known at present. Expand mappings here if more are added later.
         raise ValidationError(_("Unknown identifier type."), code="invalid_identifier")
 
-    id_doc = IdentifierType.objects.get(type="Identity document")
-    drivers_license = IdentifierType.objects.get(type="Driver's license")
-    passport = IdentifierType.objects.get(type="International passport")
+    id_doc = IdentifierType.objects.values_list("id", "type").get(type="Identity document")
+    drivers_license = IdentifierType.objects.values_list("id", "type").get(type="Driver's license")
+    passport = IdentifierType.objects.values_list("id", "type").get(type="International passport")
 
     identifier_type_mappings = {
-        "I": (id_doc.id, id_doc.type),
-        "R": (drivers_license.id, drivers_license.type),
-        "P": (passport.id, passport.type),
+        "I": (id_doc[0], id_doc[1]),
+        "R": (drivers_license[0], drivers_license[1]),
+        "P": (passport[0], passport[1]),
     }
 
     return identifier_type_mappings
@@ -283,7 +283,7 @@ def get_bank_id(bank):
         pass
 
     # Look up bank by name
-    return Bank.objects.get(name=bank["name"]).id
+    return Bank.objects.values_list("id", flat=True).get(name=bank["name"])
 
 
 class BankSerializerV1(
@@ -403,7 +403,7 @@ class CashInstructionSerializerV1(
     def _to_internal_value_pre(self, data):
         ret = super()._to_internal_value_pre(data)
 
-        ret["client"] = Client.objects.get(account_id=ret["account_id"]).id
+        ret["client"] = Client.objects.values_list("id", flat=True).get(account_id=ret["account_id"])
         return ret
 
     def to_representation(self, instance):
@@ -1066,7 +1066,7 @@ class ClientSerializerMixin:
 
         # Move bank name into the 'bank_account' section
         form_data["bank_account-bank_name"] = str(
-            Bank.objects.get(name=(form_data["bank_name-name"])).id
+            Bank.objects.values_list("id", flat=True).get(name=(form_data["bank_name-name"]))
         )
         del form_data["bank_name-name"]
 

@@ -186,3 +186,41 @@ class DocumentTypeQueryset(models.QuerySet):
         )
 
         return self._apply_filter_string(all_doc_types, juristic_person)
+
+
+class MarketOrderQueryset(models.QuerySet):
+    def booked(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(status=MarketOrder.STATUS_CHOICES.booked)
+
+    def pending(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(status=MarketOrder.STATUS_CHOICES.pending)
+
+    def in_processing(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(
+            Q(status=MarketOrder.STATUS_CHOICES.pending)
+            | Q(status=MarketOrder.STATUS_CHOICES.submitted)
+        )
+
+    def weighted_average_price(self, client_id, security_id):
+        from atrade_backend.clients.models import MarketOrder
+
+        orders = self.values_list("average_price", "quantity_filled").filter(
+            client=client_id,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+        ).exclude(status=MarketOrder.STATUS_CHOICES.replaced)
+
+        total_quantity = 0
+        total_price = 0
+
+        for order in orders:
+            total_quantity += order[1]
+            total_price += order[1] * order[0]
+
+        return total_price / total_quantity if total_quantity != 0 else 0

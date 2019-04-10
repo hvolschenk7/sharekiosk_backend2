@@ -76,7 +76,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
     ordering = ("-transact_time",)
 
     search_fields = (
-        "client_order_id",
+        "client_order__id",
         "order_id",
         "execution_id",
         "trade_report_id",

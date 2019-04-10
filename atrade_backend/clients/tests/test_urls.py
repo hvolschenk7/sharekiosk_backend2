@@ -84,6 +84,14 @@ def test_client_cash_position_api_v1():
     )
 
 
+def test_client_portfolio_api_v1():
+    assert reverse("clients:portfolio_api_v1") == f"/clients/api/v1/portfolio/"
+    assert (
+        resolve(f"/clients/api/v1/portfolio/").view_name
+        == "clients:portfolio_api_v1"
+    )
+
+
 def test_cash_instruction_list():
     assert reverse("clients:cash_instruction_list") == f"/clients/cash_instructions/"
     assert (

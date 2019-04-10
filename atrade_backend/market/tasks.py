@@ -297,7 +297,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 def validate_client_id_from_message(message):
     account_id = str(message.Account)
     try:
-        client_id = Client.objects.values_list("id").get(account_id=account_id)[0]
+        client_id = Client.objects.values_list("id", flat=True).get(account_id=account_id)
     except Client.DoesNotExist as e:
         # Client does not exist - should only happen during migration
         raise ValidationError(
@@ -374,9 +374,9 @@ def update_market_order(message, client_order_id, client_id, security_id):
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
             # Optimization: Fetch only those fields from the database that are required to test if the order should
             # be updated. We'll retrieve the full order only if more recent status information is available.
-            order_transact_time = MarketOrder.objects.values_list("transact_time").get(
+            order_transact_time = MarketOrder.objects.values_list("transact_time", flat=True).get(
                 id=client_order_id
-            )[0]
+            )
 
             if transact_time > order_transact_time:
                 # This is a more recent execution report message: update order info

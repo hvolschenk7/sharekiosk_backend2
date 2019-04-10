@@ -7,7 +7,7 @@ from atrade_backend.core.fields import AuditedModelFieldTracker
 from atrade_backend.core.models import AuditedModel
 from atrade_backend.core.wtfix import fields
 from atrade_backend.market.models import Security, FIXOrderMixin
-from atrade_backend.market.queries import MarketOrderQueryset
+from atrade_backend.clients.queries import MarketOrderQueryset
 
 
 class ExecutionReport(FIXOrderMixin, AuditedModel):

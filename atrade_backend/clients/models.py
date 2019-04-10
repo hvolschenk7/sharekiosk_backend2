@@ -33,21 +33,21 @@ from ..clients.queries import (
     DocumentTypeQueryset,
     CashInstructionQueryset,
 )
-from atrade_backend.market.queries import MarketOrderQueryset
+from atrade_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
 
 def get_default_id_type():
     try:
-        return IdentifierType.objects.get(default=True).id
+        return IdentifierType.objects.values_list("id", flat=True).get(default=True)
     except IdentifierType.DoesNotExist:
         return None
 
 
 def get_default_client_group():
     try:
-        return ClientGroup.objects.get(default=True).id
+        return ClientGroup.objects.values_list("id", flat=True).get(default=True)
     except ClientGroup.DoesNotExist:
         return None
 
@@ -1178,6 +1178,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             + self.pending_deposits
             + self.pending_withdrawals
         )
+
+    @property
+    def holdings(self):
+        return Holdings.objects.filter(account_id=self.account_id).exclude(symbol=Holdings.CASH_SYMBOL)
 
     @cached_property
     def registry_cash_available(self):

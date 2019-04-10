@@ -1,6 +1,7 @@
 import pytest
 from django.utils import timezone
 
+from atrade_backend.market.tests.factories import SecurityFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -121,3 +122,24 @@ class TestMarketOrderQueryset:
         MarketOrderFactory.create_batch(3, status=MarketOrder.STATUS_CHOICES.submitted)
 
         assert len(MarketOrder.objects.in_processing()) == 5
+
+    def test_weighted_average_price(self):
+        security = SecurityFactory.create()
+        client = CompanyClientFactory.create()
+        buy_10 = MarketOrderFactory.create(
+            client=client,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            average_price=10.00,
+            quantity_filled=10,
+        )
+
+        buy_20 = MarketOrderFactory.create(
+            client=client,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            average_price=20.00,
+            quantity_filled=20,
+        )
+
+        assert float(MarketOrder.objects.weighted_average_price(client.id, security.id)) == float((10*10 + 20*20) / 30)
