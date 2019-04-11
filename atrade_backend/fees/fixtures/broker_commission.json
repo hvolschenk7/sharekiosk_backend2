@@ -1,0 +1,119 @@
+[
+{
+    "model": "fees.brokercommission",
+    "pk": 1,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 3,
+        "rate": "0.20",
+        "lower_limit": null,
+        "upper_limit": null
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 2,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 1,
+        "rate": "0.60",
+        "lower_limit": null,
+        "upper_limit": "25000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 3,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 2,
+        "rate": "0.50",
+        "lower_limit": null,
+        "upper_limit": "25000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 4,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 1,
+        "rate": "0.50",
+        "lower_limit": "25001",
+        "upper_limit": "100000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 5,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 2,
+        "rate": "0.40",
+        "lower_limit": "25001",
+        "upper_limit": "100000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 6,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 1,
+        "rate": "0.40",
+        "lower_limit": "100001",
+        "upper_limit": "250000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 7,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 1,
+        "rate": "0.35",
+        "lower_limit": "250001",
+        "upper_limit": null
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 8,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 2,
+        "rate": "0.35",
+        "lower_limit": "100001",
+        "upper_limit": "250000"
+    }
+},
+{
+    "model": "fees.brokercommission",
+    "pk": 9,
+    "fields": {
+        "start": null,
+        "end": null,
+        "broker": null,
+        "client_group": 2,
+        "rate": "0.30",
+        "lower_limit": "250001",
+        "upper_limit": null
+    }
+}
+]

@@ -1,0 +1,20 @@
+[
+{
+    "model": "fees.vat",
+    "pk": 1,
+    "fields": {
+        "start": null,
+        "end": "2018-03-31",
+        "rate": "14.00"
+    }
+},
+{
+    "model": "fees.vat",
+    "pk": 2,
+    "fields": {
+        "start": "2018-04-01",
+        "end": null,
+        "rate": "15.00"
+    }
+}
+]

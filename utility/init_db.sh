@@ -7,4 +7,7 @@ atrade_backend/auth/fixtures/groups.json \
 atrade_backend/clients/fixtures/bank.json \
 atrade_backend/clients/fixtures/client_group.json \
 atrade_backend/clients/fixtures/identifier_type.json \
-atrade_backend/clients/fixtures/document_type.json
+atrade_backend/clients/fixtures/document_type.json \
+atrade_backend/fees/fixtures/vat.json \
+atrade_backend/fees/fixtures/exchange_fee.json \
+atrade_backend/fees/fixtures/broker_commisssion.json
