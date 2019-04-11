@@ -221,7 +221,8 @@ class MarketOrderQueryset(models.QuerySet):
                 security_id=security_id,
                 side=MarketOrder.SIDE_CHOICES.buy,
             )
-            .exclude(status=MarketOrder.STATUS_CHOICES.replaced)
+            .exclude(
+                Q(status=MarketOrder.STATUS_CHOICES.replaced) | Q(average_price=None) | Q(quantity_filled=None))
         )
 
         total_quantity = Decimal(0.00)

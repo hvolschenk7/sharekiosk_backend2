@@ -780,7 +780,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         # FIX convention is for price and quantity to be transmitted as whole numbers.
         try:
             if fields_.Price is not None:
-                fields_.Price = int(fields_.Price * 100)  # Convert price to cents
+                fields_.Price = int(float(fields_.Price) * 100)  # Convert price to cents
         except TagNotFound:
             pass
 
