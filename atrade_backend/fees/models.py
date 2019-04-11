@@ -86,37 +86,43 @@ class ExchangeFee(AuditedModel, DateFramedModel):
     def validate_no_overlap(self):
         if self.start is None:
             if self.end is None:
-                for others in self.__class__.objects.filter(
+                for collision in self.__class__.objects.filter(
                     Q(lower_limit__range=(self.lower_limit, self.upper_limit))
                     | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
                 ):
-                    if others != self:
+                    if collision != self:
                         raise ValueError(
                             f"There are already other {self._meta.verbose_name_plural} defined. "
                             f"You HAVE to specify non-overlapping dates for the new {self._meta.verbose_name}."
                         )
 
-            elif self.__class__.objects.filter(
-                (Q(start=None) | Q(start__lte=self.end))
+            else:
+                for collission in self.__class__.objects.filter(
+                    (Q(start=None) | Q(start__lte=self.end))
+                    & (
+                        Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                        | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
+                    )
+                ):
+                    if collission != self:
+                        raise ValidationError(
+                            f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.end}."
+                        )
+
+        else:
+            for collision in self.__class__.objects.filter(
+                (Q(end=None) | Q(end__gte=self.start))
                 & (
-                    Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                    Q(lower_limit=None)
+                    | Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                    | Q(upper_limit=None)
                     | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
                 )
-            ).exists():
-                raise ValidationError(
-                    f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.end}."
-                )
-
-        elif self.__class__.objects.filter(
-            (Q(end=None) | Q(end__gte=self.start))
-            & (
-                Q(lower_limit=None) | Q(lower_limit__range=(self.lower_limit, self.upper_limit))
-                | Q(upper_limit=None) | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
-            )
-        ).exists():
-            raise ValidationError(
-                f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.start}."
-            )
+            ):
+                if collision != self:
+                    raise ValidationError(
+                        f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.start}."
+                    )
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -192,29 +198,70 @@ class BrokerCommission(AuditedModel, DateFramedModel):
         verbose_name = _("Broker commission")
         verbose_name_plural = _("Broker commissions")
 
-    # TODO: Also check for date and broker collisions.
-    def validate_no_overlap_amounts(self):
-        if (
-            BrokerCommission.objects.filter(
-                lower_limit__range=(self.lower_limit, self.upper_limit)
-            )
-            .exclude(id=self.id)
-            .exists()
-            or BrokerCommission.objects.filter(
-                upper_limit__range=(self.lower_limit, self.upper_limit)
-            )
-            .exclude(id=self.id)
-            .exists()
-        ):
-            raise ValidationError(
-                f"Another {self._meta.verbose_name} already exists for the range {self.lower_limit} - {self.upper_limit}."
-            )
+    def validate_no_overlap(self):
+        if self.start is None:
+            if self.end is None:
+                for collision in self.__class__.objects.filter(
+                    (
+                        Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                        | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
+                    )
+                    & (
+                        Q(broker_id=self.broker_id)
+                        & Q(client_group_id=self.client_group_id)
+                    )
+                ):
+                    if collision != self:
+                        raise ValueError(
+                            f"There are already other {self._meta.verbose_name_plural} defined. "
+                            f"You HAVE to specify non-overlapping dates for the new {self._meta.verbose_name}."
+                        )
+
+            else:
+                for collission in self.__class__.objects.filter(
+                    (Q(start=None) | Q(start__lte=self.end))
+                    & (
+                        (
+                            Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                            | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
+                        )
+                    )
+                    & (
+                        Q(broker_id=self.broker_id)
+                        & Q(client_group_id=self.client_group_id)
+                    )
+                ):
+                    if collission != self:
+                        raise ValidationError(
+                            f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.end}."
+                        )
+
+        else:
+            for collision in self.__class__.objects.filter(
+                (Q(end=None) | Q(end__gte=self.start))
+                & (
+                    (
+                        Q(lower_limit=None)
+                        | Q(lower_limit__range=(self.lower_limit, self.upper_limit))
+                        | Q(upper_limit=None)
+                        | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
+                    )
+                )
+                & (
+                    Q(broker_id=self.broker_id)
+                    & Q(client_group_id=self.client_group_id)
+                )
+            ):
+                if collision != self:
+                    raise ValidationError(
+                        f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.start}."
+                    )
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
 
-        self.validate_no_overlap_amounts()
+        self.validate_no_overlap()
 
         super().save(
             force_insert=force_insert,

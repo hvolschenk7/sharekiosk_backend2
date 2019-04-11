@@ -58,26 +58,29 @@ class DateFramedModel(models.Model):
     def validate_no_overlap(self):
         if self.start is None:
             if self.end is None:
-                for others in self.__class__.objects.filter():
-                    if others != self:
+                for collision in self.__class__.objects.filter():
+                    if collision != self:
                         raise ValueError(
                             f"There are already other {self._meta.verbose_name_plural} defined. "
                             f"You HAVE to specify non-overlapping dates for the new {self._meta.verbose_name}."
                         )
 
-            elif self.__class__.objects.filter(
-                Q(start=None) | Q(start__lte=self.end)
-            ).exists():
-                raise ValidationError(
-                    f"Another {self._meta.verbose_name} already exists for {self.end}."
-                )
-
-        elif self.__class__.objects.filter(
-            Q(end=None) | Q(end__gte=self.start)
-        ).exists():
-            raise ValidationError(
-                f"Another {self._meta.verbose_name} already exists for {self.start}."
-            )
+            else:
+                for collision in self.__class__.objects.filter(
+                    Q(start=None) | Q(start__lte=self.end)
+                ):
+                    if collision != self:
+                        raise ValidationError(
+                            f"Another {self._meta.verbose_name} already exists for {self.end}."
+                        )
+        else:
+            for collision in self.__class__.objects.filter(
+                Q(end=None) | Q(end__gte=self.start)
+            ):
+                if collision != self:
+                    raise ValidationError(
+                        f"Another {self._meta.verbose_name} already exists for {self.start}."
+                    )
 
 
 class AuditedModel(TimeStampedModel):
