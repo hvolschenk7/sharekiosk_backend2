@@ -1707,7 +1707,7 @@ class CashInstruction(AuditedModel):
 
     amount = models.DecimalField(
         _("amount"),
-        decimal_places=6,
+        decimal_places=2,
         max_digits=18,
         help_text=_("Required. The amount that this instruction is for."),
     )
