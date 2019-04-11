@@ -168,6 +168,7 @@ SHARED_APPS = (
     "atrade_backend.clients",
     "atrade_backend.comments",
     "atrade_backend.registry",
+    "atrade_backend.fees",
     "atrade_backend.market",
 )
 
@@ -194,6 +195,7 @@ TENANT_APPS = (
     "atrade_backend.clients",
     "atrade_backend.comments",
     "atrade_backend.registry",
+    "atrade_backend.fees",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [

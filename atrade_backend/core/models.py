@@ -4,8 +4,9 @@ import traceback
 import uuid as uuid_lib
 import socket
 
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models, transaction
+from django.db.models import Q
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
@@ -53,6 +54,30 @@ class DateFramedModel(models.Model):
 
     class Meta:
         abstract = True
+
+    def validate_no_overlap(self):
+        if self.start is None:
+            if self.end is None:
+                for others in self.__class__.objects.filter():
+                    if others != self:
+                        raise ValueError(
+                            f"There are already other {self._meta.verbose_name_plural} defined. "
+                            f"You HAVE to specify non-overlapping dates for the new {self._meta.verbose_name}."
+                        )
+
+            elif self.__class__.objects.filter(
+                Q(start=None) | Q(start__lte=self.end)
+            ).exists():
+                raise ValidationError(
+                    f"Another {self._meta.verbose_name} already exists for {self.end}."
+                )
+
+        elif self.__class__.objects.filter(
+            Q(end=None) | Q(end__gte=self.start)
+        ).exists():
+            raise ValidationError(
+                f"Another {self._meta.verbose_name} already exists for {self.start}."
+            )
 
 
 class AuditedModel(TimeStampedModel):
