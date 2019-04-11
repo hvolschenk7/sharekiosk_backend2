@@ -4,7 +4,7 @@ from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.forms import Form, ModelForm, ModelChoiceField
+from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -519,9 +519,15 @@ class CashInstructionFormHelper(FormHelper):
 
 
 class MarketOrderForm(ModelForm):
+    good_till_date = ChoiceField(
+        label="Good till date",
+        choices=MarketOrder.GOOD_TILL_DATE_CHOICES,
+        help_text="Required. How long this order will be valid for."
+    )
+
     class Meta:
         model = MarketOrder
-        fields = ["client", "security", "side", "quantity", "price", "time_in_force"]
+        fields = ["client", "security", "side", "quantity", "price"]
 
     security = ModelChoiceField(
         queryset=Security.objects.all(),
@@ -550,14 +556,9 @@ class MarketOrderForm(ModelForm):
 
         return data
 
-    def clean_price(self):
-        data = self.cleaned_data["price"]
-        if data.as_tuple().exponent != 0:
-            raise ValidationError(
-                _("Price must be in cents and cannot contain any decimals.")
-            )
-
-        return data
+    def clean_good_till_date(self):
+        data = self.cleaned_data["good_till_date"]
+        self.instance.init_expire_date(good_till_date=data)
 
 
 class MarketOrderFormHelper(FormHelper):
@@ -569,7 +570,7 @@ class MarketOrderFormHelper(FormHelper):
                 Div(
                     Field("security", wrapper_class="col-md-7"),
                     Field(
-                        "time_in_force",
+                        "good_till_date",
                         css_class="custom-select",
                         wrapper_class="col-md-5",
                     ),

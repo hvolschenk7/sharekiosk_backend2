@@ -14,6 +14,8 @@ from atrade_backend.clients.api.serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
 )
+from atrade_backend.market.models import Security
+from atrade_backend.registry.models import Holdings
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
@@ -46,7 +48,7 @@ from ...api.views import (
     RetrieveClientPortfolioAPIViewV1,
     ListClientOrdersAPIViewV1,
     CancelClientOrderAPIViewV1,
-)
+    RetrieveClientOrderDetailViewV1)
 
 
 class TestCancelClientOrderAPIViewV1:
@@ -134,7 +136,7 @@ class TestCancelClientOrderAPIViewV1:
         assert response.status_code == 200
 
         assert result["success"] is True
-        assert result["message"] == "Order cancelled!"
+        assert result["message"] == "Order has been cancelled!"
 
 
 class TestClientCashPositionAPIViewV1:
@@ -912,6 +914,53 @@ class TestRetrieveClientNameAPIViewV1:
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["data"]["uuid"] == str(client.uuid)
+
+
+class TestRetrieveClientOrderDetailViewV1:
+    def test_get_unauthorized(self, api_rf, api_user):
+        uuid_ = uuid.uuid4().hex
+        request = api_rf.get(f"/api/v1/orders/detail/{uuid_}/")
+        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=uuid_)
+
+        assert response.status_code == 401
+
+    def test_get_order_does_not_exist(self, api_rf, api_user):
+        uuid_ = uuid.uuid4().hex
+        request = api_rf.get(f"/api/v1/orders/detail/{uuid_}/")
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=uuid_)
+        assert response.status_code == 200
+
+        result = json.loads(response.content.decode("utf-8"))
+        assert result["success"] is False
+        assert result["message"] == "No MarketOrder matches the given query."
+
+    def test_get_retrieves_order_details(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        security = None
+        for holdings in proto_client_individual_with_holdings.holdings:
+            if holdings.symbol != Holdings.CASH_SYMBOL:
+                security = Security.objects.get(id=holdings.security_id)
+                break
+
+        order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security=security
+        )
+
+        request = api_rf.get(f"/api/v1/orders/detail/{order.id}/")
+
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=order.id)
+        assert response.status_code == 200
+
+        result = json.loads(response.content.decode("utf-8"))
+        assert result["success"] is True
 
 
 class TestRetrieveClientPortfolioAPIViewV1:

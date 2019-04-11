@@ -46,7 +46,7 @@ class AutoCreatedByField(models.ForeignKey):
         )
 
     def pre_save(self, model_instance, add):
-        if model_instance.pk is None:
+        if getattr(model_instance, self.attname, None) is None:
             # First time this model is being saved, set created_by
             current_user = get_current_authenticated_user()
             if current_user is None:

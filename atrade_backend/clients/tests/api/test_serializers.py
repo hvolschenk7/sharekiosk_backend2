@@ -3,6 +3,7 @@ import json
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
+from django_currentuser.middleware import get_current_authenticated_user
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -810,7 +811,21 @@ class TestClientSerializerV2:
 
         db_serializer = ClientSerializerV2(db_client)
 
-        assert json.dumps(client_serializer.data) == json.dumps(db_serializer.data)
+        # 'Created by' is only created on record save - ignore
+        client_data_str = self._remove_created_by(json.dumps(client_serializer.data))
+        db_data_str = self._remove_created_by(json.dumps(db_serializer.data))
+
+        assert client_data_str == db_data_str
+
+    def _remove_created_by(self, data_string):
+        try:
+            while True:
+                idx_created_by = data_string.index('"created_by":')
+                idx_modified = data_string.index('"modified":', idx_created_by)
+                data_string = data_string[:idx_created_by] + data_string[idx_modified:]
+
+        finally:
+            return data_string
 
     @pytest.mark.parametrize(
         "client_factories",

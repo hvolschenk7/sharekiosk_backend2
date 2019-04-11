@@ -2,6 +2,7 @@ import abc
 from decimal import Decimal
 
 from django.db.models import QuerySet
+from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -32,7 +33,7 @@ from .serializers import (
     CashInstructionSerializerV1,
     MarketOrderListSerializerV1,
     MarketOrderListInputSerializerV1,
-)
+    MarketOrderSerializerV1)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -503,6 +504,44 @@ class ClientCashPositionAPIViewV1(APIView):
 
 
 client_cash_position_view_v1 = ClientCashPositionAPIViewV1.as_view()
+
+
+class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
+    """
+    Version 1 of the API for retrieving client order details.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    model = MarketOrder
+    serializer_class = MarketOrderSerializerV1
+
+    lookup_field = lookup_url_kwarg = "id"
+    queryset = model.objects.all()
+
+    def retrieve(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+        except Http404:
+            return JsonResultResponse(
+                False,
+                _("No MarketOrder matches the given query."),
+                [{"code": "order_does_not_exist", "detail": kwargs[self.lookup_field]}],
+            )
+
+        serializer = self.get_serializer(instance)
+
+        return JsonResultResponse(
+            True,
+            "Successfully retrieved order details.",
+            serializer.data
+        )
+
+
+client_order_detail_view_v1 = RetrieveClientOrderDetailViewV1.as_view()
 
 
 class RetrieveClientPortfolioAPIViewV1(APIView):

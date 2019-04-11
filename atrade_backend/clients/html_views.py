@@ -147,7 +147,6 @@ class MarketOrderTable(tables.Table):
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
 
     transact_time = columns.DateColumn(format="D, N j, Y, G:i")
-    modified = columns.DateColumn(format="D, N j, Y, G:i")
 
     approve = TemplateColumn(
         verbose_name="",
@@ -178,7 +177,6 @@ class MarketOrderTable(tables.Table):
             "status_text",
             "created_by",
             "transact_time",
-            "modified",
             "approve",
             "cancel",
         )
@@ -218,7 +216,7 @@ class MarketOrderTable(tables.Table):
         return utils.render_value(value, decimals=0)
 
     def render_price(self, value):
-        return utils.render_value(value / 100)
+        return utils.render_value(value)
 
 
 class MarketOrderHTMLTableView(HTMLTableView):

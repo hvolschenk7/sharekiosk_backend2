@@ -688,9 +688,9 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     price = fields.FIXDecimalField(
         _("price"),
         tag=44,
-        max_digits=20,
-        decimal_places=4,
-        help_text=_("Required. Order price (cents)."),
+        max_digits=22,
+        decimal_places=2,
+        help_text=_("Required. Order price (Rands)."),
     )
 
     last_price = fields.FIXDecimalField(
@@ -698,9 +698,9 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=31,
         null=True,
         blank=True,
-        max_digits=20,
-        decimal_places=4,
-        help_text=_("Required. Last fill price (cents)."),
+        max_digits=22,
+        decimal_places=2,
+        help_text=_("Required. Last fill price (Rands)."),
     )
 
     quantity_filled = fields.FIXDecimalField(
@@ -708,8 +708,8 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=14,
         null=True,
         blank=True,
-        max_digits=20,
-        decimal_places=4,
+        max_digits=22,
+        decimal_places=2,
         help_text=_("Total quantity of all fills on order."),
     )
 
@@ -718,8 +718,8 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=32,
         null=True,
         blank=True,
-        max_digits=20,
-        decimal_places=4,
+        max_digits=22,
+        decimal_places=2,
         help_text=_("Quantity filled on this leg of order."),
     )
 
@@ -728,8 +728,8 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=151,
         null=True,
         blank=True,
-        max_digits=20,
-        decimal_places=4,
+        max_digits=22,
+        decimal_places=2,
         help_text=_("Number of unfilled shares that are still open for execution."),
     )
 
@@ -746,7 +746,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=59,
         max_length=1,
         choices=TIME_IN_FORCE_CHOICES,
-        default=TIME_IN_FORCE_CHOICES.day,
+        default=TIME_IN_FORCE_CHOICES.till_date,
         help_text=_("Required. Specified for how long order remains in effect."),
     )
 
@@ -772,7 +772,6 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         _("transact time"),
         tag=60,
         default=now,
-        max_length=150,
         help_text=_("Transaction time."),
     )
 
@@ -781,7 +780,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         # FIX convention is for price and quantity to be transmitted as whole numbers.
         try:
             if fields_.Price is not None:
-                fields_.Price = int(fields_.Price)
+                fields_.Price = int(fields_.Price * 100)  # Convert price to cents
         except TagNotFound:
             pass
 

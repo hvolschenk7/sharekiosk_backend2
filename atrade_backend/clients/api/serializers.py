@@ -22,6 +22,7 @@ from atrade_backend.clients.views import _remove_alternate_contact_form_if_empty
 from atrade_backend.core.forms import NestedModelForm
 from atrade_backend.core.utils import rec_merge
 from atrade_backend.core.validators import isdigit
+from atrade_backend.market.models import FIXOrderMixin
 from atrade_backend.zanibal.utils import (
     get_date_from_zanibal_timestamp,
     get_zanibal_timestamp_from_date,
@@ -897,6 +898,26 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
         ret["symbol"] = instance.security.symbol
         ret["side_display"] = instance.get_side_display()
         ret["status_display"] = instance.get_status_display()
+
+        return ret
+
+
+class MarketOrderSerializerV1(MarketOrderListSerializerV1):
+
+    class Meta(MarketOrderListSerializerV1.Meta):
+        fields = MarketOrderListSerializerV1.Meta.fields + (
+            "quantity_filled",
+            "price",
+            "time_in_force",
+        )
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            ret["order_term"] = "One day"
+        elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            ret["order_term"] = f"{(instance.expire_date - instance.start_date.date()).days} days"
 
         return ret
 

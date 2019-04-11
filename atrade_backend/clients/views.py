@@ -1105,7 +1105,6 @@ class MarketOrderClientTable(MarketOrderTable):
             "status_text",
             "created_by",
             "transact_time",
-            "modified",
             "approve",
             "cancel",
         )

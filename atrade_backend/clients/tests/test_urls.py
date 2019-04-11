@@ -96,6 +96,18 @@ def test_client_orders_api_v1():
     assert resolve(f"/clients/api/v1/orders/").view_name == "clients:orders_api_v1"
 
 
+def test_client_order_detail_api_v1():
+    uuid_ = uuid.uuid4()
+    assert (
+        reverse("clients:order_detail_api_v1", kwargs={"id": uuid_})
+        == f"/clients/api/v1/orders/detail/{uuid_}/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/orders/detail/{uuid_}/").view_name
+        == "clients:order_detail_api_v1"
+    )
+
+
 def test_client_orders_cancel_api_v1():
     uuid_ = uuid.uuid4()
     assert (

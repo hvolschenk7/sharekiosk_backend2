@@ -275,7 +275,7 @@ class TestMarketOrderForm:
             == "Quantity must be a whole number and cannot contain any decimals."
         )
 
-    def test_clean_price_with_decimals_fails_validation(self):
+    def test_clean_price_with_more_than_two_decimals_fails_validation(self):
         order = MarketOrderFactory.create()
 
         test_form = MarketOrderForm(
@@ -284,7 +284,7 @@ class TestMarketOrderForm:
                 "security": order.security_id,
                 "side": order.side,
                 "quantity": order.quantity,
-                "price": 12.34,
+                "price": 12.3456,
                 "time_in_force": order.time_in_force,
             }
         )
@@ -292,5 +292,5 @@ class TestMarketOrderForm:
         assert test_form.is_valid() is False
         assert (
             test_form.errors["price"][0]
-            == "Price must be in cents and cannot contain any decimals."
+            == "Ensure that there are no more than 2 decimal places."
         )
