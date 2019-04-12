@@ -1,0 +1,48 @@
+# A collection of handy shell scripts that can be used during development
+
+SSH
+---
+Portal server: ssh root@156.38.161.130
+Test backend: ssh root@156.38.161.34
+Prod backend: ssh root@156.38.141.26
+
+# ssh tunnel registry
+sudo ssh -L localhost:444:192.168.8.7:444 -N root@156.38.161.34
+
+# ssh tunnel market data
+sudo ssh -L localhost:25850:192.168.7.6:25850 -N root@156.38.161.34
+
+# ssh tunnel order router
+sudo ssh -L localhost:25855:192.168.7.6:25855 -N root@156.38.161.34
+
+DB
+--
+pgbouncer -q /usr/local/etc/pgbouncer.ini
+
+# if startup fails, check logs
+cat /var/log/pgbouncer/pgbouncer.log ni
+
+# might need to create directory for pid file
+sudo mkdir /var/run/pgbouncer; sudo chown johncass /var/run/pgbouncer
+
+# export table contents to JSON fixture
+python manage.py dumpdata --indent 4 <app_name>.<model_name> atrade_backend/<app_name>/fixtures/<model_name>.json
+
+dramatiq
+--------
+python manage.py rundramatiq
+
+# hard stop with CTRL+Z, followed by:
+kill -9 `pgrep -f dramatiq`
+
+redis
+-----
+redis-server /usr/local/etc/redis.conf
+redis-server /usr/local/etc/redis-queue.conf
+
+# flush
+redis-cli -p 6379 flushall; redis-cli -p 6380 flushall
+
+DEV mail:
+--------
+Mailhog

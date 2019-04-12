@@ -1,6 +1,65 @@
+from decimal import Decimal
+
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+
+
+class BrokerCommissionQueryset(models.QuerySet):
+    def get_commission_rate(self, trade_value, client_group_id, broker_id=None):
+        today = timezone.now().date()
+
+        try:
+            return self.values_list("rate", flat=True).get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+                & (Q(broker_id=None) | Q(broker_id=broker_id))
+                & (Q(client_group=None) | Q(client_group_id=client_group_id))
+                & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
+                & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
+            )
+        except self.model.DoesNotExist:
+            return None
+
+    def calc_commission(self, trade_value, client_group_id, broker_id=None):
+        rate = self.get_commission_rate(trade_value, broker_id=broker_id, client_group_id=client_group_id)
+        return Decimal(trade_value) * rate / 100 if rate else None
+
+
+class ExchangeFeeQueryset(models.QuerySet):
+    def get_fee_rate(self, trade_value):
+        today = timezone.now().date()
+
+        try:
+            return self.values_list("rate", flat=True).get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+                & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
+                & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
+            )
+        except self.model.DoesNotExist:
+            return None
+
+    def calc_fee(self, trade_value):
+        rate = self.get_fee_rate(trade_value)
+        return Decimal(trade_value) * rate / 100 if rate else None
+
+
+class STTQueryset(models.QuerySet):
+    def get_effective_rate(self):
+        today = timezone.now().date()
+
+        try:
+            return self.values_list("rate", flat=True).get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+            )
+        except self.model.DoesNotExist:
+            return None
+
+    def calc_stt(self, value):
+        rate = self.get_effective_rate()
+        return Decimal(value) * rate / 100 if rate else None
 
 
 class VATQueryset(models.QuerySet):
@@ -14,3 +73,8 @@ class VATQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             return None
+
+    def calc_vat(self, value):
+        rate = self.get_effective_rate()
+        return Decimal(value) * rate / 100 if rate else None
+

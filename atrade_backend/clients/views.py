@@ -1,3 +1,5 @@
+import datetime
+
 from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
 from django.contrib import messages
@@ -22,6 +24,7 @@ from django.views.generic import (
     RedirectView,
     TemplateView,
 )
+from django.contrib.humanize.templatetags.humanize import naturalday
 from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
@@ -306,11 +309,15 @@ class CashInstructionUpdateView(
         transition from 'New' to 'Pending'.
         """
         delay = utils.delay_to_market_hours()
+        localtime = timezone.localtime().strftime('%H:%M:%S')
         if delay == 0:
-            message = f"Submitted for immediate processing at {timezone.localtime()}."
+            message = f"Submitted for immediate processing at {localtime}."
         else:
-            message = f"Submitted for processing at {timezone.localtime()} for when the market opens "
-            f"in {delay / 1000 * 60} minutes."
+            market_open_time = localtime + datetime.timedelta(minutes=delay / 1000 * 60)
+            message = (
+                f"Submitted for processing at {localtime} for when "
+                f"the market opens {naturalday(market_open_time, arg='%A')}.",
+            )
 
         self.instruction.status = CashInstruction.STATUS_CHOICES.pending
         self.instruction.status_message = message

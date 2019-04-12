@@ -7,32 +7,31 @@ from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import ClientGroup
 from atrade_backend.core.fields import AuditedModelFieldTracker
 from atrade_backend.core.models import AuditedModel, DateFramedModel
-from atrade_backend.fees.queries import VATQueryset
+from atrade_backend.fees.queries import (
+    VATQueryset,
+    BrokerCommissionQueryset,
+    ExchangeFeeQueryset,
+    STTQueryset,
+)
 
 
-class VAT(AuditedModel, DateFramedModel):
+class FeeMixin(AuditedModel, DateFramedModel):
 
     rate = models.DecimalField(
-        _("VAT rate"),
+        _("rate"),
         max_digits=4,
         decimal_places=2,
         help_text=_(
-            "Required. Rate at which value added tax (VAT) is charged. Expressed as a percentage."
+            "Required. Rate at which the fee is charged. Expressed as a percentage."
         ),
     )
 
-    change_tracker = AuditedModelFieldTracker()
-
-    objects = VATQueryset.as_manager()
-
     class Meta:
-        verbose_name = _("VAT rate")
-        verbose_name_plural = _("VAT rates")
+        abstract = True
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-
         self.validate_no_overlap()
 
         super().save(
@@ -46,16 +45,7 @@ class VAT(AuditedModel, DateFramedModel):
         return f"{self.rate}%"
 
 
-class ExchangeFee(AuditedModel, DateFramedModel):
-
-    rate = models.DecimalField(
-        _("rate"),
-        max_digits=4,
-        decimal_places=2,
-        help_text=_(
-            "Required. Rate at which the fee is charged for this band. Expressed as a percentage."
-        ),
-    )
+class FeeBandMixin(FeeMixin):
 
     lower_limit = models.DecimalField(
         _("lower limit"),
@@ -77,11 +67,8 @@ class ExchangeFee(AuditedModel, DateFramedModel):
         ),
     )
 
-    change_tracker = AuditedModelFieldTracker()
-
     class Meta:
-        verbose_name = _("Exchange fee")
-        verbose_name_plural = _("Exchange fees")
+        abstract = True
 
     def validate_no_overlap(self):
         if self.start is None:
@@ -124,24 +111,41 @@ class ExchangeFee(AuditedModel, DateFramedModel):
                         f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.start}."
                     )
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-
-        self.validate_no_overlap()
-
-        super().save(
-            force_insert=force_insert,
-            force_update=force_update,
-            using=using,
-            update_fields=update_fields,
-        )
-
     def __str__(self):
         return f"{self.lower_limit} - {self.upper_limit}: {self.rate:0.2f}%"
 
 
-class BrokerCommission(AuditedModel, DateFramedModel):
+class VAT(FeeMixin):
+
+    change_tracker = AuditedModelFieldTracker()
+    objects = VATQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("VAT rate")
+        verbose_name_plural = _("VAT rates")
+
+
+class STT(FeeMixin):
+
+    change_tracker = AuditedModelFieldTracker()
+    objects = STTQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("STT rate")
+        verbose_name_plural = _("STT rates")
+
+
+class ExchangeFee(FeeBandMixin):
+
+    change_tracker = AuditedModelFieldTracker()
+    objects = ExchangeFeeQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("Exchange fee")
+        verbose_name_plural = _("Exchange fees")
+
+
+class BrokerCommission(FeeBandMixin):
 
     broker = models.ForeignKey(
         Broker,
@@ -163,36 +167,8 @@ class BrokerCommission(AuditedModel, DateFramedModel):
         ),
     )
 
-    rate = models.DecimalField(
-        _("rate"),
-        max_digits=4,
-        decimal_places=2,
-        help_text=_(
-            "Required. Rate at which the fee is charged for this band. Expressed as a percentage."
-        ),
-    )
-
-    lower_limit = models.DecimalField(
-        _("lower limit"),
-        max_digits=22,
-        decimal_places=0,
-        null=True,
-        blank=True,
-        help_text=_("Required. Lowest trade value at which this rate applies (Rands)."),
-    )
-
-    upper_limit = models.DecimalField(
-        _("upper limit"),
-        max_digits=22,
-        decimal_places=0,
-        null=True,
-        blank=True,
-        help_text=_(
-            "Required. Highest trade value at which this rate applies (Rands)."
-        ),
-    )
-
     change_tracker = AuditedModelFieldTracker()
+    objects = BrokerCommissionQueryset.as_manager()
 
     class Meta:
         verbose_name = _("Broker commission")
@@ -256,19 +232,6 @@ class BrokerCommission(AuditedModel, DateFramedModel):
                     raise ValidationError(
                         f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.start}."
                     )
-
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-
-        self.validate_no_overlap()
-
-        super().save(
-            force_insert=force_insert,
-            force_update=force_update,
-            using=using,
-            update_fields=update_fields,
-        )
 
     def __str__(self):
         broker_str = str(self.broker) if self.broker else "All brokers"

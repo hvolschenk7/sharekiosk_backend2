@@ -746,7 +746,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         tag=59,
         max_length=1,
         choices=TIME_IN_FORCE_CHOICES,
-        default=TIME_IN_FORCE_CHOICES.till_date,
+        default=TIME_IN_FORCE_CHOICES.day,
         help_text=_("Required. Specified for how long order remains in effect."),
     )
 
@@ -771,7 +771,8 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     transact_time = fields.FIXDateTimeField(
         _("transact time"),
         tag=60,
-        default=now,
+        null=True,
+        blank=True,
         help_text=_("Transaction time."),
     )
 

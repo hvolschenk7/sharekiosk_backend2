@@ -892,7 +892,7 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
             ret[
                 "order_id"
             ] = (
-                "––"
+                "N/A"
             )  # Ensure that we always have an order ID representation to click on in the browser.
 
         ret["symbol"] = instance.security.symbol
@@ -918,6 +918,9 @@ class MarketOrderSerializerV1(MarketOrderListSerializerV1):
             ret["order_term"] = "One day"
         elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
             ret["order_term"] = f"{(instance.expire_date - instance.start_date.date()).days} days"
+
+        ret["name"] = instance.security.name
+        ret["estimate"] = instance.estimate
 
         return ret
 

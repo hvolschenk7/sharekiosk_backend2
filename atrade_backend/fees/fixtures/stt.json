@@ -1,0 +1,11 @@
+[
+{
+    "model": "fees.stt",
+    "pk": 1,
+    "fields": {
+        "start": null,
+        "end": null,
+        "rate": "0.25"
+    }
+}
+]

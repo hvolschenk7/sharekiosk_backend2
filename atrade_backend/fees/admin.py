@@ -3,6 +3,11 @@ from django.contrib import admin
 from . import models
 
 
+@admin.register(models.STT)
+class STTAdmin(admin.ModelAdmin):
+    list_display = ("rate", "start", "end", "created", "modified")
+
+
 @admin.register(models.VAT)
 class VATAdmin(admin.ModelAdmin):
     list_display = ("rate", "start", "end", "created", "modified")

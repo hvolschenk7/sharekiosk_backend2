@@ -6,8 +6,8 @@
         "start": null,
         "end": null,
         "rate": "0.92",
-        "lower_limit": "25000",
-        "upper_limit": null
+        "lower_limit": null,
+        "upper_limit": "25000"
     }
 },
 {

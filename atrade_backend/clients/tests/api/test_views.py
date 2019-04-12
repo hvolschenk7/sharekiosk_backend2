@@ -14,6 +14,7 @@ from atrade_backend.clients.api.serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
 )
+from atrade_backend.fees.tests.factories import VATFactory, STTFactory, BrokerCommissionFactory, ExchangeFeeFactory
 from atrade_backend.market.models import Security
 from atrade_backend.registry.models import Holdings
 from ...models import (
@@ -946,6 +947,17 @@ class TestRetrieveClientOrderDetailViewV1:
             if holdings.symbol != Holdings.CASH_SYMBOL:
                 security = Security.objects.get(id=holdings.security_id)
                 break
+
+        VATFactory.create(start=None, end=None, rate=15.00)
+        STTFactory.create(start=None, end=None, rate=0.25)
+
+        BrokerCommissionFactory.create(
+            rate=0.60, lower_limit=None, upper_limit=None
+        )
+
+        ExchangeFeeFactory.create(
+            rate=0.42, lower_limit=None, upper_limit=None
+        )
 
         order = MarketOrderFactory.create(
             client=proto_client_individual_with_holdings,

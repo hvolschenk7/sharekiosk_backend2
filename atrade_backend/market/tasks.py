@@ -193,11 +193,11 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
         )
         result = json.loads(response.content)
-
+        localtime = timezone.localtime().strftime('%H:%M:%S')
         if result["success"] is True:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.submitted
-            instruction.status_text = f"Submitted at {timezone.localtime()}."
+            instruction.status_text = f"Submitted at {localtime}."
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -210,7 +210,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Submission failed: {result['message']} ({timezone.localtime()}).",
+                f"Submission failed: {result['message']} ({localtime}).",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -263,12 +263,13 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
         )
         result = json.loads(response.content)
+        localtime = timezone.localtime().strftime('%H:%M:%S')
 
         if result["success"] is True:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
             instruction.status_text = (
-                f"Cancellation requested at {timezone.localtime()}."
+                f"Cancellation requested at {localtime}."
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -282,7 +283,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Cancellation failed: {result['message']} ({timezone.localtime()}).",
+                f"Cancellation failed: {result['message']} ({localtime}).",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.

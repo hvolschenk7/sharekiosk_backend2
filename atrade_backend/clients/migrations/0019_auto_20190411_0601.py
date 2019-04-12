@@ -16,7 +16,8 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='marketorder',
             name='expire_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(default=atrade_backend.clients.models.ten_days_from_now, help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
+            # field=atrade_backend.core.wtfix.fields.FIXDateField(default=atrade_backend.clients.models.ten_days_from_now, help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
+            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
         ),
         migrations.AlterField(
             model_name='marketorder',

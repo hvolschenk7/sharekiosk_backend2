@@ -558,7 +558,7 @@ class MarketOrderForm(ModelForm):
 
     def clean_good_till_date(self):
         data = self.cleaned_data["good_till_date"]
-        self.instance.init_expire_date(good_till_date=data)
+        self.instance.set_good_till_date(good_till_date=data)
 
 
 class MarketOrderFormHelper(FormHelper):
