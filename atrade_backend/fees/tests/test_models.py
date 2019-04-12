@@ -27,7 +27,7 @@ class TestVAT:
 
         assert VAT.objects.get_effective_rate() == current_vat.rate
 
-    def test_save_validates_no_overlap(self):
+    def test_clean_validates_no_overlap(self):
         with pytest.raises(ValidationError):
             today = timezone.now().date()
             vat_start = today - timedelta(days=1)
@@ -38,10 +38,12 @@ class TestVAT:
                 end=old_end
             )
 
-            VATFactory.create(
+            vat = VATFactory.create(
                 start=vat_start,
                 end=None
             )
+
+            vat.clean()
 
     def test_str(self):
         vat = VATFactory.build()

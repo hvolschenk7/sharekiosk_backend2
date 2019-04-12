@@ -23,6 +23,17 @@ def test_cash_instruction_create_api_v1():
     )
 
 
+def test_market_order_create_api_v1():
+    assert (
+        reverse("clients:market_order_create_api_v1")
+        == f"/clients/api/v1/market_order/create/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/market_order/create/").view_name
+        == "clients:market_order_create_api_v1"
+    )
+
+
 def test_client_create_api_v1():
     assert reverse("clients:client_create_api_v1") == f"/clients/api/v1/client/create/"
     assert (
@@ -117,6 +128,17 @@ def test_client_orders_cancel_api_v1():
     assert (
         resolve(f"/clients/api/v1/orders/cancel/{uuid_}/").view_name
         == "clients:orders_cancel_api_v1"
+    )
+
+
+def test_client_orders_good_till_date_choices_api_v1():
+    assert (
+        reverse("clients:orders_good_till_date_choices_api_v1")
+        == f"/clients/api/v1/orders/good_till_date_choices/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/orders/good_till_date_choices/").view_name
+        == "clients:orders_good_till_date_choices_api_v1"
     )
 
 

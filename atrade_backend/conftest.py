@@ -16,6 +16,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clickatell import utils
 from atrade_backend.clients.tests.factories import IndividualClientFactory
+from atrade_backend.fees.models import BrokerCommission, ExchangeFee, VAT, STT
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
 from atrade_backend.registry.signals import update_registry_client_record
@@ -179,19 +180,36 @@ def django_db_setup(
             )
             connection.set_tenant(tenant)
 
-            load_fixtures()
+            load_base_fixtures()
 
 
 @pytest.fixture
 def db(db):
     # Load fixtures whenever a new test DB is created.
-    load_fixtures()
+    load_base_fixtures()
 
 
-def load_fixtures():
+def load_base_fixtures():
     call_command("loaddata", "bank.json")
     call_command("loaddata", "identifier_type.json")
     call_command("loaddata", "client_group.json")
+
+
+def clear_fee_fixtures():
+    BrokerCommission.objects.all().delete()
+    ExchangeFee.objects.all().delete()
+    VAT.objects.all().delete()
+    STT.objects.all().delete()
+
+
+@pytest.fixture
+def fee_fixtures(request, db):
+    call_command("loaddata", "broker_commission.json")
+    call_command("loaddata", "exchange_fee.json")
+    call_command("loaddata", "vat.json")
+    call_command("loaddata", "stt.json")
+
+    request.addfinalizer(clear_fee_fixtures)
 
 
 @pytest.fixture

@@ -1966,7 +1966,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     @property
     def estimate(self):
-        return fee_utils.calc_fee_estimate(self.quantity, self.price, self.side, self.client.client_group_id)
+        try:
+            return fee_utils.calc_fee_estimate(self.quantity, self.price, self.side, self.client.client_group_id)
+        except TypeError as e:
+            raise ValidationError(f"Error calculating order value estimate: {e}") from e
 
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
@@ -2163,7 +2166,34 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def clean(self):
         super().clean()
 
+        self._validate_order()
+
+    def _validate_order(self):
         self._check_sell_does_not_exceed_holdings()
+        self._check_buy_does_not_exceed_cash_available()
+
+    def _check_buy_does_not_exceed_cash_available(self):
+        if self.side == self.SIDE_CHOICES.buy:
+
+            available = self.client.available_to_trade
+            required_estimate = self.estimate
+
+            if available < self.estimate:
+                raise ValidationError(
+                    {
+                        "security": ValidationError(
+                            _(
+                                "Not enough cash available for order. Need: %(required_estimate)s, available: "
+                                "%(available)s."
+                            ),
+                            code="insufficient_cash",
+                            params={
+                                "required_estimate": utils.render_value(required_estimate),
+                                "available": utils.render_value(available)
+                            },
+                        )
+                    }
+                )
 
     def _check_sell_does_not_exceed_holdings(self):
         if self.side == self.SIDE_CHOICES.sell:
@@ -2180,7 +2210,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         {
                             "quantity": ValidationError(
                                 _("Only %(qty)s '%(id)s' shares available to sell."),
-                                code="no_holdings",
+                                code="insufficient_holdings",
                                 params={
                                     "qty": actual_available,
                                     "id": self.security.name,

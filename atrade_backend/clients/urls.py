@@ -16,6 +16,11 @@ urlpatterns = [
         name="cash_instruction_create_api_v1",
     ),
     path(
+        "api/v1/market_order/create/",
+        view=api_views.market_order_create_view_v1,
+        name="market_order_create_api_v1",
+    ),
+    path(
         "api/v1/client/create/",
         view=api_views.client_create_view_v1,
         name="client_create_api_v1",
@@ -51,11 +56,20 @@ urlpatterns = [
         name="portfolio_api_v1",
     ),
     path("api/v1/orders/", view=api_views.client_orders_view_v1, name="orders_api_v1"),
-    path("api/v1/orders/detail/<str:id>/", view=api_views.client_order_detail_view_v1, name="order_detail_api_v1"),
+    path(
+        "api/v1/orders/detail/<str:id>/",
+        view=api_views.client_order_detail_view_v1,
+        name="order_detail_api_v1",
+    ),
     path(
         "api/v1/orders/cancel/<str:id>/",
         view=api_views.client_orders_cancel_view_v1,
         name="orders_cancel_api_v1",
+    ),
+    path(
+        "api/v1/orders/good_till_date_choices/",
+        view=api_views.client_orders_good_till_date_choices_view_v1,
+        name="orders_good_till_date_choices_api_v1",
     ),
     # Views
     path("", view=views.client_list_view, name="list"),

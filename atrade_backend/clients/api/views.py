@@ -31,7 +31,6 @@ from .serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
     CashInstructionSerializerV1,
-    MarketOrderListSerializerV1,
     MarketOrderListInputSerializerV1,
     MarketOrderSerializerV1)
 from ..models import Client, CashInstruction, MarketOrder
@@ -98,7 +97,7 @@ client_orders_cancel_view_v1 = CancelClientOrderAPIViewV1.as_view()
 
 class CreateCashInstructionAPIViewV1(GenericAPIView):
     """
-    Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
+    Version 1 of the API for submitting a new cash instruction.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -211,6 +210,77 @@ class CreateClientAPIViewV1(GenericAPIView):
 
 
 client_create_view_v1 = CreateClientAPIViewV1.as_view()
+
+
+class CreateMarketOrderAPIViewV1(GenericAPIView):
+    """
+    Version 1 of the API for submitting a new market order.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    model = MarketOrder
+    serializer_class = MarketOrderSerializerV1
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.serializer = None
+
+    def create(self, request, *args, **kwargs):
+
+        self.serializer = self.get_serializer(data=request.data)
+        self.serializer.is_valid(raise_exception=True)
+
+        self.perform_create(self.serializer)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.create(request, *args, **kwargs)
+
+            return JsonResultResponse(
+                True,
+                _("New market order submitted successfully!"),
+                self.serializer.data,
+            )
+        except ValidationError as e:  # Validation error on serializer.
+            return JsonResultResponse(
+                False,
+                _("Could not submit market order."),
+                serializers.get_error_details(e.detail),
+            )
+        except DjangoValidationError as e:  # Validation error on Django model.
+            # This Django ValidationError seems overly complex, but we need it to get field-level details
+            # TODO: extract this into a generic ValidationError parser for API views?
+            errors = []
+            for error_list in e.error_dict.values():
+                for error in error_list:
+                    errors += [
+                        {
+                            "code": field_error.code,
+                            "detail": " ".join(field_error.messages),
+                        }
+                        for field_error in error.error_list
+                    ]
+
+            return JsonResultResponse(
+                False, _("Could not submit market order."), errors
+            )
+        except Client.DoesNotExist:  # Client does not exist
+            return JsonResultResponse(
+                False,
+                _("No client could be found for the specified account_id."),
+                [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
+            )
+
+
+market_order_create_view_v1 = CreateMarketOrderAPIViewV1.as_view()
 
 
 class FicaUploadAPIViewV1(GenericAPIView):
@@ -645,7 +715,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
     client = None
 
     model = MarketOrder
-    serializer_class = MarketOrderListSerializerV1
+    serializer_class = MarketOrderSerializerV1
 
     http_method_names = ["post"]
 
@@ -697,3 +767,32 @@ class ListClientOrdersAPIViewV1(ListAPIView):
 
 
 client_orders_view_v1 = ListClientOrdersAPIViewV1.as_view()
+
+
+class RetrieveGoodTillDateChoicesV1(APIView):
+    """
+    Version 1 of the API for retrieving the 'good till date' choices that have been configured.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        choices = []
+        for choice in MarketOrder.GOOD_TILL_DATE_CHOICES:
+            choices.append(
+                {
+                    "id": choice[0],
+                    "text": choice[1]
+                }
+            )
+        return JsonResultResponse(
+            True,
+            _("The following 'good till date' choices have been configured"),
+            choices
+        )
+
+
+client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()

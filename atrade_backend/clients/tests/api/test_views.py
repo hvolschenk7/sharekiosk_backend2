@@ -14,8 +14,15 @@ from atrade_backend.clients.api.serializers import (
     ClientSerializerV1,
     DocumentSerializerV1,
 )
-from atrade_backend.fees.tests.factories import VATFactory, STTFactory, BrokerCommissionFactory, ExchangeFeeFactory
+from atrade_backend.core import utils
+from atrade_backend.fees.tests.factories import (
+    VATFactory,
+    STTFactory,
+    BrokerCommissionFactory,
+    ExchangeFeeFactory,
+)
 from atrade_backend.market.models import Security
+from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
 from ...models import (
     Client,
@@ -49,7 +56,10 @@ from ...api.views import (
     RetrieveClientPortfolioAPIViewV1,
     ListClientOrdersAPIViewV1,
     CancelClientOrderAPIViewV1,
-    RetrieveClientOrderDetailViewV1)
+    RetrieveClientOrderDetailViewV1,
+    RetrieveGoodTillDateChoicesV1,
+    CreateMarketOrderAPIViewV1,
+)
 
 
 class TestCancelClientOrderAPIViewV1:
@@ -221,7 +231,9 @@ class TestClientCashPositionAPIViewV1:
 class TestCreateCashInstructionAPIViewV1:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/cash_position/", data={}, content_type="application/json"
+            f"/api/v1/cash_instruction/create/",
+            data={},
+            content_type="application/json",
         )
         response = CreateCashInstructionAPIViewV1.as_view()(request)
 
@@ -235,7 +247,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/client/create/",
+            f"/api/v1/cash_instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -260,7 +272,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/client/create/",
+            f"/api/v1/cash_instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -291,7 +303,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/client/create/",
+            f"/api/v1/cash_instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -304,6 +316,139 @@ class TestCreateCashInstructionAPIViewV1:
         assert result["success"] is False
 
         assert result["data"][0]["code"] == "insufficient_funds"
+
+
+class TestCreateMarketOrderAPIViewV1:
+
+    def test_post_unauthorized(self, api_rf, api_user):
+        request = api_rf.post(
+            f"/api/v1/market_order/", data={}, content_type="application/json"
+        )
+        response = CreateMarketOrderAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_post_creates_instance_and_returns_correct_data_structure(
+        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+    ):
+        security = SecurityFactory.create()
+        data = {
+            "account_id": proto_client_individual_with_holdings.account_id,
+            "security": security.id,
+            "price": "1.00",
+            "quantity": "1",
+            "side": MarketOrder.SIDE_CHOICES.buy,
+        }
+
+        request = api_rf.post(
+            f"/api/v1/market_order/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        assert MarketOrder.objects.filter(
+            client_id=proto_client_individual_with_holdings.id
+        ).exists()
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+
+        assert result["data"]["account_id"] == str(
+            proto_client_individual_with_holdings.account_id
+        )
+        assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
+        assert result["data"]["price"] == "1.00"
+        assert result["data"]["quantity"] == "1.00"
+
+    def test_post_buy_fails_if_value_exceeds_cash_available(
+        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+    ):
+        security = SecurityFactory.create()
+        data = {
+            "account_id": proto_client_individual_with_holdings.account_id,
+            "security": security.id,
+            "price": utils.render_value(
+                proto_client_individual_with_holdings.available_to_trade + Decimal(1.00)
+            ),
+            "quantity": "100",
+            "side": MarketOrder.SIDE_CHOICES.buy,
+        }
+
+        request = api_rf.post(
+            f"/api/v1/market_order/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "insufficient_cash"
+
+    def test_post_sell_fails_if_quantity_exceeds_holdings_available(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
+        security = Security.objects.get(id=proto_client_individual_with_holdings.holdings[0].security_id)
+        data = {
+            "account_id": proto_client_individual_with_holdings.account_id,
+            "security": security.id,
+            "price": "3.75",
+            "quantity": utils.render_value(
+                proto_client_individual_with_holdings.holdings[0].available_security
+                + Decimal(1.00)
+            ),
+            "side": MarketOrder.SIDE_CHOICES.sell,
+        }
+
+        request = api_rf.post(
+            f"/api/v1/market_order/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "insufficient_holdings"
+
+    def test_post_sell_fails_if_security_not_held(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
+        security = SecurityFactory.create()
+        data = {
+            "account_id": proto_client_individual_with_holdings.account_id,
+            "security": security.id,
+            "price": "3.75",
+            "quantity": utils.render_value(
+                proto_client_individual_with_holdings.holdings[0].available_security
+                + Decimal(1.00)
+            ),
+            "side": MarketOrder.SIDE_CHOICES.sell,
+        }
+
+        request = api_rf.post(
+            f"/api/v1/market_order/create/",
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "no_holdings"
 
 
 @pytest.fixture(
@@ -520,7 +665,7 @@ class TestListClientOrdersAPIViewV1:
         assert result["message"] == "Could not find orders for client."
 
     def test_post_no_orders(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
     ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
@@ -540,7 +685,7 @@ class TestListClientOrdersAPIViewV1:
         assert len(result["data"]) == 0
 
     def test_post_orders_all(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
     ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
@@ -564,7 +709,7 @@ class TestListClientOrdersAPIViewV1:
         assert len(data) == 3
 
     def test_post_orders_filter(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
     ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
@@ -842,6 +987,32 @@ class TestRetrieveUpdateUserClientAPIViews:
             )
 
 
+class TestRetrieveGoodTillDateChoicesV1:
+    def test_get_unauthorized(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/orders/good_till_date_choices/")
+        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_get_authorized_view(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/good_till_date_choices/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+        assert response.status_code == 200
+
+    def test_get(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/good_till_date_choices/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert len(result["data"]) == len(MarketOrder.GOOD_TILL_DATE_CHOICES)
+
+
 class TestRetrieveClientNameAPIViewV1:
     def test_get_unauthorized(self, api_rf, api_user):
         request = api_rf.get("/api/v1/client_name/")
@@ -938,7 +1109,9 @@ class TestRetrieveClientOrderDetailViewV1:
         assert result["success"] is False
         assert result["message"] == "No MarketOrder matches the given query."
 
-    def test_get_retrieves_order_details(self, api_rf, api_user, proto_client_individual_with_holdings):
+    def test_get_retrieves_order_details(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
 
@@ -951,17 +1124,12 @@ class TestRetrieveClientOrderDetailViewV1:
         VATFactory.create(start=None, end=None, rate=15.00)
         STTFactory.create(start=None, end=None, rate=0.25)
 
-        BrokerCommissionFactory.create(
-            rate=0.60, lower_limit=None, upper_limit=None
-        )
+        BrokerCommissionFactory.create(rate=0.60, lower_limit=None, upper_limit=None)
 
-        ExchangeFeeFactory.create(
-            rate=0.42, lower_limit=None, upper_limit=None
-        )
+        ExchangeFeeFactory.create(rate=0.42, lower_limit=None, upper_limit=None)
 
         order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security=security
+            client=proto_client_individual_with_holdings, security=security
         )
 
         request = api_rf.get(f"/api/v1/orders/detail/{order.id}/")

@@ -13,12 +13,6 @@ from wtfix.protocol.common import MsgType
 
 from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from atrade_backend.core import utils
-from atrade_backend.fees.tests.factories import (
-    VATFactory,
-    STTFactory,
-    BrokerCommissionFactory,
-    ExchangeFeeFactory,
-)
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
 from atrade_backend.registry.tests.factories import HoldingsFactory
@@ -1413,50 +1407,28 @@ class TestIdentifierType:
 
 
 class TestMarketOrder:
-    def test_estimate_buy(self):
-        VATFactory.create(start=None, end=None, rate=15.00)
-        STTFactory.create(start=None, end=None, rate=0.25)
-
-        BrokerCommissionFactory.create(
-            rate=0.60, lower_limit=None, upper_limit=None
-        )
-
-        ExchangeFeeFactory.create(
-            rate=0.42, lower_limit=None, upper_limit=None
-        )
-
+    def test_estimate_buy(self, fee_fixtures):
         order = MarketOrderFactory.build(
             side=MarketOrder.SIDE_CHOICES.buy, quantity=100, price=10
         )
 
         trade_value = 100 * 10
         brokes = trade_value * 0.60 / 100 * 1.15
-        exchange = trade_value * 0.42 / 100 * 1.15
+        exchange = trade_value * 0.92 / 100 * 1.15
         stt = trade_value * 0.25 / 100
 
         assert utils.round_decimal(order.estimate) == utils.round_decimal(Decimal(
             trade_value + brokes + exchange + stt
         ))
 
-    def test_estimate_sell(self):
-        VATFactory.create(start=None, end=None, rate=15.00)
-        STTFactory.create(start=None, end=None, rate=0.25)
-
-        BrokerCommissionFactory.create(
-            rate=0.60, lower_limit=None, upper_limit=None
-        )
-
-        ExchangeFeeFactory.create(
-            rate=0.42, lower_limit=None, upper_limit=None
-        )
-
+    def test_estimate_sell(self, fee_fixtures):
         order = MarketOrderFactory.build(
             side=MarketOrder.SIDE_CHOICES.sell, quantity=100, price=10
         )
 
         trade_value = 100 * 10
         brokes = trade_value * 0.60 / 100 * 1.15
-        exchange = trade_value * 0.42 / 100 * 1.15
+        exchange = trade_value * 0.92 / 100 * 1.15
 
         assert utils.round_decimal(order.estimate) == utils.round_decimal(Decimal(
             trade_value + brokes + exchange
@@ -1528,7 +1500,7 @@ class TestMarketOrder:
 
             order.clean()
 
-    def test_clean_sell_checks_available_quantity(self):
+    def test_clean_sell_checks_available_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
         holdings = HoldingsFactory.create(

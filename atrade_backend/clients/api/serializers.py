@@ -863,7 +863,11 @@ class MarketOrderListInputSerializerV1(serializers.Serializer):
             raise e
 
 
-class MarketOrderListSerializerV1(serializers.ModelSerializer):
+class MarketOrderSerializerV1(DataProcessingSerializerMixin, serializers.ModelSerializer):
+    account_id = serializers.CharField(
+        max_length=10, validators=[isdigit], read_only=True
+    )
+
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
@@ -871,48 +875,52 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
         model = models.MarketOrder
         fields = (
             "id",
-            "order_id",
+            "client",
+            "account_id",
             "security",
             "side",
             "quantity",
+            "quantity_filled",
             "quantity_remaining",
             "price",
             "status",
             "transact_time",
+            "time_in_force",
             "created",
             "created_by",
             "modified",
             "modified_by",
         )
 
+    def validate(self, attrs):
+        instance = models.MarketOrder(**attrs)
+        instance.clean()
+        return attrs
+
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
+
+        ret["client"] = Client.objects.values_list("id", flat=True).get(
+            account_id=ret["account_id"]
+        )
+        return ret
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
-        if ret["order_id"] is None:
+        if ret.get("order_id", None) is None:
             ret[
                 "order_id"
             ] = (
                 "N/A"
             )  # Ensure that we always have an order ID representation to click on in the browser.
 
+        ret["account_id"] = instance.client.account_id
+        del ret["client"]
+
         ret["symbol"] = instance.security.symbol
         ret["side_display"] = instance.get_side_display()
         ret["status_display"] = instance.get_status_display()
-
-        return ret
-
-
-class MarketOrderSerializerV1(MarketOrderListSerializerV1):
-
-    class Meta(MarketOrderListSerializerV1.Meta):
-        fields = MarketOrderListSerializerV1.Meta.fields + (
-            "quantity_filled",
-            "price",
-            "time_in_force",
-        )
-
-    def to_representation(self, instance):
-        ret = super().to_representation(instance)
 
         if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
             ret["order_term"] = "One day"

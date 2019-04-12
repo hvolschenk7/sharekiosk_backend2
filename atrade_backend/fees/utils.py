@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from atrade_backend.core import utils
 from atrade_backend.market.models import FIXOrderMixin
 
@@ -5,7 +7,7 @@ from atrade_backend.market.models import FIXOrderMixin
 def calc_fee_estimate(quantity, price, side, client_group_id):
     from atrade_backend.fees.models import BrokerCommission, STT, VAT, ExchangeFee
 
-    trade_value = quantity * price
+    trade_value = Decimal(quantity) * Decimal(price)
     broker_commission = BrokerCommission.objects.calc_commission(
         trade_value, client_group_id
     )

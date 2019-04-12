@@ -29,17 +29,10 @@ class FeeMixin(AuditedModel, DateFramedModel):
     class Meta:
         abstract = True
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-        self.validate_no_overlap()
+    def clean(self):
+        super().clean()
 
-        super().save(
-            force_insert=force_insert,
-            force_update=force_update,
-            using=using,
-            update_fields=update_fields,
-        )
+        self.validate_no_overlap()
 
     def __str__(self):
         return f"{self.rate}%"
