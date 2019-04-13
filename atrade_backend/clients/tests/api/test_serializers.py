@@ -3,7 +3,6 @@ import json
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
-from django_currentuser.middleware import get_current_authenticated_user
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -29,8 +28,7 @@ from atrade_backend.clients.tests.factories import (
     CompanyFactory,
     TrustFactory,
     DocumentTypeFactory,
-    DocumentFactory,
-)
+    DocumentFactory, ClientGroupFixtureFactory, IdentifierTypeFixtureFactory)
 from atrade_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientSerializerV1,
@@ -68,7 +66,8 @@ def test_validate_phone_number_invalid_wraps_exception_in_validation_error():
         assert validate_phone_number("+01 7789532383")
 
 
-def test_get_identifier_type_mappings():
+def test_get_identifier_type_mappings(identifier_type_fixtures):
+
     mappings = _get_identifier_type_mappings()
     assert len(mappings) == 3
 
@@ -81,87 +80,91 @@ def test_get_identifier_type_mappings():
 
 
 def test_get_identifier_type_id_object():
+    IdentifierTypeFactory.create()
+
     object_ = next(IdentifierType.objects.iterator())
     assert get_identifier_type_id(object_) == object_.id
 
 
 def test_get_identifier_type_id_already_an_object_id():
+    IdentifierTypeFactory.create()
+
     object_id = next(IdentifierType.objects.iterator()).id
     assert get_identifier_type_id(object_id) == object_id
 
 
-def test_get_identifier_type_id_does_not_exist_object_id():
+def test_get_identifier_type_id_does_not_exist_object_id(identifier_type_fixtures):
     with pytest.raises(ValidationError):
         get_identifier_type_id("123456789")
 
 
-def test_get_identifier_type_id_does_not_exist_text():
+def test_get_identifier_type_id_does_not_exist_text(identifier_type_fixtures):
     with pytest.raises(ValidationError):
         get_identifier_type_id("XYZ")
 
 
-def test_get_identifier_type_id_driver():
+def test_get_identifier_type_id_driver(identifier_type_fixtures):
     object_id = get_identifier_type_id("R")
     assert IdentifierType.objects.get(id=object_id).type == "Driver's license"
 
 
-def test_get_identifier_type_id_driver_full_text():
+def test_get_identifier_type_id_driver_full_text(identifier_type_fixtures):
     object_id = get_identifier_type_id("Driver's license")
     assert IdentifierType.objects.get(id=object_id).type == "Driver's license"
 
 
-def test_get_identifier_type_id_id_document():
+def test_get_identifier_type_id_id_document(identifier_type_fixtures):
     object_id = get_identifier_type_id("I")
     assert IdentifierType.objects.get(id=object_id).type == "Identity document"
 
 
-def test_get_identifier_type_id_id_document_full_text():
+def test_get_identifier_type_id_id_document_full_text(identifier_type_fixtures):
     object_id = get_identifier_type_id("Identity document")
     assert IdentifierType.objects.get(id=object_id).type == "Identity document"
 
 
-def test_get_identifier_type_id_passport():
+def test_get_identifier_type_id_passport(identifier_type_fixtures):
     object_id = get_identifier_type_id("P")
     assert IdentifierType.objects.get(id=object_id).type == "International passport"
 
 
-def test_get_identifier_type_id_passport_full_text():
+def test_get_identifier_type_id_passport_full_text(identifier_type_fixtures):
     object_id = get_identifier_type_id("International passport")
     assert IdentifierType.objects.get(id=object_id).type == "International passport"
 
 
-def test_get_identifier_type_id_representation_driver_object():
+def test_get_identifier_type_id_representation_driver_object(identifier_type_fixtures):
     id_type = IdentifierType.objects.get(type="Driver's license")
     assert get_identifier_type_representation(id_type) == "R"
 
 
-def test_get_identifier_type_id_representation_driver():
+def test_get_identifier_type_id_representation_driver(identifier_type_fixtures):
     id_type = IdentifierType.objects.get(type="Driver's license").id
     assert get_identifier_type_representation(id_type) == "R"
 
 
-def test_get_identifier_type_id_representation_driver_full_text():
+def test_get_identifier_type_id_representation_driver_full_text(identifier_type_fixtures):
     id_type = IdentifierType.objects.get(type="Driver's license").type
     assert get_identifier_type_representation(id_type) == "R"
 
 
-def test_get_identifier_type_id_representation_id_document_full_text():
+def test_get_identifier_type_id_representation_id_document_full_text(identifier_type_fixtures):
     id_type = IdentifierType.objects.get(type="Identity document").type
     assert get_identifier_type_representation(id_type) == "I"
 
 
-def test_get_identifier_type_id_representation_passport_full_text():
+def test_get_identifier_type_id_representation_passport_full_text(identifier_type_fixtures):
     id_type = IdentifierType.objects.get(type="International passport").type
     assert get_identifier_type_representation(id_type) == "P"
 
 
-def test_get_identifier_type_id_representation_does_not_exist():
+def test_get_identifier_type_id_representation_does_not_exist(identifier_type_fixtures):
     with pytest.raises(ValidationError):
         id_type = IdentifierTypeFactory.build(type="some new type").type
         get_identifier_type_representation(id_type)
 
 
-def test_get_client_group_mappings():
+def test_get_client_group_mappings(client_group_fixtures):
     mappings = _get_client_group_mappings()
     assert len(mappings) == 3
 
@@ -171,16 +174,20 @@ def test_get_client_group_mappings():
 
 
 def test_get_client_group_id_object():
+    ClientGroupFixtureFactory.create()
+
     object_ = next(ClientGroup.objects.iterator())
     assert get_client_group_id(object_) == object_.id
 
 
 def test_get_client_group_id_already_an_object_id():
-    object_id = next(IdentifierType.objects.iterator()).id
+    ClientGroupFixtureFactory.create()
+
+    object_id = next(ClientGroup.objects.iterator()).id
     assert get_client_group_id(object_id) == object_id
 
 
-def test_get_client_group_mapping_id_regular():
+def test_get_client_group_mapping_id_regular(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Regular")
     assert get_client_group_id("R") == client_group.id
     assert get_client_group_id("Regular") == client_group.id
@@ -191,42 +198,42 @@ def test_get_client_group_mapping_id_regular():
     )  # String conversion
 
 
-def test_get_client_group_mapping_id_private():
+def test_get_client_group_mapping_id_private(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Private")
     assert get_client_group_id("P") == client_group.id
 
 
-def test_get_client_group_mapping_id_institutional():
+def test_get_client_group_mapping_id_institutional(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Institutional")
     assert get_client_group_id("I") == client_group.id
 
 
-def test_get_client_group_representation_regular_object():
+def test_get_client_group_representation_regular_object(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Regular")
     assert get_client_group_id(client_group) == client_group.id
 
 
-def test_get_client_group_representation_object_id():
+def test_get_client_group_representation_object_id(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Regular")
     assert get_client_group_id(client_group.id) == client_group.id
 
 
-def test_get_client_group_representation_regular():
+def test_get_client_group_representation_regular(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Regular")
     assert get_client_group_representation(client_group.name) == "R"
 
 
-def test_get_client_group_representation_private():
+def test_get_client_group_representation_private(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Private")
     assert get_client_group_representation(client_group.name) == "P"
 
 
-def test_get_client_group_representation_institutional():
+def test_get_client_group_representation_institutional(client_group_fixtures):
     client_group = ClientGroup.objects.get(name="Institutional")
     assert get_client_group_representation(client_group.name) == "I"
 
 
-def test_get_client_group_mapping_invalid_raises_exception():
+def test_get_client_group_mapping_invalid_raises_exception(client_group_fixtures):
     with pytest.raises(ValidationError):
         get_client_group_id("invalid")
 
@@ -345,6 +352,8 @@ class TestIndividualSerializerV1:
         assert data["date_of_birth"].strftime("%Y-%m-%d") == date.strftime("%Y-%m-%d")
 
     def test_to_representation_maps_identifier_type(self):
+        IdentifierTypeFixtureFactory.create(index=2)
+
         serializer = IndividualSerializerV1()
         individual = IndividualFactory.build(
             identifier_type=IdentifierType.objects.get(type="Identity document")
@@ -353,6 +362,8 @@ class TestIndividualSerializerV1:
         assert serializer.to_representation(individual)["identifierType"] == "I"
 
     def test_to_representation_converts_date_of_birth_to_timestamp(self):
+        IdentifierTypeFixtureFactory.create(index=2)
+
         serializer = IndividualSerializerV1()
         individual = IndividualFactory.build(
             identifier_type=IdentifierType.objects.get(type="Identity document")
@@ -637,6 +648,7 @@ class TestClientSerializerV1:
         assert data["active"] is False
 
     def test_to_representation_sets_legacy_fields(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier_type=IdentifierType.objects.get(
                 type="Identity document"
@@ -662,6 +674,7 @@ class TestClientSerializerV1:
         assert "Estate Late" in data["label"]
 
     def test_to_representation_post_sets_empty_exemption_code_to_zero(self):
+        self.identifier_type = IdentifierTypeFixtureFactory.create(index=2)
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier_type=IdentifierType.objects.get(
                 type="Identity document"
@@ -766,6 +779,7 @@ class TestClientSerializerV2:
         assert JURISTIC_PERSON_TRUST in serializer.fields.keys()
 
     def test_to_representation_sets_client_type(self):
+        self.identifier_type = IdentifierTypeFixtureFactory.create(index=2)
         client = IndividualClientFactory.build(
             juristic_person_individual__identifier_type=IdentifierType.objects.get(
                 type="Identity document"

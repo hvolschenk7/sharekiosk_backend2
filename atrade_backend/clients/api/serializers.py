@@ -88,27 +88,46 @@ def _get_identifier_type_mappings():
     """
     Mappings for identifier types that have been configured in the database.
     """
-    if IdentifierType.objects.count() > 3:
-        # Only three types are known at present. Expand mappings here if more are added later.
-        raise ValidationError(_("Unknown identifier type."), code="invalid_identifier")
-
-    id_doc = IdentifierType.objects.values_list("id", "type").get(
-        type="Identity document"
-    )
-    drivers_license = IdentifierType.objects.values_list("id", "type").get(
-        type="Driver's license"
-    )
-    passport = IdentifierType.objects.values_list("id", "type").get(
-        type="International passport"
-    )
-
     identifier_type_mappings = {
-        "I": (id_doc[0], id_doc[1]),
-        "R": (drivers_license[0], drivers_license[1]),
-        "P": (passport[0], passport[1]),
+        "I": "Identity document",
+        "R": "Driver's license",
+        "P": "International passport",
     }
 
-    return identifier_type_mappings
+    total_types = IdentifierType.objects.count()
+
+    if total_types > len(identifier_type_mappings):
+        # Unknown types exist for which we do not have mappings. Fail early.
+        raise ValidationError(
+            _(
+                "Unknown identifier types were found for which no mappings are configured"
+            ),
+            code="invalid_identifier",
+        )
+
+    mappings_found = {}
+
+    for key, value in identifier_type_mappings.items():
+        try:
+            id_, type_ = IdentifierType.objects.values_list("id", "type").get(
+                type=value
+            )
+            mappings_found[key] = (id_, type_)
+
+        except IdentifierType.DoesNotExist:
+            # Missing ID type - ignore
+            pass
+
+    if total_types != len(mappings_found):
+        # Unknown types exist for which we do not have mappings. Fail early.
+        raise ValidationError(
+            _(
+                "Unknown identifier types were found for which no mappings are configured"
+            ),
+            code="invalid_identifier",
+        )
+
+    return mappings_found
 
 
 def get_identifier_type_id(id_type):
@@ -863,7 +882,9 @@ class MarketOrderListInputSerializerV1(serializers.Serializer):
             raise e
 
 
-class MarketOrderSerializerV1(DataProcessingSerializerMixin, serializers.ModelSerializer):
+class MarketOrderSerializerV1(
+    DataProcessingSerializerMixin, serializers.ModelSerializer
+):
     account_id = serializers.CharField(
         max_length=10, validators=[isdigit], read_only=True
     )
@@ -925,7 +946,9 @@ class MarketOrderSerializerV1(DataProcessingSerializerMixin, serializers.ModelSe
         if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
             ret["order_term"] = "One day"
         elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
-            ret["order_term"] = f"{(instance.expire_date - instance.start_date.date()).days} days"
+            ret[
+                "order_term"
+            ] = f"{(instance.expire_date - instance.start_date.date()).days} days"
 
         ret["name"] = instance.security.name
         ret["estimate"] = instance.estimate

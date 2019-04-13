@@ -16,12 +16,11 @@ from .factories import (
     CompanyClientFactory,
     DocumentTypeFactory,
     DocumentFactory,
-    TrustClientFactory,
-)
+    TrustClientFactory)
 
 
 @pytest.fixture
-def individual_client_form_data(db, django_db_blocker):
+def individual_client_form_data(db, django_db_blocker, identifier_type_fixtures, client_group_fixtures):
     with django_db_blocker.unblock():
         identifier_type = IdentifierType.objects.get(type="Identity document")
         client_group = ClientGroup.objects.get(name="Regular")

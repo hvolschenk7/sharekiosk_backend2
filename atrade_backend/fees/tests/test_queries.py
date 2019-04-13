@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from atrade_backend.clients.models import ClientGroup
+from atrade_backend.clients.tests.factories import ClientGroupFixtureFactory
 from atrade_backend.core import utils
 from atrade_backend.fees.models import VAT, BrokerCommission, ExchangeFee, STT
 from atrade_backend.fees.tests.factories import VATFactory, BrokerCommissionFactory, ExchangeFeeFactory, STTFactory
@@ -11,11 +11,11 @@ from atrade_backend.fees.tests.factories import VATFactory, BrokerCommissionFact
 
 class TestBrokerCommissionQueryset:
     def test_get_commission_none_exists_returns_none(self):
-        cg = ClientGroup.objects.first()
+        cg = ClientGroupFixtureFactory.create()
         assert BrokerCommission.objects.get_commission_rate(100, cg.id) is None
 
     def test_get_commission_rate_none_exists_for_period_returns_none(self):
-        cg = ClientGroup.objects.first()
+        cg = ClientGroupFixtureFactory.create()
         today = timezone.now().date()
 
         BrokerCommissionFactory.create(
@@ -27,7 +27,7 @@ class TestBrokerCommissionQueryset:
         assert BrokerCommission.objects.get_commission_rate(100, cg.id) is None
 
     def test_get_commission_rate_for_period(self):
-        cg = ClientGroup.objects.first()
+        cg = ClientGroupFixtureFactory.create()
         today = timezone.now().date()
 
         comms = BrokerCommissionFactory.create(
@@ -41,7 +41,7 @@ class TestBrokerCommissionQueryset:
         assert BrokerCommission.objects.get_commission_rate(100, cg.id) == comms.rate
 
     def test_calc_commission(self):
-        cg = ClientGroup.objects.first()
+        cg = ClientGroupFixtureFactory.create()
         BrokerCommissionFactory.create(
             client_group=cg,
             lower_limit=None,

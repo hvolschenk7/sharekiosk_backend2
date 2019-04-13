@@ -228,10 +228,10 @@ class MarketOrderQueryset(models.QuerySet):
         total_quantity = Decimal(0.00)
         total_price = Decimal(0.00)
 
-        for order in orders:
-            if order[0]:  # Only consider orders that have been submitted to the market.
-                total_quantity += order[2]
-                total_price += order[2] * order[1]
+        for order_id, average_price, quantity_filled in orders:
+            if order_id:  # Only consider orders that have been submitted to the market.
+                total_quantity += quantity_filled
+                total_price += quantity_filled * average_price
 
         return total_price / total_quantity if total_quantity > 0.00 else Decimal(0.00)
 

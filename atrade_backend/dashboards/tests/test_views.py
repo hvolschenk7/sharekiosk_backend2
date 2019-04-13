@@ -7,7 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
-from ...clients.tests.factories import IndividualClientFactory
+from ...clients.tests.factories import IndividualClientFactory, IdentifierTypeFixtureFactory
 from ...conftest import wait_for_ajax
 from ...dashboards.views import (
     OverviewView,
@@ -39,7 +39,7 @@ class TestOverviewView:
         assert response.status_code == 200
 
     @pytest.mark.webtest
-    def test_ui_view(self, live_server, admin_browser):
+    def test_ui_view(self, live_server, admin_browser, client_group_fixtures):
         IndividualClientFactory.create_batch(
             3, client_group=ClientGroup.objects.get(name="Regular")
         )  # Three clients registered today
@@ -175,11 +175,13 @@ class TestStatsView:
             test_view.previous_period_start_date = timezone.now()
 
     def tests_count_all(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(2)
         test_view = self.ClientStatsView()
         assert test_view.count_all == 2
 
     def test_count_before_period(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create()
         IndividualClientFactory.create(start=timezone.now() - timedelta(days=5))
         test_view = self.ClientStatsView()
@@ -188,6 +190,7 @@ class TestStatsView:
         assert test_view.count_before_period == 1
 
     def test_count_period(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(2)
         IndividualClientFactory.create(start=timezone.now() - timedelta(days=5))
         test_view = self.ClientStatsView()
@@ -196,6 +199,7 @@ class TestStatsView:
         assert test_view.count_period == 2
 
     def test_count_previous_period(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(2)
         IndividualClientFactory.create(start=timezone.now() - timedelta(days=7))
         test_view = self.ClientStatsView()
@@ -205,6 +209,7 @@ class TestStatsView:
         assert test_view.count_previous_period == 1
 
     def test_change_percentage_period(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(2)
         IndividualClientFactory.create_batch(
             1, start=timezone.now() - timedelta(days=7)
@@ -216,6 +221,7 @@ class TestStatsView:
         assert test_view.change_percentage == 200.0
 
     def test_change_percentage_total(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(1)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -226,6 +232,7 @@ class TestStatsView:
         assert test_view.change_percentage == 50.0
 
     def test_data_period(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -240,6 +247,7 @@ class TestStatsView:
         assert test_view.data == [2, 3]
 
     def test_data_total(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -253,6 +261,7 @@ class TestStatsView:
         assert test_view.data == [3, 6]
 
     def test_get_data(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -267,6 +276,7 @@ class TestStatsView:
         assert test_view.get_data() == [[3, 6]]
 
     def test_get_labels(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -280,6 +290,7 @@ class TestStatsView:
         assert test_view.get_labels() == [0, 1, 2]
 
     def test_get_context_data(self):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -302,6 +313,7 @@ class TestStatsView:
         assert self.ClientStatsView().get_providers() == ["Client"]
 
     def test_get(self, rf):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(3)
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
@@ -339,6 +351,7 @@ class TestFicaComplianceChartView:
         assert response.status_code == 200
 
     def test_get(self, rf, admin_user):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(
             2, juristic_person_individual__fica_compliant=True
         )
@@ -377,7 +390,8 @@ class TestClientGroupChartView:
         response = ClientGroupChartView.as_view()(request)
         assert response.status_code == 200
 
-    def test_get(self, rf, admin_user):
+    def test_get(self, rf, admin_user, client_group_fixtures):
+        IdentifierTypeFixtureFactory.create(index=2)
         IndividualClientFactory.create_batch(
             2, client_group=ClientGroup.objects.get(name="Regular")
         )

@@ -15,7 +15,7 @@ def zanibal_user_data_sample():
 
 
 @pytest.fixture
-def zanibal_individual_data_sample():
+def zanibal_individual_data_sample(client_group_fixtures, identifier_type_fixtures):
     return {
         "accountOpened": 1528412400000,
         "active": True,

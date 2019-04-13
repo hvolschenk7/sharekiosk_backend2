@@ -6,7 +6,7 @@ from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.models import Client, IdentifierType
-from atrade_backend.clients.tests.factories import BankFactory, IndividualFactory
+from atrade_backend.clients.tests.factories import IndividualFactory
 from atrade_backend.zanibal.utils import (
     get_date_from_zanibal_timestamp,
     get_zanibal_timestamp_from_date,
@@ -41,13 +41,13 @@ class TestBankMigrationSerializerV1:
 
             serializer._to_internal_value_pre({"name": "Unknown"})
 
-    def test_to_internal_value_pre_name_auto_suffix(self):
+    def test_to_internal_value_pre_name_auto_suffix(self, bank_fixtures):
         serializer = BankMigrationSerializerV1()
         assert serializer._to_internal_value_pre({"name": "CAPITEC"}) == {
             "name": "Capitec Bank"
         }
 
-    def test_to_internal_value_pre_name_firstrand(self):
+    def test_to_internal_value_pre_name_firstrand(self, bank_fixtures):
         serializer = BankMigrationSerializerV1()
         assert serializer._to_internal_value_pre({"name": "Firstrand Bank"}) == {
             "name": "FNB"
@@ -56,13 +56,13 @@ class TestBankMigrationSerializerV1:
             "name": "FNB"
         }
 
-    def test_to_internal_value_pre_name_rmb(self):
+    def test_to_internal_value_pre_name_rmb(self, bank_fixtures):
         serializer = BankMigrationSerializerV1()
         assert serializer._to_internal_value_pre({"name": "rmb"}) == {
             "name": "RMB Private Bank"
         }
 
-    def test_to_internal_value_pre_name_others(self):
+    def test_to_internal_value_pre_name_others(self, bank_fixtures):
         serializer = BankMigrationSerializerV1()
         assert serializer._to_internal_value_pre({"name": "others banks"}) == {
             "name": "Other"
@@ -71,7 +71,7 @@ class TestBankMigrationSerializerV1:
 
 class TestBankAccountMigrationSerializerV1:
     def test_to_internal_value_pre_sets_account_holder_from_label(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures
     ):
         del zanibal_individual_data_sample["setttlementBankAccountName"]
 
@@ -81,7 +81,7 @@ class TestBankAccountMigrationSerializerV1:
         assert ret["account_holder"] == "JOHN DANIEL DOE"
 
     def test_to_internal_value_pre_sets_account_holder_from_names(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures
     ):
         del zanibal_individual_data_sample["setttlementBankAccountName"]
         del zanibal_individual_data_sample["label"]
@@ -244,7 +244,7 @@ class TestJuristicPersonMigrationSerializerV1:
         assert serializer.validate_tax_number("N/A") is ""
 
     def test_to_internal_value_copies_residential_address_to_postal_address_if_required_individual(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
     ):
         serializer = IndividualMigrationSerializerV1()
 
@@ -253,7 +253,7 @@ class TestJuristicPersonMigrationSerializerV1:
         assert ret["postal_address"] == ret["residential_address"]
 
     def test_to_internal_value_copies_residential_address_to_postal_address_if_required_company(
-        self, zanibal_organization_data_sample
+        self, zanibal_organization_data_sample, bank_fixtures
     ):
         serializer = CompanyMigrationSerializerV1()
         del zanibal_organization_data_sample["secondaryAddress1"]
@@ -267,7 +267,7 @@ class TestJuristicPersonMigrationSerializerV1:
         assert ret["postal_address"] == ret["residential_address"]
 
     def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_individual(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
     ):
         del zanibal_individual_data_sample["primaryCountry"]
 
@@ -277,7 +277,7 @@ class TestJuristicPersonMigrationSerializerV1:
         assert data["residential_address"]["country"] == "ZA"
 
     def test_to_internal_value_sets_address_country_to_country_of_domicile_if_required_company(
-        self, zanibal_organization_data_sample
+        self, zanibal_organization_data_sample, bank_fixtures
     ):
         del zanibal_organization_data_sample["primaryCountry"]
 
@@ -287,7 +287,7 @@ class TestJuristicPersonMigrationSerializerV1:
         assert data["residential_address"]["country"] == "US"
 
     def test_to_internal_value_no_bank_details_raises_validation_error(
-        self, zanibal_organization_data_sample
+        self, zanibal_organization_data_sample, bank_fixtures
     ):
         with pytest.raises(ValidationError):
             zanibal_organization_data_sample = {
@@ -328,7 +328,7 @@ class TestIndividualMigrationSerializerV1:
         assert serializer._generate_date_of_birth_from_id({}) is None
 
     def test_to_internal_value_pre_sets_birth_date(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
     ):
         zanibal_individual_data_sample.pop("birthDate")
         serializer = IndividualMigrationSerializerV1()
@@ -338,7 +338,7 @@ class TestIndividualMigrationSerializerV1:
         )
 
     def test_to_internal_value_pre_converts_zanibal_timestamp_to_date(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
     ):
         serializer = IndividualMigrationSerializerV1()
 
@@ -352,7 +352,7 @@ class TestIndividualMigrationSerializerV1:
         )
 
     def test_to_internal_value_pre_sets_date_of_death_for_deceased_estates(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
     ):
         test_prefixes = ["E/L", "Estate late"]
         orig_label = zanibal_individual_data_sample["label"]
@@ -364,7 +364,7 @@ class TestIndividualMigrationSerializerV1:
             ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
             assert "date_of_death" in ret
 
-    def test_to_representation_converts_date_to_zanibal_timestamp(self):
+    def test_to_representation_converts_date_to_zanibal_timestamp(self, identifier_type_fixtures):
         serializer = IndividualMigrationSerializerV1()
         individual = IndividualFactory.build()
 
@@ -375,7 +375,7 @@ class TestIndividualMigrationSerializerV1:
             individual.date_of_birth
         )
 
-    def test_to_representation_maps_identifier_type(self):
+    def test_to_representation_maps_identifier_type(self, identifier_type_fixtures):
         serializer = IndividualMigrationSerializerV1()
         individual = IndividualFactory.build(
             identifier_type=IdentifierType.objects.get(type="Identity document")
@@ -386,7 +386,7 @@ class TestIndividualMigrationSerializerV1:
 
 class TestCompanyMigrationSerializerV1:
     def test_to_internal_value_pre_defaults_tax_year_end(
-        self, zanibal_organization_data_sample
+        self, zanibal_organization_data_sample, bank_fixtures
     ):
         serializer = CompanyMigrationSerializerV1()
 
@@ -395,7 +395,7 @@ class TestCompanyMigrationSerializerV1:
         assert ret["tax_year_end"] == "0228"
 
     def test_to_internal_value_pre_sets_main_contact_details(
-        self, zanibal_organization_data_sample
+        self, zanibal_organization_data_sample, bank_fixtures
     ):
         serializer = CompanyMigrationSerializerV1()
 
@@ -406,7 +406,7 @@ class TestCompanyMigrationSerializerV1:
             for field in ["first_name", "last_name", "cell_phone", "email_address"]
         )
 
-    def test_to_internal_value_scrambles_data(self, zanibal_organization_data_sample):
+    def test_to_internal_value_scrambles_data(self, zanibal_organization_data_sample, bank_fixtures):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1()
 
@@ -416,7 +416,7 @@ class TestCompanyMigrationSerializerV1:
 
 
 class TestTrustMigrationSerializerV1:
-    def test_scramble_data(self, zanibal_organization_data_sample):
+    def test_scramble_data(self, zanibal_organization_data_sample, bank_fixtures):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
@@ -445,7 +445,7 @@ class TestClientMigrationSerializerV1:
         assert serializer.validate_dWTExemptCd("824") == ""
 
     def test_validate_individual_leaves_existing_dwt_combination_as_is(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures, client_group_fixtures
     ):
 
         zanibal_individual_data_sample["dWTExemptCd"] = "123"
@@ -458,7 +458,7 @@ class TestClientMigrationSerializerV1:
         assert attrs["dwt_exemption_code"] == "123"
         assert attrs["dwt_percentage"] == 10
 
-    def test_validate_company_fix_dwt(self, zanibal_organization_data_sample):
+    def test_validate_company_fix_dwt(self, zanibal_organization_data_sample, bank_fixtures, client_group_fixtures):
         serializer = ClientMigrationSerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
@@ -466,7 +466,8 @@ class TestClientMigrationSerializerV1:
         assert attrs["dwt_percentage"] == 0
 
     def test_flat_data_serialization(
-        self, zanibal_individual_data_sample, zanibal_organization_data_sample
+        self, zanibal_individual_data_sample, zanibal_organization_data_sample, bank_fixtures, identifier_type_fixtures,
+        client_group_fixtures
     ):
 
         for data_sample in [
@@ -556,7 +557,7 @@ class TestClientMigrationSerializerV1:
                 )  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
-        self, zanibal_individual_data_sample
+        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures, client_group_fixtures
     ):
         # Use sample Zanibal REST API data to create a new client instance
         serializer = ClientMigrationSerializerV1(data=zanibal_individual_data_sample)

@@ -1,8 +1,8 @@
+import os
 import random
 from datetime import datetime
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.cache import cache
 
 import factory.fuzzy
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -13,6 +13,7 @@ from djangoyearlessdate.helpers import YearlessDate
 from faker import Faker
 from faker_e164.providers import E164Provider
 
+from atrade_backend.core.tests.factories import FixtureFactory
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.users.tests.factories import UserFactory
 from ...clients.models import (
@@ -39,41 +40,24 @@ from ...clients.models import (
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
 
-
-def get_bank_names():
-    banks = cache.get("bank_names", None)
-    if banks is None:
-        banks = [bank.name for bank in Bank.objects.all()]
-        cache.set("bank_names", banks)
-
-    return banks
+root = os.path.dirname(__file__).rsplit('/', 1)[0]
 
 
-def get_identifier_types():
-    types = cache.get("identifier_types", None)
-    if types is None:
-        types = [id_type.type for id_type in IdentifierType.objects.all()]
-        cache.set("identifier_types", types)
+class BankFixtureFactory(FixtureFactory):
+    file_path = f"{root}/fixtures/bank.json"
 
-    return types
-
-
-def get_client_groups():
-    groups = cache.get("client_groups", None)
-    if groups is None:
-        groups = [group.name for group in ClientGroup.objects.all()]
-        cache.set("client_groups", groups)
-
-    return groups
+    model = Bank
+    unique_fields = ("name",)
 
 
 class BankFactory(factory.DjangoModelFactory):
-    @factory.post_generation
-    def name(self, create, extracted, **kwargs):
-        if extracted is not None:
-            self.name = extracted
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        if not kwargs:
+            return BankFixtureFactory.create()
         else:
-            self.name = random.choice(get_bank_names())
+            return super()._create(model_class=model_class, *args, **kwargs)
 
     class Meta:
         model = Bank
@@ -86,7 +70,7 @@ class BankAccountFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["bank_name"] = Bank.objects.get(name=random.choice(get_bank_names()))
+        kwargs["bank_name"] = BankFixtureFactory.create()
 
         return manager.create(*args, **kwargs)
 
@@ -96,7 +80,7 @@ class BankAccountFactory(factory.DjangoModelFactory):
             self.bank_name = extracted
 
         elif create is False and getattr(self, "bank_name", None) is None:
-            self.bank_name = BankFactory.build()
+            self.bank_name = BankFixtureFactory.create()
 
     class Meta:
         model = BankAccount
@@ -217,25 +201,41 @@ class ContactFactory(factory.DjangoModelFactory):
         model = Contact
 
 
+class ClientGroupFixtureFactory(FixtureFactory):
+    file_path = f"{root}/fixtures/client_group.json"
+
+    model = ClientGroup
+    unique_fields = ("name",)
+
+
 class ClientGroupFactory(factory.DjangoModelFactory):
-    @factory.post_generation
-    def name(self, create, extracted, **kwargs):
-        if extracted is not None:
-            self.name = extracted
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        if not kwargs:
+            return ClientGroupFixtureFactory.create()
         else:
-            self.name = random.choice(get_client_groups())
+            return super()._create(model_class=model_class, *args, **kwargs)
 
     class Meta:
         model = ClientGroup
 
 
+class IdentifierTypeFixtureFactory(FixtureFactory):
+    file_path = f"{root}/fixtures/identifier_type.json"
+
+    model = IdentifierType
+    unique_fields = ("type",)
+
+
 class IdentifierTypeFactory(factory.DjangoModelFactory):
-    @factory.post_generation
-    def type(self, create, extracted, **kwargs):
-        if extracted is not None:
-            self.type = extracted
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        if not kwargs:
+            return IdentifierTypeFixtureFactory.create()
         else:
-            self.type = random.choice(get_identifier_types())
+            return super()._create(model_class=model_class, *args, **kwargs)
 
     class Meta:
         model = IdentifierType
@@ -256,9 +256,7 @@ class IndividualFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["identifier_type"] = IdentifierType.objects.get(
-            type=random.choice(get_identifier_types())
-        )
+        kwargs["identifier_type"] = IdentifierTypeFixtureFactory.create(index=2)
 
         return manager.create(*args, **kwargs)
 
@@ -268,7 +266,7 @@ class IndividualFactory(factory.DjangoModelFactory):
             self.identifier_type = extracted
 
         elif create is False and getattr(self, "identifier_type", None) is None:
-            self.identifier_type = IdentifierTypeFactory.build()
+            self.identifier_type = IdentifierTypeFixtureFactory.create(index=2)
 
     class Meta:
         model = Individual
@@ -338,9 +336,7 @@ class IndividualClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(
-            name=random.choice(get_client_groups())
-        )
+        kwargs["client_group"] = ClientGroupFixtureFactory.create()
 
         return manager.create(*args, **kwargs)
 
@@ -350,7 +346,7 @@ class IndividualClientFactory(factory.DjangoModelFactory):
             self.client_group = extracted
 
         elif create is False and getattr(self, "client_group", None) is None:
-            self.client_group = ClientGroupFactory.build()
+            self.client_group = ClientGroupFixtureFactory.create()
 
     class Meta:
         model = Client
@@ -370,9 +366,7 @@ class CompanyClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(
-            name=random.choice(get_client_groups())
-        )
+        kwargs["client_group"] = ClientGroupFixtureFactory.create()
 
         return manager.create(*args, **kwargs)
 
@@ -382,7 +376,7 @@ class CompanyClientFactory(factory.DjangoModelFactory):
             self.client_group = extracted
 
         elif create is False and getattr(self, "client_group", None) is None:
-            self.client_group = ClientGroupFactory.build()
+            self.client_group = ClientGroupFixtureFactory.create()
 
     class Meta:
         model = Client
@@ -402,9 +396,7 @@ class TrustClientFactory(factory.DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
-        kwargs["client_group"] = ClientGroup.objects.get(
-            name=random.choice(get_client_groups())
-        )
+        kwargs["client_group"] = ClientGroupFixtureFactory.create()
 
         return manager.create(*args, **kwargs)
 
@@ -414,7 +406,7 @@ class TrustClientFactory(factory.DjangoModelFactory):
             self.client_group = extracted
 
         elif create is False and getattr(self, "client_group", None) is None:
-            self.client_group = ClientGroupFactory.build()
+            self.client_group = ClientGroupFixtureFactory.create()
 
     class Meta:
         model = Client
