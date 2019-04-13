@@ -6,14 +6,17 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0020_auto_20190411_1126'),
-    ]
+    dependencies = [("clients", "0020_auto_20190411_1126")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='transact_time',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(blank=True, help_text='Transaction time.', null=True, verbose_name='transact time'),
-        ),
+            model_name="marketorder",
+            name="transact_time",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                blank=True,
+                help_text="Transaction time.",
+                null=True,
+                verbose_name="transact time",
+            ),
+        )
     ]

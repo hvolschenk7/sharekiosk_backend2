@@ -40,7 +40,7 @@ from ...clients.models import (
 factory.Faker.add_provider(E164Provider)
 fake = Faker()
 
-root = os.path.dirname(__file__).rsplit('/', 1)[0]
+root = os.path.dirname(__file__).rsplit("/", 1)[0]
 
 
 class BankFixtureFactory(FixtureFactory):
@@ -51,7 +51,6 @@ class BankFixtureFactory(FixtureFactory):
 
 
 class BankFactory(factory.DjangoModelFactory):
-
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:
@@ -209,7 +208,6 @@ class ClientGroupFixtureFactory(FixtureFactory):
 
 
 class ClientGroupFactory(factory.DjangoModelFactory):
-
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:
@@ -229,7 +227,6 @@ class IdentifierTypeFixtureFactory(FixtureFactory):
 
 
 class IdentifierTypeFactory(factory.DjangoModelFactory):
-
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:

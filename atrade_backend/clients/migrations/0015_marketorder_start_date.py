@@ -6,14 +6,16 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0014_auto_20190410_2238'),
-    ]
+    dependencies = [("clients", "0014_auto_20190410_2238")]
 
     operations = [
         migrations.AddField(
-            model_name='marketorder',
-            name='start_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Start date for this order.', null=True, verbose_name='start date'),
-        ),
+            model_name="marketorder",
+            name="start_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                help_text="Start date for this order.",
+                null=True,
+                verbose_name="start date",
+            ),
+        )
     ]

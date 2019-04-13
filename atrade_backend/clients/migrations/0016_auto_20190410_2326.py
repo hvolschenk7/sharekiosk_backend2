@@ -8,14 +8,17 @@ from django.utils.timezone import utc
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0015_marketorder_start_date'),
-    ]
+    dependencies = [("clients", "0015_marketorder_start_date")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='start_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(default=datetime.datetime.now, help_text='Start date for this order.', null=True, verbose_name='start date'),
-        ),
+            model_name="marketorder",
+            name="start_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                default=datetime.datetime.now,
+                help_text="Start date for this order.",
+                null=True,
+                verbose_name="start date",
+            ),
+        )
     ]

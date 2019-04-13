@@ -6,34 +6,65 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0011_auto_20190410_1156'),
-    ]
+    dependencies = [("market", "0011_auto_20190410_1156")]
 
     operations = [
         migrations.AlterField(
-            model_name='executionreport',
-            name='last_price',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=2, help_text='Required. Last fill price (Rands).', max_digits=22, null=True, verbose_name='last price'),
+            model_name="executionreport",
+            name="last_price",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=2,
+                help_text="Required. Last fill price (Rands).",
+                max_digits=22,
+                null=True,
+                verbose_name="last price",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='last_quantity',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=2, help_text='Quantity filled on this leg of order.', max_digits=22, null=True, verbose_name='last quantity filled'),
+            model_name="executionreport",
+            name="last_quantity",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=2,
+                help_text="Quantity filled on this leg of order.",
+                max_digits=22,
+                null=True,
+                verbose_name="last quantity filled",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='price',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(decimal_places=2, help_text='Required. Order price (Rands).', max_digits=22, verbose_name='price'),
+            model_name="executionreport",
+            name="price",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                decimal_places=2,
+                help_text="Required. Order price (Rands).",
+                max_digits=22,
+                verbose_name="price",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='quantity_filled',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=2, help_text='Total quantity of all fills on order.', max_digits=22, null=True, verbose_name='quantity filled'),
+            model_name="executionreport",
+            name="quantity_filled",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=2,
+                help_text="Total quantity of all fills on order.",
+                max_digits=22,
+                null=True,
+                verbose_name="quantity filled",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='quantity_remaining',
-            field=atrade_backend.core.wtfix.fields.FIXDecimalField(blank=True, decimal_places=2, help_text='Number of unfilled shares that are still open for execution.', max_digits=22, null=True, verbose_name='quantity remaining'),
+            model_name="executionreport",
+            name="quantity_remaining",
+            field=atrade_backend.core.wtfix.fields.FIXDecimalField(
+                blank=True,
+                decimal_places=2,
+                help_text="Number of unfilled shares that are still open for execution.",
+                max_digits=22,
+                null=True,
+                verbose_name="quantity remaining",
+            ),
         ),
     ]

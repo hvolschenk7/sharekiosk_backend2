@@ -401,7 +401,9 @@ class TestCreateMarketOrderAPIViewV1:
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": security.id,
             "price": "3.75",
-            "quantity": utils.render_value(holdings[security.id].available_security + Decimal(1.00)),
+            "quantity": utils.render_value(
+                holdings[security.id].available_security + Decimal(1.00)
+            ),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
@@ -1111,7 +1113,10 @@ class TestRetrieveClientOrderDetailViewV1:
         proto_client_individual_with_holdings.save()
 
         security = None
-        for security_id, holdings in proto_client_individual_with_holdings.holdings.items():
+        for (
+            security_id,
+            holdings,
+        ) in proto_client_individual_with_holdings.holdings.items():
             if holdings.symbol != Holdings.CASH_SYMBOL:
                 security = Security.objects.get(id=security_id)
                 break

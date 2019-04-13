@@ -5,14 +5,17 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0019_auto_20190411_0601'),
-    ]
+    dependencies = [("clients", "0019_auto_20190411_0601")]
 
     operations = [
         migrations.AlterField(
-            model_name='cashinstruction',
-            name='amount',
-            field=models.DecimalField(decimal_places=2, help_text='Required. The amount that this instruction is for.', max_digits=18, verbose_name='amount'),
-        ),
+            model_name="cashinstruction",
+            name="amount",
+            field=models.DecimalField(
+                decimal_places=2,
+                help_text="Required. The amount that this instruction is for.",
+                max_digits=18,
+                verbose_name="amount",
+            ),
+        )
     ]

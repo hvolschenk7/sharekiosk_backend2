@@ -6,14 +6,17 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0014_remove_executionreport_expire_date'),
-    ]
+    dependencies = [("market", "0014_remove_executionreport_expire_date")]
 
     operations = [
         migrations.AlterField(
-            model_name='executionreport',
-            name='transact_time',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(blank=True, help_text='Transaction time.', null=True, verbose_name='transact time'),
-        ),
+            model_name="executionreport",
+            name="transact_time",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                blank=True,
+                help_text="Transaction time.",
+                null=True,
+                verbose_name="transact time",
+            ),
+        )
     ]

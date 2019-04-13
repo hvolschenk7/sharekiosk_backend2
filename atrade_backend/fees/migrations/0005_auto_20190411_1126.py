@@ -5,13 +5,14 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('fees', '0004_auto_20190411_0803'),
-    ]
+    dependencies = [("fees", "0004_auto_20190411_0803")]
 
     operations = [
         migrations.AlterModelOptions(
-            name='brokercommission',
-            options={'verbose_name': 'Broker commission', 'verbose_name_plural': 'Broker commissions'},
-        ),
+            name="brokercommission",
+            options={
+                "verbose_name": "Broker commission",
+                "verbose_name_plural": "Broker commissions",
+            },
+        )
     ]

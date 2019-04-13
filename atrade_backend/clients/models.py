@@ -1176,16 +1176,18 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if self.account_id is None:
             raise Holdings.DoesNotExist  # Short circuit optimization
 
-        kwargs = {
-            "account_id": self.account_id,
-        }
+        kwargs = {"account_id": self.account_id}
         if symbols is not None:
             kwargs["symbol__in"] = symbols
 
         security_holdings = {}
 
-        for holdings in Holdings.objects.filter(**kwargs).exclude(symbol=Holdings.CASH_SYMBOL):
-            security_id = Security.objects.values_list("id", flat=True).get(symbol=holdings.symbol)
+        for holdings in Holdings.objects.filter(**kwargs).exclude(
+            symbol=Holdings.CASH_SYMBOL
+        ):
+            security_id = Security.objects.values_list("id", flat=True).get(
+                symbol=holdings.symbol
+            )
             security_holdings[security_id] = holdings
 
         return security_holdings
@@ -1210,7 +1212,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         security_holdings = {}
         try:
-            for security_id, holdings in self._get_security_holdings(symbols=symbols).items():
+            for security_id, holdings in self._get_security_holdings(
+                symbols=symbols
+            ).items():
                 security_holdings[security_id] = getattr(holdings, type_)
 
             return security_holdings
@@ -2030,7 +2034,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     @property
     def estimate(self):
         try:
-            return fee_utils.calc_fee_estimate(self.quantity, self.price, self.side, self.client.client_group_id)
+            return fee_utils.calc_fee_estimate(
+                self.quantity, self.price, self.side, self.client.client_group_id
+            )
         except TypeError as e:
             raise ValidationError(f"Error calculating order value estimate: {e}") from e
 
@@ -2067,13 +2073,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 )
 
             delay = utils.delay_to_market_hours()
-            localtime = timezone.localtime().strftime('%H:%M:%S')
+            localtime = timezone.localtime().strftime("%H:%M:%S")
             if delay == 0:
-                message = (
-                    f"Submitted for immediate processing at {localtime}."
-                )
+                message = f"Submitted for immediate processing at {localtime}."
             else:
-                market_open_time = localtime + datetime.timedelta(minutes=delay / 1000 * 60)
+                market_open_time = localtime + datetime.timedelta(
+                    minutes=delay / 1000 * 60
+                )
                 message = (
                     f"Submitted for processing at {localtime} for when "
                     f"the market opens {naturalday(market_open_time, arg='%A')}.",
@@ -2143,11 +2149,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # Also need to send cancellation request to market.
                 delay = utils.delay_to_market_hours()
 
-                localtime = timezone.localtime().strftime('%H:%M:%S')
+                localtime = timezone.localtime().strftime("%H:%M:%S")
                 if delay == 0:
                     message = f"Submitted for immediate cancellation at {localtime}."
                 else:
-                    market_open_time = localtime + datetime.timedelta(minutes=delay / 1000 * 60)
+                    market_open_time = localtime + datetime.timedelta(
+                        minutes=delay / 1000 * 60
+                    )
                     message = (
                         f"Submitted for cancellation at {localtime} for when "
                         f"the market opens {naturalday(market_open_time, arg='%A')}.",
@@ -2251,8 +2259,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                             ),
                             code="insufficient_cash",
                             params={
-                                "required_estimate": utils.render_value(required_estimate),
-                                "available": utils.render_value(available)
+                                "required_estimate": utils.render_value(
+                                    required_estimate
+                                ),
+                                "available": utils.render_value(available),
                             },
                         )
                     }

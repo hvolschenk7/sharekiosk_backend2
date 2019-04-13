@@ -13,40 +13,119 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('fees', '0005_auto_20190411_1126'),
+        ("fees", "0005_auto_20190411_1126"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='STT',
+            name="STT",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('start', models.DateField(blank=True, default=datetime.date.today, help_text='Read-only. Date on which this record was created.', null=True, verbose_name='start')),
-                ('end', models.DateField(blank=True, help_text='Date up until which this record was valid for. Blank if currently still active.', null=True, verbose_name='end')),
-                ('rate', models.DecimalField(decimal_places=2, help_text='Required. Rate at which the fee is charged. Expressed as a percentage.', max_digits=4, verbose_name='rate')),
-                ('created_by', atrade_backend.core.fields.AutoCreatedByField(editable=False, help_text='The user account that was used to create this object.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='created_stts', to=settings.AUTH_USER_MODEL)),
-                ('modified_by', atrade_backend.core.fields.AutoLastModifiedByField(editable=False, help_text='The user account that was used to modify this record last.', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='modified_stts', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "start",
+                    models.DateField(
+                        blank=True,
+                        default=datetime.date.today,
+                        help_text="Read-only. Date on which this record was created.",
+                        null=True,
+                        verbose_name="start",
+                    ),
+                ),
+                (
+                    "end",
+                    models.DateField(
+                        blank=True,
+                        help_text="Date up until which this record was valid for. Blank if currently still active.",
+                        null=True,
+                        verbose_name="end",
+                    ),
+                ),
+                (
+                    "rate",
+                    models.DecimalField(
+                        decimal_places=2,
+                        help_text="Required. Rate at which the fee is charged. Expressed as a percentage.",
+                        max_digits=4,
+                        verbose_name="rate",
+                    ),
+                ),
+                (
+                    "created_by",
+                    atrade_backend.core.fields.AutoCreatedByField(
+                        editable=False,
+                        help_text="The user account that was used to create this object.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="created_stts",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "modified_by",
+                    atrade_backend.core.fields.AutoLastModifiedByField(
+                        editable=False,
+                        help_text="The user account that was used to modify this record last.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="modified_stts",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
-            options={
-                'verbose_name': 'STT rate',
-                'verbose_name_plural': 'STT rates',
-            },
+            options={"verbose_name": "STT rate", "verbose_name_plural": "STT rates"},
         ),
         migrations.AlterField(
-            model_name='brokercommission',
-            name='rate',
-            field=models.DecimalField(decimal_places=2, help_text='Required. Rate at which the fee is charged. Expressed as a percentage.', max_digits=4, verbose_name='rate'),
+            model_name="brokercommission",
+            name="rate",
+            field=models.DecimalField(
+                decimal_places=2,
+                help_text="Required. Rate at which the fee is charged. Expressed as a percentage.",
+                max_digits=4,
+                verbose_name="rate",
+            ),
         ),
         migrations.AlterField(
-            model_name='exchangefee',
-            name='rate',
-            field=models.DecimalField(decimal_places=2, help_text='Required. Rate at which the fee is charged. Expressed as a percentage.', max_digits=4, verbose_name='rate'),
+            model_name="exchangefee",
+            name="rate",
+            field=models.DecimalField(
+                decimal_places=2,
+                help_text="Required. Rate at which the fee is charged. Expressed as a percentage.",
+                max_digits=4,
+                verbose_name="rate",
+            ),
         ),
         migrations.AlterField(
-            model_name='vat',
-            name='rate',
-            field=models.DecimalField(decimal_places=2, help_text='Required. Rate at which the fee is charged. Expressed as a percentage.', max_digits=4, verbose_name='rate'),
+            model_name="vat",
+            name="rate",
+            field=models.DecimalField(
+                decimal_places=2,
+                help_text="Required. Rate at which the fee is charged. Expressed as a percentage.",
+                max_digits=4,
+                verbose_name="rate",
+            ),
         ),
     ]

@@ -21,6 +21,7 @@ class FixtureFactoryMeta(type):
 
     See: https://stackoverflow.com/questions/128573/using-property-on-classmethods
     """
+
     _fixtures = None
 
     def __init__(cls, *args, **kwargs):

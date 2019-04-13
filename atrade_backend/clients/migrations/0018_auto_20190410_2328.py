@@ -7,14 +7,17 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0017_auto_20190410_2326'),
-    ]
+    dependencies = [("clients", "0017_auto_20190410_2326")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='start_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(default=django.utils.timezone.now, help_text='Start date for this order.', null=True, verbose_name='start date'),
-        ),
+            model_name="marketorder",
+            name="start_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                default=django.utils.timezone.now,
+                help_text="Start date for this order.",
+                null=True,
+                verbose_name="start date",
+            ),
+        )
     ]

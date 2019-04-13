@@ -28,7 +28,10 @@ from atrade_backend.clients.tests.factories import (
     CompanyFactory,
     TrustFactory,
     DocumentTypeFactory,
-    DocumentFactory, ClientGroupFixtureFactory, IdentifierTypeFixtureFactory)
+    DocumentFactory,
+    ClientGroupFixtureFactory,
+    IdentifierTypeFixtureFactory,
+)
 from atrade_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientSerializerV1,
@@ -143,17 +146,23 @@ def test_get_identifier_type_id_representation_driver(identifier_type_fixtures):
     assert get_identifier_type_representation(id_type) == "R"
 
 
-def test_get_identifier_type_id_representation_driver_full_text(identifier_type_fixtures):
+def test_get_identifier_type_id_representation_driver_full_text(
+    identifier_type_fixtures
+):
     id_type = IdentifierType.objects.get(type="Driver's license").type
     assert get_identifier_type_representation(id_type) == "R"
 
 
-def test_get_identifier_type_id_representation_id_document_full_text(identifier_type_fixtures):
+def test_get_identifier_type_id_representation_id_document_full_text(
+    identifier_type_fixtures
+):
     id_type = IdentifierType.objects.get(type="Identity document").type
     assert get_identifier_type_representation(id_type) == "I"
 
 
-def test_get_identifier_type_id_representation_passport_full_text(identifier_type_fixtures):
+def test_get_identifier_type_id_representation_passport_full_text(
+    identifier_type_fixtures
+):
     id_type = IdentifierType.objects.get(type="International passport").type
     assert get_identifier_type_representation(id_type) == "P"
 

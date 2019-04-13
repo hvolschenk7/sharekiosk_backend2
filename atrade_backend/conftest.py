@@ -15,8 +15,12 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from atrade_backend.brokers.tests.factories import BrokerFactory
 from atrade_backend.clickatell import utils
-from atrade_backend.clients.tests.factories import IndividualClientFactory, IdentifierTypeFixtureFactory, \
-    ClientGroupFixtureFactory, BankFixtureFactory
+from atrade_backend.clients.tests.factories import (
+    IndividualClientFactory,
+    IdentifierTypeFixtureFactory,
+    ClientGroupFixtureFactory,
+    BankFixtureFactory,
+)
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
 from atrade_backend.registry.signals import update_registry_client_record
@@ -41,7 +45,8 @@ from .clients.models import (
     ResidentialAddress,
     Trust,
     CashInstruction,
-    Document)
+    Document,
+)
 
 from django.core.management import call_command
 from selenium import webdriver

@@ -3,9 +3,7 @@ import random
 import factory
 from factory import DjangoModelFactory, Faker
 
-from atrade_backend.fees.models import (
-    VAT,
-    ExchangeFee, BrokerCommission, STT)
+from atrade_backend.fees.models import VAT, ExchangeFee, BrokerCommission, STT
 
 
 class BrokerCommissionFactory(DjangoModelFactory):
@@ -21,7 +19,7 @@ class BrokerCommissionFactory(DjangoModelFactory):
 
         lower_limit = getattr(self, "lower_limit", None)
         if lower_limit is not None:
-            self.upper_limit = lower_limit + random.randint(10_000, 100_000)
+            self.upper_limit = lower_limit + random.randint(10000, 100_000)
 
     class Meta:
         model = BrokerCommission
@@ -56,7 +54,7 @@ class ExchangeFeeFactory(DjangoModelFactory):
 
         lower_limit = getattr(self, "lower_limit", None)
         if lower_limit is not None:
-            self.upper_limit = lower_limit + random.randint(10_000, 100_000)
+            self.upper_limit = lower_limit + random.randint(10000, 100_000)
 
     class Meta:
         model = ExchangeFee

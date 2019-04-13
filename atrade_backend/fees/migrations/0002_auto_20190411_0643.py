@@ -5,14 +5,17 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('fees', '0001_initial'),
-    ]
+    dependencies = [("fees", "0001_initial")]
 
     operations = [
         migrations.AlterField(
-            model_name='vat',
-            name='rate',
-            field=models.DecimalField(decimal_places=2, help_text='Required. Rate at which value added tax (VAT) is charged. Expressed as a percentage.', max_digits=4, verbose_name='VAT rate'),
-        ),
+            model_name="vat",
+            name="rate",
+            field=models.DecimalField(
+                decimal_places=2,
+                help_text="Required. Rate at which value added tax (VAT) is charged. Expressed as a percentage.",
+                max_digits=4,
+                verbose_name="VAT rate",
+            ),
+        )
     ]

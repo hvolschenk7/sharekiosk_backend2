@@ -8,25 +8,59 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0018_auto_20190410_2328'),
-    ]
+    dependencies = [("clients", "0018_auto_20190410_2328")]
 
     operations = [
         migrations.AlterField(
-            model_name='marketorder',
-            name='expire_date',
+            model_name="marketorder",
+            name="expire_date",
             # field=atrade_backend.core.wtfix.fields.FIXDateField(default=atrade_backend.clients.models.ten_days_from_now, help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
-            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                help_text="Date on which this order expires.",
+                null=True,
+                verbose_name="expire date",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketorder',
-            name='start_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(default=django.utils.timezone.now, help_text='Start date for this order.', verbose_name='start date'),
+            model_name="marketorder",
+            name="start_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                default=django.utils.timezone.now,
+                help_text="Start date for this order.",
+                verbose_name="start date",
+            ),
         ),
         migrations.AlterField(
-            model_name='marketorder',
-            name='status',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('b', 'Booked'), ('p', 'Pending'), ('r', 'Cancellation requested'), ('c', 'Cancelled (pre-submit)'), ('s', 'Submitted'), ('f', 'Failed'), ('0', 'New'), ('1', 'Partially filled'), ('2', 'Filled'), ('3', 'Done for day'), ('4', 'Cancelled'), ('5', 'Replaced'), ('6', 'Pending cancel'), ('7', 'Stopped'), ('8', 'Rejected'), ('9', 'Suspended'), ('A', 'Pending new'), ('B', 'Calculated'), ('C', 'Expired'), ('D', 'Accepted for bidding'), ('E', 'Pending replace')], default='b', help_text="Required. The order's current status.", max_length=1, verbose_name='status'),
+            model_name="marketorder",
+            name="status",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("b", "Booked"),
+                    ("p", "Pending"),
+                    ("r", "Cancellation requested"),
+                    ("c", "Cancelled (pre-submit)"),
+                    ("s", "Submitted"),
+                    ("f", "Failed"),
+                    ("0", "New"),
+                    ("1", "Partially filled"),
+                    ("2", "Filled"),
+                    ("3", "Done for day"),
+                    ("4", "Cancelled"),
+                    ("5", "Replaced"),
+                    ("6", "Pending cancel"),
+                    ("7", "Stopped"),
+                    ("8", "Rejected"),
+                    ("9", "Suspended"),
+                    ("A", "Pending new"),
+                    ("B", "Calculated"),
+                    ("C", "Expired"),
+                    ("D", "Accepted for bidding"),
+                    ("E", "Pending replace"),
+                ],
+                default="b",
+                help_text="Required. The order's current status.",
+                max_length=1,
+                verbose_name="status",
+            ),
         ),
     ]

@@ -389,7 +389,7 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         response = api_client.action(
             RegistryDocument(), ["CashInstructionSave"], params
         )
-        localtime = timezone.localtime().strftime('%H:%M:%S')
+        localtime = timezone.localtime().strftime("%H:%M:%S")
 
         if response["Result"] == 1:
             # Success

@@ -138,7 +138,9 @@ class TestNestedModelForm:
         assert contact.first_name == "John"
         assert contact.last_name == "Doe"
 
-    def test_get_nested_forms_edit_instances(self, individual_client_form_data, bank_fixtures):
+    def test_get_nested_forms_edit_instances(
+        self, individual_client_form_data, bank_fixtures
+    ):
 
         form_data = FlatJSONSerializer.flatten_json_data(
             individual_client_form_data, root_prefix="client"

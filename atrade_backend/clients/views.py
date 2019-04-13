@@ -309,7 +309,7 @@ class CashInstructionUpdateView(
         transition from 'New' to 'Pending'.
         """
         delay = utils.delay_to_market_hours()
-        localtime = timezone.localtime().strftime('%H:%M:%S')
+        localtime = timezone.localtime().strftime("%H:%M:%S")
         if delay == 0:
             message = f"Submitted for immediate processing at {localtime}."
         else:

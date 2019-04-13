@@ -32,7 +32,8 @@ from .serializers import (
     DocumentSerializerV1,
     CashInstructionSerializerV1,
     MarketOrderListInputSerializerV1,
-    MarketOrderSerializerV1)
+    MarketOrderSerializerV1,
+)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -605,9 +606,7 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
         serializer = self.get_serializer(instance)
 
         return JsonResultResponse(
-            True,
-            "Successfully retrieved order details.",
-            serializer.data
+            True, "Successfully retrieved order details.", serializer.data
         )
 
 
@@ -779,16 +778,11 @@ class RetrieveGoodTillDateChoicesV1(APIView):
     def get(self, request, *args, **kwargs):
         choices = []
         for choice in MarketOrder.GOOD_TILL_DATE_CHOICES:
-            choices.append(
-                {
-                    "id": choice[0],
-                    "text": choice[1]
-                }
-            )
+            choices.append({"id": choice[0], "text": choice[1]})
         return JsonResultResponse(
             True,
             _("The following 'good till date' choices have been configured"),
-            choices
+            choices,
         )
 
 

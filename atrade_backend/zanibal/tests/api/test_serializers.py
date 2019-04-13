@@ -364,7 +364,9 @@ class TestIndividualMigrationSerializerV1:
             ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
             assert "date_of_death" in ret
 
-    def test_to_representation_converts_date_to_zanibal_timestamp(self, identifier_type_fixtures):
+    def test_to_representation_converts_date_to_zanibal_timestamp(
+        self, identifier_type_fixtures
+    ):
         serializer = IndividualMigrationSerializerV1()
         individual = IndividualFactory.build()
 
@@ -406,7 +408,9 @@ class TestCompanyMigrationSerializerV1:
             for field in ["first_name", "last_name", "cell_phone", "email_address"]
         )
 
-    def test_to_internal_value_scrambles_data(self, zanibal_organization_data_sample, bank_fixtures):
+    def test_to_internal_value_scrambles_data(
+        self, zanibal_organization_data_sample, bank_fixtures
+    ):
         settings.ZANIBAL_DATA_SCRAMBLE = True
         serializer = CompanyMigrationSerializerV1()
 
@@ -445,7 +449,11 @@ class TestClientMigrationSerializerV1:
         assert serializer.validate_dWTExemptCd("824") == ""
 
     def test_validate_individual_leaves_existing_dwt_combination_as_is(
-        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures, client_group_fixtures
+        self,
+        zanibal_individual_data_sample,
+        bank_fixtures,
+        identifier_type_fixtures,
+        client_group_fixtures,
     ):
 
         zanibal_individual_data_sample["dWTExemptCd"] = "123"
@@ -458,7 +466,9 @@ class TestClientMigrationSerializerV1:
         assert attrs["dwt_exemption_code"] == "123"
         assert attrs["dwt_percentage"] == 10
 
-    def test_validate_company_fix_dwt(self, zanibal_organization_data_sample, bank_fixtures, client_group_fixtures):
+    def test_validate_company_fix_dwt(
+        self, zanibal_organization_data_sample, bank_fixtures, client_group_fixtures
+    ):
         serializer = ClientMigrationSerializerV1(data=zanibal_organization_data_sample)
         serializer.is_valid(raise_exception=True)
         attrs = serializer.validated_data
@@ -466,8 +476,12 @@ class TestClientMigrationSerializerV1:
         assert attrs["dwt_percentage"] == 0
 
     def test_flat_data_serialization(
-        self, zanibal_individual_data_sample, zanibal_organization_data_sample, bank_fixtures, identifier_type_fixtures,
-        client_group_fixtures
+        self,
+        zanibal_individual_data_sample,
+        zanibal_organization_data_sample,
+        bank_fixtures,
+        identifier_type_fixtures,
+        client_group_fixtures,
     ):
 
         for data_sample in [
@@ -557,7 +571,11 @@ class TestClientMigrationSerializerV1:
                 )  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
-        self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures, client_group_fixtures
+        self,
+        zanibal_individual_data_sample,
+        bank_fixtures,
+        identifier_type_fixtures,
+        client_group_fixtures,
     ):
         # Use sample Zanibal REST API data to create a new client instance
         serializer = ClientMigrationSerializerV1(data=zanibal_individual_data_sample)

@@ -323,10 +323,10 @@ class MarketOrderQueryset(models.QuerySet):
 
         for open_buy in open_buys:
             spent = Transaction.objects.filter(
-                    account_id=account_id,
-                    trade_id=open_buy.order_id,
-                    security_id=Transaction.CASH_ID,
-                ).aggregate(Sum("quantity"))["quantity__sum"]
+                account_id=account_id,
+                trade_id=open_buy.order_id,
+                security_id=Transaction.CASH_ID,
+            ).aggregate(Sum("quantity"))["quantity__sum"]
 
             spent = abs(spent) if spent is not None else Decimal(0.00)
 

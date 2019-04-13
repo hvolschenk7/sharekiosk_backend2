@@ -42,7 +42,14 @@ class TransactionAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
-    list_filter = ("symbol", "reporting_code", "last_update_time", "date", "created", "modified")
+    list_filter = (
+        "symbol",
+        "reporting_code",
+        "last_update_time",
+        "date",
+        "created",
+        "modified",
+    )
     ordering = ("-date",)
 
     search_fields = ("id", "trade_id", "account_id")

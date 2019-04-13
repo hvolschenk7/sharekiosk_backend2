@@ -22,7 +22,9 @@ class BrokerCommissionQueryset(models.QuerySet):
             return None
 
     def calc_commission(self, trade_value, client_group_id, broker_id=None):
-        rate = self.get_commission_rate(trade_value, broker_id=broker_id, client_group_id=client_group_id)
+        rate = self.get_commission_rate(
+            trade_value, broker_id=broker_id, client_group_id=client_group_id
+        )
         return Decimal(trade_value) * rate / 100 if rate else None
 
 
@@ -77,4 +79,3 @@ class VATQueryset(models.QuerySet):
     def calc_vat(self, value):
         rate = self.get_effective_rate()
         return Decimal(value) * rate / 100 if rate else None
-

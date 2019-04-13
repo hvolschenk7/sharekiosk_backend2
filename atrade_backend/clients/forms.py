@@ -522,7 +522,7 @@ class MarketOrderForm(ModelForm):
     good_till_date = ChoiceField(
         label="Good till date",
         choices=MarketOrder.GOOD_TILL_DATE_CHOICES,
-        help_text="Required. How long this order will be valid for."
+        help_text="Required. How long this order will be valid for.",
     )
 
     class Meta:

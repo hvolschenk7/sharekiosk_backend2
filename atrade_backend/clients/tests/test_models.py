@@ -953,7 +953,9 @@ class TestClientModel:
             proto_client_company = CompanyClientFactory.build(account_id=None)
             assert proto_client_company._get_security_holdings()
 
-    def test_get_security_holdings_returns_security_holdings(self, proto_client_individual_with_holdings):
+    def test_get_security_holdings_returns_security_holdings(
+        self, proto_client_individual_with_holdings
+    ):
         security = SecurityFactory.create()
 
         registry_holdings = HoldingsFactory.create(
@@ -969,7 +971,9 @@ class TestClientModel:
         holdings = proto_client_individual_with_holdings._get_security_holdings()
         assert len(holdings) == 2
 
-        holdings = proto_client_individual_with_holdings._get_security_holdings(symbols=[security.symbol])
+        holdings = proto_client_individual_with_holdings._get_security_holdings(
+            symbols=[security.symbol]
+        )
         assert len(holdings) == 1
         assert holdings[security.id].symbol == registry_holdings.symbol
 
@@ -989,14 +993,18 @@ class TestClientModel:
             == holdings.cash_balance
         )
 
-    def test_get_holdings_security_value_client_not_linked_returns_zero(self, proto_client_individual):
+    def test_get_holdings_security_value_client_not_linked_returns_zero(
+        self, proto_client_individual
+    ):
         available = proto_client_individual._get_holdings_security_value(
             "available_security"
         )
 
         assert len(available) == 0
 
-    def test_get_holdings_security_value_returns_security_holdings(self, proto_client_individual_with_holdings):
+    def test_get_holdings_security_value_returns_security_holdings(
+        self, proto_client_individual_with_holdings
+    ):
         security = SecurityFactory.create()
 
         holdings = HoldingsFactory.create(
@@ -1010,8 +1018,7 @@ class TestClientModel:
         )
 
         available = proto_client_individual_with_holdings._get_holdings_security_value(
-            "available_security",
-            symbols=[security.symbol]
+            "available_security", symbols=[security.symbol]
         )
 
         assert len(available) == 1
@@ -1055,7 +1062,9 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
-    def test_registry_security_available_returns_correct_amount(self, proto_client_individual_with_holdings):
+    def test_registry_security_available_returns_correct_amount(
+        self, proto_client_individual_with_holdings
+    ):
         security = SecurityFactory.create()
 
         holdings = HoldingsFactory.create(
@@ -1085,7 +1094,9 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
-    def test_registry_security_locked_returns_correct_amount(self, proto_client_individual_with_holdings):
+    def test_registry_security_locked_returns_correct_amount(
+        self, proto_client_individual_with_holdings
+    ):
         security = SecurityFactory.create()
 
         holdings = HoldingsFactory.create(
@@ -1115,7 +1126,9 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
-    def test_registry_security_balance_returns_correct_amount(self, proto_client_individual_with_holdings):
+    def test_registry_security_balance_returns_correct_amount(
+        self, proto_client_individual_with_holdings
+    ):
         security = SecurityFactory.create()
 
         holdings = HoldingsFactory.create(
@@ -1500,8 +1513,7 @@ class TestIdentifierType:
 
     def test_save_sets_first_default(self):
         current_default = IdentifierTypeFactory.create(
-            type="Current ID type",
-            default=False
+            type="Current ID type", default=False
         )
 
         proto_new_default = IdentifierTypeFactory.build(
@@ -1528,9 +1540,9 @@ class TestMarketOrder:
         exchange = trade_value * 0.92 / 100 * 1.15
         stt = trade_value * 0.25 / 100
 
-        assert utils.round_decimal(order.estimate) == utils.round_decimal(Decimal(
-            trade_value + brokes + exchange + stt
-        ))
+        assert utils.round_decimal(order.estimate) == utils.round_decimal(
+            Decimal(trade_value + brokes + exchange + stt)
+        )
 
     def test_estimate_sell(self, fee_fixtures):
         order = MarketOrderFactory.build(
@@ -1541,9 +1553,9 @@ class TestMarketOrder:
         brokes = trade_value * 0.60 / 100 * 1.15
         exchange = trade_value * 0.92 / 100 * 1.15
 
-        assert utils.round_decimal(order.estimate) == utils.round_decimal(Decimal(
-            trade_value + brokes + exchange
-        ))
+        assert utils.round_decimal(order.estimate) == utils.round_decimal(
+            Decimal(trade_value + brokes + exchange)
+        )
 
     def test_generate_fix_message_generates_correct_message(self):
         order = MarketOrderFactory.build()

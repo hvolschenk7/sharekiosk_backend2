@@ -7,24 +7,44 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0012_auto_20190410_2149'),
-    ]
+    dependencies = [("market", "0012_auto_20190410_2149")]
 
     operations = [
         migrations.AddField(
-            model_name='executionreport',
-            name='expire_date',
-            field=atrade_backend.core.wtfix.fields.FIXDateField(help_text='Date on which this order expires.', null=True, verbose_name='expire date'),
+            model_name="executionreport",
+            name="expire_date",
+            field=atrade_backend.core.wtfix.fields.FIXDateField(
+                help_text="Date on which this order expires.",
+                null=True,
+                verbose_name="expire date",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='time_in_force',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('0', 'Day'), ('1', 'Good till cancelled'), ('3', 'Immediate or cancel'), ('4', 'Fill or kill'), ('6', 'Good till date'), ('Y', 'All or none'), ('Z', 'At auction')], default='6', help_text='Required. Specified for how long order remains in effect.', max_length=1, verbose_name='time in force'),
+            model_name="executionreport",
+            name="time_in_force",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("0", "Day"),
+                    ("1", "Good till cancelled"),
+                    ("3", "Immediate or cancel"),
+                    ("4", "Fill or kill"),
+                    ("6", "Good till date"),
+                    ("Y", "All or none"),
+                    ("Z", "At auction"),
+                ],
+                default="6",
+                help_text="Required. Specified for how long order remains in effect.",
+                max_length=1,
+                verbose_name="time in force",
+            ),
         ),
         migrations.AlterField(
-            model_name='executionreport',
-            name='transact_time',
-            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(default=django.utils.timezone.now, help_text='Transaction time.', verbose_name='transact time'),
+            model_name="executionreport",
+            name="transact_time",
+            field=atrade_backend.core.wtfix.fields.FIXDateTimeField(
+                default=django.utils.timezone.now,
+                help_text="Transaction time.",
+                verbose_name="transact time",
+            ),
         ),
     ]

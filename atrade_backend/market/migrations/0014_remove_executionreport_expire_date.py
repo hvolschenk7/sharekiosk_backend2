@@ -5,13 +5,8 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0013_auto_20190410_2238'),
-    ]
+    dependencies = [("market", "0013_auto_20190410_2238")]
 
     operations = [
-        migrations.RemoveField(
-            model_name='executionreport',
-            name='expire_date',
-        ),
+        migrations.RemoveField(model_name="executionreport", name="expire_date")
     ]

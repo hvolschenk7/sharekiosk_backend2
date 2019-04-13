@@ -6,14 +6,26 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('market', '0015_auto_20190412_0843'),
-    ]
+    dependencies = [("market", "0015_auto_20190412_0843")]
 
     operations = [
         migrations.AlterField(
-            model_name='executionreport',
-            name='time_in_force',
-            field=atrade_backend.core.wtfix.fields.FIXCharField(choices=[('0', 'Day'), ('1', 'Good till cancelled'), ('3', 'Immediate or cancel'), ('4', 'Fill or kill'), ('6', 'Good till date'), ('Y', 'All or none'), ('Z', 'At auction')], default='0', help_text='Required. Specified for how long order remains in effect.', max_length=1, verbose_name='time in force'),
-        ),
+            model_name="executionreport",
+            name="time_in_force",
+            field=atrade_backend.core.wtfix.fields.FIXCharField(
+                choices=[
+                    ("0", "Day"),
+                    ("1", "Good till cancelled"),
+                    ("3", "Immediate or cancel"),
+                    ("4", "Fill or kill"),
+                    ("6", "Good till date"),
+                    ("Y", "All or none"),
+                    ("Z", "At auction"),
+                ],
+                default="0",
+                help_text="Required. Specified for how long order remains in effect.",
+                max_length=1,
+                verbose_name="time in force",
+            ),
+        )
     ]
