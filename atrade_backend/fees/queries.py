@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -19,7 +20,10 @@ class BrokerCommissionQueryset(models.QuerySet):
                 & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
             )
         except self.model.DoesNotExist:
-            return None
+            raise ImproperlyConfigured(
+                f"Broker commission tables are not configured for broker '{broker_id}', client group "
+                f"'{client_group_id}', and a trade value of {trade_value}."
+            )
 
     def calc_commission(self, trade_value, client_group_id, broker_id=None):
         rate = self.get_commission_rate(
@@ -40,7 +44,9 @@ class ExchangeFeeQueryset(models.QuerySet):
                 & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
             )
         except self.model.DoesNotExist:
-            return None
+            raise ImproperlyConfigured(
+                f"Exchange fee tables are not configured for a trade value of {trade_value}."
+            )
 
     def calc_fee(self, trade_value):
         rate = self.get_fee_rate(trade_value)
@@ -57,7 +63,9 @@ class STTQueryset(models.QuerySet):
                 & (Q(end=None) | Q(end__gte=today))
             )
         except self.model.DoesNotExist:
-            return None
+            raise ImproperlyConfigured(
+                f"STT tables for calculating securities transfer tax have not been configured yet."
+            )
 
     def calc_stt(self, value):
         rate = self.get_effective_rate()
@@ -74,7 +82,9 @@ class VATQueryset(models.QuerySet):
                 & (Q(end=None) | Q(end__gte=today))
             )
         except self.model.DoesNotExist:
-            return None
+            raise ImproperlyConfigured(
+                f"VAT tables for calculating value-added tax have not been configured yet."
+            )
 
     def calc_vat(self, value):
         rate = self.get_effective_rate()

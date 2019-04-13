@@ -1278,6 +1278,18 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             abs(self._get_holdings_cash_value("locked_cash")) * -1
         )  # Locked cash should always be negative
 
+    @cached_property
+    def unsettled_buy_orders_cash_locked(self):
+        """
+        Cash that remain locked for the unsettled portions of buy orders.
+        :return:
+        """
+        unsettled_buys = MarketOrder.objects.unsettled_orders_quantity_remaining(
+            self.id, MarketOrder.SIDE_CHOICES.buy, cash=True
+        )
+
+        return sum(cash for cash in unsettled_buys.values())
+
     def registry_security_locked(self, symbols=None):
         """
         :param: The list of symbols to check the availability for.
@@ -1361,10 +1373,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     @property
     def available_to_trade(self):
         """
-        :return: The amount that is actually available to trade at this moment, defined as the amount available
-        at the registry less any pending withdrawal instructions that have already been submitted.
+        :return: The amount that is actually available to trade at this moment, defined as:
+
+            1.) the amount available at the registry; less
+
+            2.) any pending withdrawal instructions that have already been submitted; and
+
+            3.) any cash that remains locked due to unsettled 'Buy' orders.
         """
-        return self.registry_cash_available + self.pending_withdrawals
+        return self.registry_cash_available + self.pending_withdrawals - self.unsettled_buy_orders_cash_locked
 
     def _get_security_holdings_pair(self, security=None, holdings=None):
         """
@@ -2034,9 +2051,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     @property
     def estimate(self):
         try:
-            return fee_utils.calc_fee_estimate(
-                self.quantity, self.price, self.side, self.client.client_group_id
+            quantity = Decimal(self.quantity)
+            price = Decimal(self.price)
+
+            fees = fee_utils.calc_fee_estimate(
+                quantity, price, self.side, self.client.client_group_id
             )
+
+            if self.side == MarketOrder.SIDE_CHOICES.sell:
+                return (quantity * price) - fees
+            else:
+                return (quantity * price) + fees
+
         except TypeError as e:
             raise ValidationError(f"Error calculating order value estimate: {e}") from e
 

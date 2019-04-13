@@ -154,7 +154,7 @@ class TestMarketOrderQueryset:
             MarketOrder.objects.weighted_average_price(client.id, security.id)
         ) == float((10 * 10 + 20 * 20) / 30)
 
-    def test_unsettled_buys(self):
+    def test_unsettled_orders(self):
 
         security = SecurityFactory.create()
         client = CompanyClientFactory.create()
@@ -201,12 +201,21 @@ class TestMarketOrderQueryset:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        open_buys = MarketOrder.objects.unsettled_buys(client.id)
+        open_buys = MarketOrder.objects.unsettled_orders(
+            client.id, MarketOrder.SIDE_CHOICES.buy
+        )
         assert len(open_buys) == 1
 
         assert open_buys[0] == open_buy
 
-    def test_unsettled_buys_locked_cash_no_transactions_equals_full_estimate(
+        open_sells = MarketOrder.objects.unsettled_orders(
+            client.id, MarketOrder.SIDE_CHOICES.sell
+        )
+        assert len(open_sells) == 1
+
+        assert open_sells[0] == open_sell
+
+    def test_unsettled_orders_quantity_remaining_buy_with_no_settled_legs_equals_full_estimate(
         self, fee_fixtures
     ):
 
@@ -228,10 +237,14 @@ class TestMarketOrderQueryset:
             expire_date=today + timedelta(days=1),
         )
 
-        locked_cash = MarketOrder.objects.unsettled_buys_locked_cash(client.id)
-        assert locked_cash == open_buy.estimate
+        locked_cash = MarketOrder.objects.unsettled_orders_quantity_remaining(
+            client.id, MarketOrder.SIDE_CHOICES.buy
+        )
+        assert locked_cash[open_buy.id] == open_buy.estimate
 
-    def test_unsettled_buys_locked_cash(self, fee_fixtures):
+    def test_unsettled_orders_quantity_remaining_buy_calculates_locked_cash(
+        self, fee_fixtures
+    ):
 
         security = SecurityFactory.create()
         client = CompanyClientFactory.create(
@@ -251,26 +264,35 @@ class TestMarketOrderQueryset:
             expire_date=today + timedelta(days=1),
         )
 
-        TransactionFactory.create(
+        TransactionFactory.create(  # Some cash-related transaction
             account_id=client.account_id,
             trade_id=open_buy.order_id,
-            security_id=Transaction.CASH_ID,
+            symbol=Transaction.CASH_SYMBOL,
             quantity=1.00,
         )
 
-        TransactionFactory.create(
+        TransactionFactory.create(  # Some cash-related transaction
             account_id=client.account_id,
             trade_id=open_buy.order_id,
-            security_id=Transaction.CASH_ID,
+            symbol=Transaction.CASH_SYMBOL,
             quantity=2.00,
         )
 
-        TransactionFactory.create(
+        TransactionFactory.create(  # Some cash-related transaction
             account_id=client.account_id,
             trade_id=open_buy.order_id,
-            security_id=Transaction.CASH_ID,
+            symbol=Transaction.CASH_SYMBOL,
             quantity=2.00,
         )
 
-        locked_cash = MarketOrder.objects.unsettled_buys_locked_cash(client.id)
-        assert locked_cash == open_buy.estimate - Decimal(5.00)
+        TransactionFactory.create(  # Security-related transaction
+            account_id=client.account_id,
+            trade_id=open_buy.order_id,
+            symbol=security.symbol,
+            quantity=20,
+        )
+
+        locked_cash = MarketOrder.objects.unsettled_orders_quantity_remaining(
+            client.id, MarketOrder.SIDE_CHOICES.buy, cash=True
+        )
+        assert locked_cash[open_buy.id] == open_buy.estimate - Decimal(5.00)

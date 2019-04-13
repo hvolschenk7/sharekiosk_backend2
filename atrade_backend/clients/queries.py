@@ -272,9 +272,9 @@ class MarketOrderQueryset(models.QuerySet):
 
         return self.filter(query).order_by("-transact_time")
 
-    def unsettled_buys(self, client_id):
+    def unsettled_orders(self, client_id, side):
         """
-        Find all 'Buy' side MarketOrders that have not been settled yet.
+        Find all MarketOrders for the provided client and side that have not been settled yet.
 
         Unsettled or 'open' orders are ones that:
 
@@ -289,27 +289,40 @@ class MarketOrderQueryset(models.QuerySet):
 
         today = timezone.now().date()
 
-        open_buys = self.filter(
-            client_id=client_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            expire_date__gte=today,
+        open_orders = self.filter(
+            client_id=client_id, side=side, expire_date__gte=today
         ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
 
-        return open_buys
+        return open_orders
 
-    def unsettled_buys_locked_cash(self, client_id):
+    def unsettled_orders_quantity_remaining(self, client_id, side, cash=True):
         """
-        Calculate the amount of cash remaining that should be locked for each unsettled order.
+        Calculate the quantity remaining (either cash or shares), after all transactions that have already
+        settled one ore more legs of the order have been taken into account.
 
-        The calculation is MarketOrder.estimate - cash used to fill each leg of the order, determined as follows:
+        The approach for calculating the quantity is as follows:
 
-            1.) look up registry Transactions with the same order_id / trade_id as the order; and
+            1.) look up registry Transactions with the same order_id / trade_id as the open MarketOrder(s); and
 
-            2.) add up all of the cash used in each transaction.
+            2.) add up all of the quantities in each matching Transaction; then
 
-            3.) deduct the total from MarketOrder.estimate
+            3.) deduct the Transaction sub-total from the total quantity for the MarketOrder.
 
-        :return: The amount of cash still required for unsettled buys.
+        The final calculations differ slighlty depending on whether we are accounting for cash or shares:
+
+            a.) If cash=True, then the quantity will be:
+
+                MarketOrder.estimate - cash used to fill each leg of the order
+
+            b.) If cash=False, then the quantity of shares that should still be locked will be calculated as:
+
+                MarketOrder.quantity - quantity of each transaction (representing a separate leg of the trade).
+
+        :param client_id: The client to retrieve the orders for.
+        :param side: Whether to find unsettled 'Buy' or 'Sell' side orders.
+        :param cash: Whether the quantity being calculated is remaining cash or unsettled shares.
+
+        :return: A dictionary of {MarketOrder.id: unsettled quantity}.
         """
         from atrade_backend.clients.models import Client
 
@@ -317,20 +330,34 @@ class MarketOrderQueryset(models.QuerySet):
             id=client_id
         )
 
-        open_buys = self.unsettled_buys(client_id)
+        open_orders = self.unsettled_orders(client_id, side)
 
-        total_remaining = Decimal(0.00)
+        unsettled_balances = {}
 
-        for open_buy in open_buys:
-            spent = Transaction.objects.filter(
-                account_id=account_id,
-                trade_id=open_buy.order_id,
-                security_id=Transaction.CASH_ID,
-            ).aggregate(Sum("quantity"))["quantity__sum"]
+        if cash is True:
+            for open_order in open_orders:
+                cash_movement = Transaction.objects.filter(
+                    account_id=account_id,
+                    trade_id=open_order.order_id,
+                    symbol=Transaction.CASH_SYMBOL,
+                ).aggregate(Sum("quantity"))["quantity__sum"]
 
-            spent = abs(spent) if spent is not None else Decimal(0.00)
+                cash_movement = abs(cash_movement) if cash_movement is not None else Decimal(0.00)
 
-            remaining = open_buy.estimate - spent
-            total_remaining += remaining
+                unsettled_balances[open_order.id] = open_order.estimate - cash_movement
+        else:
+            for open_order in open_orders:
+                filled = (
+                    Transaction.objects.filter(
+                        account_id=account_id, trade_id=open_order.order_id
+                    )
+                    .exclude(security_id=Transaction.CASH_ID)
+                    .aggregate(Sum("quantity"))["quantity__sum"]
+                )
 
-        return total_remaining
+                if filled is None:
+                    filled = Decimal(0.00)
+
+                unsettled_balances[open_order.id] = open_order.quantity - filled
+
+        return unsettled_balances

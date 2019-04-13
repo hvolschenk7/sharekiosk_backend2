@@ -1,6 +1,8 @@
 from datetime import timedelta
 from decimal import Decimal
 
+import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
 from atrade_backend.clients.tests.factories import ClientGroupFixtureFactory
@@ -15,19 +17,22 @@ from atrade_backend.fees.tests.factories import (
 
 
 class TestBrokerCommissionQueryset:
-    def test_get_commission_none_exists_returns_none(self):
-        cg = ClientGroupFixtureFactory.create()
-        assert BrokerCommission.objects.get_commission_rate(100, cg.id) is None
+    def test_get_commission_none_exists_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+            cg = ClientGroupFixtureFactory.create()
+            BrokerCommission.objects.get_commission_rate(100, cg.id)
 
-    def test_get_commission_rate_none_exists_for_period_returns_none(self):
-        cg = ClientGroupFixtureFactory.create()
-        today = timezone.now().date()
+    def test_get_commission_rate_none_exists_for_period_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
 
-        BrokerCommissionFactory.create(
-            client_group=cg, start=None, end=today - timedelta(days=1)
-        )
+            cg = ClientGroupFixtureFactory.create()
+            today = timezone.now().date()
 
-        assert BrokerCommission.objects.get_commission_rate(100, cg.id) is None
+            BrokerCommissionFactory.create(
+                client_group=cg, start=None, end=today - timedelta(days=1)
+            )
+
+            BrokerCommission.objects.get_commission_rate(100, cg.id)
 
     def test_get_commission_rate_for_period(self):
         cg = ClientGroupFixtureFactory.create()
@@ -55,15 +60,18 @@ class TestBrokerCommissionQueryset:
 
 
 class TestExchangeFeeQueryset:
-    def test_get_fee_none_exists_returns_none(self):
-        assert ExchangeFee.objects.get_fee_rate(100) is None
+    def test_get_fee_none_exists_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+            ExchangeFee.objects.get_fee_rate(100)
 
-    def test_get_fee_rate_none_exists_for_period_returns_none(self):
-        today = timezone.now().date()
+    def test_get_fee_rate_none_exists_for_period_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
 
-        ExchangeFeeFactory.create(start=None, end=today - timedelta(days=1))
+            today = timezone.now().date()
 
-        assert ExchangeFee.objects.get_fee_rate(100) is None
+            ExchangeFeeFactory.create(start=None, end=today - timedelta(days=1))
+
+            ExchangeFee.objects.get_fee_rate(100)
 
     def test_get_fee_rate_for_period(self):
         today = timezone.now().date()
@@ -86,15 +94,18 @@ class TestExchangeFeeQueryset:
 
 
 class TestSTTQueryset:
-    def test_get_effective_rate_none_exists_returns_none(self):
-        assert STT.objects.get_effective_rate() is None
+    def test_get_effective_rate_none_exists_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+            STT.objects.get_effective_rate()
 
-    def test_get_effective_rate_none_exists_for_period_returns_none(self):
-        today = timezone.now().date()
+    def test_get_effective_rate_none_exists_for_period_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
 
-        STTFactory.create(start=None, end=today - timedelta(days=1))
+            today = timezone.now().date()
 
-        assert STT.objects.get_effective_rate() is None
+            STTFactory.create(start=None, end=today - timedelta(days=1))
+
+            STT.objects.get_effective_rate()
 
     def test_get_effective_rate_for_period(self):
         today = timezone.now().date()
@@ -116,15 +127,18 @@ class TestSTTQueryset:
 
 
 class TestVATQueryset:
-    def test_get_effective_rate_none_exists_returns_none(self):
-        assert VAT.objects.get_effective_rate() is None
+    def test_get_effective_rate_none_exists_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+            VAT.objects.get_effective_rate()
 
-    def test_get_effective_rate_none_exists_for_period_returns_none(self):
-        today = timezone.now().date()
+    def test_get_effective_rate_none_exists_for_period_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
 
-        VATFactory.create(start=None, end=today - timedelta(days=1))
+            today = timezone.now().date()
 
-        assert VAT.objects.get_effective_rate() is None
+            VATFactory.create(start=None, end=today - timedelta(days=1))
+
+            VAT.objects.get_effective_rate()
 
     def test_get_effective_rate_for_period(self):
         today = timezone.now().date()

@@ -22,5 +22,5 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
         else 0
     )
 
-    total = trade_value + broker_commission + exchange_fees + stt
+    total = broker_commission + exchange_fees + stt
     return utils.round_decimal(total)

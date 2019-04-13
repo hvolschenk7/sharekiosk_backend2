@@ -14,8 +14,8 @@ from wtfix.protocol.common import MsgType
 from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from atrade_backend.core import utils
 from atrade_backend.market.tests.factories import SecurityFactory
-from atrade_backend.registry.models import Holdings
-from atrade_backend.registry.tests.factories import HoldingsFactory
+from atrade_backend.registry.models import Holdings, Transaction
+from atrade_backend.registry.tests.factories import HoldingsFactory, TransactionFactory
 from atrade_backend.users.tests.factories import UserFactory
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
@@ -1094,6 +1094,32 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
+    def test_unsettled_buy_orders_cash_locked_returns_total_cash_locked_in_unsettled_buys(self, fee_fixtures):
+
+        client = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+        today = timezone.now().date()
+
+        partial_settle_buy = MarketOrderFactory.create(
+            client=client,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=20,  # Test: this amount has already settled
+            expire_date=today + timedelta(days=1),
+        )
+
+        TransactionFactory.create(
+            account_id=client.account_id,
+            trade_id=partial_settle_buy.order_id,
+            symbol=Transaction.CASH_SYMBOL,
+            quantity=20 * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
+        )
+
+        assert client.unsettled_buy_orders_cash_locked == partial_settle_buy.estimate - Decimal(20 * 10.00)
+
     def test_registry_security_locked_returns_correct_amount(
         self, proto_client_individual_with_holdings
     ):
@@ -1192,13 +1218,13 @@ class TestClientModel:
             withdrawal.amount, 2
         )
 
-    def test_available_to_trade(self):
+    def test_available_to_trade(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(123.45),
-            cash_balance=Decimal(123.45),
+            available_cash=Decimal(10_000),
+            cash_balance=Decimal(10_000),
         )
 
         withdrawal = CashInstructionFactory.create(
@@ -1208,10 +1234,32 @@ class TestClientModel:
             amount=-Decimal(10.00),
         )
 
+        security = SecurityFactory.create()
+        today = timezone.now().date()
+
+        partial_settle_buy = MarketOrderFactory.create(
+            client=proto_client_company,
+            security=security,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=20,  # Test: this amount has already settled
+            expire_date=today + timedelta(days=1),
+        )
+
+        TransactionFactory.create(
+            account_id=proto_client_company.account_id,
+            trade_id=partial_settle_buy.order_id,
+            symbol=Transaction.CASH_SYMBOL,
+            quantity=20 * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
+        )
+
         del proto_client_company.pending_withdrawals  # Clear cached property
+        del proto_client_company.unsettled_buy_orders_cash_locked  # Clear cached property
 
         assert round(proto_client_company.available_to_trade, 2) == round(
-            holdings.available_cash + withdrawal.amount, 2
+            holdings.available_cash + withdrawal.amount - partial_settle_buy.estimate + Decimal(20 * 10.00), 2
         )
 
     def test_get_security_holdings_pair_raises_exception_if_invalid_parameters(self):
@@ -1554,7 +1602,7 @@ class TestMarketOrder:
         exchange = trade_value * 0.92 / 100 * 1.15
 
         assert utils.round_decimal(order.estimate) == utils.round_decimal(
-            Decimal(trade_value + brokes + exchange)
+            Decimal(trade_value - brokes - exchange)
         )
 
     def test_generate_fix_message_generates_correct_message(self):
