@@ -8,43 +8,41 @@ class HoldingsAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "account_id",
-        "client_id",
-        "broker_id",
-        "last_update_time",
-        "status",
+        "security_id",
+        "symbol",
         "cash_balance",
         "available_cash",
         "locked_cash",
-        "security_id",
-        "symbol",
         "security_balance",
         "available_security",
         "locked_security",
+        "last_update_time",
         "created",
         "modified",
     )
-    list_filter = ("broker_id", "created", "modified", "last_update_time")
+    list_filter = ("symbol", "last_update_time", "created", "modified")
+    ordering = ("-last_update_time",)
+
+    search_fields = ("id", "account_id")
 
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = (
         "id",
+        "trade_id",
         "account_id",
-        "client_id",
-        "broker_id",
-        "broker_rep_id",
-        "last_update_time",
-        "security_id",
         "symbol",
-        "transaction_type",
+        "quantity",
+        "price",
         "reporting_code",
         "description",
         "date",
-        "quantity",
-        "price",
-        "trade_id",
+        "last_update_time",
         "created",
         "modified",
     )
-    list_filter = ("broker_id", "created", "modified", "last_update_time", "date")
+    list_filter = ("symbol", "reporting_code", "last_update_time", "date", "created", "modified")
+    ordering = ("-date",)
+
+    search_fields = ("id", "trade_id", "account_id")

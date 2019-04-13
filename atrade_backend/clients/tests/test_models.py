@@ -948,7 +948,32 @@ class TestClientModel:
         )
         assert proto_client_company._get_cash_holdings() == holdings
 
-    def test_get_holdings_cash_value_client_no_linked_returns_zero(self):
+    def test_get_security_holdings_client_no_linked_raises_exception(self):
+        with pytest.raises(Holdings.DoesNotExist):
+            proto_client_company = CompanyClientFactory.build(account_id=None)
+            assert proto_client_company._get_security_holdings()
+
+    def test_get_security_holdings_returns_security_holdings(self, proto_client_individual_with_holdings):
+        security = SecurityFactory.create()
+
+        registry_holdings = HoldingsFactory.create(
+            account_id=proto_client_individual_with_holdings.account_id,
+            client_id=proto_client_individual_with_holdings.client_id,
+            available_security=Decimal(25.00),
+            locked_security=Decimal(0.00),
+            security_balance=Decimal(25.00),
+            security_id=security.id,
+            symbol=security.symbol,
+        )
+
+        holdings = proto_client_individual_with_holdings._get_security_holdings()
+        assert len(holdings) == 2
+
+        holdings = proto_client_individual_with_holdings._get_security_holdings(symbols=[security.symbol])
+        assert len(holdings) == 1
+        assert holdings[security.id].symbol == registry_holdings.symbol
+
+    def test_get_holdings_cash_value_client_not_linked_returns_zero(self):
         proto_client_company = CompanyClientFactory.build(account_id=None)
         assert proto_client_company._get_holdings_cash_value(
             "available_cash"
@@ -963,6 +988,34 @@ class TestClientModel:
             proto_client_company._get_holdings_cash_value("cash_balance")
             == holdings.cash_balance
         )
+
+    def test_get_holdings_security_value_client_not_linked_returns_zero(self, proto_client_individual):
+        available = proto_client_individual._get_holdings_security_value(
+            "available_security"
+        )
+
+        assert len(available) == 0
+
+    def test_get_holdings_security_value_returns_security_holdings(self, proto_client_individual_with_holdings):
+        security = SecurityFactory.create()
+
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_individual_with_holdings.account_id,
+            client_id=proto_client_individual_with_holdings.client_id,
+            available_security=Decimal(25.00),
+            locked_security=Decimal(5.00),
+            security_balance=Decimal(30.00),
+            security_id=security.id,
+            symbol=security.symbol,
+        )
+
+        available = proto_client_individual_with_holdings._get_holdings_security_value(
+            "available_security",
+            symbols=[security.symbol]
+        )
+
+        assert len(available) == 1
+        assert available[security.id] == holdings.available_security
 
     def test_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1002,6 +1055,25 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
+    def test_registry_security_available_returns_correct_amount(self, proto_client_individual_with_holdings):
+        security = SecurityFactory.create()
+
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_individual_with_holdings.account_id,
+            client_id=proto_client_individual_with_holdings.client_id,
+            available_security=Decimal(25.00),
+            locked_security=Decimal(5.00),
+            security_balance=Decimal(30.00),
+            security_id=security.id,
+            symbol=security.symbol,
+        )
+
+        available = proto_client_individual_with_holdings.registry_security_available(
+            symbols=[security.symbol]
+        )
+
+        assert available[security.id] == holdings.available_security
+
     def test_registry_cash_locked_returns_negative_amount(self):
         proto_client_company = CompanyClientFactory.build()
         HoldingsFactory.create(
@@ -1013,6 +1085,25 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
+    def test_registry_security_locked_returns_correct_amount(self, proto_client_individual_with_holdings):
+        security = SecurityFactory.create()
+
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_individual_with_holdings.account_id,
+            client_id=proto_client_individual_with_holdings.client_id,
+            available_security=Decimal(25.00),
+            locked_security=Decimal(5.00),
+            security_balance=Decimal(30.00),
+            security_id=security.id,
+            symbol=security.symbol,
+        )
+
+        available = proto_client_individual_with_holdings.registry_security_locked(
+            symbols=[security.symbol]
+        )
+
+        assert available[security.id] == holdings.locked_security
+
     def test_registry_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
         HoldingsFactory.create(
@@ -1023,6 +1114,25 @@ class TestClientModel:
         assert round(proto_client_company.registry_cash_balance, 2) == round(
             Decimal(123.45), 2
         )
+
+    def test_registry_security_balance_returns_correct_amount(self, proto_client_individual_with_holdings):
+        security = SecurityFactory.create()
+
+        holdings = HoldingsFactory.create(
+            account_id=proto_client_individual_with_holdings.account_id,
+            client_id=proto_client_individual_with_holdings.client_id,
+            available_security=Decimal(25.00),
+            locked_security=Decimal(5.00),
+            security_balance=Decimal(30.00),
+            security_id=security.id,
+            symbol=security.symbol,
+        )
+
+        available = proto_client_individual_with_holdings.registry_security_balance(
+            symbols=[security.symbol]
+        )
+
+        assert available[security.id] == holdings.security_balance
 
     def test_pending_deposits_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()

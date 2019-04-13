@@ -24,7 +24,7 @@ from django.core.exceptions import (
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
-from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
+from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -546,9 +546,9 @@ class ClientCashPositionAPIViewV1(APIView):
             "available": utils.round_decimal(client.registry_cash_available),
         }
 
-        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client)
+        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client.id)
         unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
-            client
+            client.id
         )
         unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
 
@@ -645,10 +645,7 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
 
-        for holdings in client.holdings:
-            security_id = Security.objects.values_list("id", flat=True).get(
-                symbol=holdings.symbol
-            )
+        for security_id, holdings in client.holdings.items():
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(

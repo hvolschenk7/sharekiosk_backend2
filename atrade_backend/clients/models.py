@@ -1163,6 +1163,33 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             account_id=self.account_id, symbol=Holdings.CASH_SYMBOL
         )
 
+    def _get_security_holdings(self, symbols=None):
+        """
+
+        :param symbols: The security(ies) to check the client's holdings for. Retrieve all security holdings
+        if 'None'.
+        :return: A dictionary of Security IDs and Holdings records that represent the 'Security' component of
+        the Client's holdings as recorded by the registry.
+        :raises: Holdings.DoesNotExist if no records can be found due to (1) the Client not having a registry
+        broker account number assigned yet or (2) no holdings having been pulled for this client yet.
+        """
+        if self.account_id is None:
+            raise Holdings.DoesNotExist  # Short circuit optimization
+
+        kwargs = {
+            "account_id": self.account_id,
+        }
+        if symbols is not None:
+            kwargs["symbol__in"] = symbols
+
+        security_holdings = {}
+
+        for holdings in Holdings.objects.filter(**kwargs).exclude(symbol=Holdings.CASH_SYMBOL):
+            security_id = Security.objects.values_list("id", flat=True).get(symbol=holdings.symbol)
+            security_holdings[security_id] = holdings
+
+        return security_holdings
+
     def _get_holdings_cash_value(self, type_):
         """
         :param type_: The type  of cash holdings to retrieve (either 'available_cash', 'locked_cash',
@@ -1173,6 +1200,23 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return getattr(self._get_cash_holdings(), type_)
         except Holdings.DoesNotExist:
             return Decimal(0.00)
+
+    def _get_holdings_security_value(self, type_, symbols=None):
+        """
+        :param type_: The type  of security holdings to retrieve (either 'available_cash', 'locked_cash',
+        or 'cash_balance'
+        :param symbols: The security to check the values for or for all securities if 'None'.
+        :return: A list of decimal values of the requested security(ies) component for the Client.
+        """
+        security_holdings = {}
+        try:
+            for security_id, holdings in self._get_security_holdings(symbols=symbols).items():
+                security_holdings[security_id] = getattr(holdings, type_)
+
+            return security_holdings
+
+        except Holdings.DoesNotExist:
+            return security_holdings
 
     @property
     def cash_balance(self):
@@ -1188,9 +1232,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     @property
     def holdings(self):
-        return Holdings.objects.filter(account_id=self.account_id).exclude(
-            symbol=Holdings.CASH_SYMBOL
-        )
+        return self._get_security_holdings()
 
     @cached_property
     def registry_cash_available(self):
@@ -1198,6 +1240,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: Cash available to trade as determined by the registry.
         """
         return self._get_holdings_cash_value("available_cash")
+
+    def registry_security_available(self, symbols=None):
+        """
+        :param: The list of symbols to check the availability for.
+        :return: Shares available to trade as determined by the registry.
+        """
+        return self._get_holdings_security_value("available_security", symbols)
 
     def registry_cash_available_perc(self):
         """
@@ -1225,6 +1274,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             abs(self._get_holdings_cash_value("locked_cash")) * -1
         )  # Locked cash should always be negative
 
+    def registry_security_locked(self, symbols=None):
+        """
+        :param: The list of symbols to check the availability for.
+        :return: Shares locked as determined by the registry.
+        """
+        return self._get_holdings_security_value("locked_security", symbols)
+
     def registry_cash_locked_perc(self):
         """
         :return: Locked cash as a percentage of total cash.
@@ -1247,12 +1303,19 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         return self._get_holdings_cash_value("cash_balance")
 
+    def registry_security_balance(self, symbols=None):
+        """
+        :param: The list of symbols to check the availability for.
+        :return: Share balance as determined by the registry.
+        """
+        return self._get_holdings_security_value("security_balance", symbols)
+
     @cached_property
     def pending_deposits(self):
         """
         :return: Total value of all pending cash deposit instructions.
         """
-        return CashInstruction.objects.unreconciled_deposits(self)
+        return CashInstruction.objects.unreconciled_deposits(self.id)
 
     def pending_deposits_perc(self):
         """
@@ -1274,7 +1337,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         :return: Total value of all pending cash withdrawal instructions.
         """
-        return CashInstruction.objects.unreconciled_withdrawals(self)
+        return CashInstruction.objects.unreconciled_withdrawals(self.id)
 
     def pending_withdrawals_perc(self):
         """

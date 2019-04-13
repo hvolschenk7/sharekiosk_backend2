@@ -319,7 +319,6 @@ class TestCreateCashInstructionAPIViewV1:
 
 
 class TestCreateMarketOrderAPIViewV1:
-
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
             f"/api/v1/market_order/", data={}, content_type="application/json"
@@ -395,15 +394,14 @@ class TestCreateMarketOrderAPIViewV1:
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
         self, api_rf, api_user, proto_client_individual_with_holdings
     ):
-        security = Security.objects.get(id=proto_client_individual_with_holdings.holdings[0].security_id)
+        holdings = proto_client_individual_with_holdings.holdings
+
+        security = Security.objects.get(id=list(holdings.keys())[0])
         data = {
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": security.id,
             "price": "3.75",
-            "quantity": utils.render_value(
-                proto_client_individual_with_holdings.holdings[0].available_security
-                + Decimal(1.00)
-            ),
+            "quantity": utils.render_value(holdings[security.id].available_security + Decimal(1.00)),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
@@ -429,10 +427,7 @@ class TestCreateMarketOrderAPIViewV1:
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": security.id,
             "price": "3.75",
-            "quantity": utils.render_value(
-                proto_client_individual_with_holdings.holdings[0].available_security
-                + Decimal(1.00)
-            ),
+            "quantity": "100",
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
@@ -1116,9 +1111,9 @@ class TestRetrieveClientOrderDetailViewV1:
         proto_client_individual_with_holdings.save()
 
         security = None
-        for holdings in proto_client_individual_with_holdings.holdings:
+        for security_id, holdings in proto_client_individual_with_holdings.holdings.items():
             if holdings.symbol != Holdings.CASH_SYMBOL:
-                security = Security.objects.get(id=holdings.security_id)
+                security = Security.objects.get(id=security_id)
                 break
 
         VATFactory.create(start=None, end=None, rate=15.00)

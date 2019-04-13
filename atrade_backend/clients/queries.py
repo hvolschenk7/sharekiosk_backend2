@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q, Sum
+from django.utils import timezone
 from django.utils.encoding import force_text
 
 from atrade_backend.registry.models import Transaction
@@ -44,16 +45,16 @@ class CashInstructionQueryset(models.QuerySet):
 
         return self.filter(status=CashInstruction.STATUS_CHOICES.processed)
 
-    def unreconciled_balance(self, client):
-        return self.unreconciled_deposits(client) + self.unreconciled_withdrawals(
-            client
+    def unreconciled_balance(self, client_id):
+        return self.unreconciled_deposits(client_id) + self.unreconciled_withdrawals(
+            client_id
         )
 
-    def unreconciled_deposits(self, client):
+    def unreconciled_deposits(self, client_id):
         """
         Provides the total amount of un-reconciled deposits for a Client.
 
-        :param client: The client to calculate the total for.
+        :param client_id: The client to calculate the total for.
         :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
         fall into this category: instructions that have either
 
@@ -66,28 +67,27 @@ class CashInstructionQueryset(models.QuerySet):
         from atrade_backend.clients.models import CashInstruction
 
         deposits = self.filter(
-            Q(client=client)
+            Q(client=client_id)
             & Q(instruction_type=CashInstruction.TYPE_CHOICES.deposit)
             & (
                 Q(status=CashInstruction.STATUS_CHOICES.new)
                 | Q(status=CashInstruction.STATUS_CHOICES.pending)
                 | Q(status=CashInstruction.STATUS_CHOICES.processed)
             )
-        )
+        ).aggregate(Sum("amount"))["amount__sum"]
 
-        unreconciled_deposits = deposits.aggregate(Sum("amount"))["amount__sum"]
+        if deposits is None:
+            deposits = Decimal(0.00)
 
-        if unreconciled_deposits is None:
-            unreconciled_deposits = Decimal(0.00)
-        return unreconciled_deposits
+        return deposits
 
-    def unreconciled_withdrawals(self, client):
+    def unreconciled_withdrawals(self, client_id):
         """
         Provides the total amount of un-reconciled withdrawals for a Client.
 
-        :param client: The client to calculate the total for.
+        :param client_id: The client to calculate the total for.
         :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
-        fall into this category: instructions that have either
+        fall into this category, namely instructions that have either:
 
         (1) not been processed by the registry yet (i.e. 'new' or 'pending' - cash instruction registry API not
         yet invoked), or
@@ -98,20 +98,19 @@ class CashInstructionQueryset(models.QuerySet):
         from atrade_backend.clients.models import CashInstruction
 
         withdrawals = self.filter(
-            Q(client=client)
+            Q(client_id=client_id)
             & Q(instruction_type=CashInstruction.TYPE_CHOICES.withdraw)
             & (
                 Q(status=CashInstruction.STATUS_CHOICES.new)
                 | Q(status=CashInstruction.STATUS_CHOICES.pending)
                 | Q(status=CashInstruction.STATUS_CHOICES.processed)
             )
-        )
+        ).aggregate(Sum("amount"))["amount__sum"]
 
-        unreconciled_withdrawals = withdrawals.aggregate(Sum("amount"))["amount__sum"]
+        if withdrawals is None:
+            withdrawals = Decimal(0.00)
 
-        if unreconciled_withdrawals is None:
-            unreconciled_withdrawals = Decimal(0.00)
-        return unreconciled_withdrawals
+        return withdrawals
 
     def recon_cash_instructions(self):
         """
@@ -124,7 +123,11 @@ class CashInstructionQueryset(models.QuerySet):
 
         for instruction in self.processed().all():
             try:
-                match = Transaction.objects.select_related().get(
+                # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
+                # False matches should only occur if multiple cash instructions for the same amount is submitted on the
+                # same day. Since these transactions will be identical for all practical purposes it should not matter
+                # in which order the transactions are matched?
+                id_, trade_id = Transaction.objects.get_values("id", "trade_id").get(
                     account_id=instruction.client.account_id,
                     date__lte=instruction.created,
                     transaction_type=instruction.instruction_type,
@@ -136,8 +139,8 @@ class CashInstructionQueryset(models.QuerySet):
                 continue
 
             instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-            instruction.status_message = f"Reconciled with trade ID {match.trade_id}"
-            instruction.matched_transaction = match
+            instruction.status_message = f"Reconciled with trade ID {trade_id}"
+            instruction.matched_transaction_id = id_
             instruction.save()
 
             reconciled_instructions.append(instruction)
@@ -222,7 +225,10 @@ class MarketOrderQueryset(models.QuerySet):
                 side=MarketOrder.SIDE_CHOICES.buy,
             )
             .exclude(
-                Q(status=MarketOrder.STATUS_CHOICES.replaced) | Q(average_price=None) | Q(quantity_filled=None))
+                Q(status=MarketOrder.STATUS_CHOICES.replaced)
+                | Q(average_price=None)
+                | Q(quantity_filled=None)
+            )
         )
 
         total_quantity = Decimal(0.00)
@@ -265,3 +271,66 @@ class MarketOrderQueryset(models.QuerySet):
             query &= item
 
         return self.filter(query).order_by("-transact_time")
+
+    def unsettled_buys(self, client_id):
+        """
+        Find all 'Buy' side MarketOrders that have not been settled yet.
+
+        Unsettled or 'open' orders are ones that:
+
+            1.) were not cancelled before the were submitted to the market (i.e. status != 'cancelled_pre_submit'); and
+
+            2.) the order's 'expire_date' has not been reached yet.
+
+        :param client_id: The client to retrieve the orders for.
+        :return: All 'unsettled' orders that can affect the Client's cash and securities balances.
+        """
+        from atrade_backend.clients.models import MarketOrder
+
+        today = timezone.now().date()
+
+        open_buys = self.filter(
+            client_id=client_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            expire_date__gte=today,
+        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
+
+        return open_buys
+
+    def unsettled_buys_locked_cash(self, client_id):
+        """
+        Calculate the amount of cash remaining that should be locked for each unsettled order.
+
+        The calculation is MarketOrder.estimate - cash used to fill each leg of the order, determined as follows:
+
+            1.) look up registry Transactions with the same order_id / trade_id as the order; and
+
+            2.) add up all of the cash used in each transaction.
+
+            3.) deduct the total from MarketOrder.estimate
+
+        :return: The amount of cash still required for unsettled buys.
+        """
+        from atrade_backend.clients.models import Client
+
+        account_id = Client.objects.values_list("account_id", flat=True).get(
+            id=client_id
+        )
+
+        open_buys = self.unsettled_buys(client_id)
+
+        total_remaining = Decimal(0.00)
+
+        for open_buy in open_buys:
+            spent = Transaction.objects.filter(
+                    account_id=account_id,
+                    trade_id=open_buy.order_id,
+                    security_id=Transaction.CASH_ID,
+                ).aggregate(Sum("quantity"))["quantity__sum"]
+
+            spent = abs(spent) if spent is not None else Decimal(0.00)
+
+            remaining = open_buy.estimate - spent
+            total_remaining += remaining
+
+        return total_remaining
