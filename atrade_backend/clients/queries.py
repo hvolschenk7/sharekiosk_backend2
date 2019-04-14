@@ -7,7 +7,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
-from atrade_backend.registry.models import Transaction
+from atrade_backend.registry.models import Transaction, Holdings
 
 
 class ClientQueryset(models.QuerySet):
@@ -24,6 +24,9 @@ class ClientQueryset(models.QuerySet):
             | Q(juristic_person_company__fica_compliant=False)
             | Q(juristic_person_trust__fica_compliant=False)
         )
+
+    def get_account_id(self, id_):
+        return self.values_list("account_id", flat=True).get(id=id_)
 
 
 class CashInstructionQueryset(models.QuerySet):
@@ -241,7 +244,7 @@ class MarketOrderQueryset(models.QuerySet):
 
         return total_price / total_quantity if total_quantity > 0.00 else Decimal(0.00)
 
-    def get_client_orders(
+    def filter_client_orders_by_status_and_date(
         self,
         client_id,
         status=None,
@@ -272,92 +275,57 @@ class MarketOrderQueryset(models.QuerySet):
 
         return self.filter(query).order_by("-transact_time")
 
-    def unsettled_orders(self, client_id, side):
+    def orders_touched_since_previous_sync(self, client_id, security_ids=None):
         """
-        Find all MarketOrders for the provided client and side that have not been settled yet.
+        Find all MarketOrders for the provided client, side, and security IDs that have changed since the previous
+        sync with the registry.
 
-        Unsettled or 'open' orders are ones that:
+        The approach for filtering the MarketOrders is:
 
-            1.) were not cancelled before the were submitted to the market (i.e. status != 'cancelled_pre_submit'); and
+            1.) Find all candidate MarketOrders that have not reached their expiration date yet.
 
-            2.) the order's 'expire_date' has not been reached yet.
+            2.) Determine if there has been any activity on the order since the previous sync with the
+                registry (i.e. MarketOrder.transact_time >= Holdings.last_update_time)
 
         :param client_id: The client to retrieve the orders for.
-        :return: All 'unsettled' orders that can affect the Client's cash and securities balances.
+        :param security_ids: The IDs of all of the Securities to include in the search, or None to include all
+        Securities.
+        :return: A list containing all MarketOrders that have changed since the previous sync with the registry.
         """
-        from atrade_backend.clients.models import MarketOrder
+        from atrade_backend.clients.models import Client, MarketOrder
 
         today = timezone.now().date()
+        kwargs = {"client_id": client_id, "expire_date__gte": today}
 
-        open_orders = self.filter(
-            client_id=client_id, side=side, expire_date__gte=today
-        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
+        if security_ids is not None:
+            kwargs["security__id__in"] = security_ids
 
-        return open_orders
-
-    def unsettled_orders_quantity_remaining(self, client_id, side, cash=True):
-        """
-        Calculate the quantity remaining (either cash or shares), after all transactions that have already
-        settled one ore more legs of the order have been taken into account.
-
-        The approach for calculating the quantity is as follows:
-
-            1.) look up registry Transactions with the same order_id / trade_id as the open MarketOrder(s); and
-
-            2.) add up all of the quantities in each matching Transaction; then
-
-            3.) deduct the Transaction sub-total from the total quantity for the MarketOrder.
-
-        The final calculations differ slighlty depending on whether we are accounting for cash or shares:
-
-            a.) If cash=True, then the quantity will be:
-
-                MarketOrder.estimate - cash used to fill each leg of the order
-
-            b.) If cash=False, then the quantity of shares that should still be locked will be calculated as:
-
-                MarketOrder.quantity - quantity of each transaction (representing a separate leg of the trade).
-
-        :param client_id: The client to retrieve the orders for.
-        :param side: Whether to find unsettled 'Buy' or 'Sell' side orders.
-        :param cash: Whether the quantity being calculated is remaining cash or unsettled shares.
-
-        :return: A dictionary of {MarketOrder.id: unsettled quantity}.
-        """
-        from atrade_backend.clients.models import Client
-
-        account_id = Client.objects.values_list("account_id", flat=True).get(
-            id=client_id
+        orders_not_expired = (
+            self.select_related("client", "security")
+            .filter(**kwargs)
+            .exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
         )
 
-        open_orders = self.unsettled_orders(client_id, side)
+        touched_orders = []
+        account_id = Client.objects.get_account_id(client_id)
 
-        unsettled_balances = {}
+        for order in orders_not_expired:
+            if order.order_id is None:
+                # Optimization: order not submitted to market yet - cannot have been synced before
+                touched_orders.append(order)
+                continue
 
-        if cash is True:
-            for open_order in open_orders:
-                cash_movement = Transaction.objects.filter(
-                    account_id=account_id,
-                    trade_id=open_order.order_id,
-                    symbol=Transaction.CASH_SYMBOL,
-                ).aggregate(Sum("quantity"))["quantity__sum"]
+            try:
+                last_update_time = Holdings.objects.values_list(
+                    "last_update_time", flat=True
+                ).get(account_id=account_id, symbol=order.security.symbol)
 
-                cash_movement = abs(cash_movement) if cash_movement is not None else Decimal(0.00)
+                if order.transact_time >= last_update_time:
+                    # Order has changed since last sync
+                    touched_orders.append(order)
 
-                unsettled_balances[open_order.id] = open_order.estimate - cash_movement
-        else:
-            for open_order in open_orders:
-                filled = (
-                    Transaction.objects.filter(
-                        account_id=account_id, trade_id=open_order.order_id
-                    )
-                    .exclude(security_id=Transaction.CASH_ID)
-                    .aggregate(Sum("quantity"))["quantity__sum"]
-                )
+            except (Holdings.DoesNotExist, TypeError):
+                # New order that does not exist in holdings yet, or does not have a transact time yet
+                touched_orders.append(order)
 
-                if filled is None:
-                    filled = Decimal(0.00)
-
-                unsettled_balances[open_order.id] = open_order.quantity - filled
-
-        return unsettled_balances
+        return touched_orders

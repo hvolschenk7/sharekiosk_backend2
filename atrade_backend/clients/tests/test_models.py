@@ -13,7 +13,13 @@ from wtfix.protocol.common import MsgType
 
 from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from atrade_backend.core import utils
+from atrade_backend.market.models import FIXOrderMixin
+from atrade_backend.market.models_import_conflicts import Fee, ExecutionReport
 from atrade_backend.market.tests.factories import SecurityFactory
+from atrade_backend.market.tests.factories_import_conflicts import (
+    ExecutionReportFactory,
+    FeeFactory,
+)
 from atrade_backend.registry.models import Holdings, Transaction
 from atrade_backend.registry.tests.factories import HoldingsFactory, TransactionFactory
 from atrade_backend.users.tests.factories import UserFactory
@@ -1094,7 +1100,9 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
-    def test_unsettled_buy_orders_cash_locked_returns_total_cash_locked_in_unsettled_buys(self, fee_fixtures):
+    def test_unsettled_buy_orders_sync_up_to_date_returns_registry_cash_locked(
+        self, fee_fixtures
+    ):
 
         client = CompanyClientFactory.create()
         security = SecurityFactory.create()
@@ -1109,16 +1117,72 @@ class TestClientModel:
             price=10.00,
             quantity_filled=20,  # Test: this amount has already settled
             expire_date=today + timedelta(days=1),
+            transact_time=today - timedelta(days=1)
         )
 
-        TransactionFactory.create(
+        er_fill_1 = ExecutionReportFactory.create(
+            client=client,
+            client_order=partial_settle_buy,
+            security=security,
+            order_id=partial_settle_buy.order_id,
+            side=FIXOrderMixin.SIDE_CHOICES.buy,
+            price=partial_settle_buy.price,
+            last_price=partial_settle_buy.price,
+            quantity_filled=partial_settle_buy.quantity,
+            quantity_remaining=partial_settle_buy.quantity
+            - partial_settle_buy.quantity_filled,
+            last_quantity=partial_settle_buy.quantity_filled,
+        )
+
+        registry_fill_1 = TransactionFactory.create(
+            account_id=client.account_id,
+            trade_id=partial_settle_buy.order_id,
+            symbol=security.symbol,
+            quantity=Decimal(20.00),
+            price=Decimal(10.00)
+        )
+
+        fee_1 = FeeFactory.create(
+            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.commission, amount=Decimal(1.00)
+        )
+
+        registry_fee_1 = TransactionFactory.create(
             account_id=client.account_id,
             trade_id=partial_settle_buy.order_id,
             symbol=Transaction.CASH_SYMBOL,
-            quantity=20 * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
+            quantity=Decimal(1.00)
         )
 
-        assert client.unsettled_buy_orders_cash_locked == partial_settle_buy.estimate - Decimal(20 * 10.00)
+        fee_2 = FeeFactory.create(
+            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.exchange, amount=Decimal(2.00)
+        )
+
+        registry_fee_2 = TransactionFactory.create(
+            account_id=client.account_id,
+            trade_id=partial_settle_buy.order_id,
+            symbol=Transaction.CASH_SYMBOL,
+            quantity=Decimal(2.00)
+        )
+
+        fee_3 = FeeFactory.create(
+            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.vat, amount=Decimal(3.00)
+        )
+
+        registry_fee_3 = TransactionFactory.create(
+            account_id=client.account_id,
+            trade_id=partial_settle_buy.order_id,
+            symbol=Transaction.CASH_SYMBOL,
+            quantity=Decimal(3.00)
+        )
+
+        assert client.unsettled_buy_orders_cash_locked == partial_settle_buy.trade_value_estimate - Decimal(
+            20 * 10.00
+        ) - Decimal(
+            6.00
+        )
+
+        Fee.objects.all().delete()
+        ExecutionReport.objects.all().delete()
 
     def test_registry_security_locked_returns_correct_amount(
         self, proto_client_individual_with_holdings
@@ -1218,13 +1282,13 @@ class TestClientModel:
             withdrawal.amount, 2
         )
 
-    def test_available_to_trade(self, fee_fixtures):
+    def test_cash_available_to_trade(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(10_000),
-            cash_balance=Decimal(10_000),
+            available_cash=Decimal(10000),
+            cash_balance=Decimal(10000),
         )
 
         withdrawal = CashInstructionFactory.create(
@@ -1252,14 +1316,19 @@ class TestClientModel:
             account_id=proto_client_company.account_id,
             trade_id=partial_settle_buy.order_id,
             symbol=Transaction.CASH_SYMBOL,
-            quantity=20 * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
+            quantity=20
+            * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
         )
 
         del proto_client_company.pending_withdrawals  # Clear cached property
         del proto_client_company.unsettled_buy_orders_cash_locked  # Clear cached property
 
-        assert round(proto_client_company.available_to_trade, 2) == round(
-            holdings.available_cash + withdrawal.amount - partial_settle_buy.estimate + Decimal(20 * 10.00), 2
+        assert round(proto_client_company.cash_available_to_trade, 2) == round(
+            holdings.available_cash
+            + withdrawal.amount
+            - partial_settle_buy.trade_value_estimate
+            + Decimal(20 * 10.00),
+            2,
         )
 
     def test_get_security_holdings_pair_raises_exception_if_invalid_parameters(self):
@@ -1588,7 +1657,7 @@ class TestMarketOrder:
         exchange = trade_value * 0.92 / 100 * 1.15
         stt = trade_value * 0.25 / 100
 
-        assert utils.round_decimal(order.estimate) == utils.round_decimal(
+        assert utils.round_decimal(order.trade_value_estimate) == utils.round_decimal(
             Decimal(trade_value + brokes + exchange + stt)
         )
 
@@ -1601,7 +1670,7 @@ class TestMarketOrder:
         brokes = trade_value * 0.60 / 100 * 1.15
         exchange = trade_value * 0.92 / 100 * 1.15
 
-        assert utils.round_decimal(order.estimate) == utils.round_decimal(
+        assert utils.round_decimal(order.trade_value_estimate) == utils.round_decimal(
             Decimal(trade_value - brokes - exchange)
         )
 

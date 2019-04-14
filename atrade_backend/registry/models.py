@@ -4,6 +4,7 @@ from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
 from atrade_backend.core.validators import isdigit
+from atrade_backend.registry.queries import HoldingsQueryset
 
 
 class Holdings(TimeStampedModel):
@@ -103,6 +104,8 @@ class Holdings(TimeStampedModel):
         help_text=_("Unavailable (locked) security holding."),
     )
 
+    objects = HoldingsQueryset.as_manager()
+
     class Meta:
         verbose_name = _("holdings")
         verbose_name_plural = _("holdings")
@@ -115,6 +118,27 @@ class Holdings(TimeStampedModel):
     @property
     def is_security(self):
         return not self.is_cash
+
+    @property
+    def balance(self):
+        if self.is_security:
+            return self.security_balance
+        else:
+            return self.cash_balance
+
+    @property
+    def available(self):
+        if self.is_security:
+            return self.available_security
+        else:
+            return self.available_cash
+
+    @property
+    def locked(self):
+        if self.is_security:
+            return self.locked_security
+        else:
+            return self.locked_cash
 
     def __str__(self):
         if self.is_cash:

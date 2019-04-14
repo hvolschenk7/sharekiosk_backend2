@@ -201,14 +201,14 @@ class TestMarketOrderQueryset:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        open_buys = MarketOrder.objects.unsettled_orders(
+        open_buys = MarketOrder.objects.orders_touched_since_previous_sync(
             client.id, MarketOrder.SIDE_CHOICES.buy
         )
         assert len(open_buys) == 1
 
         assert open_buys[0] == open_buy
 
-        open_sells = MarketOrder.objects.unsettled_orders(
+        open_sells = MarketOrder.objects.orders_touched_since_previous_sync(
             client.id, MarketOrder.SIDE_CHOICES.sell
         )
         assert len(open_sells) == 1
@@ -237,10 +237,10 @@ class TestMarketOrderQueryset:
             expire_date=today + timedelta(days=1),
         )
 
-        locked_cash = MarketOrder.objects.unsettled_orders_quantity_remaining(
+        locked_cash = MarketOrder.objects.unsynced_order_balances(
             client.id, MarketOrder.SIDE_CHOICES.buy
         )
-        assert locked_cash[open_buy.id] == open_buy.estimate
+        assert locked_cash[open_buy.id] == open_buy.trade_value_estimate
 
     def test_unsettled_orders_quantity_remaining_buy_calculates_locked_cash(
         self, fee_fixtures
@@ -292,7 +292,7 @@ class TestMarketOrderQueryset:
             quantity=20,
         )
 
-        locked_cash = MarketOrder.objects.unsettled_orders_quantity_remaining(
+        locked_cash = MarketOrder.objects.unsynced_order_balances(
             client.id, MarketOrder.SIDE_CHOICES.buy, cash=True
         )
-        assert locked_cash[open_buy.id] == open_buy.estimate - Decimal(5.00)
+        assert locked_cash[open_buy.id] == open_buy.trade_value_estimate - Decimal(5.00)

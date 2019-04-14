@@ -1234,9 +1234,39 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             + self.pending_withdrawals
         )
 
-    @property
+    @cached_property
     def holdings(self):
         return self._get_security_holdings()
+
+    @cached_property
+    def reconciled_holdings(self):
+        """
+        Produce the holdings for the given client that also includes any new or updated orders since the last
+        registry sync.
+
+        :return: Return a dictionary of reconciled holdings and cash:
+
+                {Symbol: reconciled holdings}
+
+                ...that considers any changes as a result of new or updated orders.
+        """
+
+        # Start with the holdings as last received from the registry
+        holdings = self.holdings
+
+        # Then, update with any changes due to new / updated orders
+        touched_orders = MarketOrder.objects.orders_touched_since_previous_sync(client_id)
+
+        for order in touched_orders:
+            settled_quantity, settled_value = order.settled_balances()
+
+            registry_entry = holdings[order.security.id]
+            if registry_entry.is_security:
+                registry_entry.locked = order.quantity - settled_quantity
+            else:
+                registry_entry.locked = order.trade_value_estimate - settled_value
+
+        return holdings
 
     @cached_property
     def registry_cash_available(self):
@@ -1284,11 +1314,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         Cash that remain locked for the unsettled portions of buy orders.
         :return:
         """
-        unsettled_buys = MarketOrder.objects.unsettled_orders_quantity_remaining(
-            self.id, MarketOrder.SIDE_CHOICES.buy, cash=True
+        unsettled_buys = MarketOrder.objects.unsynced_order_balances(
+            self.id, MarketOrder.SIDE_CHOICES.buy, include_cash=True
         )
 
-        return sum(cash for cash in unsettled_buys.values())
+        return sum(balance[1] for balance in unsettled_buys.values())
 
     def registry_security_locked(self, symbols=None):
         """
@@ -1296,6 +1326,19 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: Shares locked as determined by the registry.
         """
         return self._get_holdings_security_value("locked_security", symbols)
+
+    def unsettled_sell_orders_securities_locked(self, security_ids=None):
+        """
+        Shares that remain locked for the unsettled portions of sell orders.
+        :return:
+        """
+        unsettled_sells = MarketOrder.objects.unsynced_order_balances(
+            self.id,
+            MarketOrder.SIDE_CHOICES.sell,
+            security_ids=security_ids,
+        )
+
+        return sum(balance for balance in unsettled_sells.values())
 
     def registry_cash_locked_perc(self):
         """
@@ -1370,10 +1413,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    @property
-    def available_to_trade(self):
+    @cached_property
+    def cash_available_to_trade(self):
         """
-        :return: The amount that is actually available to trade at this moment, defined as:
+        :return: The amount of cash that is actually available to trade at this moment, defined as:
 
             1.) the amount available at the registry; less
 
@@ -1381,7 +1424,41 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             3.) any cash that remains locked due to unsettled 'Buy' orders.
         """
-        return self.registry_cash_available + self.pending_withdrawals - self.unsettled_buy_orders_cash_locked
+        return (
+            self.registry_cash_available
+            + self.pending_withdrawals
+            - self.unsettled_buy_orders_cash_locked
+        )
+
+    def security_available_to_sell(self, security_ids=None):
+        """
+        :return: The amount of shares for the security that are actually available to trade at this moment, defined as:
+
+            1.) the amount available at the registry; less
+
+            2.) any shares that remain locked due to unsettled 'Sell' orders.
+        """
+        symbols = []
+        for id_ in security_ids:
+            symbols.append(
+                Security.objects.values_list("symbol", flat=True).get(id=id_)
+            )
+
+        registry_available = self.registry_security_available(symbols=symbols)
+        unsettled_locked = self.unsettled_sell_orders_securities_locked(
+            security_ids=security_ids
+        )
+
+        available = {}
+        all_ids = list(registry_available.keys()) + list(unsettled_locked.keys())
+
+        for id_ in all_ids:
+            registry = registry_available.get(id_, Decimal(0.00))
+            unsettled = unsettled_locked.get(id_, Decimal(0.00))
+
+            available[id_] = registry - unsettled
+
+        return available
 
     def _get_security_holdings_pair(self, security=None, holdings=None):
         """
@@ -1430,54 +1507,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             Q(status=CashInstruction.STATUS_CHOICES.pending)
             | Q(status=CashInstruction.STATUS_CHOICES.processed)
         ).count()
-
-    def get_unsynced_locked(self, security=None, holdings=None):
-        """
-        Calculate the number of securities that are ACTUALLY locked (i.e. sell orders that have been submitted since
-        the last time that we 'pulled_holdings' for this client.
-
-        :param security: The Security object to check.
-        :param holdings: A holdings record that contains a security 'symbol'.
-        :return: The total quantity of unsynced sells for this security that have been submitted by this client.
-        """
-        security, holdings = self._get_security_holdings_pair(
-            security=security, holdings=holdings
-        )
-
-        if holdings is None:
-            return Decimal(
-                0
-            )  # If the client does not hold the share than nothing can be locked, right?
-
-        unsynced_locked = MarketOrder.objects.filter(
-            client__account_id=self.account_id,
-            security__id=security.id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            created__gt=holdings.modified,
-            transact_time__gt=holdings.modified,
-        ).aggregate(Sum("quantity"))
-
-        unsynced_locked = unsynced_locked["quantity__sum"]
-
-        if unsynced_locked is None:
-            unsynced_locked = Decimal(0)
-
-        return unsynced_locked
-
-    def get_unsynced_available(self, security=None, holdings=None):
-        """
-        Calculate the number of securities that are ACTUALLY available (i.e. excluding sell orders that have been
-        submitted since the last time that we 'pulled_holdings' for this client.
-        """
-        security, holdings = self._get_security_holdings_pair(
-            security=security, holdings=holdings
-        )
-
-        if holdings is None:
-            return Decimal(0)
-
-        unsynced_locked = self.get_unsynced_locked(security)
-        return holdings.available_security - unsynced_locked
 
     @cached_property
     def booked_orders_count(self):
@@ -1869,7 +1898,7 @@ class CashInstruction(AuditedModel):
     def _validate_available_cash(self):
         if (
             self.instruction_type == self.TYPE_CHOICES.withdraw
-            and self.client.available_to_trade < abs(self.amount)
+            and self.client.cash_available_to_trade < abs(self.amount)
         ):
             raise ValidationError(
                 {
@@ -1880,7 +1909,7 @@ class CashInstruction(AuditedModel):
                         code="insufficient_funds",
                         params={
                             "cash_available": utils.round_decimal(
-                                self.client.available_to_trade
+                                self.client.cash_available_to_trade
                             )
                         },
                     )
@@ -2048,8 +2077,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             MarketOrder.STATUS_CHOICES.partially_filled,
         ]
 
-    @property
-    def estimate(self):
+    @cached_property
+    def fee_estimate(self):
         try:
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
@@ -2057,14 +2086,73 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             fees = fee_utils.calc_fee_estimate(
                 quantity, price, self.side, self.client.client_group_id
             )
+        except TypeError as e:
+            raise ValidationError(f"Error calculating order value trade_value_estimate: {e}") from e
+
+        return fees
+
+    @cached_property
+    def fees_accrued(self):
+        from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
+
+        report_ids = ExecutionReport.objects.values_list("id", flat=True).filter(order_id=self.order_id)
+
+        fees_so_far = Fee.objects.filter(execution_report_id__in=report_ids).aggregate(Sum("amount"))["amount__sum"]
+
+        if fees_so_far is None:
+            fees_so_far = Decimal(0.00)
+
+        return fees_so_far
+
+    @cached_property
+    def trade_value_estimate(self):
+        try:
+            quantity = Decimal(self.quantity)
+            price = Decimal(self.price)
 
             if self.side == MarketOrder.SIDE_CHOICES.sell:
-                return (quantity * price) - fees
+                return (quantity * price) - self.fee_estimate
             else:
-                return (quantity * price) + fees
+                return (quantity * price) + self.fee_estimate
 
         except TypeError as e:
-            raise ValidationError(f"Error calculating order value estimate: {e}") from e
+            raise ValidationError(f"Error calculating order value trade_value_estimate: {e}") from e
+
+    @cached_property
+    def settled_balances(self):
+        """
+        Calculated the portions of the order's quantities and cash that has already been settled according to the
+        registry.
+
+        The approach for calculating the settled portions is as follows:
+
+            1.) Look up the corresponding registry Transactions with the same order_id / trade_id as this order; and
+
+            2.) Get the quantities and cash that has been settled according to the registry (i.e. Transactions.quantity)
+
+        :return: a tuple of (settled quantity, settled cash).
+        """
+        # Get quantities filled and cash settled according to the registry's Transaction log
+        settled_quantity_filled = Decimal(0.00)
+        settled_fill_value = Decimal(0.00)
+        settled_fee_value = Decimal(0.00)
+
+        for symbol, quantity, price in Transaction.objects.values_list(
+            "symbol", "quantity", "price"
+        ).filter(account_id=self.client.account_id, trade_id=self.order_id):
+
+            if symbol == Transaction.CASH_SYMBOL:
+                settled_fee_value += quantity
+            else:
+                settled_quantity_filled += quantity
+                settled_fill_value += quantity * price
+
+        if self.side == MarketOrder.SIDE_CHOICES.buy:
+            settled_fill_value = settled_fill_value + settled_fee_value
+        else:
+            settled_fill_value = settled_fill_value - settled_fee_value
+
+        return settled_quantity_filled, settled_fill_value
 
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
@@ -2272,10 +2360,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def _check_buy_does_not_exceed_cash_available(self):
         if self.side == self.SIDE_CHOICES.buy:
 
-            available = self.client.available_to_trade
-            required_estimate = self.estimate
+            available = self.client.cash_available_to_trade
+            required_estimate = self.trade_value_estimate
 
-            if available < self.estimate:
+            if available < self.trade_value_estimate:
                 raise ValidationError(
                     {
                         "security": ValidationError(
@@ -2298,8 +2386,11 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                actual_available = self.client.get_unsynced_available(
-                    security=self.security
+                actual_available = MarketOrder.objects.unsynced_order_balances(
+                    self.client.id,
+                    MarketOrder.SIDE_CHOICES.sell,
+                    security_ids=[self.security.id],
+                    flat=True
                 )
                 if actual_available == 0:
                     raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.

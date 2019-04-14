@@ -6,9 +6,7 @@ from .models import Holdings, Transaction
 @admin.register(Holdings)
 class HoldingsAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
         "account_id",
-        "security_id",
         "symbol",
         "cash_balance",
         "available_cash",
@@ -23,19 +21,17 @@ class HoldingsAdmin(admin.ModelAdmin):
     list_filter = ("symbol", "last_update_time", "created", "modified")
     ordering = ("-last_update_time",)
 
-    search_fields = ("id", "account_id")
+    search_fields = ("account_id",)
 
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
         "trade_id",
         "account_id",
         "symbol",
         "quantity",
         "price",
-        "reporting_code",
         "description",
         "date",
         "last_update_time",
@@ -52,4 +48,4 @@ class TransactionAdmin(admin.ModelAdmin):
     )
     ordering = ("-date",)
 
-    search_fields = ("id", "trade_id", "account_id")
+    search_fields = ("trade_id", "account_id")

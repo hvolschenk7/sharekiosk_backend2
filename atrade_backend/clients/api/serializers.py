@@ -943,15 +943,21 @@ class MarketOrderSerializerV1(
         ret["side_display"] = instance.get_side_display()
         ret["status_display"] = instance.get_status_display()
 
+        try:
+            start_date = instance.start_date.date()
+        except AttributeError:
+            # Start date not assigned by exchange yet, default to creation date in the interim.
+            start_date = instance.created.date()
+
         if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
             ret["order_term"] = "One day"
         elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
             ret[
                 "order_term"
-            ] = f"{(instance.expire_date - instance.start_date.date()).days} days"
+            ] = f"{(instance.expire_date - start_date).days} days"
 
-        ret["name"] = instance.security.name
-        ret["estimate"] = instance.estimate
+        ret["security_desc"] = instance.security.security_desc
+        ret["trade_value_estimate"] = instance.trade_value_estimate
 
         return ret
 

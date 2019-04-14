@@ -73,7 +73,7 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
     change_tracker = AuditedModelFieldTracker()
 
 
-class Fees(AuditedModel):
+class Fee(AuditedModel):
     TYPE_CHOICES = Choices(
         ("1", "regulator", _("Regulatory")),
         ("2", "tax", _("Tax")),
@@ -88,7 +88,7 @@ class Fees(AuditedModel):
         ("B", "fsb", _("FSB fee")),
         ("C", "ipl", _("Investor protection levy")),
         ("D", "cds", _("CDS fee")),
-        ("E", "VAT", _("VAT")),
+        ("E", "vat", _("VAT")),
         ("F", "stt", _("Securities transfer tax")),
         ("G", "settlement", _("Settlement fee")),
         ("H", "regulatory", _("Regulatory fee")),

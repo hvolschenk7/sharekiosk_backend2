@@ -38,6 +38,7 @@ from atrade_backend.clients.filters import (
 )
 from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from atrade_backend.core import utils
+from atrade_backend.market.models import Security
 from atrade_backend.registry import tasks as registry_tasks
 from atrade_backend.registry.html_views import HoldingsTable
 from atrade_backend.registry.models import Holdings
@@ -912,7 +913,11 @@ class HoldingsClientTable(HoldingsTable):
             locked = holdings.locked_security
             available = holdings.available_security
 
-            unsynced_locked = client.get_unsynced_locked(holdings=holdings)
+            security_id = Security.objects.get_ids_for_symbols([holdings.symbol]).first()[0]
+
+            unsynced_locked = client.unsettled_sell_orders_securities_locked(
+                security_ids=[security_id],
+            )
             if unsynced_locked > 0:
                 locked = (
                     f"{utils.render_value(locked + unsynced_locked, decimals=0)} "

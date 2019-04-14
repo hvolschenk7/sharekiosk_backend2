@@ -7,8 +7,8 @@ from atrade_backend.market import models
 @admin.register(models.Security)
 class SecurityAdmin(admin.ModelAdmin):
 
-    list_display = ("symbol", "name", "id", "created", "modified")
-    search_fields = ["symbol", "name", "id"]
+    list_display = ("symbol", "security_desc", "industry_sector", "id", "created", "modified")
+    search_fields = ["symbol", "security_desc", "id"]
 
 
 @admin.register(models.SecurityTradingStatus)
@@ -85,7 +85,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
 
 
-@admin.register(atrade_backend.market.models_import_conflicts.Fees)
+@admin.register(atrade_backend.market.models_import_conflicts.Fee)
 class FeeAdmin(admin.ModelAdmin):
     list_display = ("__str__", "type", "amount", "created", "modified")
 

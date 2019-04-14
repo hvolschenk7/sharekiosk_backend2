@@ -567,7 +567,7 @@ class ClientCashPositionAPIViewV1(APIView):
                 "client_id": client.client_id,
                 "account_id": client.account_id,
                 "balance": utils.round_decimal(client.cash_balance),
-                "available_to_trade": utils.round_decimal(client.available_to_trade),
+                "cash_available_to_trade": utils.round_decimal(client.cash_available_to_trade),
                 "registry": registry_position,
                 "backend": backend_position,
             },
@@ -613,7 +613,7 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
 client_order_detail_view_v1 = RetrieveClientOrderDetailViewV1.as_view()
 
 
-class RetrieveClientPortfolioAPIViewV1(APIView):
+class ClientPortfolioAPIViewV1(APIView):
     """
     Version 1 of the API for retrieving client portfolio information.
     """
@@ -665,7 +665,9 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
             )
 
             portfolio[holdings.symbol] = {
+                "id": security_id,
                 "quantity": holdings.security_balance,
+                "available_for_sale": client.security_available_to_sell(security_ids=[security_id])[security_id],
                 "cost": utils.round_decimal(vwap),
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
@@ -695,7 +697,7 @@ class RetrieveClientPortfolioAPIViewV1(APIView):
         )
 
 
-client_portfolio_view_v1 = RetrieveClientPortfolioAPIViewV1.as_view()
+client_portfolio_view_v1 = ClientPortfolioAPIViewV1.as_view()
 
 
 class ListClientOrdersAPIViewV1(ListAPIView):
@@ -738,7 +740,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
         input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
         input_serializer.is_valid(raise_exception=True)
 
-        return MarketOrder.objects.get_client_orders(
+        return MarketOrder.objects.filter_client_orders_by_status_and_date(
             self.client.id,
             input_serializer.validated_data["status"],
             input_serializer.validated_data["start"],

@@ -53,7 +53,7 @@ from ...api.views import (
     FicaUploadAPIViewV1,
     ClientCashPositionAPIViewV1,
     CreateCashInstructionAPIViewV1,
-    RetrieveClientPortfolioAPIViewV1,
+    ClientPortfolioAPIViewV1,
     ListClientOrdersAPIViewV1,
     CancelClientOrderAPIViewV1,
     RetrieveClientOrderDetailViewV1,
@@ -185,7 +185,7 @@ class TestClientCashPositionAPIViewV1:
         result = json.loads(response.content)
         assert result["success"] is True
         assert result["data"]["balance"] == "0.00"
-        assert result["data"]["available_to_trade"] == "0.00"
+        assert result["data"]["cash_available_to_trade"] == "0.00"
 
     def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
         self, api_rf, api_user, proto_client_individual_with_holdings
@@ -217,7 +217,7 @@ class TestClientCashPositionAPIViewV1:
         result = json.loads(response.content)
         assert result["success"] is True
         assert result["data"]["balance"] == "1090.00"
-        assert result["data"]["available_to_trade"] == "40.00"
+        assert result["data"]["cash_available_to_trade"] == "40.00"
 
         assert result["data"]["registry"]["balance"] == "100.00"
         assert result["data"]["registry"]["locked"] == "-50.00"
@@ -371,7 +371,7 @@ class TestCreateMarketOrderAPIViewV1:
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": security.id,
             "price": utils.render_value(
-                proto_client_individual_with_holdings.available_to_trade + Decimal(1.00)
+                proto_client_individual_with_holdings.cash_available_to_trade + Decimal(1.00)
             ),
             "quantity": "100",
             "side": MarketOrder.SIDE_CHOICES.buy,
@@ -1143,10 +1143,10 @@ class TestRetrieveClientOrderDetailViewV1:
         assert result["success"] is True
 
 
-class TestRetrieveClientPortfolioAPIViewV1:
+class TestClientPortfolioAPIViewV1:
     def test_get_unauthorized(self, api_rf, api_user):
         request = api_rf.get("/api/v1/portfolio/")
-        response = RetrieveClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV1.as_view()(request)
 
         assert response.status_code == 401
 
@@ -1154,7 +1154,7 @@ class TestRetrieveClientPortfolioAPIViewV1:
         request = api_rf.get("/api/v1/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV1.as_view()(request)
 
         assert response.status_code == 200
 
@@ -1162,7 +1162,7 @@ class TestRetrieveClientPortfolioAPIViewV1:
         request = api_rf.get("/api/v1/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV1.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -1177,7 +1177,7 @@ class TestRetrieveClientPortfolioAPIViewV1:
         request = api_rf.get("/api/v1/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV1.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -1200,7 +1200,7 @@ class TestRetrieveClientPortfolioAPIViewV1:
         request = api_rf.get("/api/v1/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV1.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 

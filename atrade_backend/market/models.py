@@ -2,7 +2,6 @@ import uuid
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
-from django.utils.timezone import now
 from model_utils import Choices
 
 from model_utils.models import TimeStampedModel
@@ -11,6 +10,7 @@ from wtfix.protocol.common import Tag
 
 from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
+from atrade_backend.market.queries import SecurityQueryset
 
 ENTRY_TYPE = Choices(
     ("0", "bid", _("Bid")),
@@ -83,6 +83,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         max_length=50,
         null=True,
         blank=True,
+        db_index=True,
         help_text=_(
             "Ticker symbol. Common, 'human understood' representation of the security."
         ),
@@ -235,6 +236,8 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
     class Meta:
         verbose_name_plural = _("securities")
+
+    objects = SecurityQueryset.as_manager()
 
     @property
     def bids(self):

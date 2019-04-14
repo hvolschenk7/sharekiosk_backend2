@@ -25,7 +25,7 @@ from atrade_backend.market.models import (
     SecurityTradingStatus,
     MarketDataEntry,
 )
-from atrade_backend.market.models_import_conflicts import ExecutionReport, Fees
+from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 
 logger = logging.getLogger(__name__)
 
@@ -474,7 +474,7 @@ def update_execution_report(message, client_order_id, client_id, security_id):
             return
 
         for fee in fees.instances:
-            Fees.objects.update_or_create(
+            Fee.objects.update_or_create(
                 execution_report_id=report.id,
                 type=str(fee.MiscFeeType),
                 defaults={"amount": float(fee.MiscFeeAmt)},
