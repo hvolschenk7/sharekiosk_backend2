@@ -1,8 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from chartjs.views.base import JSONResponseMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Count, Q
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 from django.db.models.functions import TruncWeek
@@ -263,7 +264,7 @@ class StatsView(LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView):
         return [str(self.Meta.model._meta.verbose_name.title()).capitalize()]
 
     def get(self, request, *args, **kwargs):
-        today = datetime.today()
+        today = timezone.now().date()
         self.start_date = today - timedelta(days=kwargs["period_days"])
         if kwargs.get("compare", None) is not None:
             self.previous_period_start_date = today - timedelta(

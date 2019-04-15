@@ -3,6 +3,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from datetime import date, datetime
 
+from django.utils import timezone
+
 from ...clients.tests.factories import (
     IndividualClientFactory,
     DocumentTypeFactory,
@@ -200,7 +202,7 @@ class TestClientForm:
         test_form = IndividualClientForm(**form_kwargs)
         test_form.is_valid()
 
-        assert test_form.clean_start() == date.today()
+        assert test_form.clean_start() == timezone.now().date()
 
 
 class TestDocumentForm:

@@ -13,15 +13,9 @@ from wtfix.protocol.common import MsgType
 
 from atrade_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from atrade_backend.core import utils
-from atrade_backend.market.models import FIXOrderMixin
-from atrade_backend.market.models_import_conflicts import Fee, ExecutionReport
 from atrade_backend.market.tests.factories import SecurityFactory
-from atrade_backend.market.tests.factories_import_conflicts import (
-    ExecutionReportFactory,
-    FeeFactory,
-)
-from atrade_backend.registry.models import Holdings, Transaction
-from atrade_backend.registry.tests.factories import HoldingsFactory, TransactionFactory
+from atrade_backend.registry.models import Holdings
+from atrade_backend.registry.tests.factories import HoldingsFactory
 from atrade_backend.users.tests.factories import UserFactory
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
@@ -1051,11 +1045,34 @@ class TestClientModel:
             amount=-Decimal(10.00),
         )
 
-        del proto_client_company.pending_withdrawals  # Clear cached property
-
         assert round(proto_client_company.cash_balance, 2) == round(
             holdings.cash_balance + deposit.amount + withdrawal.amount, 2
         )
+
+    def test_reconciled_holdings_no_new_orders_returns_registry_holdings(self, proto_client_individual_with_holdings):
+        assert proto_client_individual_with_holdings.holdings == proto_client_individual_with_holdings.reconciled_holdings
+
+    def test_reconciled_holdings_new_sell_orders_increases_locked_values(self, proto_client_individual_with_holdings):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
+
+        new_sell = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            order_id="abc",
+            quantity=25.00,
+            price=10.00,
+            quantity_filled=0,
+            expire_date=now + timedelta(days=1),
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1),
+        )
+
+        reconciled_holdings = proto_client_individual_with_holdings.reconciled_holdings
+        assert reconciled_holdings[security_id].locked == 75
+        assert reconciled_holdings[security_id].available == 25
 
     def test_registry_cash_available_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
@@ -1100,89 +1117,80 @@ class TestClientModel:
             Decimal(123.45), 2
         )
 
-    def test_unsettled_buy_orders_sync_up_to_date_returns_registry_cash_locked(
-        self, fee_fixtures
+    def test_new_buy_orders_sync_up_to_date_returns_no_cash_locked(
+        self, proto_client_individual_with_holdings
     ):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
 
-        client = CompanyClientFactory.create()
-        security = SecurityFactory.create()
-        today = timezone.now().date()
-
-        partial_settle_buy = MarketOrderFactory.create(
-            client=client,
-            security=security,
+        old_buy = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
             quantity=50.00,
             price=10.00,
             quantity_filled=20,  # Test: this amount has already settled
-            expire_date=today + timedelta(days=1),
-            transact_time=today - timedelta(days=1)
+            expire_date=now + timedelta(days=1),
+            transact_time=now - timedelta(days=1),
+            created=now - timedelta(days=1),
         )
 
-        er_fill_1 = ExecutionReportFactory.create(
-            client=client,
-            client_order=partial_settle_buy,
-            security=security,
-            order_id=partial_settle_buy.order_id,
-            side=FIXOrderMixin.SIDE_CHOICES.buy,
-            price=partial_settle_buy.price,
-            last_price=partial_settle_buy.price,
-            quantity_filled=partial_settle_buy.quantity,
-            quantity_remaining=partial_settle_buy.quantity
-            - partial_settle_buy.quantity_filled,
-            last_quantity=partial_settle_buy.quantity_filled,
+        assert (
+            proto_client_individual_with_holdings.new_buy_orders_cash_locked
+            == Decimal(0.00)
         )
 
-        registry_fill_1 = TransactionFactory.create(
-            account_id=client.account_id,
-            trade_id=partial_settle_buy.order_id,
-            symbol=security.symbol,
-            quantity=Decimal(20.00),
-            price=Decimal(10.00)
+    def test_new_buy_orders_new_order_returns_order_cash_locked(
+        self, fee_fixtures, proto_client_individual_with_holdings
+    ):
+        now = timezone.now()
+        security_id = list(proto_client_individual_with_holdings.holdings.keys())[0]
+
+        new_buy = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=20,  # Test: this amount has already settled
+            expire_date=now + timedelta(days=1),
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1),
         )
 
-        fee_1 = FeeFactory.create(
-            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.commission, amount=Decimal(1.00)
+        assert (
+            proto_client_individual_with_holdings.new_buy_orders_cash_locked
+            == new_buy.trade_value_estimate
         )
 
-        registry_fee_1 = TransactionFactory.create(
-            account_id=client.account_id,
-            trade_id=partial_settle_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=Decimal(1.00)
+    def test_new_buy_orders_new_order_ignores_cancel_pre_submit_orders(
+        self, fee_fixtures, proto_client_individual_with_holdings
+    ):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
+
+        new_buy_cancelled = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=20,  # Test: this amount has already settled
+            expire_date=now + timedelta(days=1),
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1),
+            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        fee_2 = FeeFactory.create(
-            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.exchange, amount=Decimal(2.00)
+        assert (
+            proto_client_individual_with_holdings.new_buy_orders_cash_locked
+            == Decimal(0.00)
         )
-
-        registry_fee_2 = TransactionFactory.create(
-            account_id=client.account_id,
-            trade_id=partial_settle_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=Decimal(2.00)
-        )
-
-        fee_3 = FeeFactory.create(
-            execution_report=er_fill_1, type=Fee.TYPE_CHOICES.vat, amount=Decimal(3.00)
-        )
-
-        registry_fee_3 = TransactionFactory.create(
-            account_id=client.account_id,
-            trade_id=partial_settle_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=Decimal(3.00)
-        )
-
-        assert client.unsettled_buy_orders_cash_locked == partial_settle_buy.trade_value_estimate - Decimal(
-            20 * 10.00
-        ) - Decimal(
-            6.00
-        )
-
-        Fee.objects.all().delete()
-        ExecutionReport.objects.all().delete()
 
     def test_registry_security_locked_returns_correct_amount(
         self, proto_client_individual_with_holdings
@@ -1204,6 +1212,81 @@ class TestClientModel:
         )
 
         assert available[security.id] == holdings.locked_security
+
+    def test_new_sell_orders_securities_locked_returns_0_for_no_holdings(self):
+        proto_client_company = CompanyClientFactory.create()
+        security = SecurityFactory.create()
+
+        assert proto_client_company.new_sell_orders_securities_locked(
+            security_ids=[security.id]
+        )[security.id] == Decimal(0.00)
+
+    def test_new_sell_orders_securities_locked_ignores_old_sell_orders(self, proto_client_individual_with_holdings):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
+
+        old_sell = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=0,
+            expire_date=now + timedelta(days=1),
+            transact_time=now - timedelta(days=1),
+            created=now - timedelta(days=1),
+        )
+
+        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
+            security_ids=[security_id]
+        )[security_id] == Decimal(0.00)
+
+    def test_new_sell_orders_securities_locked_returns_locked_securities(self, proto_client_individual_with_holdings):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
+
+        new_sell = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=0,
+            expire_date=now + timedelta(days=2),
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1),
+        )
+
+        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
+            security_ids=[security_id]
+        )[security_id] == Decimal(50.00)
+
+    def test_new_sell_orders_securities_locked_ignores_cancel_pre_submit_orders(self, proto_client_individual_with_holdings):
+        holdings = proto_client_individual_with_holdings.holdings
+        security_id = list(holdings.keys())[0]
+        now = timezone.now()
+
+        new_sell_cancelled = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            security_id=security_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            order_id="abc",
+            quantity=50.00,
+            price=10.00,
+            quantity_filled=0,
+            expire_date=now + timedelta(days=1),
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1),
+            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
+        )
+
+        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
+            security_ids=[security_id]
+        )[security_id] == Decimal(0.00)
 
     def test_registry_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
@@ -1276,19 +1359,20 @@ class TestClientModel:
             amount=-Decimal(10.00),
         )
 
-        del proto_client_company.pending_withdrawals  # Clear cached property
-
         assert round(proto_client_company.pending_withdrawals, 2) == round(
             withdrawal.amount, 2
         )
 
     def test_cash_available_to_trade(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
+        now = timezone.now()
+
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(10000),
-            cash_balance=Decimal(10000),
+            available_cash=Decimal(10_000),
+            cash_balance=Decimal(10_000),
+            last_update_time=now - timedelta(days=1)
         )
 
         withdrawal = CashInstructionFactory.create(
@@ -1299,9 +1383,8 @@ class TestClientModel:
         )
 
         security = SecurityFactory.create()
-        today = timezone.now().date()
 
-        partial_settle_buy = MarketOrderFactory.create(
+        new_buy = MarketOrderFactory.create(
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
@@ -1309,25 +1392,15 @@ class TestClientModel:
             quantity=50.00,
             price=10.00,
             quantity_filled=20,  # Test: this amount has already settled
-            expire_date=today + timedelta(days=1),
+            expire_date=now + timedelta(days=1),
+            transact_time=now,
+            created=now
         )
-
-        TransactionFactory.create(
-            account_id=proto_client_company.account_id,
-            trade_id=partial_settle_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=20
-            * 10.00,  # Settled quantity from order above (20 shares at average price of 10.00)
-        )
-
-        del proto_client_company.pending_withdrawals  # Clear cached property
-        del proto_client_company.unsettled_buy_orders_cash_locked  # Clear cached property
 
         assert round(proto_client_company.cash_available_to_trade, 2) == round(
             holdings.available_cash
             + withdrawal.amount
-            - partial_settle_buy.trade_value_estimate
-            + Decimal(20 * 10.00),
+            - new_buy.trade_value_estimate,
             2,
         )
 
@@ -1412,83 +1485,6 @@ class TestClientModel:
         )
 
         assert proto_client_company.processing_instruction_count == 2
-
-    def test_get_unsynced_locked_returns_0_for_no_holdings(self):
-        proto_client_company = CompanyClientFactory.build()
-        security = SecurityFactory.create()
-
-        assert proto_client_company.get_unsynced_locked(security=security) == 0
-
-    def test_get_unsynced_locked_ignores_synced_sell_orders(self):
-        proto_client_company = CompanyClientFactory.create()
-        security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=security.symbol,
-            security_balance=100,
-            available_security=90,
-            locked_security=10,
-        )
-
-        synced_order = MarketOrderFactory.create(
-            client=proto_client_company,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=50,
-            transact_time=timezone.now(),
-        )
-
-        holdings.locked_security = 20
-        holdings.available_security = 80
-        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
-
-        un_synced_order = MarketOrderFactory.create(
-            client=proto_client_company,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=40,
-            transact_time=timezone.now(),
-        )
-
-        assert proto_client_company.get_unsynced_locked(security=security) == 40
-
-    def test_get_unsynced_available_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
-        security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=security.symbol,
-            security_balance=100,
-            available_security=90,
-            locked_security=10,
-        )
-
-        synced_order = MarketOrderFactory.create(
-            client=proto_client_company,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=50,
-            transact_time=timezone.now(),
-        )
-
-        holdings.locked_security = 20
-        holdings.available_security = 80
-        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
-
-        un_synced_order = MarketOrderFactory.create(
-            client=proto_client_company,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=30,
-            transact_time=timezone.now(),
-        )
-
-        assert proto_client_company.get_unsynced_available(security=security) == 50
-
-    def test_get_unsynced_available_returns_0_for_no_holdings(self):
-        proto_client_company = CompanyClientFactory.create()
-        security = SecurityFactory.create()
-        assert proto_client_company.get_unsynced_available(security=security) == 0
 
     def test_booked_orders_count_returns_correct_quantity(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1743,37 +1739,43 @@ class TestMarketOrder:
     def test_clean_sell_checks_available_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
+        now = timezone.now()
+
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
             security_balance=100,
-            available_security=90,
-            locked_security=10,
+            available_security=100,
+            locked_security=0,
+            last_update_time=now - timedelta(days=1),
         )
 
         synced_order = MarketOrderFactory.create(
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=50,
-            transact_time=timezone.now(),
+            quantity=10,
+            transact_time=now ,
+            created=now
         )
 
-        holdings.locked_security = 20
-        holdings.available_security = 80
+        holdings.locked_security = 10
+        holdings.available_security = 90
+        holdings.last_update_time = now
         holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
 
         un_synced_order = MarketOrderFactory.create(
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=30,
-            transact_time=timezone.now(),
+            quantity=90,
+            transact_time=now + timedelta(days=1),
+            created=now + timedelta(days=1)
         )
 
         un_synced_order.clean()  # Test no exception
 
-        un_synced_order.quantity = 51
+        un_synced_order.quantity = 91
 
         try:
             un_synced_order.clean()

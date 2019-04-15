@@ -126,6 +126,13 @@ class Holdings(TimeStampedModel):
         else:
             return self.cash_balance
 
+    @balance.setter
+    def balance(self, value):
+        if self.is_security:
+            self.security_balance = value
+        else:
+            self.cash_balance = value
+
     @property
     def available(self):
         if self.is_security:
@@ -133,12 +140,26 @@ class Holdings(TimeStampedModel):
         else:
             return self.available_cash
 
+    @available.setter
+    def available(self, value):
+        if self.is_security:
+            self.available_security = value
+        else:
+            self.available_cash = value
+
     @property
     def locked(self):
         if self.is_security:
             return self.locked_security
         else:
             return self.locked_cash
+
+    @locked.setter
+    def locked(self, value):
+        if self.is_security:
+            self.locked_security = value
+        else:
+            self.locked_cash = value
 
     def __str__(self):
         if self.is_cash:

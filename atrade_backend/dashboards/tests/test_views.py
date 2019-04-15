@@ -194,7 +194,10 @@ class TestStatsView:
 
     def test_count_period(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(2)
+        IndividualClientFactory.create_batch(
+            2,
+            start=timezone.now()
+        )
         IndividualClientFactory.create(start=timezone.now() - timedelta(days=5))
         test_view = self.ClientStatsView()
         test_view.start_date = timezone.now() - timedelta(days=1)
@@ -203,7 +206,10 @@ class TestStatsView:
 
     def test_count_previous_period(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(2)
+        IndividualClientFactory.create_batch(
+            2,
+            start=timezone.now()
+        )
         IndividualClientFactory.create(start=timezone.now() - timedelta(days=7))
         test_view = self.ClientStatsView()
         test_view.start_date = timezone.now() - timedelta(days=5)
@@ -213,7 +219,10 @@ class TestStatsView:
 
     def test_change_percentage_period(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(2)
+        IndividualClientFactory.create_batch(
+            2,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             1, start=timezone.now() - timedelta(days=7)
         )
@@ -225,7 +234,10 @@ class TestStatsView:
 
     def test_change_percentage_total(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(1)
+        IndividualClientFactory.create_batch(
+            1,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
         )
@@ -236,7 +248,10 @@ class TestStatsView:
 
     def test_data_period(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(3)
+        IndividualClientFactory.create_batch(
+            3,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
         )
@@ -251,7 +266,10 @@ class TestStatsView:
 
     def test_data_total(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(3)
+        IndividualClientFactory.create_batch(
+            3,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
         )
@@ -265,7 +283,10 @@ class TestStatsView:
 
     def test_get_data(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(3)
+        IndividualClientFactory.create_batch(
+            3,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
         )
@@ -280,7 +301,10 @@ class TestStatsView:
 
     def test_get_labels(self):
         IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(3)
+        IndividualClientFactory.create_batch(
+            3,
+            start=timezone.now()
+        )
         IndividualClientFactory.create_batch(
             2, start=timezone.now() - timedelta(days=7)
         )

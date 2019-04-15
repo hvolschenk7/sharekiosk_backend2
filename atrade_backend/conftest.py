@@ -5,6 +5,7 @@ from decimal import Decimal
 import coreapi
 import dramatiq
 import pytest
+from django.utils import timezone
 from unsync import unsync
 from django.conf import settings
 from django.db import connection
@@ -440,7 +441,11 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 @pytest.fixture
 def proto_client_individual_with_holdings(db):
     # A client with holdings assigned
-    client = IndividualClientFactory.create(account_id="12345", client_id="54321")
+    now = timezone.now()
+    client = IndividualClientFactory.create(
+        account_id="12345",
+        client_id="54321"
+    )
 
     cash_holdings = HoldingsFactory.create(
         account_id=client.account_id,
@@ -450,6 +455,7 @@ def proto_client_individual_with_holdings(db):
         cash_balance=Decimal(100.00),
         security_id=Holdings.CASH_ID,
         symbol=Holdings.CASH_SYMBOL,
+        last_update_time=now,
     )
 
     security = SecurityFactory.create()
@@ -462,6 +468,7 @@ def proto_client_individual_with_holdings(db):
         security_balance=Decimal(100.00),
         security_id=security.id,
         symbol=security.symbol,
+        last_update_time=now,
     )
 
     return client

@@ -7,7 +7,7 @@ from django.conf import settings
 
 def get_date_from_zanibal_timestamp(value):
     # It looks like Zanibal pads the date field with 3 extra zeros in the database?
-    return datetime.fromtimestamp(int(str(value)[:-3])).date()
+    return datetime.fromtimestamp(int(str(value)[:-3]), tz=pytz.timezone("Africa/Lagos")).date()
 
 
 def get_zanibal_timestamp_from_date(value):

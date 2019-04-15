@@ -1,4 +1,3 @@
-import datetime
 import logging
 import traceback
 import uuid as uuid_lib
@@ -7,6 +6,7 @@ import socket
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models, transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
@@ -28,6 +28,10 @@ class UUIDModel(models.Model):
         abstract = True
 
 
+def today():
+    return timezone.now().date()
+
+
 class DateFramedModel(models.Model):
     """
     An abstract base class model that provides ``start``
@@ -37,7 +41,7 @@ class DateFramedModel(models.Model):
 
     start = models.DateField(
         _("start"),
-        default=datetime.date.today,
+        default=today,
         null=True,
         blank=True,
         help_text=_("Read-only. Date on which this record was created."),

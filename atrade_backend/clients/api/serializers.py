@@ -434,6 +434,11 @@ class CashInstructionSerializerV1(
         )
         return ret
 
+    def validate(self, attrs):
+        instance = self.Meta.model(**attrs)
+        instance.clean()
+        return attrs
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
@@ -914,7 +919,7 @@ class MarketOrderSerializerV1(
         )
 
     def validate(self, attrs):
-        instance = models.MarketOrder(**attrs)
+        instance = self.Meta.model(**attrs)
         instance.clean()
         return attrs
 

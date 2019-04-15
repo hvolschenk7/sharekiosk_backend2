@@ -1,12 +1,9 @@
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from django.utils import timezone
 
 from atrade_backend.market.tests.factories import SecurityFactory
-from atrade_backend.registry.models import Transaction
-from atrade_backend.registry.tests.factories import TransactionFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -15,7 +12,6 @@ from ...clients.tests.factories import (
     DocumentTypeFactory,
     IndividualFactory,
     MarketOrderFactory,
-    ClientGroupFixtureFactory,
 )
 
 
@@ -154,11 +150,11 @@ class TestMarketOrderQueryset:
             MarketOrder.objects.weighted_average_price(client.id, security.id)
         ) == float((10 * 10 + 20 * 20) / 30)
 
-    def test_unsettled_orders(self):
+    def test_touched_orders(self):
 
         security = SecurityFactory.create()
         client = CompanyClientFactory.create()
-        today = timezone.now().date()
+        now = timezone.now()
 
         old_buy = MarketOrderFactory.create(
             client=client,
@@ -167,7 +163,8 @@ class TestMarketOrderQueryset:
             order_id="123",
             average_price=10.00,
             quantity_filled=10,
-            expire_date=today - timedelta(days=1),
+            expire_date=now - timedelta(days=1),
+            transact_time=now - timedelta(days=1),
         )
 
         open_buy = MarketOrderFactory.create(
@@ -177,7 +174,8 @@ class TestMarketOrderQueryset:
             order_id="abc",
             average_price=20.00,
             quantity_filled=20,
-            expire_date=today + timedelta(days=1),
+            expire_date=now + timedelta(days=1),
+            transact_time=now,
         )
 
         open_sell = MarketOrderFactory.create(
@@ -187,112 +185,21 @@ class TestMarketOrderQueryset:
             order_id="abc",
             average_price=20.00,
             quantity_filled=20,
-            expire_date=today + timedelta(days=1),
+            expire_date=now + timedelta(days=1),
+            transact_time=now,
         )
 
-        cancelled_buy = MarketOrderFactory.create(
-            client=client,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            average_price=20.00,
-            quantity_filled=20,
-            expire_date=today + timedelta(days=1),
-            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
+        open_buys = MarketOrder.objects.touched_since_previous_sync(
+            client_id=client.id, side=MarketOrder.SIDE_CHOICES.buy
         )
 
-        open_buys = MarketOrder.objects.orders_touched_since_previous_sync(
-            client.id, MarketOrder.SIDE_CHOICES.buy
-        )
         assert len(open_buys) == 1
 
         assert open_buys[0] == open_buy
 
-        open_sells = MarketOrder.objects.orders_touched_since_previous_sync(
-            client.id, MarketOrder.SIDE_CHOICES.sell
+        open_sells = MarketOrder.objects.touched_since_previous_sync(
+            client_id=client.id, side=MarketOrder.SIDE_CHOICES.sell
         )
         assert len(open_sells) == 1
 
         assert open_sells[0] == open_sell
-
-    def test_unsettled_orders_quantity_remaining_buy_with_no_settled_legs_equals_full_estimate(
-        self, fee_fixtures
-    ):
-
-        security = SecurityFactory.create()
-        client = CompanyClientFactory.create(
-            client_group=ClientGroupFixtureFactory.create(
-                index=2
-            )  # Institutional client for easier fee calcs
-        )
-        today = timezone.now().date()
-
-        open_buy = MarketOrderFactory.create(
-            client=client,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            average_price=20.00,
-            quantity_filled=20,
-            expire_date=today + timedelta(days=1),
-        )
-
-        locked_cash = MarketOrder.objects.unsynced_order_balances(
-            client.id, MarketOrder.SIDE_CHOICES.buy
-        )
-        assert locked_cash[open_buy.id] == open_buy.trade_value_estimate
-
-    def test_unsettled_orders_quantity_remaining_buy_calculates_locked_cash(
-        self, fee_fixtures
-    ):
-
-        security = SecurityFactory.create()
-        client = CompanyClientFactory.create(
-            client_group=ClientGroupFixtureFactory.create(
-                index=2
-            )  # Institutional client for easier fee calcs
-        )
-        today = timezone.now().date()
-
-        open_buy = MarketOrderFactory.create(
-            client=client,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            average_price=20.00,
-            quantity_filled=20,
-            expire_date=today + timedelta(days=1),
-        )
-
-        TransactionFactory.create(  # Some cash-related transaction
-            account_id=client.account_id,
-            trade_id=open_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=1.00,
-        )
-
-        TransactionFactory.create(  # Some cash-related transaction
-            account_id=client.account_id,
-            trade_id=open_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=2.00,
-        )
-
-        TransactionFactory.create(  # Some cash-related transaction
-            account_id=client.account_id,
-            trade_id=open_buy.order_id,
-            symbol=Transaction.CASH_SYMBOL,
-            quantity=2.00,
-        )
-
-        TransactionFactory.create(  # Security-related transaction
-            account_id=client.account_id,
-            trade_id=open_buy.order_id,
-            symbol=security.symbol,
-            quantity=20,
-        )
-
-        locked_cash = MarketOrder.objects.unsynced_order_balances(
-            client.id, MarketOrder.SIDE_CHOICES.buy, cash=True
-        )
-        assert locked_cash[open_buy.id] == open_buy.trade_value_estimate - Decimal(5.00)

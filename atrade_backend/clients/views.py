@@ -915,9 +915,10 @@ class HoldingsClientTable(HoldingsTable):
 
             security_id = Security.objects.get_ids_for_symbols([holdings.symbol]).first()[0]
 
-            unsynced_locked = client.unsettled_sell_orders_securities_locked(
-                security_ids=[security_id],
-            )
+            unsynced_locked = client.new_sell_orders_securities_locked(
+                security_ids=[security_id]
+            ).get(security_id, 0)
+
             if unsynced_locked > 0:
                 locked = (
                     f"{utils.render_value(locked + unsynced_locked, decimals=0)} "

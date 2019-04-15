@@ -275,57 +275,59 @@ class MarketOrderQueryset(models.QuerySet):
 
         return self.filter(query).order_by("-transact_time")
 
-    def orders_touched_since_previous_sync(self, client_id, security_ids=None):
+    def _datetime_more_recent_than_previous_sync(self, attribute, **kwargs):
         """
-        Find all MarketOrders for the provided client, side, and security IDs that have changed since the previous
-        sync with the registry.
+        Find all MarketOrders for the provided client, side, and security IDs that for which the given datetime
+        attribute is later than the previous sync with the registry.
+
+        Useful for finding orders that were created, or that has experienced some trading activity, since the
+        last registry sync.
 
         The approach for filtering the MarketOrders is:
 
-            1.) Find all candidate MarketOrders that have not reached their expiration date yet.
+            1.) Start with a shortlist of candidate MarketOrders, defined as orders that have not reached their
+                expiration date yet.
 
-            2.) Determine if there has been any activity on the order since the previous sync with the
-                registry (i.e. MarketOrder.transact_time >= Holdings.last_update_time)
+            2.) Determine if the datetime attribute is more recent than the last registry sync, (i.e.
+            MarketOrder.<attribute> >= Holdings.last_update_time)
 
-        :param client_id: The client to retrieve the orders for.
-        :param security_ids: The IDs of all of the Securities to include in the search, or None to include all
-        Securities.
-        :return: A list containing all MarketOrders that have changed since the previous sync with the registry.
+        :param attribute: The name of the attribute to check. Must be of type 'datetime'.
+        :param kwargs: Any additional keyword arguments to be passed to the filter.
+        :return: A list of qualifying MarketOrders.
         """
-        from atrade_backend.clients.models import Client, MarketOrder
+        kwargs["expire_date__gte"] = timezone.now().date()  # Today
 
-        today = timezone.now().date()
-        kwargs = {"client_id": client_id, "expire_date__gte": today}
+        orders_not_expired = self.select_related("client", "security").filter(**kwargs)
 
-        if security_ids is not None:
-            kwargs["security__id__in"] = security_ids
-
-        orders_not_expired = (
-            self.select_related("client", "security")
-            .filter(**kwargs)
-            .exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
-        )
-
-        touched_orders = []
-        account_id = Client.objects.get_account_id(client_id)
-
+        more_recent_orders = []
         for order in orders_not_expired:
+
             if order.order_id is None:
                 # Optimization: order not submitted to market yet - cannot have been synced before
-                touched_orders.append(order)
+                more_recent_orders.append(order)
                 continue
 
             try:
                 last_update_time = Holdings.objects.values_list(
                     "last_update_time", flat=True
-                ).get(account_id=account_id, symbol=order.security.symbol)
+                ).get(account_id=order.client.account_id, symbol=order.security.symbol)
 
-                if order.transact_time >= last_update_time:
-                    # Order has changed since last sync
-                    touched_orders.append(order)
+                if getattr(order, attribute, last_update_time) >= last_update_time:
+                    # Also include the order if the attribute does not exist
+                    more_recent_orders.append(order.id)
 
-            except (Holdings.DoesNotExist, TypeError):
+            except Holdings.DoesNotExist:
                 # New order that does not exist in holdings yet, or does not have a transact time yet
-                touched_orders.append(order)
+                more_recent_orders.append(order.id)
 
-        return touched_orders
+        return orders_not_expired.filter(id__in=more_recent_orders)
+
+    def new_since_previous_sync(self, **kwargs):
+        return self._datetime_more_recent_than_previous_sync(
+            attribute="created", **kwargs
+        )
+
+    def touched_since_previous_sync(self, **kwargs):
+        return self._datetime_more_recent_than_previous_sync(
+            attribute="transact_time", **kwargs
+        )
