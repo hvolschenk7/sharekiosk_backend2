@@ -11,14 +11,24 @@ urlpatterns = [
     path("api/v1/user/", view=api_views.user_client_view_v1, name="user_client_api_v1"),
     path("api/v2/user/", view=api_views.user_client_view_v2, name="user_client_api_v2"),
     path(
-        "api/v1/cash_instruction/create/",
+        "api/v1/cash/instruction/create/",
         view=api_views.cash_instruction_create_view_v1,
         name="cash_instruction_create_api_v1",
     ),
     path(
-        "api/v1/market_order/create/",
+        "api/v1/cash/available_to_trade/",
+        view=api_views.client_cash_available_to_trade_view_v1,
+        name="cash_available_to_trade_api_v1",
+    ),
+    path(
+        "api/v1/market/order/create/",
         view=api_views.market_order_create_view_v1,
         name="market_order_create_api_v1",
+    ),
+    path(
+        "api/v1/market/available_to_sell/<str:security_id>/",
+        view=api_views.market_available_to_sell_view_v1,
+        name="market_available_to_sell_api_v1",
     ),
     path(
         "api/v1/client/create/",
@@ -44,11 +54,6 @@ urlpatterns = [
         "api/v1/fica/upload/",
         view=api_views.fica_upload_doc_view_v1,
         name="fica_upload_api_v1",
-    ),
-    path(
-        "api/v1/cash_position/",
-        view=api_views.client_cash_position_view_v1,
-        name="cash_position_api_v1",
     ),
     path(
         "api/v1/portfolio/",

@@ -1,12 +1,20 @@
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404
+from django.utils.translation import ugettext_lazy as _
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.generics import ListAPIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.renderers import JSONRenderer
+from rest_framework.views import APIView
+
+from atrade_backend.clients.models import CashInstruction
+from atrade_backend.core import utils
 
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.api.views import ConnectionStatusAPIViewV1
+from atrade_backend.core.views import JsonResultResponse
 
 from .serializers import (
     HoldingsSerializerV1,
@@ -94,6 +102,100 @@ class AccountHoldingsViewV2(AccountHoldingsViewV1):
 
 
 holdings_view_v2 = AccountHoldingsViewV2.as_view()
+
+
+class HoldingsDetailAPIViewV1(APIView):
+    """
+    Retrieve's the client's current cash holdings (registry and broker cash available, locked, and total balance).
+
+    Also shows any un-reconciled cash instructions that are waiting on the back-end.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def _get_registry_position(self, client):
+
+        if client.cash_holdings is None:
+            registry_balance = registry_locked = registry_available = "0.00"
+        else:
+            registry_balance = utils.round_decimal(client.cash_holdings.balance)
+            registry_locked = utils.round_decimal(client.cash_holdings.locked)
+            registry_available = utils.round_decimal(client.cash_holdings.available)
+
+        return {
+            "balance": registry_balance,
+            "locked": registry_locked,
+            "available": registry_available,
+        }
+
+    def _get_broker_position(self, client):
+
+        if client.cash_holdings is None:
+            broker_balance = broker_locked = broker_available = "0.00"
+        else:
+            broker_balance = utils.round_decimal(client.cash_holdings.broker_balance)
+            broker_locked = utils.round_decimal(client.cash_holdings.broker_locked)
+            broker_available = utils.round_decimal(client.cash_holdings.broker_available)
+
+        return {
+            "balance": broker_balance,
+            "locked": broker_locked,
+            "available": broker_available,
+        }
+
+    def _get_cash_movement(self, client):
+
+        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client.id)
+        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
+            client.id
+        )
+        unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
+
+        return {
+            "unreconciled_deposits": utils.round_decimal(unreconciled_deposits),
+            "unreconciled_withdrawals": utils.round_decimal(unreconciled_withdrawals),
+            "unreconciled_balance": utils.round_decimal(unreconciled_balance),
+        }
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine holdings detail for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return JsonResultResponse(
+            True,
+            _("Successfully determined cash holdings position for client."),
+            {
+                "client_name": client.get_full_name(),
+                "client_id": client.client_id,
+                "account_id": client.account_id,
+                "cash_balance": utils.round_decimal(client.cash_balance),
+                "cash_available_to_trade": utils.round_decimal(
+                    client.cash_available_to_trade
+                ),
+                "registry": self._get_registry_position(client),
+                "broker": self._get_broker_position(client),
+                "cash_movement": self._get_cash_movement(client),
+            },
+        )
+
+
+holdings_detail_view_v1 = HoldingsDetailAPIViewV1.as_view()
 
 
 class TransactionsViewV1(RegistryListView):

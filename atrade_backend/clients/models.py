@@ -1164,7 +1164,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         else:
             holdings_balance = Decimal(0.00)
 
-        return holdings_balance + self.pending_deposits + self.pending_withdrawals
+        return holdings_balance + self.pending_deposits - self.pending_withdrawals
 
     @property
     def cash_available_to_trade(self):
@@ -1180,7 +1180,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if self.cash_holdings is not None:
             return (
                 self.cash_holdings.available
-                + self.pending_withdrawals
+                - self.pending_withdrawals
                 - self.cash_holdings.broker_locked
             )
         else:

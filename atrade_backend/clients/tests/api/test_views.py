@@ -23,7 +23,6 @@ from atrade_backend.fees.tests.factories import (
 )
 from atrade_backend.market.models import Security
 from atrade_backend.market.tests.factories import SecurityFactory
-from atrade_backend.registry.models import Holdings
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
@@ -40,7 +39,6 @@ from ..factories import (
     DocumentFactory,
     DocumentTypeFactory,
     IndividualFactory,
-    CashInstructionFactory,
     MarketOrderFactory,
 )
 from ...api.views import (
@@ -51,7 +49,6 @@ from ...api.views import (
     RetrieveUpdateUserClientAPIViewV2,
     CreateClientAPIViewV1,
     FicaUploadAPIViewV1,
-    ClientCashPositionAPIViewV1,
     CreateCashInstructionAPIViewV1,
     ClientPortfolioAPIViewV1,
     ListClientOrdersAPIViewV1,
@@ -150,89 +147,10 @@ class TestCancelClientOrderAPIViewV1:
         assert result["message"] == "Order has been cancelled!"
 
 
-class TestClientCashPositionAPIViewV1:
-    def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/cash_position/")
-        response = ClientCashPositionAPIViewV1.as_view()(request)
-
-        assert response.status_code == 401
-
-    def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
-        request = api_rf.get(f"/api/cash_position")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = ClientCashPositionAPIViewV1.as_view()(request)
-
-        assert response.status_code == 200
-
-        result = json.loads(response.content)
-        assert result["success"] is False
-        assert result["data"][0]["code"] == "no_clients_assigned_to_user"
-
-    def test_no_registry_holdings_available_returns_zero_balances(
-        self, api_rf, api_user
-    ):
-        client = IndividualClientFactory.create(user=api_user)
-        request = api_rf.get(f"/api/cash_position")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = ClientCashPositionAPIViewV1.as_view()(request)
-
-        assert response.status_code == 200
-
-        result = json.loads(response.content)
-        assert result["success"] is True
-        assert result["data"]["balance"] == "0.00"
-        assert result["data"]["cash_available_to_trade"] == "0.00"
-
-    @pytest.mark.skip(
-        "This test started flaking for now reason? Something to do with client object"
-    )
-    def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
-        self, api_rf, api_user, proto_client_individual_with_holdings
-    ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
-
-        c1 = CashInstructionFactory.create(  # Add new un-reconciled withdrawal
-            client=proto_client_individual_with_holdings,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
-            amount=Decimal(10.00),
-            status=CashInstruction.STATUS_CHOICES.new,
-        )
-
-        c2 = CashInstructionFactory.create(  # Add pending un-reconciled deposit
-            client=proto_client_individual_with_holdings,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            amount=Decimal(1000.00),
-            status=CashInstruction.STATUS_CHOICES.pending,
-        )
-
-        request = api_rf.get(f"/api/cash_position/")
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
-
-        response = ClientCashPositionAPIViewV1.as_view()(request)
-
-        assert response.status_code == 200
-
-        result = json.loads(response.content)
-        assert result["success"] is True
-        assert result["data"]["balance"] == "1090.00"
-        assert result["data"]["cash_available_to_trade"] == "40.00"
-
-        assert result["data"]["registry"]["balance"] == "100.00"
-        assert result["data"]["registry"]["locked"] == "-50.00"
-        assert result["data"]["registry"]["available"] == "50.00"
-
-        assert result["data"]["backend"]["unreconciled_deposits"] == "1000.00"
-        assert result["data"]["backend"]["unreconciled_withdrawals"] == "-10.00"
-        assert result["data"]["backend"]["unreconciled_balance"] == "990.00"
-
-
 class TestCreateCashInstructionAPIViewV1:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/cash_instruction/create/",
+            f"/api/v1/cash/instruction/create/",
             data={},
             content_type="application/json",
         )
@@ -248,7 +166,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/cash_instruction/create/",
+            f"/api/v1/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -273,7 +191,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/cash_instruction/create/",
+            f"/api/v1/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -304,7 +222,7 @@ class TestCreateCashInstructionAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/cash_instruction/create/",
+            f"/api/v1/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -322,7 +240,7 @@ class TestCreateCashInstructionAPIViewV1:
 class TestCreateMarketOrderAPIViewV1:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/market_order/", data={}, content_type="application/json"
+            f"/api/v1/market/order/", data={}, content_type="application/json"
         )
         response = CreateMarketOrderAPIViewV1.as_view()(request)
 
@@ -341,7 +259,7 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market_order/create/",
+            f"/api/v1/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -380,7 +298,7 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market_order/create/",
+            f"/api/v1/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -407,7 +325,7 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market_order/create/",
+            f"/api/v1/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -433,7 +351,7 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market_order/create/",
+            f"/api/v1/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )

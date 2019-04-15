@@ -958,7 +958,7 @@ class TestClientModel:
         )
 
         assert round(proto_client_company.cash_balance, 2) == round(
-            holdings.cash_balance + deposit.amount + withdrawal.amount, 2
+            holdings.cash_balance + deposit.amount - withdrawal.amount, 2
         )
 
     def test_registry_cash_available_returns_correct_amount(self):
@@ -1063,7 +1063,7 @@ class TestClientModel:
         assert utils.round_decimal(
             proto_client_company.cash_available_to_trade
         ) == utils.round_decimal(
-            holdings.available_cash + withdrawal.amount - new_buy.trade_value_estimate
+            holdings.available_cash - withdrawal.amount - new_buy.trade_value_estimate
         )
 
     def test_new_instruction_count_counts_only_new_instructions(self):

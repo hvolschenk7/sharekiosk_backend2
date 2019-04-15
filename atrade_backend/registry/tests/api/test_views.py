@@ -2,6 +2,11 @@ import json
 
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from rest_framework.test import force_authenticate
+
+from atrade_backend.clients.models import CashInstruction
+from atrade_backend.clients.tests.factories import CashInstructionFactory, IndividualFactory
+from atrade_backend.registry.api.views import HoldingsDetailAPIViewV1
 
 from ...models import Holdings, Transaction
 from ...tests.factories import HoldingsFactory, TransactionFactory
@@ -120,3 +125,89 @@ class TestRegistryConnectionStatusView:
         response = RegistryConnectionStatusViewV1.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "timeout"
+
+
+class TestHoldingsDetailAPIViewV1:
+    def test_get_unauthorized(self, api_rf, api_user):
+        request = api_rf.get(f"/api/v1/holdings_detail/")
+        response = HoldingsDetailAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
+        request = api_rf.get(f"/api/v1/holdings_detail/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = HoldingsDetailAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "no_clients_assigned_to_user"
+
+    def test_no_registry_holdings_available_returns_zero_balances(
+        self, api_rf, api_user
+    ):
+        individual = IndividualFactory.create()
+        client = IndividualClientFactory.create(
+            user=api_user,
+            juristic_person_individual_id=individual.id
+        )
+        request = api_rf.get(f"/api/v1/holdings_detail/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = HoldingsDetailAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["cash_balance"] == "0.00"
+        assert result["data"]["cash_available_to_trade"] == "0.00"
+        assert result["data"]["broker"]["balance"] == "0.00"
+        assert result["data"]["registry"]["balance"] == "0.00"
+
+    def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        c1 = CashInstructionFactory.create(  # Add new un-reconciled withdrawal
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            amount=10.00,
+            status=CashInstruction.STATUS_CHOICES.new,
+        )
+
+        c2 = CashInstructionFactory.create(  # Add pending un-reconciled deposit
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=1_000.00,
+            status=CashInstruction.STATUS_CHOICES.pending,
+        )
+
+        request = api_rf.get(f"/api/v1/holdings_detail/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = HoldingsDetailAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is True
+        assert result["data"]["cash_balance"] == "1090.00"
+        assert result["data"]["cash_available_to_trade"] == "40.00"
+
+        assert result["data"]["registry"]["balance"] == "100.00"
+        assert result["data"]["registry"]["locked"] == "50.00"
+        assert result["data"]["registry"]["available"] == "50.00"
+
+        assert result["data"]["broker"]["balance"] == "100.00"
+        assert result["data"]["broker"]["locked"] == "0.00"
+        assert result["data"]["broker"]["available"] == "50.00"
+
+        assert result["data"]["cash_movement"]["unreconciled_deposits"] == "1000.00"
+        assert result["data"]["cash_movement"]["unreconciled_withdrawals"] == "10.00"
+        assert result["data"]["cash_movement"]["unreconciled_balance"] == "1010.00"

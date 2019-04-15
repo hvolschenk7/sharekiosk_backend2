@@ -1,6 +1,8 @@
 import uuid
 from django.urls import reverse, resolve
 
+from atrade_backend.market.tests.factories import SecurityFactory
+
 
 def test_user_client_api_v1():
     assert reverse("clients:user_client_api_v1") == f"/clients/api/v1/user/"
@@ -15,22 +17,45 @@ def test_user_client_api_v2():
 def test_cash_instruction_create_api_v1():
     assert (
         reverse("clients:cash_instruction_create_api_v1")
-        == f"/clients/api/v1/cash_instruction/create/"
+        == f"/clients/api/v1/cash/instruction/create/"
     )
     assert (
-        resolve(f"/clients/api/v1/cash_instruction/create/").view_name
+        resolve(f"/clients/api/v1/cash/instruction/create/").view_name
         == "clients:cash_instruction_create_api_v1"
+    )
+
+
+def test_cash_available_to_trade_api_v1():
+    assert (
+        reverse("clients:cash_available_to_trade_api_v1")
+        == f"/clients/api/v1/cash/available_to_trade/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/cash/available_to_trade/").view_name
+        == "clients:cash_available_to_trade_api_v1"
     )
 
 
 def test_market_order_create_api_v1():
     assert (
         reverse("clients:market_order_create_api_v1")
-        == f"/clients/api/v1/market_order/create/"
+        == f"/clients/api/v1/market/order/create/"
     )
     assert (
-        resolve(f"/clients/api/v1/market_order/create/").view_name
+        resolve(f"/clients/api/v1/market/order/create/").view_name
         == "clients:market_order_create_api_v1"
+    )
+
+
+def test_market_available_to_sell_api_v1():
+    security = SecurityFactory.build()
+    assert (
+        reverse("clients:market_available_to_sell_api_v1", kwargs={"security_id": security.id})
+        == f"/clients/api/v1/market/available_to_sell/{security.id}/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/market/available_to_sell/{security.id}/").view_name
+        == "clients:market_available_to_sell_api_v1"
     )
 
 
@@ -84,14 +109,6 @@ def test_fica_upload_api_v1():
     assert (
         resolve(f"/clients/api/v1/fica/upload/").view_name
         == "clients:fica_upload_api_v1"
-    )
-
-
-def test_client_cash_position_api_v1():
-    assert reverse("clients:cash_position_api_v1") == f"/clients/api/v1/cash_position/"
-    assert (
-        resolve(f"/clients/api/v1/cash_position/").view_name
-        == "clients:cash_position_api_v1"
     )
 
 

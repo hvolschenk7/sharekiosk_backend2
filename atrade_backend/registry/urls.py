@@ -19,6 +19,11 @@ urlpatterns = [
         name="holdings_api_v2",
     ),
     path(
+        "api/v1/holdings_detail/",
+        view=api_views.holdings_detail_view_v1,
+        name="holdings_detail_api_v1",
+    ),
+    path(
         "api/v1/transactions/<str:account_id>/",
         view=api_views.transactions_view_v1,
         name="transactions_api_v1",

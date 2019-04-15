@@ -24,7 +24,7 @@ from django.core.exceptions import (
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
-from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE
+from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -167,6 +167,43 @@ class CreateCashInstructionAPIViewV1(GenericAPIView):
 cash_instruction_create_view_v1 = CreateCashInstructionAPIViewV1.as_view()
 
 
+class CashAvailableToTradeAPIViewV1(APIView):
+    """
+    Version 1 of the API for retrieving the cash that this client has available to trade.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine holdings detail for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return JsonResultResponse(
+            True,
+            _("Successfully calculated the cash available to trade"),
+            utils.round_decimal(client.cash_available_to_trade)
+        )
+
+
+client_cash_available_to_trade_view_v1 = CashAvailableToTradeAPIViewV1.as_view()
+
+
 class CreateClientAPIViewV1(GenericAPIView):
     """
     Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
@@ -282,6 +319,59 @@ class CreateMarketOrderAPIViewV1(GenericAPIView):
 
 
 market_order_create_view_v1 = CreateMarketOrderAPIViewV1.as_view()
+
+
+class AvailableToSellAPIViewV1(APIView):
+    """
+    Version 1 of the API for retrieving the quantity of shares that this client has available to sell.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, security_id, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine share holdings for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        try:
+            symbol = Security.objects.values_list("symbol", flat=True).get(id=security_id)
+            holdings = client.holdings.get(symbol=symbol)
+
+            return JsonResultResponse(
+                True,
+                _("Successfully determined quantity of shares available for sale"),
+                utils.round_decimal(holdings.broker_available)
+            )
+
+        except Security.DoesNotExist:
+            return JsonResultResponse(
+                False,
+                _("No Security matches the given query."),
+                [
+                    {
+                        "code": "unknown_security_id",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+
+market_available_to_sell_view_v1 = AvailableToSellAPIViewV1.as_view()
 
 
 class FicaUploadAPIViewV1(GenericAPIView):
@@ -510,81 +600,6 @@ class RetrieveClientNameAPIViewV1(APIView):
 
 
 client_name_view_v1 = RetrieveClientNameAPIViewV1.as_view()
-
-
-class ClientCashPositionAPIViewV1(APIView):
-    """
-    Retrieve's the client's current cash position (cash available, locked, and total balance).
-
-    Also shows any un-reconciled cash instructions that are waiting on the back-end.
-    """
-
-    authentication_classes = (TokenAuthentication,)
-
-    permission_classes = (IsAuthenticated,)
-    renderer_classes = (JSONRenderer,)
-
-    def get(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        client = self.request.user.clients.first()
-
-        if client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine cash position for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
-        if client.cash_holdings is None:
-            registry_balance = registry_locked = registry_available = Decimal(0.00)
-        else:
-            registry_balance = (utils.round_decimal(client.cash_holdings.balance),)
-            registry_locked = (utils.round_decimal(client.cash_holdings.locked),)
-            registry_available = (utils.round_decimal(client.cash_holdings.available),)
-
-        registry_position = {
-            "balance": registry_balance,
-            "locked": registry_locked,
-            "available": registry_available,
-        }
-
-        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client.id)
-        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
-            client.id
-        )
-        unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
-
-        backend_position = {
-            "unreconciled_deposits": utils.round_decimal(unreconciled_deposits),
-            "unreconciled_withdrawals": utils.round_decimal(unreconciled_withdrawals),
-            "unreconciled_balance": utils.round_decimal(unreconciled_balance),
-        }
-
-        return JsonResultResponse(
-            True,
-            _("Successfully determined cash position for client."),
-            {
-                "client_name": client.get_full_name(),
-                "client_id": client.client_id,
-                "account_id": client.account_id,
-                "balance": utils.round_decimal(client.cash_balance),
-                "cash_available_to_trade": utils.round_decimal(
-                    client.cash_available_to_trade
-                ),
-                "registry": registry_position,
-                "backend": backend_position,
-            },
-        )
-
-
-client_cash_position_view_v1 = ClientCashPositionAPIViewV1.as_view()
-
 
 class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
     """
