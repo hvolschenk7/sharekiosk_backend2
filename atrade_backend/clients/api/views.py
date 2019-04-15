@@ -541,10 +541,17 @@ class ClientCashPositionAPIViewV1(APIView):
                 ],
             )
 
+        if client.cash_holdings is None:
+            registry_balance = registry_locked = registry_available = Decimal(0.00)
+        else:
+            registry_balance = utils.round_decimal(client.cash_holdings.balance),
+            registry_locked = utils.round_decimal(client.cash_holdings.locked),
+            registry_available = utils.round_decimal(client.cash_holdings.available),
+
         registry_position = {
-            "balance": utils.round_decimal(client.registry_cash_balance),
-            "locked": utils.round_decimal(client.registry_cash_locked),
-            "available": utils.round_decimal(client.registry_cash_available),
+            "balance": registry_balance,
+            "locked": registry_locked,
+            "available": registry_available,
         }
 
         unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client.id)
@@ -644,11 +651,11 @@ class ClientPortfolioAPIViewV1(APIView):
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
 
-        for security_id, holdings in client.holdings.items():
+        for holdings in client.holdings:
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=security_id, entry_type=ENTRY_TYPE.previous_close
+                        security_id=holdings.security_id, entry_type=ENTRY_TYPE.previous_close
                     )
                     / 100
                 )
@@ -657,17 +664,17 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
-            vwap = MarketOrder.objects.weighted_average_price(client.id, security_id)
+            vwap = MarketOrder.objects.weighted_average_price(client.id, holdings.security_id)
 
-            cost_value = holdings.security_balance * vwap
+            cost_value = holdings.balance * vwap
             gain_perc = (
                 current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)
             )
 
             portfolio[holdings.symbol] = {
-                "id": security_id,
+                "id": holdings.security_id,
                 "quantity": holdings.security_balance,
-                "available_for_sale": client.security_available_to_sell(security_ids=[security_id])[security_id],
+                "available_for_sale": holdings.broker_available,
                 "cost": utils.round_decimal(vwap),
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
@@ -679,7 +686,10 @@ class ClientPortfolioAPIViewV1(APIView):
             base_cost += cost_value
             valuation += current_value
 
-        cash = utils.round_decimal(client.registry_cash_balance)
+        if client.cash_holdings is not None:
+            cash = utils.round_decimal(client.cash_holdings.balance)
+        else:
+            cash = Decimal(0.00)
 
         return JsonResultResponse(
             True,

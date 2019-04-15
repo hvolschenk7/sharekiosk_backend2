@@ -205,7 +205,7 @@ class TestCashInstruction:
             instruction = CashInstructionFactory.build(
                 client=proto_client_individual_with_holdings,
                 instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
-                amount=Decimal(-100.00),
+                amount=Decimal(-101.00),
             )
             instruction._validate_available_cash()
 
@@ -936,94 +936,6 @@ class TestClientModel:
         proto_client_company = Client.objects.get(id=proto_client_company.id)
         assert proto_client_company.has_been_synced is False
 
-    def test_get_cash_holdings_client_no_linked_raises_exception(self):
-        with pytest.raises(Holdings.DoesNotExist):
-            proto_client_company = CompanyClientFactory.build(account_id=None)
-            assert proto_client_company._get_cash_holdings()
-
-    def test_get_cash_holdings_returns_cash_holdings(self):
-        proto_client_company = CompanyClientFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id, symbol=Holdings.CASH_SYMBOL
-        )
-        assert proto_client_company._get_cash_holdings() == holdings
-
-    def test_get_security_holdings_client_no_linked_raises_exception(self):
-        with pytest.raises(Holdings.DoesNotExist):
-            proto_client_company = CompanyClientFactory.build(account_id=None)
-            assert proto_client_company._get_security_holdings()
-
-    def test_get_security_holdings_returns_security_holdings(
-        self, proto_client_individual_with_holdings
-    ):
-        security = SecurityFactory.create()
-
-        registry_holdings = HoldingsFactory.create(
-            account_id=proto_client_individual_with_holdings.account_id,
-            client_id=proto_client_individual_with_holdings.client_id,
-            available_security=Decimal(25.00),
-            locked_security=Decimal(0.00),
-            security_balance=Decimal(25.00),
-            security_id=security.id,
-            symbol=security.symbol,
-        )
-
-        holdings = proto_client_individual_with_holdings._get_security_holdings()
-        assert len(holdings) == 2
-
-        holdings = proto_client_individual_with_holdings._get_security_holdings(
-            symbols=[security.symbol]
-        )
-        assert len(holdings) == 1
-        assert holdings[security.id].symbol == registry_holdings.symbol
-
-    def test_get_holdings_cash_value_client_not_linked_returns_zero(self):
-        proto_client_company = CompanyClientFactory.build(account_id=None)
-        assert proto_client_company._get_holdings_cash_value(
-            "available_cash"
-        ) == Decimal(0.0)
-
-    def test_get_holdings_cash_value_returns_cash_holdings(self):
-        proto_client_company = CompanyClientFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id, symbol=Holdings.CASH_SYMBOL
-        )
-        assert (
-            proto_client_company._get_holdings_cash_value("cash_balance")
-            == holdings.cash_balance
-        )
-
-    def test_get_holdings_security_value_client_not_linked_returns_zero(
-        self, proto_client_individual
-    ):
-        available = proto_client_individual._get_holdings_security_value(
-            "available_security"
-        )
-
-        assert len(available) == 0
-
-    def test_get_holdings_security_value_returns_security_holdings(
-        self, proto_client_individual_with_holdings
-    ):
-        security = SecurityFactory.create()
-
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_individual_with_holdings.account_id,
-            client_id=proto_client_individual_with_holdings.client_id,
-            available_security=Decimal(25.00),
-            locked_security=Decimal(5.00),
-            security_balance=Decimal(30.00),
-            security_id=security.id,
-            symbol=security.symbol,
-        )
-
-        available = proto_client_individual_with_holdings._get_holdings_security_value(
-            "available_security", symbols=[security.symbol]
-        )
-
-        assert len(available) == 1
-        assert available[security.id] == holdings.available_security
-
     def test_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
         holdings = HoldingsFactory.create(
@@ -1049,31 +961,6 @@ class TestClientModel:
             holdings.cash_balance + deposit.amount + withdrawal.amount, 2
         )
 
-    def test_reconciled_holdings_no_new_orders_returns_registry_holdings(self, proto_client_individual_with_holdings):
-        assert proto_client_individual_with_holdings.holdings == proto_client_individual_with_holdings.reconciled_holdings
-
-    def test_reconciled_holdings_new_sell_orders_increases_locked_values(self, proto_client_individual_with_holdings):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        new_sell = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            order_id="abc",
-            quantity=25.00,
-            price=10.00,
-            quantity_filled=0,
-            expire_date=now + timedelta(days=1),
-            transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1),
-        )
-
-        reconciled_holdings = proto_client_individual_with_holdings.reconciled_holdings
-        assert reconciled_holdings[security_id].locked == 75
-        assert reconciled_holdings[security_id].available == 25
-
     def test_registry_cash_available_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
         HoldingsFactory.create(
@@ -1081,213 +968,9 @@ class TestClientModel:
             symbol=Holdings.CASH_SYMBOL,
             available_cash=Decimal(123.45),
         )
-        assert round(proto_client_company.registry_cash_available, 2) == round(
+        assert round(proto_client_company.cash_holdings.available, 2) == round(
             Decimal(123.45), 2
         )
-
-    def test_registry_security_available_returns_correct_amount(
-        self, proto_client_individual_with_holdings
-    ):
-        security = SecurityFactory.create()
-
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_individual_with_holdings.account_id,
-            client_id=proto_client_individual_with_holdings.client_id,
-            available_security=Decimal(25.00),
-            locked_security=Decimal(5.00),
-            security_balance=Decimal(30.00),
-            security_id=security.id,
-            symbol=security.symbol,
-        )
-
-        available = proto_client_individual_with_holdings.registry_security_available(
-            symbols=[security.symbol]
-        )
-
-        assert available[security.id] == holdings.available_security
-
-    def test_registry_cash_locked_returns_negative_amount(self):
-        proto_client_company = CompanyClientFactory.build()
-        HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            locked_cash=Decimal(123.45),
-        )
-        assert round(proto_client_company.registry_cash_locked, 2) == -round(
-            Decimal(123.45), 2
-        )
-
-    def test_new_buy_orders_sync_up_to_date_returns_no_cash_locked(
-        self, proto_client_individual_with_holdings
-    ):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        old_buy = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=20,  # Test: this amount has already settled
-            expire_date=now + timedelta(days=1),
-            transact_time=now - timedelta(days=1),
-            created=now - timedelta(days=1),
-        )
-
-        assert (
-            proto_client_individual_with_holdings.new_buy_orders_cash_locked
-            == Decimal(0.00)
-        )
-
-    def test_new_buy_orders_new_order_returns_order_cash_locked(
-        self, fee_fixtures, proto_client_individual_with_holdings
-    ):
-        now = timezone.now()
-        security_id = list(proto_client_individual_with_holdings.holdings.keys())[0]
-
-        new_buy = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=20,  # Test: this amount has already settled
-            expire_date=now + timedelta(days=1),
-            transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1),
-        )
-
-        assert (
-            proto_client_individual_with_holdings.new_buy_orders_cash_locked
-            == new_buy.trade_value_estimate
-        )
-
-    def test_new_buy_orders_new_order_ignores_cancel_pre_submit_orders(
-        self, fee_fixtures, proto_client_individual_with_holdings
-    ):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        new_buy_cancelled = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=20,  # Test: this amount has already settled
-            expire_date=now + timedelta(days=1),
-            transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1),
-            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
-        )
-
-        assert (
-            proto_client_individual_with_holdings.new_buy_orders_cash_locked
-            == Decimal(0.00)
-        )
-
-    def test_registry_security_locked_returns_correct_amount(
-        self, proto_client_individual_with_holdings
-    ):
-        security = SecurityFactory.create()
-
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_individual_with_holdings.account_id,
-            client_id=proto_client_individual_with_holdings.client_id,
-            available_security=Decimal(25.00),
-            locked_security=Decimal(5.00),
-            security_balance=Decimal(30.00),
-            security_id=security.id,
-            symbol=security.symbol,
-        )
-
-        available = proto_client_individual_with_holdings.registry_security_locked(
-            symbols=[security.symbol]
-        )
-
-        assert available[security.id] == holdings.locked_security
-
-    def test_new_sell_orders_securities_locked_returns_0_for_no_holdings(self):
-        proto_client_company = CompanyClientFactory.create()
-        security = SecurityFactory.create()
-
-        assert proto_client_company.new_sell_orders_securities_locked(
-            security_ids=[security.id]
-        )[security.id] == Decimal(0.00)
-
-    def test_new_sell_orders_securities_locked_ignores_old_sell_orders(self, proto_client_individual_with_holdings):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        old_sell = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=0,
-            expire_date=now + timedelta(days=1),
-            transact_time=now - timedelta(days=1),
-            created=now - timedelta(days=1),
-        )
-
-        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
-            security_ids=[security_id]
-        )[security_id] == Decimal(0.00)
-
-    def test_new_sell_orders_securities_locked_returns_locked_securities(self, proto_client_individual_with_holdings):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        new_sell = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=0,
-            status=MarketOrder.STATUS_CHOICES.new,
-            expire_date=now + timedelta(days=2),
-            transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1),
-        )
-
-        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
-            security_ids=[security_id]
-        )[security_id] == Decimal(50.00)
-
-    def test_new_sell_orders_securities_locked_ignores_cancel_pre_submit_orders(self, proto_client_individual_with_holdings):
-        holdings = proto_client_individual_with_holdings.holdings
-        security_id = list(holdings.keys())[0]
-        now = timezone.now()
-
-        new_sell_cancelled = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
-            security_id=security_id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            order_id="abc",
-            quantity=50.00,
-            price=10.00,
-            quantity_filled=0,
-            expire_date=now + timedelta(days=1),
-            transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1),
-            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
-        )
-
-        assert proto_client_individual_with_holdings.new_sell_orders_securities_locked(
-            security_ids=[security_id]
-        )[security_id] == Decimal(0.00)
 
     def test_registry_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.build()
@@ -1296,30 +979,9 @@ class TestClientModel:
             symbol=Holdings.CASH_SYMBOL,
             cash_balance=Decimal(123.45),
         )
-        assert round(proto_client_company.registry_cash_balance, 2) == round(
+        assert round(proto_client_company.cash_holdings.balance, 2) == round(
             Decimal(123.45), 2
         )
-
-    def test_registry_security_balance_returns_correct_amount(
-        self, proto_client_individual_with_holdings
-    ):
-        security = SecurityFactory.create()
-
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_individual_with_holdings.account_id,
-            client_id=proto_client_individual_with_holdings.client_id,
-            available_security=Decimal(25.00),
-            locked_security=Decimal(5.00),
-            security_balance=Decimal(30.00),
-            security_id=security.id,
-            symbol=security.symbol,
-        )
-
-        available = proto_client_individual_with_holdings.registry_security_balance(
-            symbols=[security.symbol]
-        )
-
-        assert available[security.id] == holdings.security_balance
 
     def test_pending_deposits_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
@@ -1398,11 +1060,10 @@ class TestClientModel:
             created=now
         )
 
-        assert round(proto_client_company.cash_available_to_trade, 2) == round(
+        assert utils.round_decimal(proto_client_company.cash_available_to_trade) == utils.round_decimal(
             holdings.available_cash
             + withdrawal.amount
-            - new_buy.trade_value_estimate,
-            2,
+            - new_buy.trade_value_estimate
         )
 
     def test_get_security_holdings_pair_raises_exception_if_invalid_parameters(self):
@@ -1748,24 +1409,24 @@ class TestMarketOrder:
             security_balance=100,
             available_security=100,
             locked_security=0,
-            last_update_time=now - timedelta(days=1),
+            last_update_time=now - timedelta(days=2),
         )
 
-        synced_order = MarketOrderFactory.create(
+        next_synced_order = MarketOrderFactory.create(
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=10,
-            transact_time=now ,
-            created=now
+            transact_time=now - timedelta(days=1),
+            created=now - timedelta(days=1)
         )
 
         holdings.locked_security = 10
         holdings.available_security = 90
         holdings.last_update_time = now
-        holdings.save()  # Simulate 'pull_holdings' on 'modified' field.
+        holdings.save()  # Simulate 'pull_holdings'.
 
-        un_synced_order = MarketOrderFactory.create(
+        un_synced_order = MarketOrderFactory.build(
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,

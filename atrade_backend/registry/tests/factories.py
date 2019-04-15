@@ -13,7 +13,6 @@ class HoldingsFactory(DjangoModelFactory):
 
     last_update_time = timezone.now()
 
-    security_id = Faker("pystr", min_chars=12, max_chars=12)
     symbol = Faker("pystr", min_chars=6, max_chars=6)
 
     cash_balance = (
@@ -34,7 +33,6 @@ class TransactionFactory(DjangoModelFactory):
 
     last_update_time = date = timezone.now()
 
-    security_id = Faker("pystr", min_chars=12, max_chars=12)
     symbol = Faker("pystr", min_chars=6, max_chars=6)
 
     transaction_type = 1

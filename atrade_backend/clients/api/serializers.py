@@ -902,6 +902,7 @@ class MarketOrderSerializerV1(
         model = models.MarketOrder
         fields = (
             "id",
+            "order_id",
             "client",
             "account_id",
             "security",

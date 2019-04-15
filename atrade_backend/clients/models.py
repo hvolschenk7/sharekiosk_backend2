@@ -1,7 +1,6 @@
 import decimal
 import re
 import datetime
-from collections import defaultdict
 from decimal import Decimal
 
 from allauth.account.adapter import get_adapter
@@ -1151,128 +1150,63 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         # Also check if any related models have changed since last sync.
         return self.registry_sync_time >= utils.get_latest_modified_time(self)
 
-    def _get_cash_holdings(self):
-        """
-        :return: The 'Cash' component of the Client's holdings as recorded by the registry.
-        :raises: Holdings.DoesNotExist if no records can be found due to (1) the Client not having a registry
-        broker account number assigned yet or (2) no holdings having been pulled for this client yet.
-        """
-        if self.account_id is None:
-            raise Holdings.DoesNotExist  # Short circuit optimization
-
-        return Holdings.objects.get(
-            account_id=self.account_id, symbol=Holdings.CASH_SYMBOL
-        )
-
-    def _get_security_holdings(self, symbols=None):
-        """
-
-        :param symbols: The security(ies) to check the client's holdings for. Retrieve all security holdings
-        if 'None'.
-        :return: A dictionary of Security IDs and Holdings records that represent the 'Security' component of
-        the Client's holdings as recorded by the registry.
-        :raises: Holdings.DoesNotExist if no records can be found due to (1) the Client not having a registry
-        broker account number assigned yet or (2) no holdings having been pulled for this client yet.
-        """
-        if self.account_id is None:
-            raise Holdings.DoesNotExist  # Short circuit optimization
-
-        kwargs = {"account_id": self.account_id}
-        if symbols is not None:
-            kwargs["symbol__in"] = symbols
-
-        security_holdings = {}
-
-        for holdings in Holdings.objects.filter(**kwargs).exclude(
-            symbol=Holdings.CASH_SYMBOL
-        ):
-            security_id = Security.objects.values_list("id", flat=True).get(
-                symbol=holdings.symbol
-            )
-            security_holdings[security_id] = holdings
-
-        return security_holdings
-
-    def _get_holdings_cash_value(self, type_):
-        """
-        :param type_: The type  of cash holdings to retrieve (either 'available_cash', 'locked_cash',
-        or 'cash_balance'
-        :return: The decimal value of the requested cash component for the Client.
-        """
-        try:
-            return getattr(self._get_cash_holdings(), type_)
-        except Holdings.DoesNotExist:
-            return Decimal(0.00)
-
-    def _get_holdings_security_value(self, type_, symbols=None):
-        """
-        :param type_: The type  of security holdings to retrieve (either 'available_cash', 'locked_cash',
-        or 'cash_balance'
-        :param symbols: The security to check the values for or for all securities if 'None'.
-        :return: A list of decimal values of the requested security(ies) component for the Client.
-        """
-        security_holdings = {}
-        try:
-            for security_id, holdings in self._get_security_holdings(
-                symbols=symbols
-            ).items():
-                security_holdings[security_id] = getattr(holdings, type_)
-
-            return security_holdings
-
-        except Holdings.DoesNotExist:
-            return security_holdings
-
     @property
     def cash_balance(self):
         """
-        :return: Total cash balance, defined as the Client's registry cash balance plus any pending instructions that
-        have been loaded on our backend.
+        :return: Total cash balance, defined as:
+
+            1.) The Client's registry cash balance; plus
+
+            2.) Any pending cash instructions that have been loaded on our backend.
         """
+        if self.cash_holdings is not None:
+            holdings_balance = self.cash_holdings.balance
+        else:
+            holdings_balance = Decimal(0.00)
+
         return (
-            self.registry_cash_balance
-            + self.pending_deposits
-            + self.pending_withdrawals
-        )
+                holdings_balance
+                + self.pending_deposits
+                + self.pending_withdrawals
+            )
+
+    @property
+    def cash_available_to_trade(self):
+        """
+        :return: The amount of cash that is actually available to trade at this moment, defined as:
+
+            1.) The amount of cash available at the registry; less
+
+            2.) Any pending withdrawal instructions that have already been submitted (but not reconciled yet); and
+
+            3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
+        """
+        if self.cash_holdings is not None:
+            return (
+                self.cash_holdings.available
+                + self.pending_withdrawals
+                - self.cash_holdings.broker_locked
+            )
+        else:
+            return Decimal(0.00)
 
     @cached_property
     def holdings(self):
-        return self._get_security_holdings()
+        """
+        :return: A Queryset of Holdings instances that make up the 'security' component of this client's holdings.
+        """
+        return Holdings.objects.get_security_holdings(self.account_id)
 
     @cached_property
-    def reconciled_holdings(self):
+    def cash_holdings(self):
         """
-        Produce the holdings for the given client that also includes any new or updated orders since the last
-        registry sync.
-
-        :return: Return a dictionary of reconciled holdings:
+        :return: A single Holdings instance representing the 'cash' component of this client's holdings.
         """
-
-        # Start with the holdings as last received from the registry
-        holdings = self.holdings
-
-        # Then, update with any changes due to new / updated orders: Sell
-        new_securities_locked = self.new_sell_orders_securities_locked()
-
-        for security_id, locked_quantity in new_securities_locked.items():
-            holdings[security_id].available -= locked_quantity
-            holdings[security_id].locked += locked_quantity
-
-        return holdings
-
-    @cached_property
-    def registry_cash_available(self):
-        """
-        :return: Cash available to trade as determined by the registry.
-        """
-        return self._get_holdings_cash_value("available_cash")
-
-    def registry_security_available(self, symbols=None):
-        """
-        :param: The list of symbols to check the availability for.
-        :return: Shares available to trade as determined by the registry.
-        """
-        return self._get_holdings_security_value("available_security", symbols)
+        try:
+            return Holdings.objects.get_cash_holdings(self.account_id)
+        except Holdings.DoesNotExist:
+            # No holdings available, return None instead of raising an exception.
+            return None
 
     def registry_cash_available_perc(self):
         """
@@ -1280,71 +1214,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         try:
             return (
-                utils.round_decimal(self.registry_cash_available / self.cash_balance)
+                utils.round_decimal(self.cash_holdings.available / self.cash_balance)
                 * 100
             )
         except (
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
+            TypeError  # cash_holdings is None
         ):
             return Decimal(0.00)
-
-    @cached_property
-    def registry_cash_locked(self):
-        """
-        :return: The total value of cash that has been locked by the registry (e.g. due to pending buy orders),
-        expressed as a negative value.
-        """
-        return (
-            abs(self._get_holdings_cash_value("locked_cash")) * -1
-        )  # Locked cash should always be negative
-
-    @cached_property
-    def new_buy_orders_cash_locked(self):
-        """
-        Cash that should be locked due to new orders being placed that have not been synced with the registry yet.
-        :return: The sum of all cash required for all new buy orders.
-        """
-        new_buys = MarketOrder.objects.new_since_previous_sync(
-            client_id=self.id, side=MarketOrder.SIDE_CHOICES.buy
-        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
-
-        return sum(order.trade_value_estimate for order in new_buys)
-
-    def registry_security_locked(self, symbols=None):
-        """
-        :param: The list of symbols to check the availability for.
-        :return: Shares locked as determined by the registry.
-        """
-        return self._get_holdings_security_value("locked_security", symbols)
-
-    def new_sell_orders_securities_locked(self, security_ids=None):
-        """
-        Shares that should be locked due to new orders being placed that have not been synced with the registry yet.
-        :return: A dictionary of quantities for each symbol.
-        """
-        if security_ids is None:
-            security_ids = []
-
-        kwargs = {
-            "client_id": self.id,
-            "side": MarketOrder.SIDE_CHOICES.sell,
-        }
-
-        if len(security_ids) > 0:
-            kwargs["security__id__in"] = security_ids
-
-        new_sells = MarketOrder.objects.new_since_previous_sync(
-            **kwargs
-        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
-
-        locked_sells = defaultdict(Decimal)
-
-        for sell_order in new_sells:
-            locked_sells[sell_order.security.id] += sell_order.quantity
-
-        return locked_sells
 
     def registry_cash_locked_perc(self):
         """
@@ -1352,28 +1231,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         try:
             return abs(
-                utils.round_decimal(self.registry_cash_locked / self.cash_balance) * 100
+                utils.round_decimal(self.cash_holdings.locked / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
+            TypeError  # cash_holdings is None
         ):
             return Decimal(0.00)
-
-    @cached_property
-    def registry_cash_balance(self):
-        """
-        :return: The Client's cash balance as determined by the registry
-        """
-        return self._get_holdings_cash_value("cash_balance")
-
-    def registry_security_balance(self, symbols=None):
-        """
-        :param: The list of symbols to check the availability for.
-        :return: Share balance as determined by the registry.
-        """
-        return self._get_holdings_security_value("security_balance", symbols)
 
     @cached_property
     def pending_deposits(self):
@@ -1416,54 +1282,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
+            TypeError  # cash_holdings is None
         ):
             return Decimal(0.00)
-
-    @property
-    def cash_available_to_trade(self):
-        """
-        :return: The amount of cash that is actually available to trade at this moment, defined as:
-
-            1.) the amount available at the registry; less
-
-            2.) any pending withdrawal instructions that have already been submitted; and
-
-            3.) any cash that remains locked due to unsettled 'Buy' orders.
-        """
-        return (
-            self.registry_cash_available
-            + self.pending_withdrawals
-            - self.new_buy_orders_cash_locked
-        )
-
-    def security_available_to_sell(self, security_ids=None):
-        """
-        :return: The amount of shares for the security that are actually available to trade at this moment, defined as:
-
-            1.) the amount available at the registry; less
-
-            2.) any shares that remain locked due to unsettled 'Sell' orders.
-        """
-        symbols = [
-            mapping[1]
-            for mapping in Security.objects.get_symbols_for_ids(
-                security_ids=security_ids
-            )
-        ]
-
-        registry_available = self.registry_security_available(symbols=symbols)
-        new_locked = self.new_sell_orders_securities_locked(security_ids=security_ids)
-
-        available = {}
-        all_ids = set(list(registry_available.keys()) + list(new_locked.keys()))
-
-        for id_ in all_ids:
-            registry_available = registry_available.get(id_, Decimal(0.00))
-            new_locked = new_locked.get(id_, Decimal(0.00))
-
-            available[id_] = registry_available - new_locked
-
-        return available
 
     def _get_security_holdings_pair(self, security=None, holdings=None):
         """
@@ -2365,20 +2186,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                actual_available = self.client.security_available_to_sell(
-                    security_ids=[self.security_id]
-                ).get(self.security_id, 0)
-                if actual_available == 0:
+                holdings = Holdings.objects.get_security_holdings(self.client.account_id).get(symbol=self.security.symbol)
+                if holdings.broker_available == 0:
                     raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
 
-                if actual_available < self.quantity:
+                if holdings.broker_available < self.quantity:
                     raise ValidationError(
                         {
                             "quantity": ValidationError(
                                 _("Only %(qty)s '%(id)s' shares available to sell."),
                                 code="insufficient_holdings",
                                 params={
-                                    "qty": actual_available,
+                                    "qty": holdings.broker_available,
                                     "id": self.security.name,
                                 },
                             )

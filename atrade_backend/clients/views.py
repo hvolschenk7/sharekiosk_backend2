@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
@@ -910,24 +911,17 @@ class HoldingsClientTable(HoldingsTable):
         data = []
 
         for holdings in queryset:
-            locked = holdings.locked_security
-            available = holdings.available_security
 
-            security_id = Security.objects.get_ids_for_symbols([holdings.symbol]).first()[0]
-
-            unsynced_locked = client.new_sell_orders_securities_locked(
-                security_ids=[security_id]
-            ).get(security_id, 0)
-
-            if unsynced_locked > 0:
+            locked = available = Decimal(0.00)
+            if holdings.broker_locked > 0:
                 locked = (
-                    f"{utils.render_value(locked + unsynced_locked, decimals=0)} "
-                    f"(+{utils.render_value(unsynced_locked, decimals=0)})"
+                    f"{utils.render_value(holdings.locked, decimals=0)} "
+                    f"(+{utils.render_value(holdings.broker_locked - holdings.locked, decimals=0)})"
                 )
 
                 available = (
-                    f"{utils.render_value(available - unsynced_locked, decimals=0)} "
-                    f"(-{utils.render_value(unsynced_locked, decimals=0)})"
+                    f"{utils.render_value(holdings.available, decimals=0)} "
+                    f"(-{utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
                 )
 
             data.append(

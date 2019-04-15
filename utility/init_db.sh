@@ -11,4 +11,4 @@ atrade_backend/clients/fixtures/document_type.json \
 atrade_backend/fees/fixtures/vat.json \
 atrade_backend/fees/fixtures/stt.json \
 atrade_backend/fees/fixtures/exchange_fee.json \
-atrade_backend/fees/fixtures/broker_commisssion.json
+atrade_backend/fees/fixtures/broker_commission.json

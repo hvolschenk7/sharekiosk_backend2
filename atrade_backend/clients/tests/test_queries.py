@@ -1,8 +1,10 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
 
+from atrade_backend.core import utils
 from atrade_backend.market.tests.factories import SecurityFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
@@ -133,8 +135,8 @@ class TestMarketOrderQueryset:
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="123",
-            average_price=10.00,
-            quantity_filled=10,
+            average_price=Decimal(10.00),
+            quantity_filled=Decimal(10),
         )
 
         buy_20 = MarketOrderFactory.create(
@@ -142,13 +144,12 @@ class TestMarketOrderQueryset:
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
-            average_price=20.00,
-            quantity_filled=20,
+            average_price=Decimal(20.00),
+            quantity_filled=Decimal(20),
         )
 
-        assert float(
-            MarketOrder.objects.weighted_average_price(client.id, security.id)
-        ) == float((10 * 10 + 20 * 20) / 30)
+        assert utils.round_decimal(MarketOrder.objects.weighted_average_price(client.id, security.id)) == \
+               utils.round_decimal(Decimal((10 * 10 + 20 * 20) / 30))
 
     def test_touched_orders(self):
 

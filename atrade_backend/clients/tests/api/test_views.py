@@ -172,9 +172,7 @@ class TestClientCashPositionAPIViewV1:
     def test_no_registry_holdings_available_returns_zero_balances(
         self, api_rf, api_user
     ):
-        client = IndividualClientFactory.create(
-            user=api_user, juristic_person_individual__identifier="7703175014085"
-        )
+        client = IndividualClientFactory.create(user=api_user)
         request = api_rf.get(f"/api/cash_position")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
@@ -395,15 +393,14 @@ class TestCreateMarketOrderAPIViewV1:
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
         self, api_rf, api_user, proto_client_individual_with_holdings
     ):
-        holdings = proto_client_individual_with_holdings.holdings
+        holdings = proto_client_individual_with_holdings.holdings[0]
 
-        security = Security.objects.get(id=list(holdings.keys())[0])
         data = {
             "account_id": proto_client_individual_with_holdings.account_id,
-            "security": security.id,
+            "security": holdings.security_id,
             "price": "3.75",
             "quantity": utils.render_value(
-                holdings[security.id].available_security + Decimal(1.00)
+                holdings.available + Decimal(1.00)
             ),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
@@ -1113,14 +1110,9 @@ class TestRetrieveClientOrderDetailViewV1:
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
 
-        security = None
-        for (
-            security_id,
-            holdings,
-        ) in proto_client_individual_with_holdings.holdings.items():
-            if holdings.symbol != Holdings.CASH_SYMBOL:
-                security = Security.objects.get(id=security_id)
-                break
+        holdings = proto_client_individual_with_holdings.holdings[0]
+
+        security = Security.objects.get(id=holdings.security_id)
 
         VATFactory.create(start=None, end=None, rate=15.00)
         STTFactory.create(start=None, end=None, rate=0.25)

@@ -1,9 +1,14 @@
+from decimal import Decimal
+
 from django.db import models
+from django.db.models import Sum
+from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
 from atrade_backend.core.validators import isdigit
+from atrade_backend.market.models import Security
 from atrade_backend.registry.queries import HoldingsQueryset
 
 
@@ -15,7 +20,6 @@ class Holdings(TimeStampedModel):
     )
 
     CASH_SYMBOL = "CashFund"
-    CASH_ID = CASH_SYMBOL.upper()
 
     account_id = models.CharField(
         _("registry broker account ID"),
@@ -77,8 +81,12 @@ class Holdings(TimeStampedModel):
         help_text=_("Total locked cash (unavailable)."),
     )
 
-    security_id = models.CharField(
-        _("security ID"), max_length=32, help_text=_("Unique security identifier.")
+    # DO NOT USE!!!
+    # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
+    # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
+    # between Holdings and Transaction instances.
+    registry_security_id = models.CharField(
+        _("registry security ID"), max_length=32, help_text=_("Unique security identifier assigned by the registry.")
     )
 
     symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
@@ -109,11 +117,21 @@ class Holdings(TimeStampedModel):
     class Meta:
         verbose_name = _("holdings")
         verbose_name_plural = _("holdings")
-        unique_together = ("account_id", "client_id", "broker_id", "security_id")
+        unique_together = ("account_id", "client_id", "broker_id", "symbol")
+
+    @cached_property
+    def security_id(self):
+        try:
+            return Security.objects.values_list("id", flat=True).get(symbol=self.symbol)
+        except Security.DoesNotExist as e:
+            if self.is_cash:
+                raise TypeError("Cash holdings do not have a security ID.")
+            else:
+                raise e
 
     @property
     def is_cash(self):
-        return self.security_id == self.CASH_ID
+        return self.symbol == self.CASH_SYMBOL
 
     @property
     def is_security(self):
@@ -126,12 +144,10 @@ class Holdings(TimeStampedModel):
         else:
             return self.cash_balance
 
-    @balance.setter
-    def balance(self, value):
-        if self.is_security:
-            self.security_balance = value
-        else:
-            self.cash_balance = value
+    @property
+    def broker_balance(self):
+        # TODO: Also update broker balances based on trades?
+        return self.balance
 
     @property
     def available(self):
@@ -140,12 +156,9 @@ class Holdings(TimeStampedModel):
         else:
             return self.available_cash
 
-    @available.setter
-    def available(self, value):
-        if self.is_security:
-            self.available_security = value
-        else:
-            self.available_cash = value
+    @property
+    def broker_available(self):
+        return self.available - self.broker_locked
 
     @property
     def locked(self):
@@ -154,12 +167,51 @@ class Holdings(TimeStampedModel):
         else:
             return self.locked_cash
 
-    @locked.setter
-    def locked(self, value):
+    @property
+    def broker_locked(self):
         if self.is_security:
-            self.locked_security = value
+            return self._get_new_sells_quantity_shares()
         else:
-            self.locked_cash = value
+            return self._get_new_buys_quantity_cash()  # Negative value
+
+    def _get_new_sells_quantity_shares(self):
+        """
+        :return: The quantity of shares that have been locked as part of new sell orders.
+        """
+        from atrade_backend.clients.models import MarketOrder
+
+        new_sell_quantity = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            security_id=self.security_id,
+            created__gte=self.last_update_time
+        ).exclude(
+            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
+        ).aggregate(Sum("quantity"))["quantity__sum"]
+
+        if new_sell_quantity is None:
+            return Decimal(0.00)
+
+        return new_sell_quantity
+
+    def _get_new_buys_quantity_cash(self):
+        """
+        :return: The amount of cash that has been locked as part of new buy orders
+        """
+        from atrade_backend.clients.models import MarketOrder
+
+        new_buys = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            created__gte=self.last_update_time
+        ).exclude(
+            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
+        )
+
+        if len(new_buys) == 0:
+            return Decimal(0.00)
+
+        return sum(order.trade_value_estimate for order in new_buys)
 
     def __str__(self):
         if self.is_cash:
@@ -211,7 +263,6 @@ class Transaction(TimeStampedModel):
     )
 
     CASH_SYMBOL = "Cash Fund"
-    CASH_ID = "CASHFUND"
 
     account_id = models.CharField(
         _("registry broker account ID"),
@@ -252,8 +303,12 @@ class Transaction(TimeStampedModel):
         help_text=_("Last time the account was updated by the registry."),
     )
 
-    security_id = models.CharField(
-        _("security ID"), max_length=32, help_text=_("Unique security identifier.")
+    # DO NOT USE!!!
+    # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
+    # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
+    # between Holdings and Transaction instances.
+    registry_security_id = models.CharField(
+        _("registry security ID"), max_length=32, help_text=_("Unique security identifier assigned by the registry.")
     )
 
     symbol = models.CharField(_("symbol"), max_length=150, help_text=_("Asset name."))
@@ -309,7 +364,7 @@ class Transaction(TimeStampedModel):
             "account_id",
             "client_id",
             "broker_id",
-            "security_id",
+            "symbol",
             "description",
             "trade_id",
         )
