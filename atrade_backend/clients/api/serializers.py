@@ -435,6 +435,7 @@ class CashInstructionSerializerV1(
         return ret
 
     def validate(self, attrs):
+        # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform
         instance = self.Meta.model(**attrs)
         instance.clean()
         return attrs
@@ -919,6 +920,7 @@ class MarketOrderSerializerV1(
         )
 
     def validate(self, attrs):
+        # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform
         instance = self.Meta.model(**attrs)
         instance.clean()
         return attrs

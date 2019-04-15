@@ -1,6 +1,7 @@
 import decimal
 import re
 import datetime
+from collections import defaultdict
 from decimal import Decimal
 
 from allauth.account.adapter import get_adapter
@@ -1250,15 +1251,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         # Start with the holdings as last received from the registry
         holdings = self.holdings
 
-        # Then, update with any changes due to new / updated orders
-        new_orders = MarketOrder.objects.new_since_previous_sync(
-            client_id=self.id,
-            side=MarketOrder.SIDE_CHOICES.sell
-        )
+        # Then, update with any changes due to new / updated orders: Sell
+        new_securities_locked = self.new_sell_orders_securities_locked()
 
-        for order in new_orders:
-            holdings[order.security.id].available -= order.quantity
-            holdings[order.security.id].locked += order.quantity
+        for security_id, locked_quantity in new_securities_locked.items():
+            holdings[security_id].available -= locked_quantity
+            holdings[security_id].locked += locked_quantity
 
         return holdings
 
@@ -1329,17 +1327,21 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if security_ids is None:
             security_ids = []
 
-        locked_sells = {
-            id_: Decimal(0.00) for id_ in security_ids  # Initialize dictionary
+        kwargs = {
+            "client_id": self.id,
+            "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
-        unsettled_sells = MarketOrder.objects.new_since_previous_sync(
-            client_id=self.id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            security__id__in=security_ids,
+        if len(security_ids) > 0:
+            kwargs["security__id__in"] = security_ids
+
+        new_sells = MarketOrder.objects.new_since_previous_sync(
+            **kwargs
         ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
 
-        for sell_order in unsettled_sells:
+        locked_sells = defaultdict(Decimal)
+
+        for sell_order in new_sells:
             locked_sells[sell_order.security.id] += sell_order.quantity
 
         return locked_sells

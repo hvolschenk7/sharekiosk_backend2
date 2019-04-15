@@ -1256,6 +1256,7 @@ class TestClientModel:
             quantity=50.00,
             price=10.00,
             quantity_filled=0,
+            status=MarketOrder.STATUS_CHOICES.new,
             expire_date=now + timedelta(days=2),
             transact_time=now + timedelta(days=1),
             created=now + timedelta(days=1),
