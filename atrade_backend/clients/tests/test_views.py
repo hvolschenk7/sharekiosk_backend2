@@ -1718,7 +1718,7 @@ class TestMarketOrderClientListView:
         django_user_model,
         admin_browser,
         proto_client_individual_with_holdings,
-        fee_fixtures
+        fee_fixtures,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
@@ -1777,7 +1777,7 @@ class TestMarketOrderClientListView:
         authenticated_browser,
         logged_in_user,
         proto_client_individual_with_holdings,
-        fee_fixtures
+        fee_fixtures,
     ):
 
         instruction_content_type = ContentType.objects.get_for_model(MarketOrder)

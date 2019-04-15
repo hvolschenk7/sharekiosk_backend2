@@ -18,7 +18,10 @@ class TestHoldingsQueryset:
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id, symbol=Holdings.CASH_SYMBOL
         )
-        assert Holdings.objects.get_cash_holdings(proto_client_company.account_id) == holdings
+        assert (
+            Holdings.objects.get_cash_holdings(proto_client_company.account_id)
+            == holdings
+        )
 
     def test_get_security_holdings_returns_security_holdings(
         self, proto_client_individual_with_holdings

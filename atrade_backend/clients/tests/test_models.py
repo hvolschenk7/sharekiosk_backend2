@@ -1033,9 +1033,9 @@ class TestClientModel:
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(10_000),
-            cash_balance=Decimal(10_000),
-            last_update_time=now - timedelta(days=1)
+            available_cash=Decimal(10000),
+            cash_balance=Decimal(10000),
+            last_update_time=now - timedelta(days=1),
         )
 
         withdrawal = CashInstructionFactory.create(
@@ -1057,13 +1057,13 @@ class TestClientModel:
             quantity_filled=20,  # Test: this amount has already settled
             expire_date=now + timedelta(days=1),
             transact_time=now,
-            created=now
+            created=now,
         )
 
-        assert utils.round_decimal(proto_client_company.cash_available_to_trade) == utils.round_decimal(
-            holdings.available_cash
-            + withdrawal.amount
-            - new_buy.trade_value_estimate
+        assert utils.round_decimal(
+            proto_client_company.cash_available_to_trade
+        ) == utils.round_decimal(
+            holdings.available_cash + withdrawal.amount - new_buy.trade_value_estimate
         )
 
     def test_new_instruction_count_counts_only_new_instructions(self):
@@ -1378,7 +1378,7 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=10,
             transact_time=now - timedelta(days=1),
-            created=now - timedelta(days=1)
+            created=now - timedelta(days=1),
         )
 
         holdings.locked_security = 10
@@ -1392,7 +1392,7 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=90,
             transact_time=now + timedelta(days=1),
-            created=now + timedelta(days=1)
+            created=now + timedelta(days=1),
         )
 
         un_synced_order.clean()  # Test no exception

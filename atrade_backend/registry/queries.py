@@ -24,4 +24,3 @@ class HoldingsQueryset(models.QuerySet):
         :return: A Queryset of the security-related Holdings for the given input parameters
         """
         return self.filter(account_id=account_id).exclude(symbol=self.model.CASH_SYMBOL)
-

@@ -442,10 +442,7 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 def proto_client_individual_with_holdings(db):
     # A client with holdings assigned
     now = timezone.now()
-    client = IndividualClientFactory.create(
-        account_id="12345",
-        client_id="54321"
-    )
+    client = IndividualClientFactory.create(account_id="12345", client_id="54321")
 
     cash_holdings = HoldingsFactory.create(
         account_id=client.account_id,

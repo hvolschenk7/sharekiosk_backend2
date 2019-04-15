@@ -544,9 +544,9 @@ class ClientCashPositionAPIViewV1(APIView):
         if client.cash_holdings is None:
             registry_balance = registry_locked = registry_available = Decimal(0.00)
         else:
-            registry_balance = utils.round_decimal(client.cash_holdings.balance),
-            registry_locked = utils.round_decimal(client.cash_holdings.locked),
-            registry_available = utils.round_decimal(client.cash_holdings.available),
+            registry_balance = (utils.round_decimal(client.cash_holdings.balance),)
+            registry_locked = (utils.round_decimal(client.cash_holdings.locked),)
+            registry_available = (utils.round_decimal(client.cash_holdings.available),)
 
         registry_position = {
             "balance": registry_balance,
@@ -574,7 +574,9 @@ class ClientCashPositionAPIViewV1(APIView):
                 "client_id": client.client_id,
                 "account_id": client.account_id,
                 "balance": utils.round_decimal(client.cash_balance),
-                "cash_available_to_trade": utils.round_decimal(client.cash_available_to_trade),
+                "cash_available_to_trade": utils.round_decimal(
+                    client.cash_available_to_trade
+                ),
                 "registry": registry_position,
                 "backend": backend_position,
             },
@@ -655,7 +657,8 @@ class ClientPortfolioAPIViewV1(APIView):
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=holdings.security_id, entry_type=ENTRY_TYPE.previous_close
+                        security_id=holdings.security_id,
+                        entry_type=ENTRY_TYPE.previous_close,
                     )
                     / 100
                 )
@@ -664,7 +667,9 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
-            vwap = MarketOrder.objects.weighted_average_price(client.id, holdings.security_id)
+            vwap = MarketOrder.objects.weighted_average_price(
+                client.id, holdings.security_id
+            )
 
             cost_value = holdings.balance * vwap
             gain_perc = (

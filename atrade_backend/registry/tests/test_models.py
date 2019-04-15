@@ -29,7 +29,11 @@ class TestHoldings:
 
     @pytest.mark.parametrize(
         "broker_getter, getter",
-        [("broker_balance", "balance"), ("broker_locked", "locked"), ("broker_available", "available")],
+        [
+            ("broker_balance", "balance"),
+            ("broker_locked", "locked"),
+            ("broker_available", "available"),
+        ],
     )
     def test_broker_getters_no_new_orders(
         self, proto_client_individual_with_holdings, broker_getter, getter
@@ -48,7 +52,11 @@ class TestHoldings:
 
     @pytest.mark.parametrize(
         "broker_getter, getter",
-        [("broker_balance", "balance"), ("broker_locked", "locked"), ("broker_available", "available")],
+        [
+            ("broker_balance", "balance"),
+            ("broker_locked", "locked"),
+            ("broker_available", "available"),
+        ],
     )
     def test_broker_getters_ignores_cancelled_orders(
         self, proto_client_individual_with_holdings, broker_getter, getter
@@ -167,7 +175,10 @@ class TestHoldings:
 
         assert cash_holdings.broker_balance == Decimal(100.00)
         assert cash_holdings.broker_locked == new_buy.trade_value_estimate
-        assert cash_holdings.broker_available == Decimal(50.00) - new_buy.trade_value_estimate
+        assert (
+            cash_holdings.broker_available
+            == Decimal(50.00) - new_buy.trade_value_estimate
+        )
 
     def test_string_representation_cash(self):
         holdings = HoldingsFactory.build(

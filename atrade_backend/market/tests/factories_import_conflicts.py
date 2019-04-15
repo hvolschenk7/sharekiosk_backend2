@@ -1,8 +1,10 @@
-
 import factory.fuzzy
 from factory import DjangoModelFactory, Faker
 
-from atrade_backend.clients.tests.factories import MarketOrderFactory, CompanyClientFactory
+from atrade_backend.clients.tests.factories import (
+    MarketOrderFactory,
+    CompanyClientFactory,
+)
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from atrade_backend.market.tests.factories import SecurityFactory
 

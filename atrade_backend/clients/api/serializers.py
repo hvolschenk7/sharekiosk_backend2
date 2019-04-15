@@ -960,9 +960,7 @@ class MarketOrderSerializerV1(
         if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
             ret["order_term"] = "One day"
         elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
-            ret[
-                "order_term"
-            ] = f"{(instance.expire_date - start_date).days} days"
+            ret["order_term"] = f"{(instance.expire_date - start_date).days} days"
 
         ret["security_desc"] = instance.security.security_desc
         ret["trade_value_estimate"] = instance.trade_value_estimate

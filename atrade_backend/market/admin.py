@@ -7,7 +7,14 @@ from atrade_backend.market import models
 @admin.register(models.Security)
 class SecurityAdmin(admin.ModelAdmin):
 
-    list_display = ("symbol", "security_desc", "industry_sector", "id", "created", "modified")
+    list_display = (
+        "symbol",
+        "security_desc",
+        "industry_sector",
+        "id",
+        "created",
+        "modified",
+    )
     search_fields = ["symbol", "security_desc", "id"]
 
 

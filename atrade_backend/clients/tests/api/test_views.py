@@ -185,7 +185,9 @@ class TestClientCashPositionAPIViewV1:
         assert result["data"]["balance"] == "0.00"
         assert result["data"]["cash_available_to_trade"] == "0.00"
 
-    @pytest.mark.skip("This test started flaking for now reason? Something to do with client object")
+    @pytest.mark.skip(
+        "This test started flaking for now reason? Something to do with client object"
+    )
     def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
         self, api_rf, api_user, proto_client_individual_with_holdings
     ):
@@ -370,7 +372,8 @@ class TestCreateMarketOrderAPIViewV1:
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": security.id,
             "price": utils.render_value(
-                proto_client_individual_with_holdings.cash_available_to_trade + Decimal(1.00)
+                proto_client_individual_with_holdings.cash_available_to_trade
+                + Decimal(1.00)
             ),
             "quantity": "100",
             "side": MarketOrder.SIDE_CHOICES.buy,
@@ -399,9 +402,7 @@ class TestCreateMarketOrderAPIViewV1:
             "account_id": proto_client_individual_with_holdings.account_id,
             "security": holdings.security_id,
             "price": "3.75",
-            "quantity": utils.render_value(
-                holdings.available + Decimal(1.00)
-            ),
+            "quantity": utils.render_value(holdings.available + Decimal(1.00)),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 

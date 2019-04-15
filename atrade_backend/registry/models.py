@@ -86,7 +86,9 @@ class Holdings(TimeStampedModel):
     # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
     # between Holdings and Transaction instances.
     registry_security_id = models.CharField(
-        _("registry security ID"), max_length=32, help_text=_("Unique security identifier assigned by the registry.")
+        _("registry security ID"),
+        max_length=32,
+        help_text=_("Unique security identifier assigned by the registry."),
     )
 
     symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
@@ -180,14 +182,16 @@ class Holdings(TimeStampedModel):
         """
         from atrade_backend.clients.models import MarketOrder
 
-        new_sell_quantity = MarketOrder.objects.filter(
-            client__account_id=self.account_id,
-            side=MarketOrder.SIDE_CHOICES.sell,
-            security_id=self.security_id,
-            created__gte=self.last_update_time
-        ).exclude(
-            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
-        ).aggregate(Sum("quantity"))["quantity__sum"]
+        new_sell_quantity = (
+            MarketOrder.objects.filter(
+                client__account_id=self.account_id,
+                side=MarketOrder.SIDE_CHOICES.sell,
+                security_id=self.security_id,
+                created__gte=self.last_update_time,
+            )
+            .exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
+            .aggregate(Sum("quantity"))["quantity__sum"]
+        )
 
         if new_sell_quantity is None:
             return Decimal(0.00)
@@ -203,10 +207,8 @@ class Holdings(TimeStampedModel):
         new_buys = MarketOrder.objects.filter(
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.buy,
-            created__gte=self.last_update_time
-        ).exclude(
-            status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit
-        )
+            created__gte=self.last_update_time,
+        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
 
         if len(new_buys) == 0:
             return Decimal(0.00)
@@ -308,7 +310,9 @@ class Transaction(TimeStampedModel):
     # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
     # between Holdings and Transaction instances.
     registry_security_id = models.CharField(
-        _("registry security ID"), max_length=32, help_text=_("Unique security identifier assigned by the registry.")
+        _("registry security ID"),
+        max_length=32,
+        help_text=_("Unique security identifier assigned by the registry."),
     )
 
     symbol = models.CharField(_("symbol"), max_length=150, help_text=_("Asset name."))

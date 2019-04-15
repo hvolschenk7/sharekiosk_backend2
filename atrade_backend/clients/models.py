@@ -1164,11 +1164,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         else:
             holdings_balance = Decimal(0.00)
 
-        return (
-                holdings_balance
-                + self.pending_deposits
-                + self.pending_withdrawals
-            )
+        return holdings_balance + self.pending_deposits + self.pending_withdrawals
 
     @property
     def cash_available_to_trade(self):
@@ -1221,7 +1217,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
-            TypeError  # cash_holdings is None
+            TypeError,  # cash_holdings is None
         ):
             return Decimal(0.00)
 
@@ -1237,7 +1233,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
-            TypeError  # cash_holdings is None
+            TypeError,  # cash_holdings is None
         ):
             return Decimal(0.00)
 
@@ -1282,7 +1278,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
-            TypeError  # cash_holdings is None
+            TypeError,  # cash_holdings is None
         ):
             return Decimal(0.00)
 
@@ -2151,7 +2147,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                holdings = Holdings.objects.get_security_holdings(self.client.account_id).get(symbol=self.security.symbol)
+                holdings = Holdings.objects.get_security_holdings(
+                    self.client.account_id
+                ).get(symbol=self.security.symbol)
                 if holdings.broker_available == 0:
                     raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
 
