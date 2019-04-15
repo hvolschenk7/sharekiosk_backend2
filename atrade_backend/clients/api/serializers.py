@@ -888,9 +888,41 @@ class MarketOrderListInputSerializerV1(serializers.Serializer):
             raise e
 
 
-class MarketOrderSerializerV1(
-    DataProcessingSerializerMixin, serializers.ModelSerializer
-):
+class MarketOrderListSerializerV1(serializers.ModelSerializer):
+    # Lightweight serializer for displaying long lists of orders.
+    class Meta:
+        model = models.MarketOrder
+        fields = (
+            "id",
+            "order_id",
+            "security",
+            "side",
+            "quantity",
+            "quantity_remaining",
+            "price",
+            "status",
+            "transact_time",
+        )
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        if ret.get("order_id", None) is None:
+            ret[
+                "order_id"
+            ] = (
+                "N/A"
+            )  # Ensure that we always have an order ID representation to click on in the browser.
+
+        ret["symbol"] = instance.security.symbol
+        ret["side_display"] = instance.get_side_display()
+        ret["status_display"] = instance.get_status_display()
+
+        return ret
+
+
+class MarketOrderSerializerV1(DataProcessingSerializerMixin, MarketOrderListSerializerV1):
+
     account_id = serializers.CharField(
         max_length=10, validators=[isdigit], read_only=True
     )
@@ -898,21 +930,11 @@ class MarketOrderSerializerV1(
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
-    class Meta:
-        model = models.MarketOrder
-        fields = (
-            "id",
-            "order_id",
+    class Meta(MarketOrderListSerializerV1.Meta):
+        fields = MarketOrderListSerializerV1.Meta.fields + (
             "client",
             "account_id",
-            "security",
-            "side",
-            "quantity",
             "quantity_filled",
-            "quantity_remaining",
-            "price",
-            "status",
-            "transact_time",
             "time_in_force",
             "created",
             "created_by",
@@ -937,19 +959,8 @@ class MarketOrderSerializerV1(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
-        if ret.get("order_id", None) is None:
-            ret[
-                "order_id"
-            ] = (
-                "N/A"
-            )  # Ensure that we always have an order ID representation to click on in the browser.
-
         ret["account_id"] = instance.client.account_id
         del ret["client"]
-
-        ret["symbol"] = instance.security.symbol
-        ret["side_display"] = instance.get_side_display()
-        ret["status_display"] = instance.get_status_display()
 
         try:
             start_date = instance.start_date.date()

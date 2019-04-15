@@ -33,7 +33,7 @@ from .serializers import (
     CashInstructionSerializerV1,
     MarketOrderListInputSerializerV1,
     MarketOrderSerializerV1,
-)
+    MarketOrderListSerializerV1)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -728,7 +728,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
     client = None
 
     model = MarketOrder
-    serializer_class = MarketOrderSerializerV1
+    serializer_class = MarketOrderListSerializerV1
 
     http_method_names = ["post"]
 
