@@ -1286,41 +1286,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    def _get_security_holdings_pair(self, security=None, holdings=None):
-        """
-        Convenience method: given either a security or a holdings record, try to find the matching other.
-
-        :param security: The Security object to find.
-        :param holdings: The Holdings object to find.
-        :return: A security, holdings tuple.
-        :raises: ValueError if neither values are provided, or both values are provided but cannot be matched.
-        """
-        if security is None and holdings is None:
-            raise ValueError(
-                _("Need to provide either a security or a holdings record to match.")
-            )
-
-        if holdings is None:
-            try:
-                holdings = Holdings.objects.get(
-                    account_id=self.account_id, symbol=security.symbol
-                )
-            except Holdings.DoesNotExist:
-                # Client does not currently hold this security
-                return security, None
-
-        if security is None:
-            # Don't catch DoesNotExist exception here. Failing to find the security is an error that cannot be
-            # recovered from.
-            security = Security.objects.get(symbol=holdings.symbol)
-
-        elif security.symbol != holdings.symbol:
-            raise ValueError(
-                f"Mismatch between security ({security.symbol}) and holdings ({holdings.symbol}) records provided."
-            )
-
-        return security, holdings
-
     @cached_property
     def new_instruction_count(self):
         return self.instructions.filter(

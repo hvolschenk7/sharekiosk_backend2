@@ -1066,46 +1066,6 @@ class TestClientModel:
             - new_buy.trade_value_estimate
         )
 
-    def test_get_security_holdings_pair_raises_exception_if_invalid_parameters(self):
-        with pytest.raises(ValueError):
-            proto_client_company = CompanyClientFactory.build()
-            proto_client_company._get_security_holdings_pair()
-
-    def test_get_security_holdings_pair_finds_matching_security(self):
-        proto_client_company = CompanyClientFactory.build()
-        security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id, symbol=security.symbol
-        )
-
-        pair = proto_client_company._get_security_holdings_pair(holdings=holdings)
-        assert pair[0] == security
-        assert pair[1] == holdings
-
-    def test_get_security_holdings_pair_finds_matching_holdings(self):
-        proto_client_company = CompanyClientFactory.build()
-        security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
-            account_id=proto_client_company.account_id, symbol=security.symbol
-        )
-
-        pair = proto_client_company._get_security_holdings_pair(security=security)
-        assert pair[0] == security
-        assert pair[1] == holdings
-
-    def test_get_security_holdings_pair_mismatch_raises_exception(self):
-        with pytest.raises(ValueError):
-            proto_client_company = CompanyClientFactory.build()
-            security = SecurityFactory.create()
-            another_security = SecurityFactory.create()
-            holdings = HoldingsFactory.create(
-                account_id=proto_client_company.account_id, symbol=security.symbol
-            )
-
-            proto_client_company._get_security_holdings_pair(
-                security=another_security, holdings=holdings
-            )
-
     def test_new_instruction_count_counts_only_new_instructions(self):
         proto_client_company = CompanyClientFactory.create()
 

@@ -167,7 +167,7 @@ class Holdings(TimeStampedModel):
         else:
             return self.locked_cash
 
-    @property
+    @cached_property
     def broker_locked(self):
         if self.is_security:
             return self._get_new_sells_quantity_shares()
