@@ -30,6 +30,7 @@ urlpatterns = [
     ),
     path("registry/", include("atrade_backend.registry.urls", namespace="registry")),
     path("market/", include("atrade_backend.market.urls", namespace="market")),
+    path("fees/", include("atrade_backend.fees.urls", namespace="fees")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 handler403 = "atrade_backend.core.error_views.permission_denied"

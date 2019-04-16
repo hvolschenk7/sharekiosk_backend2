@@ -1874,7 +1874,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             fees = fee_utils.calc_fee_estimate(
                 quantity, price, self.side, self.client.client_group_id
-            )
+            )["total_fees"]
         except TypeError as e:
             raise ValidationError(
                 f"Error calculating order value trade_value_estimate: {e}"
