@@ -928,6 +928,7 @@ class MarketOrderSerializerV1(DataProcessingSerializerMixin, MarketOrderListSeri
             "client",
             "account_id",
             "time_in_force",
+            "expire_date",
             "transact_time",
             "created",
             "created_by",
@@ -943,6 +944,12 @@ class MarketOrderSerializerV1(DataProcessingSerializerMixin, MarketOrderListSeri
 
     def _to_internal_value_pre(self, data):
         ret = super()._to_internal_value_pre(data)
+
+        # Set order term if not specified
+        term = ret.get("term", None)
+        if term is not None:
+            ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date
+            ret["expire_date"] = (timezone.now() + datetime.timedelta(days=int(ret["term"]))).date()
 
         ret["client"] = Client.objects.values_list("id", flat=True).get(
             account_id=ret["account_id"]
