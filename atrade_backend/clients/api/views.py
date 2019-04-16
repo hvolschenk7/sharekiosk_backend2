@@ -668,7 +668,7 @@ class ClientPortfolioAPIViewV1(APIView):
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
 
-        for holdings in client.holdings:
+        for holdings in client.holdings.order_by("symbol"):
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
