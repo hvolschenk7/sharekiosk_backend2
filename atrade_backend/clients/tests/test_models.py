@@ -185,18 +185,6 @@ class TestCashInstruction:
             instruction.status = status_choice
             instruction._validate_state_transition()
 
-    def test_validate_amount_sign_changes_sign_to_match_instruction_type(self):
-        instruction = CashInstructionFactory.build(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            amount=Decimal(-100.00),
-        )
-        instruction._validate_amount_sign()
-        assert instruction.amount == Decimal(100.00)
-
-        instruction.instruction_type = CashInstruction.TYPE_CHOICES.withdraw
-        instruction._validate_amount_sign()
-        assert instruction.amount == Decimal(-100.00)
-
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
         self, proto_client_individual_with_holdings
     ):
@@ -260,6 +248,18 @@ class TestCashInstruction:
         instruction.status = CashInstruction.STATUS_CHOICES.reconciled
         instruction.save()
         assert len(mail.outbox) == 0
+
+    def test_set_amount_sign_changes_sign_to_match_instruction_type(self):
+        instruction = CashInstructionFactory.build(
+            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(-100.00),
+        )
+        instruction._set_amount_sign()
+        assert instruction.amount == Decimal(100.00)
+
+        instruction.instruction_type = CashInstruction.TYPE_CHOICES.withdraw
+        instruction._set_amount_sign()
+        assert instruction.amount == Decimal(-100.00)
 
 
 class TestClientGroup:
@@ -958,7 +958,7 @@ class TestClientModel:
         )
 
         assert round(proto_client_company.cash_balance, 2) == round(
-            holdings.cash_balance + deposit.amount - withdrawal.amount, 2
+            holdings.cash_balance + deposit.amount + withdrawal.amount, 2
         )
 
     def test_registry_cash_available_returns_correct_amount(self):
@@ -1063,7 +1063,7 @@ class TestClientModel:
         assert utils.round_decimal(
             proto_client_company.cash_available_to_trade
         ) == utils.round_decimal(
-            holdings.available_cash - withdrawal.amount - new_buy.trade_value_estimate
+            holdings.available_cash + withdrawal.amount - new_buy.trade_value_estimate
         )
 
     def test_new_instruction_count_counts_only_new_instructions(self):

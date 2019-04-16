@@ -709,8 +709,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     quantity_filled = fields.FIXDecimalField(
         _("quantity filled"),
         tag=14,
-        null=True,
-        blank=True,
+        default=0.00,
         max_digits=22,
         decimal_places=2,
         help_text=_("Total quantity of all fills on order."),

@@ -1164,7 +1164,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         else:
             holdings_balance = Decimal(0.00)
 
-        return holdings_balance + self.pending_deposits - self.pending_withdrawals
+        return holdings_balance + self.pending_deposits + self.pending_withdrawals
 
     @property
     def cash_available_to_trade(self):
@@ -1180,7 +1180,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if self.cash_holdings is not None:
             return (
                 self.cash_holdings.available
-                - self.pending_withdrawals
+                + self.pending_withdrawals
                 - self.cash_holdings.broker_locked
             )
         else:
@@ -1675,15 +1675,6 @@ class CashInstruction(AuditedModel):
                     params={"new_status": self.STATUS_CHOICES[new_status].lower()},
                 )
 
-    def _validate_amount_sign(self):
-        """
-        Ensure that deposits and withdrawals are saved as positive and negative values respectively
-        """
-        if (self.instruction_type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
-            self.instruction_type == self.TYPE_CHOICES.withdraw and self.amount > 0
-        ):
-            self.amount = self.amount * -1
-
     def _validate_available_cash(self):
         if (
             self.instruction_type == self.TYPE_CHOICES.withdraw
@@ -1709,12 +1700,21 @@ class CashInstruction(AuditedModel):
         super().clean()
 
         self._validate_state_transition()
-        self._validate_amount_sign()
         self._validate_available_cash()
+
+    def _set_amount_sign(self):
+        """
+        Ensure that deposits and withdrawals are saved as positive and negative values respectively
+        """
+        if (self.instruction_type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
+            self.instruction_type == self.TYPE_CHOICES.withdraw and self.amount > 0
+        ):
+            self.amount = self.amount * -1
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+        self._set_amount_sign()
 
         super().save(
             force_insert=force_insert,
@@ -1844,8 +1844,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     start_date = fields.FIXDateTimeField(
         _("start date"),
         tag=916,
-        null=True,
         blank=True,
+        default=timezone.now,
         help_text=_("Start date for this order."),
     )
 
@@ -2177,6 +2177,23 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         )
                     }
                 )
+
+    def _set_quantity_remaining_default(self):
+
+        if self.quantity_remaining is None:
+            self.quantity_remaining = self.quantity
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        self._set_quantity_remaining_default()
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"

@@ -251,6 +251,16 @@ class MarketOrderQueryset(models.QuerySet):
         start: datetime.datetime = None,
         end: datetime.datetime = None,
     ):
+        """
+        Convenience method for filtering client orders.
+
+        :param client_id: The client ID to filter by  (faster than using account_id, which is not indexed)
+        :param status: The MarketOrder.STATUS_CHOICES status to sort by.
+        :param start: The start date to filter or None for from inception.
+        :param end: End date for filter, or None for high date.
+
+        :return: A Queryset meeting the above criteria, sorted by date.
+        """
         queries = [Q(client_id=client_id)]
 
         if status is not None:
@@ -258,13 +268,13 @@ class MarketOrderQueryset(models.QuerySet):
 
         if start is not None:
             if end is not None:
-                queries.append(Q(transact_time__range=(start, end)))
+                queries.append(Q(start_date__range=(start, end)))
 
             else:
-                queries.append(Q(transact_time__gte=start))
+                queries.append(Q(start_date__gte=start))
 
         elif end is not None:
-            queries.append(Q(transact_time__lte=end))
+            queries.append(Q(start_date__lte=end))
 
         # Take one Q object from the list
         query = queries.pop()
@@ -273,7 +283,7 @@ class MarketOrderQueryset(models.QuerySet):
         for item in queries:
             query &= item
 
-        return self.filter(query).order_by("-transact_time")
+        return self.filter(query).order_by("-start_date")
 
     def _datetime_more_recent_than_previous_sync(self, attribute, **kwargs):
         """

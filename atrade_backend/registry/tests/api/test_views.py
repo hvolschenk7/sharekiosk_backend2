@@ -209,5 +209,5 @@ class TestHoldingsDetailAPIViewV1:
         assert result["data"]["broker"]["available"] == "50.00"
 
         assert result["data"]["cash_movement"]["unreconciled_deposits"] == "1000.00"
-        assert result["data"]["cash_movement"]["unreconciled_withdrawals"] == "10.00"
-        assert result["data"]["cash_movement"]["unreconciled_balance"] == "1010.00"
+        assert result["data"]["cash_movement"]["unreconciled_withdrawals"] == "-10.00"
+        assert result["data"]["cash_movement"]["unreconciled_balance"] == "990.00"

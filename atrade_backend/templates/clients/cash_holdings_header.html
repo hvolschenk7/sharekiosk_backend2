@@ -14,21 +14,21 @@
             <div class="list-group-item justify-content-between border-0 d-flex py-1">
                 Balance
                 <span>
-                    {{ object.registry_cash_balance|floatformat:"2"|intcomma }}
+                    {{ object.cash_holdings.balance|floatformat:"2"|intcomma }}
                 </span>
             </div>
             <div class="list-group-item justify-content-between border-0 d-flex py-1">
                 Locked
                 <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
                 <span>
-                    {{ object.registry_cash_locked|floatformat:"2"|intcomma }}
+                    {{ object.cash_holdings.locked|floatformat:"2"|intcomma }}
                 </span>
             </div>
             <div class="list-group-item justify-content-between border-0 d-flex py-1">
                 Available
                 <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
                 <span>
-                    {{ object.registry_cash_available|floatformat:"2"|intcomma }}
+                    {{ object.cash_holdings.available|floatformat:"2"|intcomma }}
                 </span>
             </div>
             <div class="list-group-header justify-content-between border-0 d-flex pb-1">
