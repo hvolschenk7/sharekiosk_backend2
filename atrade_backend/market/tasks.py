@@ -379,7 +379,7 @@ def update_market_order(message, client_order_id, client_id, security_id):
 
                     if value:
                         if field == "price":
-                            value = int(value) / 100  # Convert price to Rands
+                            value = float(value) / 100  # Convert price to Rands
 
                         setattr(order, field, value)
 
