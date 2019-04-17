@@ -779,20 +779,20 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     )
 
     @classmethod
-    def format_price_and_quantity(cls, fields_):
+    def format_price_and_quantity(cls, fix_msg):
         # FIX convention is for price and quantity to be transmitted as whole numbers.
         try:
-            if fields_.Price is not None:
-                fields_.Price = int(
-                    float(fields_.Price) * 100
+            if fix_msg.Price is not None:
+                fix_msg.Price = int(
+                    float(fix_msg.Price) * 100
                 )  # Convert price to cents
         except TagNotFound:
             pass
 
         try:
-            if fields_.OrderQty is not None:
-                fields_.OrderQty = int(fields_.OrderQty)
+            if fix_msg.OrderQty is not None:
+                fix_msg.OrderQty = int(fix_msg.OrderQty)
         except TagNotFound:
             pass
 
-        return fields_
+        return fix_msg

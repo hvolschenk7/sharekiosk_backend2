@@ -24,7 +24,8 @@ from django.contrib.humanize.templatetags.humanize import naturalday
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
-from wtfix.protocol.common import Tag
+from wtfix.core.exceptions import TagNotFound
+from wtfix.protocol.common import MsgType
 
 from atrade_backend.brokers.models import RepresentativeID
 
@@ -1948,16 +1949,16 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 )
 
             delay = utils.delay_to_market_hours()
-            localtime = timezone.localtime().strftime("%H:%M:%S")
+            localtime = timezone.localtime()
             if delay == 0:
-                message = f"Submitted for immediate processing at {localtime}."
+                message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
             else:
                 market_open_time = localtime + datetime.timedelta(
                     minutes=delay / 1000 * 60
                 )
                 message = (
-                    f"Submitted for processing at {localtime} for when "
-                    f"the market opens {naturalday(market_open_time, arg='%A')}.",
+                    f"Submitted for processing at {localtime:%H:%M:%S} for when "
+                    f"the market opens {naturalday(market_open_time, arg='%A')}."
                 )
 
             # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
@@ -2070,19 +2071,50 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self.expire_date = (now() + datetime.timedelta(days=int(good_till_date))).date()
 
-    def generate_fix_message(self, msg_type, *extra):
-        fields_ = [
-            (Tag.Account, self.client.account_id),
-            (Tag.Symbol, self.security.symbol),
-            (Tag.TransactTime, datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")),
-            (Tag.ExDestination, self.security.ex_destination),
-            (Tag.SecurityType, self.security.security_type),
-        ]
+    def generate_fix_message(self, msg_type):
+        fix_msg = super().generate_fix_message(msg_type)
 
-        fields_ += extra
-        fields_ = super().generate_fix_message(msg_type, *fields_)
+        fix_msg.Account = self.client.account_id
+        fix_msg.Symbol = self.security.symbol
+        fix_msg.TransactTime = datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")
+        fix_msg.ExDestination = self.security.ex_destination
+        fix_msg.SecurityType = self.security.security_type
 
-        return self.format_price_and_quantity(fields_)
+        self.format_price_and_quantity(fix_msg)
+
+        if fix_msg.type == MsgType.NewOrderSingle:
+            try:
+                del fix_msg.OrdStatus  # Never submit status to the market
+            except TagNotFound:
+                # Does not exist - no need to delete
+                pass
+
+            try:
+                del fix_msg.CumQty  # Don't submit quantity_filled
+            except TagNotFound:
+                # Does not exist - no need to delete
+                pass
+
+            try:
+                del fix_msg.LeavesQty  # Don't submit quantity_remaining
+            except TagNotFound:
+                # Does not exist - no need to delete
+                pass
+
+            fix_msg[
+                10041
+            ] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
+
+        elif fix_msg.msg_type == MsgType.OrderCancelRequest:
+
+            fix_msg.OrigClOrdID = self.id  # Set original client ID
+
+            for tag in list(fix_msg.keys()).copy():
+                # Strip instruction of all fields that are not relevant for cancellations
+                if tag not in [35, 1, 11, 37, 41, 48, 54, 55, 58, 60, 76, 100, 167, 1028]:
+                    del fix_msg[tag]
+
+        return fix_msg
 
     # TODO: Remove this method if we fail to obtain version 5 of the Argo spec for tag 10037.
     def update_from_history(self, serialized_history):

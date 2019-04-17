@@ -28,9 +28,8 @@ class FIXMessageMixin:
 
         return data
 
-    def generate_fix_message(self, msg_type, *extra):
-        fields = [(Tag.MsgType, msg_type)]
-        fields += extra
+    def generate_fix_message(self, msg_type):
+        fields = [(Tag.MsgType, msg_type)]  # Always include the message type
 
         for f in self._meta.concrete_fields:
             fix_tag = getattr(f, "tag", None)

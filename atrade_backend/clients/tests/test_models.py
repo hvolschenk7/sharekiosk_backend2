@@ -1294,7 +1294,8 @@ class TestMarketOrder:
 
     def test_generate_fix_message_generates_correct_message(self):
         order = MarketOrderFactory.build()
-        fix_order = order.generate_fix_message(MsgType.NewOrderSingle, (999, "abc"))
+        fix_order = order.generate_fix_message(MsgType.NewOrderSingle)
+        fix_order[999] = "abc"
 
         assert fix_order.Account == order.client.account_id
         assert fix_order.Symbol == order.security.symbol

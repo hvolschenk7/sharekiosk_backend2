@@ -181,23 +181,16 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # orders that failed to submit on previous attempts.
             return
 
-        instruction.transact_time = None  # Ensure we generate a new transaction time
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
-
-        del order_msg.OrdStatus  # Never submit status to the market
-        order_msg[
-            10041
-        ] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
 
         response = requests.post(
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
         )
         result = json.loads(response.content)
-        localtime = timezone.localtime().strftime("%H:%M:%S")
         if result["success"] is True:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.submitted
-            instruction.status_text = f"Submitted at {localtime}."
+            instruction.status_text = f"Submitted at {timezone.localtime():%H:%M:%S}."
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -210,7 +203,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Submission failed: {result['message']} ({localtime}).", width=64
+                f"Submission failed: {result['message']} ({timezone.localtime():%H:%M:%S}).", width=64
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -248,26 +241,16 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # cancellation requests that failed to submit on previous attempts.
             return
 
-        instruction.transact_time = None  # Ensure we generate a new transaction time
         order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
-
-        order_msg.OrigClOrdID = instruction.id  # Set original client ID
-
-        for tag in list(order_msg.keys()).copy():
-            # Strip instruction of all fields that are not relevant for cancellations
-            if tag not in [35, 1, 11, 37, 41, 48, 54, 55, 58, 60, 76, 100, 167, 1028]:
-                del order_msg[tag]
 
         response = requests.post(
             "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
         )
         result = json.loads(response.content)
-        localtime = timezone.localtime().strftime("%H:%M:%S")
-
         if result["success"] is True:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-            instruction.status_text = f"Cancellation requested at {localtime}."
+            instruction.status_text = f"Cancellation requested at {timezone.localtime():%H:%M:%S}."
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -280,7 +263,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Cancellation failed: {result['message']} ({localtime}).", width=64
+                f"Cancellation failed: {result['message']} ({timezone.localtime():%H:%M:%S}).", width=64
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -383,7 +366,8 @@ def update_market_order(message, client_order_id, client_id, security_id):
                 "transact_time", flat=True
             ).get(id=client_order_id)
 
-            if transact_time > order_transact_time:
+            if transact_time.date() >= order_transact_time.date():
+                # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
                 # This is a more recent execution report message: update order info
                 order = MarketOrder.objects.select_for_update(of=("self",)).get(
                     id=client_order_id

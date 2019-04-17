@@ -35,18 +35,3 @@ class TestFIXMessageMixin:
         assert str(msg[1]) == "xyz"
         assert bool(msg[2]) == True
         assert int(msg[3]) == 123
-
-    def test_generate_fix_message_extra_fields(self):
-        model = DummyFixModel(
-            char_field="abc",
-            fix_char_field="xyz",
-            fix_bool_field=True,
-            fix_int_field=123,
-        )
-
-        msg = model.generate_fix_message(
-            MsgType.UserNotification, (4, "test_4"), (5, "test_5")
-        )
-
-        assert str(msg[4]) == "test_4"
-        assert str(msg[5]) == "test_5"
