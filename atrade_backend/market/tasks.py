@@ -376,7 +376,11 @@ def update_market_order(message, client_order_id, client_id, security_id):
                 for field, value in MarketOrder.get_field_defaults_from_fieldmap(
                     message
                 ).items():
+
                     if value:
+                        if field == "price":
+                            value = int(value) / 100  # Convert price to Rands
+
                         setattr(order, field, value)
 
                 order.save()
