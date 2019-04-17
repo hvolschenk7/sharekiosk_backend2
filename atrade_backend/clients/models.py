@@ -2105,7 +2105,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 10041
             ] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
 
-        elif fix_msg.msg_type == MsgType.OrderCancelRequest:
+        elif fix_msg.type == MsgType.OrderCancelRequest:
 
             fix_msg.OrigClOrdID = self.id  # Set original client ID
 
