@@ -2,13 +2,14 @@ dist: xenial
 
 sudo: true
 
-env:
-    - REDIS_URL=redis://127.0.0.1:6379/0
-    - REDIS_QUEUE_URL=redis://127.0.0.1:6380/0
-    - CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
-    - WTFIX_SETTINGS_MODULE=config.settings.wtfix.local
-    - MARKET_OPEN=09:00
-    - MARKET_CLOSE=16:00
+enf:
+    global:
+        - REDIS_URL=redis://127.0.0.1:6379/0
+        - REDIS_QUEUE_URL=redis://127.0.0.1:6380/0
+        - CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
+        - WTFIX_SETTINGS_MODULE=config.settings.wtfix.local
+        - MARKET_OPEN=09:00
+        - MARKET_CLOSE=16:00
 
 addons:
   apt:
