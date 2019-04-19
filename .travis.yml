@@ -2,6 +2,10 @@ dist: xenial
 
 sudo: true
 
+services:
+  - redis
+  - postgresql
+
 addons:
   apt:
     packages:
@@ -36,6 +40,19 @@ env:
       - WTFIX_SETTINGS_MODULE=config.settings.wtfix.local
       - MARKET_OPEN=09:00
       - MARKET_CLOSE=16:00
+      - REGISTRY_API_HOST=
+      - REGISTRY_API_PORT=
+      - REGISTRY_API_ENDPOINT=
+      - REGISTRY_API_USERNAME=
+      - REGISTRY_API_PASSWORD=
+      - DJANGO_LIVE_TEST_SERVER_ADDRESS=tenant.test.com
+      - PYTHONASYNCIODEBUG=1
+      - FLASK_ENV=development
+      - ZANIBAL_DATA_SCRAMBLE=True
+      - ZANIBAL_BACKEND_URL=
+      - ZANIBAL_API_USERNAME=
+      - ZANIBAL_API_PASSWORD=
+      - ZANIBAL_API_ENDPOINT=
 
 install:
   - pip install -r requirements/local.txt
