@@ -138,7 +138,9 @@ class HoldingsDetailAPIViewV1(APIView):
         else:
             broker_balance = utils.round_decimal(client.cash_holdings.broker_balance)
             broker_locked = utils.round_decimal(client.cash_holdings.broker_locked)
-            broker_available = utils.round_decimal(client.cash_holdings.broker_available)
+            broker_available = utils.round_decimal(
+                client.cash_holdings.broker_available
+            )
 
         return {
             "balance": broker_balance,

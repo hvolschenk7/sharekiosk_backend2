@@ -33,7 +33,8 @@ from .serializers import (
     CashInstructionSerializerV1,
     MarketOrderListInputSerializerV1,
     MarketOrderSerializerV1,
-    MarketOrderListSerializerV1)
+    MarketOrderListSerializerV1,
+)
 from ..models import Client, CashInstruction, MarketOrder
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
@@ -197,7 +198,7 @@ class CashAvailableToTradeAPIViewV1(APIView):
         return JsonResultResponse(
             True,
             _("Successfully calculated the cash available to trade"),
-            utils.round_decimal(client.cash_available_to_trade)
+            utils.round_decimal(client.cash_available_to_trade),
         )
 
 
@@ -349,25 +350,22 @@ class AvailableToSellAPIViewV1(APIView):
             )
 
         try:
-            symbol = Security.objects.values_list("symbol", flat=True).get(id=security_id)
+            symbol = Security.objects.values_list("symbol", flat=True).get(
+                id=security_id
+            )
             holdings = client.holdings.get(symbol=symbol)
 
             return JsonResultResponse(
                 True,
                 _("Successfully determined quantity of shares available for sale"),
-                utils.round_decimal(holdings.broker_available)
+                utils.round_decimal(holdings.broker_available),
             )
 
         except Security.DoesNotExist:
             return JsonResultResponse(
                 False,
                 _("No Security matches the given query."),
-                [
-                    {
-                        "code": "unknown_security_id",
-                        "detail": self.request.user.username,
-                    }
-                ],
+                [{"code": "unknown_security_id", "detail": self.request.user.username}],
             )
 
 
@@ -600,6 +598,7 @@ class RetrieveClientNameAPIViewV1(APIView):
 
 
 client_name_view_v1 = RetrieveClientNameAPIViewV1.as_view()
+
 
 class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
     """

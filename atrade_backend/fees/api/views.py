@@ -11,7 +11,7 @@ from atrade_backend.fees import utils
 
 class GetFeeEstimateAPIViewV1(APIView):
 
-    authentication_classes = (TokenAuthentication, )
+    authentication_classes = (TokenAuthentication,)
     permission_classes = (IsAuthenticated,)
     renderer_classes = (JSONRenderer,)
 
@@ -22,7 +22,9 @@ class GetFeeEstimateAPIViewV1(APIView):
             # No client assigned to this user
             return JsonResultResponse(
                 False,
-                _("Could not determine calculate fees that would apply for this client."),
+                _(
+                    "Could not determine calculate fees that would apply for this client."
+                ),
                 [
                     {
                         "code": "no_clients_assigned_to_user",
@@ -35,18 +37,13 @@ class GetFeeEstimateAPIViewV1(APIView):
             return JsonResultResponse(
                 False,
                 _("Unknown order side."),
-                [
-                    {
-                        "code": "unknown_side",
-                        "detail": side,
-                    }
-                ],
+                [{"code": "unknown_side", "detail": side}],
             )
 
         return JsonResultResponse(
             True,
             "Fees calculated!",
-            utils.calc_fee_estimate(quantity, price, side, client.client_group_id)
+            utils.calc_fee_estimate(quantity, price, side, client.client_group_id),
         )
 
 

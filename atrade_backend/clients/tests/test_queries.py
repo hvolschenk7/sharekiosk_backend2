@@ -150,7 +150,9 @@ class TestMarketOrderQueryset:
 
         assert utils.round_decimal(
             MarketOrder.objects.weighted_average_price(client.id, security.id)
-        ) == utils.round_decimal((Decimal(10.00) * Decimal(10) + Decimal(20.00) * Decimal(20)) / Decimal(30))
+        ) == utils.round_decimal(
+            (Decimal(10.00) * Decimal(10) + Decimal(20.00) * Decimal(20)) / Decimal(30)
+        )
 
     def test_touched_orders(self):
 

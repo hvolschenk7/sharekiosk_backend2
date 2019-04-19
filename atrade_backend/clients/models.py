@@ -2104,7 +2104,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             fix_msg[
                 10041
-            ] = 2048  # Set flag to re-calculate fees for each leg of order that is matched.
+            ] = (
+                2048
+            )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == MsgType.OrderCancelRequest:
 
@@ -2112,7 +2114,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             for tag in list(fix_msg.keys()).copy():
                 # Strip instruction of all fields that are not relevant for cancellations
-                if tag not in [35, 1, 11, 37, 41, 48, 54, 55, 58, 60, 76, 100, 167, 1028]:
+                if tag not in [
+                    35,
+                    1,
+                    11,
+                    37,
+                    41,
+                    48,
+                    54,
+                    55,
+                    58,
+                    60,
+                    76,
+                    100,
+                    167,
+                    1028,
+                ]:
                     del fix_msg[tag]
 
         return fix_msg

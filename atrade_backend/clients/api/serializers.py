@@ -914,7 +914,9 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
         return ret
 
 
-class MarketOrderSerializerV1(DataProcessingSerializerMixin, MarketOrderListSerializerV1):
+class MarketOrderSerializerV1(
+    DataProcessingSerializerMixin, MarketOrderListSerializerV1
+):
 
     account_id = serializers.CharField(
         max_length=10, validators=[isdigit], read_only=True
@@ -949,7 +951,9 @@ class MarketOrderSerializerV1(DataProcessingSerializerMixin, MarketOrderListSeri
         term = ret.get("term", None)
         if term is not None:
             ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date
-            ret["expire_date"] = (timezone.now() + datetime.timedelta(days=int(ret["term"]))).date()
+            ret["expire_date"] = (
+                timezone.now() + datetime.timedelta(days=int(ret["term"]))
+            ).date()
 
         ret["client"] = Client.objects.values_list("id", flat=True).get(
             account_id=ret["account_id"]

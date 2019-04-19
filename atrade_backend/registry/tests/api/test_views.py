@@ -5,7 +5,10 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
 
 from atrade_backend.clients.models import CashInstruction
-from atrade_backend.clients.tests.factories import CashInstructionFactory, IndividualFactory
+from atrade_backend.clients.tests.factories import (
+    CashInstructionFactory,
+    IndividualFactory,
+)
 from atrade_backend.registry.api.views import HoldingsDetailAPIViewV1
 
 from ...models import Holdings, Transaction
@@ -151,8 +154,7 @@ class TestHoldingsDetailAPIViewV1:
     ):
         individual = IndividualFactory.create()
         client = IndividualClientFactory.create(
-            user=api_user,
-            juristic_person_individual_id=individual.id
+            user=api_user, juristic_person_individual_id=individual.id
         )
         request = api_rf.get(f"/api/v1/holdings_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -184,7 +186,7 @@ class TestHoldingsDetailAPIViewV1:
         c2 = CashInstructionFactory.create(  # Add pending un-reconciled deposit
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            amount=1_000.00,
+            amount=1000.00,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 

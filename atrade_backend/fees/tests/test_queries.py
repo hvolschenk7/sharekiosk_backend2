@@ -54,9 +54,7 @@ class TestBrokerCommissionQueryset:
             client_group=cg, lower_limit=None, upper_limit=100, rate=0.6
         )
 
-        assert BrokerCommission.objects.calc_commission(
-            100, cg.id
-        ) == Decimal("0.60")
+        assert BrokerCommission.objects.calc_commission(100, cg.id) == Decimal("0.60")
 
 
 class TestExchangeFeeQueryset:
@@ -88,9 +86,7 @@ class TestExchangeFeeQueryset:
     def test_calc_fee(self):
         ExchangeFeeFactory.create(lower_limit=None, upper_limit=100, rate=0.42)
 
-        assert ExchangeFee.objects.calc_fee(100) == utils.round_decimal(
-            Decimal("0.42")
-        )
+        assert ExchangeFee.objects.calc_fee(100) == utils.round_decimal(Decimal("0.42"))
 
 
 class TestSTTQueryset:

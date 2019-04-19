@@ -17,8 +17,8 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
 
     trade_value = utils.round_decimal(Decimal(quantity) * Decimal(price))
 
-    broker_commission = utils.round_decimal(BrokerCommission.objects.calc_commission(
-        trade_value, client_group_id)
+    broker_commission = utils.round_decimal(
+        BrokerCommission.objects.calc_commission(trade_value, client_group_id)
     )
 
     exchange_fees = utils.round_decimal(ExchangeFee.objects.calc_fee(trade_value))
@@ -37,7 +37,9 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
     elif side == MarketOrder.SIDE_CHOICES.sell:
         total_trade_value = trade_value - total_fees - total_vat + stt
     else:
-        raise ValueError(f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}.")
+        raise ValueError(
+            f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}."
+        )
 
     total_trade_value = utils.round_decimal(total_trade_value)
 
@@ -47,10 +49,12 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
         "exchange_fees": exchange_fees,
         "stt": stt,
         "client_group_id": client_group_id,
-        "client_group_name": ClientGroup.objects.values_list("name", flat=True).get(id=client_group_id),
+        "client_group_name": ClientGroup.objects.values_list("name", flat=True).get(
+            id=client_group_id
+        ),
         "total_fees": total_fees,
         "total_vat": total_vat,
-        "total_trade_value": total_trade_value
+        "total_trade_value": total_trade_value,
     }
 
     return fee_details

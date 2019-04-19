@@ -290,8 +290,10 @@ def get_latest_modified_time(instance):
 
         if len(foreign_fields) > 1:
             # Optimization: pre-fetch fields
-            instance = type(instance).objects.select_related(*foreign_fields).get(
-                pk=instance.pk
+            instance = (
+                type(instance)
+                .objects.select_related(*foreign_fields)
+                .get(pk=instance.pk)
             )
 
         for field_name in foreign_fields:

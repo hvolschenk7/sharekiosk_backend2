@@ -107,6 +107,8 @@ class FeeAdmin(admin.ModelAdmin):
     list_filter = ("type", "created", "modified")
 
     def order_details(self, fee):
-        return f"{fee.execution_report.client_order.id} / {fee.execution_report.order_id}"
+        return (
+            f"{fee.execution_report.client_order.id} / {fee.execution_report.order_id}"
+        )
 
     order_details.short_description = "For order (client ID / order ID)"

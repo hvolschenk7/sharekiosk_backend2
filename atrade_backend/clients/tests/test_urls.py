@@ -50,7 +50,10 @@ def test_market_order_create_api_v1():
 def test_market_available_to_sell_api_v1():
     security = SecurityFactory.build()
     assert (
-        reverse("clients:market_available_to_sell_api_v1", kwargs={"security_id": security.id})
+        reverse(
+            "clients:market_available_to_sell_api_v1",
+            kwargs={"security_id": security.id},
+        )
         == f"/clients/api/v1/market/available_to_sell/{security.id}/"
     )
     assert (

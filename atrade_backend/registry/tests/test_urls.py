@@ -32,7 +32,10 @@ def test_holdings_api_v2():
 
 
 def test_holdings_detail_api_v1():
-    assert reverse("registry:holdings_detail_api_v1") == f"/registry/api/v1/holdings_detail/"
+    assert (
+        reverse("registry:holdings_detail_api_v1")
+        == f"/registry/api/v1/holdings_detail/"
+    )
     assert (
         resolve(f"/registry/api/v1/holdings_detail/").view_name
         == "registry:holdings_detail_api_v1"

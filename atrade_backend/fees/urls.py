@@ -10,5 +10,5 @@ urlpatterns = [
         "api/v1/estimate/<int:quantity>/<str:price>/<int:side>/",
         view=api_views.fee_estimate_view_v1,
         name="fee_estimate_view_v1",
-    ),
+    )
 ]

@@ -1035,8 +1035,8 @@ class TestClientModel:
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(10_000),
-            cash_balance=Decimal(10_000),
+            available_cash=Decimal(10000),
+            cash_balance=Decimal(10000),
             last_update_time=now - timedelta(days=1),
         )
 
@@ -1269,35 +1269,41 @@ class TestIdentifierType:
 class TestMarketOrder:
     def test_trade_value_estimate_buy(self, fee_fixtures):
         quantity = random.randrange(5_000_000)
-        price = Decimal(random.random() * random.randrange(1_000))
+        price = Decimal(random.random() * random.randrange(1000))
         price = utils.round_decimal(price)
 
         order = MarketOrderFactory.build(
             side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
         )
 
-        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
-            quantity,
-            price,
-            MarketOrder.SIDE_CHOICES.buy,
-            order.client.client_group_id
-        )["total_trade_value"]
+        assert (
+            order.trade_value_estimate
+            == fee_utils.calc_fee_estimate(
+                quantity,
+                price,
+                MarketOrder.SIDE_CHOICES.buy,
+                order.client.client_group_id,
+            )["total_trade_value"]
+        )
 
     def test_trade_value_estimate_sell(self, fee_fixtures):
         quantity = random.randrange(5_000_000)
-        price = Decimal(random.random() * random.randrange(1_000))
+        price = Decimal(random.random() * random.randrange(1000))
         price = utils.round_decimal(price)
 
         order = MarketOrderFactory.build(
             side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
         )
 
-        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
-            quantity,
-            price,
-            MarketOrder.SIDE_CHOICES.sell,
-            order.client.client_group_id
-        )["total_trade_value"]
+        assert (
+            order.trade_value_estimate
+            == fee_utils.calc_fee_estimate(
+                quantity,
+                price,
+                MarketOrder.SIDE_CHOICES.sell,
+                order.client.client_group_id,
+            )["total_trade_value"]
+        )
 
     def test_generate_fix_message_generates_correct_message(self):
         order = MarketOrderFactory.build()

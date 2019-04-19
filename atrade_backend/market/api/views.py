@@ -171,7 +171,9 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
             today_change_perc = (today_change / data[prev_close_field_name][0]) * 100
 
         data["today_change"] = (utils.round_decimal(today_change),)
-        data["today_change_perc"] = (utils.round_decimal(today_change_perc, rounding=ROUND_HALF_UP),)
+        data["today_change_perc"] = (
+            utils.round_decimal(today_change_perc, rounding=ROUND_HALF_UP),
+        )
 
     def _get_bids_and_offers(self):
         security = self.get_object()

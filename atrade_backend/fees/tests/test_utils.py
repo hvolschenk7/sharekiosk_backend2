@@ -6,8 +6,8 @@ from atrade_backend.clients.models import MarketOrder
 from atrade_backend.fees import utils
 
 trade_quantities = [
-    1_000,
-    25_100,
+    1000,
+    25100,
     100_001,
     265_000,
     501_000,
@@ -28,8 +28,8 @@ retail_buyer = {
         "507_841.15",
         "764_441.27",
         "1_011_935.04",
-        "2_022_715.04"
-    ]
+        "2_022_715.04",
+    ],
 }
 
 retail_seller = {
@@ -44,7 +44,7 @@ retail_seller = {
         "747_446.23",
         "990_574.97",
         "1_982_294.97",
-    ]
+    ],
 }
 
 private_buyer = {
@@ -59,7 +59,7 @@ private_buyer = {
         "764_007.15",
         "1_011_360.04",
         "2_021_565.04",
-    ]
+    ],
 }
 
 private_seller = {
@@ -74,7 +74,7 @@ private_seller = {
         "747_880.35",
         "991_149.97",
         "1_983_444.97",
-    ]
+    ],
 }
 
 institutional_buyer = {
@@ -89,7 +89,7 @@ institutional_buyer = {
         "763_138.90",
         "1_010_210.04",
         "2_019_265.04",
-    ]
+    ],
 }
 
 institutional_seller = {
@@ -104,20 +104,26 @@ institutional_seller = {
         "748_748.60",
         "992_299.97",
         "1_985_744.97",
-    ]
+    ],
 }
 
 
 @pytest.mark.parametrize(
-        "trading_scenario",
-        [retail_buyer, retail_seller, private_buyer, private_seller, institutional_buyer, institutional_seller],
-    )
-def test_calc_fee_estimate_all_permutations_according_to_official_fee_tables(trading_scenario, client_group_fixtures, fee_fixtures):
+    "trading_scenario",
+    [
+        retail_buyer,
+        retail_seller,
+        private_buyer,
+        private_seller,
+        institutional_buyer,
+        institutional_seller,
+    ],
+)
+def test_calc_fee_estimate_all_permutations_according_to_official_fee_tables(
+    trading_scenario, client_group_fixtures, fee_fixtures
+):
 
     for idx, quantity in enumerate(trade_quantities):
-        assert (
-            utils.calc_fee_estimate(
-                quantity, 1.0, trading_scenario["side"], trading_scenario["client_group_id"]
-            )["total_trade_value"]
-            == Decimal(trading_scenario["expected_result"][idx])
-        )
+        assert utils.calc_fee_estimate(
+            quantity, 1.0, trading_scenario["side"], trading_scenario["client_group_id"]
+        )["total_trade_value"] == Decimal(trading_scenario["expected_result"][idx])
