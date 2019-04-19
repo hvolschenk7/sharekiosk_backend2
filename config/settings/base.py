@@ -47,7 +47,7 @@ DATABASES = {
         "NAME": "atrade_backend",
         "USER": "postgres",
         "PASSWORD": "P05tgr35",
-        "HOST": "localhost",
+        "HOST": "127.0.0.1",
         "PORT": "6432",
     }
 }
