@@ -4,9 +4,9 @@ sudo: true
 
 services:
   - redis
-  - postgresql
 
 addons:
+    postgresql: "9.6"
   apt:
     packages:
     - git-core
@@ -38,10 +38,18 @@ env:
       - REDIS_QUEUE_URL=redis://127.0.0.1:6380/0
       - CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
       - WTFIX_SETTINGS_MODULE=config.settings.wtfix.local
+      - HOST=127.0.0.1
+      - ORDER_MANAGEMENT_PORT=0
+      - ORDER_MANAGEMENT_TARGET=
+      - MARKET_DATA_PORT=0
+      - MARKET_DATA_TARGET=
+      - SENDER=
+      - USERNAME=
+      - PASSWORD=
       - MARKET_OPEN=09:00
       - MARKET_CLOSE=16:00
       - REGISTRY_API_HOST=
-      - REGISTRY_API_PORT=
+      - REGISTRY_API_PORT=0
       - REGISTRY_API_ENDPOINT=
       - REGISTRY_API_USERNAME=
       - REGISTRY_API_PASSWORD=
