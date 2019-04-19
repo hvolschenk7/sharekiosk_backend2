@@ -2,8 +2,28 @@ dist: xenial
 
 sudo: true
 
-before_install:
-  - sudo ./utility/install_os_dependencies.sh upgrade
+addons:
+  apt:
+    packages:
+    - git-core
+    - make
+    - build-essential
+    - libssl-dev
+    - zlib1g-dev
+    - libbz2-dev
+    - libreadline-dev
+    - libsqlite3-dev
+    - llvm
+    - libncurses5-dev
+    - libncursesw5-dev
+    - xz-utils
+    - tk-dev
+    - libffi-dev
+    - liblzma-dev
+    - python-openssl
+    - redis-server
+    - postgresql
+    - libpq-dev
 
 language: python
 
