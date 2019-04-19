@@ -3,7 +3,7 @@ import logging
 import socket
 from contextlib import closing
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 from socket import AF_INET, SOCK_STREAM
 from collections import MutableMapping, Mapping
 
@@ -290,7 +290,7 @@ def get_latest_modified_time(instance):
 
         if len(foreign_fields) > 1:
             # Optimization: pre-fetch fields
-            instance = instance.__class__.objects.select_related(*foreign_fields).get(
+            instance = type(instance).objects.select_related(*foreign_fields).get(
                 pk=instance.pk
             )
 
@@ -368,6 +368,6 @@ def get_duplicate_keys(var):
     return duplicates
 
 
-def round_decimal(value, decimals=2):
+def round_decimal(value, decimals=2, rounding=ROUND_DOWN):
     decimal_places = Decimal(10) ** (decimals * -1)
-    return value.quantize(decimal_places)
+    return value.quantize(decimal_places, rounding=rounding)

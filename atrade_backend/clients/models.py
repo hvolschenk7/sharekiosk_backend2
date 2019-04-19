@@ -1906,15 +1906,16 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
 
-            if self.side == MarketOrder.SIDE_CHOICES.sell:
-                return (quantity * price) - self.fee_estimate
-            else:
-                return (quantity * price) + self.fee_estimate
+            fees = fee_utils.calc_fee_estimate(
+                quantity, price, self.side, self.client.client_group_id
+            )["total_trade_value"]
 
         except TypeError as e:
             raise ValidationError(
                 f"Error calculating order value trade_value_estimate: {e}"
             ) from e
+
+        return fees
 
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):

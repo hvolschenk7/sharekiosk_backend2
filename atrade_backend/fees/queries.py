@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from atrade_backend.core import utils
+
 
 class BrokerCommissionQueryset(models.QuerySet):
     def get_commission_rate(self, trade_value, client_group_id, broker_id=None):
@@ -29,7 +31,7 @@ class BrokerCommissionQueryset(models.QuerySet):
         rate = self.get_commission_rate(
             trade_value, broker_id=broker_id, client_group_id=client_group_id
         )
-        return Decimal(trade_value) * rate / 100 if rate else None
+        return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
 
 class ExchangeFeeQueryset(models.QuerySet):
@@ -50,7 +52,7 @@ class ExchangeFeeQueryset(models.QuerySet):
 
     def calc_fee(self, trade_value):
         rate = self.get_fee_rate(trade_value)
-        return Decimal(trade_value) * rate / 100 if rate else None
+        return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
 
 class STTQueryset(models.QuerySet):
@@ -69,7 +71,7 @@ class STTQueryset(models.QuerySet):
 
     def calc_stt(self, value):
         rate = self.get_effective_rate()
-        return Decimal(value) * rate / 100 if rate else None
+        return utils.round_decimal(Decimal(value) * rate / 100) if rate else None
 
 
 class VATQueryset(models.QuerySet):
@@ -88,4 +90,4 @@ class VATQueryset(models.QuerySet):
 
     def calc_vat(self, value):
         rate = self.get_effective_rate()
-        return Decimal(value) * rate / 100 if rate else None
+        return utils.round_decimal(Decimal(value) * rate / 100) if rate else None

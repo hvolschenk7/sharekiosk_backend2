@@ -56,7 +56,7 @@ class TestBrokerCommissionQueryset:
 
         assert BrokerCommission.objects.calc_commission(
             100, cg.id
-        ) == utils.round_decimal(Decimal(100 * 0.6 / 100))
+        ) == Decimal("0.60")
 
 
 class TestExchangeFeeQueryset:
@@ -89,7 +89,7 @@ class TestExchangeFeeQueryset:
         ExchangeFeeFactory.create(lower_limit=None, upper_limit=100, rate=0.42)
 
         assert ExchangeFee.objects.calc_fee(100) == utils.round_decimal(
-            Decimal(100 * 0.42 / 100)
+            Decimal("0.42")
         )
 
 
@@ -123,7 +123,7 @@ class TestSTTQueryset:
             start=today - timedelta(days=1), end=today + timedelta(days=1), rate=15.00
         )
 
-        assert STT.objects.calc_stt(100) == 15.00
+        assert STT.objects.calc_stt(100) == Decimal("15.00")
 
 
 class TestVATQueryset:
@@ -156,4 +156,4 @@ class TestVATQueryset:
             start=today - timedelta(days=1), end=today + timedelta(days=1), rate=15.00
         )
 
-        assert VAT.objects.calc_vat(100) == 15.00
+        assert VAT.objects.calc_vat(100) == Decimal("15.00")

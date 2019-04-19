@@ -1,6 +1,6 @@
 from collections import OrderedDict
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
@@ -171,7 +171,7 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
             today_change_perc = (today_change / data[prev_close_field_name][0]) * 100
 
         data["today_change"] = (utils.round_decimal(today_change),)
-        data["today_change_perc"] = (utils.round_decimal(today_change_perc),)
+        data["today_change_perc"] = (utils.round_decimal(today_change_perc, rounding=ROUND_HALF_UP),)
 
     def _get_bids_and_offers(self):
         security = self.get_object()

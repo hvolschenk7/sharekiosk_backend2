@@ -199,8 +199,8 @@ def test_get_duplicate_keys():
     assert utils.get_duplicate_keys(d) == {"key_b"}
 
 
-def test_round_decimal():
+def test_round_decimal_rounds_down_to_two_decimal_places_by_default():
     assert str(utils.round_decimal(Decimal(12.3456), 0)) == "12"
     assert str(utils.round_decimal(Decimal(12.3456), 1)) == "12.3"
-    assert str(utils.round_decimal(Decimal(12.3456), 2)) == "12.35"
-    assert str(utils.round_decimal(Decimal(12.3456), 3)) == "12.346"
+    assert str(utils.round_decimal(Decimal(12.3456), 2)) == "12.34"
+    assert str(utils.round_decimal(Decimal(12.3456), 3)) == "12.345"
