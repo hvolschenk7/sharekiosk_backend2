@@ -16,6 +16,11 @@ These are the basic installation steps to follow for getting a development insta
 
 - Download and install pgbouncer: https://pgbouncer.github.io
 
+- Install psycopg (required by django-tenants). This step is OS-dependent - see: http://initd.org/psycopg/docs/install.html#build-prerequisites for details.
+  On a OSX system, it should be as simple as running:
+    - ``PATH=$PATH:/Library/PostgreSQL/9.6/bin/``
+    - ``pip install -U psycopg2``
+
 
 ## redis
 

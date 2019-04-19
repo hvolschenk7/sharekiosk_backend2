@@ -1,11 +1,11 @@
-pytz==2018.7  # https://github.com/stub42/pytz
-python-slugify==1.2.6  # https://github.com/un33k/python-slugify
-Pillow==5.3.0  # https://github.com/python-pillow/Pillow
+pytz==2019.1  # https://github.com/stub42/pytz
+python-slugify==3.0.2  # https://github.com/un33k/python-slugify
+Pillow==6.0.0  # https://github.com/python-pillow/Pillow
 rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
-argon2-cffi==18.3.0  # https://github.com/hynek/argon2_cffi
-redis==3.0.1  # https://github.com/andymccurdy/redis-py
-phonenumbers==8.10.6  # https://github.com/daviddrysdale/python-phonenumbers
-tenacity==5.0.3  # https://github.com/jd/tenacity
+argon2-cffi==19.1.0  # https://github.com/hynek/argon2_cffi
+redis==3.2.1  # https://github.com/andymccurdy/redis-py
+phonenumbers==8.10.10  # https://github.com/daviddrysdale/python-phonenumbers
+tenacity==5.0.4  # https://github.com/jd/tenacity
 python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
 # TODO: implement state machine for market order state transitions?
 # state_machine==0.2.10  # https://github.com/jtushman/state_machine
@@ -16,38 +16,38 @@ python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
 git+git://github.com/Bogdanp/dramatiq.git@f37cd91e0dda25a4f58dc9674d4dfc419306440a
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
-django_dramatiq==0.5.3  # https://github.com/Bogdanp/django_dramatiq
+django_dramatiq==0.7.0  # https://github.com/Bogdanp/django_dramatiq
 
 # Used to scramble data from production environment
-faker==1.0.2  # https://github.com/joke2k/faker
+faker==1.0.5  # https://github.com/joke2k/faker
 faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
-xlsxwriter==1.1.2  # https://github.com/jmcnamara/XlsxWriter
+xlsxwriter==1.1.6  # https://github.com/jmcnamara/XlsxWriter
 
 # Django
 # ------------------------------------------------------------------------------
-django==2.1.7  # pyup: < 2.1  # https://www.djangoproject.com/
+django==2.1.7  # https://www.djangoproject.com/
 django-model-utils==3.1.2  # https://github.com/jazzband/django-model-utils
 django-allauth==0.39.1  # https://github.com/pennersr/django-allauth
 django-crispy-forms==1.7.2  # https://github.com/django-crispy-forms/django-crispy-forms
 django-compressor==2.2  # https://github.com/django-compressor/django-compressor
 django-redis==4.10.0  # https://github.com/niwinz/django-redis
 django-countries==5.3.3  # https://github.com/SmileyChris/django-countries
-django-phonenumber-field==2.2.0  # https://github.com/stefanfoulis/django-phonenumber-field
+django-phonenumber-field==2.3.1  # https://github.com/stefanfoulis/django-phonenumber-field
 django-extra-views==0.12.0  # https://github.com/AndrewIngram/django-extra-views
-django-tables2==2.0.5  # https://github.com/jieter/django-tables2
+django-tables2==2.0.6  # https://github.com/jieter/django-tables2
 django-yearlessdate==1.3.1  # https://github.com/seddonym/django-yearlessdate
 django-admin-honeypot==1.1.0  # https://github.com/dmpayton/django-admin-honeypot
 django-contrib-comments==1.9.1  # https://github.com/django/django-contrib-comments
-django-currentuser==0.2.3  # https://github.com/PaesslerAG/django-currentuser
+django-currentuser==0.3.4  # https://github.com/PaesslerAG/django-currentuser
 django-sql-explorer==1.1.2  # https://github.com/groveco/django-sql-explorer
 django-chartjs==1.3  # https://github.com/peopledoc/django-chartjs
 django-apscheduler==0.3.0  # https://github.com/jarekwg/django-apscheduler
 git+git://github.com/jcass77/django-apscheduler.git@enh/delete_old_job_executions
-django-autocomplete-light==3.3.2  # https://github.com/yourlabs/django-autocomplete-light
+django-autocomplete-light==3.3.4  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.1.0  # https://github.com/carltongibson/django-filter
-django-tenants==2.1.0  # https://github.com/tomturner/django-tenants
+django-tenants==2.2.3  # https://github.com/tomturner/django-tenants
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
 # django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
 git+git://github.com/jcass77/django-cachalot.git@enh/django_tenants

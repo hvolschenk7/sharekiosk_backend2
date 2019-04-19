@@ -54,7 +54,7 @@ DATABASES = {
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # https://docs.djangoproject.com/en/2.1/ref/databases/#transaction-pooling-and-server-side-cursors
 DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
-# https://django-tenants.readthedocs.io/en/latest/install.html#basin c-settings
+# https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
 conn_max_age = os.getenv("CONN_MAX_AGE", None)
