@@ -2,9 +2,6 @@ dist: xenial
 
 sudo: true
 
-services:
-  - redis
-
 addons:
     postgresql: "9.6"
   apt:
