@@ -4,9 +4,9 @@ sudo: true
 
 services:
   - redis
+  - postgresql
 
 addons:
-    postgresql: "9.6"
   apt:
     packages:
     - git-core
