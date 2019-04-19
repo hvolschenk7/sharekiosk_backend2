@@ -12,7 +12,7 @@ class TestWorkflowCommentQueryset:
     def test_for_model_class(self, logged_in_user):
         # Explicit SITE_ID takes precedence over request. This is also how
         # get_current_site operates.
-        site_id = getattr(settings, "SITE_ID", None)
+        getattr(settings, "SITE_ID", None)
 
         comments = []
         for client in range(2):
@@ -29,7 +29,7 @@ class TestWorkflowCommentQueryset:
     def test_for_model_instance(self, logged_in_user):
         # Explicit SITE_ID takes precedence over request. This is also how
         # get_current_site operates.
-        site_id = getattr(settings, "SITE_ID", None)
+        getattr(settings, "SITE_ID", None)
 
         client = None
         comment = None

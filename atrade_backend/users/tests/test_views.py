@@ -150,7 +150,7 @@ class TestUserEmailView:
 
         message = mail.outbox[0].body
         url_start = message.find("http://")
-        verification_url = message[url_start : message.find("\n", url_start)]
+        verification_url = message[url_start: message.find("\n", url_start)]
 
         admin_browser.get(verification_url)
         admin_browser.find_element_by_xpath(

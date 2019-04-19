@@ -226,7 +226,7 @@ class TestJuristicPersonMigrationSerializerV1:
     )
     def test_validate_tax_number(self, juristic_person_serializer):
         serializer = juristic_person_serializer()
-        assert serializer.validate_tax_number("086/234/65/81") is "086/234/65/81"
+        assert serializer.validate_tax_number("086/234/65/81") == "086/234/65/81"
 
     @pytest.mark.parametrize(
         "juristic_person_serializer",
@@ -240,8 +240,8 @@ class TestJuristicPersonMigrationSerializerV1:
         self, juristic_person_serializer
     ):
         serializer = juristic_person_serializer()
-        assert serializer.validate_tax_number("0") is ""
-        assert serializer.validate_tax_number("N/A") is ""
+        assert serializer.validate_tax_number("0") == ""
+        assert serializer.validate_tax_number("N/A") == ""
 
     def test_to_internal_value_copies_residential_address_to_postal_address_if_required_individual(
         self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures

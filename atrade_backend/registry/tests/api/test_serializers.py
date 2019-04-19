@@ -9,7 +9,7 @@ from ...api import serializers
 class TestHoldingsSerializerV1:
     def test_to_internal_value_pre_converts_last_update_time_to_date(self):
         data = serializers.HoldingsSerializerV1(HoldingsFactory.build()).data
-        data["LastUpdateTime"] = "\/Date(1537961150000)\/"
+        data["LastUpdateTime"] = "\/Date(1537961150000)\/"  # noqa
 
         serializer = serializers.HoldingsSerializerV1()
         ret = serializer._to_internal_value_pre(data)
@@ -19,8 +19,8 @@ class TestHoldingsSerializerV1:
 class TestTransactionSerializerV1:
     def test_to_internal_value_pre_converts_dates(self):
         data = serializers.TransactionSerializerV1(TransactionFactory.build()).data
-        data["LastUpdateTime"] = "\/Date(1537961150000)\/"
-        data["TransactionDate"] = "\/Date(1537961150000)\/"
+        data["LastUpdateTime"] = "\/Date(1537961150000)\/"  # noqa
+        data["TransactionDate"] = "\/Date(1537961150000)\/"  # noqa
 
         serializer = serializers.TransactionSerializerV1()
         ret = serializer._to_internal_value_pre(data)

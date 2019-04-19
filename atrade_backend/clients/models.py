@@ -536,7 +536,8 @@ class IdentifierType(AuditedModel, DateFramedModel):
         _("is default"),
         default=False,
         help_text=_(
-            "Specifies whether this value will be used as the default identifier type when creating new client accounts."
+            "Specifies whether this value will be used as the default identifier type when "
+            "creating new client accounts."
         ),
     )
 
@@ -685,15 +686,15 @@ class Individual(JuristicPersonModel):
 
         # Check the gender
         if int(self.identifier[6:10]) < 5000:
-            gender = "F"
+            gender = "F"  # noqa
         else:
-            gender = "M"
+            gender = "M"  # noqa
 
         # Check country ID for citizenship
         if int(self.identifier[10:11]) == 0:
-            citizen = True
+            citizen = True  # noqa
         else:
-            citizen = False
+            citizen = False  # noqa
 
         # Apply Luhn formula for check-digits
         check_sum = 0
@@ -1757,7 +1758,10 @@ class CashInstruction(AuditedModel):
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def __str__(self):
-        return f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} for {self.client.get_full_name()}."
+        return (
+            f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} "
+            f"for {self.client.get_full_name()}."
+        )
 
 
 class MarketOrder(FIXOrderMixin, AuditedModel):

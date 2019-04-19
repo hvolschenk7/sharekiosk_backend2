@@ -1,6 +1,4 @@
-"""
-Loosely based on https://bitbucket.org/vinay.sajip/logutils/src/99531cde4d3b6870e55f891e68fdc1e702f9b4d8/logutils/redis.py?at=default&fileviewer=file-view-default
-"""
+# noqa Loosely based on https://bitbucket.org/vinay.sajip/logutils/src/99531cde4d3b6870e55f891e68fdc1e702f9b4d8/logutils/redis.py?at=default&fileviewer=file-view-default
 import logging
 
 try:

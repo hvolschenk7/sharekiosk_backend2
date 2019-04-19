@@ -22,7 +22,10 @@ class NestedFormView(ModelFormMixin):
 
     @property
     def error_message(self):
-        return f"Error saving {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+        return (
+            f"Error saving {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
 
     def get_forms(self, read_only=False):
         """
@@ -72,7 +75,7 @@ class NestedFormView(ModelFormMixin):
         return self.forms_valid(forms)
 
     def form_invalid(self, form):
-        raise NotImplemented("Please use 'forms_invalid' instead for MultiFormViews")
+        raise NotImplementedError("Please use 'forms_invalid' instead for MultiFormViews")
 
     def forms_invalid(self, forms):
         """If the forms are invalid, render the invalid forms."""
@@ -81,7 +84,7 @@ class NestedFormView(ModelFormMixin):
         return self.render_to_response(self.get_context_data(forms=forms))
 
     def form_valid(self, form):
-        raise NotImplemented("Please use 'forms_valid' instead for MultiFormViews")
+        raise NotImplementedError("Please use 'forms_valid' instead for MultiFormViews")
 
     def forms_valid(self, forms):
         """If the forms are valid, save the associated models."""

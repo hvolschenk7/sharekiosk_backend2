@@ -33,7 +33,7 @@ class TestGetFeeEstimateAPIViewV1:
 
     def test_get_wrong_params_results_in_error(self, api_rf, api_user):
         individual = IndividualFactory.create()
-        client = IndividualClientFactory.create(
+        IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
 
@@ -52,7 +52,7 @@ class TestGetFeeEstimateAPIViewV1:
 
     def test_get_wrong_order_side_results_in_error(self, api_rf, api_user):
         individual = IndividualFactory.create()
-        client = IndividualClientFactory.create(
+        IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
 

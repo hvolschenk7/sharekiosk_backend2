@@ -167,7 +167,7 @@ class ZanibalClientID(TimeStampedModel):
                 )
         redis_logger.error(
             f"Error syncing {data['client-zanibal_id']} "
-            f"({data.get('juristic_person_company-name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",
+            f"({data.get('juristic_person_company-name', data.get('contact-first_name') + ' ' + (data.get('contact-last_name')))})",  # noqa
             extra={EVENT_TYPE: "client_id", RESULT: "sync error"},
         )
 

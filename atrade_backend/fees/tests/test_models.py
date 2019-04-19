@@ -15,7 +15,7 @@ class TestVAT:
         vat_start = today - timedelta(days=5)
 
         old_end = vat_start - timedelta(days=1)
-        old_vat = VATFactory.create(start=None, end=old_end)
+        VATFactory.create(start=None, end=old_end)  # Old VAT
 
         current_vat = VATFactory.create(start=vat_start, end=None)
 
@@ -27,7 +27,7 @@ class TestVAT:
             vat_start = today - timedelta(days=1)
             old_end = vat_start + timedelta(days=1)
 
-            old_vat = VATFactory.create(start=None, end=old_end)
+            VATFactory.create(start=None, end=old_end)  # Old VAT
 
             vat = VATFactory.create(start=vat_start, end=None)
 

@@ -286,7 +286,7 @@ def validate_client_id_from_message(message):
         client_id = Client.objects.values_list("id", flat=True).get(
             account_id=account_id
         )
-    except Client.DoesNotExist as e:
+    except Client.DoesNotExist:
         # Client does not exist - should only happen during migration
         raise ValidationError(
             f"No client record found for broker account ID '{account_id}'."

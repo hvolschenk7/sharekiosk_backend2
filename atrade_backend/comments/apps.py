@@ -8,4 +8,4 @@ class WorkflowCommentsAppConfig(AppConfig):
 
     def ready(self):
         # Import signals module so that receiver decorator can be registered.
-        import atrade_backend.comments.signals
+        import atrade_backend.comments.signals  # noqa

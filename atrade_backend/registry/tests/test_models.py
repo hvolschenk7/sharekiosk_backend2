@@ -64,7 +64,7 @@ class TestHoldings:
         now = timezone.now()
         holdings = proto_client_individual_with_holdings.holdings[0]
 
-        new_sell_cancelled = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # New sell cancelled
             client=proto_client_individual_with_holdings,
             security_id=holdings.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
@@ -78,7 +78,7 @@ class TestHoldings:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        new_buy_cancelled = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # New buy cancelled
             client=proto_client_individual_with_holdings,
             security_id=holdings.security_id,
             side=MarketOrder.SIDE_CHOICES.buy,
@@ -110,7 +110,7 @@ class TestHoldings:
         holdings = proto_client_individual_with_holdings.holdings[0]
         now = timezone.now()
 
-        old_sell = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Old sell
             client=proto_client_individual_with_holdings,
             security_id=holdings.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
@@ -123,7 +123,7 @@ class TestHoldings:
             created=now - timedelta(days=1),
         )
 
-        new_sell = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # New sell
             client=proto_client_individual_with_holdings,
             security_id=holdings.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
@@ -147,7 +147,7 @@ class TestHoldings:
         cash_holdings = proto_client_individual_with_holdings.cash_holdings
         now = timezone.now()
 
-        old_buy = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Old buy
             client=proto_client_individual_with_holdings,
             security_id=holdings.security_id,
             side=MarketOrder.SIDE_CHOICES.buy,

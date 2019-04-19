@@ -1,6 +1,5 @@
 import pytest
 from wtfix.message.message import OptimizedGenericMessage
-from wtfix.protocol.common import Tag
 
 
 class TestMessageParsing:

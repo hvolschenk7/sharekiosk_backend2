@@ -1084,7 +1084,7 @@ class TestClientPortfolioAPIViewV1:
 
     @pytest.mark.skip("Weird client object creation inconsistency causes test to flake")
     def test_get_no_portfolio_holdings(self, api_rf, api_user):
-        client = CompanyClientFactory.create(user=api_user)
+        CompanyClientFactory.create(user=api_user)
 
         request = api_rf.get("/api/v1/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

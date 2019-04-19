@@ -61,7 +61,8 @@ class CashInstructionTable(tables.Table):
 
         status_css_mappings = {  # Used for displaying the status badges on screen.
             CashInstruction.STATUS_CHOICES.new: "text-success icon-new' title='New'",
-            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for registry to process'",
+            CashInstruction.STATUS_CHOICES.pending: "text-warning icon-warning' title='Waiting for "
+            "registry to process'",
             CashInstruction.STATUS_CHOICES.processed: "text-warning icon-warning' title='Waiting for registry recon'",
             CashInstruction.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
         }

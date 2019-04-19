@@ -10,7 +10,7 @@ def get_holdings_sample():
             "ClientID": "1108682",
             "Account": "3724631",
             "BrokerID": "A_TRADE",
-            "LastUpdateTime": "\/Date(1537961150000)\/",
+            "LastUpdateTime": "\/Date(1537961150000)\/",  # noqa
             "Status": 1,
             "CashBalance": 0,
             "AvailableCash": 0,
@@ -25,7 +25,7 @@ def get_holdings_sample():
             "ClientID": "1108682",
             "Account": "3724631",
             "BrokerID": "A_TRADE",
-            "LastUpdateTime": "\/Date(1537961150000)\/",
+            "LastUpdateTime": "\/Date(1537961150000)\/",  # noqa
             "Status": 1,
             "CashBalance": 0,
             "AvailableCash": 0,
@@ -40,7 +40,7 @@ def get_holdings_sample():
             "ClientID": "1108682",
             "Account": "3724631",
             "BrokerID": "A_TRADE",
-            "LastUpdateTime": "\/Date(1537961150000)\/",
+            "LastUpdateTime": "\/Date(1537961150000)\/",  # noqa
             "Status": 1,
             "CashBalance": 137.15,
             "AvailableCash": 137.15,
@@ -62,13 +62,13 @@ def get_transactions_sample():
             "Account": "3732492",
             "BrokerID": "11339",
             "BrokerRepID": "11339",
-            "LastUpdateTime": "\/Date(1531744788000)\/",
+            "LastUpdateTime": "\/Date(1531744788000)\/",  # noqa
             "SecurityID": "CASHFUND",
             "Symbol": "Cash Fund",
             "TransactionTypeID": 1,
             "ReportingCode": "Investment",
             "TransactionDescription": "Cash Deposit",
-            "TransactionDate": "\/Date(1531692000000)\/",
+            "TransactionDate": "\/Date(1531692000000)\/",  # noqa
             "TransactionQunatity": 150000.000000,
             "TransactionPrice": 1.000000,
             "TradeID": "0000013740",
@@ -78,13 +78,13 @@ def get_transactions_sample():
             "Account": "3732492",
             "BrokerID": "11339",
             "BrokerRepID": "11341",
-            "LastUpdateTime": "\/Date(1531744788000)\/",
+            "LastUpdateTime": "\/Date(1531744788000)\/",  # noqa
             "SecurityID": "CASHFUND",
             "Symbol": "Cash Fund",
             "TransactionTypeID": 1,
             "ReportingCode": "Redemption",
             "TransactionDescription": "Security Sale Proceeds",
-            "TransactionDate": "\/Date(1533074400000)\/",
+            "TransactionDate": "\/Date(1533074400000)\/",  # noqa
             "TransactionQunatity": 20.000000,
             "TransactionPrice": 1.000000,
             "TradeID": "1282",

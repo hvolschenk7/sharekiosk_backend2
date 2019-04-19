@@ -1,7 +1,7 @@
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
-from datetime import date, datetime
+from datetime import datetime
 
 from django.utils import timezone
 

@@ -33,8 +33,6 @@ from config.settings.base import REDIS_LOGGER
 from ...clients.models import (
     AddressModel,
     Bank,
-    JURISTIC_PERSON_INDIVIDUAL,
-    JURISTIC_PERSON_COMPANY,
 )
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...core.templatetags.logging_extras import SUCCESS, DANGER, WARNING

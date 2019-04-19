@@ -219,13 +219,13 @@ class TestCashInstructionClientListView:
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        pending_instruction = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # Pending instruction
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
-        processing_instruction = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # Processing instruction
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
@@ -257,19 +257,19 @@ class TestCashInstructionClientListView:
     def test_ui_view_lists_clicking_counters_shows_only_those_instructions(
         self, live_server, admin_browser, proto_client_individual_with_holdings
     ):
-        new_instruction = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # New instruction
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        pending_instruction = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # Pending instruction
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
-        processing_instruction = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # Processing instruction
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
@@ -1489,7 +1489,7 @@ class TestMarketOrderCreateView:
     def test_ui(self, live_server, admin_browser):
         client = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Holdings
             account_id=client.account_id,
             symbol=security.symbol,
             security_balance=100,
@@ -1561,12 +1561,12 @@ class TestMarketOrderClientListView:
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
-            pending_order = MarketOrderFactory.create(
+            MarketOrderFactory.create(  # Pending order
                 client=proto_client_individual_with_holdings,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
-            processing_order = MarketOrderFactory.create(
+            MarketOrderFactory.create(  # Processing order
                 client=proto_client_individual_with_holdings,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
@@ -1596,17 +1596,17 @@ class TestMarketOrderClientListView:
     def test_ui_view_lists_clicking_counters_shows_only_those_orders(
         self, live_server, admin_browser, proto_client_individual_with_holdings
     ):
-        new_order = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # New order
             client=proto_client_individual_with_holdings,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
-        pending_order = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Pending order
             client=proto_client_individual_with_holdings,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
-        processing_order = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Processing order
             client=proto_client_individual_with_holdings,
             status=MarketOrder.STATUS_CHOICES.submitted,
             quantity=Decimal(30),
@@ -1733,7 +1733,7 @@ class TestMarketOrderClientListView:
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
-            processing_order = MarketOrderFactory.create(
+            MarketOrderFactory.create(  # Processing order
                 client=proto_client_individual_with_holdings,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),

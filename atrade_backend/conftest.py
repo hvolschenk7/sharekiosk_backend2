@@ -266,7 +266,7 @@ def wait_for_ajax(browser, timeout=15):
             lambda browser: browser.execute_script("return document.readyState")
             == "complete"
         )
-    except Exception as e:
+    except Exception:
         pass
     yield
 
@@ -444,7 +444,7 @@ def proto_client_individual_with_holdings(db):
     now = timezone.now()
     client = IndividualClientFactory.create(account_id="12345", client_id="54321")
 
-    cash_holdings = HoldingsFactory.create(
+    HoldingsFactory.create(  # Cash holdings
         account_id=client.account_id,
         client_id=client.client_id,
         available_cash=Decimal(50.00),
@@ -456,7 +456,7 @@ def proto_client_individual_with_holdings(db):
 
     security = SecurityFactory.create()
 
-    security_holdings = HoldingsFactory.create(
+    HoldingsFactory.create(  # Security holdings
         account_id=client.account_id,
         client_id=client.client_id,
         available_security=Decimal(50.00),

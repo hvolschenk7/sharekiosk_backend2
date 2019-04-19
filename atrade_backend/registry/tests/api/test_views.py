@@ -153,7 +153,7 @@ class TestHoldingsDetailAPIViewV1:
         self, api_rf, api_user
     ):
         individual = IndividualFactory.create()
-        client = IndividualClientFactory.create(
+        IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
         request = api_rf.get(f"/api/v1/holdings_detail/")
@@ -176,14 +176,14 @@ class TestHoldingsDetailAPIViewV1:
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
 
-        c1 = CashInstructionFactory.create(  # Add new un-reconciled withdrawal
+        CashInstructionFactory.create(  # Add new un-reconciled withdrawal
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
-        c2 = CashInstructionFactory.create(  # Add pending un-reconciled deposit
+        CashInstructionFactory.create(  # Add pending un-reconciled deposit
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=1000.00,

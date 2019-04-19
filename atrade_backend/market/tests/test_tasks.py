@@ -106,7 +106,7 @@ async def test_save_market_data_snapshot(
 #
 #     with mock.patch("requests.post") as mock_post:
 #         mock_response = mock.MagicMock(Response)
-#         mock_response.content = mock.PropertyMock(return_value=json.dumps(JsonResultResponse(True, "", {})).encode())()
+# noqa         mock_response.content = mock.PropertyMock(return_value=json.dumps(JsonResultResponse(True, "", {})).encode())()
 #
 #         mock_post.return_value = mock_response
 #

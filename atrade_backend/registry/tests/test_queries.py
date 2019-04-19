@@ -28,7 +28,7 @@ class TestHoldingsQueryset:
     ):
         security = SecurityFactory.create()
 
-        registry_holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Registry holdings
             account_id=proto_client_individual_with_holdings.account_id,
             client_id=proto_client_individual_with_holdings.client_id,
             available_security=Decimal(25.00),

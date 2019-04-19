@@ -39,7 +39,6 @@ from atrade_backend.clients.filters import (
 )
 from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from atrade_backend.core import utils
-from atrade_backend.market.models import Security
 from atrade_backend.registry import tasks as registry_tasks
 from atrade_backend.registry.html_views import HoldingsTable
 from atrade_backend.registry.models import Holdings
@@ -203,7 +202,10 @@ class CashInstructionCreateView(
 
     @property
     def error_message(self):
-        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+        return (
+            f"Error creating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
 
     def get_form_kwargs(self):
         """
@@ -608,7 +610,10 @@ class ClientCreateView(ClientView, CreateView):
 
     @property
     def error_message(self):
-        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+        return (
+            f"Error creating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
 
     def post(self, request, *args, **kwargs):
         self.object = None
@@ -966,7 +971,10 @@ class MarketOrderCreateView(
 
     @property
     def error_message(self):
-        return f"Error creating new {self.model._meta.verbose_name.capitalize()} - please review validation errors for details."
+        return (
+            f"Error creating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
 
     def get(self, request, *args, **kwargs):
         self.object = get_object_or_404(Client, uuid=self.kwargs["uuid"])

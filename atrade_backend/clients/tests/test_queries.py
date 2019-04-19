@@ -130,7 +130,7 @@ class TestMarketOrderQueryset:
     def test_weighted_average_price(self):
         security = SecurityFactory.create()
         client = CompanyClientFactory.create()
-        buy_10 = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Buy 10
             client=client,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
@@ -139,7 +139,7 @@ class TestMarketOrderQueryset:
             quantity_filled=Decimal(10),
         )
 
-        buy_20 = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # buy 20
             client=client,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
@@ -160,7 +160,7 @@ class TestMarketOrderQueryset:
         client = CompanyClientFactory.create()
         now = timezone.now()
 
-        old_buy = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Old buy
             client=client,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,

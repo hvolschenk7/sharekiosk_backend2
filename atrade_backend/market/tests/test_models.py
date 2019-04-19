@@ -1,5 +1,3 @@
-from wtfix.protocol.common import Tag
-
 from atrade_backend.market.models import Security, MarketData, MarketDataEntry
 from atrade_backend.market.tests.factories import SecurityFactory
 

@@ -33,5 +33,5 @@ class TestFIXMessageMixin:
 
         assert msg.type == MsgType.UserNotification
         assert str(msg[1]) == "xyz"
-        assert bool(msg[2]) == True
+        assert bool(msg[2]) == True  # noqa
         assert int(msg[3]) == 123

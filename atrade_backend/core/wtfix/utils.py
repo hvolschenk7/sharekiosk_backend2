@@ -50,7 +50,7 @@ class OrderHistory(collections.abc.Iterator):
         "exec_id",  # ExecutionID (TradeID for fill/partial fill)
     ]
     HR_TIME = [
-        "time_source",  # 0/1 (0 - HRTime of FIX message from Client to Exchange , 1 - HRTime of Fix message from Exchnage to Client)
+        "time_source",  # noqa 0/1 (0 - HRTime of FIX message from Client to Exchange , 1 - HRTime of Fix message from Exchnage to Client)
         "time_1",  # Time (in 100nanoseconds) between OrderInit and Fix Message receiving (FIX from client or exchange)
         "time_2",  # Time (in 100nanoseconds) between OrderInit and Fix Message processing (Order Latency)
     ]

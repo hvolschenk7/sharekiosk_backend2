@@ -88,8 +88,8 @@ class TestMarketDataListAPIViewV1:
         today = datetime.utcnow().date()
         being_date = today - timedelta(days=5)
         end_date = today - timedelta(days=3)
-        market_data_begin = MarketDataFactory.create(security=security, date=being_date)
-        market_data = MarketDataFactory.create(security=security, date=end_date)
+        MarketDataFactory.create(security=security, date=being_date)  # Market data begin
+        MarketDataFactory.create(security=security, date=end_date)  # Market data
 
         request = api_rf.get(f"/api/v1/market_data/", security_id=security.id)
 
@@ -115,10 +115,10 @@ class TestSecurityOverviewAPIViewV1:
 
     def test_get_calculates_todays_change(self, api_rf):
         security = SecurityFactory.create()
-        prev_close = MarketDataEntryFactory.create(
+        MarketDataEntryFactory.create(  # Previous close
             security=security, entry_type="l", price=Decimal(8.15)
         )
-        trade = MarketDataEntryFactory.create(
+        MarketDataEntryFactory.create(  # Trade
             security=security, entry_type="2", price=Decimal(7.50)
         )
 
@@ -135,7 +135,7 @@ class TestSecurityOverviewAPIViewV1:
 
     def test_get_calculates_todays_change_no_trades(self, api_rf):
         security = SecurityFactory.create()
-        prev_close = MarketDataEntryFactory.create(security=security, entry_type="l")
+        MarketDataEntryFactory.create(security=security, entry_type="l")  # Previous close
 
         request = api_rf.get(f"/api/v1/overview/{security.id}/")
 

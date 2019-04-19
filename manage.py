@@ -4,9 +4,8 @@ import sys
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
 
-from unsync import (
-    unsync,
-)  # Import unsync to set event loop and start ambient unsync thread
+# Import unsync to set event loop and start ambient unsync thread
+from unsync import (unsync,)  # noqa
 
 ROOT_DIR = Path(__file__).parents[0]  # (atrade_backend/manage.py - 1 = atrade_backend/)
 

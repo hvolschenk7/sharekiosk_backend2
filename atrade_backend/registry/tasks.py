@@ -320,7 +320,8 @@ def update_registry_client_record(client_id, broker_registry_id):
 
         logger.info(
             f"Updated registry client record for ClientID: "
-            f"{registry_client['ClientID']}, Account: {registry_client['Account']}, BrokerID: {registry_client['BrokerID']}."
+            f"{registry_client['ClientID']}, Account: {registry_client['Account']}, "
+            f"BrokerID: {registry_client['BrokerID']}."
         )
     else:
         raise ResultError(

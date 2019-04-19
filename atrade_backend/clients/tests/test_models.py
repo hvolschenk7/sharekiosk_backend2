@@ -729,8 +729,8 @@ class TestClientModel:
     def test_string_representation(self):
         proto_client_individual = IndividualClientFactory.create()
         assert (
-            str(proto_client_individual)
-            == f"{proto_client_individual.account_id} - {proto_client_individual.juristic_person_individual.get_full_name()}"
+            str(proto_client_individual) == f"{proto_client_individual.account_id} - "
+            f"{proto_client_individual.juristic_person_individual.get_full_name()}"
         )
 
     def test_string_representation_fallback(self):
@@ -987,7 +987,7 @@ class TestClientModel:
 
     def test_pending_deposits_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Holdings
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
             available_cash=Decimal(123.45),
@@ -1005,13 +1005,13 @@ class TestClientModel:
 
     def test_pending_withdrawals_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Holdings
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
             available_cash=Decimal(123.45),
             cash_balance=Decimal(123.45),
         )
-        deposit = CashInstructionFactory.create(
+        CashInstructionFactory.create(  # Deposit
             client=proto_client_company,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
@@ -1113,7 +1113,7 @@ class TestClientModel:
     def test_booked_orders_count_returns_correct_quantity(self):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Holdings
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
             security_balance=100,
@@ -1142,7 +1142,7 @@ class TestClientModel:
     def test_processing_orders_count_returns_correct_quantity(self):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        holdings = HoldingsFactory.create(
+        HoldingsFactory.create(  # Holdings
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
             security_balance=100,
@@ -1386,7 +1386,7 @@ class TestMarketOrder:
             last_update_time=now - timedelta(days=2),
         )
 
-        next_synced_order = MarketOrderFactory.create(
+        MarketOrderFactory.create(  # Next synced order
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
