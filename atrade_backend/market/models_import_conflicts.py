@@ -117,12 +117,8 @@ class Fee(AuditedModel):
         help_text=_("Required. The type of fee levied."),
     )
 
-    @property
-    def client_order(self):
-        return self.execution_report.client_order
-
     def __str__(self):
-        return self.execution_report.client_order_id
+        return f"{self.type}: {self.amount}"
 
     class Meta:
         verbose_name = _("market fees")

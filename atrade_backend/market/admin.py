@@ -94,7 +94,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
 
 @admin.register(atrade_backend.market.models_import_conflicts.Fee)
 class FeeAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "type", "amount", "created", "modified")
+    list_display = ("order_details", "type", "amount", "created", "modified")
 
     ordering = ("-created",)
 
@@ -105,3 +105,8 @@ class FeeAdmin(admin.ModelAdmin):
         "execution_report__client__account_id",
     )
     list_filter = ("type", "created", "modified")
+
+    def order_details(self, fee):
+        return f"{fee.execution_report.client_order.id} / {fee.execution_report.order_id}"
+
+    order_details.short_description = "For order (client ID / order ID)"
