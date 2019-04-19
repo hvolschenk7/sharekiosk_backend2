@@ -66,7 +66,7 @@ class FeeBandMixin(FeeMixin):
     def validate_no_overlap(self):
         if self.start is None:
             if self.end is None:
-                for collision in self.__class__.objects.filter(
+                for collision in type(self).objects.filter(
                     Q(lower_limit__range=(self.lower_limit, self.upper_limit))
                     | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
                 ):
@@ -77,7 +77,7 @@ class FeeBandMixin(FeeMixin):
                         )
 
             else:
-                for collission in self.__class__.objects.filter(
+                for collission in type(self).objects.filter(
                     (Q(start=None) | Q(start__lte=self.end))
                     & (
                         Q(lower_limit__range=(self.lower_limit, self.upper_limit))
@@ -90,7 +90,7 @@ class FeeBandMixin(FeeMixin):
                         )
 
         else:
-            for collision in self.__class__.objects.filter(
+            for collision in type(self).objects.filter(
                 (Q(end=None) | Q(end__gte=self.start))
                 & (
                     Q(lower_limit=None)
@@ -170,7 +170,7 @@ class BrokerCommission(FeeBandMixin):
     def validate_no_overlap(self):
         if self.start is None:
             if self.end is None:
-                for collision in self.__class__.objects.filter(
+                for collision in type(self).objects.filter(
                     (
                         Q(lower_limit__range=(self.lower_limit, self.upper_limit))
                         | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
@@ -187,7 +187,7 @@ class BrokerCommission(FeeBandMixin):
                         )
 
             else:
-                for collission in self.__class__.objects.filter(
+                for collission in type(self).objects.filter(
                     (Q(start=None) | Q(start__lte=self.end))
                     & (
                         (
@@ -206,7 +206,7 @@ class BrokerCommission(FeeBandMixin):
                         )
 
         else:
-            for collision in self.__class__.objects.filter(
+            for collision in type(self).objects.filter(
                 (Q(end=None) | Q(end__gte=self.start))
                 & (
                     (

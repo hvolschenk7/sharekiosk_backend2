@@ -28,7 +28,7 @@ def page_not_found(request, exception, template_name=ERROR_404_TEMPLATE_NAME):
             The message from the exception which triggered the 404 (if one was
             supplied), or the exception class name
     """
-    exception_repr = exception.__class__.__name__
+    exception_repr = type(exception).__name__
     # Try to get an "interesting" exception message, if any (and not the ugly
     # Resolver404 dictionary)
     try:

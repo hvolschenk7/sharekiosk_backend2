@@ -242,7 +242,7 @@ class ResetPasswordFromKeySerializerV1(serializers.Serializer):
             self.reset_user.save()
 
         signals.password_reset.send(
-            sender=self.reset_user.__class__, request=self.request, user=self.reset_user
+            sender=type(self.reset_user), request=self.request, user=self.reset_user
         )
 
 

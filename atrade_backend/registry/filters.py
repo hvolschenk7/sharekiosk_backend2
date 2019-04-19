@@ -45,7 +45,7 @@ class TransactionFilter(ClientFilter):
             else:
                 fields[name] = filter_.field
 
-        return type(str("%sForm" % self.__class__.__name__), (self._meta.form,), fields)
+        return type(str("%sForm" % type(self).__name__), (self._meta.form,), fields)
 
     def filter_queryset(self, queryset):
         uuid = self.form.cleaned_data.get("client_uuid", None)

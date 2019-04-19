@@ -144,7 +144,7 @@ def exception_handler(exc, context):
     data = {
         "success": False,
         "message": f"Error while processing request {context['request'].build_absolute_uri()}.",
-        "data": {"detail": f"{str(exc.__class__.__name__)}:{str(exc)}."},
+        "data": {"detail": f"{str(type(exc).__name__)}:{str(exc)}."},
     }
 
     if isinstance(exc, Http404):

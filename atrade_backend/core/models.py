@@ -62,7 +62,7 @@ class DateFramedModel(models.Model):
     def validate_no_overlap(self):
         if self.start is None:
             if self.end is None:
-                for collision in self.__class__.objects.filter():
+                for collision in type(self).objects.filter():
                     if collision != self:
                         raise ValueError(
                             f"There are already other {self._meta.verbose_name_plural} defined. "
@@ -70,7 +70,7 @@ class DateFramedModel(models.Model):
                         )
 
             else:
-                for collision in self.__class__.objects.filter(
+                for collision in type(self).objects.filter(
                     Q(start=None) | Q(start__lte=self.end)
                 ):
                     if collision != self:
@@ -78,7 +78,7 @@ class DateFramedModel(models.Model):
                             f"Another {self._meta.verbose_name} already exists for {self.end}."
                         )
         else:
-            for collision in self.__class__.objects.filter(
+            for collision in type(self).objects.filter(
                 Q(end=None) | Q(end__gte=self.start)
             ):
                 if collision != self:
@@ -111,7 +111,7 @@ class AuditedModel(TimeStampedModel):
             getattr(self, AuditedModelFieldTracker.FIELD_NAME)
         except AttributeError:
             raise ImproperlyConfigured(
-                f"AuditedModel '{self.__class__.__name__}' must have "
+                f"AuditedModel '{type(self).__name__}' must have "
                 f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
             )
 

@@ -127,7 +127,7 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
             {"email": form.cleaned_data["email"]},
         )
         signals.email_added.send(
-            sender=self.get_object().__class__,
+            sender=type(self.get_object()),
             request=self.request,
             user=self.get_object(),
             email_address=email_address,
@@ -192,7 +192,7 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
             else:
                 email_address.delete()
                 signals.email_removed.send(
-                    sender=self.get_object().__class__,
+                    sender=type(self.get_object()),
                     request=request,
                     user=self.get_object(),
                     email_address=email_address,
@@ -242,7 +242,7 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
                     request, messages.SUCCESS, "account/messages/primary_email_set.txt"
                 )
                 signals.email_changed.send(
-                    sender=self.get_object().__class__,
+                    sender=type(self.get_object()),
                     request=request,
                     user=self.get_object(),
                     from_email_address=from_email_address,

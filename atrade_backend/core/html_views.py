@@ -107,7 +107,7 @@ class HTMLTableView(HTMLFragmentView, SingleTableMixin, FilterView):
             if is_empty:
                 raise Http404(
                     _("Empty list and '%(class_name)s.allow_empty' is False.")
-                    % {"class_name": self.__class__.__name__}
+                    % {"class_name": type(self).__name__}
                 )
         fragment = utils.get_django_tables2_html(Context(dict_=context), request)
         self.success = True

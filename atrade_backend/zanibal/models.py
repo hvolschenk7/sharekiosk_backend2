@@ -212,7 +212,7 @@ class ZanibalClientID(TimeStampedModel):
             action = INSERTED
 
         if not client_serializer.is_valid():
-            errors[client_serializer.__class__.__name__] = client_serializer.errors
+            errors[type(client_serializer).__name__] = client_serializer.errors
 
         if errors:
             cls._log_serialization_errors(errors, client_data)
