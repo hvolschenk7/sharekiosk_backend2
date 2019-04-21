@@ -26,6 +26,8 @@ addons:
     - liblzma-dev
     - python-openssl
     - libpq-dev
+  hosts:
+    - tenant.test.com
 
 language: python
 
