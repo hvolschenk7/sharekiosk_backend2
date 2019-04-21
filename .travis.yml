@@ -26,6 +26,7 @@ addons:
     - liblzma-dev
     - python-openssl
     - libpq-dev
+  firefox: "latest"
   hosts:
     - tenant.test.com
 
