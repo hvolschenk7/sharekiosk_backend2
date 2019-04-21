@@ -73,9 +73,10 @@ before_install:
 
 install:
   - pip install -r requirements/local.txt
+  - pip install codecov
 
 script:
   - coverage run -m pytest  --create-db
 
 after_success:
-  - "pip install coveralls; coveralls"
+  - codecov -t b1d9a320-570a-4847-9aec-22efdc966d52
