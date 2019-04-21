@@ -168,7 +168,6 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     > **DEV ONLY**: Temporarily disable multi-tenant static files to be able to build migrations (see: https://github.com/tomturner/django-tenants/issues/188):
 
 - comment out "django_tenants.staticfiles.finders.TenantFileSystemFinder" in base.py
-- comment out CURRENT_SCHEMA_TO_SERVER_STATICFILES = "public" in local.py
 
     > **DEV ONLY**: Create the Django migrations (you can delete any previously generated migrations by running ``utility/reset_migrations.sh``):
 
@@ -185,7 +184,7 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
 
 - Create the first tenant (should be 'public'), using the domain(s) defined in ```/etc/hosts``` above when prompted for a 'domain'.
 
-    > When prompted, enther the values below:
+    > When prompted, enter the values below:
     > - schema name: public
     > - start (leave blank to use '2018-12-11'): 2017-01-01
     > - end:
@@ -223,4 +222,4 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     utility/init_db.sh
     ```
     
-    > **DEV ONLY**: Uncomment the two lines related to the tenant static file finders above.
+    > **DEV ONLY**: Uncomment the line related to the tenant static file finders above.

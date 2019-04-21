@@ -17,7 +17,7 @@ ALLOWED_HOSTS = [
     "0.0.0.0",
     "127.0.0.1",
     "dev.backend.atrade.co.za",
-    "dev.backend.cratoscapital.co.za",
+    "backend.tenant1.co.za",
 ]
 
 # TEMPLATES
@@ -67,11 +67,6 @@ INTERNAL_IPS = ["127.0.0.1", "10.0.2.2"]
 # ------------------------------------------------------------------------------
 # https://django-extensions.readthedocs.io/en/latest/installation_instructions.html#configuration
 INSTALLED_APPS += ["django_extensions"]  # noqa F405
-
-# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
-CURRENT_SCHEMA_TO_SERVER_STATICFILES = (
-    "public"
-)  # Needed to serve static files locally in multi-tenant setup.
 
 # LOGGING
 # ------------------------------------------------------------------------------

@@ -47,7 +47,9 @@ django-apscheduler==0.3.0  # https://github.com/jarekwg/django-apscheduler
 git+git://github.com/jcass77/django-apscheduler.git@enh/delete_old_job_executions
 django-autocomplete-light==3.3.4  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.1.0  # https://github.com/carltongibson/django-filter
-django-tenants==2.2.3  # https://github.com/tomturner/django-tenants
+# TODO: Revert to official branch of django-tenants once https://github.com/tomturner/django-tenants/pull/266 is merged and released.
+#django-tenants==2.2.3  # https://github.com/tomturner/django-tenants
+git+git://github.com/jcass77/django-tenants.git@fix/staticfiles
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
 # django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
 git+git://github.com/jcass77/django-cachalot.git@enh/django_tenants

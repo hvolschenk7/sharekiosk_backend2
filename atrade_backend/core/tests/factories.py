@@ -28,6 +28,45 @@ class FixtureFactoryMeta(type):
         super().__init__(*args, **kwargs)
         cls._fixtures = None
 
+    @classmethod
+    def _convert_related_field_names(mcs, model, fixtures):
+        """
+        Fixture files can contain references to related objects.
+
+        The Django ORM convention is to reference such fields by their ID (i.e. primary key) using a field name
+        that ends in '_id'.
+
+        This function scans through a given set of fixtures and converts field names as necessary to that the
+        fixture can be used to construct model instances in Django.
+
+        :param model: The Django ORM model that the fixtures are for.
+        :param fixtures: A list of fixtures, loaded from a fixture file.
+        :return: The list of fixtures, with '_id' appended to all field names that reference foreign objects.
+        """
+        mappings = {
+            f.name: f.column
+            for f in model._meta.concrete_fields if f.is_relation
+        }
+
+        if len(mappings) == 0:
+            # No related fields in Model, nothing to do.
+            return fixtures
+
+        fields_to_convert = mappings.keys()
+
+        for fixture in fixtures:
+            fields = fixture["fields"]
+
+            for field_name in fields_to_convert:
+                try:
+                    fields[mappings[field_name]] = fields[field_name]
+                    del fields[field_name]
+                except KeyError:
+                    # Field does not exist in fixture - ignore
+                    pass
+
+        return fixtures
+
     @property
     def fixtures(cls):
         # Only read fixtures from file once
@@ -35,7 +74,7 @@ class FixtureFactoryMeta(type):
             with open(cls.file_path) as f:
                 cls._fixtures = json.load(f)
 
-        return cls._fixtures
+        return cls._convert_related_field_names(cls.model, cls._fixtures)
 
 
 class FixtureFactory(metaclass=FixtureFactoryMeta):
@@ -46,7 +85,7 @@ class FixtureFactory(metaclass=FixtureFactoryMeta):
     """
 
     model = None
-    unique_fields = tuple()
+    unique_fields = tuple()  # The fields that can be used to select unique instances of the fixture from the DB.
     file_path = None
 
     fixture_pool = []
@@ -131,7 +170,7 @@ class FixtureFactory(metaclass=FixtureFactoryMeta):
         """
         Delete all instances of this type.
         """
-        cls.model.filter().delete()
+        cls.model.objects.all().delete()
 
     @classmethod
     def create_all(cls):

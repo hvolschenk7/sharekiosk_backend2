@@ -83,11 +83,6 @@ DRAMATIQ_BROKER = {
     ],
 }
 
-# https://django-tenants.readthedocs.io/en/latest/static.html#static-files-finders-aware-tenant
-CURRENT_SCHEMA_TO_SERVER_STATICFILES = (
-    TenantTestCase.get_test_schema_name()
-)  # Needed to serve static files locally in multi-tenant setup.
-
 STATIC_URL_PREFIX = (
     "http://localhost:8000"
 )  # Used to generate static URLs for images in system-generated HTML emails
