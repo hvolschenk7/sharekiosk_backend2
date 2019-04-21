@@ -64,4 +64,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 # TODO: Revert to official branch of unsync once https://github.com/alex-sherman/unsync/pull/5 is merged and released.
 # unsync==1.1  # https://github.com/alex-sherman/unsync
 git+git://github.com/jcass77/unsync.git@enh/update_wrapper
-wtfix==0.6.0
+wtfix==0.7.0
