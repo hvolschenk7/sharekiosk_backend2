@@ -35,21 +35,21 @@
                 Broker
             </div>
             <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Pending withdrawals
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.pending_withdrawals|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
                 Pending deposits
                 <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
                     {{ object.pending_deposits|floatformat:"2"|intcomma }}
                 </span>
             </div>
+            <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                Pending withdrawals
+                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                <span>
+                    {{ object.pending_withdrawals|floatformat:"2"|intcomma }}
+                </span>
+            </div>
             <div class="list-group-header justify-content-between border-0 d-flex pb-1">
-                Overall Cash Balance
+                Cash Balance
                 <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
                     {{ object.cash_balance|floatformat:"2"|intcomma }}
@@ -59,11 +59,11 @@
                 Locked for new 'Buy' orders
                 <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
-                    {{ object.unsettled_buy_orders_cash_locked|floatformat:"2"|intcomma }}
+                    {{ object.cash_holdings.broker_locked|floatformat:"2"|intcomma }}
                 </span>
             </div>
             <div class="list-group-header text-primary justify-content-between border-0 d-flex pb-1">
-                Currently Available to Trade
+                Currently available to trade
                 <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                 <span>
                     {{ object.cash_available_to_trade|floatformat:"2"|intcomma }}
