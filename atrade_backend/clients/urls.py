@@ -60,6 +60,11 @@ urlpatterns = [
         view=api_views.client_portfolio_view_v1,
         name="portfolio_api_v1",
     ),
+    path(
+        "api/v1/portfolio/asset_allocation/",
+        view=api_views.client_portfolio_asset_allocation_view_v1,
+        name="portfolio_asset_allocation_api_v1",
+    ),
     path("api/v1/orders/", view=api_views.client_orders_view_v1, name="orders_api_v1"),
     path(
         "api/v1/orders/detail/<str:id>/",

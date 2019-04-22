@@ -1,4 +1,5 @@
 import abc
+from collections import defaultdict
 from decimal import Decimal
 
 from django.db.models import QuerySet
@@ -727,6 +728,78 @@ class ClientPortfolioAPIViewV1(APIView):
 
 
 client_portfolio_view_v1 = ClientPortfolioAPIViewV1.as_view()
+
+
+class ClientPortfolioAssetAllocationAPIViewV1(APIView):
+    """
+    Version 1 of the API for retrieving client portfolio asset allocation information.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        client = self.request.user.clients.first()
+
+        if client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine portfolio holdings for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        asset_allocation = defaultdict(Decimal)
+        valuation = Decimal(0.00)
+
+        for holdings in client.holdings:
+            try:
+                previous_close = (
+                    MarketDataEntry.objects.values_list("price", flat=True).get(
+                        security_id=holdings.security_id,
+                        entry_type=ENTRY_TYPE.previous_close,
+                    )
+                    / 100
+                )
+                current_value = holdings.security_balance * previous_close
+            except MarketDataEntry.DoesNotExist:
+                current_value = Decimal(0.00)
+
+            industry = Security.objects.values_list("industry_sector", flat=True).get(symbol=holdings.symbol)
+            asset_allocation[industry] += utils.round_decimal(current_value)
+
+            valuation += current_value
+
+        if client.cash_holdings is not None:
+            cash = utils.round_decimal(client.cash_holdings.balance)
+        else:
+            cash = Decimal(0.00)
+
+        asset_allocation["Cash"] = cash
+
+        return JsonResultResponse(
+            True,
+            _("Successfully retrieved portfolio for client."),
+            {
+                "client_name": client.get_full_name(),
+                "client_id": client.client_id,
+                "account_id": client.account_id,
+                "holdings": [(k, v) for k, v in asset_allocation.items()],
+                "valuation": utils.round_decimal(valuation),
+                "total_value": utils.round_decimal(cash + valuation),
+            },
+        )
+
+
+client_portfolio_asset_allocation_view_v1 = ClientPortfolioAssetAllocationAPIViewV1.as_view()
 
 
 class ListClientOrdersAPIViewV1(ListAPIView):

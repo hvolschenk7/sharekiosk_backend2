@@ -56,7 +56,7 @@ from ...api.views import (
     RetrieveClientOrderDetailViewV1,
     RetrieveGoodTillDateChoicesV1,
     CreateMarketOrderAPIViewV1,
-)
+    ClientPortfolioAssetAllocationAPIViewV1)
 
 
 class TestCancelClientOrderAPIViewV1:
@@ -1125,4 +1125,54 @@ class TestClientPortfolioAPIViewV1:
         assert data["base_cost"] == "0.00"
         assert data["valuation"] == "0.00"
         assert data["cash"] == "100.00"
+        assert data["total_value"] == "100.00"
+
+
+class TestClientPortfolioAssetAllocationAPIViewV1:
+    def test_get_unauthorized(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+
+        assert response.status_code == 401
+
+    def test_get_authorized_view(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+
+        assert response.status_code == 200
+
+    def test_get_no_client_account(self, api_rf, api_user):
+        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+        assert result["success"] is False
+        assert result["message"] == "Could not determine portfolio holdings for client."
+
+    def test_get_portfolio_asset_allocation(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
+        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+
+        result = json.loads(response.content.decode("utf-8"))
+
+        assert response.status_code == 200
+
+        assert result["success"] is True
+        data = result["data"]
+
+        assert len(data["holdings"]) == 2
+        assert data["valuation"] == "0.00"
         assert data["total_value"] == "100.00"

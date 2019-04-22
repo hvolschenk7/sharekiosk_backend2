@@ -122,6 +122,13 @@ def test_client_portfolio_api_v1():
     )
 
 
+def test_client_portfolio_asset_allocation_api_v1():
+    assert reverse("clients:portfolio_asset_allocation_api_v1") == f"/clients/api/v1/portfolio/asset_allocation/"
+    assert (
+        resolve(f"/clients/api/v1/portfolio/asset_allocation/").view_name == "clients:portfolio_asset_allocation_api_v1"
+    )
+
+
 def test_client_orders_api_v1():
     assert reverse("clients:orders_api_v1") == f"/clients/api/v1/orders/"
     assert resolve(f"/clients/api/v1/orders/").view_name == "clients:orders_api_v1"
