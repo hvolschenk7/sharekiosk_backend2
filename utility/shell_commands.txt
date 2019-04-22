@@ -46,3 +46,9 @@ redis-cli -p 6379 flushall; redis-cli -p 6380 flushall
 DEV mail:
 --------
 Mailhog
+
+graphviz:
+---------
+
+Generate graph for a single app: ./manage.py graph_models market -g -o market_visualized.png
+Generate graph for full project: ./manage.py graph_models -a -g -o full_backend_visualized.png
