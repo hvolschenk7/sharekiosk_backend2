@@ -1010,7 +1010,10 @@ class TestRetrieveClientOrderDetailViewV1:
 
         assert response.status_code == 401
 
-    def test_get_order_does_not_exist(self, api_rf, api_user):
+    def test_get_order_does_not_exist(self, api_rf, api_user, proto_client_individual_with_holdings):
+        proto_client_individual_with_holdings.user = api_user
+        proto_client_individual_with_holdings.save()
+
         uuid_ = uuid.uuid4().hex
         request = api_rf.get(f"/api/v1/orders/detail/{uuid_}/")
 

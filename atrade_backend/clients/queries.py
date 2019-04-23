@@ -254,7 +254,7 @@ class MarketOrderQueryset(models.QuerySet):
         """
         Convenience method for filtering client orders.
 
-        :param client_id: The client ID to filter by  (faster than using account_id, which is not indexed)
+        :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
         :param status: The MarketOrder.STATUS_CHOICES status to sort by.
         :param start: The start date to filter or None for from inception.
         :param end: End date for filter, or None for high date.

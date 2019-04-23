@@ -1053,6 +1053,7 @@ class TestClientModel:
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
+            status=MarketOrder.STATUS_CHOICES.new,
             order_id="abc",
             quantity=50.00,
             price=10.00,

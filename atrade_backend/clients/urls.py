@@ -77,6 +77,16 @@ urlpatterns = [
         name="orders_cancel_api_v1",
     ),
     path(
+        "api/v1/contracts/",
+        view=api_views.client_contracts_view_v1,
+        name="contracts_api_v1",
+    ),
+    path(
+        "api/v1/contracts/detail/<str:order_id>/",
+        view=api_views.client_contract_detail_view_v1,
+        name="contract_detail_api_v1",
+    ),
+    path(
         "api/v1/orders/good_till_date_choices/",
         view=api_views.client_orders_good_till_date_choices_view_v1,
         name="orders_good_till_date_choices_api_v1",

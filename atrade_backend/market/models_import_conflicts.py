@@ -1,13 +1,17 @@
+from collections import defaultdict
+from decimal import Decimal
+
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 
 from atrade_backend.clients.models import Client, MarketOrder
+from atrade_backend.core import utils
 from atrade_backend.core.fields import AuditedModelFieldTracker
 from atrade_backend.core.models import AuditedModel
 from atrade_backend.core.wtfix import fields
 from atrade_backend.market.models import Security, FIXOrderMixin
-from atrade_backend.clients.queries import MarketOrderQueryset
+from atrade_backend.market.queries import ExecutionReportQueryset
 
 
 class ExecutionReport(FIXOrderMixin, AuditedModel):
@@ -68,7 +72,7 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         verbose_name_plural = _("market order execution reports")
         unique_together = ("client_order", "order_id", "trade_report_id")
 
-    objects = MarketOrderQueryset.as_manager()
+    objects = ExecutionReportQueryset.as_manager()
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -93,6 +97,8 @@ class Fee(AuditedModel):
         ("G", "settlement", _("Settlement fee")),
         ("H", "regulatory", _("Regulatory fee")),
     )
+
+    TYPE_CHOICES_IDENTIFIERS = {v: k for k, v in TYPE_CHOICES._identifier_map.items()}
 
     execution_report = models.ForeignKey(
         ExecutionReport,
@@ -126,3 +132,62 @@ class Fee(AuditedModel):
         unique_together = ("execution_report", "type")
 
     change_tracker = AuditedModelFieldTracker()
+
+    @classmethod
+    def get_fee_breakdown(cls, report_id):
+        """
+        Get the fee breakdown for all fees associated with the given execution report
+
+        :param report_id: an ExecutionReport ID
+        :return: A dictionary containing each fee, the fee description, and the total amount of all fees.
+        """
+        order_fees = Fee.objects.values("type", "amount").filter(
+            execution_report_id=report_id
+        )
+
+        fee_breakdown = {}
+        total_fees = Decimal(0.00)
+
+        for fee in order_fees:
+            fee_type = Fee.TYPE_CHOICES[fee["type"]]
+            fee_type_identifier = Fee.TYPE_CHOICES_IDENTIFIERS[fee["type"]]
+            fee_breakdown[fee_type_identifier] = (fee_type, fee["amount"])
+            total_fees += fee["amount"]
+
+        if total_fees == Decimal(0.00):
+            raise LookupError(f"No fees found for execution report ID {report_id}.")
+
+        fee_breakdown["total"] = ("Total fees", utils.round_decimal(total_fees))
+
+        return fee_breakdown
+
+    @classmethod
+    def get_aggregate_fees(cls, ids):
+        """
+        Given a set of ExecutionReport IDs, aggregate fees grouped by MarketOrder ID.
+
+        :param ids: A mapping of ExecutionReport.ids and ExecutionReport.client_order_ids to include in the aggregation.
+        :return: A dictionary of MarketOrder IDs containing the aggregated fees for that order.
+        """
+        contract_fees = defaultdict(dict)
+
+        for id_ in ids:
+            try:
+                fee_breakdown = cls.get_fee_breakdown(id_["id"])
+                aggregate_fees = contract_fees[id_["client_order_id"]]
+            except LookupError:
+                # No fees available - skip this execution report (might be for a new / cancelled order)
+                continue
+
+            for k, v in fee_breakdown.items():
+                try:
+                    aggregate_fees[k] = (
+                        aggregate_fees[k][0],
+                        aggregate_fees[k][1] + v[1],
+                    )
+
+                except KeyError:
+                    aggregate_fees[k] = v
+                    continue
+
+        return contract_fees

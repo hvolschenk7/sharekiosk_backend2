@@ -26,6 +26,7 @@ from django.core.exceptions import (
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
 from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
+from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -80,7 +81,7 @@ class CancelClientOrderAPIViewV1(GenericAPIView):
                 != self.client.id
             ):
                 raise SuspiciousOperation(
-                    f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order. "
+                    f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order! "
                 )
 
             message = MarketOrder.cancel(id_)
@@ -614,8 +615,29 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
     model = MarketOrder
     serializer_class = MarketOrderSerializerV1
 
+    client = None
+
     lookup_field = lookup_url_kwarg = "id"
     queryset = model.objects.all()
+
+    def get(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        self.client = self.request.user.clients.first()
+
+        if self.client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not determine portfolio holdings for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return super().get(request, *args, **kwargs)
 
     def retrieve(self, request, *args, **kwargs):
         try:
@@ -625,6 +647,11 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
                 False,
                 _("No MarketOrder matches the given query."),
                 [{"code": "order_does_not_exist", "detail": kwargs[self.lookup_field]}],
+            )
+
+        if instance.client_id != self.client.id:
+            raise SuspiciousOperation(
+                f"Order with UUID {instance.id} does not belong to client {self.client}. Cannot cancel order! "
             )
 
         serializer = self.get_serializer(instance)
@@ -773,7 +800,9 @@ class ClientPortfolioAssetAllocationAPIViewV1(APIView):
             except MarketDataEntry.DoesNotExist:
                 current_value = Decimal(0.00)
 
-            industry = Security.objects.values_list("industry_sector", flat=True).get(symbol=holdings.symbol)
+            industry = Security.objects.values_list("industry_sector", flat=True).get(
+                symbol=holdings.symbol
+            )
             asset_allocation[industry] += utils.round_decimal(current_value)
 
             valuation += current_value
@@ -799,12 +828,14 @@ class ClientPortfolioAssetAllocationAPIViewV1(APIView):
         )
 
 
-client_portfolio_asset_allocation_view_v1 = ClientPortfolioAssetAllocationAPIViewV1.as_view()
+client_portfolio_asset_allocation_view_v1 = (
+    ClientPortfolioAssetAllocationAPIViewV1.as_view()
+)
 
 
 class ListClientOrdersAPIViewV1(ListAPIView):
     """
-    Version 1 of the API for retrieving clients replicates the data structure produced by the legacy Zanibal system.
+    Version 1 of the API for retrieving the order history for a client.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -867,6 +898,202 @@ class ListClientOrdersAPIViewV1(ListAPIView):
 
 
 client_orders_view_v1 = ListClientOrdersAPIViewV1.as_view()
+
+
+class ContractGeneratorMixin:
+    """
+    Mixin class for generating contracts, based on execution reports, on the fly.
+    """
+    @classmethod
+    def _generate_contracts_for_reports(cls, report_ids):
+        """
+        Generate contract note API output for the given IDs.
+
+        :param report_ids: A mapping of ExecutionReport.ids and ExecutionReport.client_order_ids to generate the
+        contract for.
+        :return: A dictionary containing the contract details.
+        """
+
+        contracts = []
+        fees = Fee.get_aggregate_fees(report_ids)
+
+        for order_id, fee_breakdown in fees.items():
+            # Prepare the contract note structure
+            contract = MarketOrder.objects.values(
+                "id",
+                "client_id",
+                "transact_time",
+                "security__id",
+                "security__symbol",
+                "side",
+                "quantity_filled",
+                "average_price",
+            ).get(id=order_id)
+
+            # Rewrite keys to produce more useful API output
+            contract["security_id"] = contract["security__id"]
+            del contract["security__id"]
+
+            contract["symbol"] = contract["security__symbol"]
+            del contract["security__symbol"]
+
+            contract["side_display"] = MarketOrder.SIDE_CHOICES[contract["side"]]
+
+            contract["trade_value"] = contract["quantity_filled"] * contract["average_price"]
+            contract["fees"] = fee_breakdown
+            if contract["side"] == MarketOrder.SIDE_CHOICES.sell:
+                contract["amount"] = utils.round_decimal(contract["trade_value"] - fee_breakdown["total"][1])
+            else:
+                contract["amount"] = utils.round_decimal(contract["trade_value"] + fee_breakdown["total"][1])
+
+            contracts.append(contract)
+
+        return contracts
+
+
+class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
+    """
+    Version 1 of the API for retrieving contracts for all completed orders for a client.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    client = None
+    serializer_class = MarketOrderListSerializerV1
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        self.client = self.request.user.clients.first()
+
+        if self.client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not find contracts for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return self.list(request, *args, **kwargs)
+
+    def get_execution_reports(self) -> QuerySet:
+        input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
+        input_serializer.is_valid(raise_exception=True)
+
+        report_ids = ExecutionReport.objects.values(
+            "id",
+            "client_order_id",
+        ).filter_client_reports_by_date(
+            self.client.id,
+            input_serializer.validated_data["start"],
+            input_serializer.validated_data["end"],
+        )
+
+        return report_ids
+
+    def list(self, request, *args, **kwargs):
+
+        try:
+            report_ids = self.get_execution_reports()
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client contracts."),
+                serializers.get_error_details(e.detail),
+            )
+
+        contracts = self._generate_contracts_for_reports(report_ids)
+
+        return JsonResultResponse(
+            True, _("Successfully retrieved contracts for client."), contracts
+        )
+
+
+client_contracts_view_v1 = ListClientContractsAPIViewV1.as_view()
+
+
+class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
+    """
+    Version 1 of the API for retrieving client contract details.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    client = None
+
+    def get(self, request, order_id, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        self.client = self.request.user.clients.first()
+
+        if self.client is None:
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not find contracts for client."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return self.generate_contract_details(order_id)
+
+    def generate_contract_details(self, order_id):
+
+        reports = ExecutionReport.objects.values(
+            "id", "client_order_id").filter(client_order_id=order_id)
+
+        if reports.count() == 0:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve contract details for order."),
+                [
+                    {
+                        "code": "no_execution_reports_found",
+                        "detail": order_id
+                    }
+                ]
+            )
+
+        try:
+            contract = self._generate_contracts_for_reports(reports)[0]
+        except KeyError:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve contract details for order."),
+                [
+                    {
+                        "code": "error_generating_contract",
+                        "detail": order_id
+                    }
+                ]
+            )
+
+        if contract["client_id"] != self.client.id:
+            raise SuspiciousOperation(
+                f"Order with UUID {order_id} does not belong to client {self.client}. Cannot view details! "
+            )
+
+        return JsonResultResponse(
+            True, _("Successfully retrieved details for contract."), contract
+        )
+
+
+client_contract_detail_view_v1 = ClientContractDetailViewV1.as_view()
 
 
 class RetrieveGoodTillDateChoicesV1(APIView):
