@@ -15,6 +15,14 @@ CSRF_TRUSTED_ORIGINS = [
     "backend.atrade.co.za",
 ]
 
+# EMAIL
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
+# TODO: Enable email sending in production as part of cut-over procedures.
+EMAIL_BACKEND = os.getenv(
+    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.dummy.EmailBackend"
+)
+
 # django-rest-framework
 # ------------------------------------------------------------------------------
 # https://www.django-rest-framework.org/api-guide/throttling/#setting-the-throttling-policy
