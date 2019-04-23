@@ -46,6 +46,10 @@ X_FRAME_OPTIONS = "DENY"
 
 CSRF_TRUSTED_ORIGINS = ["localhost", "0.0.0.0", "127.0.0.1", "*.backend.atrade.co.za"]
 
+# STATIC
+# ------------------------------------------------------------------------------
+REWRITE_STATIC_URLS = True
+
 # TEMPLATES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#templates
