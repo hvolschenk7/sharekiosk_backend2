@@ -912,13 +912,13 @@ class HoldingsClientTable(HoldingsTable):
     modified = None
 
     @classmethod
-    def prep_client_table_data(cls, queryset, client):
+    def prep_client_table_data(cls, client_holdings):
         data = []
 
-        for holdings in queryset:
+        for holdings in client_holdings:
 
-            locked = available = Decimal(0.00)
             if holdings.broker_locked > 0:
+                # Provide visual indication of shares that are locked on broker side.
                 locked = (
                     f"{utils.render_value(holdings.locked, decimals=0)} "
                     f"(+{utils.render_value(holdings.broker_locked - holdings.locked, decimals=0)})"
@@ -928,6 +928,10 @@ class HoldingsClientTable(HoldingsTable):
                     f"{utils.render_value(holdings.available, decimals=0)} "
                     f"(-{utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
                 )
+            else:
+                # No broker-locked shares: show registry status as is.
+                locked = utils.render_value(holdings.locked, decimals=0)
+                available = utils.render_value(holdings.available, decimals=0)
 
             data.append(
                 {
@@ -1003,16 +1007,14 @@ class MarketOrderCreateView(
         return kwargs
 
     def get_queryset(self):
-        queryset = Holdings.objects.filter(account_id=self.object.account_id).exclude(
-            symbol__exact=Holdings.CASH_SYMBOL
-        )
+        queryset = self.object.holdings
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
     def get_table_data(self):
         self.object_list = HoldingsClientTable.prep_client_table_data(
-            self.get_queryset(), self.object
+            self.get_queryset()
         )
 
         return super().get_table_data()
@@ -1154,9 +1156,7 @@ class MarketOrderClientListView(
         return super().get(request, *args, **kwargs)
 
     def get_client_holdings_queryset(self):
-        queryset = Holdings.objects.filter(account_id=self.client.account_id).exclude(
-            symbol__exact=Holdings.CASH_SYMBOL
-        )
+        queryset = self.client.holdings
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
@@ -1172,7 +1172,7 @@ class MarketOrderClientListView(
 
         self.tables_data = [
             HoldingsClientTable.prep_client_table_data(
-                self.get_client_holdings_queryset(), self.client
+                self.get_client_holdings_queryset()
             ),
             self.get_market_orders_queryset(),
         ]
