@@ -78,7 +78,7 @@ class TestBankAccountMigrationSerializerV1:
         serializer = BankAccountMigrationSerializerV1()
         ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
 
-        assert ret["account_holder"] == "JOHN DANIEL DOE"
+        assert ret["account_holder"] == "WEIRD DANIEL UNUSUAL"
 
     def test_to_internal_value_pre_sets_account_holder_from_names(
         self, zanibal_individual_data_sample, bank_fixtures
@@ -89,7 +89,7 @@ class TestBankAccountMigrationSerializerV1:
         serializer = BankAccountMigrationSerializerV1()
         ret = serializer._to_internal_value_pre(zanibal_individual_data_sample)
 
-        assert ret["account_holder"] == "John Doe"
+        assert ret["account_holder"] == "Weirdname Unusualsurname"
 
 
 class TestAddressMigrationSerializerMixinV1:
