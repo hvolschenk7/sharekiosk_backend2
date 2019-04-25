@@ -714,9 +714,11 @@ class ClientPortfolioAPIViewV1(APIView):
             )
 
             cost_value = holdings.balance * vwap
-            gain_perc = (
-                current_value / cost_value * 100 if cost_value > 0.00 else Decimal(0.00)
-            )
+            gain = current_value - cost_value
+            gain_perc = Decimal(0.00)
+
+            if cost_value > Decimal(0.00):
+                gain_perc = gain / cost_value * 100
 
             portfolio[holdings.symbol] = {
                 "id": holdings.security_id,
@@ -726,7 +728,7 @@ class ClientPortfolioAPIViewV1(APIView):
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
                 "current_value": utils.round_decimal(current_value),
-                "gain": utils.round_decimal(current_value - cost_value),
+                "gain": utils.round_decimal(gain),
                 "gain_perc": utils.round_decimal(gain_perc),
             }
 
