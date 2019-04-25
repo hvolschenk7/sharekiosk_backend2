@@ -1816,7 +1816,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         _("quantity"),
         tag=38,
         null=True,
-        blank=True,
         max_digits=22,
         decimal_places=2,
         help_text=_("Order size (number of shares)."),

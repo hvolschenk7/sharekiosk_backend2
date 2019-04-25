@@ -920,13 +920,13 @@ class HoldingsClientTable(HoldingsTable):
             if holdings.broker_locked > 0:
                 # Provide visual indication of shares that are locked on broker side.
                 locked = (
-                    f"{utils.render_value(holdings.locked, decimals=0)} "
-                    f"(+{utils.render_value(holdings.broker_locked - holdings.locked, decimals=0)})"
+                    f"{utils.render_value(holdings.broker_locked + holdings.locked, decimals=0)} "
+                    f"(+{utils.render_value(holdings.broker_locked, decimals=0)})"
                 )
 
                 available = (
-                    f"{utils.render_value(holdings.available, decimals=0)} "
-                    f"(-{utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
+                    f"{utils.render_value(holdings.broker_available, decimals=0)} "
+                    f"({utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
                 )
             else:
                 # No broker-locked shares: show registry status as is.
