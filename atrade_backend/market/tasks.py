@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 import textwrap
@@ -287,7 +288,6 @@ def validate_client_id_from_message(message):
             account_id=account_id
         )
     except Client.DoesNotExist:
-        # Client does not exist - should only happen during migration
         raise ValidationError(
             f"No client record found for broker account ID '{account_id}'."
         )
@@ -308,7 +308,11 @@ def process_status_update(message):
         client_id = validate_client_id_from_message(message)
     except ValidationError as e:
         # Problem with client or security ID, abort status update without retrying.
-        logger.error(e)
+        if os.getenv("DJANGO_SETTINGS_MODULE") == (
+            "config.settings.production"
+        ):
+            # Log Sentry error in production
+            logger.error(e)
         return
 
     client_order_id = str(message.ClOrdID)
@@ -340,7 +344,11 @@ def process_execution_report(message):
         client_id = validate_client_id_from_message(message)
     except ValidationError as e:
         # Problem with client or security ID, abort processing of execution report without retrying.
-        logger.error(e)
+        if os.getenv("DJANGO_SETTINGS_MODULE") == (
+            "config.settings.production"
+        ):
+            # Log Sentry error in production
+            logger.error(e)
         return
 
     update_execution_report(message, client_order_id, client_id, security_id)
