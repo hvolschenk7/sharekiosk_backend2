@@ -1,0 +1,3 @@
+open -u <hetzner_username>,<hetzner_password> sftp://<hetzner_ftp_server>
+mirror -c -e -R /home/backups/database/ backups/database/
+exit

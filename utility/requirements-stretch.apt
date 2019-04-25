@@ -5,6 +5,8 @@ git-core
 curl
 ufw
 supervisor
+ftp
+lftp
 
 # Python build dependencies
 # See https://github.com/pyenv/pyenv/wiki/Common-build-problems#requirements
