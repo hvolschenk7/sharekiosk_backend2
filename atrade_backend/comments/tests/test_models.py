@@ -36,7 +36,7 @@ class TestWorkflowComment:
 
     def test_string_representation_long(self):
         fake = Faker()
-        comment_text = fake.pystr(min_chars=50, max_chars=100)
+        comment_text = fake.pystr(min_chars=51, max_chars=100)
         user = UserFactory.build(first_name="John", last_name="Doe")
         comment = WorkflowComment(user=user, comment=comment_text)
 
