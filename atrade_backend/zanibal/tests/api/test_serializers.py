@@ -123,7 +123,33 @@ class TestAddressMigrationSerializerMixinV1:
         "address_serializer",
         [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
     )
-    def test_validate_state_invalid_choice_raises_exception(self, address_serializer):
+    def test_to_internal_value_pre_fixes_province_name(
+        self, address_serializer
+    ):
+        address_data = {
+            "primaryAddress1": "123 Some Street\r\nSome City",
+            "primaryAddress2": "Some City",
+            "primaryCity": "Pretoria",
+            "primaryCountry": "ZA",
+            "primaryPostCode": "0081",
+            "primaryState": "kwazulu natal",
+            "secondaryAddress1": "123 W 12th Street, 33L",
+            "secondaryCity": "New York",
+            "secondaryCountry": "US",
+            "secondaryPostCode": "10016",
+            "secondaryState": "kwazulu natal",
+        }
+
+        serializer = address_serializer()
+        ret = serializer._to_internal_value_pre(address_data)
+
+        assert ret["province"] == "KwaZulu-Natal"
+
+    @pytest.mark.parametrize(
+        "address_serializer",
+        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
+    )
+    def test_to_internal_value_pre_state_invalid_choice_raises_exception(self, address_serializer):
         with pytest.raises(ValidationError):
             address_data = {
                 "primaryAddress1": "123 Some Street\r\nSome City",
@@ -141,6 +167,21 @@ class TestAddressMigrationSerializerMixinV1:
 
             serializer = address_serializer()
             serializer._to_internal_value_pre(address_data)
+
+
+    @pytest.mark.parametrize(
+        "address_serializer",
+        [ResidentialAddressMigrationSerializerV1, PostalAddressMigrationSerializerV1],
+    )
+    def test_apply_province_fixes_fixes_province_names(
+        self, address_serializer
+    ):
+        serializer = address_serializer()
+        assert serializer._apply_province_name_fixes("kwazulu natal") == "KwaZulu-Natal"
+        assert serializer._apply_province_name_fixes("kwa-zulu natal") == "KwaZulu-Natal"
+        assert serializer._apply_province_name_fixes("natal") == "KwaZulu-Natal"
+        assert serializer._apply_province_name_fixes("kwazulunatal") == "KwaZulu-Natal"
+        assert serializer._apply_province_name_fixes("KwaZulu Natal") == "KwaZulu-Natal"
 
 
 class TestContactMigrationSerializerV1:

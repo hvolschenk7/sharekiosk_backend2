@@ -211,9 +211,12 @@ class AddressMigrationSerializerMixinV1:
             province_name is not None
             and province_name not in AddressModel.PROVINCE_CHOICES
         ):
+            province_name = self._apply_province_name_fixes(province_name)
+            province_name_lower = province_name.lower()
+
             # Not a valid choice, check capitalization
             for province in AddressModel.PROVINCE_CHOICES:
-                if province_name.lower() == province[0].lower():
+                if province_name_lower == province[0].lower():
                     redis_logger.info(
                         f"Fixed capitalization for province '{province_name}' to '{province[0]}'.",
                         extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
@@ -226,6 +229,19 @@ class AddressMigrationSerializerMixinV1:
             )
 
         return ret
+
+    def _apply_province_name_fixes(self, value):
+        orig_value = value
+        low_value = value.lower()
+
+        if ("natal" in low_value or "zulu" in low_value) and low_value != "kwazulu-natal":
+            value = "KwaZulu-Natal"
+            redis_logger.info(
+                f"Fixed capitalization for province '{orig_value}' to 'KwaZulu-Natal'.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+
+        return value
 
 
 class ResidentialAddressMigrationSerializerV1(
