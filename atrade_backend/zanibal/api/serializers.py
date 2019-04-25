@@ -410,6 +410,12 @@ class JuristicPersonMigrationSerializerV1(JuristicPersonSerializerV1):
                 extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
             )
             value = ""
+        elif any(word in value.lower() for word in ["no", "not", "none"]):
+            redis_logger.info(
+                f"No tax number ({value})? Blanking out to ''.",
+                extra={EVENT_TYPE: "serializer", EVENT_COLOR: SUCCESS},
+            )
+            value = ""
 
         return value
 

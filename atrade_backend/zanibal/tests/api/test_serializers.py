@@ -283,6 +283,9 @@ class TestJuristicPersonMigrationSerializerV1:
         serializer = juristic_person_serializer()
         assert serializer.validate_tax_number("0") == ""
         assert serializer.validate_tax_number("N/A") == ""
+        assert serializer.validate_tax_number("no tax") == ""
+        assert serializer.validate_tax_number("not registered") == ""
+        assert serializer.validate_tax_number("none available") == ""
 
     def test_to_internal_value_copies_residential_address_to_postal_address_if_required_individual(
         self, zanibal_individual_data_sample, bank_fixtures, identifier_type_fixtures
