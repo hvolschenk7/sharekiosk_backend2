@@ -1,7 +1,6 @@
 import atexit
 import logging
 
-import django
 from flask import Flask
 
 from unsync import (
@@ -16,7 +15,6 @@ app = Flask(__name__)
 
 
 def get_wsgi_application(*args, session_name=None):
-    # Based on django.core.wsgi.py
     gunicorn_logger = logging.getLogger("gunicorn.error")
     app.logger.handlers = gunicorn_logger.handlers
     app.logger.setLevel(gunicorn_logger.level)
@@ -25,10 +23,6 @@ def get_wsgi_application(*args, session_name=None):
 
     if session_name is None:
         session_name = settings.default_session_name
-
-    # Configure the settings(this happens as a side effect of accessing the first setting), configure logging,
-    # and populate the app registry.
-    django.setup(set_prefix=False)
 
     app.fix_pipeline = BasePipeline(session_name=session_name)
 
