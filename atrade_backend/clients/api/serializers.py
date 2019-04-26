@@ -616,7 +616,7 @@ class ContactSerializerV1(
     EMAIL_PLACEHOLDERS = [
         "general@atrade.co.za",
         "portal@atrade.co.za",
-        "law@nwk.co.za",
+        # "law@nwk.co.za",  # See https://github.com/pallidus-fintech/atrade_backend/issues/48
     ]
 
     alternate_contact = AlternateContactSerializerV1(required=False, allow_null=True)

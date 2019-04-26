@@ -203,14 +203,15 @@ class AddressMigrationSerializerMixinV1:
         """
         ret = super()._to_internal_value_pre(data)
 
-        if ret["country"].lower() == "botswana":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
-            ret["country"] = "BW"
-
-        if ret["country"].lower() == "united kingdom":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
-            ret["country"] = "GB"
-
         if ret is empty:
             return ret
+
+        country = ret.get("country", "")
+        if country.lower() == "botswana":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
+            ret["country"] = "BW"
+
+        if country.lower() == "united kingdom":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
+            ret["country"] = "GB"
 
         province_name = ret.get("province", None)
         if (
