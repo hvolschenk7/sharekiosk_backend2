@@ -1,3 +1,5 @@
+import os
+import sys
 from asyncio import futures
 import logging
 
@@ -51,15 +53,19 @@ class Command(BaseCommand):
 
         except futures.TimeoutError as e:
             logger.error(e)
+            sys.exit(os.EX_UNAVAILABLE)
 
         except KeyboardInterrupt:
             logger.info("Received keyboard interrupt!")
+            sys.exit(os.EX_OK)
 
-        except futures.CancelledError:
-            logger.error("Cancelled: session terminated abnormally!")
+        except futures.CancelledError as e:
+            logger.error(f"Cancelled: session terminated abnormally! ({e})")
+            sys.exit(os.EX_UNAVAILABLE)
 
         finally:
             try:
                 fix_pipeline.stop().result()
-            except futures.CancelledError:
-                logger.error("Cancelled: session terminated abnormally!")
+            except futures.CancelledError as e:
+                logger.error(f"Cancelled: session terminated abnormally! ({e})")
+                sys.exit(os.EX_UNAVAILABLE)
