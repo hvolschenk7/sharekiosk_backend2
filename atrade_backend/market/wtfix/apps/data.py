@@ -28,13 +28,15 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         # Clear previous session's market data info
         MarketDataEntry.objects.all().delete()
 
+    @unsync
     @on(MsgType.Logon)
-    def on_logon(self, message):
-        self.send_security_definition_request()
+    async def on_logon(self, message):
+        # self.send_security_definition_request()
         return message
 
+    @unsync
     @on(MsgType.SecurityDefinition)
-    def on_security_definition(self, message):
+    async def on_security_definition(self, message):
         if (
             message.SecurityID == "#END"
             and message.SecurityReqID == self._security_req_id
@@ -55,8 +57,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
+    @unsync
     @on(MsgType.MarketDataSnapshotFullRefresh)
-    def on_market_data_snapshot_full_refresh(self, message):
+    async def on_market_data_snapshot_full_refresh(self, message):
         try:
             if str(message.SubscriptionRequestType) == "h":
                 tasks.save_market_data_history.send(encoders.to_json(message))
@@ -68,18 +71,21 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
+    @unsync
     @on(MsgType.MarketDataIncrementalRefresh)
-    def on_market_data_snapshot_incremental_refresh(self, message):
+    async def on_market_data_snapshot_incremental_refresh(self, message):
         tasks.save_market_data_snapshot.send(encoders.to_json(message))
 
         return message
 
+    @unsync
     @on(MsgType.SecurityStatus)
-    def on_security_status(self, message):
+    async def on_security_status(self, message):
         tasks.save_security_trading_status.send(encoders.to_json(message))
         return message
 
-    def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
+    @unsync
+    async def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
@@ -93,9 +99,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.SecurityRequestType, 3),  # List securities
         )
 
-        self.pipeline.send(request)
+        await self.pipeline.send(request)
 
-    def send_historical_market_data_request(
+    @unsync
+    async def send_historical_market_data_request(
         self, security_id, from_date: datetime = None, to_date: datetime = None
     ):
 
@@ -131,9 +138,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request[9959] = int(to_date.timestamp())
         request[9960] = 1  # Historical OHLC
 
-        self.pipeline.send(request)
+        await self.pipeline.send(request)
 
-    def send_market_data_request(self, security_id):
+    @unsync
+    async def send_market_data_request(self, security_id):
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.MarketDataRequest),
@@ -165,4 +173,4 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
         )
 
-        self.pipeline.send(request)
+        await self.pipeline.send(request)

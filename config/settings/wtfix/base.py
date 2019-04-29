@@ -5,11 +5,17 @@ import copy
 import logging
 import os
 from distutils.util import strtobool
+from pathlib import Path
 
 from dotenv import load_dotenv
 from wtfix.protocol.common import Tag
 
 load_dotenv()
+
+ROOT_DIR = Path(__file__).parents[
+    2
+]  # (wtfix/config/settings/base.py - 2 = wtfix/)
+
 
 # GENERAL
 # ------------------------------------------------------------------------------
@@ -23,7 +29,15 @@ LOGGING_LEVEL = logging.INFO
 TIME_ZONE = "Africa/Johannesburg"
 USE_TZ = True
 
-# SESSIONS
+# REDIS
+# ------------------------------------------------------------------------------
+REDIS_URI = os.getenv("REDIS_URI")
+
+# MESSAGE STORE
+# ------------------------------------------------------------------------------
+MESSAGE_STORE = os.getenv("MESSAGE_STORE", "wtfix.apps.store.RedisStore")
+
+# CONNECTIONS
 # ------------------------------------------------------------------------------
 
 MARKET_DATA_SETTINGS = {
@@ -40,6 +54,7 @@ MARKET_DATA_SETTINGS = {
         "wtfix.apps.admin.HeartbeatApp",
         "wtfix.apps.admin.AuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
+        "wtfix.apps.store.MessageStoreApp",
         "wtfix.apps.utils.InboundLoggingApp",
         "wtfix.apps.parsers.RawMessageParserApp",
         "wtfix.apps.utils.OutboundLoggingApp",
@@ -90,6 +105,7 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",
+    "wtfix.apps.store.MessageStoreApp",
     "wtfix.apps.utils.InboundLoggingApp",
     "wtfix.apps.parsers.RawMessageParserApp",
     "wtfix.apps.utils.OutboundLoggingApp",
@@ -101,7 +117,7 @@ ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     Tag.NoMiscFees: [Tag.MiscFeeAmt, Tag.MiscFeeType]  # Fees
 }
 
-SESSIONS = {
+CONNECTIONS = {
     "market_data": MARKET_DATA_SETTINGS,
     "order_management": ORDER_MANAGEMENT_SETTINGS,
 }

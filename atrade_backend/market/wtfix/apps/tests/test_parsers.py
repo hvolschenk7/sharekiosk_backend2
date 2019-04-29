@@ -9,11 +9,11 @@ class TestMessageParsing:
     ):
         await msg_parser_app.initialize()
 
-        rm = decoder_app.on_receive(
+        rm = await decoder_app.on_receive(
             sample_raw_d_msg
         )  # Pre-process message as would be the case in normal pipeline
 
-        msg = msg_parser_app.on_receive(rm)
+        msg = await msg_parser_app.on_receive(rm)
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
@@ -31,11 +31,11 @@ class TestMessageParsing:
     ):
         await msg_parser_app.initialize()
 
-        rm = decoder_app.on_receive(
+        rm = await decoder_app.on_receive(
             sample_raw_w_historical_msg
         )  # Pre-process message as would be the case in normal pipeline
 
-        msg = msg_parser_app.on_receive(rm)
+        msg = await msg_parser_app.on_receive(rm)
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
@@ -49,11 +49,11 @@ class TestMessageParsing:
     ):
         await msg_parser_app.initialize()
 
-        rm = decoder_app.on_receive(
+        rm = await decoder_app.on_receive(
             sample_raw_w_snapshot_msg
         )  # Pre-process message as would be the case in normal pipeline
 
-        msg = msg_parser_app.on_receive(rm)
+        msg = await msg_parser_app.on_receive(rm)
         assert isinstance(msg, OptimizedGenericMessage)
 
         # Test getting groups does not raise exceptions:
@@ -67,11 +67,11 @@ class TestMessageParsing:
     ):
         await msg_parser_app.initialize()
 
-        rm = decoder_app.on_receive(
+        rm = await decoder_app.on_receive(
             sample_raw_f_msg
         )  # Pre-process message as would be the case in normal pipeline
 
-        msg = msg_parser_app.on_receive(rm)
+        msg = await msg_parser_app.on_receive(rm)
         assert isinstance(msg, OptimizedGenericMessage)
 
         assert int(msg.SecurityTradingStatus) == 26

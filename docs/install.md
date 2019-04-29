@@ -29,17 +29,20 @@ The project relies on separate redis instances for caching (``django-cachalot``,
 
 - Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
 
-- Make a copy of the standard configuration file called ``redis-queue.conf``.
+- Make copies of the standard configuration file called ``redis-queue.conf`` and ``redis-wtfix.conf``.
 
 - ``redis.conf``: configure redis as a 'least recently used' (LRU) cache by setting ``maxmemeory 100mb`` and ``maxmemory-policy allkeys-lru``.
 
 - ``redis-queue.conf``: set ``port 6380``, ``pidfile /var/run/redis_queue.pid``, 
+
+- ``redis-wtfix.conf``: set ``port 6381``, ``pidfile /var/run/redis_wtfix.pid``, 
 
 - Confirm that the redis server instances starts successfully by running:
 
     ```bash
     redis-server /usr/local/etc/redis.conf
     redis-server /usr/local/etc/redis-queue.conf
+    redis-server /usr/local/etc/redis-wtfix.conf
     ```
 
 
