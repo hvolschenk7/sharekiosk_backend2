@@ -1379,7 +1379,6 @@ class ClientSerializerV1(
 
         field_mappings = {
             "start": "accountOpened",
-            "end": "active",
             "zanibal_id": "id",
             "zanibal_client_number": "name",
             "client_group": "customerGroupName",
