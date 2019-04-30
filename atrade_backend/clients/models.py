@@ -20,7 +20,7 @@ from django.utils.timezone import now
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
-from django.contrib.humanize.templatetags.humanize import naturalday
+from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
@@ -1957,9 +1957,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if delay == 0:
                 message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
             else:
-                market_open_time = localtime + datetime.timedelta(
-                    minutes=delay / 1000 * 60
-                )
+                market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
                 message = (
                     f"Submitted for processing at {localtime:%H:%M:%S} for when "
                     f"the market opens {naturalday(market_open_time, arg='%A')}."
@@ -2034,7 +2032,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     message = f"Submitted for immediate cancellation at {localtime}."
                 else:
                     market_open_time = localtime + datetime.timedelta(
-                        minutes=delay / 1000 * 60
+                        minutes=delay / 60
                     )
                     message = (
                         f"Submitted for cancellation at {localtime} for when "
@@ -2214,7 +2212,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                                 _("Only %(qty)s '%(id)s' shares available to sell."),
                                 code="insufficient_holdings",
                                 params={
-                                    "qty": holdings.broker_available,
+                                    "qty": intcomma(
+                                        str(
+                                            utils.round_decimal(
+                                                holdings.broker_available, decimals=0
+                                            )
+                                        )
+                                    ),
                                     "id": self.security.name,
                                 },
                             )
