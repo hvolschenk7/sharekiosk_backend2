@@ -2081,6 +2081,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         fix_msg.Account = self.client.account_id
         fix_msg.Symbol = self.security.symbol
         fix_msg.TransactTime = datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")
+        fix_msg.ExpireDate = self.expire_date.strftime("%Y%m%d")
         fix_msg.ExDestination = self.security.ex_destination
         fix_msg.SecurityType = self.security.security_type
 
