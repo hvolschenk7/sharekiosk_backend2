@@ -69,8 +69,13 @@ class Command(BaseCommand):
             logger.error(f"Cancelled: connection terminated abnormally! ({e})")
             sys.exit(os.EX_UNAVAILABLE)
 
+        except ImproperlyConfigured as e:
+            logger.error(e)
+            sys.exit(os.EX_OK)  # User needs to fix config issue before restart is attempted
+
         except Exception as e:
             logger.exception(e)
+            sys.exit(os.EX_UNAVAILABLE)
 
         finally:
             try:
