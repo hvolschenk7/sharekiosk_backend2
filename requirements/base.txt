@@ -61,9 +61,7 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 
 # FIX client
 # ------------------------------------------------------------------------------
-# TODO: Revert to official branch of unsync once https://github.com/alex-sherman/unsync/pull/5 is merged and released.
-# unsync==1.1  # https://github.com/alex-sherman/unsync
-git+git://github.com/alex-sherman/unsync.git
+unsync==1.2  # https://github.com/alex-sherman/unsync
 # TODO: Revert to official branch of WTFIX once prod WSGI config is working
-#wtfix==0.7.0
+#wtfix==0.8.0
 git+git://github.com/jcass77/WTFIX.git@wip/disable_wsgi
