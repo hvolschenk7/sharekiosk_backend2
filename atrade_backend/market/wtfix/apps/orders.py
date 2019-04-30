@@ -1,6 +1,9 @@
+import asyncio
 import uuid
 
+from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.sessions import ClientSessionApp
 from wtfix.core import encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.message import generic_message_factory
@@ -19,12 +22,16 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         self._security_definitions = []
         self._mass_status_req_id = None
 
+    @unsync
     @on(MsgType.Logon)
-    def on_logon(self, message):
-        self.send_mass_status_request()
+    async def on_logon(self, message):
+        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
+            # New session - refresh all orders.
+            await self.send_mass_status_request()
         return message
 
-    def send_trade_capture_report_request(self, req_id=None):
+    @unsync
+    async def send_trade_capture_report_request(self, req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
@@ -36,9 +43,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.TradeRequestType, 0),  # All securities
         )
 
-        self.pipeline.send(request)
+        asyncio.ensure_future(self.send(request))
 
-    def send_mass_status_request(self, req_id=None):
+    @unsync
+    async def send_mass_status_request(self, req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
@@ -52,10 +60,11 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
-        self.pipeline.send(request)
+        asyncio.ensure_future(self.send(request))
 
+    @unsync
     @on(MsgType.ExecutionReport)
-    def on_execution_report(self, message):
+    async def on_execution_report(self, message):
         if self._mass_status_req_id:
             # Busy processing a mass status update
             try:
@@ -64,7 +73,11 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     if bool(message.LastRptRequested) is True:
                         # All statuses received - done
                         self._mass_status_req_id = None
-                        self.send_trade_capture_report_request()
+
+                        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
+                            # New session, also do mass trade capture report request
+                            await self.send_trade_capture_report_request()
+
                     else:
                         # Update security status
                         tasks.process_status_update.send(encoders.to_json(message))

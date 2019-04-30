@@ -1,8 +1,10 @@
+import asyncio
 import uuid
 from datetime import date, datetime
 
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.sessions import ClientSessionApp
 from wtfix.core import encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.collections import Group
@@ -31,7 +33,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @unsync
     @on(MsgType.Logon)
     async def on_logon(self, message):
-        # self.send_security_definition_request()
+        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
+            # New session - refresh security definitions.
+            await self.send_security_definition_request()
         return message
 
     @unsync
@@ -46,8 +50,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
             for security_id in self._security_definitions:
                 # Get latest market data for each security.
-                self.send_historical_market_data_request(security_id)
-                self.send_market_data_request(security_id)
+                await self.send_historical_market_data_request(security_id)
+                await self.send_market_data_request(security_id)
 
         else:
             self._security_definitions.append(str(message.SecurityID))
@@ -99,7 +103,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.SecurityRequestType, 3),  # List securities
         )
 
-        await self.pipeline.send(request)
+        asyncio.ensure_future(self.send(request))
 
     @unsync
     async def send_historical_market_data_request(
@@ -138,7 +142,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request[9959] = int(to_date.timestamp())
         request[9960] = 1  # Historical OHLC
 
-        await self.pipeline.send(request)
+        asyncio.ensure_future(self.send(request))
 
     @unsync
     async def send_market_data_request(self, security_id):
@@ -173,4 +177,4 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
         )
 
-        await self.pipeline.send(request)
+        asyncio.ensure_future(self.send(request))
