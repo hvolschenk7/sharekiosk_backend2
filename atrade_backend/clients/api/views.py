@@ -27,6 +27,7 @@ from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
 from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
+from atrade_backend.registry.models import Holdings
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -368,6 +369,12 @@ class AvailableToSellAPIViewV1(APIView):
                 False,
                 _("No Security matches the given query."),
                 [{"code": "unknown_security_id", "detail": self.request.user.username}],
+            )
+        except Holdings.DoesNotExist:
+            return JsonResultResponse(
+                True,
+                _("No securities available to sell."),
+                utils.round_decimal(Decimal(0.00)),
             )
 
 
@@ -906,6 +913,7 @@ class ContractGeneratorMixin:
     """
     Mixin class for generating contracts, based on execution reports, on the fly.
     """
+
     @classmethod
     def _generate_contracts_for_reports(cls, report_ids):
         """
@@ -941,12 +949,18 @@ class ContractGeneratorMixin:
 
             contract["side_display"] = MarketOrder.SIDE_CHOICES[contract["side"]]
 
-            contract["trade_value"] = contract["quantity_filled"] * contract["average_price"]
+            contract["trade_value"] = (
+                contract["quantity_filled"] * contract["average_price"]
+            )
             contract["fees"] = fee_breakdown
             if contract["side"] == MarketOrder.SIDE_CHOICES.sell:
-                contract["amount"] = utils.round_decimal(contract["trade_value"] - fee_breakdown["total"][1])
+                contract["amount"] = utils.round_decimal(
+                    contract["trade_value"] - fee_breakdown["total"][1]
+                )
             else:
-                contract["amount"] = utils.round_decimal(contract["trade_value"] + fee_breakdown["total"][1])
+                contract["amount"] = utils.round_decimal(
+                    contract["trade_value"] + fee_breakdown["total"][1]
+                )
 
             contracts.append(contract)
 
@@ -992,8 +1006,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values(
-            "id",
-            "client_order_id",
+            "id", "client_order_id"
         ).filter_client_reports_by_date(
             self.client.id,
             input_serializer.validated_data["start"],
@@ -1056,19 +1069,15 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
 
     def generate_contract_details(self, order_id):
 
-        reports = ExecutionReport.objects.values(
-            "id", "client_order_id").filter(client_order_id=order_id)
+        reports = ExecutionReport.objects.values("id", "client_order_id").filter(
+            client_order_id=order_id
+        )
 
         if reports.count() == 0:
             return JsonResultResponse(
                 False,
                 _("Could not retrieve contract details for order."),
-                [
-                    {
-                        "code": "no_execution_reports_found",
-                        "detail": order_id
-                    }
-                ]
+                [{"code": "no_execution_reports_found", "detail": order_id}],
             )
 
         try:
@@ -1077,12 +1086,7 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
             return JsonResultResponse(
                 False,
                 _("Could not retrieve contract details for order."),
-                [
-                    {
-                        "code": "error_generating_contract",
-                        "detail": order_id
-                    }
-                ]
+                [{"code": "error_generating_contract", "detail": order_id}],
             )
 
         if contract["client_id"] != self.client.id:
