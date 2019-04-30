@@ -189,7 +189,13 @@ class Holdings(TimeStampedModel):
                 security_id=self.security_id,
                 created__gte=self.last_update_time,
             )
-            .exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
+            .exclude(
+                status__in=[
+                    MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
+                    MarketOrder.STATUS_CHOICES.cancelled,
+                    MarketOrder.STATUS_CHOICES.rejected,
+                ]
+            )
             .aggregate(Sum("quantity"))["quantity__sum"]
         )
 
@@ -208,7 +214,13 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             created__gte=self.last_update_time,
-        ).exclude(status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit)
+        ).exclude(
+            status__in=[
+                MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
+                MarketOrder.STATUS_CHOICES.cancelled,
+                MarketOrder.STATUS_CHOICES.rejected,
+            ]
+        )
 
         if len(new_buys) == 0:
             return Decimal(0.00)

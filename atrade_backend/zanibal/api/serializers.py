@@ -30,10 +30,7 @@ from atrade_backend.zanibal.utils import (
     get_zanibal_timestamp_from_date,
 )
 from config.settings.base import REDIS_LOGGER
-from ...clients.models import (
-    AddressModel,
-    Bank,
-)
+from ...clients.models import AddressModel, Bank
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...core.templatetags.logging_extras import SUCCESS, DANGER, WARNING
 
@@ -207,10 +204,14 @@ class AddressMigrationSerializerMixinV1:
             return ret
 
         country = ret.get("country", "")
-        if country.lower() == "botswana":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
+        if (
+            country.lower() == "botswana"
+        ):  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
             ret["country"] = "BW"
 
-        if country.lower() == "united kingdom":  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
+        if (
+            country.lower() == "united kingdom"
+        ):  # See https://github.com/pallidus-fintech/atrade_backend/issues/50
             ret["country"] = "GB"
 
         province_name = ret.get("province", None)
@@ -241,7 +242,9 @@ class AddressMigrationSerializerMixinV1:
         orig_value = value
         low_value = value.lower()
 
-        if ("natal" in low_value or "zulu" in low_value) and low_value != "kwazulu-natal":
+        if (
+            "natal" in low_value or "zulu" in low_value
+        ) and low_value != "kwazulu-natal":
             value = "KwaZulu-Natal"
             redis_logger.info(
                 f"Fixed capitalization for province '{orig_value}' to 'KwaZulu-Natal'.",

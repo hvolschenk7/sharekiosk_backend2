@@ -52,7 +52,9 @@ class Command(BaseCommand):
                 f"You MUST specify which connection to connect to using the '--connection' command line option."
             )
 
-        fix_pipeline = BasePipeline(connection_name=connection, new_session=options.get("new_session", False))
+        fix_pipeline = BasePipeline(
+            connection_name=connection, new_session=options.get("new_session", False)
+        )
 
         try:
             fix_pipeline.start().result()
@@ -71,7 +73,9 @@ class Command(BaseCommand):
 
         except ImproperlyConfigured as e:
             logger.error(e)
-            sys.exit(os.EX_OK)  # User needs to fix config issue before restart is attempted
+            sys.exit(
+                os.EX_OK
+            )  # User needs to fix config issue before restart is attempted
 
         except Exception as e:
             logger.exception(e)

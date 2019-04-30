@@ -44,8 +44,7 @@ class FixtureFactoryMeta(type):
         :return: The list of fixtures, with '_id' appended to all field names that reference foreign objects.
         """
         mappings = {
-            f.name: f.column
-            for f in model._meta.concrete_fields if f.is_relation
+            f.name: f.column for f in model._meta.concrete_fields if f.is_relation
         }
 
         if len(mappings) == 0:
@@ -85,7 +84,9 @@ class FixtureFactory(metaclass=FixtureFactoryMeta):
     """
 
     model = None
-    unique_fields = tuple()  # The fields that can be used to select unique instances of the fixture from the DB.
+    unique_fields = (
+        tuple()
+    )  # The fields that can be used to select unique instances of the fixture from the DB.
     file_path = None
 
     fixture_pool = []

@@ -308,9 +308,7 @@ def process_status_update(message):
         client_id = validate_client_id_from_message(message)
     except ValidationError as e:
         # Problem with client or security ID, abort status update without retrying.
-        if os.getenv("DJANGO_SETTINGS_MODULE") == (
-            "config.settings.production"
-        ):
+        if os.getenv("DJANGO_SETTINGS_MODULE") == ("config.settings.production"):
             # Log Sentry error in production
             logger.error(e)
         return
@@ -344,9 +342,7 @@ def process_execution_report(message):
         client_id = validate_client_id_from_message(message)
     except ValidationError as e:
         # Problem with client or security ID, abort processing of execution report without retrying.
-        if os.getenv("DJANGO_SETTINGS_MODULE") == (
-            "config.settings.production"
-        ):
+        if os.getenv("DJANGO_SETTINGS_MODULE") == ("config.settings.production"):
             # Log Sentry error in production
             logger.error(e)
         return

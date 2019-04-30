@@ -77,7 +77,9 @@ class NestedFormView(ModelFormMixin):
         return self.forms_valid(forms)
 
     def form_invalid(self, form):
-        raise NotImplementedError("Please use 'forms_invalid' instead for MultiFormViews")
+        raise NotImplementedError(
+            "Please use 'forms_invalid' instead for MultiFormViews"
+        )
 
     def forms_invalid(self, forms):
         """If the forms are invalid, render the invalid forms."""
@@ -134,13 +136,19 @@ class JsonResultResponse(JsonResponse):
         # AJAX support: Allow response to be shared with requests originating from browsers at the white-listed origins
         # See: http://www.html5rocks.com/en/tutorials/cors/
         # See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
-        broker_portal = Broker.objects.values_list("trading_url", flat=True).get(schema_name=connection.schema_name)
+        broker_portal = Broker.objects.values_list("trading_url", flat=True).get(
+            schema_name=connection.schema_name
+        )
 
-        self["Access-Control-Allow-Origin"] = broker_portal  # Only allow access from broker's trading portal.
+        self[
+            "Access-Control-Allow-Origin"
+        ] = broker_portal  # Only allow access from broker's trading portal.
         self["Access-Control-Allow-Credentials"] = True
         self["Access-Control-Allow-Methods"] = ["GET"]
         self["Access-Control-Max-Age"] = "3600"
-        self["Access-Control-Allow-Headers"] = "Content-Type, Accept, X-Requested-With, remember-me"
+        self[
+            "Access-Control-Allow-Headers"
+        ] = "Content-Type, Accept, X-Requested-With, remember-me"
         self["Vary"] = "Origin"
 
 

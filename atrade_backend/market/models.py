@@ -764,7 +764,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
     status_text = fields.FIXCharField(
         _("status text"),
         tag=58,
-        max_length=64,
+        max_length=150,
         null=True,
         blank=True,
         help_text=_("Description or reason for the current status."),

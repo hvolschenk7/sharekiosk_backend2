@@ -27,8 +27,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @unsync
     async def initialize(self, *args, **kwargs):
-        # Clear previous session's market data info
-        MarketDataEntry.objects.all().delete()
+        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
+            # New session - clear previous session's market data info
+            MarketDataEntry.objects.all().delete()
 
     @unsync
     @on(MsgType.Logon)

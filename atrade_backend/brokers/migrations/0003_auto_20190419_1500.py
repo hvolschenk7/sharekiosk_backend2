@@ -6,19 +6,22 @@ import django_tenants.postgresql_backend.base
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('brokers', '0002_auto_20190417_0815'),
-    ]
+    dependencies = [("brokers", "0002_auto_20190417_0815")]
 
     operations = [
         migrations.AlterField(
-            model_name='broker',
-            name='schema_name',
-            field=models.CharField(db_index=True, max_length=63, unique=True, validators=[django_tenants.postgresql_backend.base._check_schema_name]),
+            model_name="broker",
+            name="schema_name",
+            field=models.CharField(
+                db_index=True,
+                max_length=63,
+                unique=True,
+                validators=[django_tenants.postgresql_backend.base._check_schema_name],
+            ),
         ),
         migrations.AlterField(
-            model_name='domain',
-            name='is_primary',
+            model_name="domain",
+            name="is_primary",
             field=models.BooleanField(db_index=True, default=True),
         ),
     ]
