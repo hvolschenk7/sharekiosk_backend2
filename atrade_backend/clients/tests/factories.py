@@ -174,7 +174,13 @@ class MarketOrderFactory(factory.DjangoModelFactory):
         MarketOrder.TIME_IN_FORCE_CHOICES.day
     )  # Need to populate additional FIX fields for other time_in_force.
 
-    expire_date = (timezone.now() + timedelta(days=1)).date()
+    @factory.post_generation
+    def expire_date(self, create, extracted, **kwargs):
+        if extracted is not None:
+            self.expire_date = extracted
+
+        elif getattr(self, "expire_date", None) is None:
+            self.expire_date = (timezone.now() + timedelta(days=1)).date()
 
     class Meta:
         model = MarketOrder
