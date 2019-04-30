@@ -1314,6 +1314,11 @@ class TestMarketOrder:
         assert fix_order.Account == order.client.account_id
         assert fix_order.Symbol == order.security.symbol
         assert fix_order.TransactTime is not None
+        assert fix_order.ExpireDate == (
+            timezone.now() + timedelta(days=1)
+        ).date().strftime(
+            "%Y%m%d"
+        )  # YYYYMMDD
         assert fix_order.ExDestination == order.security.ex_destination
         assert fix_order.SecurityType == order.security.security_type
         assert fix_order[999] == "abc"

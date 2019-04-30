@@ -1,6 +1,6 @@
 import os
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.contrib.contenttypes.models import ContentType
 
@@ -8,6 +8,7 @@ import factory.fuzzy
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import EMPTY_VALUES
 from django.db.models.fields.files import FieldFile
+from django.utils import timezone
 from djangoyearlessdate.helpers import YearlessDate
 
 from faker import Faker
@@ -172,6 +173,8 @@ class MarketOrderFactory(factory.DjangoModelFactory):
     time_in_force = (
         MarketOrder.TIME_IN_FORCE_CHOICES.day
     )  # Need to populate additional FIX fields for other time_in_force.
+
+    expire_date = (timezone.now() + timedelta(days=1)).date()
 
     class Meta:
         model = MarketOrder
