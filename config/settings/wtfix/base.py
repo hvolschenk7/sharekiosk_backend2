@@ -12,9 +12,7 @@ from wtfix.protocol.common import Tag
 
 load_dotenv()
 
-ROOT_DIR = Path(__file__).parents[
-    2
-]  # (wtfix/config/settings/base.py - 2 = wtfix/)
+ROOT_DIR = Path(__file__).parents[2]  # (wtfix/config/settings/base.py - 2 = wtfix/)
 
 
 # GENERAL
@@ -101,7 +99,7 @@ ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "atrade_backend.market.wtfix.apps.orders.OrderManagementServerApp",
-    "wtfix.apps.api.rest.RESTfulServiceApp",
+    "wtfix.apps.brokers.RedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",

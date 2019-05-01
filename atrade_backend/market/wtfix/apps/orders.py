@@ -43,7 +43,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.TradeRequestType, 0),  # All securities
         )
 
-        asyncio.ensure_future(self.send(request))
+        asyncio.ensure_future(self.send(request), loop=unsync.loop)
 
     @unsync
     async def send_mass_status_request(self, req_id=None):
@@ -60,7 +60,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
-        asyncio.ensure_future(self.send(request))
+        asyncio.ensure_future(self.send(request), loop=unsync.loop)
 
     @unsync
     @on(MsgType.ExecutionReport)

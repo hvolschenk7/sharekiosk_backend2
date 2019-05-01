@@ -4,6 +4,7 @@ Pillow==6.0.0  # https://github.com/python-pillow/Pillow
 rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
 argon2-cffi==19.1.0  # https://github.com/hynek/argon2_cffi
 redis==3.2.1  # https://github.com/andymccurdy/redis-py
+hiredis==1.0.0  # https://github.com/redis/hiredis-py
 phonenumbers==8.10.10  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==5.0.4  # https://github.com/jd/tenacity
 python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
@@ -62,6 +63,6 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 # FIX client
 # ------------------------------------------------------------------------------
 unsync==1.2  # https://github.com/alex-sherman/unsync
-# TODO: Revert to official branch of WTFIX once prod WSGI config is working
-#wtfix==0.8.0
-git+git://github.com/jcass77/WTFIX.git@wip/disable_wsgi
+# TODO: Revert to official release once v0.9.0 is released.
+git+git://github.com/jcass77/WTFIX.git
+#wtfix==0.9.0  # https://github.com/jcass77/WTFIX

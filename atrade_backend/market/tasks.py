@@ -4,16 +4,18 @@ import logging
 import textwrap
 
 import dramatiq
+import redis
 import requests
 from django import db
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
 from django.utils import timezone
+from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
-from wtfix.conf import settings as wtfix_settings
+from wtfix.conf import settings as wtfix_settings, settings
 
 from atrade_backend.brokers.models import Broker
 from atrade_backend.clients.models import MarketOrder, Client
@@ -184,11 +186,12 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
 
-        response = requests.post(
-            "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        num_subscribers = redis_.publish(
+            RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
-        result = json.loads(response.content)
-        if result["success"] is True:
+
+        if num_subscribers > 0:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.submitted
             instruction.status_text = f"Submitted at {timezone.localtime():%H:%M:%S}."
@@ -204,7 +207,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Submission failed: {result['message']} ({timezone.localtime():%H:%M:%S}).",
+                f"Submission failed: no subscribers available ({timezone.localtime():%H:%M:%S}).",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -213,7 +216,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
     # We need the 'atomic' block to complete successfully so that status changes can be committed.
     # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
     raise ResultError(
-        f"Submission of market order '{instruction}' failed: " f"{result['message']}."
+        f"Submission of market order '{instruction}' failed: no subscribers available."
     )
 
 

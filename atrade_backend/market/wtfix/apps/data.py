@@ -104,7 +104,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.SecurityRequestType, 3),  # List securities
         )
 
-        asyncio.ensure_future(self.send(request))
+        asyncio.ensure_future(self.send(request), loop=unsync.loop)
 
     @unsync
     async def send_historical_market_data_request(
@@ -143,7 +143,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request[9959] = int(to_date.timestamp())
         request[9960] = 1  # Historical OHLC
 
-        asyncio.ensure_future(self.send(request))
+        asyncio.ensure_future(self.send(request), loop=unsync.loop)
 
     @unsync
     async def send_market_data_request(self, security_id):
@@ -178,4 +178,4 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
         )
 
-        asyncio.ensure_future(self.send(request))
+        asyncio.ensure_future(self.send(request), loop=unsync.loop)
