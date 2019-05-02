@@ -7,6 +7,7 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from atrade_backend.core import utils
 from atrade_backend.core.validators import isdigit
 from atrade_backend.market.models import Security
 from atrade_backend.registry.queries import HoldingsQueryset
@@ -189,13 +190,7 @@ class Holdings(TimeStampedModel):
                 security_id=self.security_id,
                 created__gte=self.last_update_time,
             )
-            .exclude(
-                status__in=[
-                    MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
-                    MarketOrder.STATUS_CHOICES.cancelled,
-                    MarketOrder.STATUS_CHOICES.rejected,
-                ]
-            )
+            .exclude(status__in=MarketOrder.INACTIVE_STATES)
             .aggregate(Sum("quantity"))["quantity__sum"]
         )
 
@@ -214,18 +209,17 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             created__gte=self.last_update_time,
-        ).exclude(
-            status__in=[
-                MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
-                MarketOrder.STATUS_CHOICES.cancelled,
-                MarketOrder.STATUS_CHOICES.rejected,
-            ]
-        )
+        ).exclude(status__in=MarketOrder.INACTIVE_STATES)
 
-        if len(new_buys) == 0:
+        if new_buys.count() == 0:
             return Decimal(0.00)
 
-        return sum(order.trade_value_estimate for order in new_buys)
+        return utils.round_decimal(
+            sum(
+                order.trade_value_estimate * order.quantity_filled / order.quantity
+                for order in new_buys
+            )
+        )
 
     def __str__(self):
         if self.is_cash:
