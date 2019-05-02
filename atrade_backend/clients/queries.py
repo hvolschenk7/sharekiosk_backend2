@@ -131,17 +131,15 @@ class CashInstructionQueryset(models.QuerySet):
                 # same day. Since these transactions will be identical for all practical purposes it should not matter
                 # in which order the transactions are matched?
                 id_, trade_id = (
-                    Transaction.objects.values_list("id", "trade_id")
-                    .filter(
+                    Transaction.objects.values_list("id", "trade_id").filter(
                         account_id=instruction.client.account_id,
                         date__lte=instruction.created,
                         transaction_type=instruction.instruction_type,
                         quantity=instruction.amount,
                         matched_instruction=None,  # Not yet reconciled against other instructions
                     )
-                    .first()
-                )
-            except Transaction.DoesNotExist:
+                ).first()
+            except (TypeError, ValueError):
                 # No match found, continue
                 continue
 
