@@ -193,7 +193,8 @@ class Holdings(TimeStampedModel):
 
         total_locked = Decimal(0.00)
         for new_sell in new_sells:
-            if new_sell in MarketOrder.INACTIVE_STATES:
+
+            if new_sell.status in MarketOrder.INACTIVE_STATES:
                 # Inactive state: pro-rate quantity_filled
                 total_locked += new_sell.quantity_filled
 
@@ -220,12 +221,11 @@ class Holdings(TimeStampedModel):
 
         total_locked = Decimal(0.00)
         for new_buy in new_buys:
-            if new_buy in MarketOrder.INACTIVE_STATES:
+
+            if new_buy.status in MarketOrder.INACTIVE_STATES:
                 # Inactive state: pro-rate quantity_filled
-                total_locked += (
-                    new_buy.trade_value_estimate
-                    * new_buy.quantity_filled
-                    / new_buy.quantity
+                total_locked += new_buy.trade_value_estimate * (
+                    new_buy.quantity_filled / new_buy.quantity
                 )
 
             else:
