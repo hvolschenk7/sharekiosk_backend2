@@ -70,26 +70,40 @@ def check_oms_connection():
     )
 
 
+# TODO: Update to use bulk update once django 2.2 is released.
+# See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def save_security_definition(message):
+def save_security_definitions(*message_keys):
     """
     Saves a security information from a Security Definition message to the database.
 
-    :param message: A Security Definition FIX message (MsgType "d").
+    :param message_keys: The key(s) that was used to persist the Security Definition FIX message (MsgType "d") in the
+    MessageStore.
     """
-    message = decoders.from_json(message)
-    fields = Security.get_field_defaults_from_fieldmap(message)
-    try:
-        Security.objects.update_or_create(id=str(message.SecurityID), defaults=fields)
-    except ValidationError as e:
-        logger.error(
-            f"Error trying to save security definition using fields {fields}: {e}."
-        )
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    messages = [
+        decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
+    ]
+
+    with transaction.atomic():
+        for message in messages:
+            fields = Security.get_field_defaults_from_fieldmap(message)
+            try:
+                Security.objects.update_or_create(
+                    id=str(message.SecurityID), defaults=fields
+                )
+            except ValidationError as e:
+                logger.error(
+                    f"Error trying to save security definition using fields {fields}: {e}."
+                )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def save_security_trading_status(message):
-    message = decoders.from_json(message)
+def save_security_trading_status(message_key):
+
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    message = decoders.from_json(redis_.get(message_key))
+
     fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(message)
     try:
         SecurityTradingStatus.objects.update_or_create(
@@ -101,40 +115,57 @@ def save_security_trading_status(message):
         )
 
 
+# TODO: Update to use bulk update once django 2.2 is released.
+# See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def save_market_data_history(message):
+def save_market_data_history(*message_keys):
     """
     Saves historical market data for a Market Data Snapshot Full Refresh message to the database.
 
-    :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
+    :param message_keys: The key(s) that was used to persist the  Market Data Snapshot Full Refresh FIX
+    message (MsgType "W") in the MessageStore.
     """
-    message = decoders.from_json(message)
-    for fields in MarketData.get_field_defaults_from_fieldmap(message):
-        try:
-            MarketData.objects.update_or_create(
-                security_id=str(message.SecurityID),
-                date=fields["date"],
-                defaults=fields,
-            )
-        except db.IntegrityError as e:
-            price_fields = ["opening_price", "high_price", "low_price", "closing_price"]
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    messages = [
+        decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
+    ]
 
-            if any(fields[price] is not None for price in price_fields):
-                # We don't save 'None' trading days so that we can fill the history gaps later on
-                # Only care about errors due to pricing information only being partially complete
-                logger.error(
-                    f"Could not save save market data history using fields {fields}: {e}."
-                )
+    with transaction.atomic():
+        for message in messages:
+            for fields in MarketData.get_field_defaults_from_fieldmap(message):
+                try:
+                    MarketData.objects.update_or_create(
+                        security_id=str(message.SecurityID),
+                        date=fields["date"],
+                        defaults=fields,
+                    )
+                except db.IntegrityError as e:
+                    price_fields = [
+                        "opening_price",
+                        "high_price",
+                        "low_price",
+                        "closing_price",
+                    ]
+
+                    if any(fields[price] is not None for price in price_fields):
+                        # We don't save 'None' trading days so that we can fill the history gaps later on
+                        # Only care about errors due to pricing information only being partially complete
+                        logger.error(
+                            f"Could not save save market data history using fields {fields}: {e}."
+                        )
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def save_market_data_snapshot(message):
+def save_market_data_snapshot(message_key):
     """
     Saves market data entries for a Market Data Snapshot Full Refresh message to the database.
 
-    :param message: A Market Data Snapshot Full Refresh FIX message (MsgType "W").
+    :param message_key: The key that was used to persist the Market Data Snapshot Full Refresh FIX
+    message (MsgType "W") in the MessageStore.
     """
-    message = decoders.from_json(message)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    message = decoders.from_json(redis_.get(message_key))
+
     security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
@@ -298,36 +329,49 @@ def validate_client_id_from_message(message):
     return client_id
 
 
+# TODO: Update to use bulk update once django 2.2 is released.
+# See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_status_update(message):
+def process_status_updates(*message_keys):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
 
-    :param message: An Execution Report FIX message (MsgType "8").
+    :param message_keys: The key(s) that was used to persist the Execution Report FIX message (MsgType "8") in
+    the MessageStore.
     """
-    message = decoders.from_json(message)
-    security_id = str(message.SecurityID)
-    try:
-        client_id = validate_client_id_from_message(message)
-    except ValidationError as e:
-        # Problem with client or security ID, abort status update without retrying.
-        if os.getenv("DJANGO_SETTINGS_MODULE") == ("config.settings.production"):
-            # Log Sentry error in production
-            logger.error(e)
-        return
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    messages = [
+        decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
+    ]
 
-    client_order_id = str(message.ClOrdID)
-    update_market_order(message, client_order_id, client_id, security_id)
+    with transaction.atomic():
+        for message in messages:
+            security_id = str(message.SecurityID)
+            try:
+                client_id = validate_client_id_from_message(message)
+            except ValidationError as e:
+                # Problem with client or security ID. We expect this to happen for some records in development
+                # and stating, where data quality is a problem, but not in production.
+                if os.getenv("DJANGO_SETTINGS_MODULE") == "config.settings.production":
+                    # Log Sentry error in production.
+                    logger.error(e)
+                continue
+
+            client_order_id = str(message.ClOrdID)
+            update_market_order(message, client_order_id, client_id, security_id)
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_execution_report(message):
+def process_execution_report(message_key):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
 
-    :param message: An Execution Report FIX message (MsgType "8").
+    :param message_key: The key that was used to persist the Execution Report FIX message (MsgType "8")
+    in the MessageStore.
     """
-    message = decoders.from_json(message)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    message = decoders.from_json(redis_.get(message_key))
+
     try:
         client_order_id = str(message.ClOrdID)
     except TagNotFound:

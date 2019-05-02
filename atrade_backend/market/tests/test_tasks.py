@@ -16,7 +16,7 @@ def test_save_security_definition(d_msg):
         Security.objects.get(id=str(d_msg.SecurityID))
     except Security.DoesNotExist:
 
-        tasks.save_security_definition(encoders.to_json(d_msg))
+        tasks.save_security_definitions(encoders.to_json(d_msg))
         security_id = Security.objects.values_list("id", flat=True).get(
             id=str(d_msg.SecurityID)
         )

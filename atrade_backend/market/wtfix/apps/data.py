@@ -1,11 +1,10 @@
-import asyncio
 import uuid
 from datetime import date, datetime
 
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
-from wtfix.core import encoders
+from wtfix.apps.store import BaseStore
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory
@@ -23,10 +22,17 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         super().__init__(name, *args, **kwargs)
 
         self._security_definitions = []
+        self._historical_market_data = []
         self._security_req_id = None
+
+        self._session_app = None
 
     @unsync
     async def initialize(self, *args, **kwargs):
+        self._session_app = self.pipeline.apps[
+            ClientSessionApp.name
+        ]  # Micro-optimization: store local reference
+
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - clear previous session's market data info
             MarketDataEntry.objects.all().delete()
@@ -49,28 +55,54 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             # All securities received - done
             self._security_req_id = None
 
-            for security_id in self._security_definitions:
+            # Update security definitions in the database.
+            message_keys = [
+                BaseStore.get_key(
+                    self._session_app.session_id,
+                    self._session_app.target,
+                    definition[0],
+                )
+                for definition in self._security_definitions
+            ]
+            # tasks.save_security_definitions.send(message_keys)
+            tasks.save_security_definitions(message_keys)
+
+            for _, security_id in self._security_definitions:
                 # Get latest market data for each security.
                 await self.send_historical_market_data_request(security_id)
                 await self.send_market_data_request(security_id)
 
         else:
-            self._security_definitions.append(str(message.SecurityID))
-
-            # Update security definition in the database.
-            tasks.save_security_definition.send(encoders.to_json(message))
+            # Queue security definition until all have been received
+            self._security_definitions.append(
+                (message.seq_num, str(message.SecurityID))
+            )
 
         return message
 
     @unsync
     @on(MsgType.MarketDataSnapshotFullRefresh)
     async def on_market_data_snapshot_full_refresh(self, message):
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
         try:
             if str(message.SubscriptionRequestType) == "h":
-                tasks.save_market_data_history.send(encoders.to_json(message))
+                try:
+                    if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
+                        # Full history received - done
+                        # tasks.save_market_data_history.send(message_key)
+                        tasks.save_market_data_history(self._historical_market_data)
+                        self._historical_market_data.clear()
+                    else:
+                        self._historical_market_data.append(message_key)
+                except TagNotFound:
+                    # Not the last history record, continue
+                    self._historical_market_data.append(message_key)
+
         except TagNotFound as e:
             if e.tag == Tag.SubscriptionRequestType:
-                tasks.save_market_data_snapshot.send(encoders.to_json(message))
+                tasks.save_market_data_snapshot.send(message_key)
             else:
                 raise e
 
@@ -79,14 +111,21 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @unsync
     @on(MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
-        tasks.save_market_data_snapshot.send(encoders.to_json(message))
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+        tasks.save_market_data_snapshot.send(message_key)
 
         return message
 
     @unsync
     @on(MsgType.SecurityStatus)
     async def on_security_status(self, message):
-        tasks.save_security_trading_status.send(encoders.to_json(message))
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+        tasks.save_security_trading_status.send(message_key)
+
         return message
 
     @unsync
@@ -104,7 +143,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.SecurityRequestType, 3),  # List securities
         )
 
-        asyncio.ensure_future(self.send(request), loop=unsync.loop)
+        self.send(request)  # Non-blocking send
 
     @unsync
     async def send_historical_market_data_request(
@@ -143,7 +182,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request[9959] = int(to_date.timestamp())
         request[9960] = 1  # Historical OHLC
 
-        asyncio.ensure_future(self.send(request), loop=unsync.loop)
+        self.send(request)  # Non-blocking send
 
     @unsync
     async def send_market_data_request(self, security_id):
@@ -178,4 +217,4 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
         )
 
-        asyncio.ensure_future(self.send(request), loop=unsync.loop)
+        self.send(request)  # Non-blocking send

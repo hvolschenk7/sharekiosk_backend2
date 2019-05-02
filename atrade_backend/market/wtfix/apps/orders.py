@@ -1,10 +1,9 @@
-import asyncio
 import uuid
 
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
-from wtfix.core import encoders
+from wtfix.apps.store import BaseStore
 from wtfix.core.exceptions import TagNotFound
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
@@ -19,8 +18,16 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
 
-        self._security_definitions = []
+        self._status_updates = []
         self._mass_status_req_id = None
+
+        self._session_app = None
+
+    @unsync
+    async def initialize(self, *args, **kwargs):
+        self._session_app = self.pipeline.apps[
+            ClientSessionApp.name
+        ]  # Micro-optimization: store local reference
 
     @unsync
     @on(MsgType.Logon)
@@ -43,7 +50,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.TradeRequestType, 0),  # All securities
         )
 
-        asyncio.ensure_future(self.send(request), loop=unsync.loop)
+        self.send(request)  # Non-blocking send
 
     @unsync
     async def send_mass_status_request(self, req_id=None):
@@ -60,11 +67,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
-        asyncio.ensure_future(self.send(request), loop=unsync.loop)
+        self.send(request)  # Non-blocking send
 
     @unsync
     @on(MsgType.ExecutionReport)
     async def on_execution_report(self, message):
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+
         if self._mass_status_req_id:
             # Busy processing a mass status update
             try:
@@ -74,19 +85,24 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         # All statuses received - done
                         self._mass_status_req_id = None
 
+                        # tasks.process_status_updates.send(self._status_updates)
+                        tasks.process_status_updates(self._status_updates)
+                        self._status_updates.clear()
+
                         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
                             # New session, also do mass trade capture report request
                             await self.send_trade_capture_report_request()
 
                     else:
-                        # Update security status
-                        tasks.process_status_update.send(encoders.to_json(message))
+                        # Queue status updates until all have been received
+                        self._status_updates.append(message_key)
+
             except TagNotFound:
                 # Not part of the mass status request
-                tasks.process_execution_report.send(encoders.to_json(message))
+                tasks.process_execution_report.send(message_key)
         else:
             # Normal execution report
             # TODO: should these be queued if a mass status update is being processed?
-            tasks.process_execution_report.send(encoders.to_json(message))
+            tasks.process_execution_report.send(message_key)
 
         return message
