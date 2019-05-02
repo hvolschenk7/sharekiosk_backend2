@@ -1798,7 +1798,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         _("client order ID"),
         tag=11,
         primary_key=True,
-        max_length=32,
+        max_length=36,
         default=_uuid_hex,
         editable=False,
         help_text=_("Required. Order identifier assigned by the client."),

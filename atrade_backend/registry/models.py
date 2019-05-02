@@ -22,7 +22,7 @@ class Holdings(TimeStampedModel):
 
     account_id = models.CharField(
         _("registry broker account ID"),
-        max_length=32,
+        max_length=36,
         db_index=True,
         validators=[isdigit],
         help_text=_(
@@ -32,14 +32,14 @@ class Holdings(TimeStampedModel):
 
     client_id = models.CharField(
         _("registry client ID"),
-        max_length=32,
+        max_length=36,
         validators=[isdigit],
         help_text=_("The unique client identifier that was assigned by the registry."),
     )
 
     broker_id = models.CharField(
         _("registry broker ID"),
-        max_length=32,
+        max_length=36,
         help_text=_(
             "The registry-issued identifier of the brokerage firm that the account belongs to."
         ),
@@ -86,11 +86,11 @@ class Holdings(TimeStampedModel):
     # between Holdings and Transaction instances.
     registry_security_id = models.CharField(
         _("registry security ID"),
-        max_length=32,
+        max_length=36,
         help_text=_("Unique security identifier assigned by the registry."),
     )
 
-    symbol = models.CharField(_("symbol"), max_length=32, help_text=_("Asset name."))
+    symbol = models.CharField(_("symbol"), max_length=36, help_text=_("Asset name."))
 
     security_balance = models.DecimalField(
         _("security balance"),
@@ -287,7 +287,7 @@ class Transaction(TimeStampedModel):
 
     account_id = models.CharField(
         _("registry broker account ID"),
-        max_length=32,
+        max_length=36,
         db_index=True,
         validators=[isdigit],
         help_text=_(
@@ -297,14 +297,14 @@ class Transaction(TimeStampedModel):
 
     client_id = models.CharField(
         _("registry client ID"),
-        max_length=32,
+        max_length=36,
         validators=[isdigit],
         help_text=_("The unique client identifier that was assigned by the registry."),
     )
 
     broker_id = models.CharField(
         _("registry broker ID"),
-        max_length=32,
+        max_length=36,
         help_text=_(
             "The exchange-issued identifier of the brokerage firm that the account belongs to."
         ),
@@ -312,7 +312,7 @@ class Transaction(TimeStampedModel):
 
     broker_rep_id = models.CharField(
         _("registry broker representative ID"),
-        max_length=32,
+        max_length=36,
         blank=True,
         help_text=_(
             "The exchange-issued identifier of the broker representative associated with the transaction."
@@ -330,7 +330,7 @@ class Transaction(TimeStampedModel):
     # between Holdings and Transaction instances.
     registry_security_id = models.CharField(
         _("registry security ID"),
-        max_length=32,
+        max_length=36,
         help_text=_("Unique security identifier assigned by the registry."),
     )
 
@@ -344,14 +344,14 @@ class Transaction(TimeStampedModel):
 
     reporting_code = models.CharField(
         _("reporting code"),
-        max_length=32,
+        max_length=36,
         choices=REPORTING_CODE_CHOICES,
         help_text=_("The registry description code for the transaction processed."),
     )
 
     description = models.CharField(
         _("description"),
-        max_length=32,
+        max_length=50,
         help_text=_("The description of the transaction processed."),
     )
 
@@ -373,7 +373,7 @@ class Transaction(TimeStampedModel):
 
     trade_id = models.CharField(
         _("trade ID"),
-        max_length=32,
+        max_length=36,
         help_text=_(
             "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
             "will be provided."
