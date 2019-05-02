@@ -8,12 +8,15 @@ from wtfix.core.exceptions import TagNotFound
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
+from atrade_backend.core import utils
 from atrade_backend.market import tasks
 
 
 class OrderManagementServerApp(MessageTypeHandlerApp):
 
     name = "order_management_server"
+
+    BATCH_SIZE = 50
 
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
@@ -85,8 +88,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         # All statuses received - done
                         self._mass_status_req_id = None
 
-                        # tasks.process_status_updates.send(*self._status_updates)
-                        tasks.process_status_updates(*self._status_updates)
+                        for batch_keys in utils.chunks(
+                            self._status_updates, OrderManagementServerApp.BATCH_SIZE
+                        ):
+                            tasks.process_status_updates.send(*batch_keys)
                         self._status_updates.clear()
 
                         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:

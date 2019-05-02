@@ -10,6 +10,7 @@ from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.protocol.common import MsgType, Tag
 
+from atrade_backend.core import utils
 from atrade_backend.market import tasks
 from atrade_backend.market.models import MarketDataEntry
 
@@ -17,6 +18,8 @@ from atrade_backend.market.models import MarketDataEntry
 class MarketDataServerApp(MessageTypeHandlerApp):
 
     name = "market_data_server"
+
+    BATCH_SIZE = 50
 
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
@@ -64,8 +67,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 )
                 for definition in self._security_definitions
             ]
-            # tasks.save_security_definitions.send(*message_keys)
-            tasks.save_security_definitions(*message_keys)
+
+            for batch_keys in utils.chunks(
+                message_keys, MarketDataServerApp.BATCH_SIZE
+            ):
+                tasks.save_security_definitions.send(*batch_keys)
 
             for _, security_id in self._security_definitions:
                 # Get latest market data for each security.
@@ -91,8 +97,16 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 try:
                     if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
                         # Full history received - done
-                        # tasks.save_market_data_history.send(*self._historical_market_data)
-                        tasks.save_market_data_history(*self._historical_market_data)
+                        keys = (
+                            self._historical_market_data
+                            if self._historical_market_data
+                            else [message_key]
+                        )
+                        for batch_keys in utils.chunks(
+                            keys, MarketDataServerApp.BATCH_SIZE
+                        ):
+                            tasks.save_market_data_history.send(*batch_keys)
+
                         self._historical_market_data.clear()
                     else:
                         self._historical_market_data.append(message_key)

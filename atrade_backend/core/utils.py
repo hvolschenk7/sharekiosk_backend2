@@ -373,3 +373,13 @@ def get_duplicate_keys(var):
 def round_decimal(value, decimals=2, rounding=ROUND_DOWN):
     decimal_places = Decimal(10) ** (decimals * -1)
     return value.quantize(decimal_places, rounding=rounding)
+
+
+def chunks(l, n):
+    """
+    Yield successive n-sized chunks from l.
+
+    https://stackoverflow.com/questions/312443/how-do-you-split-a-list-into-evenly-sized-chunks/312464#312464
+    """
+    for i in range(0, len(l), n):
+        yield l[i : i + n]
