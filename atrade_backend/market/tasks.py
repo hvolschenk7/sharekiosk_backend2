@@ -1,11 +1,9 @@
 import os
-import json
 import logging
 import textwrap
 
 import dramatiq
 import redis
-import requests
 from django import db
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -279,11 +277,12 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
         order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
 
-        response = requests.post(
-            "http://localhost:5000/send", data={"message": encoders.to_json(order_msg)}
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        num_subscribers = redis_.publish(
+            RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
-        result = json.loads(response.content)
-        if result["success"] is True:
+
+        if num_subscribers > 0:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
             instruction.status_text = (
@@ -301,7 +300,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Cancellation failed: {result['message']} ({timezone.localtime():%H:%M:%S}).",
+                f"Cancellation failed: no subscribers available ({timezone.localtime():%H:%M:%S}).",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -311,7 +310,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
     # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
     raise ResultError(
         f"Cancellation request for market order '{instruction}' failed: "
-        f"{result['message']}."
+        f"No subscribers available."
     )
 
 
