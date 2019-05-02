@@ -679,6 +679,14 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         help_text=_("Order ID assigned by the exchange (matching engine)."),
     )
 
+    seq_num = fields.FIXIntegerField(
+        _("sequence number"),
+        tag=34,
+        null=True,
+        blank=True,
+        help_text=_("Message sequence number."),
+    )
+
     type = fields.FIXCharField(
         _("order type"),
         tag=40,

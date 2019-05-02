@@ -416,11 +416,13 @@ def update_market_order(message, client_order_id, client_id, security_id):
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
             # Optimization: Fetch only those fields from the database that are required to test if the order should
             # be updated. We'll retrieve the full order only if more recent status information is available.
-            order_transact_time = MarketOrder.objects.values_list(
-                "transact_time", flat=True
+            order_seq_num, order_transact_time = MarketOrder.objects.values_list(
+                "seq_num", "transact_time"
             ).get(id=client_order_id)
 
-            if transact_time.date() >= order_transact_time.date():
+            if transact_time.date() >= order_transact_time.date() and (
+                order_seq_num is None or order_seq_num < int(message.seq_num)
+            ):
                 # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
                 # This is a more recent execution report message: update order info
                 order = MarketOrder.objects.select_for_update(of=("self",)).get(
