@@ -64,8 +64,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 )
                 for definition in self._security_definitions
             ]
-            # tasks.save_security_definitions.send(message_keys)
-            tasks.save_security_definitions(message_keys)
+            # tasks.save_security_definitions.send(*message_keys)
+            tasks.save_security_definitions(*message_keys)
 
             for _, security_id in self._security_definitions:
                 # Get latest market data for each security.
@@ -91,8 +91,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 try:
                     if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
                         # Full history received - done
-                        # tasks.save_market_data_history.send(message_key)
-                        tasks.save_market_data_history(self._historical_market_data)
+                        # tasks.save_market_data_history.send(*self._historical_market_data)
+                        tasks.save_market_data_history(*self._historical_market_data)
                         self._historical_market_data.clear()
                     else:
                         self._historical_market_data.append(message_key)

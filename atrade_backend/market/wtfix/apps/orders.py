@@ -85,8 +85,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         # All statuses received - done
                         self._mass_status_req_id = None
 
-                        # tasks.process_status_updates.send(self._status_updates)
-                        tasks.process_status_updates(self._status_updates)
+                        # tasks.process_status_updates.send(*self._status_updates)
+                        tasks.process_status_updates(*self._status_updates)
                         self._status_updates.clear()
 
                         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
