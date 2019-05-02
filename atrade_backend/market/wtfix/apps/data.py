@@ -174,7 +174,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MsgType, MsgType.MarketDataRequest),
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, "h"),  # Historical request
-            (Tag.MarketDepth, 0),
+            (Tag.MarketDepth, 0),  # Full book
         )
 
         request.NoRelatedSym = Group(
@@ -205,7 +205,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MsgType, MsgType.MarketDataRequest),
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-            (Tag.MarketDepth, 0),  # Full book
+            (Tag.MarketDepth, 10),  # Full book
             (Tag.AggregatedBook, False),
         )
 
