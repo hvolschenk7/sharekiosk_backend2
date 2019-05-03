@@ -82,6 +82,7 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
         holdings = api_client.action(
             document, ["GetHoldings"], params={"BrokerID": broker_id}
         )
+        logger.info(f"Data received, updating database...")
         count = _save_registry_records(holdings, HoldingsSerializerV1)
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
@@ -89,6 +90,7 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
             holdings = api_client.action(
                 document, ["GetHoldings"], params={"Account": account_id}
             )
+            logger.info(f"Data received, updating database...")
             count += _save_registry_records(holdings, HoldingsSerializerV1)
 
     logger.info(f"Successfully pulled {count} holdings record(s)!")
@@ -133,6 +135,7 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
                 "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
             },
         )
+        logger.info(f"Data received, updating database...")
         count = _save_registry_records(transactions, TransactionSerializerV1)
     else:
         logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
@@ -145,6 +148,7 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
                     "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
                 },
             )
+            logger.info(f"Data received, updating database...")
             count += _save_registry_records(transactions, TransactionSerializerV1)
 
     logger.info(f"Successfully retrieved {count} transaction record(s)!")
