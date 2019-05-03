@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
@@ -8,6 +9,7 @@ from model_utils.models import TimeStampedModel
 from wtfix.core.exceptions import TagNotFound, UnknownTag
 from wtfix.protocol.common import Tag
 
+from atrade_backend.core import utils
 from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
 from atrade_backend.market.queries import SecurityQueryset
@@ -792,7 +794,7 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
         try:
             if fix_msg.Price is not None:
                 fix_msg.Price = int(
-                    float(fix_msg.Price) * 100
+                    utils.round_decimal(Decimal(fix_msg.Price.value)) * 100
                 )  # Convert price to cents
         except TagNotFound:
             pass
