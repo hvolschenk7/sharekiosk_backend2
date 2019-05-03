@@ -3,7 +3,6 @@ dist: xenial
 sudo: true
 
 services:
-  - redis
   - postgresql
 
 addons:
@@ -75,6 +74,11 @@ before_install:
 install:
   - pip install -r requirements/local.txt
   - pip install codecov
+
+before_script:
+    - sudo redis-server /etc/redis/redis.conf --port 6379 &
+    - sudo redis-server /etc/redis/redis.conf --port 6380 &
+    - sudo redis-server /etc/redis/redis.conf --port 6381 &
 
 script:
   - coverage run -m pytest  --create-db
