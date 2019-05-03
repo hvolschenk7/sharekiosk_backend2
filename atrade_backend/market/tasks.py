@@ -27,6 +27,7 @@ from atrade_backend.market.models import (
     MarketDataEntry,
 )
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
+from atrade_backend.market.wtfix.protocol import argo
 
 logger = logging.getLogger(__name__)
 
@@ -398,6 +399,30 @@ def process_execution_report(message_key):
     if Tag.MassStatusReqID not in message:
         # Not part of a mass status request, also update market order.
         update_market_order(message, client_order_id, client_id, security_id)
+
+
+@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+def process_cancellation_rejection(message_key):
+    """
+    Process a cancellation request rejection.
+
+    :param message_key: The key that was used to persist the Order Cancel Reject FIX message (MsgType "9") in
+    the MessageStore.
+    """
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    message = decoders.from_json(redis_.get(message_key))
+
+    client_order_id = str(message.ClOrdID)
+
+    order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
+
+    order.status = message.OrdStatus
+    order.status_text = (
+        f"{message.Text}: {message.CxlRejReason} "
+        f"({argo.ORDER_CANCEL_REJECT_REASONS.get(message.CxlRejReason, 'Unknown')})"
+    )
+
+    order.save()
 
 
 def update_market_order(message, client_order_id, client_id, security_id):

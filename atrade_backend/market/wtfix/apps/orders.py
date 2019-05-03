@@ -111,3 +111,14 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             tasks.process_execution_report.send(message_key)
 
         return message
+
+    @unsync
+    @on(MsgType.OrderCancelReject)
+    async def on_order_cancel_reject(self, message):
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+
+        tasks.process_cancellation_rejection.send(message_key)
+
+        return message
