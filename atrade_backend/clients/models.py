@@ -1969,7 +1969,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
                 message = (
                     f"Submitted for processing at {localtime:%H:%M:%S} for when "
-                    f"the market opens {naturalday(market_open_time, arg='%A')}."
+                    f"the market opens {naturalday(market_open_time)}."
                 )
 
             # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
@@ -2036,16 +2036,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # Also need to send cancellation request to market.
                 delay = utils.delay_to_market_hours()
 
-                localtime = timezone.localtime().strftime("%H:%M:%S")
+                localtime = timezone.localtime()
                 if delay == 0:
-                    message = f"Submitted for immediate cancellation at {localtime}."
+                    message = (
+                        f"Submitted for immediate cancellation at {localtime:%H:%M:%S}."
+                    )
                 else:
                     market_open_time = localtime + datetime.timedelta(
                         minutes=delay / 60
                     )
                     message = (
-                        f"Submitted for cancellation at {localtime} for when "
-                        f"the market opens {naturalday(market_open_time, arg='%A')}.",
+                        f"Submitted for cancellation at {localtime:%H:%M:%S} for when "
+                        f"the market opens {naturalday(market_open_time)}."
                     )
 
                 # TO TEST THIS action: comment out the .send() call below and uncomment the task.submit_order_
