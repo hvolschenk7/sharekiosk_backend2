@@ -32,9 +32,9 @@ class SentinelApp(MessageTypeHandlerApp):
 
         return message
 
-    @unsync
-    @on(MsgType.Email)
-    async def on_email(self, message):
-        logger.error(f"{self.name}: Unhandled email message ({message}).")
-
-        return message
+    # @unsync
+    # @on(MsgType.Email)
+    # async def on_email(self, message):
+    #     logger.error(f"{self.name}: Unhandled email message ({message}).")
+    #
+    #     return message
