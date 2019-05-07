@@ -1,8 +1,11 @@
+from decimal import Decimal
+
 import pytest
 import redis
 from wtfix.conf import settings
 from wtfix.core import encoders
 
+from atrade_backend.core import utils
 from atrade_backend.market.models import (
     Security,
     MarketData,
@@ -10,7 +13,10 @@ from atrade_backend.market.models import (
     MarketDataEntry,
 )
 from atrade_backend.market import tasks
-from atrade_backend.market.tests.factories import SecurityFactory
+from atrade_backend.market.tests.factories import (
+    SecurityFactory,
+    MarketDataEntryFactory,
+)
 
 
 def test_save_security_definitions(d_msg):
@@ -86,6 +92,118 @@ async def test_save_market_data_history(
         return
 
     assert False  # Should not reach here.
+
+
+def test_update_market_depth_new_creates_new_depth():
+    security = SecurityFactory.create()
+
+    fields = {
+        "security": security,
+        "entry_type": MarketDataEntry.TYPE_CHOICES.bid,
+        "price": Decimal(1.23),
+        "size": Decimal(100.00),
+    }
+
+    for idx in range(3):
+        fields["position_no"] = idx
+        tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, fields)
+
+    assert MarketDataEntry.objects.all().count() == 3
+
+
+@pytest.mark.parametrize("position_no", range(4))
+def test_update_market_depth_new_insert_entry(position_no):
+    security = SecurityFactory.create()
+
+    for idx in range(3):
+        MarketDataEntryFactory.create(
+            security=security,
+            entry_type=MarketDataEntry.TYPE_CHOICES.bid,
+            position_no=idx,
+            price=utils.round_decimal(Decimal(1.23)),
+            size=Decimal(100.00),
+        )
+
+    insert_field = {
+        "security": security,
+        "entry_type": MarketDataEntry.TYPE_CHOICES.bid,
+        "position_no": position_no,
+        "price": utils.round_decimal(Decimal(99.99)),
+        "size": Decimal(100.00),
+    }
+
+    tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, insert_field)
+
+    assert MarketDataEntry.objects.all().count() == 4
+    assert MarketDataEntry.objects.get(
+        position_no=position_no
+    ).price == utils.round_decimal(insert_field["price"])
+
+
+@pytest.mark.parametrize("position_no", range(3))
+def test_update_market_depth_delete_entry(position_no):
+    security = SecurityFactory.create()
+
+    prices = [utils.round_decimal(Decimal(idx * 100)) for idx in [3, 2, 1]]
+
+    for idx in range(3):
+        MarketDataEntryFactory.create(
+            security=security,
+            entry_type=MarketDataEntry.TYPE_CHOICES.bid,
+            position_no=idx,
+            price=prices[idx],
+            size=Decimal(100.00),
+        )
+
+    del_field = {
+        "security": security,
+        "entry_type": MarketDataEntry.TYPE_CHOICES.bid,
+        "position_no": position_no,
+    }
+
+    tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.delete, del_field)
+
+    assert MarketDataEntry.objects.all().count() == 2
+
+    offset = 1 if position_no == 2 else 0
+
+    assert MarketDataEntry.objects.get(
+        position_no=position_no - offset
+    ).price == utils.round_decimal(prices[position_no + 1 - 2 * offset])
+
+
+@pytest.mark.parametrize("position_no", range(3))
+def test_update_market_depth_change_entry(position_no):
+    security = SecurityFactory.create()
+
+    for idx in range(3):
+        MarketDataEntryFactory.create(
+            security=security,
+            entry_type=MarketDataEntry.TYPE_CHOICES.bid,
+            position_no=idx,
+            price=utils.round_decimal(Decimal(100 - idx)),
+            size=Decimal(100.00),
+        )
+
+    change_field = {
+        "security": security,
+        "entry_type": MarketDataEntry.TYPE_CHOICES.bid,
+        "position_no": position_no,
+        "price": utils.round_decimal(Decimal(99.99)),
+        "size": utils.round_decimal(Decimal(1.23)),
+    }
+
+    tasks._update_market_depth(
+        MarketDataEntry.UPDATE_ACTION_CHOICES.change, change_field
+    )
+
+    assert MarketDataEntry.objects.all().count() == 3
+    assert MarketDataEntry.objects.get(
+        position_no=position_no
+    ).price == utils.round_decimal(Decimal(99.99))
+    assert MarketDataEntry.objects.get(
+        position_no=position_no
+    ).size == utils.round_decimal(Decimal(1.23))
 
 
 @pytest.mark.asyncio

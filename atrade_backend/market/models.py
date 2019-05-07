@@ -13,33 +13,9 @@ from atrade_backend.core.wtfix import fields
 from atrade_backend.core.wtfix.models import FIXMessageMixin
 from atrade_backend.market.queries import SecurityQueryset
 
-ENTRY_TYPE = Choices(
-    ("0", "bid", _("Bid")),
-    ("1", "offer", _("Offer")),
-    ("2", "trade", _("Trade")),
-    ("4", "opening_price", _("Opening Price")),
-    ("5", "closing_price", _("Closing Price")),
-    ("6", "settlement_price", _("Settlement Price")),
-    ("7", "session_high", _("Trading Session High Price")),
-    ("8", "session_low", _("Trading Session Low Price")),
-    ("9", "session_vwap", _("Trading Session VWAP Price")),
-    ("B", "total_volume", _("Total Traded Volume")),
-    ("D", "best_bid", _("Best Bid")),
-    ("F", "best_offer", _("Best Offer")),
-    ("K", "market_cap", _("Market Capital")),
-    ("x", "7_day_high", _("7 Days High")),
-    ("w", "7_day_low", _("7 Days Low")),
-    ("y", "28_day_high", _("28 Days High")),
-    ("z", "28_day_low", _("28 Days Low")),
-    ("X", "52_week_high", _("52 Week High")),
-    ("W", "52_week_low", _("52 Week Low")),
-    ("v", "trade_value", _("Trade Value")),
-    ("l", "previous_close", _("Previous Closing")),
-)
-
 
 def generate_entry_type_field_name(entry_type):
-    return str(ENTRY_TYPE[entry_type]).lower().replace(" ", "_")
+    return str(MarketDataEntry.TYPE_CHOICES[entry_type]).lower().replace(" ", "_")
 
 
 class Security(FIXMessageMixin, TimeStampedModel):
@@ -242,15 +218,15 @@ class Security(FIXMessageMixin, TimeStampedModel):
 
     @property
     def bids(self):
-        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.bid).order_by(
-            "position_no"
-        )
+        return self.market_data_entries.filter(
+            entry_type=MarketDataEntry.TYPE_CHOICES.bid
+        ).order_by("position_no")
 
     @property
     def offers(self):
-        return self.market_data_entries.filter(entry_type=ENTRY_TYPE.offer).order_by(
-            "position_no"
-        )
+        return self.market_data_entries.filter(
+            entry_type=MarketDataEntry.TYPE_CHOICES.offer
+        ).order_by("position_no")
 
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
@@ -495,6 +471,36 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     Model for storing market data entries (tag 269) for securities.
     """
 
+    TYPE_CHOICES = Choices(
+        ("0", "bid", _("Bid")),
+        ("1", "offer", _("Offer")),
+        ("2", "trade", _("Trade")),
+        ("4", "opening_price", _("Opening Price")),
+        ("5", "closing_price", _("Closing Price")),
+        ("6", "settlement_price", _("Settlement Price")),
+        ("7", "session_high", _("Trading Session High Price")),
+        ("8", "session_low", _("Trading Session Low Price")),
+        ("9", "session_vwap", _("Trading Session VWAP Price")),
+        ("B", "total_volume", _("Total Traded Volume")),
+        ("D", "best_bid", _("Best Bid")),
+        ("F", "best_offer", _("Best Offer")),
+        ("K", "market_cap", _("Market Capital")),
+        ("x", "7_day_high", _("7 Days High")),
+        ("w", "7_day_low", _("7 Days Low")),
+        ("y", "28_day_high", _("28 Days High")),
+        ("z", "28_day_low", _("28 Days Low")),
+        ("X", "52_week_high", _("52 Week High")),
+        ("W", "52_week_low", _("52 Week Low")),
+        ("v", "trade_value", _("Trade Value")),
+        ("l", "previous_close", _("Previous Closing")),
+    )
+
+    UPDATE_ACTION_CHOICES = Choices(
+        ("0", "new", _("New")),
+        ("1", "change", _("Change")),
+        ("2", "delete", _("Delete")),
+    )
+
     security = fields.FIXForeignKey(
         Security,
         on_delete=models.CASCADE,
@@ -506,7 +512,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     entry_type = fields.FIXCharField(
         _("entry type"),
         tag=269,
-        choices=ENTRY_TYPE,
+        choices=TYPE_CHOICES,
         max_length=1,
         help_text=_("Required. Market data entry type."),
     )
@@ -612,9 +618,11 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         """
         for field in md_entries_group.values():
             if field.tag == Tag.MDUpdateAction:
-                return int(field)
+                return field
 
-        return None
+        return (
+            MarketDataEntry.UPDATE_ACTION_CHOICES.new
+        )  # Default to creating new MD entries
 
     def __str__(self):
         return f"{self.security.name} ({self.get_entry_type_display()})"

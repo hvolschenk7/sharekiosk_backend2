@@ -25,7 +25,7 @@ from django.core.exceptions import (
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
-from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
+from atrade_backend.market.models import MarketDataEntry, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from atrade_backend.registry.models import Holdings
 from .permissions import ClientViewPermission
@@ -707,7 +707,7 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=holdings.security_id,
-                        entry_type=ENTRY_TYPE.previous_close,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )
@@ -801,7 +801,7 @@ class ClientPortfolioAssetAllocationAPIViewV1(APIView):
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=holdings.security_id,
-                        entry_type=ENTRY_TYPE.previous_close,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )

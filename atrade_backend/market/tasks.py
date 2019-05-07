@@ -154,6 +154,51 @@ def save_market_data_history(*message_keys):
                         )
 
 
+def _update_market_depth(md_update_action, fields):
+
+    security_id = fields["security"].id
+
+    current_depth = MarketDataEntry.objects.select_for_update(of=("self",)).filter(
+        security_id=security_id, entry_type=fields["entry_type"]
+    )
+
+    new_depth = list(current_depth)
+    position_no = int(fields["position_no"])
+
+    if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+        # Delete entry and re-set position numbers
+        new_depth[position_no].delete()
+        del new_depth[position_no]
+
+        for idx, md_entry in enumerate(new_depth):
+            md_entry.position_no = idx
+            md_entry.save()
+
+    else:
+        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
+            # Make space for new entry
+            bottom_depth = reversed(new_depth[position_no:])
+
+            for bottom_entry in bottom_depth:
+                bottom_entry.position_no += 1
+                bottom_entry.save()
+
+            # Save new entry
+            md_entry = MarketDataEntry(security_id=security_id, **fields)
+            md_entry.save()
+
+        elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
+            # Update existing entry
+            md_entry = new_depth[position_no]
+            fields.pop("security")  # Security will never change
+            for field, value in fields.items():
+                setattr(md_entry, field, value)
+
+            md_entry.save()
+        else:
+            raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+
+
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_snapshot(message_key):
     """
@@ -168,25 +213,39 @@ def save_market_data_snapshot(message_key):
     security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
-    for idx, fields in enumerate(
-        MarketDataEntry.get_field_defaults_from_fieldmap(message)
-    ):
-
-        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
-
-        if md_update_action == 2:  # Delete
+    with transaction.atomic():
+        if message.type == str(MsgType.MarketDataSnapshotFullRefresh):
+            # Doing a full refresh - clear market depth
             MarketDataEntry.objects.filter(
                 security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
+                entry_type__in=[
+                    MarketDataEntry.TYPE_CHOICES.bid,
+                    MarketDataEntry.TYPE_CHOICES.offer,
+                ],
             ).delete()
-        else:
-            MarketDataEntry.objects.update_or_create(
-                security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
-                defaults=fields,
-            )
+
+        for idx, fields in enumerate(
+            MarketDataEntry.get_field_defaults_from_fieldmap(message)
+        ):
+
+            entry_type = fields["entry_type"]
+            md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
+
+            if entry_type in [
+                MarketDataEntry.TYPE_CHOICES.bid,
+                MarketDataEntry.TYPE_CHOICES.offer,
+            ]:
+                _update_market_depth(md_update_action, fields)
+                continue
+
+            if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+                MarketDataEntry.objects.filter(
+                    security_id=security_id, entry_type=entry_type
+                ).delete()
+            else:
+                MarketDataEntry.objects.update_or_create(
+                    security_id=security_id, entry_type=entry_type, defaults=fields
+                )
 
 
 @dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
