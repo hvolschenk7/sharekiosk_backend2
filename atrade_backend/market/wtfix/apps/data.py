@@ -205,8 +205,45 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MsgType, MsgType.MarketDataRequest),
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-            (Tag.MarketDepth, 10),  # Full book
-            (Tag.AggregatedBook, False),
+            (Tag.MarketDepth, 0),  # Full book
+            (Tag.MDUpdateType, 1),
+            (Tag.AggregatedBook, True),
+        )
+
+        request.NoRelatedSym = Group(
+            (Tag.NoRelatedSym, 1),
+            (Tag.SecurityID, security_id),
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+        )
+
+        request.NoMDEntryTypes = Group(
+            (Tag.NoMDEntryTypes, 10),
+            # (Tag.MDEntryType, "l"),  # Previous close
+            (Tag.MDEntryType, "2"),  # Last trade
+            (Tag.MDEntryType, "7"),  # Trading session high
+            (Tag.MDEntryType, "8"),  # Trading session low
+            (Tag.MDEntryType, "B"),  # Total volume traded
+            (Tag.MDEntryType, "D"),  # Best bid
+            (Tag.MDEntryType, "F"),  # Best offer
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryType, "1"),  # Offer
+            (Tag.MDEntryType, "X"),  # 52 week high
+            (Tag.MDEntryType, "W"),  # 52 week low
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+        )
+
+        self.send(request)  # Non-blocking send
+
+    @unsync
+    async def send_market_data_subscribe_request(self, security_id):
+
+        request = generic_message_factory(
+            (Tag.MsgType, MsgType.MarketDataRequest),
+            (Tag.MDReqID, uuid.uuid4().hex),
+            (Tag.SubscriptionRequestType, "u"),  # Updates only (subscribe)
+            (Tag.MarketDepth, 10),
+            (Tag.MDUpdateType, 1),
+            (Tag.AggregatedBook, True),
         )
 
         request.NoRelatedSym = Group(
