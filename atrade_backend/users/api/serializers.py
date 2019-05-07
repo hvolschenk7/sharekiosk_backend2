@@ -35,7 +35,7 @@ class UserSerializerV1(
         )
 
         field_mappings = {
-            "is_active": "active",
+            "is_active": "user_active",
             "email": "emailAddress1",
             "username": "portalUserName",
             "security_question": "secretQuestion",
