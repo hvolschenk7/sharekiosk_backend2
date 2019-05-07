@@ -2264,5 +2264,28 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             update_fields=update_fields,
         )
 
+        if self.change_tracker.saved_data in EMPTY_VALUES:
+            #  Market order was just created
+            if self.status == MarketOrder.STATUS_CHOICES.booked:
+                # It is also a 'New' order - send email confirmation
+                self._send_order_receipt_email()
+
+        # elif (
+        #     self.instruction_type == CashInstruction.TYPE_CHOICES.deposit
+        #     and self.change_tracker.saved_data["status"] != self.status
+        #     and self.status == CashInstruction.STATUS_CHOICES.reconciled
+        # ):
+        #     # Cash has just been reconciled / allocated to user's trading account
+        #     self._send_deposit_completed_email()
+
+    def _send_order_receipt_email(self):
+        # Email confirming that order has been received.
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        email_template = "clients/email/market_order_receipt"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"
