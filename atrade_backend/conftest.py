@@ -79,6 +79,9 @@ def global_setup():
     # Don't perform any REST API calls
     disable_rest_api_actions()
 
+    # Don't try to update registry client records
+    disable_registry_updates()
+
 
 def disconnect_signal_listeners():
     # Disconnect all log_changes listeners that require a full Django client to be running
@@ -134,6 +137,10 @@ def dummy_action(*args, **kwargs):
 
 def disable_rest_api_actions():
     coreapi.Client.action = dummy_action
+
+
+def disable_registry_updates():
+    Client._update_registry_client_record = lambda x: None
 
 
 @pytest.fixture(scope="session")
