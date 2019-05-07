@@ -63,6 +63,7 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
 class ExecutionReportAdmin(admin.ModelAdmin):
     list_display = (
         "client_order_id",
+        "exec_type",
         "order_id",
         "trade_report_id",
         "client",
@@ -84,12 +85,21 @@ class ExecutionReportAdmin(admin.ModelAdmin):
 
     search_fields = (
         "client_order__id",
+        "orig_cl_ord_id",
         "order_id",
         "execution_id",
         "trade_report_id",
         "client__account_id",
     )
-    list_filter = ("status", "side", "security", "transact_time", "created", "modified")
+    list_filter = (
+        "status",
+        "exec_type",
+        "side",
+        "security",
+        "transact_time",
+        "created",
+        "modified",
+    )
 
 
 @admin.register(atrade_backend.market.models_import_conflicts.Fee)

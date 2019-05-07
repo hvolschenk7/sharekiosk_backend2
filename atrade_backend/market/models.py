@@ -1,4 +1,3 @@
-import uuid
 from decimal import Decimal
 
 from django.db import models
@@ -619,11 +618,6 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
 
     def __str__(self):
         return f"{self.security.name} ({self.get_entry_type_display()})"
-
-
-def _uuid_hex():
-    # Needed to set default ID for new MarketOrders below
-    return uuid.uuid4().hex
 
 
 class FIXOrderMixin(FIXMessageMixin, models.Model):

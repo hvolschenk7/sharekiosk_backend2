@@ -16,6 +16,27 @@ from atrade_backend.market.queries import ExecutionReportQueryset
 
 class ExecutionReport(FIXOrderMixin, AuditedModel):
 
+    EXEC_TYPE_CHOICES = Choices(
+        ("0", "new", _("New")),
+        ("3", "done", _("Done for day")),
+        ("4", "cancelled", _("Cancelled")),
+        ("5", "replaced", _("Replaced")),
+        ("6", "pending_cancel", _("Pending cancel")),
+        ("7", "stopped", _("Stopped")),
+        ("8", "rejected", _("Rejected")),
+        ("9", "suspended", _("Suspended")),
+        ("A", "pending_new", _("Pending new")),
+        ("B", "calculated", _("Calculated")),
+        ("c", "cleared", _("Trade cleared")),
+        ("C", "expired", _("Expired")),
+        ("D", "restated", _("Restated")),
+        ("E", "pending_replace", _("Pending replace")),
+        ("F", "trade", _("Trade (fill / partial fill)")),
+        ("G", "trade_correct", _("Trade correction")),
+        ("H", "trade_cancel", _("Trade cancel")),
+        ("I", "order_status", _("Order status")),
+    )
+
     client_order = models.ForeignKey(
         MarketOrder,
         related_name="execution_reports",
@@ -37,6 +58,15 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         help_text=_("Required. The security that this execution report is for."),
     )
 
+    cl_ord_id = fields.FIXCharField(
+        _("client order ID"),
+        tag=11,
+        max_length=36,  # Actual max length is now 24 characters. Longer length retained for backwards compatibility.
+        db_index=True,
+        editable=False,
+        help_text=_("Required. Order identifier assigned by the client."),
+    )
+
     execution_id = fields.FIXCharField(
         _("execution ID"),
         tag=17,
@@ -44,6 +74,24 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         null=True,
         blank=True,
         help_text=_("Execution ID assigned by the order management system."),
+    )
+
+    orig_cl_ord_id = fields.FIXCharField(
+        _("original client order ID"),
+        tag=41,
+        max_length=36,  # Actual max length is now 24 characters. Longer length retained for backwards compatibility.
+        db_index=True,
+        editable=False,
+        help_text=_("Required. Order identifier assigned by the client."),
+    )
+
+    exec_type = fields.FIXCharField(
+        _("execution type"),
+        tag=150,
+        max_length=1,
+        choices=EXEC_TYPE_CHOICES,
+        default=EXEC_TYPE_CHOICES.new,
+        help_text=_("Required. The order's current status."),
     )
 
     trade_report_id = fields.FIXCharField(
