@@ -254,7 +254,7 @@ class ZanibalClientID(TimeStampedModel):
             email = EmailAddress.objects.add_email(
                 None, user=user, email=user.email, confirm=False
             )
-            email.primary = True
+            email.pirmary = True
             email.verified = True
             email.save()
         except IntegrityError as e:
