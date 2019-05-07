@@ -27,11 +27,12 @@ from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
 
-from atrade_backend.brokers.models import RepresentativeID
+from atrade_backend.brokers.models import RepresentativeID, Broker
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.core.wtfix import fields
 from atrade_backend.market.models import Security, FIXOrderMixin, _uuid_hex
+from atrade_backend import registry
 from atrade_backend.registry.models import Holdings, Transaction
 from atrade_backend.core import utils
 from atrade_backend.fees import utils as fee_utils
@@ -1372,6 +1373,22 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if self.juristic_person.is_newly_ficad and self.user.is_active is True:
             # Account just activated!
             self._send_account_activation_email()
+
+        self._update_registry_client_record()
+
+    def _update_registry_client_record(self):
+        """
+        Update the registry whenever a model is saved.
+        """
+        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
+            schema_name=connection.schema_name
+        )
+
+        registry.tasks.update_registry_client_record.send_with_options(
+            args=(self.id, broker_registry_id),
+            delay=utils.delay_to_market_hours(),
+            log_failures=True,
+        )
 
     def _update_user_name_info(self):
         # Initializes user model with first and last names from client contact.

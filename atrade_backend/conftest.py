@@ -24,7 +24,6 @@ from atrade_backend.clients.tests.factories import (
 )
 from atrade_backend.market.tests.factories import SecurityFactory
 from atrade_backend.registry.models import Holdings
-from atrade_backend.registry.signals import update_registry_client_record
 from atrade_backend.registry.tests.factories import HoldingsFactory
 from .users.tests.factories import UserFactory, get_test_password
 from django.db.models.signals import post_save
@@ -97,9 +96,6 @@ def disconnect_signal_listeners():
     post_save.disconnect(log_changes, sender=AlternateContact)
     post_save.disconnect(log_changes, sender=CashInstruction)
     post_save.disconnect(log_changes, sender=Document)
-
-    # Disconnect signal listener for updating registry Client records.
-    post_save.disconnect(update_registry_client_record, sender=Client)
 
 
 def dummy_send_text_message(client, message):
