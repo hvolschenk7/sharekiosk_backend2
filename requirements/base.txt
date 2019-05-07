@@ -4,6 +4,7 @@ Pillow==6.0.0  # https://github.com/python-pillow/Pillow
 rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
 argon2-cffi==19.1.0  # https://github.com/hynek/argon2_cffi
 redis==3.2.1  # https://github.com/andymccurdy/redis-py
+hiredis==1.0.0  # https://github.com/redis/hiredis-py
 phonenumbers==8.10.10  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==5.0.4  # https://github.com/jd/tenacity
 python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
@@ -11,9 +12,7 @@ python-dotenv==0.10.1  # https://github.com/theskumar/python-dotenv
 # state_machine==0.2.10  # https://github.com/jtushman/state_machine
 
 # Dramatiq
-# TODO: Revert to official releases of dramatiq once below fix for https://github.com/Bogdanp/dramatiq/issues/185 is merged and released.
-# dramatiq==1.6.0  # https://github.com/Bogdanp/dramatiq
-git+git://github.com/Bogdanp/dramatiq.git@f37cd91e0dda25a4f58dc9674d4dfc419306440a
+dramatiq==1.6.0  # https://github.com/Bogdanp/dramatiq
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.7.0  # https://github.com/Bogdanp/django_dramatiq
@@ -61,9 +60,7 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 
 # FIX client
 # ------------------------------------------------------------------------------
-# TODO: Revert to official branch of unsync once https://github.com/alex-sherman/unsync/pull/5 is merged and released.
-# unsync==1.1  # https://github.com/alex-sherman/unsync
-git+git://github.com/jcass77/unsync.git@enh/update_wrapper
-# TODO: Revert to official branch of WTFIX once prod WSGI config is working
-#wtfix==0.7.0
-git+git://github.com/jcass77/WTFIX.git@wip/disable_wsgi
+unsync==1.2  # https://github.com/alex-sherman/unsync
+# TODO: Revert to official release once v0.9.0 is released.
+git+git://github.com/jcass77/WTFIX.git
+#wtfix==0.9.0  # https://github.com/jcass77/WTFIX

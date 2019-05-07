@@ -123,9 +123,13 @@ def test_client_portfolio_api_v1():
 
 
 def test_client_portfolio_asset_allocation_api_v1():
-    assert reverse("clients:portfolio_asset_allocation_api_v1") == f"/clients/api/v1/portfolio/asset_allocation/"
     assert (
-        resolve(f"/clients/api/v1/portfolio/asset_allocation/").view_name == "clients:portfolio_asset_allocation_api_v1"
+        reverse("clients:portfolio_asset_allocation_api_v1")
+        == f"/clients/api/v1/portfolio/asset_allocation/"
+    )
+    assert (
+        resolve(f"/clients/api/v1/portfolio/asset_allocation/").view_name
+        == "clients:portfolio_asset_allocation_api_v1"
     )
 
 
@@ -160,7 +164,9 @@ def test_client_orders_cancel_api_v1():
 
 def test_client_contracts_api_v1():
     assert reverse("clients:contracts_api_v1") == f"/clients/api/v1/contracts/"
-    assert resolve(f"/clients/api/v1/contracts/").view_name == "clients:contracts_api_v1"
+    assert (
+        resolve(f"/clients/api/v1/contracts/").view_name == "clients:contracts_api_v1"
+    )
 
 
 def test_client_contract_detail_api_v1():

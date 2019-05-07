@@ -82,6 +82,7 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
         holdings = api_client.action(
             document, ["GetHoldings"], params={"BrokerID": broker_id}
         )
+        logger.info(f"Data received, updating database...")
         count = _save_registry_records(holdings, HoldingsSerializerV1)
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
@@ -89,6 +90,7 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
             holdings = api_client.action(
                 document, ["GetHoldings"], params={"Account": account_id}
             )
+            logger.info(f"Data received, updating database...")
             count += _save_registry_records(holdings, HoldingsSerializerV1)
 
     logger.info(f"Successfully pulled {count} holdings record(s)!")
@@ -133,6 +135,7 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
                 "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
             },
         )
+        logger.info(f"Data received, updating database...")
         count = _save_registry_records(transactions, TransactionSerializerV1)
     else:
         logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
@@ -145,6 +148,7 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
                     "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
                 },
             )
+            logger.info(f"Data received, updating database...")
             count += _save_registry_records(transactions, TransactionSerializerV1)
 
     logger.info(f"Successfully retrieved {count} transaction record(s)!")
@@ -213,7 +217,7 @@ def update_registry_client_record(client_id, broker_registry_id):
     Update or create a Client record at the registry.
 
     :param client_id: The 'id' of the Client instance to replicate to the registry.
-    :return:
+    :param broker_registry_id: The submitting broker's registry ID.
     """
 
     Broker.objects.get(registry_id=broker_registry_id).activate()
@@ -297,7 +301,7 @@ def update_registry_client_record(client_id, broker_registry_id):
         "DWTOverridePerc": client.dwt_percentage,
         "IWTExemptCd": None,  # Not used at the moment.
         "IWTOverridePerc": 0,  # Not used at the moment.
-        "TaxID": client.juristic_person.tax_number,
+        # "TaxID": client.juristic_person.tax_number,  # Removed from v 0.9 of the broker API specification
     }
 
     params = {**params, **extra}

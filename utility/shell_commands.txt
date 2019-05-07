@@ -39,9 +39,10 @@ redis
 -----
 redis-server /usr/local/etc/redis.conf
 redis-server /usr/local/etc/redis-queue.conf
+redis-server /usr/local/etc/redis-wtfix.conf
 
 # flush
-redis-cli -p 6379 flushall; redis-cli -p 6380 flushall
+redis-cli -p 6379 flushall; redis-cli -p 6380 flushall; redis-cli -p 6381 flushall
 
 DEV mail:
 --------

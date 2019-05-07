@@ -1,5 +1,4 @@
 import datetime
-from decimal import Decimal
 
 from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
@@ -41,7 +40,6 @@ from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderT
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks as registry_tasks
 from atrade_backend.registry.html_views import HoldingsTable
-from atrade_backend.registry.models import Holdings
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (

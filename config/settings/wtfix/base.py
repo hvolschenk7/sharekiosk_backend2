@@ -5,11 +5,15 @@ import copy
 import logging
 import os
 from distutils.util import strtobool
+from pathlib import Path
 
 from dotenv import load_dotenv
 from wtfix.protocol.common import Tag
 
 load_dotenv()
+
+ROOT_DIR = Path(__file__).parents[2]  # (wtfix/config/settings/base.py - 2 = wtfix/)
+
 
 # GENERAL
 # ------------------------------------------------------------------------------
@@ -23,7 +27,15 @@ LOGGING_LEVEL = logging.INFO
 TIME_ZONE = "Africa/Johannesburg"
 USE_TZ = True
 
-# SESSIONS
+# REDIS
+# ------------------------------------------------------------------------------
+REDIS_URI = os.getenv("REDIS_URI")
+
+# MESSAGE STORE
+# ------------------------------------------------------------------------------
+MESSAGE_STORE = os.getenv("MESSAGE_STORE", "wtfix.apps.store.RedisStore")
+
+# CONNECTIONS
 # ------------------------------------------------------------------------------
 
 MARKET_DATA_SETTINGS = {
@@ -36,10 +48,12 @@ MARKET_DATA_SETTINGS = {
     "PASSWORD": os.getenv("PASSWORD"),
     # APPS
     "PIPELINE_APPS": [
+        "atrade_backend.market.wtfix.apps.utils.SentinelApp",
         "atrade_backend.market.wtfix.apps.data.MarketDataServerApp",
         "wtfix.apps.admin.HeartbeatApp",
         "wtfix.apps.admin.AuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
+        "wtfix.apps.store.MessageStoreApp",
         "wtfix.apps.utils.InboundLoggingApp",
         "wtfix.apps.parsers.RawMessageParserApp",
         "wtfix.apps.utils.OutboundLoggingApp",
@@ -85,11 +99,13 @@ ORDER_MANAGEMENT_SETTINGS = copy.deepcopy(MARKET_DATA_SETTINGS)
 ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
+    "atrade_backend.market.wtfix.apps.utils.SentinelApp",
     "atrade_backend.market.wtfix.apps.orders.OrderManagementServerApp",
-    "wtfix.apps.api.rest.RESTfulServiceApp",
+    "wtfix.apps.brokers.RedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",
     "wtfix.apps.admin.AuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",
+    "wtfix.apps.store.MessageStoreApp",
     "wtfix.apps.utils.InboundLoggingApp",
     "wtfix.apps.parsers.RawMessageParserApp",
     "wtfix.apps.utils.OutboundLoggingApp",
@@ -101,7 +117,7 @@ ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     Tag.NoMiscFees: [Tag.MiscFeeAmt, Tag.MiscFeeType]  # Fees
 }
 
-SESSIONS = {
+CONNECTIONS = {
     "market_data": MARKET_DATA_SETTINGS,
     "order_management": ORDER_MANAGEMENT_SETTINGS,
 }

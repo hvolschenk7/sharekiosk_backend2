@@ -11,7 +11,7 @@ from pathlib import Path  # python3 only
 
 ROOT_DIR = Path(__file__).parents[
     2
-]  # (atrade_backend/config/settings/base.py - 3 = atrade_backend/)
+]  # (atrade_backend/config/settings/base.py - 2 = atrade_backend/)
 
 APPS_DIR = Path(ROOT_DIR) / "atrade_backend"
 

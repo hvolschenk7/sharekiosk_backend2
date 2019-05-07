@@ -147,11 +147,11 @@ async def sample_w_historical_msg(
     """
     await msg_parser_app.initialize()
 
-    rm = decoder_app.on_receive(
+    rm = await decoder_app.on_receive(
         sample_raw_w_historical_msg
     )  # Pre-process message as would be the case in normal pipeline
 
-    return msg_parser_app.on_receive(rm)
+    return await msg_parser_app.on_receive(rm)
 
 
 @pytest.fixture
@@ -238,11 +238,11 @@ async def sample_w_snapshot_msg(
     """
     await msg_parser_app.initialize()
 
-    rm = decoder_app.on_receive(
+    rm = await decoder_app.on_receive(
         sample_raw_w_snapshot_msg
     )  # Pre-process message as would be the case in normal pipeline
 
-    return msg_parser_app.on_receive(rm)
+    return await msg_parser_app.on_receive(rm)
 
 
 @pytest.fixture
@@ -350,8 +350,8 @@ async def sample_f_msg(
     """
     await msg_parser_app.initialize()
 
-    rm = decoder_app.on_receive(
+    rm = await decoder_app.on_receive(
         sample_raw_f_msg
     )  # Pre-process message as would be the case in normal pipeline
 
-    return msg_parser_app.on_receive(rm)
+    return await msg_parser_app.on_receive(rm)

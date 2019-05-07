@@ -29,17 +29,20 @@ The project relies on separate redis instances for caching (``django-cachalot``,
 
 - Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
 
-- Make a copy of the standard configuration file called ``redis-queue.conf``.
+- Make copies of the standard configuration file called ``redis-queue.conf`` and ``redis-wtfix.conf``.
 
 - ``redis.conf``: configure redis as a 'least recently used' (LRU) cache by setting ``maxmemeory 100mb`` and ``maxmemory-policy allkeys-lru``.
 
-- ``redis-queue.conf``: set ``port 6380``, ``pidfile /var/run/redis_queue.pid``, 
+- ``redis-queue.conf``: set ``port 6380``, ``pidfile /var/run/redis_queue.pid``,
+
+- ``redis-wtfix.conf``: set ``port 6381``, ``pidfile /var/run/redis_wtfix.pid``,
 
 - Confirm that the redis server instances starts successfully by running:
 
     ```bash
     redis-server /usr/local/etc/redis.conf
     redis-server /usr/local/etc/redis-queue.conf
+    redis-server /usr/local/etc/redis-wtfix.conf
     ```
 
 
@@ -55,7 +58,7 @@ server with a web interface will be available.
     ```bash
     Mailhog
     ```
-    
+
 - This will start an email server that listens on ``127.0.0.1:1025`` in addition to starting your Django project and a watch task for live reload.
 
 - To view messages that are sent by your application, open your browser and go to ``http://127.0.0.1:8025``
@@ -101,7 +104,7 @@ Now that everything is installed, the application can be configured as described
     # ------------------------------------------------------------------------------
     REDIS_URL=redis://localhost:6379/0
     REDIS_QUEUE_URL=redis://localhost:6380/0
-    
+
     SENTRY_DSN=https://4f9aa313141445ef973a2a8e0eaec8f1@sentry.io/1260781
 
     CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
@@ -174,8 +177,6 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     ```bash
     python manage.py makemigrations
     ```
-- manually correct atrade_backend/clients/migrations/0002_- by moving 'identifiertype' definitions to top.
-
 - Run the migrations:
 
     ```bash
@@ -203,7 +204,7 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     ```bash
     python manage.py create_tenant
     ```
-    
+
 - Add the tenant's domain name to the ALLOWED_HOSTS setting, e.g.:
 
     ```bash
@@ -215,11 +216,11 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     ```bash
     python manage.py create_tenant_superuser
     ```
-    
+
 - Populate the database with some initial configuration entries:
-    
+
     ```bash
     utility/init_db.sh
     ```
-    
+
     > **DEV ONLY**: Uncomment the line related to the tenant static file finders above.

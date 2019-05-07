@@ -22,10 +22,7 @@ class SecurityQueryset(models.QuerySet):
 
 class ExecutionReportQueryset(models.QuerySet):
     def filter_client_reports_by_date(
-        self,
-        client_id,
-        start: datetime.datetime = None,
-        end: datetime.datetime = None,
+        self, client_id, start: datetime.datetime = None, end: datetime.datetime = None
     ):
         """
         Convenience method for filtering client reports.
@@ -40,7 +37,12 @@ class ExecutionReportQueryset(models.QuerySet):
 
         queries = [
             Q(client_id=client_id)
-            & Q(status__in=[MarketOrder.STATUS_CHOICES.filled, MarketOrder.STATUS_CHOICES.partially_filled])
+            & Q(
+                status__in=[
+                    MarketOrder.STATUS_CHOICES.filled,
+                    MarketOrder.STATUS_CHOICES.partially_filled,
+                ]
+            )
         ]
 
         if start is not None:

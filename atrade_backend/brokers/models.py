@@ -17,7 +17,7 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
 
     registry_id = models.CharField(
         _("registry broker ID"),
-        max_length=32,
+        max_length=36,
         help_text=_(
             "Required. The registry-issued identifier of the brokerage firm that the account belongs to."
         ),
@@ -25,7 +25,7 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
 
     exchange_id = models.CharField(
         _("exchange broker ID"),
-        max_length=32,
+        max_length=36,
         help_text=_(
             "Required. The exchange-issued identifier of the brokerage firm that the account belongs to."
         ),
@@ -89,7 +89,7 @@ class RepresentativeID(AuditedModel, DateFramedModel):
 
     registry_id = models.CharField(
         _("registry broker representative ID"),
-        max_length=32,
+        max_length=36,
         help_text=_("Required. The registry-assigned broker representative ID."),
     )
 

@@ -7,6 +7,7 @@ ALLOWED_HOSTS = list(os.getenv("DJANGO_ALLOWED_HOSTS", ["backend.atrade.co.za"])
 
 # SECURITY
 # ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#csrf-trusted-origins
 CSRF_TRUSTED_ORIGINS = [
     "localhost",
     "0.0.0.0",

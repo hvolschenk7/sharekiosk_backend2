@@ -56,7 +56,8 @@ from ...api.views import (
     RetrieveClientOrderDetailViewV1,
     RetrieveGoodTillDateChoicesV1,
     CreateMarketOrderAPIViewV1,
-    ClientPortfolioAssetAllocationAPIViewV1)
+    ClientPortfolioAssetAllocationAPIViewV1,
+)
 
 
 class TestCancelClientOrderAPIViewV1:
@@ -1010,7 +1011,9 @@ class TestRetrieveClientOrderDetailViewV1:
 
         assert response.status_code == 401
 
-    def test_get_order_does_not_exist(self, api_rf, api_user, proto_client_individual_with_holdings):
+    def test_get_order_does_not_exist(
+        self, api_rf, api_user, proto_client_individual_with_holdings
+    ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
 

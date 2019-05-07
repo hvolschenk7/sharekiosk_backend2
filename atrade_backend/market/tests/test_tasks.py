@@ -1,4 +1,6 @@
 import pytest
+import redis
+from wtfix.conf import settings
 from wtfix.core import encoders
 
 from atrade_backend.market.models import (
@@ -11,12 +13,16 @@ from atrade_backend.market import tasks
 from atrade_backend.market.tests.factories import SecurityFactory
 
 
-def test_save_security_definition(d_msg):
+def test_save_security_definitions(d_msg):
     try:
         Security.objects.get(id=str(d_msg.SecurityID))
     except Security.DoesNotExist:
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_.set(
+            "dummy_key", encoders.to_json(d_msg)
+        )  # Simulate message stored in MessageStore
 
-        tasks.save_security_definition(encoders.to_json(d_msg))
+        tasks.save_security_definitions("dummy_key")
         security_id = Security.objects.values_list("id", flat=True).get(
             id=str(d_msg.SecurityID)
         )
@@ -38,8 +44,12 @@ def test_save_security_trading_status(sample_f_msg):
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_.set(
+            "dummy_key", encoders.to_json(sample_f_msg)
+        )  # Simulate message stored in MessageStore
 
-        tasks.save_security_trading_status(encoders.to_json(sample_f_msg))
+        tasks.save_security_trading_status("dummy_key")
         status = SecurityTradingStatus.objects.get(security__id=security_id)
 
         assert status.security.id == security_id
@@ -63,8 +73,12 @@ async def test_save_market_data_history(
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_.set(
+            "dummy_key", encoders.to_json(sample_w_historical_msg)
+        )  # Simulate message stored in MessageStore
 
-        tasks.save_market_data_history(encoders.to_json(sample_w_historical_msg))
+        tasks.save_market_data_history("dummy_key")
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
@@ -88,8 +102,12 @@ async def test_save_market_data_snapshot(
     try:
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_.set(
+            "dummy_key", encoders.to_json(sample_w_snapshot_msg)
+        )  # Simulate message stored in MessageStore
 
-        tasks.save_market_data_snapshot(encoders.to_json(sample_w_snapshot_msg))
+        tasks.save_market_data_snapshot("dummy_key")
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
         assert data.count() == 10
