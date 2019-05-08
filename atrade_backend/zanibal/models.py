@@ -3,6 +3,7 @@ import io
 import json
 import logging
 
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -244,15 +245,13 @@ class ZanibalClientID(TimeStampedModel):
 
     @classmethod
     def _post_process_client(cls, client, client_data):
-        user = client.user
-        user.set_password(client_data["portalPassword"])
-        user.is_active = client_data["active"]
-        user.save()
+
+        get_adapter().set_password(client.user, client_data["portalPassword"])
 
         # Simulate the user having registered and confirmed their email address.
         try:
             email = EmailAddress.objects.add_email(
-                None, user=user, email=user.email, confirm=False
+                None, user=client.user, email=client.user.email, confirm=False
             )
             email.primary = True
             email.verified = True
@@ -260,7 +259,7 @@ class ZanibalClientID(TimeStampedModel):
         except IntegrityError as e:
             if (
                 settings.ZANIBAL_DATA_SCRAMBLE is True
-                and user.email == "portal@atrade.co.za"
+                and client.user.email == "portal@atrade.co.za"
             ):
                 # Scrambling test data - ignore duplicate error
                 pass

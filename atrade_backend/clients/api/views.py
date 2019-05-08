@@ -2,6 +2,7 @@ import abc
 from collections import defaultdict
 from decimal import Decimal
 
+from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
 from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
@@ -229,14 +230,21 @@ class CreateClientAPIViewV1(GenericAPIView):
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
-        self.perform_create(self.serializer)
+        return self.perform_create(self.serializer)
 
     def perform_create(self, serializer):
-        serializer.save()
+        return serializer.save()
 
     def post(self, request, *args, **kwargs):
         try:
-            self.create(request, *args, **kwargs)
+            client = self.create(request, *args, **kwargs)
+            # TODO: Add password validator API
+            # We assume that there will be no password validation errors at this point, having performed the
+            # necessary checks on the front-end. It might be better to provide an API for checking passwords
+            # beforehand explicitly.
+            get_adapter(request).set_password(
+                client.user, request.data["portalPassword"]
+            )
 
             return JsonResultResponse(
                 True,

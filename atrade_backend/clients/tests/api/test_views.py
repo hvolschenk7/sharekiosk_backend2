@@ -388,9 +388,12 @@ class TestsCreateClientAPIViewV1:
         client = client_factories.build(**factory_params)
         serializer = ClientSerializerV1(client)
 
+        form_data = serializer.flat_data
+        form_data["portalPassword"] = "test123!!!"
+
         request = api_rf.post(
             f"/api/v1/client/create/",
-            data=json.dumps(serializer.flat_data),
+            data=json.dumps(form_data),
             content_type="application/json",
         )
 
