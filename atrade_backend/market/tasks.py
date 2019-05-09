@@ -1,10 +1,11 @@
 import os
 import logging
 import textwrap
-
+from decimal import Decimal
 import dramatiq
 import redis
 from django import db
+from django.db import connection
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
@@ -509,6 +510,11 @@ def update_market_order(message, order_id, client_id, security_id):
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     """
+
+    # TODO: Need to activate the correct broker here.
+    # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
+    Broker.objects.filter().first().activate()
+
     with transaction.atomic():
         try:
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
@@ -599,6 +605,11 @@ def update_execution_report(message, order_id, client_id, security_id):
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
     """
+
+    # TODO: Need to activate the correct broker here.
+    # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
+    Broker.objects.filter().first().activate()
+
     defaults = {
         "client_order_id": order_id,
         "client_id": client_id,
@@ -637,14 +648,19 @@ def update_execution_report(message, order_id, client_id, security_id):
                 defaults={"amount": float(fee.MiscFeeAmt)},
             )
 
-    if report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.trade:
+    if report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
         # Send SMS notifications on trading events.
         try:
+            side = (
+                "bought" if report.side == ExecutionReport.SIDE_CHOICES.buy else "sold"
+            )
+            broker = connection.tenant
+
             clickatell_utils.send_text_message(
                 report.client,
-                f"A-Trade service desk: you have {report.get_side_display()} "
-                f"{utils.round_decimal(report.last_quantity, decimals=0)} {report.security.symbol}"
-                f"@ R {utils.round_decimal(report.last_price)}",
+                f"{broker.name} service desk: you have {side} "
+                f"{utils.round_decimal(Decimal(report.last_quantity), decimals=0)} {report.security.symbol} "
+                f"@ R {utils.round_decimal(Decimal(report.last_price) / 100)}",
             )
         except MessageSendException as e:
             # Catch exception and log SMS errors so that dramatiq task can run to completion regardless.

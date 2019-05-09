@@ -1,4 +1,4 @@
 {% load i18n %}
 {% autoescape off %}
-{% blocktrans %}Your A-Trade account has been activated!{% endblocktrans %}
+{% blocktrans %}Your account has been activated!{% endblocktrans %}
 {% endautoescape %}

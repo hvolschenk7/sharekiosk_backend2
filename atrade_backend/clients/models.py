@@ -2003,8 +2003,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = (
-                    RepresentativeID.get_default_broker_rep_registry_id()
+                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                    connection.tenant.id
                 )
 
             from atrade_backend.market import tasks as market_tasks
@@ -2081,8 +2081,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = (
-                        RepresentativeID.get_default_broker_rep_registry_id()
+                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                        connection.tenant.id
                     )
 
                 from atrade_backend.market import tasks
