@@ -1,1 +1,15 @@
-{% include "account/email/email_confirmation_message.txt" %}
+{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_short_name %}Dear {{ client_name }},
+
+Your {{ broker_name }} account has been created!
+
+Please click on the following link to confirm your email address: {{ activate_url }}
+
+We will let you know as soon as our compliance team has completed the FICA verification process for your account. Please note that you will not be able to trade or make deposits or withdrawals until your account has been FICA'd successfully.
+
+Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

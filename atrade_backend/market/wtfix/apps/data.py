@@ -12,7 +12,7 @@ from wtfix.protocol.common import MsgType, Tag
 
 from atrade_backend.core import utils
 from atrade_backend.market import tasks
-from atrade_backend.market.models import MarketDataEntry
+from atrade_backend.market.models import Security
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -36,16 +36,19 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
-            # New session - clear previous session's market data info
-            MarketDataEntry.objects.all().delete()
-
     @unsync
     @on(MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh security definitions.
             await self.send_security_definition_request()
+
+        else:
+            # Subscribe to updates for known securities
+            for security_id in Security.objects.values_list("id", flat=True).all():
+                # Get latest market data for each security.
+                await self.send_market_data_request(security_id)
+
         return message
 
     @unsync
@@ -217,44 +220,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         request.NoMDEntryTypes = Group(
-            (Tag.NoMDEntryTypes, 10),
+            (Tag.NoMDEntryTypes, 12),
             # (Tag.MDEntryType, "l"),  # Previous close
-            (Tag.MDEntryType, "2"),  # Last trade
-            (Tag.MDEntryType, "7"),  # Trading session high
-            (Tag.MDEntryType, "8"),  # Trading session low
-            (Tag.MDEntryType, "B"),  # Total volume traded
-            (Tag.MDEntryType, "D"),  # Best bid
-            (Tag.MDEntryType, "F"),  # Best offer
             (Tag.MDEntryType, "0"),  # Bid
             (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryType, "X"),  # 52 week high
-            (Tag.MDEntryType, "W"),  # 52 week low
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
-        )
-
-        self.send(request)  # Non-blocking send
-
-    @unsync
-    async def send_market_data_subscribe_request(self, security_id):
-
-        request = generic_message_factory(
-            (Tag.MsgType, MsgType.MarketDataRequest),
-            (Tag.MDReqID, uuid.uuid4().hex),
-            (Tag.SubscriptionRequestType, "u"),  # Updates only (subscribe)
-            (Tag.MarketDepth, 10),
-            (Tag.MDUpdateType, 1),
-            (Tag.AggregatedBook, True),
-        )
-
-        request.NoRelatedSym = Group(
-            (Tag.NoRelatedSym, 1),
-            (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
-        )
-
-        request.NoMDEntryTypes = Group(
-            (Tag.NoMDEntryTypes, 10),
-            # (Tag.MDEntryType, "l"),  # Previous close
             (Tag.MDEntryType, "2"),  # Last trade
             (Tag.MDEntryType, "7"),  # Trading session high
             (Tag.MDEntryType, "8"),  # Trading session low

@@ -154,6 +154,51 @@ def save_market_data_history(*message_keys):
                         )
 
 
+def _update_market_depth(md_update_action, fields):
+
+    security_id = fields["security"].id
+
+    current_depth = MarketDataEntry.objects.select_for_update(of=("self",)).filter(
+        security_id=security_id, entry_type=fields["entry_type"]
+    )
+
+    new_depth = list(current_depth)
+    position_no = int(fields["position_no"])
+
+    if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+        # Delete entry and re-set position numbers
+        new_depth[position_no].delete()
+        del new_depth[position_no]
+
+        for idx, md_entry in enumerate(new_depth):
+            md_entry.position_no = idx
+            md_entry.save()
+
+    else:
+        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
+            # Make space for new entry
+            bottom_depth = reversed(new_depth[position_no:])
+
+            for bottom_entry in bottom_depth:
+                bottom_entry.position_no += 1
+                bottom_entry.save()
+
+            # Save new entry
+            md_entry = MarketDataEntry(security_id=security_id, **fields)
+            md_entry.save()
+
+        elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
+            # Update existing entry
+            md_entry = new_depth[position_no]
+            fields.pop("security")  # Security will never change
+            for field, value in fields.items():
+                setattr(md_entry, field, value)
+
+            md_entry.save()
+        else:
+            raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+
+
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_snapshot(message_key):
     """
@@ -168,25 +213,39 @@ def save_market_data_snapshot(message_key):
     security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
-    for idx, fields in enumerate(
-        MarketDataEntry.get_field_defaults_from_fieldmap(message)
-    ):
-
-        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
-
-        if md_update_action == 2:  # Delete
+    with transaction.atomic():
+        if message.type == str(MsgType.MarketDataSnapshotFullRefresh):
+            # Doing a full refresh - clear market depth
             MarketDataEntry.objects.filter(
                 security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
+                entry_type__in=[
+                    MarketDataEntry.TYPE_CHOICES.bid,
+                    MarketDataEntry.TYPE_CHOICES.offer,
+                ],
             ).delete()
-        else:
-            MarketDataEntry.objects.update_or_create(
-                security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
-                defaults=fields,
-            )
+
+        for idx, fields in enumerate(
+            MarketDataEntry.get_field_defaults_from_fieldmap(message)
+        ):
+
+            entry_type = fields["entry_type"]
+            md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
+
+            if entry_type in [
+                MarketDataEntry.TYPE_CHOICES.bid,
+                MarketDataEntry.TYPE_CHOICES.offer,
+            ]:
+                _update_market_depth(md_update_action, fields)
+                continue
+
+            if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+                MarketDataEntry.objects.filter(
+                    security_id=security_id, entry_type=entry_type
+                ).delete()
+            else:
+                MarketDataEntry.objects.update_or_create(
+                    security_id=security_id, entry_type=entry_type, defaults=fields
+                )
 
 
 @dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -373,7 +432,7 @@ def process_execution_report(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     try:
-        client_order_id = str(message.ClOrdID)
+        cl_ord_id = str(message.ClOrdID)
     except TagNotFound:
         if bool(message.LastRptRequested) is False:
             # No client order ID provided!
@@ -394,11 +453,11 @@ def process_execution_report(message_key):
             logger.error(e)
         return
 
-    update_execution_report(message, client_order_id, client_id, security_id)
+    update_execution_report(message, cl_ord_id, client_id, security_id)
 
     if Tag.MassStatusReqID not in message:
         # Not part of a mass status request, also update market order.
-        update_market_order(message, client_order_id, client_id, security_id)
+        update_market_order(message, cl_ord_id, client_id, security_id)
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -425,14 +484,14 @@ def process_cancellation_rejection(message_key):
     order.save()
 
 
-def update_market_order(message, client_order_id, client_id, security_id):
+def update_market_order(message, cl_ord_id, client_id, security_id):
     """
     Update a market order (most recent transaction time and status info) from the execution report message.
 
     The order should only be updated if the report has a more recent transact_time.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param client_order_id: The client order that this report relates to.
+    :param cl_ord_id: The client order that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     """
@@ -443,7 +502,7 @@ def update_market_order(message, client_order_id, client_id, security_id):
             # be updated. We'll retrieve the full order only if more recent status information is available.
             order_seq_num, order_transact_time = MarketOrder.objects.values_list(
                 "seq_num", "transact_time"
-            ).get(id=client_order_id)
+            ).get(id=cl_ord_id)
 
             if transact_time.date() >= order_transact_time.date() and (
                 order_seq_num is None or order_seq_num < int(message.seq_num)
@@ -451,7 +510,7 @@ def update_market_order(message, client_order_id, client_id, security_id):
                 # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
                 # This is a more recent execution report message: update order info
                 order = MarketOrder.objects.select_for_update(of=("self",)).get(
-                    id=client_order_id
+                    id=cl_ord_id
                 )
 
                 for field, value in MarketOrder.get_field_defaults_from_fieldmap(
@@ -463,6 +522,17 @@ def update_market_order(message, client_order_id, client_id, security_id):
                             value = float(value) / 100  # Convert price to Rands
 
                         setattr(order, field, value)
+
+                try:
+                    if (
+                        message.ExecType
+                        == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel
+                    ):
+                        # Cancelled by administrator! Also cancel the order on our side.
+                        order.status = MarketOrder.STATUS_CHOICES.cancelled
+                except TagNotFound:
+                    # Nothing to do
+                    pass
 
                 order.save()
 
@@ -500,19 +570,19 @@ def create_historical_market_order(message, client_id, security_id):
     return MarketOrder.objects.create(**order_details)
 
 
-def update_execution_report(message, client_order_id, client_id, security_id):
+def update_execution_report(message, cl_ord_id, client_id, security_id):
     """
     Update the execution report information.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param client_order_id: The client order that this report relates to.
+    :param cl_ord_id: The client order that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
     """
     defaults = {
-        "client_order_id": client_order_id,
+        "client_order_id": cl_ord_id,
         "client_id": client_id,
         "security_id": security_id,
         "price": 0,  # Default to 0.
@@ -530,7 +600,7 @@ def update_execution_report(message, client_order_id, client_id, security_id):
 
     with transaction.atomic():
         report, created = ExecutionReport.objects.update_or_create(
-            client_order_id=client_order_id,
+            client_order_id=cl_ord_id,
             order_id=defaults.pop("order_id", None),
             trade_report_id=defaults.pop("trade_report_id", None),
             defaults=defaults,
