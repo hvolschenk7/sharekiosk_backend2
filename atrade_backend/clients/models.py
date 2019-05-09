@@ -2142,11 +2142,12 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # Does not exist - no need to delete
                 pass
 
-            fix_msg[
-                10041
-            ] = (
-                2048
-            )  # Set flag to re-calculate fees for each leg of order that is matched.
+            # TODO: re-enable this as part of implementing https://github.com/pallidus-fintech/atrade_backend/issues/60
+            # fix_msg[
+            #     10041
+            # ] = (
+            #     2048
+            # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs
