@@ -566,8 +566,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     position_no = fields.FIXIntegerField(
         _("position number"),
         tag=290,
-        null=True,
-        blank=True,
+        default=0,
         help_text=_(
             "Display position of a bid or offer, numbered from most competitive to least competitive, "
             "per market side, beginning with 0."

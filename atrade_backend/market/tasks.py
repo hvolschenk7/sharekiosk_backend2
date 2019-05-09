@@ -245,8 +245,16 @@ def save_market_data_snapshot(message_key):
                     security_id=security_id, entry_type=entry_type
                 ).delete()
             else:
+                # Always provide a default position_no so that we can enforce 'unique-together' constraints.
+                position_no = fields.pop("position_no", 0)
+                if position_no is None:
+                    position_no = 0
+
                 MarketDataEntry.objects.update_or_create(
-                    security_id=security_id, entry_type=entry_type, defaults=fields
+                    security_id=security_id,
+                    entry_type=entry_type,
+                    position_no=position_no,
+                    defaults=fields,
                 )
 
 
@@ -434,7 +442,11 @@ def process_execution_report(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     try:
-        cl_ord_id = str(message.ClOrdID)
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.cancelled:
+            # MarketOrder ID contained in OrigClOrdID field for cancellation reports
+            order_id = str(message.OrigClOrdID)
+        else:
+            order_id = str(message.ClOrdID)
     except TagNotFound:
         if bool(message.LastRptRequested) is False:
             # No client order ID provided!
@@ -455,11 +467,11 @@ def process_execution_report(message_key):
             logger.error(e)
         return
 
-    update_execution_report(message, cl_ord_id, client_id, security_id)
+    update_execution_report(message, order_id, client_id, security_id)
 
     if Tag.MassStatusReqID not in message:
         # Not part of a mass status request, also update market order.
-        update_market_order(message, cl_ord_id, client_id, security_id)
+        update_market_order(message, order_id, client_id, security_id)
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -473,7 +485,7 @@ def process_cancellation_rejection(message_key):
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
-    client_order_id = str(message.ClOrdID)
+    client_order_id = str(message.OrigClOrdID)
 
     order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
 
@@ -486,14 +498,14 @@ def process_cancellation_rejection(message_key):
     order.save()
 
 
-def update_market_order(message, cl_ord_id, client_id, security_id):
+def update_market_order(message, order_id, client_id, security_id):
     """
     Update a market order (most recent transaction time and status info) from the execution report message.
 
     The order should only be updated if the report has a more recent transact_time.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param cl_ord_id: The client order that this report relates to.
+    :param order_id: The MarketOrder ID that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     """
@@ -504,7 +516,7 @@ def update_market_order(message, cl_ord_id, client_id, security_id):
             # be updated. We'll retrieve the full order only if more recent status information is available.
             order_seq_num, order_transact_time = MarketOrder.objects.values_list(
                 "seq_num", "transact_time"
-            ).get(id=cl_ord_id)
+            ).get(id=order_id)
 
             if transact_time.date() >= order_transact_time.date() and (
                 order_seq_num is None or order_seq_num < int(message.seq_num)
@@ -512,19 +524,23 @@ def update_market_order(message, cl_ord_id, client_id, security_id):
                 # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
                 # This is a more recent execution report message: update order info
                 order = MarketOrder.objects.select_for_update(of=("self",)).get(
-                    id=cl_ord_id
+                    id=order_id
                 )
 
-                for field, value in MarketOrder.get_field_defaults_from_fieldmap(
-                    message
-                ).items():
+                fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
+                try:
+                    del fields["id"]  # Never overwrite the order ID
+                except KeyError:
+                    # No ID available - ignore
+                    pass
+
+                for field, value in fields.items():
                     if value:
                         if field == "price":
                             value = float(value) / 100  # Convert price to Rands
 
                         setattr(order, field, value)
-
                 try:
                     if (
                         message.ExecType
@@ -572,19 +588,19 @@ def create_historical_market_order(message, client_id, security_id):
     return MarketOrder.objects.create(**order_details)
 
 
-def update_execution_report(message, cl_ord_id, client_id, security_id):
+def update_execution_report(message, order_id, client_id, security_id):
     """
     Update the execution report information.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param cl_ord_id: The client order that this report relates to.
+    :param order_id: The MarketOrder that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
     """
     defaults = {
-        "client_order_id": cl_ord_id,
+        "client_order_id": order_id,
         "client_id": client_id,
         "security_id": security_id,
         "price": 0,  # Default to 0.
@@ -602,7 +618,7 @@ def update_execution_report(message, cl_ord_id, client_id, security_id):
 
     with transaction.atomic():
         report, created = ExecutionReport.objects.update_or_create(
-            client_order_id=cl_ord_id,
+            client_order_id=order_id,
             order_id=defaults.pop("order_id", None),
             trade_report_id=defaults.pop("trade_report_id", None),
             defaults=defaults,
