@@ -901,6 +901,7 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
             "quantity_remaining",
             "price",
             "status",
+            "status_text",
             "start_date",
         )
 
