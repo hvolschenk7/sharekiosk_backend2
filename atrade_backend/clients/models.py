@@ -2149,7 +2149,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == MsgType.OrderCancelRequest:
-
+            # According to the FIX specification, cancellation requests should have their own, separate, IDs
+            fix_msg.ClOrdID = shortuuid.uuid()
             fix_msg.OrigClOrdID = self.id  # Set original client ID
 
             for tag in list(fix_msg.keys()).copy():
