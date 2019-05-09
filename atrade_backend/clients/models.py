@@ -2003,8 +2003,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = (
-                    RepresentativeID.get_default_broker_rep_registry_id()
+                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                    connection.tenant.id
                 )
 
             from atrade_backend.market import tasks as market_tasks
@@ -2081,8 +2081,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = (
-                        RepresentativeID.get_default_broker_rep_registry_id()
+                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                        connection.tenant.id
                     )
 
                 from atrade_backend.market import tasks
@@ -2298,6 +2298,37 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             using=using,
             update_fields=update_fields,
         )
+
+        if self.change_tracker.saved_data in EMPTY_VALUES:
+            #  Market order was just created
+            if self.status == MarketOrder.STATUS_CHOICES.booked:
+                # It is also a 'New' order - send email confirmation
+                self._send_order_receipt_email()
+
+        elif (
+            self.change_tracker.saved_data["status"] != self.status
+            and self.status in MarketOrder.INACTIVE_STATES
+        ):
+            # Order has just become inactive
+            self._send_order_inactive_email()
+
+    def _send_order_receipt_email(self):
+        # Email confirming that order has been received.
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        email_template = "clients/email/market_order_receipt"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
+    def _send_order_inactive_email(self):
+        # Notification that the order is no longer active
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        email_template = "clients/email/market_order_inactive"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"

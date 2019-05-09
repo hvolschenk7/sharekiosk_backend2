@@ -1,6 +1,7 @@
 from random import randint
 
 import coreapi
+from django.db import connection
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
@@ -36,9 +37,10 @@ class OTPAPIViewV1(APIView):
 
         otp = randint(1000, 9999)
         data = None
+        broker = connection.tenant
         try:
             data = utils.send_text_message(
-                client, f"A-Trade service desk: your one time pin is {otp}"
+                client, f"{broker.name} service desk: your one time pin is {otp}"
             )
             success = True
             message = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."

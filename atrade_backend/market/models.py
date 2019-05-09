@@ -110,7 +110,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
     )
 
     security_exchange = fields.FIXCharField(
-        _("description"),
+        _("exchange"),
         tag=207,
         max_length=150,
         help_text=_("Required. Market used to help identify a security."),

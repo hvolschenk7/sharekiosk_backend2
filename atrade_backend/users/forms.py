@@ -69,6 +69,7 @@ class ResetUserPasswordForm(ResetPasswordForm):
     def save(self, request, **kwargs):
         email = self.cleaned_data["email"]
         token_generator = kwargs.get("token_generator", default_token_generator)
+        broker = connection.tenant
 
         for user in self.users:
 
@@ -98,8 +99,8 @@ class ResetUserPasswordForm(ResetPasswordForm):
             for client in user.clients.all():
                 utils.send_text_message(
                     client,
-                    "A-Trade: A password reset has been requested on your account. If you did not request this "
-                    "change or suspect any fraud please call the A-Trade service desk.",
+                    f"{broker.name} service desk: A password reset has been requested on your account. If you "
+                    f"did not request this change or suspect any fraud please call the service desk.",
                 )
 
         return self.cleaned_data["email"]
