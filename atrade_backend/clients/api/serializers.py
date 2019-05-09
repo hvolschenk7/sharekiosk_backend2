@@ -1526,10 +1526,12 @@ class ClientSerializerV1(
             partner_type = data.get(
                 "partnerType", data.get(f"{self.get_form_prefix()}-partnerType", "")
             ).lower()
+
             if partner_type != "":
                 # Set type based on legacy 'partnerType' field name.
                 if partner_type == Individual._meta.verbose_name.title().lower():
                     unselected_types.remove(JURISTIC_PERSON_INDIVIDUAL)
+
                 elif partner_type == "organization":
                     label = data.get(
                         "label", data.get(f"{self.get_form_prefix()}-label", "")
@@ -1570,6 +1572,13 @@ class ClientSerializerV1(
                 raise e
 
         try:
+            # The 'active' field is used by the nested UserSerializerV1. This ClientSerializerV1 maps the field
+            # to 'end', and consumes it as part of the serialization process: inject it into the data set
+            # again so that it is available to be used by UserSerializerV1.
+            # See https://github.com/pallidus-fintech/atrade-portal/pull/261
+            is_active = ret["end"] is True or ret["end"] in EMPTY_VALUES
+            ret["user"]["active"] = is_active
+
             if ret["end"] is False:
                 ret["end"] = timezone.now().date()
             else:

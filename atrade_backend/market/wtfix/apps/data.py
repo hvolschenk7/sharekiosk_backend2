@@ -12,7 +12,7 @@ from wtfix.protocol.common import MsgType, Tag
 
 from atrade_backend.core import utils
 from atrade_backend.market import tasks
-from atrade_backend.market.models import MarketDataEntry
+from atrade_backend.market.models import Security
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -36,16 +36,19 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
-            # New session - clear previous session's market data info
-            MarketDataEntry.objects.all().delete()
-
     @unsync
     @on(MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh security definitions.
             await self.send_security_definition_request()
+
+        else:
+            # Subscribe to updates for known securities
+            for security_id in Security.objects.values_list("id", flat=True).all():
+                # Get latest market data for each security.
+                await self.send_market_data_request(security_id)
+
         return message
 
     @unsync
@@ -205,8 +208,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MsgType, MsgType.MarketDataRequest),
             (Tag.MDReqID, uuid.uuid4().hex),
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-            (Tag.MarketDepth, 10),  # Full book
-            (Tag.AggregatedBook, False),
+            (Tag.MarketDepth, 0),  # Full book
+            (Tag.MDUpdateType, 1),
+            (Tag.AggregatedBook, True),
         )
 
         request.NoRelatedSym = Group(
@@ -216,8 +220,10 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         request.NoMDEntryTypes = Group(
-            (Tag.NoMDEntryTypes, 10),
+            (Tag.NoMDEntryTypes, 12),
             # (Tag.MDEntryType, "l"),  # Previous close
+            (Tag.MDEntryType, "0"),  # Bid
+            (Tag.MDEntryType, "1"),  # Offer
             (Tag.MDEntryType, "2"),  # Last trade
             (Tag.MDEntryType, "7"),  # Trading session high
             (Tag.MDEntryType, "8"),  # Trading session low

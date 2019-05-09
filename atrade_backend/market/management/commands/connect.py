@@ -1,9 +1,12 @@
+import functools
 import os
+import signal
 import sys
 from asyncio import futures
 import logging
 
 from django.core.management.base import BaseCommand
+from unsync import unsync
 from wtfix.conf import settings
 from wtfix.core.exceptions import ImproperlyConfigured
 
@@ -43,6 +46,19 @@ class Command(BaseCommand):
             help=f"reset sequence numbers and start a new session",
         )
 
+    @unsync
+    async def graceful_shutdown(self, sig_name_, pipeline):
+        logger.info(f"Received signal {sig_name_}! Initiating shutdown...")
+
+        try:
+            task = pipeline.stop()
+            await task
+            task.cancel()  # Terminate the task once we're done
+
+        except futures.CancelledError as e:
+            logger.error(f"Cancelled: connection terminated abnormally! ({e})")
+            sys.exit(os.EX_UNAVAILABLE)
+
     def handle(self, *args, **options):
 
         connection = options.get("connection", self.default_connection)
@@ -57,6 +73,14 @@ class Command(BaseCommand):
         )
 
         try:
+            # Graceful shutdown on termination signals.
+            # See: https://docs.python.org/3.6/library/asyncio-eventloop.html#set-signal-handlers-for-sigint-and-sigterm
+            for sig_name in {"SIGINT", "SIGTERM"}:
+                unsync.loop.add_signal_handler(
+                    getattr(signal, sig_name),
+                    functools.partial(self.graceful_shutdown, sig_name, fix_pipeline),
+                )
+
             fix_pipeline.start().result()
 
         except futures.TimeoutError as e:

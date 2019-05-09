@@ -12,7 +12,9 @@ from wtfix.protocol.common import Tag
 
 load_dotenv()
 
-ROOT_DIR = Path(__file__).parents[2]  # (wtfix/config/settings/base.py - 2 = wtfix/)
+ROOT_DIR = Path(__file__).parents[
+    3
+]  # (atrade_backend/config/settings/wtfix/base.py - 3 = atrade_backend/)
 
 
 # GENERAL

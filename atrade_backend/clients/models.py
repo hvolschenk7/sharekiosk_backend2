@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import shortuuid
 from allauth.account.adapter import get_adapter
+from allauth.account.models import EmailAddress, EmailConfirmation
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import validators
@@ -1369,7 +1370,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if new_web_client_registration is True:
             # Post-processing for new web client registration
-            self._send_registration_receipt_email()
+            self._send_confirmation_signup_email()
 
         if self.juristic_person.is_newly_ficad and self.user.is_active is True:
             # Account just activated!
@@ -1397,14 +1398,22 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             self.user.first_name = self.juristic_person.contact.first_name
             self.user.last_name = self.juristic_person.contact.last_name
 
-    def _send_registration_receipt_email(self):
+    def _send_confirmation_signup_email(self):
         # Email confirming that registration process has started.
-        broker = connection.tenant
-        ctx = {"broker": broker, "client": self}
+        qs = EmailConfirmation.objects.all_valid()
+        qs = qs.select_related("email_address__user")
 
-        email_template = "account/email/registration_receipt"
+        try:
+            # See if there are any existing email confirmations for the newly registered user (unlikely)
+            email_confirmation = qs.get(email_address__user_id=self.user_id)
+        except EmailConfirmation.DoesNotExist:
+            # Confirmation does not exist, create it now.
+            email_address = EmailAddress.objects.get_for_user(
+                self.user, self.user.email
+            )
+            email_confirmation = EmailConfirmation.create(email_address)
 
-        get_adapter().send_mail(email_template, self.user.email, ctx)
+        email_confirmation.send(None, True)
 
     def _send_account_activation_email(self):
         # Email confirming that registration process has started.
@@ -1994,8 +2003,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = (
-                    RepresentativeID.get_default_broker_rep_registry_id()
+                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                    connection.tenant.id
                 )
 
             from atrade_backend.market import tasks as market_tasks
@@ -2072,8 +2081,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = (
-                        RepresentativeID.get_default_broker_rep_registry_id()
+                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
+                        connection.tenant.id
                     )
 
                 from atrade_backend.market import tasks
@@ -2133,14 +2142,16 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # Does not exist - no need to delete
                 pass
 
-            fix_msg[
-                10041
-            ] = (
-                2048
-            )  # Set flag to re-calculate fees for each leg of order that is matched.
+            # TODO: re-enable this as part of implementing https://github.com/pallidus-fintech/atrade_backend/issues/60
+            # fix_msg[
+            #     10041
+            # ] = (
+            #     2048
+            # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == MsgType.OrderCancelRequest:
-
+            # According to the FIX specification, cancellation requests should have their own, separate, IDs
+            fix_msg.ClOrdID = shortuuid.uuid()
             fix_msg.OrigClOrdID = self.id  # Set original client ID
 
             for tag in list(fix_msg.keys()).copy():
@@ -2288,6 +2299,37 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             using=using,
             update_fields=update_fields,
         )
+
+        if self.change_tracker.saved_data in EMPTY_VALUES:
+            #  Market order was just created
+            if self.status == MarketOrder.STATUS_CHOICES.booked:
+                # It is also a 'New' order - send email confirmation
+                self._send_order_receipt_email()
+
+        elif (
+            self.change_tracker.saved_data["status"] != self.status
+            and self.status in MarketOrder.INACTIVE_STATES
+        ):
+            # Order has just become inactive
+            self._send_order_inactive_email()
+
+    def _send_order_receipt_email(self):
+        # Email confirming that order has been received.
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        email_template = "clients/email/market_order_receipt"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
+    def _send_order_inactive_email(self):
+        # Notification that the order is no longer active
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        email_template = "clients/email/market_order_inactive"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"

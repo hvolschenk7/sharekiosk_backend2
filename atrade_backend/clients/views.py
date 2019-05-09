@@ -311,14 +311,14 @@ class CashInstructionUpdateView(
         transition from 'New' to 'Pending'.
         """
         delay = utils.delay_to_market_hours()
-        localtime = timezone.localtime().strftime("%H:%M:%S")
+        localtime = timezone.localtime()
         if delay == 0:
-            message = f"Submitted for immediate processing at {localtime}."
+            message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
         else:
-            market_open_time = localtime + datetime.timedelta(minutes=delay / 1000 * 60)
+            market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
             message = (
                 f"Submitted for processing at {localtime} for when "
-                f"the market opens {naturalday(market_open_time, arg='%A')}.",
+                f"the market opens {naturalday(market_open_time)}."
             )
 
         self.instruction.status = CashInstruction.STATUS_CHOICES.pending

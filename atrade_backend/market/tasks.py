@@ -1,10 +1,11 @@
 import os
 import logging
 import textwrap
-
+from decimal import Decimal
 import dramatiq
 import redis
 from django import db
+from django.db import connection
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
@@ -15,7 +16,9 @@ from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings, settings
 
+from atrade_backend.clickatell import utils as clickatell_utils
 from atrade_backend.brokers.models import Broker
+from atrade_backend.clickatell.exceptions import MessageSendException
 from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.core import utils
 from atrade_backend.core.wtfix import utils as fix_utils
@@ -154,6 +157,51 @@ def save_market_data_history(*message_keys):
                         )
 
 
+def _update_market_depth(md_update_action, fields):
+
+    security_id = fields["security"].id
+
+    current_depth = MarketDataEntry.objects.select_for_update(of=("self",)).filter(
+        security_id=security_id, entry_type=fields["entry_type"]
+    )
+
+    new_depth = list(current_depth)
+    position_no = int(fields["position_no"])
+
+    if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+        # Delete entry and re-set position numbers
+        new_depth[position_no].delete()
+        del new_depth[position_no]
+
+        for idx, md_entry in enumerate(new_depth):
+            md_entry.position_no = idx
+            md_entry.save()
+
+    else:
+        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
+            # Make space for new entry
+            bottom_depth = reversed(new_depth[position_no:])
+
+            for bottom_entry in bottom_depth:
+                bottom_entry.position_no += 1
+                bottom_entry.save()
+
+            # Save new entry
+            md_entry = MarketDataEntry(security_id=security_id, **fields)
+            md_entry.save()
+
+        elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
+            # Update existing entry
+            md_entry = new_depth[position_no]
+            fields.pop("security")  # Security will never change
+            for field, value in fields.items():
+                setattr(md_entry, field, value)
+
+            md_entry.save()
+        else:
+            raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+
+
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_snapshot(message_key):
     """
@@ -168,25 +216,47 @@ def save_market_data_snapshot(message_key):
     security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
-    for idx, fields in enumerate(
-        MarketDataEntry.get_field_defaults_from_fieldmap(message)
-    ):
-
-        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
-
-        if md_update_action == 2:  # Delete
+    with transaction.atomic():
+        if message.type == str(MsgType.MarketDataSnapshotFullRefresh):
+            # Doing a full refresh - clear market depth
             MarketDataEntry.objects.filter(
                 security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
+                entry_type__in=[
+                    MarketDataEntry.TYPE_CHOICES.bid,
+                    MarketDataEntry.TYPE_CHOICES.offer,
+                ],
             ).delete()
-        else:
-            MarketDataEntry.objects.update_or_create(
-                security_id=security_id,
-                entry_type=fields["entry_type"],
-                position_no=fields["position_no"],
-                defaults=fields,
-            )
+
+        for idx, fields in enumerate(
+            MarketDataEntry.get_field_defaults_from_fieldmap(message)
+        ):
+
+            entry_type = fields["entry_type"]
+            md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
+
+            if entry_type in [
+                MarketDataEntry.TYPE_CHOICES.bid,
+                MarketDataEntry.TYPE_CHOICES.offer,
+            ]:
+                _update_market_depth(md_update_action, fields)
+                continue
+
+            if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+                MarketDataEntry.objects.filter(
+                    security_id=security_id, entry_type=entry_type
+                ).delete()
+            else:
+                # Always provide a default position_no so that we can enforce 'unique-together' constraints.
+                position_no = fields.pop("position_no", 0)
+                if position_no is None:
+                    position_no = 0
+
+                MarketDataEntry.objects.update_or_create(
+                    security_id=security_id,
+                    entry_type=entry_type,
+                    position_no=position_no,
+                    defaults=fields,
+                )
 
 
 @dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -373,7 +443,11 @@ def process_execution_report(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     try:
-        cl_ord_id = str(message.ClOrdID)
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.cancelled:
+            # MarketOrder ID contained in OrigClOrdID field for cancellation reports
+            order_id = str(message.OrigClOrdID)
+        else:
+            order_id = str(message.ClOrdID)
     except TagNotFound:
         if bool(message.LastRptRequested) is False:
             # No client order ID provided!
@@ -394,11 +468,11 @@ def process_execution_report(message_key):
             logger.error(e)
         return
 
-    update_execution_report(message, cl_ord_id, client_id, security_id)
+    update_execution_report(message, order_id, client_id, security_id)
 
     if Tag.MassStatusReqID not in message:
         # Not part of a mass status request, also update market order.
-        update_market_order(message, cl_ord_id, client_id, security_id)
+        update_market_order(message, order_id, client_id, security_id)
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -412,7 +486,7 @@ def process_cancellation_rejection(message_key):
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
-    client_order_id = str(message.ClOrdID)
+    client_order_id = str(message.OrigClOrdID)
 
     order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
 
@@ -425,17 +499,22 @@ def process_cancellation_rejection(message_key):
     order.save()
 
 
-def update_market_order(message, cl_ord_id, client_id, security_id):
+def update_market_order(message, order_id, client_id, security_id):
     """
     Update a market order (most recent transaction time and status info) from the execution report message.
 
     The order should only be updated if the report has a more recent transact_time.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param cl_ord_id: The client order that this report relates to.
+    :param order_id: The MarketOrder ID that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     """
+
+    # TODO: Need to activate the correct broker here.
+    # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
+    Broker.objects.filter().first().activate()
+
     with transaction.atomic():
         try:
             transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
@@ -443,7 +522,7 @@ def update_market_order(message, cl_ord_id, client_id, security_id):
             # be updated. We'll retrieve the full order only if more recent status information is available.
             order_seq_num, order_transact_time = MarketOrder.objects.values_list(
                 "seq_num", "transact_time"
-            ).get(id=cl_ord_id)
+            ).get(id=order_id)
 
             if transact_time.date() >= order_transact_time.date() and (
                 order_seq_num is None or order_seq_num < int(message.seq_num)
@@ -451,19 +530,23 @@ def update_market_order(message, cl_ord_id, client_id, security_id):
                 # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
                 # This is a more recent execution report message: update order info
                 order = MarketOrder.objects.select_for_update(of=("self",)).get(
-                    id=cl_ord_id
+                    id=order_id
                 )
 
-                for field, value in MarketOrder.get_field_defaults_from_fieldmap(
-                    message
-                ).items():
+                fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
+                try:
+                    del fields["id"]  # Never overwrite the order ID
+                except KeyError:
+                    # No ID available - ignore
+                    pass
+
+                for field, value in fields.items():
                     if value:
                         if field == "price":
                             value = float(value) / 100  # Convert price to Rands
 
                         setattr(order, field, value)
-
                 try:
                     if (
                         message.ExecType
@@ -511,19 +594,24 @@ def create_historical_market_order(message, client_id, security_id):
     return MarketOrder.objects.create(**order_details)
 
 
-def update_execution_report(message, cl_ord_id, client_id, security_id):
+def update_execution_report(message, order_id, client_id, security_id):
     """
     Update the execution report information.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param cl_ord_id: The client order that this report relates to.
+    :param order_id: The MarketOrder that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
     """
+
+    # TODO: Need to activate the correct broker here.
+    # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
+    Broker.objects.filter().first().activate()
+
     defaults = {
-        "client_order_id": cl_ord_id,
+        "client_order_id": order_id,
         "client_id": client_id,
         "security_id": security_id,
         "price": 0,  # Default to 0.
@@ -541,7 +629,7 @@ def update_execution_report(message, cl_ord_id, client_id, security_id):
 
     with transaction.atomic():
         report, created = ExecutionReport.objects.update_or_create(
-            client_order_id=cl_ord_id,
+            client_order_id=order_id,
             order_id=defaults.pop("order_id", None),
             trade_report_id=defaults.pop("trade_report_id", None),
             defaults=defaults,
@@ -560,4 +648,25 @@ def update_execution_report(message, cl_ord_id, client_id, security_id):
                 defaults={"amount": float(fee.MiscFeeAmt)},
             )
 
-        return report, created
+    if report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+        # Send SMS notifications on trading events.
+        try:
+            side = (
+                "bought" if report.side == ExecutionReport.SIDE_CHOICES.buy else "sold"
+            )
+            broker = connection.tenant
+
+            clickatell_utils.send_text_message(
+                report.client,
+                f"{broker.name} service desk: you have {side} "
+                f"{utils.round_decimal(Decimal(report.last_quantity), decimals=0)} {report.security.symbol} "
+                f"@ R {utils.round_decimal(Decimal(report.last_price) / 100)}",
+            )
+        except MessageSendException as e:
+            # Catch exception and log SMS errors so that dramatiq task can run to completion regardless.
+            logger.error(
+                f"Error sending trade notification message for order {report.client_order_id} to "
+                f"{report.client}: ({e})."
+            )
+
+    return report, created

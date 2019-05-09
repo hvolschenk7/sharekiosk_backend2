@@ -2,6 +2,7 @@ import abc
 from collections import defaultdict
 from decimal import Decimal
 
+from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
 from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
@@ -25,7 +26,7 @@ from django.core.exceptions import (
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
-from atrade_backend.market.models import MarketDataEntry, ENTRY_TYPE, Security
+from atrade_backend.market.models import MarketDataEntry, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from atrade_backend.registry.models import Holdings
 from .permissions import ClientViewPermission
@@ -229,14 +230,21 @@ class CreateClientAPIViewV1(GenericAPIView):
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
-        self.perform_create(self.serializer)
+        return self.perform_create(self.serializer)
 
     def perform_create(self, serializer):
-        serializer.save()
+        return serializer.save()
 
     def post(self, request, *args, **kwargs):
         try:
-            self.create(request, *args, **kwargs)
+            client = self.create(request, *args, **kwargs)
+            # TODO: Add password validator API
+            # We assume that there will be no password validation errors at this point, having performed the
+            # necessary checks on the front-end. It might be better to provide an API for checking passwords
+            # beforehand explicitly.
+            get_adapter(request).set_password(
+                client.user, request.data["portalPassword"]
+            )
 
             return JsonResultResponse(
                 True,
@@ -707,7 +715,7 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=holdings.security_id,
-                        entry_type=ENTRY_TYPE.previous_close,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )
@@ -801,7 +809,7 @@ class ClientPortfolioAssetAllocationAPIViewV1(APIView):
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=holdings.security_id,
-                        entry_type=ENTRY_TYPE.previous_close,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )

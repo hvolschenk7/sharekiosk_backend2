@@ -88,6 +88,8 @@ def check_email_verification_status(user):
                 code="no_registered_email",
             )
         elif not email_address.verified:
+
+            email_address.send_confirmation()  # Always re-send confirmation link as required.
             raise ValidationError(
                 _(
                     f"Email address {email_address.email} has not been verified. "

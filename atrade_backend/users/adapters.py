@@ -7,6 +7,8 @@ from django.core.validators import EMPTY_VALUES
 from django.db import connection
 from django.http import HttpRequest
 
+from atrade_backend.clients.models import Client
+
 
 class AccountAdapter(DefaultAccountAdapter):
     """
@@ -24,7 +26,8 @@ class AccountAdapter(DefaultAccountAdapter):
         return super().render_mail(template_prefix, email, context)
 
     def get_email_confirmation_url(self, request, emailconfirmation):
-        if emailconfirmation.email_address.user.clients.exists():
+        user_id = emailconfirmation.email_address.user_id
+        if Client.objects.filter(user_id=user_id).exists():
             # This is a broker client user - generate URL for a specific client front-end
 
             if connection.tenant.email_confirmation_url not in EMPTY_VALUES:
@@ -33,15 +36,22 @@ class AccountAdapter(DefaultAccountAdapter):
                     "%s", emailconfirmation.key
                 )
 
-        # Back-end system user or no email confirmation URL configured for this borker
+        # Back-end system user or no email confirmation URL configured for this broker
         # Revert to standard django-allauth implementation.
         return super().get_email_confirmation_url(request, emailconfirmation)
 
     def send_confirmation_mail(self, request, emailconfirmation, signup):
         # Use's django-tenants' 'broker' instead of the standard django 'sites' model.
         activate_url = self.get_email_confirmation_url(request, emailconfirmation)
+
+        try:
+            client = Client.objects.get(user_id=emailconfirmation.email_address.user_id)
+        except Client.DoesNotExist:
+            client = None
+
         ctx = {
             "broker": connection.tenant,
+            "client": client,
             "user": emailconfirmation.email_address.user,
             "activate_url": activate_url,
             "key": emailconfirmation.key,

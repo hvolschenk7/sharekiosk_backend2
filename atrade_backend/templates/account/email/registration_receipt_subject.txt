@@ -1,4 +1,0 @@
-{% load i18n %}
-{% autoescape off %}
-{% blocktrans %}Thank you for registering!{% endblocktrans %}
-{% endautoescape %}

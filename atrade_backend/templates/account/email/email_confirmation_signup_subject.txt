@@ -1,1 +1,4 @@
-{% include "account/email/email_confirmation_subject.txt" %}
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}Thank you for registering!{% endblocktrans %}
+{% endautoescape %}

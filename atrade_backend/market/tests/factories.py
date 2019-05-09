@@ -3,12 +3,7 @@ import datetime
 import factory.fuzzy
 from factory import DjangoModelFactory, Faker
 
-from atrade_backend.market.models import (
-    Security,
-    MarketData,
-    MarketDataEntry,
-    ENTRY_TYPE,
-)
+from atrade_backend.market.models import Security, MarketData, MarketDataEntry
 
 
 class SecurityFactory(DjangoModelFactory):
@@ -53,7 +48,9 @@ class MarketDataEntryFactory(DjangoModelFactory):
     security = factory.SubFactory(SecurityFactory)
 
     price = Faker("pydecimal", left_digits=4, right_digits=0, positive=True)
-    entry_type = factory.fuzzy.FuzzyChoice([choice[0] for choice in ENTRY_TYPE])
+    entry_type = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in MarketDataEntry.TYPE_CHOICES]
+    )
     date = Faker("past_date", start_date="-30d", tzinfo=None)
     time = datetime.time(hour=0, minute=0, second=0)
 
