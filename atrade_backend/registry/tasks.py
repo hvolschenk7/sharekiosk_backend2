@@ -301,7 +301,7 @@ def update_registry_client_record(client_id, broker_registry_id):
         "DWTOverridePerc": client.dwt_percentage,
         "IWTExemptCd": None,  # Not used at the moment.
         "IWTOverridePerc": 0,  # Not used at the moment.
-        # "TaxID": client.juristic_person.tax_number,  # Removed from v 0.9 of the broker API specification
+        "TaxID": client.juristic_person.tax_number,
     }
 
     params = {**params, **extra}
