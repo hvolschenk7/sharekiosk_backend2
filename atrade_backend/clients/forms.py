@@ -92,7 +92,7 @@ class UserForm(NestedModelForm):
         read_only=False,
     ):
 
-        if initial in EMPTY_VALUES:
+        if instance is None and initial in EMPTY_VALUES:
             initial = {"force_password_reset": True}
 
         super().__init__(
@@ -376,7 +376,7 @@ class IndividualClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial in EMPTY_VALUES:
+        if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": 20}
 
         super().__init__(
@@ -415,7 +415,7 @@ class CompanyClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial in EMPTY_VALUES:
+        if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": 20}
 
         super().__init__(
@@ -454,7 +454,7 @@ class TrustClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial in EMPTY_VALUES:
+        if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": 20}
 
         super().__init__(

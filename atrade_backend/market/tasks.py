@@ -16,9 +16,8 @@ from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings, settings
 
-from atrade_backend.clickatell import utils as clickatell_utils
+from atrade_backend.clickatell import tasks
 from atrade_backend.brokers.models import Broker
-from atrade_backend.clickatell.exceptions import MessageSendException
 from atrade_backend.clients.models import MarketOrder, Client
 from atrade_backend.core import utils
 from atrade_backend.core.wtfix import utils as fix_utils
@@ -650,23 +649,14 @@ def update_execution_report(message, order_id, client_id, security_id):
 
     if created and report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
         # Send SMS notifications on trading events.
-        try:
-            side = (
-                "bought" if report.side == ExecutionReport.SIDE_CHOICES.buy else "sold"
-            )
-            broker = connection.tenant
+        side = "bought" if report.side == ExecutionReport.SIDE_CHOICES.buy else "sold"
+        broker = connection.tenant
 
-            clickatell_utils.send_text_message(
-                report.client,
-                f"{broker.name} service desk: you have {side} "
-                f"{utils.round_decimal(Decimal(report.last_quantity), decimals=0)} {report.security.symbol} "
-                f"@ R {utils.round_decimal(Decimal(report.last_price) / 100)}",
-            )
-        except MessageSendException as e:
-            # Catch exception and log SMS errors so that dramatiq task can run to completion regardless.
-            logger.error(
-                f"Error sending trade notification message for order {report.client_order_id} to "
-                f"{report.client}: ({e})."
-            )
+        tasks.send_text_message.send(
+            report.client.id,
+            f"{broker.name} service desk: you have {side} "
+            f"{utils.round_decimal(Decimal(report.last_quantity), decimals=0)} {report.security.symbol} "
+            f"@ R {utils.round_decimal(Decimal(report.last_price) / 100)}",
+        )
 
     return report, created

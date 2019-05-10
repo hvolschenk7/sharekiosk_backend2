@@ -6,7 +6,7 @@
         <tbody>
             <tr>
                 <td>
-                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_short_name %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
+                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone broker_trading_url=broker.trading_url client_name=client.get_short_name client_cell=client.juristic_person.contact.cell_phone username=client.user.username %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
 
                     <p>
                         Your {{ broker_name }} account has been created!
@@ -18,7 +18,16 @@
                         <a href="{{ activate_url }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ activate_url }}</a>
                     </p>
                     <p>
-                        We will let you know as soon as our compliance team has completed the FICA verification process for your account. Please note that you will not be able to trade or make deposits or withdrawals until your account has been FICA'd successfully.
+                        We will let you know as soon as our compliance team has completed the FICA verification process for your account.
+                    </p>
+                    <p>
+                        You can log on to our trading platform at any time to have a look around by navigating to <a href="{{ broker_trading_url }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ broker_trading_url }}</a> and logging in with username '{{ username }}'.
+                    </p>
+                    <p>
+                        If you did not choose a password when you registered your account then a random password will be sent to you via text message at {{ client_cell }}.
+                    </p>
+                    <p>
+                        Please note that you will not be able to trade or make deposits or withdrawals until your account has been FICA'd successfully.
                     </p>
                     <p>
                         Contact our service desk at <a href="mailto:{{ broker_email }}?subject=Account activation query" style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }} should you require further assistance.

@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
 from django.utils.translation import ugettext_lazy as _
 
-from atrade_backend.clickatell import utils
+from atrade_backend.clickatell import tasks
 from atrade_backend.clickatell.exceptions import MessageSendException
 from atrade_backend.core.views import JsonResultResponse
 from ..api.documents import ClickatellDocument
@@ -39,8 +39,8 @@ class OTPAPIViewV1(APIView):
         data = None
         broker = connection.tenant
         try:
-            data = utils.send_text_message(
-                client, f"{broker.name} service desk: your one time pin is {otp}"
+            data = tasks.send_text_message(
+                client.id, f"{broker.name} service desk: your one time pin is {otp}"
             )
             success = True
             message = f"Sent OTP '{otp}' to {client.juristic_person.contact.cell_phone.as_international}."

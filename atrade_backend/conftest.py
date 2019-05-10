@@ -17,7 +17,7 @@ from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
 from atrade_backend.brokers.tests.factories import BrokerFactory
-from atrade_backend.clickatell import utils
+from atrade_backend.clickatell import tasks
 from atrade_backend.clients.tests.factories import (
     IndividualClientFactory,
     IdentifierTypeFixtureFactory,
@@ -115,7 +115,8 @@ def dummy_send_text_message(client, message):
 
 
 def disable_sms_sending():
-    utils.send_text_message = dummy_send_text_message
+    tasks.send_text_message = dummy_send_text_message
+    tasks.send_text_message.send = dummy_send_text_message
 
 
 def dummy_action(*args, **kwargs):

@@ -854,7 +854,7 @@ class TestClientModel:
 
         IndividualClientFactory.create(zanibal_id=None)
 
-        assert "A new client has just signed up" in mail.outbox[0].subject
+        assert "A new client has just signed up" in mail.outbox[1].subject
 
     def test_new_web_client_registration_sends_registration_receipt_email(self):
         group = Group(name=REGISTRATION_ADMIN_GROUP)

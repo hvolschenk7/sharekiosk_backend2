@@ -28,13 +28,14 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
+from faker import Faker
 
 from atrade_backend.brokers.models import RepresentativeID, Broker
 
 from atrade_backend.auth.utils import get_new_client_notification_recipients
 from atrade_backend.core.wtfix import fields
 from atrade_backend.market.models import Security, FIXOrderMixin
-from atrade_backend import registry
+from atrade_backend import registry, clickatell
 from atrade_backend.registry.models import Holdings, Transaction
 from atrade_backend.core import utils
 from atrade_backend.fees import utils as fee_utils
@@ -1353,9 +1354,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             )
 
         new_client_registration = self.pk is None and self.zanibal_id in EMPTY_VALUES
-        new_web_client_registration = (
-            new_client_registration and self.channel == self.CHANNEL_CHOICES.W
+        new_backend_registration = (
+            new_client_registration and self.channel != self.CHANNEL_CHOICES.W
         )
+
+        if new_client_registration is True:
+            # Pre-save: ensure user info is up to date
+            self._update_user_name_info()
 
         super().save(
             force_insert=force_insert,
@@ -1365,18 +1370,28 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         )
 
         if new_client_registration is True:
-            self._update_user_name_info()
+            # Post save: send notification emails
+            self._send_confirmation_email()
             self._send_team_new_account_notification()
 
-        if new_web_client_registration is True:
-            # Post-processing for new web client registration
-            self._send_confirmation_signup_email()
+        if new_backend_registration is True:
+            # Post-processing for new backend client registration
+            self._send_initial_password()
 
         if self.juristic_person.is_newly_ficad and self.user.is_active is True:
             # Account just activated!
             self._send_account_activation_email()
 
         self._update_registry_client_record()
+
+    def _send_initial_password(self):
+        password = Faker().word(ext_word_list=None)
+        get_adapter().set_password(self.user, password)
+
+        clickatell.tasks.send_text_message.send(
+            self.id,
+            f"{connection.tenant.name} service desk: Your initial password is: {password}",
+        )
 
     def _update_registry_client_record(self):
         """
@@ -1398,7 +1413,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             self.user.first_name = self.juristic_person.contact.first_name
             self.user.last_name = self.juristic_person.contact.last_name
 
-    def _send_confirmation_signup_email(self):
+    def _send_confirmation_email(self):
         # Email confirming that registration process has started.
         qs = EmailConfirmation.objects.all_valid()
         qs = qs.select_related("email_address__user")

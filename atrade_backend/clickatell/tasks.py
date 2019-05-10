@@ -1,13 +1,17 @@
 import coreapi
+import dramatiq
 
 from atrade_backend.clickatell.api import transports
 from atrade_backend.clickatell.api.documents import ClickatellDocument
 from atrade_backend.clickatell.exceptions import MessageSendException
+from atrade_backend.clients.models import Client
 from atrade_backend.comments.models import WorkflowComment
 
 
-def send_text_message(client, message):
+@dramatiq.actor(max_retries=5, time_limit=10_000)
+def send_text_message(client_id, message):
 
+    client = Client.objects.select_related().get(id=client_id)
     number = client.juristic_person.contact.cell_phone.as_international
     api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
 

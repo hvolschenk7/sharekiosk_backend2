@@ -13,7 +13,7 @@ from django.db import connection
 from django.utils.translation import ugettext_lazy as _
 from django.urls import reverse
 
-from atrade_backend.clickatell import utils
+from atrade_backend.clickatell import tasks
 from atrade_backend.users.utils import setup_user_email
 
 User = get_user_model()
@@ -97,8 +97,8 @@ class ResetUserPasswordForm(ResetPasswordForm):
             )
 
             for client in user.clients.all():
-                utils.send_text_message(
-                    client,
+                tasks.send_text_message.send(
+                    client.id,
                     f"{broker.name} service desk: A password reset has been requested on your account. If you "
                     f"did not request this change or suspect any fraud please call the service desk.",
                 )
