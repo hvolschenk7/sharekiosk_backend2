@@ -224,7 +224,7 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
 
     if current_datetime < market_open:
         # Too early, wait until market opens
-        return market_open.timestamp() - current_datetime.timestamp()
+        return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
 
     if current_datetime > market_close:
         # Missed it, market already closed!
@@ -235,7 +235,7 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
             # Wait until market opens tomorrow
             market_open += timedelta(days=1)
 
-        return market_open.timestamp() - current_datetime.timestamp()
+        return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
 
 
 def get_foreign_fields(instance):

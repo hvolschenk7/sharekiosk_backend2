@@ -78,7 +78,7 @@ def test_delay_to_market_hours_weekend():
             mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
-                reference_date.timestamp() + utils.delay_to_market_hours()
+                reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
             )
 
             assert wait_until == market_open_monday
@@ -87,7 +87,7 @@ def test_delay_to_market_hours_weekend():
             mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
-                reference_date.timestamp() + utils.delay_to_market_hours()
+                reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
             )
 
             assert wait_until == market_open_monday
@@ -96,7 +96,7 @@ def test_delay_to_market_hours_weekend():
             mock_date.localtime.return_value = reference_date
 
             wait_until = datetime.fromtimestamp(
-                reference_date.timestamp() + utils.delay_to_market_hours()
+                reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
             )
 
             assert wait_until == market_open_monday
@@ -112,7 +112,7 @@ def test_delay_to_market_hours_too_early():
         mock_date.localtime.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
-            reference_date.timestamp() + utils.delay_to_market_hours()
+            reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
         )
 
         assert wait_until == datetime(2018, 10, 18, 9, 0, 0, 0)
@@ -127,6 +127,7 @@ def test_delay_to_market_hours_too_early():
                 market_open_offset=+1000 * 60 * 45,  # 45 mins after market opens
                 market_close_offset=0,
             )
+            / 1_000
         )
 
         assert earliest_date == datetime(2018, 10, 18, 9, 45, 0, 0)
@@ -143,7 +144,7 @@ def test_delay_to_market_hours_too_late():
         mock_date.localtime.return_value = reference_date
 
         wait_until = datetime.fromtimestamp(
-            reference_date.timestamp() + utils.delay_to_market_hours()
+            reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
         )
 
         assert wait_until == datetime(
@@ -160,6 +161,7 @@ def test_delay_to_market_hours_too_late():
                 market_open_offset=0,
                 market_close_offset=-1000 * 60 * 45,  # 45 mins before market closes,
             )
+            / 1_000
         )
 
         assert earliest_date == datetime(
