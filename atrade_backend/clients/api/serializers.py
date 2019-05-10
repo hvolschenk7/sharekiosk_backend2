@@ -932,6 +932,7 @@ class MarketOrderSerializerV1(
             "time_in_force",
             "expire_date",
             "transact_time",
+            "status_text",
             "created",
             "created_by",
             "modified",
