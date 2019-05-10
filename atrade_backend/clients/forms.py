@@ -4,6 +4,7 @@ from crispy_forms.layout import Layout, Fieldset, Field, Div
 from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.validators import EMPTY_VALUES
 from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
 from django.forms.utils import ErrorList
 from django.urls import reverse
@@ -74,6 +75,40 @@ class UserForm(NestedModelForm):
         foreign_key_field = "user"
 
         widgets = {"security_question": autocomplete.ListSelect2()}
+
+    def __init__(
+        self,
+        data=None,
+        files=None,
+        auto_id="id_%s",
+        prefix=None,
+        initial=None,
+        error_class=ErrorList,
+        label_suffix=None,
+        empty_permitted=False,
+        instance=None,
+        parent_instance=None,
+        use_required_attribute=None,
+        read_only=False,
+    ):
+
+        if initial in EMPTY_VALUES:
+            initial = {"force_password_reset": True}
+
+        super().__init__(
+            data=data,
+            files=files,
+            auto_id=auto_id,
+            prefix=prefix,
+            initial=initial,
+            error_class=error_class,
+            label_suffix=label_suffix,
+            empty_permitted=empty_permitted,
+            instance=instance,
+            parent_instance=parent_instance,
+            use_required_attribute=use_required_attribute,
+            read_only=read_only,
+        )
 
     def clean_username(self):
         return self.cleaned_data["username"].lower()  # Always convert to lowercase
@@ -341,10 +376,8 @@ class IndividualClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial is None:
-            initial = {}
-
-        initial.update(dwt_percentage=20)
+        if initial in EMPTY_VALUES:
+            initial = {"dwt_percentage": 20}
 
         super().__init__(
             data=data,
@@ -382,10 +415,8 @@ class CompanyClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial is None:
-            initial = {}
-
-        initial.update(dwt_exemption_code="64F(a)")
+        if initial in EMPTY_VALUES:
+            initial = {"dwt_percentage": 20}
 
         super().__init__(
             data=data,
@@ -423,10 +454,8 @@ class TrustClientForm(ClientForm):
         read_only=False,
     ):
 
-        if initial is None:
-            initial = {}
-
-        initial.update(dwt_percentage=20)
+        if initial in EMPTY_VALUES:
+            initial = {"dwt_percentage": 20}
 
         super().__init__(
             data=data,
