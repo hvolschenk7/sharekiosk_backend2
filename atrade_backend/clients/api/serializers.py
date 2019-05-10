@@ -901,7 +901,6 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
             "quantity_remaining",
             "price",
             "status",
-            "status_text",
             "start_date",
         )
 
@@ -933,6 +932,7 @@ class MarketOrderSerializerV1(
             "time_in_force",
             "expire_date",
             "transact_time",
+            "status_text",
             "created",
             "created_by",
             "modified",
