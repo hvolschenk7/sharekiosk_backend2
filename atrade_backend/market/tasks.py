@@ -648,7 +648,7 @@ def update_execution_report(message, order_id, client_id, security_id):
                 defaults={"amount": float(fee.MiscFeeAmt)},
             )
 
-    if report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+    if created and report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
         # Send SMS notifications on trading events.
         try:
             side = (
