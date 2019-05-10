@@ -1,6 +1,8 @@
 from collections import OrderedDict
 from contextlib import contextmanager
 from decimal import Decimal
+from pathlib import Path
+from shutil import copyfile, move
 
 import coreapi
 import dramatiq
@@ -59,7 +61,7 @@ fake = Faker()
 
 
 @pytest.fixture(scope="session", autouse=True)
-def global_setup():
+def global_setup(request):
     """
     Contains all of the non-database related test setup routines that need to be run at test setup.
     """
@@ -81,6 +83,10 @@ def global_setup():
 
     # Don't try to update registry client records
     disable_registry_updates()
+
+    # Don't perform connection status checks during testing
+    JavaScriptDisabler.disable_connection_status_checks()
+    request.addfinalizer(JavaScriptDisabler.enable_connection_status_checks)
 
 
 def disconnect_signal_listeners():
@@ -141,6 +147,37 @@ def disable_rest_api_actions():
 
 def disable_registry_updates():
     Client._update_registry_client_record = lambda x: None
+
+
+class JavaScriptDisabler:
+    """
+    Fairly hacky way of preventing connection status checks during testing - can't think of better alternative :(
+    Replaces 'project.js' with a version from the 'test' folder that does not include the status checking JavaScript.
+    """
+
+    PROJECT = (
+        Path(settings.ROOT_DIR) / "atrade_backend" / "static" / "js" / "project.js"
+    )
+    PROJECT_BAK = (
+        Path(settings.ROOT_DIR) / "atrade_backend" / "static" / "js" / "project.js.bak"
+    )
+    PROJECT_TEST = (
+        Path(settings.ROOT_DIR)
+        / "atrade_backend"
+        / "static"
+        / "js"
+        / "tests"
+        / "project.js"
+    )
+
+    @classmethod
+    def enable_connection_status_checks(cls):
+        move(cls.PROJECT_BAK, cls.PROJECT)
+
+    @classmethod
+    def disable_connection_status_checks(cls):
+        move(cls.PROJECT, cls.PROJECT_BAK)
+        copyfile(cls.PROJECT_TEST, cls.PROJECT)
 
 
 @pytest.fixture(scope="session")
