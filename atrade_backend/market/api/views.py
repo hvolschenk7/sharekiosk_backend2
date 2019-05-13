@@ -285,18 +285,18 @@ class MarketStatusViewV1(APIView):
             trading_status.status == SecurityTradingStatus.TRADING_STATUS.open
             for trading_status in all_statuses
         ):
-            data = {"status": "caution"}
             return JsonResultResponse(
                 True,
                 "Some securities are not available!",
-                data.update(
-                    {
+                {
+                    **{"status": "caution"},
+                    **{
                         trading_status.security.name: trading_status.status
                         for trading_status in all_statuses
                         if trading_status.status
                         != SecurityTradingStatus.TRADING_STATUS.open
-                    }
-                ),
+                    },
+                },
             )
         else:
             return JsonResultResponse(False, "Market is closed!", {"status": "closed"})
