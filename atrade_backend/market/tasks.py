@@ -148,7 +148,7 @@ def save_market_data_history(*message_keys):
                         "closing_price",
                     ]
 
-                    if any(fields[price] is not None for price in price_fields):
+                    if not any(fields[price] is None for price in price_fields):
                         # We don't save 'None' trading days so that we can fill the history gaps later on
                         # Only care about errors due to pricing information only being partially complete
                         logger.error(
