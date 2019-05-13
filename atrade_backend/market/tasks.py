@@ -487,15 +487,18 @@ def process_cancellation_rejection(message_key):
 
     client_order_id = str(message.OrigClOrdID)
 
-    order = MarketOrder.objects.select_for_update(of=("self",)).get(id=client_order_id)
+    with transaction.atomic():
+        order = MarketOrder.objects.select_for_update(of=("self",)).get(
+            id=client_order_id
+        )
 
-    order.status = message.OrdStatus
-    order.status_text = (
-        f"{message.Text}: {message.CxlRejReason} "
-        f"({argo.ORDER_CANCEL_REJECT_REASONS.get(message.CxlRejReason, 'Unknown')})"
-    )
+        order.status = str(message.OrdStatus)
+        order.status_text = (
+            f"{message.Text}: {message.CxlRejReason} "
+            f"({argo.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
+        )
 
-    order.save()
+        order.save()
 
 
 def update_market_order(message, order_id, client_id, security_id):
