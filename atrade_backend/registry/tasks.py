@@ -294,6 +294,7 @@ def update_registry_client_record(client_id, broker_registry_id):
             client.juristic_person.postal_address.post_code
         ),
         "CountryOfDomicile": str(client.juristic_person.residential_address.country),
+        "Nationality": str(client.juristic_person.residential_address.country),
         "Email": client.juristic_person.contact.email_address,
         "Cell": str(client.juristic_person.contact.cell_phone),
         "FICACompliant": "Y" if client.juristic_person.fica_compliant is True else "N",
