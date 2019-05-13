@@ -7,11 +7,11 @@ psycopg2-binary~=2.8  # https://github.com/psycopg/psycopg2
 
 # Testing
 # ------------------------------------------------------------------------------
-pytest~=4.4  # https://github.com/pytest-dev/pytest
+pytest~=4.5  # https://github.com/pytest-dev/pytest
 pytest-sugar~=0.9  # https://github.com/Frozenball/pytest-sugar
 pytest-socket~=0.3.3  # https://github.com/miketheman/pytest-socket
 pytest-asyncio~=0.10  # https://github.com/pytest-dev/pytest-asyncio
-factory-boy~=2.11  # https://github.com/FactoryBoy/factory_boy
+factory-boy~=2.12  # https://github.com/FactoryBoy/factory_boy
 uuid~=1.0  # http://zesty.ca/python/
 selenium~=3.14  # http://www.seleniumhq.org/
 
@@ -20,7 +20,7 @@ selenium~=3.14  # http://www.seleniumhq.org/
 flake8~=3.7  # https://github.com/PyCQA/flake8
 coverage~=4.5  # https://github.com/nedbat/coveragepy
 black~=19.3b  # https://github.com/ambv/black
-pre-commit~=1.15  # https://pre-commit.com
+pre-commit~=1.16  # https://pre-commit.com
 pyupgrade~=1.16  # https://github.com/asottile/pyupgrade
 
 # Django
