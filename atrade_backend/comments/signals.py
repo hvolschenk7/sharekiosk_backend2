@@ -2,6 +2,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.encoding import force_text
 from django_currentuser.middleware import get_current_authenticated_user
+from django.utils.translation import ugettext_lazy as _
 
 from ..clients.models import (
     Client,
@@ -94,6 +95,10 @@ def log_changes(sender, instance, **kwargs):
         )
 
         for field, values in logged_changes.items():
+            if field == "password":
+                change_log += f"{_('Changed password')}\n"
+                continue
+
             change_log += (
                 f"'{field.capitalize()}' from '{values[0]}' to '{values[1]}'\n"
             )

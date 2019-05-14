@@ -26,6 +26,11 @@ def send_text_message(client_id, message):
             number, data["errorCode"], data["error"], data["errorDescription"]
         )
 
+    # Hide password details
+    if "Your initial password is:" in message:
+        message = message.rsplit(":", maxsplit=1)[0]
+        message += ": <hidden>"
+
     # Always log SMS sending activity
     WorkflowComment.log_workflow_comment(
         client.user, client, f"Sent text message to {number}: {message}"
