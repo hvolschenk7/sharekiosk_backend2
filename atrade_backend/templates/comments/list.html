@@ -15,7 +15,7 @@
                             (<a href="mailto:{{ comment.user_email }}?subject=Changes to {{ comment.content_object }}&body=Your text here for http{% if request.is_secure %}s{% endif %}://{{ request.get_host }}{% get_workflow_comment_permalink object comment %}">{{ comment.user_email }}</a>)
                         {% endif %}
                     </span>
-                    <span class="badge badge-secondary badge-pill">{{ comment.created|naturalday }}</span>
+                    <span class="badge badge-secondary badge-pill">{{ comment.created|date:"D, N j, Y, G:i" }}</span>
                     <br/><a name="c{{ comment.id }}"></a>
                      <a href="{% get_workflow_comment_permalink object comment %}">
                          permalink for entry #{{ forloop.revcounter }}
