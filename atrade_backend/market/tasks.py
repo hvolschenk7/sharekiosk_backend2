@@ -160,8 +160,10 @@ def _update_market_depth(md_update_action, fields):
 
     security_id = fields["security"].id
 
-    current_depth = MarketDataEntry.objects.select_for_update(of=("self",)).filter(
-        security_id=security_id, entry_type=fields["entry_type"]
+    current_depth = (
+        MarketDataEntry.objects.select_for_update(of=("self",))
+        .filter(security_id=security_id, entry_type=fields["entry_type"])
+        .order_by("position_no")
     )
 
     new_depth = list(current_depth)
