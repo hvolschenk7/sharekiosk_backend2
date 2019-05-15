@@ -124,23 +124,37 @@ class CashInstructionQueryset(models.QuerySet):
 
         reconciled_instructions = []
 
-        for instruction in self.processed().all():
+        for instruction in self.filter(
+            status=CashInstruction.STATUS_CHOICES.processed, matched_transaction_id=None
+        ).order_by(
+            "modified"
+        ):  # All unmatched transactions that have been processed by registry, most recent first
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
-                # False matches should only occur if multiple cash instructions for the same amount is submitted on the
-                # same day. Since these transactions will be identical for all practical purposes it should not matter
-                # in which order the transactions are matched?
-                id_, trade_id = (
-                    Transaction.objects.values_list("id", "trade_id").filter(
-                        account_id=instruction.client.account_id,
-                        date__lte=instruction.created,
-                        transaction_type=instruction.instruction_type,
-                        quantity=instruction.amount,
-                        matched_instruction=None,  # Not yet reconciled against other instructions
+                id_, trade_id, description = (
+                    (
+                        Transaction.objects.values_list(
+                            "id", "trade_id", "description"
+                        ).filter(
+                            account_id=instruction.client.account_id,
+                            date__lte=instruction.created,
+                            symbol=Transaction.CASH_SYMBOL,
+                            transaction_type=instruction.instruction_type,
+                            quantity=instruction.amount,
+                            matched_instruction=None,  # Not yet reconciled against other instructions
+                        )
                     )
-                ).first()
+                    .order_by("date")
+                    .first()  # All matching transactions that have not been reconciled yet, most recent first
+                )
             except (TypeError, ValueError):
                 # No match found, continue
+                continue
+
+            if not any(
+                text in description.lower() for text in ["deposit", "withdrawal"]
+            ):
+                # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
                 continue
 
             instruction.status = CashInstruction.STATUS_CHOICES.reconciled
