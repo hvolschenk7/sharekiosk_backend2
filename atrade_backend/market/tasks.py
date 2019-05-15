@@ -568,6 +568,31 @@ def update_market_order(message, order_id, client_id, security_id):
                     # Nothing to do
                     pass
 
+                try:
+                    if (
+                        message.ExecType
+                        == ExecutionReport.EXEC_TYPE_CHOICES.trade_correct
+                    ):
+                        # Order corrected! Use new price and quantity
+                        try:
+                            if message.LastPx is not None:
+                                order.price = int(
+                                    utils.round_decimal(Decimal(message.LastPx.value))
+                                    * 100
+                                )  # Convert price to cents
+                        except TagNotFound:
+                            pass
+
+                        try:
+                            if message.LastQty is not None:
+                                order.quantity = int(message.LastQty)
+                        except TagNotFound:
+                            pass
+
+                except TagNotFound:
+                    # Nothing to do
+                    pass
+
                 order.save()
                 filled_change = Decimal(order.quantity_filled) - Decimal(
                     quantity_filled
@@ -584,7 +609,7 @@ def update_market_order(message, order_id, client_id, security_id):
             order.client.id,
             f"{broker.name} service desk: you have {side} "
             f"{utils.round_decimal(filled_change, decimals=0)} {order.security.symbol} "
-            f"@ R {utils.round_decimal(Decimal(message.LastPx) / 100)}",
+            f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
         )
 
 
