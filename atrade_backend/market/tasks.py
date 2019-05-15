@@ -443,7 +443,10 @@ def process_execution_report(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     try:
-        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.cancelled:
+        if message.ExecType in [
+            ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
+            ExecutionReport.EXEC_TYPE_CHOICES.replaced,
+        ]:
             # MarketOrder ID contained in OrigClOrdID field for cancellation reports
             order_id = str(message.OrigClOrdID)
         else:
