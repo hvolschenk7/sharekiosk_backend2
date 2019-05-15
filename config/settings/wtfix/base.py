@@ -46,7 +46,7 @@ MARKET_DATA_SETTINGS = {
     "PORT": os.getenv("MARKET_DATA_PORT"),
     "SENDER": os.getenv("SENDER"),
     "TARGET": os.getenv("MARKET_DATA_TARGET"),
-    "USERNAME": os.getenv("USERNAME", os.getenv("SENDER")),
+    "USERNAME": os.getenv("USERNAME"),
     "PASSWORD": os.getenv("PASSWORD"),
     # APPS
     "PIPELINE_APPS": [
