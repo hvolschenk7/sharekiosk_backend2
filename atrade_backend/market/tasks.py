@@ -5,7 +5,6 @@ from decimal import Decimal
 import dramatiq
 import redis
 from django import db
-from django.db import connection
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
@@ -517,7 +516,10 @@ def update_market_order(message, order_id, client_id, security_id):
 
     # TODO: Need to activate the correct broker here.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
-    Broker.objects.filter().first().activate()
+    broker = Broker.objects.filter().first()
+    broker.activate()
+
+    filled_change = Decimal(0.00)
 
     with transaction.atomic():
         try:
@@ -537,6 +539,7 @@ def update_market_order(message, order_id, client_id, security_id):
                     id=order_id
                 )
 
+                quantity_filled = order.quantity_filled
                 fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
                 try:
@@ -563,9 +566,21 @@ def update_market_order(message, order_id, client_id, security_id):
                     pass
 
                 order.save()
+                filled_change = order.quantity_filled - quantity_filled
 
         except MarketOrder.DoesNotExist:
             create_historical_market_order(message, client_id, security_id)
+
+    if filled_change > Decimal(0.00):
+        # Send SMS notifications as order is filled.
+        side = "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
+
+        tasks.send_text_message.send(
+            order.client.id,
+            f"{broker.name} service desk: you have {side} "
+            f"{utils.round_decimal(filled_change, decimals=0)} {order.security.symbol} "
+            f"@ R {utils.round_decimal(Decimal(message.LastPx) / 100)}",
+        )
 
 
 def create_historical_market_order(message, client_id, security_id):
@@ -651,17 +666,5 @@ def update_execution_report(message, order_id, client_id, security_id):
                 type=str(fee.MiscFeeType),
                 defaults={"amount": float(fee.MiscFeeAmt)},
             )
-
-    if created and report.exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
-        # Send SMS notifications on trading events.
-        side = "bought" if report.side == ExecutionReport.SIDE_CHOICES.buy else "sold"
-        broker = connection.tenant
-
-        tasks.send_text_message.send(
-            report.client.id,
-            f"{broker.name} service desk: you have {side} "
-            f"{utils.round_decimal(Decimal(report.last_quantity), decimals=0)} {report.security.symbol} "
-            f"@ R {utils.round_decimal(Decimal(report.last_price) / 100)}",
-        )
 
     return report, created
