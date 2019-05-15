@@ -578,8 +578,8 @@ def update_market_order(message, order_id, client_id, security_id):
                             if message.LastPx is not None:
                                 order.price = int(
                                     utils.round_decimal(Decimal(message.LastPx.value))
-                                    * 100
-                                )  # Convert price to cents
+                                    / 100
+                                )  # Convert price to Rands
                         except TagNotFound:
                             pass
 
