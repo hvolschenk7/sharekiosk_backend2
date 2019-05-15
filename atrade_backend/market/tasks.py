@@ -569,7 +569,9 @@ def update_market_order(message, order_id, client_id, security_id):
                     pass
 
                 order.save()
-                filled_change = order.quantity_filled - quantity_filled
+                filled_change = Decimal(order.quantity_filled) - Decimal(
+                    quantity_filled
+                )
 
         except MarketOrder.DoesNotExist:
             create_historical_market_order(message, client_id, security_id)
