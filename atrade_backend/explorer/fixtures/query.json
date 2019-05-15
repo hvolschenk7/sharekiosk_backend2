@@ -1,15 +1,15 @@
 [
-{
-    "model": "explorer.query",
-    "pk": 1,
-    "fields": {
-        "title": "Cash Instruction Approval Report",
-        "sql": "SELECT instruction.modified::date AS \"Date\",\r\n       (u.first_name || ' ' || u.last_name) AS \"Client Name\",\r\n       client.account_id AS \"Client Portfolio Number\",\r\n       (CASE WHEN (instruction.instruction_type = 1) THEN 'Deposit' ELSE 'Withdraw' END)  AS \"Transaction Type\",\r\n       instruction.amount AS \"Amount\",\r\n       bankaccount.account_number AS \"Bank Account Number on System\",\r\n       bank.name AS \"Bank\"\r\nFROM clients_cashinstruction instruction\r\nINNER JOIN clients_client client ON instruction.client_id = client.id\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nINNER JOIN clients_individual individual ON client.id = individual.contact_id\r\nINNER JOIN clients_bankaccount bankaccount ON individual.bank_account_id = bankaccount.id\r\nINNER JOIN clients_bank bank ON bankaccount.bank_name_id = bank.id \r\nWHERE instruction.modified >= $$since:now()$$::date\r\nAND instruction.status in (2, 3)",
-        "description": "A report of cash instructions to coordinate approval of cash transfers to client accounts. This only fetches new instructions made since midnight (that is, instructions made on the current day).",
-        "created_at": "2019-05-06T14:01:39.784Z",
-        "last_run_date": "2019-05-07T16:32:46.335Z",
-        "snapshot": false,
-        "connection": "default"
+    {
+        "model": "explorer.query",
+        "pk": 1,
+        "fields": {
+            "title": "Cash Instruction Approval Report",
+            "sql": "SELECT \r\n\tinstruction.modified AS \"Date\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN contact.first_name || ' ' || contact.last_name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN company.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.name\r\n\tEND AS \"Client Name\",\r\n\tclient.account_id AS \"Client Portfolio Number\",\r\n\t(CASE WHEN (instruction.instruction_type = 1) THEN 'Deposit' ELSE 'Withdraw' END)  AS \"Transaction Type\",\r\n\tinstruction.amount AS \"Amount\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBankAccount.account_number\r\n\tEND AS \"Bank Account Number on System\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBank.name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBank.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBank.name\r\n\tEND AS \"Bank\"\r\nFROM clients_cashinstruction instruction\r\nINNER JOIN clients_client client ON instruction.client_id = client.id\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nLEFT JOIN clients_bankaccount individualBankAccount ON individual.bank_account_id = individualBankAccount.id\r\nLEFT JOIN clients_bank individualBank ON individualBankAccount.bank_name_id = individualBank.id\r\nLEFT JOIN clients_bankaccount companyBankAccount ON company.bank_account_id = companyBankAccount.id\r\nLEFT JOIN clients_bank companyBank ON companyBankAccount.bank_name_id = companyBank.id\r\nLEFT JOIN clients_bankaccount trustBankAccount ON trust.bank_account_id = trustBankAccount.id\r\nLEFT JOIN clients_bank trustBank ON trustBankAccount.bank_name_id = trustBank.id\r\nWHERE instruction.modified >= now()::date\r\nAND instruction.status in (2, 3, 4)",
+            "description": "A report of cash instructions to coordinate approval of cash transfers to client accounts. This only fetches new instructions made since midnight (that is, instructions made on the current day).",
+            "created_at": "2019-05-14T09:03:04.677Z",
+            "last_run_date": "2019-05-14T09:09:14.880Z",
+            "snapshot": false,
+            "connection": "default"
+        }
     }
-}
 ]
