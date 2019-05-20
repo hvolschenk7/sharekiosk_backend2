@@ -1821,6 +1821,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     GOOD_TILL_DATE_CHOICES = Choices(
         ("0", "day", _("Good for today")),
+        ("1", "tomorrow", _("Good until tomorrow")),
         ("7", "one_week", _("Good for one week")),
         ("14", "two_weeks", _("Good for two weeks")),
     )
