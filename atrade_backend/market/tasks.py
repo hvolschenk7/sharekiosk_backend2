@@ -445,7 +445,10 @@ def process_execution_report(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     try:
-        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.cancelled:
+        if message.ExecType in [
+            ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
+            ExecutionReport.EXEC_TYPE_CHOICES.replaced,
+        ]:
             # MarketOrder ID contained in OrigClOrdID field for cancellation reports
             order_id = str(message.OrigClOrdID)
         else:
@@ -572,8 +575,35 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
                     # Nothing to do
                     pass
 
+                try:
+                    if (
+                        message.ExecType
+                        == ExecutionReport.EXEC_TYPE_CHOICES.trade_correct
+                    ):
+                        # Order corrected! Use new price and quantity
+                        try:
+                            if message.LastPx is not None:
+                                order.price = int(
+                                    utils.round_decimal(Decimal(message.LastPx.value))
+                                    / 100
+                                )  # Convert price to Rands
+                        except TagNotFound:
+                            pass
+
+                        try:
+                            if message.LastQty is not None:
+                                order.quantity = int(message.LastQty)
+                        except TagNotFound:
+                            pass
+
+                except TagNotFound:
+                    # Nothing to do
+                    pass
+
                 order.save()
-                filled_change = order.quantity_filled - quantity_filled
+                filled_change = Decimal(order.quantity_filled) - Decimal(
+                    quantity_filled
+                )
 
         except MarketOrder.DoesNotExist:
             create_historical_market_order(message, client_id, security_id)
@@ -586,7 +616,7 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
             order.client.id,
             f"{broker.name} service desk: you have {side} "
             f"{utils.round_decimal(filled_change, decimals=0)} {order.security.symbol} "
-            f"@ R {utils.round_decimal(Decimal(message.LastPx) / 100)}",
+            f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
         )
 
 
