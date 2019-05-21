@@ -99,8 +99,8 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         tag=571,
         db_index=True,
         max_length=50,
-        null=True,
         blank=True,
+        default="",
         help_text=_("Unique trade identifier."),
     )
 
