@@ -428,7 +428,9 @@ def process_status_updates(*message_keys):
                 continue
 
             client_order_id = str(message.ClOrdID)
-            update_market_order(message, client_order_id, client_id, security_id)
+            update_market_order(
+                message, client_order_id, client_id, security_id, force_update=True
+            )  # force_update=True: always update MarketOrders based on mass status updates
 
 
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
@@ -505,7 +507,7 @@ def process_cancellation_rejection(message_key):
         order.save()
 
 
-def update_market_order(message, order_id, client_id, security_id):
+def update_market_order(message, order_id, client_id, security_id, force_update=False):
     """
     Update a market order (most recent transaction time and status info) from the execution report message.
 
@@ -515,6 +517,8 @@ def update_market_order(message, order_id, client_id, security_id):
     :param order_id: The MarketOrder ID that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
+    :param force_update: Whether the market order should always be updated from the message, even if it has a lower
+    sequence number or transaction time (probably only safe if part of a mass status update).
     """
 
     # TODO: Need to activate the correct broker here.
@@ -522,26 +526,29 @@ def update_market_order(message, order_id, client_id, security_id):
     broker = Broker.objects.filter().first()
     broker.activate()
 
+    should_update = False
     filled_change = Decimal(0.00)
 
     with transaction.atomic():
         try:
-            transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
-            # Optimization: Fetch only those fields from the database that are required to test if the order should
-            # be updated. We'll retrieve the full order only if more recent status information is available.
-            order_seq_num, order_transact_time = MarketOrder.objects.values_list(
-                "seq_num", "transact_time"
-            ).get(id=order_id)
+            order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
-            if transact_time.date() >= order_transact_time.date() and (
-                order_seq_num is None or order_seq_num < int(message.seq_num)
-            ):
-                # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
-                # This is a more recent execution report message: update order info
-                order = MarketOrder.objects.select_for_update(of=("self",)).get(
-                    id=order_id
+            if not force_update:
+                # Determine if this ExecutionReport message is more recent than the most recent update to the
+                # MarketOrder
+                transact_time = fix_utils.datetime_from_fix_value(
+                    str(message.TransactTime)
                 )
 
+                # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
+                # 1. ExecutionReport message was sent in the current or a more recent FIX session (by trading day); and
+                # 2. The ExecutionReport message has a higher sequence number than the last message that was used to
+                #    update the order, or the order has never been updated before.
+                should_update = transact_time.date() >= order.transact_time.date() and (
+                    order.seq_num is None or order.seq_num < int(message.seq_num)
+                )
+
+            if force_update or should_update:
                 quantity_filled = order.quantity_filled
                 fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
