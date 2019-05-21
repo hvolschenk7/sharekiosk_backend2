@@ -97,7 +97,7 @@ class Command(BaseCommand):
         scheduler.add_job(
             pull_holdings_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="8", minute="10"
+                day_of_week="mon-fri", hour="7", minute="40"
             ),  # 08:10 on weekdays
             id="pull_holdings",
             max_instances=1,
@@ -108,7 +108,7 @@ class Command(BaseCommand):
         scheduler.add_job(
             get_transactions_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="8", minute="20"
+                day_of_week="mon-fri", hour="7", minute="50"
             ),  # 08:20 on weekdays
             id="get_transactions",
             max_instances=1,
