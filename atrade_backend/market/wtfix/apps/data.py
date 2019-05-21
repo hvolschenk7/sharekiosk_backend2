@@ -146,7 +146,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         return message
 
     @unsync
-    async def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
+    async def send_security_definition_request(self, symbol="^.*$", req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
@@ -154,10 +154,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.SecurityDefinitionRequest),
-            # (Tag.Symbol, symbol),
+            (Tag.Symbol, symbol),
             (Tag.SecurityType, "CS"),
             (Tag.SecurityReqID, req_id),
             (Tag.SecurityRequestType, 3),  # List securities
+            (9951, 3),
         )
 
         self.send(request)  # Non-blocking send
