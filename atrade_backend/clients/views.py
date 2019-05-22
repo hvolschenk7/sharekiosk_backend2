@@ -1117,6 +1117,7 @@ class MarketOrderClientTable(MarketOrderTable):
             "quantity_filled",
             "quantity_remaining",
             "price",
+            "trade_value_estimate",
             "status_text",
             "created_by",
             "transact_time",
