@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django_tenants.utils import get_public_schema_name
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
 from atrade_backend.brokers.models import Broker
@@ -43,10 +44,16 @@ def check_registry_connection():
 def _save_registry_records(records, serializer_class):
     unique_clients = set()
     for entry in records:
-        serializer = serializer_class(data=entry)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        unique_clients.add(serializer.validated_data["account_id"])
+        try:
+            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
+            # so we try to serialize each registry record and just log any failures that occur. These will then
+            # require manual intervention to resolve :(
+            serializer = serializer_class(data=entry)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            unique_clients.add(serializer.validated_data["account_id"])
+        except DRFValidationError as e:
+            logger.error(f"Error trying to save registry record: {entry} ({e}).")
 
     return len(unique_clients)
 
