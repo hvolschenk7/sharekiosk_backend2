@@ -21,11 +21,11 @@ class SecurityQueryset(models.QuerySet):
 
 
 class ExecutionReportQueryset(models.QuerySet):
-    def filter_client_reports_by_date(
+    def contract_notes(
         self, client_id, start: datetime.datetime = None, end: datetime.datetime = None
     ):
         """
-        Convenience method for filtering client reports.
+        Convenience method for filtering ExecutionReports that can be used as contract notes.
 
         :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
         :param start: The start date to filter or None for from inception.
@@ -33,16 +33,18 @@ class ExecutionReportQueryset(models.QuerySet):
 
         :return: A Queryset meeting the above criteria, sorted by date.
         """
-        from atrade_backend.clients.models import MarketOrder
+
+        from atrade_backend.market.models_import_conflicts import ExecutionReport
 
         queries = [
             Q(client_id=client_id)
             & Q(
                 status__in=[
-                    MarketOrder.STATUS_CHOICES.filled,
-                    MarketOrder.STATUS_CHOICES.partially_filled,
+                    ExecutionReport.STATUS_CHOICES.filled,
+                    ExecutionReport.STATUS_CHOICES.partially_filled,
                 ]
             )
+            & Q(exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared)
         ]
 
         if start is not None:

@@ -1015,7 +1015,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
 
         report_ids = ExecutionReport.objects.values(
             "id", "client_order_id"
-        ).filter_client_reports_by_date(
+        ).contract_notes(
             self.client.id,
             input_serializer.validated_data["start"],
             input_serializer.validated_data["end"],
