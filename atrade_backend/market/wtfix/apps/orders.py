@@ -1,6 +1,7 @@
 import logging
 import uuid
 
+from django.conf import settings
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -53,7 +54,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
             (Tag.Account, "*"),
-            (Tag.ExDestination, "4AXT Showcase"),
+            (Tag.ExDestination, settings.EX_DESTINATION),
             (Tag.TradeRequestID, req_id),
             (Tag.TradeRequestType, 0),  # All securities
         )
@@ -70,7 +71,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
             (Tag.Account, "*"),
-            (Tag.ExDestination, "4AXT Showcase"),
+            (Tag.ExDestination, settings.EX_DESTINATION),
             (Tag.MassStatusReqID, req_id),
             (Tag.MassStatusReqType, 7),  # All securities
         )

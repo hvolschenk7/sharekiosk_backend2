@@ -457,6 +457,7 @@ DRAMATIQ_BROKER = {
 
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
+EX_DESTINATION = os.getenv("EX_DESTINATION", "4AXT Showcase")
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
