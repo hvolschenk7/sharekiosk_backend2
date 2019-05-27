@@ -687,7 +687,7 @@ def update_execution_report(message, order_id, client_id, security_id):
         report, created = ExecutionReport.objects.update_or_create(
             client_order_id=order_id,
             order_id=defaults.pop("order_id", None),
-            trade_report_id=defaults.pop("trade_report_id", ""),
+            trade_report_id__in=[defaults.pop("trade_report_id", ""), ""],
             defaults=defaults,
         )
 
