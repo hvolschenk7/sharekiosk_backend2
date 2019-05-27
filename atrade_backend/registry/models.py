@@ -374,6 +374,7 @@ class Transaction(TimeStampedModel):
     trade_id = models.CharField(
         _("trade ID"),
         max_length=36,
+        blank=True,  # No trade ID provided for interest allocations, off-market trades, etc.
         help_text=_(
             "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
             "will be provided."
