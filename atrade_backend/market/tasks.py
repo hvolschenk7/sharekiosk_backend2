@@ -473,7 +473,9 @@ def process_execution_report(message_key):
             logger.error(e)
         return
 
-    update_execution_report(message, order_id, client_id, security_id)
+    if str(message.ExecType) == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+        # Only save 'cleared' execution reports and associated fees
+        update_execution_report(message, order_id, client_id, security_id)
 
     if Tag.MassStatusReqID not in message:
         # Not part of a mass status request, also update market order.
