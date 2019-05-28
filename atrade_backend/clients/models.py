@@ -1991,7 +1991,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if delay == 0:
                 message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
             else:
-                market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
+                market_open_time = localtime + datetime.timedelta(milliseconds=delay)
                 message = (
                     f"Submitted for processing at {localtime:%H:%M:%S} for when "
                     f"the market opens {naturalday(market_open_time)}."
@@ -2068,7 +2068,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     )
                 else:
                     market_open_time = localtime + datetime.timedelta(
-                        minutes=delay / 60
+                        milliseconds=delay
                     )
                     message = (
                         f"Submitted for cancellation at {localtime:%H:%M:%S} for when "
