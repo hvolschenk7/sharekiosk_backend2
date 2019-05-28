@@ -1013,9 +1013,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
         input_serializer.is_valid(raise_exception=True)
 
-        report_ids = ExecutionReport.objects.values(
-            "id", "client_order_id"
-        ).contract_notes(
+        report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
             self.client.id,
             input_serializer.validated_data["start"],
             input_serializer.validated_data["end"],
@@ -1078,7 +1076,7 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
     def generate_contract_details(self, order_id):
 
         reports = ExecutionReport.objects.values("id", "client_order_id").filter(
-            # Selection criteria must be the same as ExecutionReport.queries.contract_notes
+            # Selection criteria must be the same as ExecutionReport.queries.cleared
             client_order_id=order_id,
             status__in=[
                 ExecutionReport.STATUS_CHOICES.filled,

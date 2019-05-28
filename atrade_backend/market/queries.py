@@ -21,11 +21,13 @@ class SecurityQueryset(models.QuerySet):
 
 
 class ExecutionReportQueryset(models.QuerySet):
-    def contract_notes(
+    def cleared(
         self, client_id, start: datetime.datetime = None, end: datetime.datetime = None
     ):
         """
-        Convenience method for filtering ExecutionReports that can be used as contract notes.
+        Convenience method for filtering ExecutionReports for 'completed' legs of a trade:
+            1. the trade has cleared
+            2. it is in a filled or partially filled state
 
         :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
         :param start: The start date to filter or None for from inception.
