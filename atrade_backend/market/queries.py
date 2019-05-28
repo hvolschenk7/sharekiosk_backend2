@@ -22,7 +22,13 @@ class SecurityQueryset(models.QuerySet):
 
 class ExecutionReportQueryset(models.QuerySet):
     def cleared(
-        self, client_id, start: datetime.datetime = None, end: datetime.datetime = None
+        self,
+        client_id,
+        *,
+        side: str = None,
+        security_id: str = None,
+        start: datetime.datetime = None,
+        end: datetime.datetime = None,
     ):
         """
         Convenience method for filtering ExecutionReports for 'completed' legs of a trade:
@@ -30,6 +36,8 @@ class ExecutionReportQueryset(models.QuerySet):
             2. it is in a filled or partially filled state
 
         :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
+        :param side: Buy / sell side
+        :param security_id: The ID of the Security
         :param start: The start date to filter or None for from inception.
         :param end: End date for filter, or None for high date.
 
@@ -48,6 +56,12 @@ class ExecutionReportQueryset(models.QuerySet):
             )
             & Q(exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared)
         ]
+
+        if side is not None:
+            queries.append(Q(side=side))
+
+        if security_id is not None:
+            queries.append(Q(security_id=security_id))
 
         if start is not None:
             if end is not None:
