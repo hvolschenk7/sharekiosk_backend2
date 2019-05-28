@@ -230,36 +230,6 @@ class MarketOrderQueryset(models.QuerySet):
             | Q(status=MarketOrder.STATUS_CHOICES.submitted)
         )
 
-    def weighted_average_price(self, client_id, security_id):
-        """
-        :return: The weighted average price in Rands
-        """
-        from atrade_backend.clients.models import MarketOrder
-
-        orders = (
-            self.values_list("order_id", "average_price", "quantity_filled")
-            .filter(
-                client=client_id,
-                security_id=security_id,
-                side=MarketOrder.SIDE_CHOICES.buy,
-            )
-            .exclude(
-                Q(status=MarketOrder.STATUS_CHOICES.replaced)
-                | Q(average_price=None)
-                | Q(quantity_filled=None)
-            )
-        )
-
-        total_quantity = Decimal(0.00)
-        total_price = Decimal(0.00)
-
-        for order_id, average_price, quantity_filled in orders:
-            if order_id:  # Only consider orders that have been submitted to the market.
-                total_quantity += quantity_filled
-                total_price += quantity_filled * average_price
-
-        return total_price / total_quantity if total_quantity > 0.00 else Decimal(0.00)
-
     def filter_client_orders_by_status_and_date(
         self,
         client_id,

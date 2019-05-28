@@ -724,9 +724,9 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
-            vwap = MarketOrder.objects.weighted_average_price(
-                client.id, holdings.security_id
-            )
+            vwap = (
+                ExecutionReport.vwap(holdings.security_id, client.id) / 100
+            )  # Convert to Rands
 
             cost_value = holdings.balance * vwap
             gain = current_value - cost_value
@@ -1015,8 +1015,8 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
             self.client.id,
-            input_serializer.validated_data["start"],
-            input_serializer.validated_data["end"],
+            start=input_serializer.validated_data["start"],
+            end=input_serializer.validated_data["end"],
         )
 
         return report_ids
