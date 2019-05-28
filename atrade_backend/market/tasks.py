@@ -686,16 +686,19 @@ def update_execution_report(message, order_id, client_id, security_id):
     with transaction.atomic():
         report, created = ExecutionReport.objects.update_or_create(
             client_order_id=order_id,
-            order_id=defaults.pop("order_id", None),
-            trade_report_id=defaults.pop("trade_report_id", ""),
+            order_id=defaults.pop("order_id", None),  # Order IDs cannot change
+            trade_report_id__in=[
+                defaults.get("trade_report_id", ""),
+                "",
+            ],  # Always update trade report IDs
             defaults=defaults,
         )
 
         try:
             fees = message.NoMiscFees
         except TagNotFound:
-            # No fees available for this execution report - skip fee creation.
-            return
+            # Early return: no fees available for this execution report - skip fee creation.
+            return report, created
 
         for fee in fees.instances:
             Fee.objects.update_or_create(

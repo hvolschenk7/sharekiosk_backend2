@@ -1078,7 +1078,13 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
     def generate_contract_details(self, order_id):
 
         reports = ExecutionReport.objects.values("id", "client_order_id").filter(
-            client_order_id=order_id
+            # Selection criteria must be the same as ExecutionReport.queries.contract_notes
+            client_order_id=order_id,
+            status__in=[
+                ExecutionReport.STATUS_CHOICES.filled,
+                ExecutionReport.STATUS_CHOICES.partially_filled,
+            ],
+            exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,  # Only generate contract notes for 'cleared' trades
         )
 
         if reports.count() == 0:
