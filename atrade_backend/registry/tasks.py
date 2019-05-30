@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 # Don't retry - next scheduled check should only be 60 seconds away
-@dramatiq.actor(max_retries=0, time_limit=30000)
+@dramatiq.actor(max_retries=0, time_limit=30_000)
 def check_registry_connection():
     """
     Check the status of the connection to the 4AX registry.
