@@ -58,8 +58,8 @@ def _save_registry_records(records, serializer_class):
     return len(unique_clients)
 
 
-# Retry while market is open, timeout after 5 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
+# Retry while market is open, timeout after 10 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
 def pull_holdings(*args, broker_id=None, account_ids=None):
     """
@@ -104,8 +104,8 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
     return count
 
 
-# Retry while market is open, timeout after 5 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
+# Retry while market is open, timeout after 10 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
 def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
     """
