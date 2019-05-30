@@ -202,6 +202,42 @@ def _update_market_depth(md_update_action, fields):
             raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
 
 
+def update_market_data_entries(message):
+    security_id = str(message.SecurityID)
+    md_entries = message[Tag.NoMDEntries]
+
+    for idx, fields in enumerate(
+        MarketDataEntry.get_field_defaults_from_fieldmap(message)
+    ):
+
+        entry_type = fields["entry_type"]
+        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
+
+        if entry_type in [
+            MarketDataEntry.TYPE_CHOICES.bid,
+            MarketDataEntry.TYPE_CHOICES.offer,
+        ]:
+            _update_market_depth(md_update_action, fields)
+            continue
+
+        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+            MarketDataEntry.objects.filter(
+                security_id=security_id, entry_type=entry_type
+            ).delete()
+        else:
+            # Always provide a default position_no so that we can enforce 'unique-together' constraints.
+            position_no = fields.pop("position_no", 0)
+            if position_no is None:
+                position_no = 0
+
+            MarketDataEntry.objects.update_or_create(
+                security_id=security_id,
+                entry_type=entry_type,
+                position_no=position_no,
+                defaults=fields,
+            )
+
+
 @dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_snapshot(message_key):
     """
@@ -214,7 +250,6 @@ def save_market_data_snapshot(message_key):
     message = decoders.from_json(redis_.get(message_key))
 
     security_id = str(message.SecurityID)
-    md_entries = message[Tag.NoMDEntries]
 
     with transaction.atomic():
         if message.type == str(MsgType.MarketDataSnapshotFullRefresh):
@@ -227,36 +262,7 @@ def save_market_data_snapshot(message_key):
                 ],
             ).delete()
 
-        for idx, fields in enumerate(
-            MarketDataEntry.get_field_defaults_from_fieldmap(message)
-        ):
-
-            entry_type = fields["entry_type"]
-            md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
-
-            if entry_type in [
-                MarketDataEntry.TYPE_CHOICES.bid,
-                MarketDataEntry.TYPE_CHOICES.offer,
-            ]:
-                _update_market_depth(md_update_action, fields)
-                continue
-
-            if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
-                MarketDataEntry.objects.filter(
-                    security_id=security_id, entry_type=entry_type
-                ).delete()
-            else:
-                # Always provide a default position_no so that we can enforce 'unique-together' constraints.
-                position_no = fields.pop("position_no", 0)
-                if position_no is None:
-                    position_no = 0
-
-                MarketDataEntry.objects.update_or_create(
-                    security_id=security_id,
-                    entry_type=entry_type,
-                    position_no=position_no,
-                    defaults=fields,
-                )
+        update_market_data_entries(message)
 
 
 @dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)

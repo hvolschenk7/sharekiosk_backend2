@@ -1,6 +1,7 @@
 import uuid
 from datetime import date, datetime
 
+from django.db import transaction
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -13,6 +14,7 @@ from wtfix.protocol.common import MsgType, Tag
 from atrade_backend.core import utils
 from atrade_backend.market import tasks
 from atrade_backend.market.models import Security
+from atrade_backend.market.tasks import update_market_data_entries
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -128,10 +130,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @unsync
     @on(MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
-        message_key = BaseStore.get_key(
-            self._session_app.session_id, self._session_app.target, message.seq_num
-        )
-        tasks.save_market_data_snapshot.send(message_key)
+        # TODO: We shouldn't be doing I/O related processing synchronously in the FIX pipeline
+        # Need to implemented a better mechanism for guaranteeing message processing order.
+        if message.type == str(MsgType.MarketDataIncrementalRefresh):
+            # Incremental refreshes need to be performed synchronously so that market depth updates (bids / offers)
+            # can be processed in the correct order.
+            with transaction.atomic():
+                update_market_data_entries(message)
+        else:
+            message_key = BaseStore.get_key(
+                self._session_app.session_id, self._session_app.target, message.seq_num
+            )
+            tasks.save_market_data_snapshot.send(message_key)
 
         return message
 
