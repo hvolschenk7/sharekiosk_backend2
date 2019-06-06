@@ -64,4 +64,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 unsync==1.2  # https://github.com/alex-sherman/unsync
 # TODO: Revert to official release once v0.9.0 is released.
 git+git://github.com/jcass77/WTFIX.git
-#wtfix==0.9.0  # https://github.com/jcass77/WTFIX
+#wtfix==0.12.0  # https://github.com/jcass77/WTFIX
