@@ -199,13 +199,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             ],
         )
 
+        full_refresh_template = "*"
+        for message_type, template in self.pipeline.settings.GROUP_TEMPLATES[
+            Tag.NoMDEntries
+        ].items():
+            if MsgType.MarketDataSnapshotFullRefresh in message_type:
+                full_refresh_template = template
+
         request[Tag.NoMDEntryTypes] = Group(
             (Tag.NoMDEntryTypes, 2),
             (Tag.MDEntryType, 2),
             (Tag.MDEntryType, "h"),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries][
-                MsgType.MarketDataSnapshotFullRefresh
-            ],
+            template=full_refresh_template,
         )
 
         request[9956] = 1  # OHCL interval
