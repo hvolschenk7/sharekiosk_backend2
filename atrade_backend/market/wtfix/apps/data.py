@@ -229,7 +229,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym]["*"],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request.NoMDEntryTypes = Group(
