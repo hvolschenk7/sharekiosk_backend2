@@ -1,0 +1,257 @@
+{% load static i18n humanize %}
+{% include "html-head.html" %}
+
+<style>
+    @page {
+        @bottom-center {
+            content: "Page "counter(page) " of "counter(pages);
+        }
+    }
+
+    * {
+        font-family: Helvetica, sans-serif;
+        color: #212121;
+        font-size: 7pt;
+    }
+
+    .header-image {
+        height: 30px;
+    }
+
+    .right {
+        text-align: right;
+    }
+
+    .flex {
+        display: flex;
+        flex-direction: row;
+
+    }
+
+    .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .justify-content-center {
+        justify-content: center;
+    }
+
+    .alert {
+        text-align: center;
+        width: 100%;
+        padding: 7px;
+        border: 1px solid #bdbdbd;
+    }
+
+    table {
+        width: 100%;
+        border-spacing: 0;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background-color: #eeeeee;
+    }
+
+    tr {
+        /* border-top: 1px solid #bdbdbd; */
+        /* border-bottom: 1px solid #bdbdbd; */
+    }
+
+    th {
+        padding: 7px;
+        border: 1px solid #bdbdbd;
+    }
+
+    td {
+        padding: 7px;
+        /* border-bottom: 1px solid #bdbdbd; */
+        /* border-top: 1px solid #bdbdbd; */
+        border: 1px solid #bdbdbd;
+    }
+
+    .right {
+        text-align: right;
+    }
+</style>
+
+{% block content %}
+
+<div class="right">
+    <img class="header-image right" src="http://atrade.co.za/wp-content/uploads/2017/08/Atrade_logo_blue.png" alt="A-Trade Logo" />
+</div>
+<br>
+<br>
+
+<div class="flex justify-content-between">
+    <strong>CLIENT STATEMENT</strong>
+    <strong>{{ start_date | date:"M d, Y" }} - {{ end_date | date:"M d, Y" }}</strong>
+</div>
+
+<p><strong>{{ contact.first_name }} {{ contact.last_name }}</strong></p>
+
+<br>
+<br>
+
+<hr>
+<div class="flex justify-content-between">
+    <span>Client ID: {{ client_id }}</span>
+    <span>{{ date | date:"M d, Y" }}</span>
+</div>
+<hr>
+
+<br>
+<br>
+
+<div class="flex justify-content-center">
+    <strong>CASH SUMMARY</strong>
+</div>
+
+<br>
+
+<table>
+    <thead>
+        <tr>
+            <th>Opening Balance as of {{ start_date | date:"M d, Y" }}</th>
+            <th>Closing Balance as of {{ end_date | date:"M d, Y" }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td class="right">R {{ opening_balance | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ closing_balance | floatformat:2 | intcomma }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<br>
+<br>
+
+<div class="flex justify-content-center">
+    <strong>SECURITY SUMMARY</strong>
+</div>
+
+<br>
+
+<table>
+    <thead>
+        <tr>
+            <th rowspan="2">Security</th>
+            <th colspan="3">Opening Balance as of {{ start_date | date:"M d, Y" }}</th>
+            <th colspan="3">Closing Balance as of {{ end_date | date:"M d, Y" }}</th>
+        </tr>
+        <tr>
+            <th>Securities</th>
+            <th>Price *</th>
+            <th>Market Value *</th>
+            <th>Securities</th>
+            <th>Price *</th>
+            <th>Market Value *</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for security in securities_summary %}
+        <tr>
+            <td>{{ security.symbol }}</td>
+            <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
+            <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<br>
+<em>* Price and valuation are dependent on market prices.</em>
+
+<br>
+<br>
+
+<div class="flex justify-content-center">
+    <strong>CASH ACCOUNT DETAILED VIEW</strong>
+</div>
+
+<br>
+
+{% if cash_transactions %}
+<table>
+    <thead>
+        <tr>
+            <th>Transaction Date</th>
+            <th>Transaction</th>
+            <th>Transaction Value</th>
+            <th>Balance</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for transaction in cash_transactions %}
+        <tr>
+            <td>{{ transaction.date | date:"M d, Y" }}</td>
+            <td>{{ transaction.description }}</td>
+            <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+            <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="alert">No cash transactions found during this period.</div>
+{% endif %}
+
+<br>
+<br>
+
+<div class="flex justify-content-center">
+    <strong>SECURITY ACCOUNT DETAILED VIEW</strong>
+</div>
+
+<br>
+
+{% if security_transactions %}
+{% for security in security_transactions %}
+
+<div class="flex justify-content-center">
+    <strong>{{ security.symbol }}</strong>
+</div>
+
+<br>
+
+{% if security.transactions %}
+<table>
+    <thead>
+        <tr>
+            <th>Transaction Date</th>
+            <th>Transaction</th>
+            <th>Price</th>
+            <th>Transaction Value</th>
+            <th>Balance</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for transaction in security.transactions %}
+        <tr>
+            <td>{{ transaction.date | date:"M d, Y" }}</td>
+            <td>{{ transaction.description }}</td>
+            <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+            <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
+            <td class="right">{{ transaction.balance | floatformat:2 | intcomma }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="alert">No {{ security.symbol }} transactions found during this period.</div>
+{% endif %}
+
+<br>
+<br>
+{% endfor %}
+
+{% else %}
+<div class="alert">No security transactions found found.</div>
+{% endif %}
+
+
+{% endblock content %}

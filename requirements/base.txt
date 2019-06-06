@@ -59,6 +59,9 @@ django-sundial==1.0.6  # https://github.com/charettes/django-sundial
 djangorestframework==3.9.4  # https://github.com/encode/django-rest-framework
 coreapi==2.3.3  # https://github.com/core-api/python-client
 
+# PDF generation
+weasyprint==47
+
 # FIX client
 # ------------------------------------------------------------------------------
 unsync==1.2  # https://github.com/alex-sherman/unsync
