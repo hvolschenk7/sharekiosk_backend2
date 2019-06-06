@@ -2,7 +2,9 @@
 
 The following news item was published at {{ sending_time }} for {{ symbol }}:
 
-{{ headline }}: {{ text }} - <a href="{{ url_link }}">{{ url_link }}</a>
+{{ headline }}: {{ news_headline }}
+
+{{ text }} - <a href="{{ url_link }}">{{ url_link }}</a>
 
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
