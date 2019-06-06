@@ -66,21 +66,13 @@ MARKET_DATA_SETTINGS = {
     "GROUP_TEMPLATES": {
         # Security Definition (d)
         Tag.NoSecurityAltID: {
-            MsgType.SecurityDefinition: [Tag.SecurityAltID, Tag.SecurityAltIDSource]
+            "*": [Tag.SecurityAltID, Tag.SecurityAltIDSource]
         },  # Security display name
         Tag.DerivativeSymbolSfx: {
-            MsgType.SecurityDefinition: [
-                Tag.DerivativeSecurityIDSource,
-                Tag.DerivativeSecurityID,
-            ]
+            "*": [Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID]
         },  # Derivative ID
         Tag.NoEvents: {
-            MsgType.SecurityDefinition: [
-                Tag.EventType,
-                Tag.EventDate,
-                Tag.EventTime,
-                Tag.UnitOfMeasureQty,
-            ]
+            "*": [Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty]
         },  # Events
         Tag.NoRelatedSym: {
             # Historical Market Data Request (V)
@@ -88,12 +80,10 @@ MARKET_DATA_SETTINGS = {
             # News (B)
             MsgType.News: [Tag.Symbol],
         },
-        Tag.NoMDEntryTypes: {MsgType.MarketDataRequest: [Tag.MDEntryType]},
+        Tag.NoMDEntryTypes: {"*": [Tag.MDEntryType]},
         # Market Data Request (V), Market Data Snapshot (W), Market Data Incremental Refresh (X)
         Tag.NoMDEntries: {
-            f"{MsgType.MarketDataRequest}"
-            f"{MsgType.MarketDataSnapshotFullRefresh}"
-            f"{MsgType.MarketDataIncrementalRefresh}": [
+            "*": [
                 Tag.MDEntryType,
                 Tag.MDEntryPx,
                 Tag.MDEntrySize,
@@ -127,7 +117,7 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     # Execution Report (8)
-    Tag.NoMiscFees: {MsgType.ExecutionReport: [Tag.MiscFeeAmt, Tag.MiscFeeType]}  # Fees
+    Tag.NoMiscFees: {"*": [Tag.MiscFeeAmt, Tag.MiscFeeType]}  # Fees
 }
 
 CONNECTIONS = {
