@@ -683,15 +683,12 @@ def create_historical_market_order(message, client_id, security_id):
         "price": 0,  # Default to 0.
     }
 
-    order_details.update(
-        {
-            field: value
-            for field, value in MarketOrder.get_field_defaults_from_fieldmap(
-                message
-            ).items()
-            if value
-        }
-    )
+    for field, value in MarketOrder.get_field_defaults_from_fieldmap(message).items():
+        if value:
+            if field == "price":
+                value = float(value) / 100  # Convert price to Rands
+
+            order_details[field] = value
 
     return MarketOrder.objects.create(**order_details)
 
