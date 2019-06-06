@@ -82,8 +82,12 @@ MARKET_DATA_SETTINGS = {
                 Tag.UnitOfMeasureQty,
             ]
         },  # Events
-        # Historical Market Data Request (V)
-        Tag.NoRelatedSym: {(MsgType.MarketDataRequest,): [Tag.SecurityID]},
+        Tag.NoRelatedSym: {
+            # Historical Market Data Request (V)
+            (MsgType.MarketDataRequest,): [Tag.SecurityID],
+            # News (B)
+            (MsgType.News,): [Tag.Symbol],
+        },
         Tag.NoMDEntryTypes: {(MsgType.MarketDataRequest,): [Tag.MDEntryType]},
         # Market Data Snapshot (W), Market Data Incremental Refresh (X)
         Tag.NoMDEntries: {
