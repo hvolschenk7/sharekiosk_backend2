@@ -241,6 +241,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             ],
         )
 
+        market_data_request_template = "*"
+        for message_type, template in self.pipeline.settings.GROUP_TEMPLATES[
+            Tag.NoMDEntries
+        ].items():
+            if MsgType.MarketDataRequest in message_type:
+                market_data_request_template = template
+
         request.NoMDEntryTypes = Group(
             (Tag.NoMDEntryTypes, 12),
             # (Tag.MDEntryType, "l"),  # Previous close
@@ -256,9 +263,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MDEntryType, "1"),  # Offer
             (Tag.MDEntryType, "X"),  # 52 week high
             (Tag.MDEntryType, "W"),  # 52 week low
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries][
-                MsgType.MarketDataRequest
-            ],
+            template=market_data_request_template,
         )
 
         self.send(request)  # Non-blocking send
