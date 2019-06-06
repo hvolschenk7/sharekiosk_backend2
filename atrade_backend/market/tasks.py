@@ -4,6 +4,7 @@ import textwrap
 from decimal import Decimal
 import dramatiq
 import redis
+from allauth.account.adapter import get_adapter
 from django import db
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -15,9 +16,10 @@ from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 from wtfix.conf import settings as wtfix_settings, settings
 
+from atrade_backend.auth.utils import get_exchange_news_recipients
 from atrade_backend.clickatell import tasks
 from atrade_backend.brokers.models import Broker
-from atrade_backend.clients.models import MarketOrder, Client
+from atrade_backend.clients.models import MarketOrder, Client, JuristicPersonModel
 from atrade_backend.core import utils
 from atrade_backend.core.wtfix import utils as fix_utils
 from atrade_backend.core.models import ConnectionStatus
@@ -33,7 +35,7 @@ from atrade_backend.market.wtfix.protocol import argo
 logger = logging.getLogger(__name__)
 
 
-FIX_MSG_SAVE_TIMEOUT = 300_000  # 5 minutes
+FIX_MSG_SAVE_TIMEOUT = EMAIL_SEND_TIMEOUT = 300_000  # 5 minutes
 
 
 # Don't retry - next scheduled check should only be 60 seconds away
@@ -113,6 +115,41 @@ def save_security_trading_status(message_key):
         logger.error(
             f"Error trying to save security trading status using fields {fields}: {e}."
         )
+
+
+@dramatiq.actor(time_limit=EMAIL_SEND_TIMEOUT)
+def send_exchange_news_notification(message_key):
+
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    message = decoders.from_json(redis_.get(message_key))
+
+    brokers = Broker.objects.all()
+
+    for broker in brokers:
+        broker.activate()
+
+        # Email notifying team members that a news item has been published on the exchange
+
+        ctx = {
+            "broker": broker,
+            "sending_time": str(message.OrigTime, "(no timestamp available"),
+            "symbol": str(message.get(Tag.Symbol, "(no symbol provided")),
+            "headline": str(message.get(Tag.Headline, "(no headline provided)")),
+            "text": str(message.get(Tag.Text, "(no text)")),
+            "url_link": str(message.get(Tag.URLLink, "(no link provided)")),
+        }
+
+        email_template = "market/email/exchange_news_team_notification"
+
+        users = get_exchange_news_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+
+            get_adapter().send_mail(email_template, user.email, ctx)
 
 
 # TODO: Update to use bulk update once django 2.2 is released.

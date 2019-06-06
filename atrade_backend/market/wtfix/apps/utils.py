@@ -1,8 +1,11 @@
 import logging
+
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.store import BaseStore
 from wtfix.protocol.common import MsgType
 
+from atrade_backend.market import tasks
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +34,12 @@ class SentinelApp(MessageTypeHandlerApp):
     @on(MsgType.News)
     async def on_news(self, message):
         if str(message.Headline) not in ["EXCHANGE_LOGON", "EXCHANGE_LOGOUT"]:
-            # Report on anything other than login / logout messages.
-            logger.error(f"{self.name}: Unhandled news message ({message:t}).")
+            # Send notifications on anything other than login / logout messages.
+            message_key = BaseStore.get_key(
+                self._session_app.session_id, self._session_app.target, message.seq_num
+            )
+
+            tasks.send_exchange_news_notification.send(message_key)
 
         return message
 
