@@ -129,15 +129,18 @@ def send_exchange_news_notification(message_key):
         broker.activate()
 
         # Email notifying team members that a news item has been published on the exchange
+        url_link = str(message.get(Tag.URLLink, "(no link provided)"))
+        if len(url_link) == 0:
+            url_link = "(no link provided)"
 
         ctx = {
             "broker": broker,
             "sending_time": str(message.get(Tag.OrigTime, "(no timestamp available")),
-            "symbol": str(message.get(Tag.Symbol, "(no symbol provided")),
+            "symbol": str(message.get(Tag.Symbol, "(no symbol provided)")),
             "headline": str(message.get(Tag.Headline, "(no headline provided)")),
             "news_headline": str(message.get(10081, "(no headline provided)")),
             "text": str(message.get(Tag.Text, "(no text)")),
-            "url_link": str(message.get(Tag.URLLink, "(no link provided)")),
+            "url_link": url_link,
         }
 
         email_template = "market/email/exchange_news_team_notification"
