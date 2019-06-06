@@ -2,6 +2,7 @@ import logging
 
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.protocol.common import MsgType
 
@@ -13,6 +14,17 @@ logger = logging.getLogger(__name__)
 class SentinelApp(MessageTypeHandlerApp):
 
     name = "sentinel"
+
+    def __init__(self, name, *args, **kwargs):
+        super().__init__(name, *args, **kwargs)
+
+        self._session_app = None
+
+    @unsync
+    async def initialize(self, *args, **kwargs):
+        self._session_app = self.pipeline.apps[
+            ClientSessionApp.name
+        ]  # Micro-optimization: store local reference
 
     @unsync
     @on(MsgType.Reject)
