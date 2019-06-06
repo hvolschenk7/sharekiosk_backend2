@@ -194,14 +194,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request[Tag.NoMDEntryTypes] = Group(
             (Tag.NoMDEntryTypes, 2),
             (Tag.MDEntryType, 2),
             (Tag.MDEntryType, "h"),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request[9956] = 1  # OHCL interval
@@ -227,7 +231,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request.NoMDEntryTypes = Group(
@@ -245,7 +251,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MDEntryType, "1"),  # Offer
             (Tag.MDEntryType, "X"),  # 52 week high
             (Tag.MDEntryType, "W"),  # 52 week low
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries][
+                MsgType.MarketDataRequest
+            ],
         )
 
         self.send(request)  # Non-blocking send
