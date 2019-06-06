@@ -204,7 +204,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MDEntryType, 2),
             (Tag.MDEntryType, "h"),
             template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries][
-                MsgType.MarketDataRequest
+                MsgType.MarketDataSnapshotFullRefresh
             ],
         )
 

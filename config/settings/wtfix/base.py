@@ -91,7 +91,7 @@ MARKET_DATA_SETTINGS = {
         Tag.NoMDEntryTypes: {MsgType.MarketDataRequest: [Tag.MDEntryType]},
         # Market Data Snapshot (W), Market Data Incremental Refresh (X)
         Tag.NoMDEntries: {
-            MsgType.MarketDataSnapshotFullRefresh: [
+            f"{MsgType.MarketDataSnapshotFullRefresh}{MsgType.MarketDataIncrementalRefresh}": [
                 Tag.MDEntryType,
                 Tag.MDEntryPx,
                 Tag.MDEntrySize,
