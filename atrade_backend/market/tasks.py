@@ -132,7 +132,7 @@ def send_exchange_news_notification(message_key):
 
         ctx = {
             "broker": broker,
-            "sending_time": str(message.OrigTime, "(no timestamp available"),
+            "sending_time": str(message.get(Tag.OrigTime, "(no timestamp available")),
             "symbol": str(message.get(Tag.Symbol, "(no symbol provided")),
             "headline": str(message.get(Tag.Headline, "(no headline provided)")),
             "news_headline": str(message.get(10081, "(no headline provided)")),
