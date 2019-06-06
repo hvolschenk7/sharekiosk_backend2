@@ -1,10 +1,8 @@
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from django.utils import timezone
 
-from atrade_backend.core import utils
 from atrade_backend.market.tests.factories import SecurityFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
@@ -126,37 +124,6 @@ class TestMarketOrderQueryset:
         MarketOrderFactory.create_batch(3, status=MarketOrder.STATUS_CHOICES.submitted)
 
         assert len(MarketOrder.objects.in_processing()) == 5
-
-    def test_weighted_average_price(self):
-        MarketOrder.objects.all().delete()  # Ensure that there are no order left over from other tests.
-
-        security = SecurityFactory.create()
-        client = CompanyClientFactory.create()
-        MarketOrderFactory.create(  # Buy 10
-            client=client,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            status=MarketOrder.STATUS_CHOICES.filled,
-            order_id="123",
-            average_price=Decimal(10.00),
-            quantity_filled=Decimal(10),
-        )
-
-        MarketOrderFactory.create(  # buy 20
-            client=client,
-            security=security,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            status=MarketOrder.STATUS_CHOICES.filled,
-            order_id="abc",
-            average_price=Decimal(20.00),
-            quantity_filled=Decimal(20),
-        )
-
-        assert utils.round_decimal(
-            MarketOrder.objects.weighted_average_price(client.id, security.id)
-        ) == utils.round_decimal(
-            (Decimal(10.00) * Decimal(10) + Decimal(20.00) * Decimal(20)) / Decimal(30)
-        )
 
     def test_touched_orders(self):
 

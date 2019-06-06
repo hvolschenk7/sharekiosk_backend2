@@ -37,6 +37,8 @@ USE_I18N = True
 USE_L10N = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-tz
 USE_TZ = True
+# https://docs.djangoproject.com/en/dev/ref/settings/#locale-paths
+LOCALE_PATHS = [Path(ROOT_DIR) / "locale"]
 
 # DATABASES
 # ------------------------------------------------------------------------------
@@ -256,6 +258,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "sundial.middleware.TimezoneMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -454,6 +457,7 @@ DRAMATIQ_BROKER = {
 
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
+EX_DESTINATION = os.getenv("EX_DESTINATION", "4AXT Showcase")
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"

@@ -143,6 +143,8 @@ class MarketOrderTable(tables.Table):
 
     quantity_remaining = columns.Column(verbose_name=_("Remaining"))
 
+    trade_value_estimate = columns.Column(verbose_name=_("Estimate"))
+
     status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 
     created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
@@ -175,6 +177,7 @@ class MarketOrderTable(tables.Table):
             "quantity_filled",
             "quantity_remaining",
             "price",
+            "trade_value_estimate",
             "status_text",
             "created_by",
             "transact_time",
@@ -217,6 +220,9 @@ class MarketOrderTable(tables.Table):
         return utils.render_value(value, decimals=0)
 
     def render_price(self, value):
+        return utils.render_value(value)
+
+    def render_trade_value_estimate(self, value):
         return utils.render_value(value)
 
 

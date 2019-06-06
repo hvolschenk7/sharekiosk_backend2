@@ -247,7 +247,7 @@
             "modified_by": 1,
             "type": "Letter of authority",
             "filter_string": null,
-            "required": false,
+            "required": true,
             "juristic_person_type": []
         }
     },
@@ -313,9 +313,9 @@
         "fields": {
             "start": "2017-01-01",
             "end": null,
-            "created_by": 1,
+            "created_by": null,
             "modified_by": 1,
-            "type": "Minimum disclosure certificate",
+            "type": "Disclosure certificate",
             "filter_string": null,
             "required": false,
             "juristic_person_type": []

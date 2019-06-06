@@ -315,7 +315,7 @@ class CashInstructionUpdateView(
         if delay == 0:
             message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
         else:
-            market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
+            market_open_time = localtime + datetime.timedelta(milliseconds=delay)
             message = (
                 f"Submitted for processing at {localtime} for when "
                 f"the market opens {naturalday(market_open_time)}."
@@ -1117,6 +1117,7 @@ class MarketOrderClientTable(MarketOrderTable):
             "quantity_filled",
             "quantity_remaining",
             "price",
+            "trade_value_estimate",
             "status_text",
             "created_by",
             "transact_time",

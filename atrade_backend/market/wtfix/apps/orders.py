@@ -1,5 +1,7 @@
+import logging
 import uuid
 
+from django.conf import settings
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -12,6 +14,9 @@ from atrade_backend.core import utils
 from atrade_backend.market import tasks
 
 
+logger = logging.getLogger(__name__)
+
+
 class OrderManagementServerApp(MessageTypeHandlerApp):
 
     name = "order_management_server"
@@ -22,6 +27,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         super().__init__(name, *args, **kwargs)
 
         self._status_updates = []
+        self._execution_reports = []
         self._mass_status_req_id = None
 
         self._session_app = None
@@ -48,7 +54,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
             (Tag.Account, "*"),
-            (Tag.ExDestination, "4AXT Showcase"),
+            (Tag.ExDestination, settings.EX_DESTINATION),
             (Tag.TradeRequestID, req_id),
             (Tag.TradeRequestType, 0),  # All securities
         )
@@ -65,7 +71,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
             (Tag.Account, "*"),
-            (Tag.ExDestination, "4AXT Showcase"),
+            (Tag.ExDestination, settings.EX_DESTINATION),
             (Tag.MassStatusReqID, req_id),
             (Tag.MassStatusReqType, 7),  # All securities
         )
@@ -86,13 +92,31 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     # Part of a response to the mass status update request that was submitted at logon.
                     if bool(message.LastRptRequested) is True:
                         # All statuses received - done
+                        logger.debug(f"{self.name}: All status updates received!")
+
                         self._mass_status_req_id = None
+
+                        if len(self._status_updates) > 0:
+                            logger.debug(
+                                f"{self.name}: Processing {len(self._status_updates)} status updates..."
+                            )
 
                         for batch_keys in utils.chunks(
                             self._status_updates, OrderManagementServerApp.BATCH_SIZE
                         ):
                             tasks.process_status_updates.send(*batch_keys)
+
                         self._status_updates.clear()
+
+                        if len(self._execution_reports) > 0:
+                            logger.debug(
+                                f"{self.name}: Processing {len(self._execution_reports)} queued ExecutionReports..."
+                            )
+
+                        for key in self._execution_reports:
+                            tasks.process_execution_report.send(key)
+
+                        self._execution_reports.clear()
 
                         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
                             # New session, also do mass trade capture report request
@@ -101,13 +125,20 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     else:
                         # Queue status updates until all have been received
                         self._status_updates.append(message_key)
+                        logger.debug(
+                            f"{self.name}: Queueing status update {message.seq_num} until all updates "
+                            f"have been received..."
+                        )
 
             except TagNotFound:
-                # Not part of the mass status request
-                tasks.process_execution_report.send(message_key)
+                # Not part of the mass status request, queue for processing
+                logger.debug(
+                    f"{self.name}: Queueing ExecutionReport {message.seq_num} while mass status update is in "
+                    f"progress..."
+                )
+                self._execution_reports.append(message_key)
         else:
             # Normal execution report
-            # TODO: should these be queued if a mass status update is being processed?
             tasks.process_execution_report.send(message_key)
 
         return message

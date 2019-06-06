@@ -64,8 +64,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_registry_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="6-20", minute="*"
-            ),  # Every minute on weekdays between 6am and 8 pm
+                day_of_week="mon-fri", hour="6-23", minute="*"
+            ),  # Every minute on weekdays between 6am and 11:59 pm
             id="check_registry_connection",
             max_instances=1,
             replace_existing=True,
@@ -75,8 +75,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_mds_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="6-20", minute="*"
-            ),  # Every minute on weekdays between 6am and 8 pm
+                day_of_week="mon-fri", hour="6-17", minute="*"
+            ),  # Every minute on weekdays between 6am and 5:59 pm
             id="check_mds_connection",
             max_instances=1,
             replace_existing=True,
@@ -86,8 +86,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             check_oms_connection_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="6-20", minute="*"
-            ),  # Every minute on weekdays between 6am and 8 pm
+                day_of_week="mon-fri", hour="6-17", minute="*"
+            ),  # Every minute on weekdays between 6am and 5:59 pm
             id="check_oms_connection",
             max_instances=1,
             replace_existing=True,
@@ -97,8 +97,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             pull_holdings_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="45"
-            ),  # 19:45 on weekdays
+                day_of_week="mon-fri", hour="19", minute="40"
+            ),  # 19:40 on weekdays
             id="pull_holdings",
             max_instances=1,
             replace_existing=True,
@@ -108,8 +108,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             get_transactions_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="50"
-            ),  # 19:50 on weekdays
+                day_of_week="mon-fri", hour="19", minute="42"
+            ),  # 19:42 on weekdays
             id="get_transactions",
             max_instances=1,
             replace_existing=True,

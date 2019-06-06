@@ -8,7 +8,7 @@ from distutils.util import strtobool
 from pathlib import Path
 
 from dotenv import load_dotenv
-from wtfix.protocol.common import Tag
+from wtfix.protocol.common import Tag, MsgType
 
 load_dotenv()
 
@@ -46,7 +46,7 @@ MARKET_DATA_SETTINGS = {
     "PORT": os.getenv("MARKET_DATA_PORT"),
     "SENDER": os.getenv("SENDER"),
     "TARGET": os.getenv("MARKET_DATA_TARGET"),
-    "USERNAME": os.getenv("USERNAME", os.getenv("SENDER")),
+    "USERNAME": os.getenv("USERNAME"),
     "PASSWORD": os.getenv("PASSWORD"),
     # APPS
     "PIPELINE_APPS": [
@@ -65,35 +65,36 @@ MARKET_DATA_SETTINGS = {
     # REPEATING GROUPS
     "GROUP_TEMPLATES": {
         # Security Definition (d)
-        Tag.NoSecurityAltID: [
-            Tag.SecurityAltID,
-            Tag.SecurityAltIDSource,
-        ],  # Security display name
-        Tag.DerivativeSymbolSfx: [
-            Tag.DerivativeSecurityIDSource,
-            Tag.DerivativeSecurityID,
-        ],  # Derivative ID
-        Tag.NoEvents: [
-            Tag.EventType,
-            Tag.EventDate,
-            Tag.EventTime,
-            Tag.UnitOfMeasureQty,
-        ],  # Events
-        # Historical Market Data Request (V)
-        Tag.NoRelatedSym: [Tag.SecurityID],
-        Tag.NoMDEntryTypes: [Tag.MDEntryType],
-        # Market Data Snapshot (W), Market Data Incremental Refresh (X)
-        Tag.NoMDEntries: [
-            Tag.MDEntryType,
-            Tag.MDEntryPx,
-            Tag.MDEntrySize,
-            Tag.MDEntryDate,
-            Tag.MDEntryTime,
-            Tag.MDUpdateAction,
-            Tag.OpenCloseSettlFlag,
-            Tag.NumberOfOrders,
-            Tag.MDEntryPositionNo,
-        ],  # Market data
+        Tag.NoSecurityAltID: {
+            "*": [Tag.SecurityAltID, Tag.SecurityAltIDSource]
+        },  # Security display name
+        Tag.DerivativeSymbolSfx: {
+            "*": [Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID]
+        },  # Derivative ID
+        Tag.NoEvents: {
+            "*": [Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty]
+        },  # Events
+        Tag.NoRelatedSym: {
+            # Historical Market Data Request (V)
+            MsgType.MarketDataRequest: [Tag.SecurityID],
+            # News (B)
+            MsgType.News: [Tag.Symbol],
+        },
+        Tag.NoMDEntryTypes: {"*": [Tag.MDEntryType]},
+        # Market Data Request (V), Market Data Snapshot (W), Market Data Incremental Refresh (X)
+        Tag.NoMDEntries: {
+            "*": [
+                Tag.MDEntryType,
+                Tag.MDEntryPx,
+                Tag.MDEntrySize,
+                Tag.MDEntryDate,
+                Tag.MDEntryTime,
+                Tag.MDUpdateAction,
+                Tag.OpenCloseSettlFlag,
+                Tag.NumberOfOrders,
+                Tag.MDEntryPositionNo,
+            ]
+        },  # Market data
     },
 }
 
@@ -116,7 +117,7 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     # Execution Report (8)
-    Tag.NoMiscFees: [Tag.MiscFeeAmt, Tag.MiscFeeType]  # Fees
+    Tag.NoMiscFees: {"*": [Tag.MiscFeeAmt, Tag.MiscFeeType]}  # Fees
 }
 
 CONNECTIONS = {

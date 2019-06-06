@@ -1,6 +1,7 @@
 import uuid
 from datetime import date, datetime
 
+from django.db import transaction
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -13,6 +14,7 @@ from wtfix.protocol.common import MsgType, Tag
 from atrade_backend.core import utils
 from atrade_backend.market import tasks
 from atrade_backend.market.models import Security
+from atrade_backend.market.tasks import update_market_data_entries
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -128,10 +130,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @unsync
     @on(MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
-        message_key = BaseStore.get_key(
-            self._session_app.session_id, self._session_app.target, message.seq_num
-        )
-        tasks.save_market_data_snapshot.send(message_key)
+        # TODO: We shouldn't be doing I/O related processing synchronously in the FIX pipeline
+        # Need to implemented a better mechanism for guaranteeing message processing order.
+        if message.type == str(MsgType.MarketDataIncrementalRefresh):
+            # Incremental refreshes need to be performed synchronously so that market depth updates (bids / offers)
+            # can be processed in the correct order.
+            with transaction.atomic():
+                update_market_data_entries(message)
+        else:
+            message_key = BaseStore.get_key(
+                self._session_app.session_id, self._session_app.target, message.seq_num
+            )
+            tasks.save_market_data_snapshot.send(message_key)
 
         return message
 
@@ -146,7 +156,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         return message
 
     @unsync
-    async def send_security_definition_request(self, symbol=b"^.*$", req_id=None):
+    async def send_security_definition_request(self, symbol="^.*$", req_id=None):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
@@ -154,10 +164,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.SecurityDefinitionRequest),
-            # (Tag.Symbol, symbol),
+            (Tag.Symbol, symbol),
             (Tag.SecurityType, "CS"),
             (Tag.SecurityReqID, req_id),
             (Tag.SecurityRequestType, 3),  # List securities
+            (9951, 3),
         )
 
         self.send(request)  # Non-blocking send
@@ -183,14 +194,16 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request[Tag.NoMDEntryTypes] = Group(
             (Tag.NoMDEntryTypes, 2),
             (Tag.MDEntryType, 2),
             (Tag.MDEntryType, "h"),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries]["*"],
         )
 
         request[9956] = 1  # OHCL interval
@@ -216,7 +229,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         request.NoRelatedSym = Group(
             (Tag.NoRelatedSym, 1),
             (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
+                MsgType.MarketDataRequest
+            ],
         )
 
         request.NoMDEntryTypes = Group(
@@ -234,7 +249,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.MDEntryType, "1"),  # Offer
             (Tag.MDEntryType, "X"),  # 52 week high
             (Tag.MDEntryType, "W"),  # 52 week low
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries],
+            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries]["*"],
         )
 
         self.send(request)  # Non-blocking send

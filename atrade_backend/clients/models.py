@@ -12,7 +12,7 @@ from django.core import validators
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -1938,23 +1938,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         return fees
 
     @cached_property
-    def fees_accrued(self):
-        from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
-
-        report_ids = ExecutionReport.objects.values_list("id", flat=True).filter(
-            order_id=self.order_id
-        )
-
-        fees_so_far = Fee.objects.filter(execution_report_id__in=report_ids).aggregate(
-            Sum("amount")
-        )["amount__sum"]
-
-        if fees_so_far is None:
-            fees_so_far = Decimal(0.00)
-
-        return fees_so_far
-
-    @cached_property
     def trade_value_estimate(self):
         try:
             quantity = Decimal(self.quantity)
@@ -2008,7 +1991,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if delay == 0:
                 message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
             else:
-                market_open_time = localtime + datetime.timedelta(minutes=delay / 60)
+                market_open_time = localtime + datetime.timedelta(milliseconds=delay)
                 message = (
                     f"Submitted for processing at {localtime:%H:%M:%S} for when "
                     f"the market opens {naturalday(market_open_time)}."
@@ -2085,7 +2068,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     )
                 else:
                     market_open_time = localtime + datetime.timedelta(
-                        minutes=delay / 60
+                        milliseconds=delay
                     )
                     message = (
                         f"Submitted for cancellation at {localtime:%H:%M:%S} for when "

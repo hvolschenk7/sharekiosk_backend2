@@ -734,9 +734,9 @@ class ClientPortfolioAPIViewV1(APIView):
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
-            vwap = MarketOrder.objects.weighted_average_price(
-                client.id, holdings.security_id
-            )
+            vwap = (
+                ExecutionReport.vwap(holdings.security_id, client.id) / 100
+            )  # Convert to Rands
 
             cost_value = holdings.balance * vwap
             gain = current_value - cost_value
@@ -1023,12 +1023,10 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
         input_serializer.is_valid(raise_exception=True)
 
-        report_ids = ExecutionReport.objects.values(
-            "id", "client_order_id"
-        ).filter_client_reports_by_date(
+        report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
             self.client.id,
-            input_serializer.validated_data["start"],
-            input_serializer.validated_data["end"],
+            start=input_serializer.validated_data["start"],
+            end=input_serializer.validated_data["end"],
         )
 
         return report_ids
@@ -1088,7 +1086,13 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
     def generate_contract_details(self, order_id):
 
         reports = ExecutionReport.objects.values("id", "client_order_id").filter(
-            client_order_id=order_id
+            # Selection criteria must be the same as ExecutionReport.queries.cleared
+            client_order_id=order_id,
+            status__in=[
+                ExecutionReport.STATUS_CHOICES.filled,
+                ExecutionReport.STATUS_CHOICES.partially_filled,
+            ],
+            exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,  # Only generate contract notes for 'cleared' trades
         )
 
         if reports.count() == 0:

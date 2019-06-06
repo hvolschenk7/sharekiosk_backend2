@@ -2,6 +2,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Sum
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 
@@ -99,8 +100,8 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         tag=571,
         db_index=True,
         max_length=50,
-        null=True,
         blank=True,
+        default="",
         help_text=_("Unique trade identifier."),
     )
 
@@ -123,6 +124,44 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
     objects = ExecutionReportQueryset.as_manager()
 
     change_tracker = AuditedModelFieldTracker()
+
+    @classmethod
+    def vwap(cls, security_id, client_id):
+        """
+        Given a security and client ID, calculates the volume weighted average price per share (VWAP), including fees,
+        that the client paid for each share.
+
+        :param security_id: The ID of the security
+        :param client_id: The client ID
+        :return: VWAP per share, inclusive of fees, in cents.
+        """
+
+        cleared_buys = ExecutionReport.objects.values_list(
+            "id", "quantity_filled", "price"
+        ).cleared(
+            client_id, side=ExecutionReport.SIDE_CHOICES.buy, security_id=security_id
+        )
+
+        total_quantity = Decimal(0.00)
+        total_cost = Decimal(0.00)
+
+        for report_id, quantity_filled, price in cleared_buys:
+            total_quantity += quantity_filled
+            total_price = quantity_filled * price
+            fees = (
+                Fee.objects.filter(execution_report_id=report_id).aggregate(
+                    Sum("amount")
+                )["amount__sum"]
+                * 100
+            )
+
+            total_cost += total_price + fees
+
+        return (
+            utils.round_decimal(total_cost / total_quantity, decimals=0)
+            if total_quantity > 0.00
+            else Decimal(0.00)
+        )
 
 
 class Fee(AuditedModel):

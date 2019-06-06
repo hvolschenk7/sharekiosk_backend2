@@ -21,29 +21,47 @@ class SecurityQueryset(models.QuerySet):
 
 
 class ExecutionReportQueryset(models.QuerySet):
-    def filter_client_reports_by_date(
-        self, client_id, start: datetime.datetime = None, end: datetime.datetime = None
+    def cleared(
+        self,
+        client_id,
+        *,
+        side: str = None,
+        security_id: str = None,
+        start: datetime.datetime = None,
+        end: datetime.datetime = None,
     ):
         """
-        Convenience method for filtering client reports.
+        Convenience method for filtering ExecutionReports for 'completed' legs of a trade:
+            1. the trade has cleared
+            2. it is in a filled or partially filled state
 
         :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
+        :param side: Buy / sell side
+        :param security_id: The ID of the Security
         :param start: The start date to filter or None for from inception.
         :param end: End date for filter, or None for high date.
 
         :return: A Queryset meeting the above criteria, sorted by date.
         """
-        from atrade_backend.clients.models import MarketOrder
+
+        from atrade_backend.market.models_import_conflicts import ExecutionReport
 
         queries = [
             Q(client_id=client_id)
             & Q(
                 status__in=[
-                    MarketOrder.STATUS_CHOICES.filled,
-                    MarketOrder.STATUS_CHOICES.partially_filled,
+                    ExecutionReport.STATUS_CHOICES.filled,
+                    ExecutionReport.STATUS_CHOICES.partially_filled,
                 ]
             )
+            & Q(exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared)
         ]
+
+        if side is not None:
+            queries.append(Q(side=side))
+
+        if security_id is not None:
+            queries.append(Q(security_id=security_id))
 
         if start is not None:
             if end is not None:

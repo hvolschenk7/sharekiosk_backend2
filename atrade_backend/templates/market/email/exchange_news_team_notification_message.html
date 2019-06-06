@@ -1,0 +1,26 @@
+{% extends "email-template.html" %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td>
+                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone %}<span style="font-weight: 500; color: #adb5bd">Dear {{ user_name }},</span><br />
+
+                    <p>
+                        The following news item was published at {{ sending_time }} for {{ symbol }}:
+                    </p>
+                    <p>
+                        <span style="font-weight: 500;">{{ headline }}: {{ news_headline }}</span>
+                    </p>
+                    <p>
+                        {{ text }} - <a href="{{ url_link }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ url_link }}</a>
+                    </p>
+                    {% endblocktrans %}{% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}

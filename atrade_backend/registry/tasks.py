@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django_tenants.utils import get_public_schema_name
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
 from atrade_backend.brokers.models import Broker
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 # Don't retry - next scheduled check should only be 60 seconds away
-@dramatiq.actor(max_retries=0, time_limit=30000)
+@dramatiq.actor(max_retries=0, time_limit=30_000)
 def check_registry_connection():
     """
     Check the status of the connection to the 4AX registry.
@@ -43,16 +44,22 @@ def check_registry_connection():
 def _save_registry_records(records, serializer_class):
     unique_clients = set()
     for entry in records:
-        serializer = serializer_class(data=entry)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        unique_clients.add(serializer.validated_data["account_id"])
+        try:
+            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
+            # so we try to serialize each registry record and just log any failures that occur. These will then
+            # require manual intervention to resolve :(
+            serializer = serializer_class(data=entry)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            unique_clients.add(serializer.validated_data["account_id"])
+        except DRFValidationError as e:
+            logger.error(f"Error trying to save registry record: {entry} ({e}).")
 
     return len(unique_clients)
 
 
-# Retry while market is open, timeout after 5 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
+# Retry while market is open, timeout after 10 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
 def pull_holdings(*args, broker_id=None, account_ids=None):
     """
@@ -97,8 +104,8 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
     return count
 
 
-# Retry while market is open, timeout after 5 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=300_000)
+# Retry while market is open, timeout after 10 minutes
+@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
 def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
     """
