@@ -382,15 +382,15 @@ class Transaction(TimeStampedModel):
     )
 
     @classmethod
-    def get_opening_balance(cls, client_id, start_date, end_date):
+    def get_opening_balance(cls, client_id, at_date):
         return cls.objects.filter(
-            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=start_date
+            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"]
 
     @classmethod
-    def get_closing_balance(cls, client_id, start_date, end_date):
+    def get_closing_balance(cls, client_id, at_date):
         return cls.objects.filter(
-            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=end_date
+            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"]
 
     class Meta:

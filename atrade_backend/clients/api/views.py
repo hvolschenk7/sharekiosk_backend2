@@ -1,8 +1,10 @@
 import abc
+import logging
+import time
 from collections import defaultdict
 from decimal import Decimal
 import datetime
-from weasyprint import HTML, CSS
+from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
@@ -53,8 +55,11 @@ from ..models import Client, CashInstruction, MarketOrder
 from .utils import (
     get_securities_summary,
     get_cash_transactions,
-    get_security_transactions
+    get_security_transactions,
 )
+
+logger = logging.getLogger(__name__)
+
 
 class CancelClientOrderAPIViewV1(GenericAPIView):
     """
@@ -1149,9 +1154,8 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
 
-class StatementView(
-    APIView
-):
+
+class StatementView(APIView):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1161,37 +1165,52 @@ class StatementView(
 
         client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_opening_balance(client.client_id, start_date, end_date)
-        closing_balance = Transaction.get_closing_balance(client.client_id, start_date, end_date)
-        securities_summary = get_securities_summary(client.client_id, start_date, end_date, opening_balance, closing_balance)
-        cash_transactions = get_cash_transactions(client.client_id, start_date, end_date, opening_balance)
-        security_transactions = get_security_transactions(client.client_id, start_date, end_date, securities_summary)
+        opening_balance = Transaction.get_opening_balance(client.client_id, start_date)
+        closing_balance = Transaction.get_closing_balance(client.client_id, end_date)
+        securities_summary = get_securities_summary(
+            client.client_id, start_date, end_date
+        )
+        cash_transactions = get_cash_transactions(
+            client.client_id, start_date, end_date, opening_balance=opening_balance
+        )
+        security_transactions = get_security_transactions(
+            client.client_id, start_date, end_date, securities_summary
+        )
 
         return {
-            'contact': client.juristic_person.contact,
-            'client_id': client.client_id,
-            'date': datetime.date.today(),
-            'start_date': start_date,
-            'end_date': end_date,
-            'opening_balance': opening_balance,
-            'closing_balance': closing_balance,
-            'securities_summary': securities_summary.values(),
-            'cash_transactions': cash_transactions,
-            'security_transactions': security_transactions
+            "contact": client.juristic_person.contact,
+            "client_id": client.client_id,
+            "date": datetime.date.today(),
+            "start_date": start_date,
+            "end_date": end_date,
+            "opening_balance": opening_balance,
+            "closing_balance": closing_balance,
+            "securities_summary": securities_summary.values(),
+            "cash_transactions": cash_transactions,
+            "security_transactions": security_transactions,
         }
 
     def get(self, request, *args, **kwargs):
-        start_date = datetime.datetime.strptime(self.request.query_params['start'], "%d/%m/%Y" )
-        end_date = datetime.datetime.strptime(self.request.query_params['end'], "%d/%m/%Y" )
+        start_date = datetime.datetime.strptime(
+            self.request.query_params["start"], "%d/%m/%Y"
+        )
+        end_date = datetime.datetime.strptime(
+            self.request.query_params["end"], "%d/%m/%Y"
+        )
 
+        time1 = time.time()
         context = self.get_context_data(start_date, end_date)
 
-        template = render_to_string('clients/statement.html', context)
+        template = render_to_string("clients/statement.html", context)
         html = HTML(string=template, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
-        response = HttpResponse(pdf, content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="statement.pdf"'
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        time2 = time.time()
+
+        logger.debug(f"Generating PDF took {(time2 - time1)} seconds.")
         return response
+
 
 statement_view = StatementView.as_view()

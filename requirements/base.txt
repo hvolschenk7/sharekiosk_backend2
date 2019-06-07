@@ -1,3 +1,5 @@
+# General
+# ------------------------------------------------------------------------------
 pytz==2019.1  # https://github.com/stub42/pytz
 python-slugify==3.0.2  # https://github.com/un33k/python-slugify
 Pillow==6.0.0  # https://github.com/python-pillow/Pillow
@@ -9,8 +11,6 @@ phonenumbers==8.10.11  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==5.0.4  # https://github.com/jd/tenacity
 python-dotenv==0.10.2  # https://github.com/theskumar/python-dotenv
 shortuuid==0.5.0  # https://github.com/skorokithakis/shortuuid
-# TODO: implement state machine for market order state transitions?
-# state_machine==0.2.10  # https://github.com/jtushman/state_machine
 
 # Dramatiq
 dramatiq==1.6.0  # https://github.com/Bogdanp/dramatiq
@@ -24,6 +24,9 @@ faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
 xlsxwriter==1.1.6  # https://github.com/jmcnamara/XlsxWriter
+
+# PDF generation
+weasyprint==47  # https://github.com/Kozea/WeasyPrint
 
 # Django
 # ------------------------------------------------------------------------------
@@ -58,9 +61,6 @@ django-sundial==1.0.6  # https://github.com/charettes/django-sundial
 # Django REST Framework
 djangorestframework==3.9.4  # https://github.com/encode/django-rest-framework
 coreapi==2.3.3  # https://github.com/core-api/python-client
-
-# PDF generation
-weasyprint==47
 
 # FIX client
 # ------------------------------------------------------------------------------
