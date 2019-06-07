@@ -8,7 +8,7 @@ from wtfix.core import utils
 from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.pipeline import BasePipeline
-from wtfix.protocol.common import Tag
+from wtfix.protocol.common import Tag, MsgType
 
 
 @pytest.fixture
@@ -63,6 +63,7 @@ def d_msg():
     Security Definition message (MsgType "d")
     """
     security_definition_message = generic_message_factory(
+        (Tag.MsgType, MsgType.SecurityDefinition),
         (Tag.Currency, "ZAR"),
         (Tag.SecurityID, "1000000001"),
         (Tag.Quantity, 100_000_000),

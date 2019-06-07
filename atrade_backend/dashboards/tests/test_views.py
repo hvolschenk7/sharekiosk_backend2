@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
+from atrade_backend.brokers.models import Broker
 from ...clients.tests.factories import (
     IndividualClientFactory,
     IdentifierTypeFixtureFactory,
@@ -30,10 +31,10 @@ class TestOverviewView:
             OverviewView.as_view()(request)
 
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Client)
+        content_type = ContentType.objects.get_for_model(Broker)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
+            Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
         request = rf.get(f"/dashboard/")
@@ -342,10 +343,10 @@ class TestFicaComplianceChartView:
             FicaComplianceChartView.as_view()(request)
 
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Client)
+        content_type = ContentType.objects.get_for_model(Broker)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
+            Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
         request = rf.get(f"/fica_chart/")
@@ -382,10 +383,10 @@ class TestClientGroupChartView:
             ClientGroupChartView.as_view()(request)
 
     def test_get_authorized_view(self, rf, authenticated_browser, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Client)
+        content_type = ContentType.objects.get_for_model(Broker)
 
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_client", content_type=content_type)
+            Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
         request = rf.get(f"/client_group_chart/")
