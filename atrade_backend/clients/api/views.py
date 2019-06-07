@@ -1,6 +1,4 @@
 import abc
-import logging
-import time
 from collections import defaultdict
 from decimal import Decimal
 import datetime
@@ -57,8 +55,6 @@ from .utils import (
     get_cash_transactions,
     get_security_transactions,
 )
-
-logger = logging.getLogger(__name__)
 
 
 class CancelClientOrderAPIViewV1(GenericAPIView):
@@ -1198,7 +1194,6 @@ class StatementView(APIView):
             self.request.query_params["end"], "%d/%m/%Y"
         )
 
-        time1 = time.time()
         context = self.get_context_data(start_date, end_date)
 
         template = render_to_string("clients/statement.html", context)
@@ -1207,9 +1202,6 @@ class StatementView(APIView):
 
         response = HttpResponse(pdf, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
-        time2 = time.time()
-
-        logger.debug(f"Generating PDF took {(time2 - time1)} seconds.")
         return response
 
 
