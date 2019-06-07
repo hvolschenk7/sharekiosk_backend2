@@ -1,10 +1,19 @@
 import abc
 from collections import defaultdict
 from decimal import Decimal
+import datetime
+from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
-from django.http import Http404
+from django.http import Http404, HttpResponse
+from django.template.loader import render_to_string
+from django.utils.translation import ugettext_lazy as _
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+    SuspiciousOperation,
+)
+
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -18,17 +27,17 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.utils.translation import ugettext_lazy as _
-from django.core.exceptions import (
-    ValidationError as DjangoValidationError,
-    SuspiciousOperation,
-)
+
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
+from atrade_backend.core.api.permissions import ModelPermissionsWithView
+from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.models import MarketDataEntry, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from atrade_backend.registry.models import Holdings
+from atrade_backend.registry.models import Transaction
+
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -40,8 +49,12 @@ from .serializers import (
     MarketOrderListSerializerV1,
 )
 from ..models import Client, CashInstruction, MarketOrder
-from atrade_backend.core.api.permissions import ModelPermissionsWithView
-from atrade_backend.core.views import JsonResultResponse
+
+from .utils import (
+    get_securities_summary,
+    get_cash_transactions,
+    get_security_transactions,
+)
 
 
 class CancelClientOrderAPIViewV1(GenericAPIView):
@@ -1136,3 +1149,60 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 
 
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
+
+
+class StatementView(APIView):
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_context_data(self, start_date, end_date):
+
+        client = self.request.user.clients.get()
+
+        opening_balance = Transaction.get_opening_balance(client.client_id, start_date)
+        closing_balance = Transaction.get_closing_balance(client.client_id, end_date)
+        securities_summary = get_securities_summary(
+            client.client_id, start_date, end_date
+        )
+        cash_transactions = get_cash_transactions(
+            client.client_id, start_date, end_date, opening_balance=opening_balance
+        )
+        security_transactions = get_security_transactions(
+            client.client_id, start_date, end_date, securities_summary
+        )
+
+        return {
+            "contact": client.juristic_person.contact,
+            "client_id": client.client_id,
+            "date": datetime.date.today(),
+            "start_date": start_date,
+            "end_date": end_date,
+            "opening_balance": opening_balance,
+            "closing_balance": closing_balance,
+            "securities_summary": securities_summary.values(),
+            "cash_transactions": cash_transactions,
+            "security_transactions": security_transactions,
+        }
+
+    def get(self, request, *args, **kwargs):
+        start_date = datetime.datetime.strptime(
+            self.request.query_params["start"], "%d/%m/%Y"
+        )
+        end_date = datetime.datetime.strptime(
+            self.request.query_params["end"], "%d/%m/%Y"
+        )
+
+        context = self.get_context_data(start_date, end_date)
+
+        template = render_to_string("clients/statement.html", context)
+        html = HTML(string=template, base_url=request.build_absolute_uri())
+        pdf = html.write_pdf()
+
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        return response
+
+
+statement_view = StatementView.as_view()
