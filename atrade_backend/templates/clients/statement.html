@@ -79,15 +79,15 @@
     </thead>
     <tbody>
         {% for security in securities_summary %}
-        <tr>
-            <td>{{ security.symbol }}</td>
-            <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
-            <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
-        </tr>
+            <tr>
+                <td>{{ security.symbol }}</td>
+                <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
+                <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
+            </tr>
         {% endfor %}
     </tbody>
 </table>
@@ -104,28 +104,28 @@
 <br>
 
 {% if cash_transactions %}
-<table>
-    <thead>
-        <tr>
-            <th>Transaction Date</th>
-            <th>Transaction</th>
-            <th>Transaction Value</th>
-            <th>Balance</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for transaction in cash_transactions %}
-        <tr>
-            <td>{{ transaction.date | date:"M d, Y" }}</td>
-            <td>{{ transaction.description }}</td>
-            <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+    <table>
+        <thead>
+            <tr>
+                <th>Transaction Date</th>
+                <th>Transaction</th>
+                <th>Transaction Value</th>
+                <th>Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in cash_transactions %}
+            <tr>
+                <td>{{ transaction.date | date:"M d, Y" }}</td>
+                <td>{{ transaction.description }}</td>
+                <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 {% else %}
-<div class="alert">No cash transactions found during this period.</div>
+    <div class="alert">No cash transactions found during this period.</div>
 {% endif %}
 
 <br>
@@ -138,47 +138,47 @@
 <br>
 
 {% if security_transactions %}
-{% for security in security_transactions %}
+    {% for security in security_transactions %}
 
-<div class="flex justify-content-center">
-    <strong>{{ security.symbol }}</strong>
-</div>
+        <div class="flex justify-content-center">
+            <strong>{{ security.symbol }}</strong>
+        </div>
 
-<br>
+        <br>
 
-{% if security.transactions %}
-<table>
-    <thead>
-        <tr>
-            <th>Transaction Date</th>
-            <th>Transaction</th>
-            <th>Price</th>
-            <th>Transaction Value</th>
-            <th>Balance</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for transaction in security.transactions %}
-        <tr>
-            <td>{{ transaction.date | date:"M d, Y" }}</td>
-            <td>{{ transaction.description }}</td>
-            <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
-            <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
-            <td class="right">{{ transaction.balance | floatformat:2 | intcomma }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        {% if security.transactions %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction Date</th>
+                        <th>Transaction</th>
+                        <th>Price</th>
+                        <th>Transaction Value</th>
+                        <th>Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in security.transactions %}
+                    <tr>
+                        <td>{{ transaction.date | date:"M d, Y" }}</td>
+                        <td>{{ transaction.description }}</td>
+                        <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+                        <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
+                        <td class="right">{{ transaction.balance | floatformat:2 | intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="alert">No {{ security.symbol }} transactions found during this period.</div>
+        {% endif %}
+
+        <br>
+        <br>
+    {% endfor %}
+
 {% else %}
-<div class="alert">No {{ security.symbol }} transactions found during this period.</div>
-{% endif %}
-
-<br>
-<br>
-{% endfor %}
-
-{% else %}
-<div class="alert">No security transactions found found.</div>
+    <div class="alert">No security transactions found found.</div>
 {% endif %}
 
 

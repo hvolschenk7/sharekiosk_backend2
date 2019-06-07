@@ -70,16 +70,15 @@ def get_cash_transactions(
     if opening_balance is None:
         opening_balance = Decimal(0.00)
 
-    cash_transactions = (
+    all_transactions = (
         Transaction.objects.filter(
-            client_id=client_id,
-            symbol=Transaction.CASH_SYMBOL,
-            date__gte=start_date,
-            date__lte=end_date,
+            client_id=client_id, date__gte=start_date, date__lte=end_date
         )
         .order_by("date")
-        .values("date", "description", "price", "quantity")
+        .values("date", "symbol", "description", "price", "quantity", "trade_id")
     )
+
+    cash_transactions = all_transactions.filter(symbol=Transaction.CASH_SYMBOL)
 
     balance = opening_balance
 
@@ -87,28 +86,54 @@ def get_cash_transactions(
         balance += cash_transaction["quantity"]
         cash_transaction["balance"] = utils.round_decimal(balance)
 
+        description = cash_transaction["description"].lower()
+        if description == "vat":
+            # Fix stupid registry label while we are here
+            cash_transaction["description"] = description.upper()
+
+        elif any(
+            security_transaction in description
+            for security_transaction in ["purchase", "sale"]
+        ):
+            symbol = (
+                all_transactions.values_list("symbol", flat=True)
+                .filter(trade_id=cash_transaction["trade_id"])
+                .exclude(symbol=Transaction.CASH_SYMBOL)
+                .first()
+            )
+
+            cash_transaction[
+                "description"
+            ] = f"{cash_transaction['description']} - {symbol}"
+
     return cash_transactions
 
 
 def get_security_transactions(client_id, start_date, end_date, securities_summary):
+
+    symbols = [security["symbol"] for security in securities_summary.values()]
+
     all_transactions = (
         Transaction.objects.filter(
             client_id=client_id,
             date__gte=start_date,
             date__lte=end_date,
-            symbol__in=securities_summary.keys(),
+            symbol__in=symbols,
         )
         .order_by("date")
         .values("date", "symbol", "description", "price", "quantity")
     )
 
     security_transactions = []
-    for symbol, security in securities_summary.items():
-        transactions = filter(lambda x: x["symbol"] == symbol, all_transactions)
+    for id_, security in securities_summary.items():
+        symbol = security["symbol"]
+        transactions = [
+            transaction
+            for transaction in all_transactions
+            if transaction["symbol"] == symbol
+        ]
 
-        transactions = list(transactions)
-
-        balance = securities_summary[symbol]["opening_quantity"]
+        balance = securities_summary[id_]["opening_quantity"]
         for transaction in transactions:
             balance = balance + transaction["quantity"]
             transaction["balance"] = balance
