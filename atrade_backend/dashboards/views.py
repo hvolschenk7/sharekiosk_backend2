@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from chartjs.views.base import JSONResponseMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.validators import EMPTY_VALUES
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -65,7 +66,7 @@ class OverviewView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     Dashboard containing an overview of various charts and statistics.
     """
 
-    permission_required = "clients.view_client"
+    permission_required = "brokers.view_broker"
     template_name = "dashboards/overview.html"
 
 
@@ -94,7 +95,8 @@ class StatsView(LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView):
         self.__previous_period_start_date_set = False
 
         model_name = self.Meta.model.__name__.lower()
-        self.permission_required = f"{model_name}.view_{model_name}"
+        if self.permission_required in EMPTY_VALUES:
+            self.permission_required = f"{model_name}.view_{model_name}"
 
     @property
     def start_date(self):
@@ -276,7 +278,7 @@ class StatsView(LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView):
 
 class ClientStatsView(StatsView):
 
-    permission_required = "clients.view_client"
+    permission_required = "brokers.view_broker"
 
     class Meta:
         model = Client
@@ -289,7 +291,7 @@ client_stats_view = ClientStatsView.as_view()
 class FicaComplianceChartView(
     LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView
 ):
-    permission_required = "clients.view_client"
+    permission_required = "brokers.view_broker"
 
     @cached_property
     def data(self):
@@ -318,7 +320,7 @@ fica_chart_view = FicaComplianceChartView.as_view()
 class ClientGroupChartView(
     LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView
 ):
-    permission_required = "clients.view_client"
+    permission_required = "brokers.view_broker"
 
     @cached_property
     def data(self):
