@@ -1,84 +1,12 @@
 {% load static i18n humanize %}
 {% include "html-head.html" %}
 
-<style>
-    @page {
-        @bottom-center {
-            content: "Page "counter(page) " of "counter(pages);
-        }
-    }
-
-    * {
-        font-family: Helvetica, sans-serif;
-        color: #212121;
-        font-size: 7pt;
-    }
-
-    .header-image {
-        height: 30px;
-    }
-
-    .right {
-        text-align: right;
-    }
-
-    .flex {
-        display: flex;
-        flex-direction: row;
-
-    }
-
-    .justify-content-between {
-        justify-content: space-between;
-    }
-
-    .justify-content-center {
-        justify-content: center;
-    }
-
-    .alert {
-        text-align: center;
-        width: 100%;
-        padding: 7px;
-        border: 1px solid #bdbdbd;
-    }
-
-    table {
-        width: 100%;
-        border-spacing: 0;
-        border-collapse: collapse;
-    }
-
-    thead {
-        background-color: #eeeeee;
-    }
-
-    tr {
-        /* border-top: 1px solid #bdbdbd; */
-        /* border-bottom: 1px solid #bdbdbd; */
-    }
-
-    th {
-        padding: 7px;
-        border: 1px solid #bdbdbd;
-    }
-
-    td {
-        padding: 7px;
-        /* border-bottom: 1px solid #bdbdbd; */
-        /* border-top: 1px solid #bdbdbd; */
-        border: 1px solid #bdbdbd;
-    }
-
-    .right {
-        text-align: right;
-    }
-</style>
+<link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
 
 {% block content %}
 
 <div class="right">
-    <img class="header-image right" src="http://atrade.co.za/wp-content/uploads/2017/08/Atrade_logo_blue.png" alt="A-Trade Logo" />
+    <img class="header-image right" src="{% static 'images/brand_logo.png' %}" alt="A-Trade Logo" />
 </div>
 <br>
 <br>

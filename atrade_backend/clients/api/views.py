@@ -8,6 +8,12 @@ from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
+from django.utils.translation import ugettext_lazy as _
+from django.core.exceptions import (
+    ValidationError as DjangoValidationError,
+    SuspiciousOperation,
+)
+
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -21,17 +27,17 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.utils.translation import ugettext_lazy as _
-from django.core.exceptions import (
-    ValidationError as DjangoValidationError,
-    SuspiciousOperation,
-)
+
 
 from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
+from atrade_backend.core.api.permissions import ModelPermissionsWithView
+from atrade_backend.core.views import JsonResultResponse
 from atrade_backend.market.models import MarketDataEntry, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 from atrade_backend.registry.models import Holdings
+from atrade_backend.registry.models import Transaction
+
 from .permissions import ClientViewPermission
 from .serializers import (
     ClientSerializerV2,
@@ -43,12 +49,8 @@ from .serializers import (
     MarketOrderListSerializerV1,
 )
 from ..models import Client, CashInstruction, MarketOrder
-from atrade_backend.core.api.permissions import ModelPermissionsWithView
-from atrade_backend.core.views import JsonResultResponse
 
 from .utils import (
-    get_opening_balance,
-    get_closing_balance,
     get_securities_summary,
     get_cash_transactions,
     get_security_transactions
@@ -1159,11 +1161,11 @@ class StatementView(
 
         client = self.request.user.clients.get()
 
-        opening_balance = get_opening_balance(client, start_date, end_date)
-        closing_balance = get_closing_balance(client, start_date, end_date)
-        securities_summary = get_securities_summary(client, start_date, end_date, opening_balance, closing_balance)
-        cash_transactions = get_cash_transactions(client, start_date, end_date, opening_balance)
-        security_transactions = get_security_transactions(client, start_date, end_date, securities_summary)
+        opening_balance = Transaction.get_opening_balance(client.client_id, start_date, end_date)
+        closing_balance = Transaction.get_closing_balance(client.client_id, start_date, end_date)
+        securities_summary = get_securities_summary(client.client_id, start_date, end_date, opening_balance, closing_balance)
+        cash_transactions = get_cash_transactions(client.client_id, start_date, end_date, opening_balance)
+        security_transactions = get_security_transactions(client.client_id, start_date, end_date, securities_summary)
 
         return {
             'contact': client.juristic_person.contact,

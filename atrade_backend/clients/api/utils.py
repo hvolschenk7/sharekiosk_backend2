@@ -3,31 +3,19 @@ from atrade_backend.market.models import MarketData
 from django.db.models import Sum
 
 
-def get_opening_balance(client, start_date, end_date):
-    return Transaction.objects.filter(
-        client_id=client.client_id, symbol="Cash Fund", date__lte=start_date
-    ).aggregate(Sum("quantity"))["quantity__sum"]
-
-
-def get_closing_balance(client, start_date, end_date):
-    return Transaction.objects.filter(
-        client_id=client.client_id, symbol="Cash Fund", date__lte=end_date
-    ).aggregate(Sum("quantity"))["quantity__sum"]
-
-
 def get_securities_summary(
-    client, start_date, end_date, opening_balance, closing_balance
+    client_id, start_date, end_date, opening_balance, closing_balance
 ):
     opening_securities = (
-        Transaction.objects.filter(client_id=client.client_id, date__lt=start_date)
-        .exclude(symbol="Cash Fund")
+        Transaction.objects.filter(client_id=client_id, date__lt=start_date)
+        .exclude(symbol=Transaction.CASH_SYMBOL)
         .values("symbol")
         .annotate(opening_quantity=Sum("quantity"))
     )
 
     closing_securities = (
-        Transaction.objects.filter(client_id=client.client_id, date__lt=end_date)
-        .exclude(symbol="Cash Fund")
+        Transaction.objects.filter(client_id=client_id, date__lt=end_date)
+        .exclude(symbol=Transaction.CASH_SYMBOL)
         .values("symbol")
         .annotate(closing_quantity=Sum("quantity"))
     )
@@ -45,26 +33,26 @@ def get_securities_summary(
                 "closing_quantity"
             ]
         else:
-            securities_summary[symbol] = security
             securities_summary[symbol]["opening_quantity"] = 0
 
     for symbol, security in securities_summary.items():
-        # securities_summary['opening_price'] =
         opening_price = (
             MarketData.objects.filter(
                 security__security_desc=symbol, date__lt=start_date
             )
             .order_by("-date")
+            .values_list("opening_price", flat=True)
             .first()
-        ).opening_price
+        )
 
         closing_price = (
             MarketData.objects.filter(
                 security__security_desc=symbol, date__lte=end_date
             )
             .order_by("-date")
+            .values_list("closing_price", flat=True)
             .first()
-        ).closing_price
+        )
 
         security["opening_price"] = opening_price / 100
         security["opening_market_value"] = (
@@ -78,11 +66,11 @@ def get_securities_summary(
     return securities_summary
 
 
-def get_cash_transactions(client, start_date, end_date, opening_balance):
+def get_cash_transactions(client_id, start_date, end_date, opening_balance):
     cash_transactions = (
         Transaction.objects.filter(
-            client_id=client.client_id,
-            symbol="Cash Fund",
+            client_id=client_id,
+            symbol=Transaction.CASH_SYMBOL,
             date__gte=start_date,
             date__lte=end_date,
         )
@@ -90,7 +78,6 @@ def get_cash_transactions(client, start_date, end_date, opening_balance):
         .values("date", "description", "price", "quantity")
     )
 
-    cash_transactions = list(cash_transactions)
     balance = opening_balance
 
     for cash_transaction in cash_transactions:
@@ -100,19 +87,23 @@ def get_cash_transactions(client, start_date, end_date, opening_balance):
     return cash_transactions
 
 
-def get_security_transactions(client, start_date, end_date, securities_summary):
+def get_security_transactions(client_id, start_date, end_date, securities_summary):
+    all_transactions = (
+        Transaction.objects.filter(
+            client_id=client_id,
+            date__gte=start_date,
+            date__lte=end_date,
+            symbol__in=securities_summary.keys(),
+        )
+        .order_by("date")
+        .values("date", "symbol", "description", "price", "quantity")
+    )
+
     security_transactions = list()
     for symbol, security in securities_summary.items():
-        transactions = (
-            Transaction.objects.filter(
-                client_id=client.client_id,
-                date__gte=start_date,
-                date__lte=end_date,
-                symbol=symbol,
-            )
-            .order_by("date")
-            .values("date", "description", "price", "quantity")
-        )
+        transactions = filter(lambda x: x["symbol"] == symbol, all_transactions)
+
+        # Unfortunately need to convert this to a list as there is no way to check if a generator is empty
         transactions = list(transactions)
 
         balance = securities_summary[symbol]["opening_quantity"]
@@ -124,13 +115,5 @@ def get_security_transactions(client, start_date, end_date, securities_summary):
         security_transactions.append(
             {"symbol": symbol, "transactions": list(transactions)}
         )
-    # print(security_transactions)
-    # security_transactions = (
-    #     Transaction.objects.filter(
-    #         client_id=client.client_id, date__gte=start_date, date__lte=end_date
-    #     )
-    #     .exclude(symbol="Cash Fund")
-    #     .order_by("date")
-    # )
-    # print(security_transactions)
+
     return security_transactions
