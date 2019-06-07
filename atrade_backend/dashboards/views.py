@@ -275,6 +275,9 @@ class StatsView(LoginRequiredMixin, PermissionRequiredMixin, SimpleChartView):
 
 
 class ClientStatsView(StatsView):
+
+    permission_required = "clients.view_client"
+
     class Meta:
         model = Client
         date_field_name = "start"
