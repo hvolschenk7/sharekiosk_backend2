@@ -1,5 +1,5 @@
 from atrade_backend.registry.models import Transaction
-from atrade_backend.market.models import MarketData
+from atrade_backend.market.models import MarketData, Security
 from django.db.models import Sum
 
 
@@ -36,19 +36,18 @@ def get_securities_summary(
             securities_summary[symbol]["opening_quantity"] = 0
 
     for symbol, security in securities_summary.items():
+        security_id = Security.objects.values_list("id", flat=True).get(
+            security_desc=symbol
+        )
         opening_price = (
-            MarketData.objects.filter(
-                security__security_desc=symbol, date__lt=start_date
-            )
+            MarketData.objects.filter(security__id=security_id, date__lt=start_date)
             .order_by("-date")
             .values_list("opening_price", flat=True)
             .first()
         )
 
         closing_price = (
-            MarketData.objects.filter(
-                security__security_desc=symbol, date__lte=end_date
-            )
+            MarketData.objects.filter(security__id=security_id, date__lte=end_date)
             .order_by("-date")
             .values_list("closing_price", flat=True)
             .first()
@@ -99,11 +98,10 @@ def get_security_transactions(client_id, start_date, end_date, securities_summar
         .values("date", "symbol", "description", "price", "quantity")
     )
 
-    security_transactions = list()
+    security_transactions = []
     for symbol, security in securities_summary.items():
         transactions = filter(lambda x: x["symbol"] == symbol, all_transactions)
 
-        # Unfortunately need to convert this to a list as there is no way to check if a generator is empty
         transactions = list(transactions)
 
         balance = securities_summary[symbol]["opening_quantity"]
@@ -112,8 +110,6 @@ def get_security_transactions(client_id, start_date, end_date, securities_summar
             transaction["balance"] = balance
             transaction["value"] = transaction["quantity"] * transaction["price"]
 
-        security_transactions.append(
-            {"symbol": symbol, "transactions": list(transactions)}
-        )
+        security_transactions.append({"symbol": symbol, "transactions": transactions})
 
     return security_transactions
