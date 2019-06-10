@@ -1161,8 +1161,9 @@ class StatementView(APIView):
 
         client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_opening_balance(client.client_id, start_date)
-        closing_balance = Transaction.get_closing_balance(client.client_id, end_date)
+        opening_balance = Transaction.get_balance_on_date(client.client_id, start_date)
+        closing_balance = Transaction.get_balance_on_date(client.client_id, end_date)
+
         securities_summary = get_securities_summary(
             client.client_id, start_date, end_date
         )

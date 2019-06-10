@@ -382,20 +382,10 @@ class Transaction(TimeStampedModel):
     )
 
     @classmethod
-    def get_opening_balance(cls, client_id, at_date):
-        opening_balance = cls.objects.filter(
-            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lt=at_date
-        ).aggregate(models.Sum("quantity"))["quantity__sum"]
-
-        return 0 if opening_balance is None else opening_balance
-
-    @classmethod
-    def get_closing_balance(cls, client_id, at_date):
-        closing_balance = cls.objects.filter(
+    def get_balance_on_date(cls, client_id, at_date):
+        return cls.objects.filter(
             client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"]
-
-        return 0 if closing_balance is None else closing_balance
 
     class Meta:
         verbose_name = _("transaction")
@@ -406,5 +396,6 @@ class Transaction(TimeStampedModel):
             "broker_id",
             "symbol",
             "description",
+            "date",
             "trade_id",
         )
