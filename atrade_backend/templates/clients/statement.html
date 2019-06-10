@@ -25,6 +25,7 @@
         <span class="statcard-desc">{% if object %}{{ object.type }}: {{ object.juristic_person.identifier }}{% endif %}</span>
     </div>
     <br>
+    <br>
     <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
             Cash summary
@@ -45,6 +46,7 @@
             </tr>
         </tbody>
     </table>
+    <br>
     <br>
     <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
@@ -84,6 +86,7 @@
     </table>
     <small class="text-secondary font-italic">*Based on closing price on the given date.</small>
     <br>
+    <br>
     <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
             Cash Account Detailed View
@@ -115,20 +118,18 @@
         <div class="alert">No cash transactions found during this period.</div>
     {% endif %}
     <br>
-    <div class="hr-divider pb-1">
+    <br>
+    <div class="hr-divider pb-2">
         <h3 class="hr-divider-content hr-divider-heading">
             Security Account Detailed View
         </h3>
     </div>
     {% if security_transactions %}
         {% for security in security_transactions %}
-            <br>
             <div class="flex justify-content-center">
                 <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ security.symbol | upper }}</span>
             </div>
-
             <br>
-
             {% if security.transactions %}
                 <table>
                     <thead>
@@ -155,13 +156,12 @@
                     </tbody>
                 </table>
             {% else %}
-                <div class="alert">No {{ security.symbol }} transactions found during this period.</div>
+                <div class="alert">No share transactions found during this period.</div>
             {% endif %}
-            <br>
         {% endfor %}
 
     {% else %}
-        <div class="alert">No security transactions found found.</div>
+        <div class="alert">No share transactions found.</div>
     {% endif %}
 </body>
 </html>
