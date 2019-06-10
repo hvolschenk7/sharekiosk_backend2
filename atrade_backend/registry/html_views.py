@@ -153,7 +153,7 @@ class HoldingsTable(tables.Table):
 
 
 class HoldingsHTMLTableView(RegistryHTMLTableView):
-    permission_required = "holdings.view_holdings"
+    permission_required = "registry.view_holdings"
 
     table_class = HoldingsTable
 
