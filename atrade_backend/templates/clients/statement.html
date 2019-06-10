@@ -50,7 +50,7 @@
     <br>
     <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
-            Security Summary
+            Holdings Summary
         </h3>
     </div>
     <br>
@@ -74,10 +74,10 @@
             {% for security in securities_summary %}
                 <tr>
                     <td>{{ security.symbol }}</td>
-                    <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
+                    <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
                     <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
                     <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
-                    <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
+                    <td class="right">{{ security.closing_quantity | floatformat:0 | intcomma }}</td>
                     <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
                     <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
                 </tr>
@@ -89,7 +89,7 @@
     <br>
     <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
-            Cash Account Detailed View
+            Cash Account Transaction Details
         </h3>
     </div>
     <br>
@@ -121,7 +121,7 @@
     <br>
     <div class="hr-divider pb-2">
         <h3 class="hr-divider-content hr-divider-heading">
-            Security Account Detailed View
+            Holdings Transaction Details
         </h3>
     </div>
     {% if security_transactions %}
