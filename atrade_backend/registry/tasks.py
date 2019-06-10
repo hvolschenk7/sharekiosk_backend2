@@ -44,14 +44,35 @@ def check_registry_connection():
 
 def _save_registry_records(records, serializer_class):
     unique_clients = set()
+    cash_instruction_trade_ids = {}
+
     for entry in records:
         try:
             # Best effort approach: We do not have control over the data quality / integrity in the registry system,
             # so we try to serialize each registry record and just log any failures that occur. These will then
             # require manual intervention to resolve :(
+
             serializer = serializer_class(data=entry)
             serializer.is_valid(raise_exception=True)
+
+            try:
+                if (
+                    not serializer.validated_data["trade_id"]
+                    and serializer.validated_data["symbol"]
+                    == serializer_class.Meta.model.CASH_SYMBOL
+                ):
+                    # This is a cash transaction - generate a trade ID to ensure uniqueness for a given date
+                    key = f"{serializer.validated_data['account_id']}:{serializer.validated_data['date'].date()}"
+
+                    counter = cash_instruction_trade_ids.get(key, 0) + 1
+                    serializer.validated_data["trade_id"] = str(counter)
+                    cash_instruction_trade_ids[key] = counter
+            except KeyError:
+                # Holdings instead of a Transaction? No additional processing necessary
+                pass
+
             serializer.save()
+
             unique_clients.add(serializer.validated_data["account_id"])
         except DRFValidationError as e:
             logger.error(f"Error trying to save registry record: {entry} ({e}).")
