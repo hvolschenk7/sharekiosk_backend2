@@ -1,22 +1,35 @@
 from decimal import Decimal
+import datetime
 
 from atrade_backend.core import utils
-from atrade_backend.registry.models import Transaction
+from atrade_backend.registry.models import Transaction, Holdings
 from atrade_backend.market.models import MarketData, Security
 from django.db.models import Sum
 
 
 def get_securities_summary(client_id, start_date, end_date):
-    closing_securities = (
-        Transaction.objects.filter(client_id=client_id, date__lt=end_date)
+    securities = (
+        Transaction.objects.filter(client_id=client_id)
         .exclude(symbol=Transaction.CASH_SYMBOL)
-        .values("symbol")
-        .annotate(closing_quantity=Sum("quantity"))
+        .values("symbol", "registry_security_id")
     )
 
-    opening_securities = closing_securities.filter(date__lt=start_date).annotate(
+    all_securities = securities.annotate(quantity=Sum("quantity"))
+
+    opening_securities = securities.filter(date__lt=start_date).annotate(
         opening_quantity=Sum("quantity")
     )
+
+    closing_securities = securities.filter(date__lt=end_date).annotate(
+        closing_quantity=Sum("quantity")
+    )
+
+    holdings = Holdings.objects.filter(
+        client_id=client_id,
+        registry_security_id__in=all_securities.values_list(
+            "registry_security_id", flat=True
+        ),
+    ).values("security_balance")
 
     securities_summary = {}
 
@@ -37,22 +50,53 @@ def get_securities_summary(client_id, start_date, end_date):
             # No price information for statement start period - use oldest available
             opening_price = prices.last()
 
+        # Unsure if this is the best way to compare the dates
+        today = datetime.datetime.today()
+        today = datetime.datetime(today.year, today.month, today.day)
+
+        closing_quantity = utils.round_decimal(security["closing_quantity"], decimals=0)
+
+        try:
+            # Initial securities = current holdings less the aggregate of all transactions
+            holdings = holdings.get(
+                registry_security_id=security["registry_security_id"]
+            )["security_balance"]
+
+            initial_securities = (
+                holdings - all_securities.get(symbol=security["symbol"])["quantity"]
+            )
+
+            closing_quantity = closing_quantity + initial_securities
+
+            if today == end_date:
+                if closing_quantity != holdings:
+                    raise ValueError(
+                        "Closing quantity is not equal to the holdings - there is likely an integrity error in the Transactions."
+                    )
+
+        except Holdings.DoesNotExist:
+            initial_securities = Decimal(0.00)
+
+        if initial_securities < 0:
+            raise ValueError(
+                "Closing quantity is not equal to the holdings - there is likely an integrity error in the Transactions."
+            )
+
         try:
             security["opening_quantity"] = utils.round_decimal(
-                opening_securities.get(symbol=security["symbol"])["opening_quantity"],
+                initial_securities
+                + opening_securities.get(symbol=security["symbol"])["opening_quantity"],
                 decimals=0,
             )
         except Transaction.DoesNotExist:
-            security["opening_quantity"] = Decimal(0.00)
+            security["opening_quantity"] = initial_securities
 
         security["opening_price"] = utils.round_decimal(opening_price / 100)
         security["opening_market_value"] = utils.round_decimal(
             security["opening_price"] * security["opening_quantity"]
         )
 
-        security["closing_quantity"] = utils.round_decimal(
-            security["closing_quantity"], decimals=0
-        )
+        security["closing_quantity"] = closing_quantity
 
         security["closing_price"] = utils.round_decimal(closing_price / 100)
         security["closing_market_value"] = utils.round_decimal(
