@@ -1,5 +1,5 @@
 from decimal import Decimal
-import datetime
+from django.utils import timezone
 
 from atrade_backend.core import utils
 from atrade_backend.registry.models import Transaction, Holdings
@@ -8,30 +8,37 @@ from django.db.models import Sum
 
 
 def get_securities_summary(client_id, start_date, end_date):
-    securities = (
+    client_transactions = (
         Transaction.objects.filter(client_id=client_id)
         .exclude(symbol=Transaction.CASH_SYMBOL)
         .values("symbol", "registry_security_id")
     )
 
-    all_securities = securities.annotate(quantity=Sum("quantity"))
+    security_transaction_totals = client_transactions.annotate(
+        total_quantity=Sum("quantity")
+    )
 
-    opening_securities = securities.filter(date__lt=start_date).annotate(
+    opening_securities = client_transactions.filter(date__lt=start_date).annotate(
         opening_quantity=Sum("quantity")
     )
 
-    closing_securities = securities.filter(date__lt=end_date).annotate(
+    closing_securities = client_transactions.filter(date__lt=end_date).annotate(
         closing_quantity=Sum("quantity")
     )
 
     holdings = Holdings.objects.filter(
         client_id=client_id,
-        registry_security_id__in=all_securities.values_list(
+        registry_security_id__in=security_transaction_totals.values_list(
             "registry_security_id", flat=True
         ),
-    ).values("security_balance")
+    ).values_list("registry_security_id", "security_balance")
+
+    # Convert to dictionary so that we can do quick lookups without any additional queries.
+    holdings = {holdings[0]: holdings[1] for holdings in holdings}
 
     securities_summary = {}
+
+    today = timezone.now().date()
 
     for security in closing_securities:
         security_id = Security.objects.values_list("id", flat=True).get(
@@ -46,40 +53,35 @@ def get_securities_summary(client_id, start_date, end_date):
 
         closing_price = prices.first()
         opening_price = prices.filter(date__lt=start_date).first()
+
         if opening_price is None:
             # No price information for statement start period - use oldest available
             opening_price = prices.last()
 
-        # Unsure if this is the best way to compare the dates
-        today = datetime.datetime.today()
-        today = datetime.datetime(today.year, today.month, today.day)
-
         closing_quantity = utils.round_decimal(security["closing_quantity"], decimals=0)
 
-        try:
-            # Initial securities = current holdings less the aggregate of all transactions
-            holdings = holdings.get(
-                registry_security_id=security["registry_security_id"]
-            )["security_balance"]
+        # Initial securities = current holdings less the aggregate of all transactions
+        security_balance = holdings.get(security["registry_security_id"], Decimal(0.00))
 
-            initial_securities = (
-                holdings - all_securities.get(symbol=security["symbol"])["quantity"]
-            )
-
-            closing_quantity = closing_quantity + initial_securities
-
-            if today == end_date:
-                if closing_quantity != holdings:
-                    raise ValueError(
-                        "Closing quantity is not equal to the holdings - there is likely an integrity error in the Transactions."
-                    )
-
-        except Holdings.DoesNotExist:
-            initial_securities = Decimal(0.00)
+        initial_securities = (
+            security_balance
+            - security_transaction_totals.get(symbol=security["symbol"])[
+                "total_quantity"
+            ]
+        )
 
         if initial_securities < 0:
             raise ValueError(
-                "Closing quantity is not equal to the holdings - there is likely an integrity error in the Transactions."
+                "The calculated security balance is negative - there is likely an integrity error in the "
+                "Transactions table."
+            )
+
+        closing_quantity = closing_quantity + initial_securities
+
+        if today == end_date.date() and closing_quantity != security_balance:
+            raise ValueError(
+                "The calculated closing share balance does not match the registry-supplied vlalues - there "
+                "is likely an integrity error in the Transactions table."
             )
 
         try:
@@ -89,7 +91,9 @@ def get_securities_summary(client_id, start_date, end_date):
                 decimals=0,
             )
         except Transaction.DoesNotExist:
-            security["opening_quantity"] = initial_securities
+            security["opening_quantity"] = utils.round_decimal(
+                initial_securities, decimals=0
+            )
 
         security["opening_price"] = utils.round_decimal(opening_price / 100)
         security["opening_market_value"] = utils.round_decimal(
