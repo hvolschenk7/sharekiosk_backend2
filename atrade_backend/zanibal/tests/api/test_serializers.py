@@ -557,6 +557,7 @@ class TestClientMigrationSerializerV1:
                 "portalPasswordToken",
                 "portalPassword",
                 "title",
+                "registry_sync_active",
             ]
 
             if "secondaryAddress1" not in data_sample:

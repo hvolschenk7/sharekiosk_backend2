@@ -30,7 +30,13 @@ from atrade_backend.zanibal.utils import (
     get_zanibal_timestamp_from_date,
 )
 from config.settings.base import REDIS_LOGGER
-from ...clients.models import AddressModel, Bank
+from ...clients.models import (
+    AddressModel,
+    Bank,
+    JURISTIC_PERSON_INDIVIDUAL,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
+)
 from ...core.logging.utils import EVENT_TYPE, EVENT_COLOR
 from ...core.templatetags.logging_extras import SUCCESS, DANGER, WARNING
 
@@ -719,6 +725,39 @@ class TrustMigrationSerializerV1(CompanyMigrationSerializerV1):
 
 
 class ClientMigrationSerializerV1(ClientSerializerV1):
+    class Meta:
+        model = models.Client
+
+        fields = (
+            "uuid",
+            "start",
+            "end",
+            "channel",
+            "user",
+            "zanibal_id",
+            "zanibal_client_number",
+            "account_id",
+            "client_id",
+            "client_group",
+            "dwt_exemption_code",
+            "dwt_percentage",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
+            "terms_accepted",
+            "registry_sync_active",
+        )
+
+        field_mappings = {
+            "start": "accountOpened",
+            "end": "active",
+            "zanibal_id": "id",
+            "zanibal_client_number": "name",
+            "client_group": "customerGroupName",
+            "dwt_exemption_code": "dWTExemptCd",
+            "dwt_percentage": "dWTOverridePerc",
+            "terms_accepted": "termsAndCondAccepted",
+        }
 
     user = UserMigrationSerializerV1()
 
@@ -729,6 +768,17 @@ class ClientMigrationSerializerV1(ClientSerializerV1):
         allow_null=True, required=False
     )
     juristic_person_trust = TrustMigrationSerializerV1(allow_null=True, required=False)
+
+    def _to_internal_value_pre(self, data):
+
+        ret = super()._to_internal_value_pre(data)
+
+        is_active = (
+            "end" not in ret
+        )  # Record is active if it has not been delimited with an end date
+        ret["registry_sync_active"] = is_active
+
+        return ret
 
     def validate_dWTExemptCd(self, value):
         """
