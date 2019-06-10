@@ -219,7 +219,7 @@ class TransactionsTable(tables.Table):
 
 
 class TransactionsHTMLTableView(RegistryHTMLTableView):
-    permission_required = "transaction.view_transaction"
+    permission_required = "registry.view_transaction"
 
     table_class = TransactionsTable
 
