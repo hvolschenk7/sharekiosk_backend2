@@ -1161,8 +1161,12 @@ class StatementView(APIView):
 
         client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_balance_on_date(client.client_id, start_date)
-        closing_balance = Transaction.get_balance_on_date(client.client_id, end_date)
+        opening_balance = Transaction.get_balance_on_date(
+            client.client_id, start_date
+        ) or Decimal(0.00)
+        closing_balance = Transaction.get_balance_on_date(
+            client.client_id, end_date
+        ) or Decimal(0.00)
 
         securities_summary = get_securities_summary(
             client.client_id, start_date, end_date
@@ -1175,9 +1179,7 @@ class StatementView(APIView):
         )
 
         return {
-            "contact": client.juristic_person.contact,
-            "client_id": client.client_id,
-            "date": datetime.date.today(),
+            "object": client,
             "start_date": start_date,
             "end_date": end_date,
             "opening_balance": opening_balance,
@@ -1197,8 +1199,8 @@ class StatementView(APIView):
 
         context = self.get_context_data(start_date, end_date)
 
-        template = render_to_string("clients/statement.html", context)
-        html = HTML(string=template, base_url=request.build_absolute_uri())
+        html_string = render_to_string("clients/statement.html", context)
+        html = HTML(string=html_string, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
         response = HttpResponse(pdf, content_type="application/pdf")
