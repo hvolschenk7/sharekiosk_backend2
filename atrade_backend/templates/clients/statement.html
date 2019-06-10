@@ -119,14 +119,14 @@
     {% endif %}
     <br>
     <br>
-    <div class="hr-divider pb-2">
+    <div class="hr-divider pb-1">
         <h3 class="hr-divider-content hr-divider-heading">
             Holdings Transaction Details
         </h3>
     </div>
     {% if security_transactions %}
         {% for security in security_transactions %}
-            <div class="flex justify-content-center">
+            <div class="flex justify-content-center pt-1">
                 <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ security.symbol | upper }}</span>
             </div>
             <br>
