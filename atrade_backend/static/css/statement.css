@@ -1,17 +1,9 @@
 @page {
     @bottom-center {
+        font-size: 0.7em;
+        color: grey;
         content: "Page "counter(page) " of "counter(pages);
     }
-}
-
-* {
-    font-family: Helvetica, sans-serif;
-    color: #212121;
-    font-size: 7pt;
-}
-
-.header-image {
-    height: 30px;
 }
 
 .right {
@@ -35,7 +27,7 @@
 .alert {
     text-align: center;
     width: 100%;
-    padding: 7px;
+    padding: 0.3em;
     border: 1px solid #bdbdbd;
 }
 
@@ -50,11 +42,15 @@ thead {
 }
 
 th {
-    padding: 7px;
+    padding: 0.3em;
     border: 1px solid #bdbdbd;
 }
 
+tr {
+    font-size: 0.8em;
+}
+
 td {
-    padding: 7px;
+    padding: 0.3em;
     border: 1px solid #bdbdbd;
 }

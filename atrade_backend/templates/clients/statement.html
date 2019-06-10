@@ -1,185 +1,167 @@
-{% load static i18n humanize %}
+{% load static i18n compress humanize%}
+<!DOCTYPE html>
+<html lang="en">
+
 {% include "html-head.html" %}
+<body>
+    <link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
 
-<link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
-
-{% block content %}
-
-<div class="right">
-    <img class="header-image right" src="{% static 'images/brand_logo.png' %}" alt="A-Trade Logo" />
-</div>
-<br>
-<br>
-
-<div class="flex justify-content-between">
-    <strong>CLIENT STATEMENT</strong>
-    <strong>{{ start_date | date:"M d, Y" }} - {{ end_date | date:"M d, Y" }}</strong>
-</div>
-
-<p><strong>{{ contact.first_name }} {{ contact.last_name }}</strong></p>
-
-<br>
-<br>
-
-<hr>
-<div class="flex justify-content-between">
-    <span>Client ID: {{ client_id }}</span>
-    <span>{{ date | date:"M d, Y" }}</span>
-</div>
-<hr>
-
-<br>
-<br>
-
-<div class="flex justify-content-center">
-    <strong>CASH SUMMARY</strong>
-</div>
-
-<br>
-
-<table>
-    <thead>
-        <tr>
-            <th>Opening Balance as of {{ start_date | date:"M d, Y" }}</th>
-            <th>Closing Balance as of {{ end_date | date:"M d, Y" }}</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td class="right">R {{ opening_balance | floatformat:2 | intcomma }}</td>
-            <td class="right">R {{ closing_balance | floatformat:2 | intcomma }}</td>
-        </tr>
-    </tbody>
-</table>
-
-<br>
-<br>
-
-<div class="flex justify-content-center">
-    <strong>SECURITY SUMMARY</strong>
-</div>
-
-<br>
-
-<table>
-    <thead>
-        <tr>
-            <th rowspan="2">Security</th>
-            <th colspan="3">Opening Balance as of {{ start_date | date:"M d, Y" }}</th>
-            <th colspan="3">Closing Balance as of {{ end_date | date:"M d, Y" }}</th>
-        </tr>
-        <tr>
-            <th>Securities</th>
-            <th>Price *</th>
-            <th>Market Value *</th>
-            <th>Securities</th>
-            <th>Price *</th>
-            <th>Market Value *</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for security in securities_summary %}
-            <tr>
-                <td>{{ security.symbol }}</td>
-                <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
-                <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
-            </tr>
-        {% endfor %}
-    </tbody>
-</table>
-<br>
-<em>* Price and valuation are dependent on market prices.</em>
-
-<br>
-<br>
-
-<div class="flex justify-content-center">
-    <strong>CASH ACCOUNT DETAILED VIEW</strong>
-</div>
-
-<br>
-
-{% if cash_transactions %}
+    <div class="right">
+        <img class="right" height="40" src="{% static 'images/brand_logo.png' %}" alt="A-Trade Logo" />
+    </div>
+    <br>
+    <div class="dashhead">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">{{ start_date | date:"M d, Y" }} - {{ end_date | date:"M d, Y" }}</h6>
+            <h2 class="dashhead-title">Client Statement</h2>
+        </div>
+    </div>
+    <div class="statcard statcard-primary p-3 text-xs-right">
+        <h3 class="statcard-number">
+            <span>
+                {{ object.get_full_name }}
+            </span>
+        </h3>
+        <span class="statcard-desc">{% if object %}{{ object.type }}: {{ object.juristic_person.identifier }}{% endif %}</span>
+    </div>
+    <br>
+    <div class="hr-divider pb-1">
+        <h3 class="hr-divider-content hr-divider-heading">
+            Cash summary
+        </h3>
+    </div>
+    <br>
     <table>
         <thead>
             <tr>
-                <th>Transaction Date</th>
-                <th>Transaction</th>
-                <th>Transaction Value</th>
-                <th>Balance</th>
+                <th>Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
+                <th>Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
             </tr>
         </thead>
         <tbody>
-            {% for transaction in cash_transactions %}
             <tr>
-                <td>{{ transaction.date | date:"M d, Y" }}</td>
-                <td>{{ transaction.description }}</td>
-                <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ opening_balance | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ closing_balance | floatformat:2 | intcomma }}</td>
             </tr>
+        </tbody>
+    </table>
+    <br>
+    <div class="hr-divider pb-1">
+        <h3 class="hr-divider-content hr-divider-heading">
+            Security Summary
+        </h3>
+    </div>
+    <br>
+    <table>
+        <thead>
+            <tr>
+                <th rowspan="2">Security</th>
+                <th colspan="3">Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
+                <th colspan="3">Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
+            </tr>
+            <tr>
+                <th>Securities</th>
+                <th>Price *</th>
+                <th>Market Value *</th>
+                <th>Securities</th>
+                <th>Price*</th>
+                <th>Market Value*</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for security in securities_summary %}
+                <tr>
+                    <td>{{ security.symbol }}</td>
+                    <td class="right">{{ security.opening_quantity | floatformat:2 | intcomma }}</td>
+                    <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
+                    <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
+                    <td class="right">{{ security.closing_quantity | floatformat:2 | intcomma }}</td>
+                    <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
+                    <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
+                </tr>
             {% endfor %}
         </tbody>
     </table>
-{% else %}
-    <div class="alert">No cash transactions found during this period.</div>
-{% endif %}
+    <small class="text-secondary font-italic">*Based on closing price on the given date.</small>
+    <br>
+    <div class="hr-divider pb-1">
+        <h3 class="hr-divider-content hr-divider-heading">
+            Cash Account Detailed View
+        </h3>
+    </div>
+    <br>
+    {% if cash_transactions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Transaction Date</th>
+                    <th>Transaction</th>
+                    <th>Transaction Value</th>
+                    <th>Cash Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in cash_transactions %}
+                <tr>
+                    <td>{{ transaction.date | date:"M d, Y" }}</td>
+                    <td>{{ transaction.description }}</td>
+                    <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+                    <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="alert">No cash transactions found during this period.</div>
+    {% endif %}
+    <br>
+    <div class="hr-divider pb-1">
+        <h3 class="hr-divider-content hr-divider-heading">
+            Security Account Detailed View
+        </h3>
+    </div>
+    {% if security_transactions %}
+        {% for security in security_transactions %}
+            <br>
+            <div class="flex justify-content-center">
+                <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ security.symbol | upper }}</span>
+            </div>
 
-<br>
-<br>
+            <br>
 
-<div class="flex justify-content-center">
-    <strong>SECURITY ACCOUNT DETAILED VIEW</strong>
-</div>
+            {% if security.transactions %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction Date</th>
+                            <th>Transaction</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Transaction Value</th>
+                            <th>Holdings Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in security.transactions %}
+                        <tr>
+                            <td>{{ transaction.date | date:"M d, Y" }}</td>
+                            <td>{{ transaction.description }}</td>
+                            <td class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
+                            <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+                            <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
+                            <td class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="alert">No {{ security.symbol }} transactions found during this period.</div>
+            {% endif %}
+            <br>
+        {% endfor %}
 
-<br>
-
-{% if security_transactions %}
-    {% for security in security_transactions %}
-
-        <div class="flex justify-content-center">
-            <strong>{{ security.symbol }}</strong>
-        </div>
-
-        <br>
-
-        {% if security.transactions %}
-            <table>
-                <thead>
-                    <tr>
-                        <th>Transaction Date</th>
-                        <th>Transaction</th>
-                        <th>Price</th>
-                        <th>Transaction Value</th>
-                        <th>Balance</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for transaction in security.transactions %}
-                    <tr>
-                        <td>{{ transaction.date | date:"M d, Y" }}</td>
-                        <td>{{ transaction.description }}</td>
-                        <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
-                        <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
-                        <td class="right">{{ transaction.balance | floatformat:2 | intcomma }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <div class="alert">No {{ security.symbol }} transactions found during this period.</div>
-        {% endif %}
-
-        <br>
-        <br>
-    {% endfor %}
-
-{% else %}
-    <div class="alert">No security transactions found found.</div>
-{% endif %}
-
-
-{% endblock content %}
+    {% else %}
+        <div class="alert">No security transactions found found.</div>
+    {% endif %}
+</body>
+</html>

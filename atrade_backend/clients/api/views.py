@@ -1175,9 +1175,7 @@ class StatementView(APIView):
         )
 
         return {
-            "contact": client.juristic_person.contact,
-            "client_id": client.client_id,
-            "date": datetime.date.today(),
+            "object": client,
             "start_date": start_date,
             "end_date": end_date,
             "opening_balance": opening_balance,
@@ -1197,8 +1195,8 @@ class StatementView(APIView):
 
         context = self.get_context_data(start_date, end_date)
 
-        template = render_to_string("clients/statement.html", context)
-        html = HTML(string=template, base_url=request.build_absolute_uri())
+        html_string = render_to_string("clients/statement.html", context)
+        html = HTML(string=html_string, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
         response = HttpResponse(pdf, content_type="application/pdf")
