@@ -177,7 +177,26 @@ class Holdings(TimeStampedModel):
             return self._get_new_buys_quantity_cash()  # Negative value
 
     @classmethod
-    def get_opening_balances(cls, account_id):
+    def get_opening_cash_balance(cls, account_id):
+        """
+        WORKAROUND: Use current holdings and transaction log to calculate the opening cash balances for the given
+        Client account_id
+
+        :param account_id: The account_id of the Client to calculate the opening balances for.
+        :return: a dictionary of Security IDs and their corresponding opening balances.
+        """
+        # TODO: Opening balances should ideally be provided by the registry
+
+        total_cash_transactions = Transaction.objects.filter(
+            account_id=account_id, symbol=Transaction.CASH_SYMBOL
+        ).aggregate(Sum("quantity"))["quantity__sum"]
+
+        current_cash = Holdings.objects.get_cash_holdings(account_id).cash_balance
+
+        return abs(current_cash - total_cash_transactions)
+
+    @classmethod
+    def get_opening_holdings_balances(cls, account_id):
         """
         WORKAROUND: Use current holdings and transaction log to calculate the opening balances for the given
         Client account_id
@@ -427,9 +446,11 @@ class Transaction(TimeStampedModel):
 
     @classmethod
     def get_balance_on_date(cls, account_id, at_date):
-        return cls.objects.filter(
+        transactions_to_date = cls.objects.filter(
             account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"]
+
+        return Holdings.get_opening_cash_balance(account_id) + transactions_to_date
 
     @classmethod
     def get_trade_quantities_to_date(cls, account_id, date):

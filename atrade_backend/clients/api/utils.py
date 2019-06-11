@@ -9,7 +9,7 @@ def get_securities_summary(account_id, start_date, end_date):
     traded_to_opening = Transaction.get_trade_quantities_to_date(account_id, start_date)
     traded_to_closing = Transaction.get_trade_quantities_to_date(account_id, end_date)
 
-    opening_balances = Holdings.get_opening_balances(account_id)
+    opening_balances = Holdings.get_opening_holdings_balances(account_id)
 
     securities_summary = {}
 
