@@ -33,7 +33,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
 )
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "anon": "50/day",
-    "user": "500/day",
+    "user": "5000/day",
 }  # Set throttles to avoid API abuse
 
 # https://docs.sentry.io/clients/python/advanced/#client-arguments
