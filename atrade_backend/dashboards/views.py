@@ -385,24 +385,25 @@ class NumTradesView(SimpleTotalsView):
 
     permission_required = "brokers.view_broker"
 
+    def _get_num_trades_for_period(self, start_date, end_date):
+
+        return ExecutionReport.objects.cleared(start=start_date, end=end_date).count()
+
     def get_data(self, **kwargs):
         period_end = timezone.now()
         period_start = period_end - timedelta(days=kwargs["period_days"])
 
-        num_trades = ExecutionReport.objects.cleared(
-            start=period_start, end=period_end
-        ).count()
         change = None
+        num_trades = self._get_num_trades_for_period(period_start, period_end)
 
         if kwargs.get("compare", None) is not None:
             previous_period_start = period_end - timedelta(
                 days=2 * kwargs["period_days"]
             )
 
-            prev_num_trades = ExecutionReport.objects.cleared(
-                start=previous_period_start, end=period_start
-            ).count()
-
+            prev_num_trades = self._get_num_trades_for_period(
+                previous_period_start, period_start
+            )
             change = self.get_change_percentage(num_trades, prev_num_trades)
 
         return intcomma(num_trades), change
@@ -411,43 +412,82 @@ class NumTradesView(SimpleTotalsView):
 num_trades_view = NumTradesView.as_view()
 
 
-class CommissionView(SimpleTotalsView):
+class TradeValueView(SimpleTotalsView):
 
     permission_required = "brokers.view_broker"
+
+    def _get_trade_value_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.values_list(
+            "price", "quantity_filled"
+        ).cleared(start=start_date, end=end_date)
+
+        trade_value = Decimal(0.00)
+        for trade in trades:
+            trade_value += trade[0] * trade[1] / 100
+
+        return trade_value
 
     def get_data(self, **kwargs):
         period_end = timezone.now()
         period_start = period_end - timedelta(days=kwargs["period_days"])
 
-        trades = ExecutionReport.objects.values_list("id", flat=True).filter(
-            transact_time__range=(period_start, period_end)
-        )
-
         change = None
-        commission = Decimal(0.00)
 
-        if len(trades) > 0:
-
-            commission = Fee.objects.filter(
-                execution_report_id__in=trades, type=Fee.TYPE_CHOICES.brokerage
-            ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+        trade_value = self._get_trade_value_for_period(period_start, period_end)
 
         if kwargs.get("compare", None) is not None:
             previous_period_start = period_end - timedelta(
                 days=2 * kwargs["period_days"]
             )
 
-            prev_trades = ExecutionReport.objects.values_list("id", flat=True).filter(
-                transact_time__range=(previous_period_start, period_start)
+            prev_trade_value = self._get_trade_value_for_period(
+                previous_period_start, period_start
+            )
+            change = self.get_change_percentage(trade_value, prev_trade_value)
+
+        return f"R {intcomma(utils.round_decimal(trade_value))}", change
+
+
+trade_value_view = TradeValueView.as_view()
+
+
+class CommissionView(SimpleTotalsView):
+
+    permission_required = "brokers.view_broker"
+
+    def _get_commission_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.values_list("id", flat=True).filter(
+            transact_time__range=(start_date, end_date)
+        )
+
+        commission = Decimal(0.00)
+
+        if len(trades) > 0:
+            commission = Fee.objects.filter(
+                execution_report_id__in=trades, type=Fee.TYPE_CHOICES.brokerage
+            ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+
+        return commission
+
+    def get_data(self, **kwargs):
+        period_end = timezone.now()
+        period_start = period_end - timedelta(days=kwargs["period_days"])
+
+        change = None
+
+        commission = self._get_commission_for_period(period_start, period_end)
+
+        if kwargs.get("compare", None) is not None:
+            previous_period_start = period_end - timedelta(
+                days=2 * kwargs["period_days"]
             )
 
-            if len(prev_trades) > 0:
-
-                prev_commission = Fee.objects.filter(
-                    execution_report_id__in=prev_trades, type=Fee.TYPE_CHOICES.brokerage
-                ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
-
-                change = self.get_change_percentage(commission, prev_commission)
+            prev_commission = self._get_commission_for_period(
+                previous_period_start, period_start
+            )
+            change = self.get_change_percentage(commission, prev_commission)
 
         return f"R {intcomma(utils.round_decimal(commission))}", change
 
@@ -455,34 +495,89 @@ class CommissionView(SimpleTotalsView):
 commission_view = CommissionView.as_view()
 
 
+class AvgCommissionView(SimpleTotalsView):
+
+    permission_required = "brokers.view_broker"
+
+    def _get_avg_commission_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.filter(
+            transact_time__range=(start_date, end_date),
+            exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+        ).values_list("id", "price", "quantity_filled")
+
+        trades = {trade[0]: trade for trade in trades}
+
+        commissions = Fee.objects.values_list("execution_report_id", "amount").filter(
+            execution_report_id__in=(trade[0] for trade in trades.values()),
+            type=Fee.TYPE_CHOICES.brokerage,
+        )
+
+        commissions = {commission[0]: commission for commission in commissions}
+        commission_percs = []
+
+        for report_id, trade in trades.items():
+            trade_value = trade[1] * trade[2] / 100
+            commission_percs.append(commissions[report_id][1] / trade_value)
+
+        if len(commission_percs) == 0:
+            return Decimal(0.00)
+
+        return sum(commission_percs) / Decimal(len(commission_percs)) * 100
+
+    def get_data(self, **kwargs):
+        period_end = timezone.now()
+        period_start = period_end - timedelta(days=kwargs["period_days"])
+
+        change = None
+
+        avg_commission = self._get_avg_commission_for_period(period_start, period_end)
+
+        if kwargs.get("compare", None) is not None:
+            previous_period_start = period_end - timedelta(
+                days=2 * kwargs["period_days"]
+            )
+            prev_avg_commission = self._get_avg_commission_for_period(
+                previous_period_start, period_start
+            )
+
+            change = self.get_change_percentage(avg_commission, prev_avg_commission)
+
+        return f"{intcomma(utils.round_decimal(Decimal(avg_commission)))}%", change
+
+
+avg_commission_view = AvgCommissionView.as_view()
+
+
 class CashMovementView(SimpleTotalsView, abc.ABC):
     @abc.abstractmethod
     def get_description_filter(self):
         pass
+
+    def _get_cash_movement_for_period(self, start_date, end_date):
+        description_filter = self.get_description_filter()
+
+        return Transaction.objects.filter(
+            date__range=(start_date, end_date), description=description_filter
+        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
     def get_data(self, **kwargs):
         # TODO: Optimize: this query will be painfully slow as it has to read each database entry sequentially.
         period_end = timezone.now()
         period_start = period_end - timedelta(days=kwargs["period_days"])
 
-        description_filter = self.get_description_filter()
-
-        total = Transaction.objects.filter(
-            date__range=(period_start, period_end), description=description_filter
-        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
-
         change = None
+
+        total = self._get_cash_movement_for_period(period_start, period_end)
 
         if kwargs.get("compare", None) is not None:
             previous_period_start = period_end - timedelta(
                 days=2 * kwargs["period_days"]
             )
 
-            prev_total = Transaction.objects.filter(
-                description=description_filter,
-                date__range=(previous_period_start, period_start),
-            ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
-
+            prev_total = self._get_cash_movement_for_period(
+                previous_period_start, period_start
+            )
             change = self.get_change_percentage(total, prev_total)
 
         return f"R {intcomma(abs(utils.round_decimal(total)))}", change

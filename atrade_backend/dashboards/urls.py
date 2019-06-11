@@ -28,9 +28,19 @@ urlpatterns = [
         name="num_trades",
     ),
     path(
+        "trade_value/<int:period_days>/<str:compare>/",
+        view=views.trade_value_view,
+        name="trade_value",
+    ),
+    path(
         "commission/<int:period_days>/<str:compare>/",
         view=views.commission_view,
         name="commission",
+    ),
+    path(
+        "avg_commission/<int:period_days>/<str:compare>/",
+        view=views.avg_commission_view,
+        name="avg_commission",
     ),
     path(
         "deposits/<int:period_days>/<str:compare>/",
