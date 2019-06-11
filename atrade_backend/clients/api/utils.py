@@ -20,21 +20,22 @@ def get_securities_summary(account_id, start_date, end_date):
             .values_list("closing_price", flat=True)
         )
 
-        closing_price = prices.first()
-        opening_price = prices.filter(date__lt=start_date).first()
+        closing_price = prices.first() or Decimal(0.00)
+        opening_price = prices.filter(date__lt=start_date).first() or Decimal(0.00)
 
         if opening_price is None:
             # No price information for statement start period - use oldest available
             opening_price = prices.last()
 
         opening_quantity = utils.round_decimal(
-            opening_balance + traded_to_opening[security_id], decimals=0
+            opening_balance + traded_to_opening.get(security_id, Decimal(0.00)),
+            decimals=0,
         )
 
         closing_quantity = utils.round_decimal(
             opening_balance
-            + traded_to_opening[security_id]
-            + traded_to_closing[security_id],
+            + traded_to_opening.get(security_id, Decimal(0.00))
+            + traded_to_closing.get(security_id, Decimal(0.00)),
             decimals=0,
         )
 
@@ -42,6 +43,9 @@ def get_securities_summary(account_id, start_date, end_date):
         closing_price = utils.round_decimal(closing_price / 100)
 
         securities_summary[security_id] = {
+            "description": Security.objects.values_list("security_desc", flat=True).get(
+                id=security_id
+            ),
             "opening_quantity": opening_quantity,
             "opening_price": opening_price,
             "opening_market_value": utils.round_decimal(

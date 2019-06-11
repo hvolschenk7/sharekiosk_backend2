@@ -73,7 +73,7 @@
         <tbody>
             {% for security in securities_summary %}
                 <tr>
-                    <td>{{ security.symbol }}</td>
+                    <td>{{ security.description }}</td>
                     <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
                     <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
                     <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
