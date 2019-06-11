@@ -22,4 +22,24 @@ urlpatterns = [
         view=views.client_group_chart_view,
         name="client_group_chart",
     ),
+    path(
+        "num_trades/<int:period_days>/<str:compare>/",
+        view=views.num_trades_view,
+        name="num_trades",
+    ),
+    path(
+        "commission/<int:period_days>/<str:compare>/",
+        view=views.commission_view,
+        name="commission",
+    ),
+    path(
+        "deposits/<int:period_days>/<str:compare>/",
+        view=views.deposits_view,
+        name="deposits",
+    ),
+    path(
+        "withdrawals/<int:period_days>/<str:compare>/",
+        view=views.withdrawals_view,
+        name="withdrawals",
+    ),
 ]

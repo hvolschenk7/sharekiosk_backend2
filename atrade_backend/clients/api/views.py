@@ -1027,7 +1027,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
-            self.client.id,
+            client_id=self.client.id,
             start=input_serializer.validated_data["start"],
             end=input_serializer.validated_data["end"],
         )

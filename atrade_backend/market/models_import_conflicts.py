@@ -139,7 +139,9 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         cleared_buys = ExecutionReport.objects.values_list(
             "id", "quantity_filled", "price"
         ).cleared(
-            client_id, side=ExecutionReport.SIDE_CHOICES.buy, security_id=security_id
+            client_id=client_id,
+            side=ExecutionReport.SIDE_CHOICES.buy,
+            security_id=security_id,
         )
 
         total_quantity = Decimal(0.00)
