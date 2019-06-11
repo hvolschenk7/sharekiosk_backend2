@@ -23,8 +23,8 @@ class SecurityQueryset(models.QuerySet):
 class ExecutionReportQueryset(models.QuerySet):
     def cleared(
         self,
-        client_id,
         *,
+        client_id: str = None,
         side: str = None,
         security_id: str = None,
         start: datetime.datetime = None,
@@ -47,8 +47,7 @@ class ExecutionReportQueryset(models.QuerySet):
         from atrade_backend.market.models_import_conflicts import ExecutionReport
 
         queries = [
-            Q(client_id=client_id)
-            & Q(
+            Q(
                 status__in=[
                     ExecutionReport.STATUS_CHOICES.filled,
                     ExecutionReport.STATUS_CHOICES.partially_filled,
@@ -56,6 +55,9 @@ class ExecutionReportQueryset(models.QuerySet):
             )
             & Q(exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared)
         ]
+
+        if client_id is not None:
+            queries.append(Q(client_id=client_id))
 
         if side is not None:
             queries.append(Q(side=side))
