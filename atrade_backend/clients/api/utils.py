@@ -21,7 +21,7 @@ def get_securities_summary(account_id, start_date, end_date):
         )
 
         closing_price = prices.first() or Decimal(0.00)
-        opening_price = prices.filter(date__lt=start_date).first() or Decimal(0.00)
+        opening_price = prices.filter(date__lte=start_date).first() or Decimal(0.00)
 
         if opening_price is None:
             # No price information for statement start period - use oldest available
