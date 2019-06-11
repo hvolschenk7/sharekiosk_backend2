@@ -1,126 +1,75 @@
 from decimal import Decimal
-from django.utils import timezone
 
 from atrade_backend.core import utils
 from atrade_backend.registry.models import Transaction, Holdings
 from atrade_backend.market.models import MarketData, Security
-from django.db.models import Sum
 
 
-def get_securities_summary(client_id, start_date, end_date):
-    client_transactions = (
-        Transaction.objects.filter(client_id=client_id)
-        .exclude(symbol=Transaction.CASH_SYMBOL)
-        .values("symbol", "registry_security_id")
-    )
+def get_securities_summary(account_id, start_date, end_date):
+    traded_to_opening = Transaction.get_trade_quantities_to_date(account_id, start_date)
+    traded_to_closing = Transaction.get_trade_quantities_to_date(account_id, end_date)
 
-    security_transaction_totals = client_transactions.annotate(
-        total_quantity=Sum("quantity")
-    )
-
-    opening_securities = client_transactions.filter(date__lt=start_date).annotate(
-        opening_quantity=Sum("quantity")
-    )
-
-    closing_securities = client_transactions.filter(date__lt=end_date).annotate(
-        closing_quantity=Sum("quantity")
-    )
-
-    holdings = Holdings.objects.filter(
-        client_id=client_id,
-        registry_security_id__in=security_transaction_totals.values_list(
-            "registry_security_id", flat=True
-        ),
-    ).values_list("registry_security_id", "security_balance")
-
-    # Convert to dictionary so that we can do quick lookups without any additional queries.
-    holdings = {holdings[0]: holdings[1] for holdings in holdings}
+    opening_balances = Holdings.get_opening_holdings_balances(account_id)
 
     securities_summary = {}
 
-    today = timezone.now().date()
-
-    for security in closing_securities:
-        security_id = Security.objects.values_list("id", flat=True).get(
-            security_desc=security["symbol"]
-        )
-
+    for security_id, opening_balance in opening_balances.items():
         prices = (
             MarketData.objects.filter(security_id=security_id, date__lte=end_date)
             .order_by("-date")
             .values_list("closing_price", flat=True)
         )
 
-        closing_price = prices.first()
-        opening_price = prices.filter(date__lt=start_date).first()
+        closing_price = prices.first() or Decimal(0.00)
+        opening_price = prices.filter(date__lt=start_date).first() or Decimal(0.00)
 
         if opening_price is None:
             # No price information for statement start period - use oldest available
             opening_price = prices.last()
 
-        closing_quantity = utils.round_decimal(security["closing_quantity"], decimals=0)
-
-        # Initial securities = current holdings less the aggregate of all transactions
-        security_balance = holdings.get(security["registry_security_id"], Decimal(0.00))
-
-        initial_securities = (
-            security_balance
-            - security_transaction_totals.get(symbol=security["symbol"])[
-                "total_quantity"
-            ]
+        opening_quantity = utils.round_decimal(
+            opening_balance + traded_to_opening.get(security_id, Decimal(0.00)),
+            decimals=0,
         )
 
-        if initial_securities < 0:
-            raise ValueError(
-                "The calculated security balance is negative - there is likely an integrity error in the "
-                "Transactions table."
-            )
-
-        closing_quantity = closing_quantity + initial_securities
-
-        if today == end_date.date() and closing_quantity != security_balance:
-            raise ValueError(
-                "The calculated closing share balance does not match the registry-supplied vlalues - there "
-                "is likely an integrity error in the Transactions table."
-            )
-
-        try:
-            security["opening_quantity"] = utils.round_decimal(
-                initial_securities
-                + opening_securities.get(symbol=security["symbol"])["opening_quantity"],
-                decimals=0,
-            )
-        except Transaction.DoesNotExist:
-            security["opening_quantity"] = utils.round_decimal(
-                initial_securities, decimals=0
-            )
-
-        security["opening_price"] = utils.round_decimal(opening_price / 100)
-        security["opening_market_value"] = utils.round_decimal(
-            security["opening_price"] * security["opening_quantity"]
+        closing_quantity = utils.round_decimal(
+            opening_balance
+            + traded_to_opening.get(security_id, Decimal(0.00))
+            + traded_to_closing.get(security_id, Decimal(0.00)),
+            decimals=0,
         )
 
-        security["closing_quantity"] = closing_quantity
+        opening_price = utils.round_decimal(opening_price / 100)
+        closing_price = utils.round_decimal(closing_price / 100)
 
-        security["closing_price"] = utils.round_decimal(closing_price / 100)
-        security["closing_market_value"] = utils.round_decimal(
-            security["closing_price"] * security["closing_quantity"]
-        )
-
-        securities_summary[security_id] = security
+        securities_summary[security_id] = {
+            "description": Security.objects.values_list("security_desc", flat=True).get(
+                id=security_id
+            ),
+            "opening_quantity": opening_quantity,
+            "opening_price": opening_price,
+            "opening_market_value": utils.round_decimal(
+                opening_price * opening_quantity
+            ),
+            "closing_quantity": closing_quantity,
+            "closing_price": closing_price,
+            "closing_market_value": utils.round_decimal(
+                closing_price * closing_quantity
+            ),
+        }
 
     return securities_summary
 
 
 def get_cash_transactions(
-    client_id, start_date, end_date, opening_balance=Decimal(0.00)
+    account_id, start_date, end_date, opening_balance=Decimal(0.00)
 ):
     if opening_balance is None:
         opening_balance = Decimal(0.00)
 
     all_transactions = (
         Transaction.objects.filter(
-            client_id=client_id, date__gte=start_date, date__lte=end_date
+            account_id=account_id, date__gte=start_date, date__lte=end_date
         )
         .order_by("date")
         .values("date", "symbol", "description", "price", "quantity", "trade_id")
@@ -157,24 +106,28 @@ def get_cash_transactions(
     return cash_transactions
 
 
-def get_security_transactions(client_id, start_date, end_date, securities_summary):
+def get_security_transactions(account_id, start_date, end_date, securities_summary):
 
-    symbols = [security["symbol"] for security in securities_summary.values()]
+    ids = {
+        id_: Security.objects.values_list("security_desc", flat=True).get(id=id_)
+        for id_ in securities_summary.keys()
+    }
 
     all_transactions = (
         Transaction.objects.filter(
-            client_id=client_id,
+            account_id=account_id,
             date__gte=start_date,
             date__lte=end_date,
-            symbol__in=symbols,
+            symbol__in=ids.values(),
         )
         .order_by("date")
         .values("date", "symbol", "description", "price", "quantity")
     )
 
     security_transactions = []
+
     for id_, security in securities_summary.items():
-        symbol = security["symbol"]
+        symbol = ids[id_]
         transactions = [
             transaction
             for transaction in all_transactions
