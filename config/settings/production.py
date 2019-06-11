@@ -32,7 +32,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (
     "rest_framework.throttling.UserRateThrottle",
 )
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
-    "anon": "100/day",
+    "anon": "100000/day",
     "user": "10000/day",
 }  # Set throttles to avoid API abuse
 
