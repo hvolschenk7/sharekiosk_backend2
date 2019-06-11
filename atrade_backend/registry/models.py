@@ -189,7 +189,7 @@ class Holdings(TimeStampedModel):
 
         total_cash_transactions = Transaction.objects.filter(
             account_id=account_id, symbol=Transaction.CASH_SYMBOL
-        ).aggregate(Sum("quantity"))["quantity__sum"]
+        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
         current_cash = Holdings.objects.get_cash_holdings(account_id).cash_balance
 
@@ -448,7 +448,7 @@ class Transaction(TimeStampedModel):
     def get_balance_on_date(cls, account_id, at_date):
         transactions_to_date = cls.objects.filter(
             account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
-        ).aggregate(models.Sum("quantity"))["quantity__sum"]
+        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
         return Holdings.get_opening_cash_balance(account_id) + transactions_to_date
 
