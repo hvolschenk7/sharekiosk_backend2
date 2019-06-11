@@ -2,6 +2,8 @@ import abc
 from collections import defaultdict
 from decimal import Decimal
 import datetime
+
+from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
@@ -1162,21 +1164,21 @@ class StatementView(APIView):
         client = self.request.user.clients.get()
 
         opening_balance = Transaction.get_balance_on_date(
-            client.client_id, start_date
+            client.account_id, start_date
         ) or Decimal(0.00)
 
         closing_balance = Transaction.get_balance_on_date(
-            client.client_id, end_date
+            client.account_id, end_date
         ) or Decimal(0.00)
 
         securities_summary = get_securities_summary(
-            client.client_id, start_date, end_date
+            client.account_id, start_date, end_date
         )
         cash_transactions = get_cash_transactions(
-            client.client_id, start_date, end_date, opening_balance=opening_balance
+            client.account_id, start_date, end_date, opening_balance=opening_balance
         )
         security_transactions = get_security_transactions(
-            client.client_id, start_date, end_date, securities_summary
+            client.account_id, start_date, end_date, securities_summary
         )
 
         return {
@@ -1194,9 +1196,13 @@ class StatementView(APIView):
         start_date = datetime.datetime.strptime(
             self.request.query_params["start"], "%d/%m/%Y"
         )
+        start_date = timezone.make_aware(start_date)
+
         end_date = datetime.datetime.strptime(
             self.request.query_params["end"], "%d/%m/%Y"
         )
+        end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
+        end_date = timezone.make_aware(end_date)
 
         context = self.get_context_data(start_date, end_date)
 
