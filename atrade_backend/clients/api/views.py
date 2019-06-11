@@ -1164,6 +1164,7 @@ class StatementView(APIView):
         opening_balance = Transaction.get_balance_on_date(
             client.client_id, start_date
         ) or Decimal(0.00)
+
         closing_balance = Transaction.get_balance_on_date(
             client.client_id, end_date
         ) or Decimal(0.00)

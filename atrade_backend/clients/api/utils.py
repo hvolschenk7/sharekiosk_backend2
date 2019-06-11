@@ -14,33 +14,34 @@ def get_securities_summary(client_id, start_date, end_date):
         .values("symbol", "registry_security_id")
     )
 
-    security_transaction_totals = client_transactions.annotate(
-        total_quantity=Sum("quantity")
-    )
+    transaction_totals = client_transactions.annotate(total_quantity=Sum("quantity"))
 
-    opening_securities = client_transactions.filter(date__lt=start_date).annotate(
+    opening_positions = client_transactions.filter(date__lt=start_date).annotate(
         opening_quantity=Sum("quantity")
     )
 
-    closing_securities = client_transactions.filter(date__lt=end_date).annotate(
+    closing_positions = client_transactions.filter(date__lt=end_date).annotate(
         closing_quantity=Sum("quantity")
     )
 
     holdings = Holdings.objects.filter(
         client_id=client_id,
-        registry_security_id__in=security_transaction_totals.values_list(
+        registry_security_id__in=transaction_totals.values_list(
             "registry_security_id", flat=True
         ),
-    ).values_list("registry_security_id", "security_balance")
+    ).values_list("symbol", "registry_security_id", "security_balance")
+
+    if closing_positions is None:
+        # No trading to date, just use current holdings
+        closing_positions = holdings
 
     # Convert to dictionary so that we can do quick lookups without any additional queries.
-    holdings = {holdings[0]: holdings[1] for holdings in holdings}
+    holdings = {holdings[1]: holdings[2] for holdings in holdings}
 
     securities_summary = {}
-
     today = timezone.now().date()
 
-    for security in closing_securities:
+    for security in closing_positions:
         security_id = Security.objects.values_list("id", flat=True).get(
             security_desc=security["symbol"]
         )
@@ -65,9 +66,7 @@ def get_securities_summary(client_id, start_date, end_date):
 
         initial_securities = (
             security_balance
-            - security_transaction_totals.get(symbol=security["symbol"])[
-                "total_quantity"
-            ]
+            - transaction_totals.get(symbol=security["symbol"])["total_quantity"]
         )
 
         if initial_securities < 0:
@@ -87,7 +86,7 @@ def get_securities_summary(client_id, start_date, end_date):
         try:
             security["opening_quantity"] = utils.round_decimal(
                 initial_securities
-                + opening_securities.get(symbol=security["symbol"])["opening_quantity"],
+                + opening_positions.get(symbol=security["symbol"])["opening_quantity"],
                 decimals=0,
             )
         except Transaction.DoesNotExist:
