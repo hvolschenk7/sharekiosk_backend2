@@ -1,0 +1,56 @@
+@page {
+    @bottom-center {
+        font-size: 0.7em;
+        color: grey;
+        content: "Page "counter(page) " of "counter(pages);
+    }
+}
+
+.right {
+    text-align: right;
+}
+
+.flex {
+    display: flex;
+    flex-direction: row;
+
+}
+
+.justify-content-between {
+    justify-content: space-between;
+}
+
+.justify-content-center {
+    justify-content: center;
+}
+
+.alert {
+    text-align: center;
+    width: 100%;
+    padding: 0.3em;
+    border: 1px solid #bdbdbd;
+}
+
+table {
+    width: 100%;
+    border-spacing: 0;
+    border-collapse: collapse;
+}
+
+thead {
+    background-color: #eeeeee;
+}
+
+th {
+    padding: 0.3em;
+    border: 1px solid #bdbdbd;
+}
+
+tr {
+    font-size: 0.8em;
+}
+
+td {
+    padding: 0.3em;
+    border: 1px solid #bdbdbd;
+}
