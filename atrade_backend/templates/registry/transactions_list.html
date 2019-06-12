@@ -24,8 +24,8 @@
                             <div class="form-row">
                                 <div class="col">
                                     <div class="float-right">
-                                        <!--We'll use the 'onClick' event to trigger a table refresh-->
-                                        <a href="" id="filter-button" class="btn btn-secondary">Filter</a>
+                                        <button disabled id="generate-button" class="btn btn-secondary">Generate Statement</button>
+                                        <a id="filter-button" class="btn btn-secondary">Filter</a>
                                     </div>
                                 </div>
                             </div>
@@ -46,11 +46,26 @@
 
 {% block javascript %}
 
-    {% compress js %}
-        <script src="{% static 'js/core/filtered_table.js' %}"></script>
-    {% endcompress %}
+{% compress js %}
+<script src="{% static 'js/core/filtered_table.js' %}"></script>
+{% endcompress %}
 
-    <script>
+<script>
+    // Check to see if the generate button should be enabled
+    function checkGenerateButton() {
+        const startDate = $('#id_date_min').val()
+        const endDate = $('#id_date_max').val()
+        const clientUuid = $('#id_client_uuid').val()
+        $('#generate-button').attr('disabled', startDate == '' || endDate == '' || clientUuid == '' || clientUuid == null)
+    }
+
+    // The date inputs use MM/DD/YYYY, but the API expects DD/MM/YYYY.
+    // This function converts the dates.
+    function convertDate(date) {
+        const [m, d, y] = date.split('/')
+        return `${d}/${m}/${y}`;
+    }
+
     // Alias for $(document).ready()
     $(function () {
         // Initialize the user interface as soon as the page is ready.
@@ -58,11 +73,43 @@
 
         $('#div_id_client_uuid').removeClass('d-none')
 
-        $('#filter-button').on('click', function (e) {
+        $('#filter-button').click(function (e) {
             e.preventDefault()
             filteredTable.updateTable($('#filtered_table'))
         })
+
+        // We need to wait for select2 to initialize before adding change handlers
+        setTimeout(() => {
+            $('#id_date_min,#id_date_max').change(checkGenerateButton)
+            $('.select2').on('DOMSubtreeModified', checkGenerateButton)
+        }, 0)
+
+        $('#generate-button').click(async function (e) {
+            e.preventDefault()
+
+            const startDate = $('#id_date_min').val()
+            const endDate = $('#id_date_max').val()
+            const clientUuid = $('#id_client_uuid').val()
+
+            const res = await fetch(`/clients/api/statements/generate?start=${convertDate(startDate)}&end=${convertDate(endDate)}&client_uuid=${clientUuid}`, {
+                headers: {
+                    'Authorization': 'Token {{ request.user.auth_token }}'
+                }
+            })
+            const blob = await res.blob()
+            const url = URL.createObjectURL(blob)
+
+            // We create a dummy anchor element and click it to download the file
+            const a = document.createElement('a')
+            a.href = url
+            a.download = 'statement.pdf'
+            const node = document.body.appendChild(a)
+            a.click()
+
+            // And then delete the dummy anchor element
+            document.body.removeChild(node)
+        })
     })
-    </script>
+</script>
 
 {% endblock javascript %}

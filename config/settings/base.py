@@ -48,9 +48,9 @@ DATABASES = {
     "default": {
         "NAME": "atrade_backend",
         "USER": "postgres",
-        "PASSWORD": "P05tgr35",
-        "HOST": "127.0.0.1",
-        "PORT": "6432",
+        "PASSWORD": "a4pWfmxrDBHkj/IQKixzpjZNUH1KePsTlHpdD1ODw2k=",
+        "HOST": "pgbouncer",
+        "PORT": "5432",
     }
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True

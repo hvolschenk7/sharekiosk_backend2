@@ -1157,9 +1157,20 @@ class StatementView(APIView):
 
     permission_classes = (IsAuthenticated,)
 
-    def get_context_data(self, start_date, end_date):
+    def get_context_data(self):
+        start_date = datetime.datetime.strptime(
+            self.request.query_params["start"], "%d/%m/%Y"
+        )
+        end_date = datetime.datetime.strptime(
+            self.request.query_params["end"], "%d/%m/%Y"
+        )
 
-        client = self.request.user.clients.get()
+        if ('client_uuid' in self.request.query_params):
+            uuid = self.request.query_params['client_uuid']
+            print('uuid', uuid)
+            client = Client.objects.get(uuid = uuid)
+        else:
+            client = self.request.user.clients.get()
 
         opening_balance = Transaction.get_balance_on_date(client.client_id, start_date)
         closing_balance = Transaction.get_balance_on_date(client.client_id, end_date)
@@ -1188,14 +1199,8 @@ class StatementView(APIView):
         }
 
     def get(self, request, *args, **kwargs):
-        start_date = datetime.datetime.strptime(
-            self.request.query_params["start"], "%d/%m/%Y"
-        )
-        end_date = datetime.datetime.strptime(
-            self.request.query_params["end"], "%d/%m/%Y"
-        )
 
-        context = self.get_context_data(start_date, end_date)
+        context = self.get_context_data()
 
         template = render_to_string("clients/statement.html", context)
         html = HTML(string=template, base_url=request.build_absolute_uri())
