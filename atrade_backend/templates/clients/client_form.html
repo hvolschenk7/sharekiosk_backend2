@@ -20,16 +20,6 @@
     {% endif %}
         {% csrf_token %}
         <div class="row">
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">User</h5>
-                {% crispy forms.user %}
-            </div>
-            <div class="col-md-6 card-body">
-                <h5 class="card-title">Client</h5>
-                {% crispy forms.client %}
-            </div>
-        </div>
-        <div class="row">
             {% if forms.juristic_person_individual %}
                 <div class="col-md-6 card-body">
                     <h5 class="card-title">Personal Information</h5>
@@ -80,6 +70,16 @@
             </div>
             {% endif %}
         </div>
+        <div class="row">
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">User</h5>
+                {% crispy forms.user %}
+            </div>
+            <div class="col-md-6 card-body">
+                <h5 class="card-title">Client</h5>
+                {% crispy forms.client %}
+            </div>
+        </div>
         <div class="form-group float-right">
             <div class="">
                 {% if object %}
@@ -110,4 +110,3 @@
     </script>
 
 {% endblock javascript %}
-
