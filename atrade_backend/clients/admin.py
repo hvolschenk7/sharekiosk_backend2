@@ -122,6 +122,7 @@ class IndividualAdmin(admin.ModelAdmin):
     list_display = ("identifier", "get_full_name", "created", "modified")
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
+    raw_id_fields = ("bank_account",)
 
 
 @admin.register(models.MarketOrder)
