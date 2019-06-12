@@ -1184,9 +1184,7 @@ class StatementView(APIView):
             )
 
             closing_quantity = utils.round_decimal(
-                opening_balance
-                + traded_to_opening.get(security_id, Decimal(0.00))
-                + traded_to_closing.get(security_id, Decimal(0.00)),
+                opening_balance + traded_to_closing.get(security_id, Decimal(0.00)),
                 decimals=0,
             )
 
