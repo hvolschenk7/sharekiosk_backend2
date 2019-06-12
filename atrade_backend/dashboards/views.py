@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 import abc
+from statistics import median, StatisticsError
 
 from chartjs.views.base import JSONResponseMixin
 from django.contrib.humanize.templatetags.humanize import intcomma
@@ -418,15 +419,11 @@ class TradeValueView(SimpleTotalsView):
 
     def _get_trade_value_for_period(self, start_date, end_date):
 
-        trades = ExecutionReport.objects.values_list("price", "last_quantity").cleared(
-            start=start_date, end=end_date
-        )
+        trades = ExecutionReport.objects.values_list(
+            "last_price", "last_quantity"
+        ).cleared(start=start_date, end=end_date)
 
-        trade_value = Decimal(0.00)
-        for trade in trades:
-            trade_value += trade[0] * trade[1] / 100
-
-        return trade_value
+        return sum(trade[0] * trade[1] / 100 for trade in trades) or Decimal(0.00)
 
     def get_data(self, **kwargs):
         period_end = timezone.now()
@@ -450,6 +447,91 @@ class TradeValueView(SimpleTotalsView):
 
 
 trade_value_view = TradeValueView.as_view()
+
+
+class AvgTradeValueView(SimpleTotalsView):
+
+    permission_required = "brokers.view_broker"
+
+    def _get_avg_trade_value_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.values_list(
+            "last_price", "last_quantity"
+        ).cleared(start=start_date, end=end_date)
+
+        trade_values = [trade[0] * trade[1] / 100 for trade in trades]
+
+        if len(trade_values) == 0:
+            return Decimal(0.00)
+
+        return sum(trade_values) / Decimal(len(trade_values))
+
+    def get_data(self, **kwargs):
+        period_end = timezone.now()
+        period_start = period_end - timedelta(days=kwargs["period_days"])
+
+        change = None
+
+        avg_trade_value = self._get_avg_trade_value_for_period(period_start, period_end)
+
+        if kwargs.get("compare", None) is not None:
+            previous_period_start = period_end - timedelta(
+                days=2 * kwargs["period_days"]
+            )
+
+            prev_avg_trade_value = self._get_avg_trade_value_for_period(
+                previous_period_start, period_start
+            )
+            change = self.get_change_percentage(avg_trade_value, prev_avg_trade_value)
+
+        return f"R {intcomma(utils.round_decimal(avg_trade_value))}", change
+
+
+avg_trade_value_view = AvgTradeValueView.as_view()
+
+
+class MedianTradeValueView(SimpleTotalsView):
+
+    permission_required = "brokers.view_broker"
+
+    def _get_median_trade_value_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.values_list(
+            "last_price", "last_quantity"
+        ).cleared(start=start_date, end=end_date)
+
+        try:
+            return median(trade[0] * trade[1] / 100 for trade in trades)
+        except StatisticsError:
+            # No trades available
+            return Decimal(0.00)
+
+    def get_data(self, **kwargs):
+        period_end = timezone.now()
+        period_start = period_end - timedelta(days=kwargs["period_days"])
+
+        change = None
+
+        median_trade_value = self._get_median_trade_value_for_period(
+            period_start, period_end
+        )
+
+        if kwargs.get("compare", None) is not None:
+            previous_period_start = period_end - timedelta(
+                days=2 * kwargs["period_days"]
+            )
+
+            prev_median_trade_value = self._get_median_trade_value_for_period(
+                previous_period_start, period_start
+            )
+            change = self.get_change_percentage(
+                median_trade_value, prev_median_trade_value
+            )
+
+        return f"R {intcomma(utils.round_decimal(median_trade_value))}", change
+
+
+median_trade_value_view = MedianTradeValueView.as_view()
 
 
 class CommissionView(SimpleTotalsView):
@@ -502,7 +584,7 @@ class AvgCommissionView(SimpleTotalsView):
     def _get_avg_commission_for_period(self, start_date, end_date):
 
         trades = ExecutionReport.objects.values_list(
-            "id", "price", "last_quantity"
+            "id", "last_price", "last_quantity"
         ).cleared(start=start_date, end=end_date)
 
         trade_values = {trade[0]: trade[1] * trade[2] / 100 for trade in trades}
@@ -543,6 +625,59 @@ class AvgCommissionView(SimpleTotalsView):
 
 
 avg_commission_view = AvgCommissionView.as_view()
+
+
+class EffectiveCommissionView(SimpleTotalsView):
+
+    permission_required = "brokers.view_broker"
+
+    def _get_effective_commission_for_period(self, start_date, end_date):
+
+        trades = ExecutionReport.objects.values_list(
+            "id", "last_price", "last_quantity"
+        ).cleared(start=start_date, end=end_date)
+
+        report_ids = []
+        trade_totals = Decimal(0.00)
+
+        for trade in trades:
+            report_ids.append(trade[0])
+            trade_totals += trade[1] * trade[2] / 100
+
+        if trade_totals == Decimal(0.00):
+            # No trades so far
+            return trade_totals
+
+        commission_totals = Fee.objects.filter(
+            execution_report_id__in=report_ids, type=Fee.TYPE_CHOICES.brokerage
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+
+        return commission_totals / trade_totals * 100
+
+    def get_data(self, **kwargs):
+        period_end = timezone.now()
+        period_start = period_end - timedelta(days=kwargs["period_days"])
+
+        change = None
+
+        avg_commission = self._get_effective_commission_for_period(
+            period_start, period_end
+        )
+
+        if kwargs.get("compare", None) is not None:
+            previous_period_start = period_end - timedelta(
+                days=2 * kwargs["period_days"]
+            )
+            prev_avg_commission = self._get_effective_commission_for_period(
+                previous_period_start, period_start
+            )
+
+            change = self.get_change_percentage(avg_commission, prev_avg_commission)
+
+        return f"{intcomma(utils.round_decimal(Decimal(avg_commission)))}%", change
+
+
+eff_commission_view = EffectiveCommissionView.as_view()
 
 
 class CashMovementView(SimpleTotalsView, abc.ABC):

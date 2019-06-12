@@ -33,6 +33,16 @@ urlpatterns = [
         name="trade_value",
     ),
     path(
+        "avg_trade_value/<int:period_days>/<str:compare>/",
+        view=views.avg_trade_value_view,
+        name="avg_trade_value",
+    ),
+    path(
+        "median_trade_value/<int:period_days>/<str:compare>/",
+        view=views.median_trade_value_view,
+        name="median_trade_value",
+    ),
+    path(
         "commission/<int:period_days>/<str:compare>/",
         view=views.commission_view,
         name="commission",
@@ -41,6 +51,11 @@ urlpatterns = [
         "avg_commission/<int:period_days>/<str:compare>/",
         view=views.avg_commission_view,
         name="avg_commission",
+    ),
+    path(
+        "eff_commission/<int:period_days>/<str:compare>/",
+        view=views.eff_commission_view,
+        name="eff_commission",
     ),
     path(
         "deposits/<int:period_days>/<str:compare>/",
