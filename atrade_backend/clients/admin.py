@@ -69,6 +69,7 @@ class CompanyAdmin(admin.ModelAdmin):
     list_display = ("registration_number", "name", "created", "modified")
     search_fields = ("name", "registration_number")
     list_filter = ("created", "modified")
+    raw_id_fields = ("bank_account",)
 
 
 @admin.register(models.Contact)
@@ -185,3 +186,4 @@ class TrustAdmin(admin.ModelAdmin):
     list_display = ("trust_number", "name", "created", "modified")
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")
+    raw_id_fields = ("bank_account",)
