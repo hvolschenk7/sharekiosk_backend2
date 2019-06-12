@@ -376,10 +376,11 @@ class Contact(AuditedModel, DateFramedModel):
 
     def get_full_name(self):
         """
-        Return the first_name plus the last_name, with a space in between.
+        Return the first_name, middle name (if available), and last_name, with a space in between.
         """
         if self.first_name and self.last_name:
-            return f"{self.first_name} {self.last_name}".strip()
+            names = f"{self.first_name} {self.middle_name or ''}".strip()
+            return f"{names} {self.last_name}".strip()
         else:
             return self.get_short_name()
 
