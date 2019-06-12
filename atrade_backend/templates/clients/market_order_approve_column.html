@@ -1,4 +1,4 @@
-{% if record.status == record.STATUS_CHOICES.booked and user.is_broker_representative and perms.clients.update_marketorder %}
+{% if record.status == record.STATUS_CHOICES.booked and user.is_broker_representative and perms.clients.update_market_order %}
     <form id="id-marketorder-approve-{{ record.id }}" action="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.pending %}" method="post">
         {% csrf_token %}
         <input id="submit-approve-{{ record.id }}" name="submit" value="Approve" class="btn btn-pill btn-xs btn-primary" type="submit">
