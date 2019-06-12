@@ -23,7 +23,7 @@
                 {{ object.get_full_name }}
             </span>
         </h3>
-        <span class="statcard-desc">{% if object %}{{ object.type }}: {{ object.juristic_person.identifier }}{% endif %}</span>
+        <span class="statcard-desc">Client #: {{ object.client_id }}</span>
     </div>
     <br>
     <br>
@@ -72,9 +72,9 @@
             </tr>
         </thead>
         <tbody>
-            {% for security in securities_summary %}
+            {% for security in holdings_summary %}
             <tr>
-                <td>{{ security.symbol }}</td>
+                <td>{{ security.description }}</td>
                 <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
                 <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
                 <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>

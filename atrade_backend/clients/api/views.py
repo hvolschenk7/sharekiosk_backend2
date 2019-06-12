@@ -2,6 +2,8 @@ import abc
 from collections import defaultdict
 from decimal import Decimal
 import datetime
+
+from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
@@ -33,10 +35,9 @@ from atrade_backend.core import utils
 from atrade_backend.core.api import serializers
 from atrade_backend.core.api.permissions import ModelPermissionsWithView
 from atrade_backend.core.views import JsonResultResponse
-from atrade_backend.market.models import MarketDataEntry, Security
+from atrade_backend.market.models import MarketData, MarketDataEntry, Security
 from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
-from atrade_backend.registry.models import Holdings
-from atrade_backend.registry.models import Transaction
+from atrade_backend.registry.models import Holdings, Transaction
 
 from .permissions import ClientViewPermission
 from .serializers import (
@@ -49,12 +50,6 @@ from .serializers import (
     MarketOrderListSerializerV1,
 )
 from ..models import Client, CashInstruction, MarketOrder
-
-from .utils import (
-    get_securities_summary,
-    get_cash_transactions,
-    get_security_transactions,
-)
 
 
 class CancelClientOrderAPIViewV1(GenericAPIView):
@@ -1027,7 +1022,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
-            self.client.id,
+            client_id=self.client.id,
             start=input_serializer.validated_data["start"],
             end=input_serializer.validated_data["end"],
         )
@@ -1157,36 +1152,184 @@ class StatementView(APIView):
 
     permission_classes = (IsAuthenticated,)
 
+    def _get_holdings_summary(self, account_id, start_date, end_date):
+        traded_to_opening = Transaction.get_trade_quantities_to_date(
+            account_id, start_date
+        )
+        traded_to_closing = Transaction.get_trade_quantities_to_date(
+            account_id, end_date
+        )
+
+        opening_balances = Holdings.get_opening_holdings_balances(account_id)
+
+        securities_summary = {}
+
+        for security_id, opening_balance in opening_balances.items():
+            prices = (
+                MarketData.objects.filter(security_id=security_id, date__lte=end_date)
+                .order_by("-date")
+                .values_list("closing_price", flat=True)
+            )
+
+            closing_price = prices.first() or Decimal(0.00)
+            opening_price = prices.filter(date__lte=start_date).first() or Decimal(0.00)
+
+            if opening_price is None:
+                # No price information for statement start period - use oldest available
+                opening_price = prices.last()
+
+            opening_quantity = utils.round_decimal(
+                opening_balance + traded_to_opening.get(security_id, Decimal(0.00)),
+                decimals=0,
+            )
+
+            closing_quantity = utils.round_decimal(
+                opening_balance + traded_to_closing.get(security_id, Decimal(0.00)),
+                decimals=0,
+            )
+
+            opening_price = utils.round_decimal(opening_price / 100)
+            closing_price = utils.round_decimal(closing_price / 100)
+
+            securities_summary[security_id] = {
+                "description": Security.objects.values_list(
+                    "security_desc", flat=True
+                ).get(id=security_id),
+                "opening_quantity": opening_quantity,
+                "opening_price": opening_price,
+                "opening_market_value": utils.round_decimal(
+                    opening_price * opening_quantity
+                ),
+                "closing_quantity": closing_quantity,
+                "closing_price": closing_price,
+                "closing_market_value": utils.round_decimal(
+                    closing_price * closing_quantity
+                ),
+            }
+
+        return securities_summary
+
+    def _get_cash_transactions(
+        self, account_id, start_date, end_date, opening_balance=Decimal(0.00)
+    ):
+        if opening_balance is None:
+            opening_balance = Decimal(0.00)
+
+        all_transactions = (
+            Transaction.objects.filter(
+                account_id=account_id, date__range=(start_date, end_date)
+            )
+            .order_by("date")
+            .values("date", "symbol", "description", "price", "quantity", "trade_id")
+        )
+
+        cash_transactions = all_transactions.filter(symbol=Transaction.CASH_SYMBOL)
+
+        balance = opening_balance
+
+        for cash_transaction in cash_transactions:
+            balance += cash_transaction["quantity"]
+            cash_transaction["balance"] = utils.round_decimal(balance)
+
+            description = cash_transaction["description"].lower()
+            if description == "vat":
+                # Fix stupid registry label while we are here
+                cash_transaction["description"] = description.upper()
+
+            elif any(
+                security_transaction in description
+                for security_transaction in ["purchase", "sale"]
+            ):
+                # Add name of share to purchase / sale line items
+                symbol = (
+                    all_transactions.values_list("symbol", flat=True)
+                    .filter(trade_id=cash_transaction["trade_id"])
+                    .exclude(symbol=Transaction.CASH_SYMBOL)
+                    .first()
+                )
+
+                cash_transaction[
+                    "description"
+                ] = f"{cash_transaction['description']} - {symbol}"
+
+        return cash_transactions
+
+    def _get_security_transactions(
+        self, account_id, start_date, end_date, securities_summary
+    ):
+
+        id_desc_mapping = {
+            id_: Security.objects.values_list("security_desc", flat=True).get(id=id_)
+            for id_ in securities_summary.keys()
+        }
+
+        all_transactions = (
+            Transaction.objects.filter(
+                account_id=account_id,
+                date__range=(start_date, end_date),
+                symbol__in=id_desc_mapping.values(),
+            )
+            .order_by("date")
+            .values("date", "symbol", "description", "price", "quantity")
+        )
+
+        security_transactions = []
+
+        for id_, security in securities_summary.items():
+            security_desc = id_desc_mapping[id_]
+            balance = securities_summary[id_]["opening_quantity"]
+
+            transactions = [
+                transaction
+                for transaction in all_transactions
+                if transaction["symbol"] == security_desc
+            ]
+
+            for transaction in transactions:
+                balance += transaction["quantity"]
+                transaction["balance"] = balance
+                transaction["value"] = transaction["quantity"] * transaction["price"]
+
+            security_transactions.append(
+                {"symbol": security_desc, "transactions": transactions}
+            )
+
+        return security_transactions
+
     def get_context_data(self):
         start_date = datetime.datetime.strptime(
             self.request.query_params["start"], "%d/%m/%Y"
         )
+        start_date = timezone.make_aware(start_date)
+
         end_date = datetime.datetime.strptime(
             self.request.query_params["end"], "%d/%m/%Y"
         )
+        end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
+        end_date = timezone.make_aware(end_date)
 
         if ('client_uuid' in self.request.query_params):
             uuid = self.request.query_params['client_uuid']
-            print('uuid', uuid)
             client = Client.objects.get(uuid = uuid)
         else:
             client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_balance_on_date(
-            client.client_id, start_date
-        ) or Decimal(0.00)
-        closing_balance = Transaction.get_balance_on_date(
-            client.client_id, end_date
+        opening_balance = Transaction.get_cash_balance_on_date(
+            client.account_id, start_date
         ) or Decimal(0.00)
 
-        securities_summary = get_securities_summary(
-            client.client_id, start_date, end_date
+        closing_balance = Transaction.get_cash_balance_on_date(
+            client.account_id, end_date
+        ) or Decimal(0.00)
+
+        holdings_summary = self._get_holdings_summary(
+            client.account_id, start_date, end_date
         )
-        cash_transactions = get_cash_transactions(
-            client.client_id, start_date, end_date, opening_balance=opening_balance
+        cash_transactions = self._get_cash_transactions(
+            client.account_id, start_date, end_date, opening_balance=opening_balance
         )
-        security_transactions = get_security_transactions(
-            client.client_id, start_date, end_date, securities_summary
+        security_transactions = self._get_security_transactions(
+            client.account_id, start_date, end_date, holdings_summary
         )
 
         return {
@@ -1195,13 +1338,12 @@ class StatementView(APIView):
             "end_date": end_date,
             "opening_balance": opening_balance,
             "closing_balance": closing_balance,
-            "securities_summary": securities_summary.values(),
+            "holdings_summary": holdings_summary.values(),
             "cash_transactions": cash_transactions,
             "security_transactions": security_transactions,
         }
 
     def get(self, request, *args, **kwargs):
-
         context = self.get_context_data()
 
         html_string = render_to_string("clients/statement.html", context)

@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Sum
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -174,6 +175,67 @@ class Holdings(TimeStampedModel):
             return self._get_new_sells_quantity_shares()
         else:
             return self._get_new_buys_quantity_cash()  # Negative value
+
+    @classmethod
+    def get_opening_cash_balance(cls, account_id):
+        """
+        WORKAROUND: Use current holdings and transaction log to calculate the opening cash balances for the given
+        Client account_id
+
+        :param account_id: The account_id of the Client to calculate the opening balances for.
+        :return: a dictionary of Security IDs and their corresponding opening balances.
+        """
+        # TODO: Opening balances should ideally be provided by the registry
+
+        total_cash_transactions = Transaction.objects.filter(
+            account_id=account_id, symbol=Transaction.CASH_SYMBOL
+        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        current_cash = cls.objects.get_cash_holdings(account_id).cash_balance
+
+        return abs(current_cash - total_cash_transactions)
+
+    @classmethod
+    def get_opening_holdings_balances(cls, account_id):
+        """
+        WORKAROUND: Use current holdings and transaction log to calculate the opening balances for the given
+        Client account_id
+
+        :param account_id: The account_id of the Client to calculate the opening balances for.
+        :return: a dictionary of Security IDs and their corresponding opening balances.
+        """
+        # TODO: Opening balances should ideally be provided by the registry
+
+        client_transactions = (
+            Transaction.objects.filter(account_id=account_id)
+            .exclude(symbol=Transaction.CASH_SYMBOL)
+            .values("symbol")
+            .annotate(quantity=Sum("quantity"))
+        )
+
+        current_holdings = cls.objects.get_security_holdings(account_id).values(
+            "symbol", "security_balance"
+        )
+
+        opening_balances = {}
+
+        for holdings in current_holdings:
+            security_id = Security.objects.values_list("id", flat=True).get(
+                symbol=holdings["symbol"]
+            )
+
+            opening_balances[security_id] = holdings["security_balance"]
+
+        for total_traded in client_transactions:
+            security_id = Security.objects.values_list("id", flat=True).get(
+                security_desc=total_traded["symbol"]
+            )
+
+            current_balance = opening_balances.get(security_id, Decimal(0.00))
+            opening_balance = abs(current_balance - total_traded["quantity"])
+            opening_balances[security_id] = opening_balance
+
+        return opening_balances
 
     def _get_new_sells_quantity_shares(self):
         """
@@ -382,10 +444,32 @@ class Transaction(TimeStampedModel):
     )
 
     @classmethod
-    def get_balance_on_date(cls, client_id, at_date):
-        return cls.objects.filter(
-            client_id=client_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
-        ).aggregate(models.Sum("quantity"))["quantity__sum"]
+    def get_cash_balance_on_date(cls, account_id, at_date):
+        transactions_to_date = cls.objects.filter(
+            account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
+        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        return Holdings.get_opening_cash_balance(account_id) + transactions_to_date
+
+    @classmethod
+    def get_trade_quantities_to_date(cls, account_id, date):
+
+        traded_to_date = (
+            cls.objects.filter(account_id=account_id, date__lt=date)
+            .exclude(symbol=Transaction.CASH_SYMBOL)
+            .values("symbol")
+            .annotate(quantity=Sum("quantity"))
+        )
+
+        # Convert keys to security IDs
+        traded_to_date = {
+            Security.objects.values_list("id", flat=True).get(
+                security_desc=transaction["symbol"]
+            ): transaction["quantity"]
+            for transaction in traded_to_date
+        }
+
+        return traded_to_date
 
     class Meta:
         verbose_name = _("transaction")

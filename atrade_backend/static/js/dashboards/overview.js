@@ -19,6 +19,14 @@
       utils.registerNoDataHandler()
       dashboardOverview.initStats('client_stats', 90)
       dashboardOverview.initStats('client_stats', 90, 'signup_stats', true)
+      dashboardOverview.initTotals('num_trades', 90, 'num_trades', true)
+      dashboardOverview.initTotals('trade_value', 90, 'trade_value', true)
+      dashboardOverview.initTotals('avg_trade_value', 90, 'avg_trade_value', true)
+      dashboardOverview.initTotals('median_trade_value', 90, 'median_trade_value', true)
+      dashboardOverview.initTotals('commission', 90, 'commission', true)
+      dashboardOverview.initTotals('eff_commission', 90, 'eff_commission', true)
+      dashboardOverview.initTotals('deposits', 90, 'deposits', true)
+      dashboardOverview.initTotals('withdrawals', 90, 'withdrawals', true)
       dashboardOverview.initDoughnutChart('fica_chart')
       dashboardOverview.initDoughnutChart('client_group_chart')
     },
@@ -108,6 +116,59 @@
 
       ajaxCall.always(function () {
         // Hide loading spinner and show the statcard and chart.
+        // target.children(':first').removeClass('d-flex').addClass('d-none')
+        utils.hideSpinnerFor($target)
+        $target.children('.invisible').removeClass('invisible')
+      })
+    },
+
+    /**
+     * Ajax call for retrieving and rendering simple numeric statistics.
+     *
+     * @param   {string}    targetURL   The target view name for retrieving the statcard data.
+     * @param   {int}       periodDays  The number of preceding days to retrieve stats for.
+     * @param   {string}    targetID    The id of the HTML element containing the class where this should be rendered
+     * @param   {boolean}   compare     'true' if stats should be compared with the previous period.
+     */
+    initTotals: function (targetURL, periodDays, targetID, compare) {
+      if (typeof targetID === 'undefined') {
+        // Fall back to using url target as the element target
+        targetID = targetURL
+      }
+
+      let $target = $('#' + targetID)
+      utils.showSpinnerFor($target)
+
+      let url = '/dashboards/' + targetURL + '/' + periodDays + '/'
+      if (compare === true) {
+        url += 'compare/'
+      }
+
+      let ajaxCall = $.ajax({
+        url: url,
+        type: 'GET'
+      })
+
+      ajaxCall.done(function (data) {
+        // Format change percentage and indicator.
+        let change = data['change']
+        let changeIndicator = '<small class="pl-3 delta-indicator delta-'
+        if (change > 0) {
+          changeIndicator += 'positive'
+        } else {
+          changeIndicator += 'negative'
+        }
+        changeIndicator += '">' + utils.formatAmount(change) + '%</small>'
+
+        $target.find('h3').append('<span>' + data['total'] + '</span>' + changeIndicator)
+      })
+
+      ajaxCall.fail(function (xhr, errmsg, err) {
+        messages.error('Error getting ' + targetID + ' stats - ' + xhr.status + ': ' + err, false)
+      })
+
+      ajaxCall.always(function () {
+        // Hide loading spinner and show the statistics.
         // target.children(':first').removeClass('d-flex').addClass('d-none')
         utils.hideSpinnerFor($target)
         $target.children('.invisible').removeClass('invisible')
