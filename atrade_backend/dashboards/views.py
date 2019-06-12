@@ -418,9 +418,9 @@ class TradeValueView(SimpleTotalsView):
 
     def _get_trade_value_for_period(self, start_date, end_date):
 
-        trades = ExecutionReport.objects.values_list(
-            "price", "quantity_filled"
-        ).cleared(start=start_date, end=end_date)
+        trades = ExecutionReport.objects.values_list("price", "last_quantity").cleared(
+            start=start_date, end=end_date
+        )
 
         trade_value = Decimal(0.00)
         for trade in trades:
@@ -458,8 +458,8 @@ class CommissionView(SimpleTotalsView):
 
     def _get_commission_for_period(self, start_date, end_date):
 
-        trades = ExecutionReport.objects.values_list("id", flat=True).filter(
-            transact_time__range=(start_date, end_date)
+        trades = ExecutionReport.objects.values_list("id", flat=True).cleared(
+            start=start_date, end=end_date
         )
 
         commission = Decimal(0.00)
@@ -501,24 +501,20 @@ class AvgCommissionView(SimpleTotalsView):
 
     def _get_avg_commission_for_period(self, start_date, end_date):
 
-        trades = ExecutionReport.objects.filter(
-            transact_time__range=(start_date, end_date),
-            exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
-        ).values_list("id", "price", "quantity_filled")
+        trades = ExecutionReport.objects.values_list(
+            "id", "price", "last_quantity"
+        ).cleared(start=start_date, end=end_date)
 
-        trades = {trade[0]: trade for trade in trades}
+        trade_values = {trade[0]: trade[1] * trade[2] / 100 for trade in trades}
 
         commissions = Fee.objects.values_list("execution_report_id", "amount").filter(
-            execution_report_id__in=(trade[0] for trade in trades.values()),
+            execution_report_id__in=(report_id for report_id in trade_values.keys()),
             type=Fee.TYPE_CHOICES.brokerage,
         )
 
-        commissions = {commission[0]: commission for commission in commissions}
-        commission_percs = []
-
-        for report_id, trade in trades.items():
-            trade_value = trade[1] * trade[2] / 100
-            commission_percs.append(commissions[report_id][1] / trade_value)
+        commission_percs = [
+            commission[1] / trade_values[commission[0]] for commission in commissions
+        ]
 
         if len(commission_percs) == 0:
             return Decimal(0.00)
