@@ -71,7 +71,7 @@
             </tr>
         </thead>
         <tbody>
-            {% for security in securities_summary %}
+            {% for security in holdings_summary %}
                 <tr>
                     <td>{{ security.description }}</td>
                     <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>

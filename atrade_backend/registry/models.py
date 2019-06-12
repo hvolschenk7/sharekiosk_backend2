@@ -191,7 +191,7 @@ class Holdings(TimeStampedModel):
             account_id=account_id, symbol=Transaction.CASH_SYMBOL
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
-        current_cash = Holdings.objects.get_cash_holdings(account_id).cash_balance
+        current_cash = cls.objects.get_cash_holdings(account_id).cash_balance
 
         return abs(current_cash - total_cash_transactions)
 
@@ -210,11 +210,10 @@ class Holdings(TimeStampedModel):
             Transaction.objects.filter(account_id=account_id)
             .exclude(symbol=Transaction.CASH_SYMBOL)
             .values("symbol")
+            .annotate(quantity=Sum("quantity"))
         )
 
-        total_traded = client_transactions.annotate(quantity=Sum("quantity"))
-
-        current_holdings = Holdings.objects.get_security_holdings(account_id).values(
+        current_holdings = cls.objects.get_security_holdings(account_id).values(
             "symbol", "security_balance"
         )
 
@@ -227,7 +226,7 @@ class Holdings(TimeStampedModel):
 
             opening_balances[security_id] = holdings["security_balance"]
 
-        for total_traded in total_traded:
+        for total_traded in client_transactions:
             security_id = Security.objects.values_list("id", flat=True).get(
                 security_desc=total_traded["symbol"]
             )
@@ -445,7 +444,7 @@ class Transaction(TimeStampedModel):
     )
 
     @classmethod
-    def get_balance_on_date(cls, account_id, at_date):
+    def get_cash_balance_on_date(cls, account_id, at_date):
         transactions_to_date = cls.objects.filter(
             account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
@@ -455,14 +454,11 @@ class Transaction(TimeStampedModel):
     @classmethod
     def get_trade_quantities_to_date(cls, account_id, date):
 
-        client_transactions = (
-            Transaction.objects.filter(account_id=account_id)
+        traded_to_date = (
+            cls.objects.filter(account_id=account_id, date__lt=date)
             .exclude(symbol=Transaction.CASH_SYMBOL)
             .values("symbol")
-        )
-
-        traded_to_date = client_transactions.filter(date__lt=date).annotate(
-            quantity=Sum("quantity")
+            .annotate(quantity=Sum("quantity"))
         )
 
         # Convert keys to security IDs
