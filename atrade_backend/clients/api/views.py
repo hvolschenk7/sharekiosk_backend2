@@ -1260,7 +1260,7 @@ class StatementView(APIView):
             .values("date", "symbol", "description", "price", "quantity")
         )
 
-        transactions_per_security = []
+        transactions_per_security = {}
         current_symbol = None
         current_id = None
         current_transactions = []
@@ -1273,12 +1273,9 @@ class StatementView(APIView):
 
                 if current_id is not None:
                     # Group the processed security's transactions
-                    transactions_per_security.append(
-                        {
-                            "symbol": transaction["symbol"],
-                            "transactions": current_transactions,
-                        }
-                    )
+                    transactions_per_security[
+                        transaction["symbol"]
+                    ] = current_transactions
                     current_transactions.clear()
 
                 current_id = Security.objects.values_list("id", flat=True).get(
@@ -1297,9 +1294,7 @@ class StatementView(APIView):
 
         else:
             # Group the last security's transactions
-            transactions_per_security.append(
-                {"symbol": transaction["symbol"], "transactions": current_transactions}
-            )
+            transactions_per_security[transaction["symbol"]] = current_transactions
 
         return transactions_per_security
 
