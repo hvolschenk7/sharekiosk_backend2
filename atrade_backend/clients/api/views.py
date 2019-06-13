@@ -1273,8 +1273,7 @@ class StatementView(APIView):
                 if current_transactions:
                     # Group the processed security's transactions
                     transactions_per_security[current_symbol] = current_transactions
-
-                    current_transactions.clear()
+                    current_transactions = []
 
                 current_symbol = transaction["symbol"]
 
