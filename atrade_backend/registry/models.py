@@ -7,6 +7,7 @@ from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
+from atrade_backend.core import utils
 from atrade_backend.core.validators import isdigit
 from atrade_backend.market.models import Security
 from atrade_backend.registry.queries import HoldingsQueryset
@@ -185,8 +186,6 @@ class Holdings(TimeStampedModel):
         :param account_id: The account_id of the Client to calculate the opening balances for.
         :return: a dictionary of Security IDs and their corresponding opening balances.
         """
-        # TODO: Opening balances should ideally be provided by the registry
-
         total_cash_transactions = Transaction.objects.filter(
             account_id=account_id, symbol=Transaction.CASH_SYMBOL
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
@@ -204,8 +203,6 @@ class Holdings(TimeStampedModel):
         :param account_id: The account_id of the Client to calculate the opening balances for.
         :return: a dictionary of Security IDs and their corresponding opening balances.
         """
-        # TODO: Opening balances should ideally be provided by the registry
-
         client_transactions = (
             Transaction.objects.filter(account_id=account_id)
             .exclude(symbol=Transaction.CASH_SYMBOL)
@@ -236,6 +233,18 @@ class Holdings(TimeStampedModel):
             opening_balances[security_id] = opening_balance
 
         return opening_balances
+
+    @classmethod
+    def get_holdings_balance_at_date(cls, account_id, security_id, date):
+        opening_balance = cls.get_opening_holdings_balances(account_id).get(
+            security_id, Decimal(0.00)
+        )
+
+        traded_to_date = Transaction.get_trade_quantities_to_date(account_id, date).get(
+            security_id, Decimal(0.00)
+        )
+
+        return utils.round_decimal(opening_balance + traded_to_date, decimals=0)
 
     def _get_new_sells_quantity_shares(self):
         """
