@@ -509,21 +509,24 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
                     _(
                         "You are not authorized to change a client's FICA compliance settings."
                     ),
-                    code="status_change_not_new",
+                    code="not_authorised",
                 )
         elif self.pk is None and self.fica_compliant:
             # Check if FICA compliance is being set on the first save.
 
             raise ValidationError(
                 _("You are not authorized to set a client's FICA compliance settings."),
-                code="status_change_not_new",
+                code="not_authorised",
             )
+
+    def clean(self):
+        super().clean()
+
+        self._validate_fica_compliant_permissions()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-
-        self._validate_fica_compliant_permissions()
 
         super().save(
             force_insert=force_insert,
@@ -1371,7 +1374,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     _(
                         "You are not authorized to change a client's registry syncing settings."
                     ),
-                    code="status_change_not_new",
+                    code="not_authorised",
                 )
         elif self.pk is None and self.registry_sync_active:
             # Check if attempt is being made to enable registry syncing on the first save.
@@ -1379,7 +1382,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 _(
                     "You are not authorized to set a client's registry syncing settings."
                 ),
-                code="status_change_not_new",
+                code="not_authorised",
             )
 
     def _validate_dwt_exemption_codes(self):
