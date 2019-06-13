@@ -126,12 +126,11 @@
         </h3>
     </div>
     {% if security_transactions %}
-    {% for security in security_transactions %}
+    {% for symbol, transactions in security_transactions.items %}
     <div class="flex justify-content-center pt-1">
-        <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ security.symbol | upper }}</span>
+        <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ symbol | upper }}</span>
     </div>
     <br>
-    {% if security.transactions %}
     <table>
         <thead>
             <tr>
@@ -144,7 +143,7 @@
             </tr>
         </thead>
         <tbody>
-            {% for transaction in security.transactions %}
+            {% for transaction in transactions %}
             <tr>
                 <td>{{ transaction.date | date:"M d, Y" }}</td>
                 <td>{{ transaction.description }}</td>
@@ -156,9 +155,6 @@
             {% endfor %}
         </tbody>
     </table>
-    {% else %}
-    <div class="alert">No share transactions found during this period.</div>
-    {% endif %}
     {% endfor %}
 
     {% else %}

@@ -338,7 +338,7 @@ class TestCashInstructionClientListView:
     def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(registry_sync_active=True)
+        proto_client = IndividualClientFactory.create()
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -1210,14 +1210,14 @@ class TestClientCreateView:
         start_date = admin_browser.find_element_by_id("id_client-start")
         assert start_date.get_attribute("readonly")
 
-        # Email address is copied from user
-        contact_email = admin_browser.find_element_by_id("id_contact-email_address")
-        assert contact_email.get_attribute("value") == ""
-
+        # User email address is copied from contact
         user_email = admin_browser.find_element_by_id("id_user-email")
-        user_email.send_keys("john.doe@nowhere.com", Keys.TAB)
+        assert user_email.get_attribute("value") == ""
 
-        assert contact_email.get_attribute("value") == "john.doe@nowhere.com"
+        contact_email = admin_browser.find_element_by_id("id_contact-email_address")
+        contact_email.send_keys("john.doe@nowhere.com", Keys.TAB)
+
+        assert user_email.get_attribute("value") == "john.doe@nowhere.com"
 
         # Date is copied from ID
         dob = admin_browser.find_element_by_id(
@@ -1672,7 +1672,7 @@ class TestMarketOrderClientListView:
     def test_get_authorized_view_shows_new_order_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(registry_sync_active=True)
+        proto_client = IndividualClientFactory.create()
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(

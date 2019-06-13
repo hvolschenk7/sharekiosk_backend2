@@ -1,3 +1,4 @@
+import logging
 from typing import Optional, Any
 
 from django.contrib import messages
@@ -13,6 +14,9 @@ from rest_framework.views import set_rollback
 
 from atrade_backend.brokers.models import Broker
 from .forms import NestedModelForm
+
+
+logger = logging.getLogger(__name__)
 
 
 class NestedFormView(ModelFormMixin):
@@ -189,6 +193,10 @@ def exception_handler(exc, context):
 
         set_rollback()
 
+        logger.exception(exc)
+
         return Response(data, status=exc.status_code, headers=headers)
+
+    logger.exception(exc)
 
     return Response(data)

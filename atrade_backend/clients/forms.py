@@ -9,6 +9,7 @@ from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
+from django_currentuser.middleware import get_current_authenticated_user
 
 from atrade_backend.market.models import Security
 from ..core.forms import NestedModelForm
@@ -108,6 +109,11 @@ class UserForm(NestedModelForm):
             parent_instance=parent_instance,
             use_required_attribute=use_required_attribute,
             read_only=read_only,
+        )
+
+        current_user = get_current_authenticated_user()
+        self.fields["is_active"].disabled = current_user and not current_user.has_perm(
+            "clients.approve_client"
         )
 
     def clean_username(self):
@@ -265,6 +271,14 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             ContactForm,
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        current_user = get_current_authenticated_user()
+        self.fields["fica_compliant"].disabled = (
+            current_user and not current_user.has_perm("clients.approve_client")
+        )
+
 
 class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
@@ -347,6 +361,20 @@ class ClientForm(NestedModelForm):
             "client_group": autocomplete.ListSelect2(),
             "channel": autocomplete.ListSelect2(),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        current_user = get_current_authenticated_user()
+
+        for approve_client_perm_fields in [
+            "client_id",
+            "account_id",
+            "registry_sync_active",
+        ]:
+            self.fields[approve_client_perm_fields].disabled = (
+                current_user and not current_user.has_perm("clients.approve_client")
+            )
 
     def clean_start(self):
         instance = getattr(self, "instance", None)

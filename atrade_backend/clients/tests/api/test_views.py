@@ -1,9 +1,12 @@
 import datetime
 import json
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 import uuid
+
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import SuspiciousOperation
@@ -381,50 +384,53 @@ class TestsCreateClientAPIViewV1:
     def test_post_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user, client_factories
     ):
-        factory_params = {}
-        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
-            factory_params["juristic_person_individual__identifier"] = "7703175014085"
+        with mock.patch.object(get_user_model(), "has_perm", return_value=True):
+            factory_params = {}
+            if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+                factory_params[
+                    "juristic_person_individual__identifier"
+                ] = "7703175014085"
 
-        client = client_factories.build(**factory_params)
-        serializer = ClientSerializerV1(client)
+            client = client_factories.build(**factory_params)
+            serializer = ClientSerializerV1(client)
 
-        form_data = serializer.flat_data
-        form_data["portalPassword"] = "test123!!!"
+            form_data = serializer.flat_data
+            form_data["portalPassword"] = "test123!!!"
 
-        request = api_rf.post(
-            f"/api/v1/client/create/",
-            data=json.dumps(form_data),
-            content_type="application/json",
-        )
+            request = api_rf.post(
+                f"/api/v1/client/create/",
+                data=json.dumps(form_data),
+                content_type="application/json",
+            )
 
-        response = CreateClientAPIViewV1.as_view()(request)
-        assert response.status_code == 200
+            response = CreateClientAPIViewV1.as_view()(request)
+            assert response.status_code == 200
 
-        result = json.loads(response.content)
-        assert result["success"] is True
+            result = json.loads(response.content)
+            assert result["success"] is True
 
-        if client.is_individual:
-            assert Client.objects.filter(
-                juristic_person_individual__identifier=client.juristic_person.identifier
-            ).exists()
+            if client.is_individual:
+                assert Client.objects.filter(
+                    juristic_person_individual__identifier=client.juristic_person.identifier
+                ).exists()
 
-        elif client.is_company:
-            assert Client.objects.filter(
-                juristic_person_company__registration_number=client.juristic_person.identifier
-            ).exists()
+            elif client.is_company:
+                assert Client.objects.filter(
+                    juristic_person_company__registration_number=client.juristic_person.identifier
+                ).exists()
 
-        elif client.is_trust:
-            assert Client.objects.filter(
-                juristic_person_trust__trust_number=client.juristic_person.identifier
-            ).exists()
+            elif client.is_trust:
+                assert Client.objects.filter(
+                    juristic_person_trust__trust_number=client.juristic_person.identifier
+                ).exists()
 
-        result_data = result["data"][0]
-        result_data.pop("uuid")
+            result_data = result["data"][0]
+            result_data.pop("uuid")
 
-        flat_data = serializer.flat_data
-        flat_data.pop("uuid")
+            flat_data = serializer.flat_data
+            flat_data.pop("uuid")
 
-        assert result_data == flat_data
+            assert result_data == flat_data
 
 
 class TestFicaUploadAPIViewV1:

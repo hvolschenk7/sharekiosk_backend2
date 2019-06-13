@@ -6,7 +6,11 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core import validators
-from django.core.exceptions import ValidationError, SuspiciousOperation
+from django.core.exceptions import (
+    ValidationError,
+    SuspiciousOperation,
+    PermissionDenied,
+)
 from django.db import connection
 from django.db.models import Q, Min
 from django.forms import modelformset_factory, modelform_factory
@@ -1056,7 +1060,7 @@ class MarketOrderUpdateView(
     updating the MarketOrder's status and then redirecting back to the list view.
     """
 
-    permission_required = "clients.change_marketorder"
+    permission_required = "clients.view_marketorder"
     http_method_names = ["post"]  # Only accept 'POST' requests
 
     def _validate_status_transition(self, order_id, status):
@@ -1082,6 +1086,9 @@ class MarketOrderUpdateView(
 
         try:
             if status == MarketOrder.STATUS_CHOICES.pending:
+                if not request.user.has_perm("clients.update_marketorder"):
+                    raise PermissionDenied
+
                 # Order approved, submit to exchange for processing
                 message = MarketOrder.submit(
                     order_id, self.request.user.broker_rep_id.registry_id
@@ -1089,6 +1096,12 @@ class MarketOrderUpdateView(
                 messages.info(request, message)
             else:
                 # Cancellation
+                if not (
+                    request.user.has_perm("clients.update_marketorder")
+                    or request.user.has_perm("clients.cancel_marketorder")
+                ):
+                    raise PermissionDenied
+
                 message = MarketOrder.cancel(
                     order_id, self.request.user.broker_rep_id.registry_id
                 )

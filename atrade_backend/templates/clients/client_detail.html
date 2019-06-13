@@ -8,29 +8,6 @@
 
     <div class="row">
         <div class="col-md-6">
-            <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
-            <div class="form-group">
-                <p>
-                    <a href="{{ object.user.get_absolute_url }}">{{ object.user.username }}</a><br>
-                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a>
-                    {% if not object.user.is_email_verified %}
-                        <span class="icon icon-mask text-warning" title="Un-verified" data-toggle="tooltip"></span>
-                    {% endif %}
-                </p>
-            </div>
-            <div class="form-group">
-                <strong>Security question</strong>
-                <p>{{ object.user.security_question|default_if_none:"None set" }}</p>
-            </div>
-            <div class="form-group">
-                <strong>Security answer</strong>
-                <p>{{ object.user.security_answer|default_if_none:"None provided" }}</p>
-            </div>
-            {% if object.user.force_password_reset %}
-                <div class="form-group">
-                    <span class="mr-1 align-baseline icon icon-warning text-warning"></span><strong>Password reset requested</strong>
-                </div>
-            {% endif %}
             {% if object.is_individual %}
                 <h5>
                     Personal Information
@@ -123,8 +100,73 @@
                 Branch: {{ object.juristic_person.bank_account.branch|default_if_none:"None provided" }} <br>
                 Branch code: {{ object.juristic_person.bank_account.branch_code|default_if_none:"None provided" }} <br>
             </div>
+            <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
+            <div class="form-group">
+                <p>
+                    <a href="{{ object.user.get_absolute_url }}">{{ object.user.username }}</a><br>
+                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a>
+                    {% if not object.user.is_email_verified %}
+                        <span class="icon icon-mask text-warning" title="Un-verified" data-toggle="tooltip"></span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="form-group">
+                <strong>Security question</strong>
+                <p>{{ object.user.security_question|default_if_none:"None set" }}</p>
+            </div>
+            <div class="form-group">
+                <strong>Security answer</strong>
+                <p>{{ object.user.security_answer|default_if_none:"None provided" }}</p>
+            </div>
+            {% if object.user.force_password_reset %}
+                <div class="form-group">
+                    <span class="mr-1 align-baseline icon icon-warning text-warning"></span><strong>Password reset requested</strong>
+                </div>
+            {% endif %}
         </div>
         <div class="col-md-6">
+            <h5>Contact Details</h5>
+            <div class="form-group">
+                <strong>{{ object.juristic_person.contact.first_name }} {{ object.juristic_person.contact.middle_name|default_if_none:"" }} {{ object.juristic_person.contact.last_name }}</strong><br>
+                <span class="mr-1 align-baseline icon icon-mobile text-secondary"></span>{{ object.juristic_person.contact.cell_phone.as_international }}<br>
+                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (h)</span>{% if object.juristic_person.contact.home_phone %}{{ object.juristic_person.contact.home_phone.as_international }}{% else %}None provided{% endif %}<br>
+                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (w)</span>{% if object.juristic_person.contact.work_phone %}{{ object.juristic_person.contact.work_phone.as_international }}{% else %}None provided{% endif %}<br>
+                <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.juristic_person.contact.email_address }}">{{ object.juristic_person.contact.email_address }}</a>
+            </div>
+            {% if object.juristic_person.contact.alternate_contact %}
+                <h5>Alternate Contact</h5>
+                <div class="form-group">
+                    <strong>{{ object.juristic_person.contact.alternate_contact.name }} {% if object.juristic_person.contact.alternate_contact.relationship %}({{ object.juristic_person.contact.alternate_contact.relationship }}){% endif %}</strong><br>
+                    <span class="mr-1 align-baseline icon icon-old-mobile text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.phone.as_international }}<br>
+                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.email }}<br>
+                    <span class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.address }}<br>
+                </div>
+            {% endif %}
+            <h5>Residential Address</h5>
+            <div class="form-group">
+                <address>
+                    {{ object.juristic_person.residential_address.line_1 }}<br>
+                    {% if object.juristic_person.residential_address.line_2 %}{{ object.juristic_person.residential_address.line_2 }}<br>{% endif %}
+                    {{ object.juristic_person.residential_address.city }}<br>
+                    {{ object.juristic_person.residential_address.province }}<br>
+                    {{ object.juristic_person.residential_address.post_code|default_if_none:"" }}<br>
+                </address>
+            </div>
+            <h5>Postal Address</h5>
+            {% if has_identical_addresses %}
+                <p>Same as residential</p>
+            {% endif %}
+            <div id="id_postal-pane" class="{%if has_identical_addresses %}d-none{% endif %}">
+                <div class="form-group">
+                    <address>
+                        {{ object.juristic_person.postal_address.line_1 }}<br>
+                        {% if object.juristic_person.postal_address.line_2 %}{{ object.juristic_person.postal_address.line_2 }}<br>{% endif %}
+                        {{ object.juristic_person.postal_address.city }}<br>
+                        {{ object.juristic_person.postal_address.province }}<br>
+                        {{ object.juristic_person.postal_address.post_code|default_if_none:"" }}<br>
+                    </address>
+                </div>
+            </div>
             <h5>
                 {{ object.client_group.name }} Client
                 <span class="ml-r align-baseline text-secondary icon
@@ -157,48 +199,6 @@
             </div>
             <div class="form-group">
                 <strong>Terms accepted</strong> <span class="ml-1 align-baseline icon {% if object.terms_accepted %}icon-check text-success{% else %}icon-cross text-danger{% endif %}"></span>
-            </div>
-             <h5>Contact Details</h5>
-            <div class="form-group">
-                <strong>{{ object.juristic_person.contact.first_name }} {{ object.juristic_person.contact.middle_name|default_if_none:"" }} {{ object.juristic_person.contact.last_name }}</strong><br>
-                <span class="mr-1 align-baseline icon icon-mobile text-secondary"></span>{{ object.juristic_person.contact.cell_phone.as_international }}<br>
-                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (h)</span>{% if object.juristic_person.contact.home_phone %}{{ object.juristic_person.contact.home_phone.as_international }}{% else %}None provided{% endif %}<br>
-                <span class="mr-1 align-baseline icon icon-old-phone text-secondary"> (w)</span>{% if object.juristic_person.contact.work_phone %}{{ object.juristic_person.contact.work_phone.as_international }}{% else %}None provided{% endif %}<br>
-                <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a href="mailto:{{ object.juristic_person.contact.email_address }}">{{ object.juristic_person.contact.email_address }}</a>
-            </div>
-            {% if object.juristic_person.contact.alternate_contact %}
-                <h5>Alternate Contact</h5>
-                <div class="form-group">
-                    <strong>{{ object.juristic_person.contact.alternate_contact.name }} {% if object.juristic_person.contact.alternate_contact.relationship %}({{ object.juristic_person.contact.alternate_contact.relationship }}){% endif %}</strong><br>
-                    <span class="mr-1 align-baseline icon icon-old-mobile text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.phone.as_international }}<br>
-                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.email }}<br>
-                    <span class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.address }}<br>
-                </div>
-            {% endif %}
-            <h5>Residential Address</h5>
-            <div class="form-group">
-                <address>
-                    {{ object.juristic_person.residential_address.line_1 }}<br>
-                    {% if object.juristic_person.residential_address.line_2 %}{{ object.juristic_person.residential_address.line_2 }}<br>{% endif %}
-                    {{ object.juristic_person.residential_address.city }}<br>
-                    {{ object.juristic_person.residential_address.province }}<br>
-                    {{ object.juristic_person.residential_address.post_code|default_if_none:"" }}<br>
-                </address>
-            </div>
-            <h5>Postal Address</h5>
-            {% if has_identical_addresses %}
-                Same as residential
-            {% endif %}
-            <div id="id_postal-pane" class="{%if has_identical_addresses %}invisible{% endif %}">
-                <div class="form-group">
-                    <address>
-                        {{ object.juristic_person.postal_address.line_1 }}<br>
-                        {% if object.juristic_person.postal_address.line_2 %}{{ object.juristic_person.postal_address.line_2 }}<br>{% endif %}
-                        {{ object.juristic_person.postal_address.city }}<br>
-                        {{ object.juristic_person.postal_address.province }}<br>
-                        {{ object.juristic_person.postal_address.post_code|default_if_none:"" }}<br>
-                    </address>
-                </div>
             </div>
         </div>
     </div>

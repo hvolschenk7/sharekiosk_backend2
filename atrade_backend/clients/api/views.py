@@ -1155,13 +1155,6 @@ class StatementView(APIView, ContextMixin):
     permission_classes = (IsAuthenticated,)
 
     def _get_holdings_summary(self, account_id, start_date, end_date):
-        traded_to_opening = Transaction.get_trade_quantities_to_date(
-            account_id, start_date
-        )
-        traded_to_closing = Transaction.get_trade_quantities_to_date(
-            account_id, end_date
-        )
-
         opening_balances = Holdings.get_opening_holdings_balances(account_id)
 
         securities_summary = {}
@@ -1180,15 +1173,17 @@ class StatementView(APIView, ContextMixin):
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
 
-            opening_quantity = utils.round_decimal(
-                opening_balance + traded_to_opening.get(security_id, Decimal(0.00)),
-                decimals=0,
+            opening_quantity = Holdings.get_holdings_balance_at_date(
+                account_id, security_id, start_date
             )
 
-            closing_quantity = utils.round_decimal(
-                opening_balance + traded_to_closing.get(security_id, Decimal(0.00)),
-                decimals=0,
+            closing_quantity = Holdings.get_holdings_balance_at_date(
+                account_id, security_id, end_date
             )
+
+            if opening_quantity == closing_quantity == Decimal(0.00):
+                # Don't show securities that have zero opening and closing balances in the summary.
+                continue
 
             opening_price = utils.round_decimal(opening_price / 100)
             closing_price = utils.round_decimal(closing_price / 100)
@@ -1256,47 +1251,54 @@ class StatementView(APIView, ContextMixin):
 
         return cash_transactions
 
-    def _get_security_transactions(
-        self, account_id, start_date, end_date, securities_summary
-    ):
+    def _get_security_transactions(self, account_id, start_date, end_date):
 
-        id_desc_mapping = {
-            id_: Security.objects.values_list("security_desc", flat=True).get(id=id_)
-            for id_ in securities_summary.keys()
-        }
-
-        all_transactions = (
+        security_transactions = (
             Transaction.objects.filter(
-                account_id=account_id,
-                date__range=(start_date, end_date),
-                symbol__in=id_desc_mapping.values(),
+                account_id=account_id, date__range=(start_date, end_date)
             )
-            .order_by("date")
+            .exclude(symbol=Transaction.CASH_SYMBOL)
+            .order_by("symbol", "date")
             .values("date", "symbol", "description", "price", "quantity")
         )
 
-        security_transactions = []
+        transactions_per_security = {}
+        current_symbol = None
+        current_transactions = []
+        balance = Decimal(0.00)
 
-        for id_, security in securities_summary.items():
-            security_desc = id_desc_mapping[id_]
-            balance = securities_summary[id_]["opening_quantity"]
+        for transaction in security_transactions:
 
-            transactions = [
-                transaction
-                for transaction in all_transactions
-                if transaction["symbol"] == security_desc
-            ]
+            if current_symbol != transaction["symbol"]:
+                # Starting processing of a new security
 
-            for transaction in transactions:
-                balance += transaction["quantity"]
-                transaction["balance"] = balance
-                transaction["value"] = transaction["quantity"] * transaction["price"]
+                if current_transactions:
+                    # Group the processed security's transactions
+                    transactions_per_security[current_symbol] = current_transactions
+                    current_transactions = []
 
-            security_transactions.append(
-                {"symbol": security_desc, "transactions": transactions}
-            )
+                current_symbol = transaction["symbol"]
 
-        return security_transactions
+                security_id = Security.objects.values_list("id", flat=True).get(
+                    security_desc=transaction["symbol"]
+                )
+
+                balance = Holdings.get_holdings_balance_at_date(
+                    account_id, security_id, start_date
+                )
+
+            balance += transaction["quantity"]
+            transaction["balance"] = balance
+            transaction["value"] = transaction["quantity"] * transaction["price"]
+
+            current_transactions.append(transaction)
+
+        else:
+            # Group the last security's transactions
+            if current_transactions:
+                transactions_per_security[transaction["symbol"]] = current_transactions
+
+        return transactions_per_security
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1332,8 +1334,9 @@ class StatementView(APIView, ContextMixin):
         cash_transactions = self._get_cash_transactions(
             client.account_id, start_date, end_date, opening_balance=opening_balance
         )
+
         security_transactions = self._get_security_transactions(
-            client.account_id, start_date, end_date, holdings_summary
+            client.account_id, start_date, end_date
         )
 
         context["object"] = client

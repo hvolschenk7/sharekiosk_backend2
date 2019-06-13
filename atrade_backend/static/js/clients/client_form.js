@@ -41,9 +41,9 @@
         messages.error('Unknown client type ' + clientType)
       }
 
-      // Copy user's email address to the contact's email address by default.
-      $('#id_user-email').one('change', function () {
-        $('#id_contact-email_address').val($(this).val())
+      // Copy contact's email address to the user's email address by default.
+      $('#id_contact-email_address').one('change', function () {
+        $('#id_user-email').val($(this).val())
       })
 
       // Checkbox for copying residential address to postal address.
