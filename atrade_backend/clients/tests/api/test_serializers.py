@@ -1,8 +1,10 @@
 import datetime
 import json
+from unittest import mock
 
 import pytest
 import pytz
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 from rest_framework import serializers
@@ -698,33 +700,34 @@ class TestClientSerializerV1:
         assert ret["dWTExemptCd"] == "0"  # Should convert 'None' to "0"
 
     def test_idempotency_of_serialization_and_deserialization(self):
-        # Build a new client record.
-        client = IndividualClientFactory.build(
-            juristic_person_individual__identifier="7703175014085"
-        )
+        with mock.patch.object(get_user_model(), "has_perm", return_value=True):
+            # Build a new client record.
+            client = IndividualClientFactory.build(
+                juristic_person_individual__identifier="7703175014085"
+            )
 
-        # Serialize data
-        serializer = ClientSerializerV1(client)
-        flat_data_1 = serializer.flat_data
-        # del flat_data_1["dWTExemptCd"]  # Individuals should not actually have an exemption code
+            # Serialize data
+            serializer = ClientSerializerV1(client)
+            flat_data_1 = serializer.flat_data
+            # del flat_data_1["dWTExemptCd"]  # Individuals should not actually have an exemption code
 
-        # De-serialize data
-        serializer = ClientSerializerV1(data=flat_data_1)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+            # De-serialize data
+            serializer = ClientSerializerV1(data=flat_data_1)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
 
-        flat_data_2 = serializer.flat_data
+            flat_data_2 = serializer.flat_data
 
-        # These fields will never match
-        exclude = ["uuid", "portalPassword"]
+            # These fields will never match
+            exclude = ["uuid", "portalPassword"]
 
-        # Make sure fields are identical
-        fields_to_compare = set(flat_data_1.keys()).intersection(
-            set(flat_data_1.keys())
-        ) - set(exclude)
+            # Make sure fields are identical
+            fields_to_compare = set(flat_data_1.keys()).intersection(
+                set(flat_data_1.keys())
+            ) - set(exclude)
 
-        for key in fields_to_compare:
-            assert flat_data_1[key] == flat_data_2[key]
+            for key in fields_to_compare:
+                assert flat_data_1[key] == flat_data_2[key]
 
     def test_de_serialize_from_internal_data(self):
         client = IndividualClientFactory.build(

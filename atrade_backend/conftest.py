@@ -424,9 +424,7 @@ def api_user(db):
     A user with a related Token that has been persisted to the db. Can be used for tests that make use of
     HTTP authentication (i.e. external client users)
     """
-    user = UserFactory.create()
-
-    return user
+    return UserFactory.create()
 
 
 @pytest.fixture

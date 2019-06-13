@@ -1,8 +1,10 @@
 import random
 from datetime import datetime, date
+from unittest import mock
 
 import pytest
 from django.conf import settings
+from django.contrib import auth
 from rest_framework.exceptions import ValidationError
 
 from atrade_backend.clients.models import Client, IdentifierType
@@ -526,93 +528,96 @@ class TestClientMigrationSerializerV1:
         identifier_type_fixtures,
         client_group_fixtures,
     ):
+        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
 
-        for data_sample in [
-            zanibal_individual_data_sample,
-            zanibal_organization_data_sample,
-        ]:
-            serializer = ClientMigrationSerializerV1(data=data_sample)
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
+            for data_sample in [
+                zanibal_individual_data_sample,
+                zanibal_organization_data_sample,
+            ]:
+                serializer = ClientMigrationSerializerV1(data=data_sample)
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
 
-            exclude = [
-                "allowDebit Balance",
-                "allowDebitBalance",
-                "businessOfficeName",
-                "cashAcct",
-                "cashAcctBalance",
-                "criminalConviction",
-                "customerType",
-                "countryOfDomicile",  # <-- Prefer new two-character country code, which is still backward compatible.
-                "ecrmId",
-                "enrollInContribScheme",
-                "iWTExemptCd",
-                "iWTOverridePerc",
-                "moneyLaunderingRisk",
-                "motherMaidenName",
-                "picture",
-                "pictureFileName",
-                "pictureMimeType",
-                "politicallyExposed",
-                "portalPasswordToken",
-                "portalPassword",
-                "title",
-                "registry_sync_active",
-            ]
-
-            if "secondaryAddress1" not in data_sample:
-                # Compensate for sample Zanibal data not being well formed: does not include postal address
-                exclude += [
-                    "secondaryAddress1",
-                    "secondaryAddress2",
-                    "secondaryCity",
-                    "secondaryState",
-                    "secondaryPostCode",
-                    "secondaryCountry",
+                exclude = [
+                    "allowDebit Balance",
+                    "allowDebitBalance",
+                    "businessOfficeName",
+                    "cashAcct",
+                    "cashAcctBalance",
+                    "criminalConviction",
+                    "customerType",
+                    "countryOfDomicile",  # Prefer new two-character country code, which is still backward compatible.
+                    "ecrmId",
+                    "enrollInContribScheme",
+                    "iWTExemptCd",
+                    "iWTOverridePerc",
+                    "moneyLaunderingRisk",
+                    "motherMaidenName",
+                    "picture",
+                    "pictureFileName",
+                    "pictureMimeType",
+                    "politicallyExposed",
+                    "portalPasswordToken",
+                    "portalPassword",
+                    "title",
+                    "registry_sync_active",
                 ]
 
-            different = [  # These fields will never be exactly the same again as they are re-formatted
-                "uuid",  # Re-generated for each new instance.
-                "label",  # New labels will be generated based on client data
-                "cellPhone",  # All phone numbers are converted to international format.
-                "officePhone",
-                "homePhone",
-                "nextofKinPhone",
-                "setttlementBankName",
-            ]
+                if "secondaryAddress1" not in data_sample:
+                    # Compensate for sample Zanibal data not being well formed: does not include postal address
+                    exclude += [
+                        "secondaryAddress1",
+                        "secondaryAddress2",
+                        "secondaryCity",
+                        "secondaryState",
+                        "secondaryPostCode",
+                        "secondaryCountry",
+                    ]
 
-            if data_sample["partnerType"] == "ORGANIZATION":
-                exclude += [
-                    "firstName",  # Ignore next of kin fields that were copied to main contact
-                    "middleName",
-                    "lastName",
-                    "birthDate",  # Does not make sense to have for organization?
+                different = [  # These fields will never be exactly the same again as they are re-formatted
+                    "uuid",  # Re-generated for each new instance.
+                    "label",  # New labels will be generated based on client data
+                    "cellPhone",  # All phone numbers are converted to international format.
+                    "officePhone",
+                    "homePhone",
+                    "nextofKinPhone",
+                    "setttlementBankName",
                 ]
 
-            expected = {
-                k: v
-                for k, v in data_sample.items()
-                if k not in exclude and k not in different
-            }
-            data = serializer.flat_data
+                if data_sample["partnerType"] == "ORGANIZATION":
+                    exclude += [
+                        "firstName",  # Ignore next of kin fields that were copied to main contact
+                        "middleName",
+                        "lastName",
+                        "birthDate",  # Does not make sense to have for organization?
+                    ]
 
-            fields_to_compare = set(list(data.keys()) + list(data_sample.keys()))
-            fields_to_compare = [
-                field for field in fields_to_compare if field not in exclude + different
-            ]
+                expected = {
+                    k: v
+                    for k, v in data_sample.items()
+                    if k not in exclude and k not in different
+                }
+                data = serializer.flat_data
 
-            assert all(
-                field in data.keys() for field in different
-            )  # Make sure fields that differ are still in the output
+                fields_to_compare = set(list(data.keys()) + list(data_sample.keys()))
+                fields_to_compare = [
+                    field
+                    for field in fields_to_compare
+                    if field not in exclude + different
+                ]
 
-            # Find field differences - intentionally verbose to make debugging easier.
-            for field in fields_to_compare:
-                # Uncomment these lines when debugging to find differing fields.
-                # if data[field] != expected.get(field, ""):
-                #     continue
-                assert data[field] == expected.get(
-                    field, ""
-                )  # Treat missing fields as blank for comparison purposes
+                assert all(
+                    field in data.keys() for field in different
+                )  # Make sure fields that differ are still in the output
+
+                # Find field differences - intentionally verbose to make debugging easier.
+                for field in fields_to_compare:
+                    # Uncomment these lines when debugging to find differing fields.
+                    # if data[field] != expected.get(field, ""):
+                    #     continue
+                    assert data[field] == expected.get(
+                        field, ""
+                    )  # Treat missing fields as blank for comparison purposes
 
     def test_idempotency_of_conversion_between_zanibal_and_internal_formats(
         self,
