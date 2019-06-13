@@ -52,6 +52,7 @@ coverage.xml
 
 # Django stuff:
 staticfiles/
+django.csv
 
 # Sphinx documentation
 docs/_build/

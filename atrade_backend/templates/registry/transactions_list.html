@@ -63,7 +63,7 @@
     // This function converts the dates.
     function convertDate(date) {
         const [m, d, y] = date.split('/')
-        return `${d}/${m}/${y}`;
+        return `${d}-${m}-${y}`;
     }
 
     // Alias for $(document).ready()
@@ -91,7 +91,7 @@
             const endDate = $('#id_date_max').val()
             const clientUuid = $('#id_client_uuid').val()
 
-            const res = await fetch(`/clients/api/statements/generate?start=${convertDate(startDate)}&end=${convertDate(endDate)}&client_uuid=${clientUuid}`, {
+            const res = await fetch(`/clients/api/statements/generate/${convertDate(startDate)}/${convertDate(endDate)}/${clientUuid}`, {
                 headers: {
                     'Authorization': 'Token {{ request.user.auth_token }}'
                 }
@@ -102,7 +102,7 @@
             // We create a dummy anchor element and click it to download the file
             const a = document.createElement('a')
             a.href = url
-            a.download = 'statement.pdf'
+            a.download = `statement-${startDate}-${endDate}.pdf`
             const node = document.body.appendChild(a)
             a.click()
 

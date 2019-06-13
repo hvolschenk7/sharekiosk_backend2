@@ -9,12 +9,14 @@ from weasyprint import HTML
 from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils.translation import ugettext_lazy as _
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
     SuspiciousOperation,
 )
+from django.views.generic.base import ContextMixin
 
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
@@ -1146,7 +1148,7 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
 
 
-class StatementView(APIView):
+class StatementView(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1296,21 +1298,23 @@ class StatementView(APIView):
 
         return security_transactions
 
-    def get_context_data(self):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
         start_date = datetime.datetime.strptime(
-            self.request.query_params["start"], "%d/%m/%Y"
+            kwargs["start"], "%d-%m-%Y"
         )
         start_date = timezone.make_aware(start_date)
 
         end_date = datetime.datetime.strptime(
-            self.request.query_params["end"], "%d/%m/%Y"
+            kwargs["end"], "%d-%m-%Y"
         )
         end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
         end_date = timezone.make_aware(end_date)
 
-        if ('client_uuid' in self.request.query_params):
-            uuid = self.request.query_params['client_uuid']
-            client = Client.objects.get(uuid = uuid)
+        if ('client_uuid' in kwargs):
+            uuid = kwargs['client_uuid']
+            client = get_object_or_404(Client, uuid=uuid)
         else:
             client = self.request.user.clients.get()
 
@@ -1332,19 +1336,19 @@ class StatementView(APIView):
             client.account_id, start_date, end_date, holdings_summary
         )
 
-        return {
-            "object": client,
-            "start_date": start_date,
-            "end_date": end_date,
-            "opening_balance": opening_balance,
-            "closing_balance": closing_balance,
-            "holdings_summary": holdings_summary.values(),
-            "cash_transactions": cash_transactions,
-            "security_transactions": security_transactions,
-        }
+        context["object"] = client
+        context["start_date"] = start_date
+        context["end_date"] = end_date
+        context["opening_balance"] = opening_balance
+        context["closing_balance"] = closing_balance
+        context["holdings_summary"] = holdings_summary.values()
+        context["cash_transactions"] = cash_transactions
+        context["security_transactions"] = security_transactions
+        # print(context)
+        return context
 
     def get(self, request, *args, **kwargs):
-        context = self.get_context_data()
+        context = self.get_context_data(*args, **kwargs)
 
         html_string = render_to_string("clients/statement.html", context)
         html = HTML(string=html_string, base_url=request.build_absolute_uri())
