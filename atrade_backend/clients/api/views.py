@@ -1293,7 +1293,8 @@ class StatementView(APIView):
 
         else:
             # Group the last security's transactions
-            transactions_per_security[transaction["symbol"]] = current_transactions
+            if current_transactions:
+                transactions_per_security[transaction["symbol"]] = current_transactions
 
         return transactions_per_security
 
