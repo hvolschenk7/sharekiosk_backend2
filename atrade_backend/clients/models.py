@@ -491,9 +491,39 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     def is_newly_ficad(self):
         return self.Meta._newly_ficad
 
+    def _validate_fica_compliant_permissions(self):
+        current_user = get_current_authenticated_user()
+
+        if not current_user or current_user.has_perm("clients.approve_client"):
+            # Nothing to do
+            return
+
+        if self.change_tracker.saved_data:
+            # Check if the FICA compliance has been changed.
+
+            saved_status = self.change_tracker.saved_data["fica_compliant"]
+            new_status = self.change_tracker.instance.fica_compliant
+
+            if saved_status != new_status:
+                raise ValidationError(
+                    _(
+                        "You are not authorized to change a client's FICA compliance settings."
+                    ),
+                    code="status_change_not_new",
+                )
+        elif self.pk is None and self.fica_compliant:
+            # Check if FICA compliance is being set on the first save.
+
+            raise ValidationError(
+                _("You are not authorized to set a client's FICA compliance settings."),
+                code="status_change_not_new",
+            )
+
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+
+        self._validate_fica_compliant_permissions()
 
         super().save(
             force_insert=force_insert,
@@ -1131,6 +1161,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         #     models.CheckConstraint(models.Q(age__gte=18), 'age_gte_18'),
         # ]
 
+        permissions = [("approve_client", "Can approve client")]
+
     @property
     def is_broker_linked(self):
         return (
@@ -1322,9 +1354,35 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def get_absolute_url(self):
         return reverse("clients:detail", kwargs={"uuid": self.uuid})
 
-    def clean(self):
-        super().clean()
+    def _validate_registry_sync_permissions(self):
+        current_user = get_current_authenticated_user()
 
+        if not current_user or current_user.has_perm("clients.approve_client"):
+            # Nothing to do
+            return
+
+        if self.change_tracker.saved_data:
+            # Check if registry syncing settings are being changed.
+            saved_status = self.change_tracker.saved_data["registry_sync_active"]
+            new_status = self.change_tracker.instance.registry_sync_active
+
+            if saved_status != new_status:
+                raise ValidationError(
+                    _(
+                        "You are not authorized to change a client's registry syncing settings."
+                    ),
+                    code="status_change_not_new",
+                )
+        elif self.pk is None and self.registry_sync_active:
+            # Check if attempt is being made to enable registry syncing on the first save.
+            raise ValidationError(
+                _(
+                    "You are not authorized to set a client's registry syncing settings."
+                ),
+                code="status_change_not_new",
+            )
+
+    def _validate_dwt_exemption_codes(self):
         if (
             self.dwt_exemption_code in validators.EMPTY_VALUES
             and self.dwt_percentage != 20
@@ -1340,6 +1398,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     )
                 }
             )
+
+    def clean(self):
+        super().clean()
+
+        self._validate_registry_sync_permissions()
+        self._validate_dwt_exemption_codes()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -1908,6 +1972,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     class Meta:
         verbose_name = _("market order instruction")
         verbose_name_plural = _("market order instructions")
+
+        permissions = [("cancel_marketorder", "Can cancel market order instruction")]
 
     change_tracker = AuditedModelFieldTracker()
 

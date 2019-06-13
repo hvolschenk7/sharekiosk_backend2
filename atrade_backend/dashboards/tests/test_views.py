@@ -1,7 +1,9 @@
 import json
 from datetime import timedelta
+from unittest import mock
 
 import pytest
+from django.contrib import auth
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
@@ -355,24 +357,25 @@ class TestFicaComplianceChartView:
         assert response.status_code == 200
 
     def test_get(self, rf, admin_user):
-        IdentifierTypeFixtureFactory.create(index=2)
-        IndividualClientFactory.create_batch(
-            2, juristic_person_individual__fica_compliant=True
-        )
-        IndividualClientFactory.create_batch(
-            1, juristic_person_individual__fica_compliant=False
-        )
-        test_view = FicaComplianceChartView()
+        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
+            IdentifierTypeFixtureFactory.create(index=2)
+            IndividualClientFactory.create_batch(
+                2, juristic_person_individual__fica_compliant=True
+            )
+            IndividualClientFactory.create_batch(
+                1, juristic_person_individual__fica_compliant=False
+            )
+            test_view = FicaComplianceChartView()
 
-        test_view.get(rf)
-        context = test_view.get_context_data()
-        assert context["datasets"][0]["data"][0] == 2  # FICA compliant
-        assert context["labels"][0] == "Compliant"
+            test_view.get(rf)
+            context = test_view.get_context_data()
+            assert context["datasets"][0]["data"][0] == 2  # FICA compliant
+            assert context["labels"][0] == "Compliant"
 
-        assert context["datasets"][0]["data"][1] == 1  # Not FICA compliant
-        assert context["labels"][1] == "Non-Compliant"
+            assert context["datasets"][0]["data"][1] == 1  # Not FICA compliant
+            assert context["labels"][1] == "Non-Compliant"
 
-        assert context["datasets"][0]["label"] == "FICA"
+            assert context["datasets"][0]["label"] == "FICA"
 
 
 class TestClientGroupChartView:

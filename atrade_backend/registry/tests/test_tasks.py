@@ -1,6 +1,7 @@
 from unittest import mock
 
 import pytest
+from django.contrib import auth
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.utils import timezone
@@ -96,25 +97,28 @@ def test_update_registry_client_record_first_sync(create_update_client_success):
         autospec=True,
         return_value=create_update_client_success,
     ):
-        registry_client = create_update_client_success["Client"]
+        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
+            registry_client = create_update_client_success["Client"]
 
-        # New client that has never been synced.
-        client = IndividualClientFactory.create(
-            client_id=None, account_id=None, registry_sync_active=True
-        )
+            # New client that has never been synced.
+            client = IndividualClientFactory.create(
+                client_id=None, account_id=None, registry_sync_active=True
+            )
 
-        assert client.client_id is None
-        assert client.account_id is None
-        assert client.registry_sync_time is None
+            assert client.client_id is None
+            assert client.account_id is None
+            assert client.registry_sync_time is None
 
-        tasks.update_registry_client_record(client.id, connection.tenant.registry_id)
+            tasks.update_registry_client_record(
+                client.id, connection.tenant.registry_id
+            )
 
-        client.refresh_from_db()
+            client.refresh_from_db()
 
-        assert client.client_id == registry_client["ClientID"]
-        assert client.account_id == registry_client["Account"]
-        assert client.registry_sync_time is not None
-        assert client.has_been_synced is True
+            assert client.client_id == registry_client["ClientID"]
+            assert client.account_id == registry_client["Account"]
+            assert client.registry_sync_time is not None
+            assert client.has_been_synced is True
 
 
 def test_update_registry_client_record_subsequent_sync(create_update_client_success):
@@ -123,23 +127,27 @@ def test_update_registry_client_record_subsequent_sync(create_update_client_succ
         autospec=True,
         return_value=create_update_client_success,
     ):
-        registry_client = create_update_client_success["Client"]
+        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
 
-        sync_time = timezone.now()
+            registry_client = create_update_client_success["Client"]
 
-        # Existing client that needs to be synced.
-        client = IndividualClientFactory.create(
-            client_id=registry_client["ClientID"],
-            account_id=registry_client["Account"],
-            registry_sync_active=True,
-            registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
-        )
+            sync_time = timezone.now()
 
-        tasks.update_registry_client_record(client.id, connection.tenant.registry_id)
+            # Existing client that needs to be synced.
+            client = IndividualClientFactory.create(
+                client_id=registry_client["ClientID"],
+                account_id=registry_client["Account"],
+                registry_sync_active=True,
+                registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
+            )
 
-        client.refresh_from_db()
+            tasks.update_registry_client_record(
+                client.id, connection.tenant.registry_id
+            )
 
-        assert client.registry_sync_time > sync_time
+            client.refresh_from_db()
+
+            assert client.registry_sync_time > sync_time
 
 
 def test_submit_cash_instruction_success_sets_status_and_message(

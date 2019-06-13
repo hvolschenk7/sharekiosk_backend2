@@ -338,7 +338,7 @@ class TestCashInstructionClientListView:
     def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(registry_sync_active=True)
+        proto_client = IndividualClientFactory.create()
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -1672,7 +1672,7 @@ class TestMarketOrderClientListView:
     def test_get_authorized_view_shows_new_order_button_if_authorized_and_broker_linked(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(registry_sync_active=True)
+        proto_client = IndividualClientFactory.create()
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
