@@ -1262,28 +1262,28 @@ class StatementView(APIView):
 
         transactions_per_security = {}
         current_symbol = None
-        current_id = None
         current_transactions = []
         balance = Decimal(0.00)
 
         for transaction in security_transactions:
+
             if current_symbol != transaction["symbol"]:
                 # Starting processing of a new security
-                current_symbol = transaction["symbol"]
 
-                if current_id is not None:
+                if current_transactions:
                     # Group the processed security's transactions
-                    transactions_per_security[
-                        transaction["symbol"]
-                    ] = current_transactions
+                    transactions_per_security[current_symbol] = current_transactions
+
                     current_transactions.clear()
 
-                current_id = Security.objects.values_list("id", flat=True).get(
+                current_symbol = transaction["symbol"]
+
+                security_id = Security.objects.values_list("id", flat=True).get(
                     security_desc=transaction["symbol"]
                 )
 
                 balance = Holdings.get_holdings_balance_at_date(
-                    account_id, current_id, start_date
+                    account_id, security_id, start_date
                 )
 
             balance += transaction["quantity"]
