@@ -9,6 +9,7 @@ from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
+from django_currentuser.middleware import get_current_user
 
 from atrade_backend.market.models import Security
 from ..core.forms import NestedModelForm
@@ -265,6 +266,14 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             ContactForm,
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        current_user = get_current_user()
+        self.fields["fica_compliant"].disabled = (
+            not current_user or not current_user.has_perm("clients.approve_client")
+        )
+
 
 class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
     class Meta:
@@ -347,6 +356,14 @@ class ClientForm(NestedModelForm):
             "client_group": autocomplete.ListSelect2(),
             "channel": autocomplete.ListSelect2(),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        current_user = get_current_user()
+        self.fields["registry_sync_active"].disabled = (
+            not current_user or not current_user.has_perm("clients.approve_client")
+        )
 
     def clean_start(self):
         instance = getattr(self, "instance", None)
