@@ -197,6 +197,13 @@
      */
     hideSpinnerFor: function ($element) {
       $element.parent().find('.spinner-container').addClass('d-none').removeClass('d-flex')
+    },
+
+    // The Django date inputs use MM/DD/YYYY, but we use DD/MM/YYYY internally.
+    // This function converts the dates.
+    convertDate: function (date) {
+      const [m, d, y] = date.split('/')
+      return `${d}-${m}-${y}`
     }
   }
 

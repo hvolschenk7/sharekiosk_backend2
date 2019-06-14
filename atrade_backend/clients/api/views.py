@@ -9,7 +9,6 @@ from weasyprint import HTML
 from allauth.account.adapter import get_adapter
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils.translation import ugettext_lazy as _
 from django.core.exceptions import (
@@ -1303,20 +1302,15 @@ class StatementView(APIView, ContextMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        start_date = datetime.datetime.strptime(
-            kwargs["start"], "%d-%m-%Y"
-        )
+        start_date = datetime.datetime.strptime(kwargs["start"], "%d-%m-%Y")
         start_date = timezone.make_aware(start_date)
 
-        end_date = datetime.datetime.strptime(
-            kwargs["end"], "%d-%m-%Y"
-        )
+        end_date = datetime.datetime.strptime(kwargs["end"], "%d-%m-%Y")
         end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
         end_date = timezone.make_aware(end_date)
 
-        if ('client_uuid' in kwargs):
-            uuid = kwargs['client_uuid']
-            client = get_object_or_404(Client, uuid=uuid)
+        if "uuid" in kwargs:
+            client = get_object_or_404(Client, uuid=kwargs["uuid"])
         else:
             client = self.request.user.clients.get()
 
@@ -1347,7 +1341,7 @@ class StatementView(APIView, ContextMixin):
         context["holdings_summary"] = holdings_summary.values()
         context["cash_transactions"] = cash_transactions
         context["security_transactions"] = security_transactions
-        # print(context)
+
         return context
 
     def get(self, request, *args, **kwargs):
