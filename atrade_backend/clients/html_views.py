@@ -143,7 +143,9 @@ class MarketOrderTable(tables.Table):
 
     quantity_remaining = columns.Column(verbose_name=_("Remaining"))
 
-    trade_value_estimate = columns.Column(verbose_name=_("Estimate"))
+    # TODO: Will need to add the trade value estimate as an annotation on the queryset to enable sorting by this column.
+    # See: https://django-tables2.readthedocs.io/en/latest/pages/ordering.html#table-order-foo-methods
+    trade_value_estimate = columns.Column(verbose_name=_("Estimate"), orderable=False)
 
     status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 
