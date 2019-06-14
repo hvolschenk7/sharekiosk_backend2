@@ -1,5 +1,4 @@
 import logging
-import os
 from datetime import datetime
 
 import coreapi
@@ -248,13 +247,6 @@ def update_registry_client_record(client_id, broker_registry_id):
     :param client_id: The 'id' of the Client instance to replicate to the registry.
     :param broker_registry_id: The submitting broker's registry ID.
     """
-
-    if os.getenv("DJANGO_SETTINGS_MODULE") == "config.settings.production":
-        # TEMPORARY: Do not sync registry records prior to official go-live.
-        logger.warning(
-            f"Blocking pre go-live registry sync on production for client ID {client_id}."
-        )
-        return
 
     Broker.objects.get(registry_id=broker_registry_id).activate()
 
