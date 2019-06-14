@@ -46,13 +46,12 @@
 </div>
 {% endblock content %}
 
-
-{% compress js %}
-<script src="{% static 'js/core/filtered_table.js' %}"></script>
-<script src="{% static 'js/registry/statement.js' %}"></script>
-{% endcompress %}
-
 {% block javascript %}
+
+    {% compress js %}
+    <script src="{% static 'js/core/filtered_table.js' %}"></script>
+    <script src="{% static 'js/registry/statement.js' %}"></script>
+    {% endcompress %}
 
     <script>
         // Alias for $(document).ready()
