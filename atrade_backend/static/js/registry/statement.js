@@ -20,7 +20,7 @@
       $('#generate-button').attr('disabled', startDate === '' || endDate === '' || clientUuid === '' || clientUuid == null)
     },
 
-    initFields: function (url, token) {
+    initUI: function (url, token) {
       // Initialize the user interface as soon as the page is ready.
       filteredTable.initUI(url, token, filteredTable.filterRecords)
 
