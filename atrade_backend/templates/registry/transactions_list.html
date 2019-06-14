@@ -24,8 +24,10 @@
                             <div class="form-row">
                                 <div class="col">
                                     <div class="float-right">
-                                        <!--We'll use the 'onClick' event to trigger a table refresh-->
-                                        <a href="" id="filter-button" class="btn btn-secondary">Filter</a>
+                                        <button disabled id="generate-button" class="btn btn-secondary">
+                                            <div id="generate-button-text" class="float-left">Generate Statement</div>
+                                        </button>
+                                        <a id="filter-button" class="btn btn-secondary">Filter</a>
                                     </div>
                                 </div>
                             </div>
@@ -47,22 +49,16 @@
 {% block javascript %}
 
     {% compress js %}
-        <script src="{% static 'js/core/filtered_table.js' %}"></script>
+    <script src="{% static 'js/core/filtered_table.js' %}"></script>
+    <script src="{% static 'js/registry/statement.js' %}"></script>
     {% endcompress %}
 
     <script>
-    // Alias for $(document).ready()
-    $(function () {
-        // Initialize the user interface as soon as the page is ready.
-        filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', filteredTable.filterRecords)
-
-        $('#div_id_client_uuid').removeClass('d-none')
-
-        $('#filter-button').on('click', function (e) {
-            e.preventDefault()
-            filteredTable.updateTable($('#filtered_table'))
+        // Alias for $(document).ready()
+        $(function () {
+            // Initialize the form fields as soon as the page has loaded.
+            statement.initFields('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
         })
-    })
     </script>
 
 {% endblock javascript %}

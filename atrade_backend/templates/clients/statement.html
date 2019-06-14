@@ -3,6 +3,7 @@
 <html lang="en">
 
 {% include "html-head.html" %}
+
 <body>
     <link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
 
@@ -72,15 +73,15 @@
         </thead>
         <tbody>
             {% for security in holdings_summary %}
-                <tr>
-                    <td>{{ security.description }}</td>
-                    <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
-                    <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
-                    <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
-                    <td class="right">{{ security.closing_quantity | floatformat:0 | intcomma }}</td>
-                    <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
-                    <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
-                </tr>
+            <tr>
+                <td>{{ security.description }}</td>
+                <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
+                <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
+                <td class="right">{{ security.closing_quantity | floatformat:0 | intcomma }}</td>
+                <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
+            </tr>
             {% endfor %}
         </tbody>
     </table>
@@ -94,28 +95,28 @@
     </div>
     <br>
     {% if cash_transactions %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Transaction Date</th>
-                    <th>Transaction</th>
-                    <th>Transaction Value</th>
-                    <th>Cash Balance</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for transaction in cash_transactions %}
-                <tr>
-                    <td>{{ transaction.date | date:"M d, Y" }}</td>
-                    <td>{{ transaction.description }}</td>
-                    <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
-                    <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <table>
+        <thead>
+            <tr>
+                <th>Transaction Date</th>
+                <th>Transaction</th>
+                <th>Transaction Value</th>
+                <th>Cash Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in cash_transactions %}
+            <tr>
+                <td>{{ transaction.date | date:"M d, Y" }}</td>
+                <td>{{ transaction.description }}</td>
+                <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
     {% else %}
-        <div class="alert">No cash transactions found during this period.</div>
+    <div class="alert">No cash transactions found during this period.</div>
     {% endif %}
     <br>
     <br>
@@ -125,39 +126,40 @@
         </h3>
     </div>
     {% if security_transactions %}
-        {% for symbol, transactions in security_transactions.items %}
-            <div class="flex justify-content-center pt-1">
-                <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ symbol | upper }}</span>
-            </div>
-            <br>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Transaction Date</th>
-                        <th>Transaction</th>
-                        <th>Quantity</th>
-                        <th>Price</th>
-                        <th>Transaction Value</th>
-                        <th>Holdings Balance</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for transaction in transactions %}
-                    <tr>
-                        <td>{{ transaction.date | date:"M d, Y" }}</td>
-                        <td>{{ transaction.description }}</td>
-                        <td class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
-                        <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
-                        <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
-                        <td class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% endfor %}
+    {% for symbol, transactions in security_transactions.items %}
+    <div class="flex justify-content-center pt-1">
+        <span class="text-primary font-weight-bold" style="font-size: 0.8em;">{{ symbol | upper }}</span>
+    </div>
+    <br>
+    <table>
+        <thead>
+            <tr>
+                <th>Transaction Date</th>
+                <th>Transaction</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Transaction Value</th>
+                <th>Holdings Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr>
+                <td>{{ transaction.date | date:"M d, Y" }}</td>
+                <td>{{ transaction.description }}</td>
+                <td class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
+                <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+                <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
+                <td class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
 
     {% else %}
-        <div class="alert">No share transactions found.</div>
+    <div class="alert">No share transactions found.</div>
     {% endif %}
 </body>
+
 </html>

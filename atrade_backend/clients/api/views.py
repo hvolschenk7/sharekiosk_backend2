@@ -15,6 +15,7 @@ from django.core.exceptions import (
     ValidationError as DjangoValidationError,
     SuspiciousOperation,
 )
+from django.views.generic.base import ContextMixin
 
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
@@ -1146,7 +1147,7 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
 
 
-class StatementView(APIView):
+class StatementView(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1298,9 +1299,20 @@ class StatementView(APIView):
 
         return transactions_per_security
 
-    def get_context_data(self, start_date, end_date):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
 
-        client = self.request.user.clients.get()
+        start_date = datetime.datetime.strptime(kwargs["start"], "%d-%m-%Y")
+        start_date = timezone.make_aware(start_date)
+
+        end_date = datetime.datetime.strptime(kwargs["end"], "%d-%m-%Y")
+        end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
+        end_date = timezone.make_aware(end_date)
+
+        if "uuid" in kwargs:
+            client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        else:
+            client = self.request.user.clients.get()
 
         opening_balance = Transaction.get_cash_balance_on_date(
             client.account_id, start_date
@@ -1321,30 +1333,19 @@ class StatementView(APIView):
             client.account_id, start_date, end_date
         )
 
-        return {
-            "object": client,
-            "start_date": start_date,
-            "end_date": end_date,
-            "opening_balance": opening_balance,
-            "closing_balance": closing_balance,
-            "holdings_summary": holdings_summary.values(),
-            "cash_transactions": cash_transactions,
-            "security_transactions": security_transactions,
-        }
+        context["object"] = client
+        context["start_date"] = start_date
+        context["end_date"] = end_date
+        context["opening_balance"] = opening_balance
+        context["closing_balance"] = closing_balance
+        context["holdings_summary"] = holdings_summary.values()
+        context["cash_transactions"] = cash_transactions
+        context["security_transactions"] = security_transactions
+
+        return context
 
     def get(self, request, *args, **kwargs):
-        start_date = datetime.datetime.strptime(
-            self.request.query_params["start"], "%d/%m/%Y"
-        )
-        start_date = timezone.make_aware(start_date)
-
-        end_date = datetime.datetime.strptime(
-            self.request.query_params["end"], "%d/%m/%Y"
-        )
-        end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
-        end_date = timezone.make_aware(end_date)
-
-        context = self.get_context_data(start_date, end_date)
+        context = self.get_context_data(*args, **kwargs)
 
         html_string = render_to_string("clients/statement.html", context)
         html = HTML(string=html_string, base_url=request.build_absolute_uri())
