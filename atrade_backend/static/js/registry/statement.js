@@ -58,7 +58,7 @@
         // We create a dummy anchor element and click it to download the file
         const a = document.createElement('a')
         a.href = url
-        a.download = `statement-${startDate}-${endDate}.pdf`
+        a.download = `statement-${startDate}-${endDate}.pdf`;
         const node = document.body.appendChild(a)
         a.click()
 
