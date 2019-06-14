@@ -53,12 +53,12 @@
     <script src="{% static 'js/registry/statement.js' %}"></script>
     {% endcompress %}
 
-    <script>
-        // Alias for $(document).ready()
-        $(function () {
-            // Initialize the form fields as soon as the page has loaded.
-            statement.initFields('{{ html_table_view_url }}', '{{ request.user.auth_token }}')
-        })
-    </script>
+{#    <script>#}
+{#        // Alias for $(document).ready()#}
+{#        $(function () {#}
+{#            // Initialize the form fields as soon as the page has loaded.#}
+{#            statement.initFields('{{ html_table_view_url }}', '{{ request.user.auth_token }}')#}
+{#        })#}
+{#    </script>#}
 
 {% endblock javascript %}
