@@ -223,7 +223,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
             (Tag.MarketDepth, 0),  # Full book
             (Tag.MDUpdateType, 1),
-            (Tag.AggregatedBook, True),
+            (Tag.AggregatedBook, "Y"),
         )
 
         request.NoRelatedSym = Group(
