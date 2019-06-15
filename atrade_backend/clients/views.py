@@ -433,8 +433,10 @@ class ClientListView(
     search_fields = [
         "user__username",
         "juristic_person_individual__identifier",
+        "juristic_person_company__name",
         "juristic_person_company__registration_number",
         "juristic_person_trust__trust_number",
+        "juristic_person_trust__name",
         "account_id",
     ]
 
