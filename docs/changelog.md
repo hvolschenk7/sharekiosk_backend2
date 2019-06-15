@@ -7,6 +7,7 @@ This changelog is used to track all major changes to A-Trade backend.
 **Enhancements**
 
 - Add support for injecting proprietary Argo tags in 'login' FIX admin message.
+- Add 'about' page and references to 'ShareKiosk' engine on landing page.
 
 
 ## v1.1.0 (2019-06-15)
