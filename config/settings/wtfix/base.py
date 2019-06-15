@@ -53,7 +53,7 @@ MARKET_DATA_SETTINGS = {
         "atrade_backend.market.wtfix.apps.utils.SentinelApp",
         "atrade_backend.market.wtfix.apps.data.MarketDataServerApp",
         "wtfix.apps.admin.HeartbeatApp",
-        "wtfix.apps.admin.AuthenticationApp",
+        "atrade_backend.market.wtfix.apps.admin.ArgoAuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
         "wtfix.apps.store.MessageStoreApp",
         "wtfix.apps.utils.InboundLoggingApp",
