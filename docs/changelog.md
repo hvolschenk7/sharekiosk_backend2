@@ -2,12 +2,6 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v0.1.0 (UNRELEASED)
+## v1.0.0 (2019-06-14)
 
-**Enhancements**
-
-- *(still under development)*
-
-**Fixes**
-
-- *(still under development)*
+First official release.
