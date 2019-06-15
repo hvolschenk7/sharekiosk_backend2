@@ -6,12 +6,11 @@ from django.views.generic import TemplateView, RedirectView
 from django.views import defaults as default_views
 
 from atrade_backend.core import error_views
+from atrade_backend.views import about_view
 
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="dashboards:overview"), name="home"),
-    path(
-        "about/", TemplateView.as_view(template_name="pages/about.html"), name="about"
-    ),
+    path("about/", about_view, name="about"),
     # Django Admin, use {% url 'admin:index' %}
     path("admin/", include("admin_honeypot.urls", namespace="admin_honeypot")),
     path(settings.ADMIN_URL, admin.site.urls),
