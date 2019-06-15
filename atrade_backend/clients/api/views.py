@@ -1,4 +1,5 @@
 import abc
+import decimal
 from collections import defaultdict
 from decimal import Decimal
 import datetime
@@ -748,7 +749,7 @@ class ClientPortfolioAPIViewV1(APIView):
                 "id": holdings.security_id,
                 "quantity": holdings.security_balance,
                 "available_for_sale": holdings.broker_available,
-                "cost": utils.round_decimal(vwap),
+                "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
                 "current_value": utils.round_decimal(current_value),
