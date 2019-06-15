@@ -2,7 +2,11 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.1.0 (UNRELEASED)
+## v1.1.0 (2019-06-15)
+
+**Fixes**
+
+- Fix VWAP calculation in portfolio API view.
 
 **Enhancements**
 

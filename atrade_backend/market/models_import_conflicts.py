@@ -137,7 +137,7 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         """
 
         cleared_buys = ExecutionReport.objects.values_list(
-            "id", "quantity_filled", "price"
+            "id", "last_quantity", "last_price"
         ).cleared(
             client_id=client_id,
             side=ExecutionReport.SIDE_CHOICES.buy,
@@ -147,9 +147,9 @@ class ExecutionReport(FIXOrderMixin, AuditedModel):
         total_quantity = Decimal(0.00)
         total_cost = Decimal(0.00)
 
-        for report_id, quantity_filled, price in cleared_buys:
-            total_quantity += quantity_filled
-            total_price = quantity_filled * price
+        for report_id, last_quantity, price in cleared_buys:
+            total_quantity += last_quantity
+            total_price = last_quantity * price
             fees = (
                 Fee.objects.filter(execution_report_id=report_id).aggregate(
                     Sum("amount")
