@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="col-md-9 content mt-md-4 mb-md-4">
-    About page
+    <p>
+        This is the backend administration platform for A-Trade.
+    </p>
+    <p>
+        <span class="font-weight-bold text-primary">It is only available to authorised personnel.</span>
+    </p>
+    <p>
+        If you are a {{ broker.name }} client wanting to view your portfolio, or trade shares on the
+        exchange, then you may be looking for our client trading portal instead:
+        <a href="{{ broker.trading_url }}">{{ broker.trading_url }}</a>.
+    </p>
 </div>
 {% endblock %}
