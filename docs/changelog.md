@@ -6,7 +6,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Enhancements**
 
-- Add company and trust names to list of searchable client attributes.
+- Add company and trust names and client number to list of searchable client attributes.
 
 ## v1.0.0 (2019-06-14)
 

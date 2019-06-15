@@ -438,6 +438,7 @@ class ClientListView(
         "juristic_person_trust__trust_number",
         "juristic_person_trust__name",
         "account_id",
+        "client_id",
     ]
 
     for person in JuristicPersonMixin.get_configured_person_types():
