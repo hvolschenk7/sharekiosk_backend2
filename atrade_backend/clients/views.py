@@ -1178,7 +1178,7 @@ class MarketOrderClientListView(
 
     def get_market_orders_queryset(self):
         queryset = MarketOrder.objects.filter(client=self.client).order_by(
-            "-transact_time"
+            "-transact_time", "-created"
         )
 
         return queryset
