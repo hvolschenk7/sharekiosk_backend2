@@ -36,6 +36,11 @@ urlpatterns = [
     # Views
     path("holdings/", view=views.holdings_list_view, name="holdings"),
     path("transactions/", view=views.transactions_list_view, name="transactions"),
+    path(
+        "sync/<uuid:uuid>/<str:view_name>/",
+        view=views.refresh_redirect_view,
+        name="refresh_holdings",
+    ),
     # Rendered HTML fragments
     path(
         "html/holdings/table/",

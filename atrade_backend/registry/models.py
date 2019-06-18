@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Sum
+from django.db.models import Sum, Min
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -246,6 +246,11 @@ class Holdings(TimeStampedModel):
 
         return utils.round_decimal(opening_balance + traded_to_date, decimals=0)
 
+    @classmethod
+    def get_last_synced(cls, account_id):
+        holdings = Holdings.objects.filter(account_id=account_id)
+        return holdings.aggregate(Min("modified"))["modified__min"]
+
     def _get_new_sells_quantity_shares(self):
         """
         :return: The quantity of shares that have been locked as part of new sell orders.
@@ -479,6 +484,11 @@ class Transaction(TimeStampedModel):
         }
 
         return traded_to_date
+
+    @classmethod
+    def get_last_synced(cls, account_id):
+        transactions = Transaction.objects.filter(account_id=account_id)
+        return transactions.aggregate(Min("modified"))["modified__min"]
 
     class Meta:
         verbose_name = _("transaction")

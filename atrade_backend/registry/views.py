@@ -1,9 +1,14 @@
+import requests
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ImproperlyConfigured
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.views.generic.base import TemplateView
+from django.views.generic.base import TemplateView, RedirectView
 
 from atrade_backend.clients.filters import ClientFilter, ClientFilterHelper
+from atrade_backend.clients.models import Client
+from atrade_backend.registry import tasks
 from atrade_backend.registry.filters import TransactionFilter, TransactionFilterHelper
 
 
@@ -70,3 +75,32 @@ class TransactionsListView(RegistryListView):
 
 
 transactions_list_view = TransactionsListView.as_view()
+
+
+class RegistryRefreshRedirectView(RedirectView):
+    @property
+    def success_message(self):
+        return f"Registry data refreshed"
+
+    def get_redirect_url(self, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        self.pattern_name = kwargs["view_name"]
+
+        # Pull Holdings and get Transactions in foreground so that balances will be updated on redirect
+        try:
+            tasks.pull_holdings(account_ids=[client.account_id], max_days=7)
+            tasks.get_transactions(account_ids=[client.account_id], max_days=7)
+
+            messages.success(
+                self.request, f"Registry data for client {client} refreshed!"
+            )
+
+        except requests.exceptions.ConnectionError:
+            messages.error(
+                self.request, "Refresh failed - could not connect to registry!"
+            )
+
+        return reverse(f"{self.pattern_name}", kwargs={"uuid": client.uuid})
+
+
+refresh_redirect_view = RegistryRefreshRedirectView.as_view()
