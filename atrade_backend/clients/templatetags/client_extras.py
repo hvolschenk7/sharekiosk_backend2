@@ -28,3 +28,8 @@ def booked_orders_count():
 @register.simple_tag
 def processing_orders_count():
     return MarketOrder.objects.in_processing().count()
+
+
+@register.simple_tag
+def failed_orders_count():
+    return MarketOrder.objects.failed().count()

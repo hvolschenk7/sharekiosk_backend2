@@ -94,6 +94,12 @@
                                     {{ processing_count }}
                                 </span>
                             {% endif %}
+                            {% failed_orders_count as failed_count %}
+                            {% if failed_count > 0 %}
+                                <span id="failed-badge" class="badge badge-danger ml-1" data-toggle="tooltip" title="Failed">
+                                {{ failed_count }}
+                                </span>
+                            {% endif %}
                         </span>
                     </a>
                 </li>
@@ -184,6 +190,8 @@
                 markerOrderList += '?status=b'
             } else if (event.target.id === 'pending-badge') {
                 markerOrderList += '?status=p&status=s'
+            } else if (event.target.id === 'failed-badge') {
+                markerOrderList += '?status=f'
             }
 
             window.location.href = markerOrderList

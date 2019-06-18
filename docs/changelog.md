@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.3.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add badges and icons for highlighting failed market orders.
+
+
 ## v1.2.0 (2019-06-18)
 
 **Enhancements**

@@ -68,6 +68,9 @@
                     {% if object.processing_orders_count > 0 %}
                         <span id="processing-orders-badge" class="badge badge-warning ml-1" data-toggle="tooltip" title="{{ object.processing_orders_count }} market orders being processed">{{ object.processing_orders_count }}</span>
                     {% endif %}
+                    {% if object.failed_orders_count > 0 %}
+                        <span id="failed-orders-badge" class="badge badge-danger ml-1" data-toggle="tooltip" title="{{ object.failed_orders_count }} failed market orders">{{ object.failed_orders_count }}</span>
+                    {% endif %}
                 </li>
             </ul>
         </div>

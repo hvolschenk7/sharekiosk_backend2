@@ -1348,6 +1348,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             | Q(status=MarketOrder.STATUS_CHOICES.submitted)
         ).count()
 
+    @cached_property
+    def failed_orders_count(self):
+        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.failed).count()
+
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 

@@ -230,6 +230,11 @@ class MarketOrderQueryset(models.QuerySet):
             | Q(status=MarketOrder.STATUS_CHOICES.submitted)
         )
 
+    def failed(self):
+        from atrade_backend.clients.models import MarketOrder
+
+        return self.filter(status=MarketOrder.STATUS_CHOICES.failed)
+
     def filter_client_orders_by_status_and_date(
         self,
         client_id,
