@@ -1989,6 +1989,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             MarketOrder.STATUS_CHOICES.pending,
             MarketOrder.STATUS_CHOICES.new,
             MarketOrder.STATUS_CHOICES.partially_filled,
+            MarketOrder.STATUS_CHOICES.failed,
+        ]
+
+    @property
+    def can_be_submitted(self):
+        return self.status in [
+            MarketOrder.STATUS_CHOICES.booked,
+            MarketOrder.STATUS_CHOICES.failed,
         ]
 
     @cached_property
@@ -2039,8 +2047,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         with transaction.atomic():
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
-            if order.status == MarketOrder.STATUS_CHOICES.booked:
-                order.status = MarketOrder.STATUS_CHOICES.pending
+            if order.can_be_submitted:
 
                 order.status_text = order.get_status_display()
 
