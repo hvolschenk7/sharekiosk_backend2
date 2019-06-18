@@ -2,6 +2,15 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.2.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for injecting proprietary Argo tags in 'login' FIX admin message.
+- Add 'about' page and references to 'ShareKiosk' engine on landing page.
+- Add ability to submit cancellation requests and approvals for failed orders.
+
+
 ## v1.1.0 (2019-06-15)
 
 **Fixes**

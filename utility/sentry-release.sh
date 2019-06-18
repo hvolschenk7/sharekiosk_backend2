@@ -9,10 +9,10 @@ curl https://sentry.io/api/0/organizations/pallidus/releases/ \
   {
     "version": "v1.1.0",
     "refs": [{
-        "repository":"pallidus-fintech/atrade-backend",
-        "commit":"8c5ccf1312161c8c2ca9bde01f9ff88107c1cbc8",
-        "previousCommit":"df9bb3f8db3556d3507219c9c41997953541797b"
+        "repository":"pallidus-fintech/atrade_backend",
+        "commit":"eeaf43fdf723143e1b04b861e0dbbaca5751957f",
+        "previousCommit":"f666b4850f9e89c1111b14a14a6f14fd59f62801"
     }],
-    "projects":["atrade-portal"]
+    "projects":["atrade_backend"]
 }
 '
