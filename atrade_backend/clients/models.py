@@ -2052,6 +2052,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
             if order.can_be_submitted:
+                order.status = MarketOrder.STATUS_CHOICES.pending
 
                 order.status_text = order.get_status_display()
 

@@ -1855,7 +1855,7 @@ class TestMarketOrderUpdateView:
             MarketOrderUpdateView.as_view()(request)
 
     @pytest.mark.skip(
-        "To test views that contain dramtiq tasks: call task directly in the view instead of using the .send() method"
+        "To test views that contain dramatiq tasks: call task directly in the view instead of using the .send() method"
     )
     def test_post_authorized_update_updates_status(
         self, transactional_db, broker, worker, client, logged_in_user
