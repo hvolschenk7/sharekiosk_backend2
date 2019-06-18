@@ -2,7 +2,11 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.3.1 (UNRELEASED)
+## v1.4.0 (UNRELEASED)
+
+**Enhancement**
+
+- Add ability to refresh individual client records from registry directly in the back-end (i.e. pull_holdings / get_transactions).
 
 **Fixes**
 
