@@ -1089,7 +1089,7 @@ class MarketOrderUpdateView(
 
         try:
             if status == MarketOrder.STATUS_CHOICES.pending:
-                if not request.user.has_perm("clients.update_marketorder"):
+                if not request.user.has_perm("clients.change_marketorder"):
                     raise PermissionDenied
 
                 # Order approved, submit to exchange for processing
@@ -1100,7 +1100,7 @@ class MarketOrderUpdateView(
             else:
                 # Cancellation
                 if not (
-                    request.user.has_perm("clients.update_marketorder")
+                    request.user.has_perm("clients.change_marketorder")
                     or request.user.has_perm("clients.cancel_marketorder")
                 ):
                     raise PermissionDenied

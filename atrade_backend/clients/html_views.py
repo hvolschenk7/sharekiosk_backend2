@@ -191,6 +191,7 @@ class MarketOrderTable(tables.Table):
         status_css_mappings = {  # Used for displaying the status badges on screen.
             MarketOrder.STATUS_CHOICES.booked: "text-success icon-new' title='New'",
             MarketOrder.STATUS_CHOICES.rejected: "text-danger icon-warning' title='Rejected!'",
+            MarketOrder.STATUS_CHOICES.failed: "text-danger icon-warning' title='Failed!'",
         }
 
         attrs = {"class": "table text-nowrap"}
@@ -241,7 +242,7 @@ class MarketOrderHTMLTableView(HTMLTableView):
 
     strict = False
 
-    ordering = "-transact_time"
+    ordering = ("-transact_time", "-created")
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)

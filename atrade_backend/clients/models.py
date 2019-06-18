@@ -1348,6 +1348,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             | Q(status=MarketOrder.STATUS_CHOICES.submitted)
         ).count()
 
+    @cached_property
+    def failed_orders_count(self):
+        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.failed).count()
+
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 
@@ -2048,6 +2052,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
             if order.can_be_submitted:
+                order.status = MarketOrder.STATUS_CHOICES.pending
 
                 order.status_text = order.get_status_display()
 
