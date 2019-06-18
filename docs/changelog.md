@@ -7,6 +7,7 @@ This changelog is used to track all major changes to A-Trade backend.
 **Enhancements**
 
 - Add badges and icons for highlighting failed market orders.
+- Sort market orders by creation timestamp (Resolves [#139](https://github.com/pallidus-fintech/atrade_backend/issues/139)).
 
 
 ## v1.2.0 (2019-06-18)
