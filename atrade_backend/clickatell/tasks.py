@@ -26,9 +26,17 @@ def send_text_message(client_id, message):
         params={"content": message, "to": [f"{number}"]},
     )
 
-    if data["messages"][0]["accepted"] is False or data["errorCode"] is not None:
+    try:
+        message_errors = data["messages"][0]
+    except IndexError:
+        message_errors = {}
+
+    if data["errorCode"] is not None or message_errors.get("accepted", False) is False:
         raise MessageSendException(
-            number, data["errorCode"], data["error"], data["errorDescription"]
+            number,
+            data.get("errorCode", message_errors.get("errorCode", None)),
+            data.get("error", message_errors.get("error", None)),
+            data.get("errorDescription", message_errors.get("errorDescription", None)),
         )
 
     # Hide password details

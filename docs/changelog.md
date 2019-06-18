@@ -2,6 +2,16 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.4.0 (2019-06-18)
+
+**Enhancement**
+
+- Add ability to refresh individual client records from registry directly in the back-end (i.e. pull_holdings / get_transactions).
+
+**Fixes**
+
+- Fix parsing of data structure returned by Clickatell to report message delivery errors.
+
 ## v1.3.0 (2019-06-18)
 
 **Fixes**
@@ -12,7 +22,6 @@ This changelog is used to track all major changes to A-Trade backend.
 
 - Add badges and icons for highlighting failed market orders.
 - Sort market orders by creation timestamp (Resolves [#139](https://github.com/pallidus-fintech/atrade_backend/issues/139)).
-
 
 ## v1.2.0 (2019-06-18)
 
