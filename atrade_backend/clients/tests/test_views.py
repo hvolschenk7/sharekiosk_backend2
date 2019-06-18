@@ -1758,17 +1758,14 @@ class TestMarketOrderClientListView:
             admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
 
             try:
-                # Does not show approve and cancel button for other order
+                # Does not show approve button for pending order
                 admin_browser.find_element_by_id(f"submit-approve-{pending_order.id}")
                 assert False  # Should not reach here
             except NoSuchElementException:
                 pass
 
-            try:
-                admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
-                assert False  # Should not reach here
-            except NoSuchElementException:
-                pass
+            # Shows cancel button for pending order.
+            admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
 
     @pytest.mark.webtest
     def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
