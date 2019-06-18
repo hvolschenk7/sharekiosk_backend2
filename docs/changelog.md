@@ -7,6 +7,7 @@ This changelog is used to track all major changes to A-Trade backend.
 **Enhancements**
 
 - Add badges and icons for highlighting failed market orders.
+- Fix authorisation object name (Resolves [#138](https://github.com/pallidus-fintech/atrade_backend/issues/138)).
 
 
 ## v1.2.0 (2019-06-18)
