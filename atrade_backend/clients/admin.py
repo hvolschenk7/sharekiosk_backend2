@@ -145,7 +145,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
         "modified",
     )
 
-    ordering = ("-transact_time",)
+    ordering = ("-transact_time", "-created")
 
     search_fields = ("id", "order_id", "client__account_id")
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
