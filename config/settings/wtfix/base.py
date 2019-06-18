@@ -106,7 +106,7 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "atrade_backend.market.wtfix.apps.orders.OrderManagementServerApp",
     "wtfix.apps.brokers.RedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",
-    "wtfix.apps.admin.AuthenticationApp",
+    "atrade_backend.market.wtfix.apps.admin.ArgoAuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",
     "wtfix.apps.store.MessageStoreApp",
     "wtfix.apps.utils.InboundLoggingApp",
