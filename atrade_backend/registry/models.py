@@ -173,9 +173,15 @@ class Holdings(TimeStampedModel):
     @cached_property
     def broker_locked(self):
         if self.is_security:
-            return self._get_new_sells_quantity_shares()
+            return (
+                self._get_new_sells_quantity_shares()
+                - self._get_recently_cancelled_sells_quantity_shares()
+            )
         else:
-            return self._get_new_buys_quantity_cash()  # Negative value
+            return (
+                self._get_new_buys_quantity_cash()
+                - self._get_recently_cancelled_buys_quantity_cash()
+            )
 
     @classmethod
     def get_opening_cash_balance(cls, account_id):
@@ -275,6 +281,30 @@ class Holdings(TimeStampedModel):
 
         return total_locked
 
+    def _get_recently_cancelled_sells_quantity_shares(self):
+        """
+        :return: The quantity of shares that can be released due to orders that have been cancelled since we last
+        pulled holdings.
+        """
+        from atrade_backend.clients.models import MarketOrder
+
+        cancelled_sells = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            security_id=self.security_id,
+            status=MarketOrder.STATUS_CHOICES.cancelled,
+            transact_time__gte=self.last_update_time,
+        )
+
+        if cancelled_sells.count() == 0:
+            return Decimal(0.00)
+
+        total_released = Decimal(0.00)
+        for cancelled_sell in cancelled_sells:
+            total_released += cancelled_sell.quantity - cancelled_sell.quantity_filled
+
+        return total_released
+
     def _get_new_buys_quantity_cash(self):
         """
         :return: The amount of cash that has been locked as part of new buy orders
@@ -304,6 +334,31 @@ class Holdings(TimeStampedModel):
                 total_locked += new_buy.trade_value_estimate
 
         return total_locked
+
+    def _get_recently_cancelled_buys_quantity_cash(self):
+        """
+        :return: The amount of cash that can be released due to orders that have been cancelled since we last
+        pulled holdings.
+        """
+        from atrade_backend.clients.models import MarketOrder
+
+        cancelled_buys = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            status=MarketOrder.STATUS_CHOICES.cancelled,
+            transact_time__gte=self.last_update_time,
+        )
+
+        if cancelled_buys.count() == 0:
+            return Decimal(0.00)
+
+        total_released = Decimal(0.00)
+        for cancelled_buy in cancelled_buys:
+            total_released += cancelled_buy.trade_value_estimate * (
+                total_released.quantity_filled / total_released.quantity
+            )
+
+        return total_released
 
     def __str__(self):
         if self.is_cash:

@@ -7,12 +7,13 @@ This changelog is used to track all major changes to A-Trade backend.
 **Fixes**
 
 - Fix parsing of data structure returned by Clickatell to report message delivery errors.
+- Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/atrade_backend/issues/142)).
 
 ## v1.3.0 (2019-06-18)
 
 **Fixes**
 
-- Fix authorisation object name (Resolves [#138](https://github.com/pallidus-fintech/atrade_backend/issues/138)).
+- Fix authorisation object name (Fixes [#138](https://github.com/pallidus-fintech/atrade_backend/issues/138)).
 
 **Enhancements**
 
