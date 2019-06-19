@@ -593,11 +593,19 @@ def _process_trade_corrections(message, order):
     return order
 
 
-def _process_pending_cancellations(order):
-    if order.can_be_cancelled:
-        # Cancellation has not been processed yet, set status back to 'request_cancel' so that it can be
-        # cancelled by the dramatiq task that has (hopefully?) been scheduled and is waiting to execute?
-        order.status = MarketOrder.STATUS_CHOICES.request_cancel
+def _preserve_pending_orders(old_status, order):
+
+    if old_status == MarketOrder.STATUS_CHOICES.failed or (
+        old_status == MarketOrder.STATUS_CHOICES.request_cancel
+        and order.can_be_cancelled
+    ):
+        # (a) Either the dramatiq task to process this order has failed; or
+        #
+        # (b) A cancellation has not been processed yet
+        #
+        # Set status back to what it was so that the dramatiq task that has (hopefully?) been scheduled and is
+        # waiting to execute can process it?
+        order.status = old_status
 
     return order
 
@@ -653,9 +661,7 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
                     # No ID available - ignore
                     pass
 
-                cancellation_requested = (
-                    order.status == MarketOrder.STATUS_CHOICES.request_cancel
-                )
+                old_status = order.status
 
                 for field, value in fields.items():
                     if value:
@@ -667,8 +673,7 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
                 order = _process_admin_cancellations(message, order)
                 order = _process_trade_corrections(message, order)
 
-                if cancellation_requested:
-                    order = _process_pending_cancellations(order)
+                order = _preserve_pending_orders(old_status, order)
 
                 order.save()
                 filled_change = Decimal(order.quantity_filled) - Decimal(
