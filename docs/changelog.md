@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.4.2 (UNRELEASED)
+
+**Fixes**
+
+- Fix TypeError on cancelled buy order fee calculation.
+
 ## v1.4.1 (2019-06-19)
 
 **Fixes**
