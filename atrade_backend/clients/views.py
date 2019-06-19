@@ -44,6 +44,7 @@ from atrade_backend.clients.html_views import CashInstructionTable, MarketOrderT
 from atrade_backend.core import utils
 from atrade_backend.registry import tasks as registry_tasks
 from atrade_backend.registry.html_views import HoldingsTable
+from atrade_backend.registry.models import Holdings
 from atrade_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (
@@ -174,9 +175,11 @@ class CashInstructionClientListView(
         return super().get_queryset()
 
     def get_context_data(self, *, object_list=None, **kwargs):
+
         context = {
             "object": self.client,
             "zanibal_url": get_zanibal_url_for_client(self.client),
+            "last_sync": Holdings.get_last_synced(self.client.account_id),
         }
         return super().get_context_data(**context)
 
@@ -236,6 +239,7 @@ class CashInstructionCreateView(
         context["object"] = client
         context["helper"] = helper
         context["zanibal_url"] = get_zanibal_url_for_client(client)
+        context["last_sync"] = Holdings.get_last_synced(client.account_id)
 
         return context
 
@@ -1165,6 +1169,8 @@ class MarketOrderClientListView(
     tables_data = None
     table_pagination = {"per_page": 10}
 
+    last_sync = None
+
     def get(self, request, *args, **kwargs):
         self.client = get_object_or_404(Client, uuid=kwargs["uuid"])
 
@@ -1178,7 +1184,7 @@ class MarketOrderClientListView(
 
     def get_market_orders_queryset(self):
         queryset = MarketOrder.objects.filter(client=self.client).order_by(
-            "-transact_time"
+            "-transact_time", "-created"
         )
 
         return queryset

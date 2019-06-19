@@ -3,7 +3,7 @@
 
 <div class="row pb-3">
     <div class="col">
-        <div class="hr-divider pb-2">
+        <div class="hr-divider pb-1">
             <h3 class="hr-divider-content hr-divider-heading">
                 Portfolio holdings
             </h3>
@@ -14,7 +14,14 @@
                     <div class="list-group-header justify-content-between border-0 d-flex pt-0 pb-1">
                     {% if tables.0.data|length > 0 %}
                         <span>Registry (Broker)</span>
-                        <span class="text-primary text-right">Last sync: {{ last_sync|date:"D, N j, Y, G:i"|default:"Never" }}</span>
+                        <span class="text-primary text-right">
+                            Last sync: {{ last_sync|naturaltime|default:"Never" }}
+                            {% if object.is_broker_linked %}
+                                <a id="refresh-button" class="btn btn-sm btn-primary" data-toggle="tooltip" title="Refresh from registry (last 7 days)" href="{% url 'registry:refresh_holdings' object.uuid request.resolver_match.view_name %}" role="button">
+                                    <div id="refresh-button-text" class="float-left"><span id="refresh-button-text" class="text-white icon icon-cycle"></span></div>
+                                </a>
+                            {% endif %}
+                        </span>
                     </div>
 
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
@@ -39,3 +46,14 @@
         </div>
     </div>
 </div>
+
+{% block javascript %}
+
+    <script>
+        $('#refresh-button').click(async function (e) {
+            let $buttonText = $('#refresh-button-text')
+            utils.showSpinnerFor($buttonText, 'right')
+        })
+    </script>
+
+{% endblock javascript %}

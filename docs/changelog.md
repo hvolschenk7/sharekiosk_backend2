@@ -2,7 +2,22 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.3.1 (UNRELEASED)
+## v1.4.1 (UNRELEASED)
+
+**Fixes**
+
+- Fix rendering of loader spinner in Safari (Fixes [#26](https://github.com/pallidus-fintech/atrade_backend/issues/26)).
+- Only allow manual syncing with registry for broker-linked Client accounts. (Fixes [#145](https://github.com/pallidus-fintech/atrade_backend/issues/145)).
+
+**Enhancements**
+
+- Generated a new, simplified, favicon icon set.
+
+## v1.4.0 (2019-06-18)
+
+**Enhancement**
+
+- Add ability to refresh individual client records from registry directly in the back-end (i.e. pull_holdings / get_transactions).
 
 **Fixes**
 

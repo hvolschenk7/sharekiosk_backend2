@@ -7,68 +7,91 @@
                 Cash holdings
             </h3>
         </div>
-        <div class="list-group">
-            <div class="list-group-header justify-content-between border-0 d-flex pt-0 pb-1">
-                Registry
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Balance
-                <span>
-                    {{ object.cash_holdings.balance|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Locked
-                <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
-                <span>
-                    {{ object.cash_holdings.locked|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Available
-                <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
-                <span>
-                    {{ object.cash_holdings.available|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-header justify-content-between border-0 d-flex pb-1">
-                Broker
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Pending deposits
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.pending_deposits|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Pending withdrawals
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.pending_withdrawals|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-header justify-content-between border-0 d-flex pb-1">
-                Cash Balance
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.cash_balance|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-item justify-content-between border-0 d-flex py-1">
-                Locked for new 'Buy' orders
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.cash_holdings.broker_locked|floatformat:"2"|intcomma }}
-                </span>
-            </div>
-            <div class="list-group-header text-primary justify-content-between border-0 d-flex pb-1">
-                Currently available to trade
-                <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
-                <span>
-                    {{ object.cash_available_to_trade|floatformat:"2"|intcomma }}
-                </span>
+         <div class="row">
+            <div class="col">
+                <div class="list-group">
+                    <div class="list-group-header justify-content-between border-0 d-flex pt-0 pb-1">
+                        <span>Registry</span>
+                        <span class="text-primary text-right">
+                            Last sync: {{ last_sync|naturaltime|default:"Never" }}
+                            {% if object.is_broker_linked %}
+                                <a id="refresh-button" class="btn btn-sm btn-primary" data-toggle="tooltip" title="Refresh from registry (last 7 days)" href="{% url 'registry:refresh_holdings' object.uuid request.resolver_match.view_name %}" role="button">
+                                    <div id="refresh-button-text" class="float-left"><span id="refresh-button-text" class="text-white icon icon-cycle"></span></div>
+                                </a>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Balance
+                        <span>
+                            {{ object.cash_holdings.balance|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Locked
+                        <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
+                        <span>
+                            {{ object.cash_holdings.locked|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Available
+                        <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
+                        <span>
+                            {{ object.cash_holdings.available|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-header justify-content-between border-0 d-flex pb-1">
+                        Broker
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Pending deposits
+                        <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                        <span>
+                            {{ object.pending_deposits|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Pending withdrawals
+                        <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                        <span>
+                            {{ object.pending_withdrawals|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-header justify-content-between border-0 d-flex pb-1">
+                        Cash Balance
+                        <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                        <span>
+                            {{ object.cash_balance|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-item justify-content-between border-0 d-flex py-1">
+                        Locked for new 'Buy' orders
+                        <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                        <span>
+                            {{ object.cash_holdings.broker_locked|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                    <div class="list-group-header text-primary justify-content-between border-0 d-flex pb-1">
+                        Currently available to trade
+                        <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
+                        <span>
+                            {{ object.cash_available_to_trade|floatformat:"2"|intcomma }}
+                        </span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+{% block javascript %}
+
+    <script>
+        $('#refresh-button').click(async function (e) {
+            let $buttonText = $('#refresh-button-text')
+            utils.showSpinnerFor($buttonText, 'right')
+        })
+    </script>
+
+{% endblock javascript %}

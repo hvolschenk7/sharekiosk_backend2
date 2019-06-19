@@ -41,9 +41,10 @@ def check_registry_connection():
     )
 
 
-def _save_registry_records(records, serializer_class):
+def _save_registry_records(records, serializer_class, max_days=None):
     unique_clients = set()
     cash_instruction_trade_ids = {}
+    now = timezone.now()
 
     for entry in records:
         try:
@@ -53,6 +54,16 @@ def _save_registry_records(records, serializer_class):
 
             serializer = serializer_class(data=entry)
             serializer.is_valid(raise_exception=True)
+
+            if max_days is not None:
+                try:
+                    days_ago = (now - serializer.validated_data["date"]).days
+                    if days_ago > max_days:
+                        # Optimisation to reduce runtime in foreground: skip Transactions that are more than 7 days old.
+                        continue
+                except KeyError:
+                    # Not a Transaction - continue
+                    pass
 
             try:
                 if (
@@ -82,7 +93,7 @@ def _save_registry_records(records, serializer_class):
 # Retry while market is open, timeout after 10 minutes
 @dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
-def pull_holdings(*args, broker_id=None, account_ids=None):
+def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
     """
     Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
     input parameters are provided then holdings will be pulled for all existing Client objects in the database.
@@ -91,6 +102,8 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
 
     :param broker_id: The registry-assigned broker ID to retrieve holdings for.
     :param account_ids: A list of Client.account_ids to pull holdings for.
+    :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
+    synced.
     :return: None.
     """
     if broker_id is None:
@@ -111,7 +124,9 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
             document, ["GetHoldings"], params={"BrokerID": broker_id}
         )
         logger.info(f"Data received, updating database...")
-        count = _save_registry_records(holdings, HoldingsSerializerV1)
+        count = _save_registry_records(
+            holdings, HoldingsSerializerV1, max_days=max_days
+        )
     else:
         logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
         for account_id in account_ids:
@@ -119,7 +134,9 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
                 document, ["GetHoldings"], params={"Account": account_id}
             )
             logger.info(f"Data received, updating database...")
-            count += _save_registry_records(holdings, HoldingsSerializerV1)
+            count += _save_registry_records(
+                holdings, HoldingsSerializerV1, max_days=max_days
+            )
 
     logger.info(f"Successfully pulled {count} holdings record(s)!")
     return count
@@ -128,7 +145,9 @@ def pull_holdings(*args, broker_id=None, account_ids=None):
 # Retry while market is open, timeout after 10 minutes
 @dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
 @transaction.non_atomic_requests
-def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
+def get_transactions(
+    *args, broker_id=None, exchange_id=None, account_ids=None, max_days=None
+):
     """
     Get transaction information from the 4AX registry using either the broker_id or specific list of client ids. If
     neither of these input parameters are provided then transactions will be retrieved for all existing Client objects
@@ -139,6 +158,8 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
     :param broker_id: The registry-assigned broker ID to get transactions for.
     :param exchange_id: The exchange-assigned broker ID to get the transactions for.
     :param account_ids: A list of Client.account_ids to get transactions for.
+    :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
+    synced.
     :return: None.
     """
     if broker_id is None:
@@ -164,7 +185,9 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
             },
         )
         logger.info(f"Data received, updating database...")
-        count = _save_registry_records(transactions, TransactionSerializerV1)
+        count = _save_registry_records(
+            transactions, TransactionSerializerV1, max_days=max_days
+        )
     else:
         logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
         for account_id in account_ids:
@@ -177,7 +200,9 @@ def get_transactions(*args, broker_id=None, exchange_id=None, account_ids=None):
                 },
             )
             logger.info(f"Data received, updating database...")
-            count += _save_registry_records(transactions, TransactionSerializerV1)
+            count += _save_registry_records(
+                transactions, TransactionSerializerV1, max_days=max_days
+            )
 
     logger.info(f"Successfully retrieved {count} transaction record(s)!")
 
