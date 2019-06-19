@@ -4,6 +4,10 @@ This changelog is used to track all major changes to A-Trade backend.
 
 ## v1.4.0 (UNRELEASED)
 
+**Fixes**
+
+- Fix rendering of loader spinner in Safari (Fixes [#26](https://github.com/pallidus-fintech/atrade_backend/issues/26)).
+
 **Enhancements**
 
 - Generated a new, simplified, favicon icon set.
