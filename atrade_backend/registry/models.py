@@ -360,7 +360,7 @@ class Holdings(TimeStampedModel):
         total_released = Decimal(0.00)
         for cancelled_buy in cancelled_buys:
             total_released += cancelled_buy.trade_value_estimate * (
-                total_released.quantity_filled / total_released.quantity
+                cancelled_buy.quantity_filled / cancelled_buy.quantity
             )
 
         return total_released
