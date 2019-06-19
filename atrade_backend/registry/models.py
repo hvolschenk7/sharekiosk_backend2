@@ -373,7 +373,7 @@ class Holdings(TimeStampedModel):
 
             for partial_fill in partial_fills:
                 partial_fill_ids.append(partial_fill[0])
-                fill_costs += partial_fill[1] * partial_fill[2]
+                fill_costs += partial_fill[1] * partial_fill[2] / 100
 
             total_fees = Fee.objects.filter(
                 execution_report_id__in=partial_fill_ids
