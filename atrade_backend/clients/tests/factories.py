@@ -331,10 +331,10 @@ class TrustFactory(factory.DjangoModelFactory):
 class IndividualClientFactory(factory.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
-    zanibal_id = factory.Faker("pyint")
+    zanibal_id = factory.Faker("pyint", max=999999)
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
-    client_id = factory.Faker("pyint")
-    account_id = factory.Faker("pyint")
+    client_id = factory.Faker("pyint", max=999999)
+    account_id = factory.Faker("pyint", max=999999)
     juristic_person_individual = factory.SubFactory(IndividualFactory)
     dwt_exemption_code = None
     dwt_percentage = 20
@@ -361,10 +361,10 @@ class IndividualClientFactory(factory.DjangoModelFactory):
 class CompanyClientFactory(factory.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
-    zanibal_id = factory.Faker("pyint")
+    zanibal_id = factory.Faker("pyint", max=999999)
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
-    client_id = factory.Faker("pyint")
-    account_id = factory.Faker("pyint")
+    client_id = factory.Faker("pyint", max=999999)
+    account_id = factory.Faker("pyint", max=999999)
     juristic_person_company = factory.SubFactory(CompanyFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
@@ -391,10 +391,10 @@ class CompanyClientFactory(factory.DjangoModelFactory):
 class TrustClientFactory(factory.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
-    zanibal_id = factory.Faker("pyint")
+    zanibal_id = factory.Faker("pyint", max=999999)
     zanibal_client_number = factory.Faker("pystr", max_chars=10)
-    client_id = factory.Faker("pyint")
-    account_id = factory.Faker("pyint")
+    client_id = factory.Faker("pyint", max=999999)
+    account_id = factory.Faker("pyint", max=999999)
     juristic_person_trust = factory.SubFactory(TrustFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
