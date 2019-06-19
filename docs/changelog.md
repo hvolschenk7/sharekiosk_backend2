@@ -8,9 +8,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 - Fix rendering of loader spinner in Safari (Fixes [#26](https://github.com/pallidus-fintech/atrade_backend/issues/26)).
 - Only allow manual syncing with registry for broker-linked Client accounts. (Fixes [#145](https://github.com/pallidus-fintech/atrade_backend/issues/145)).
-
-**Enhancements**
-
+- Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/atrade_backend/issues/142)).
 - Generated a new, simplified, favicon icon set.
 
 ## v1.4.0 (2019-06-18)
@@ -22,7 +20,6 @@ This changelog is used to track all major changes to A-Trade backend.
 **Fixes**
 
 - Fix parsing of data structure returned by Clickatell to report message delivery errors.
-- Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/atrade_backend/issues/142)).
 
 ## v1.3.0 (2019-06-18)
 
