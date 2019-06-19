@@ -10,6 +10,7 @@ This changelog is used to track all major changes to A-Trade backend.
 - Only allow manual syncing with registry for broker-linked Client accounts. (Fixes [#145](https://github.com/pallidus-fintech/atrade_backend/issues/145)).
 - Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/atrade_backend/issues/142)).
 - Generated a new, simplified, favicon icon set.
+- Fix order cancellations not being processed if submitted after hours (Fixes [#147](https://github.com/pallidus-fintech/atrade_backend/issues/147)).
 
 ## v1.4.0 (2019-06-18)
 

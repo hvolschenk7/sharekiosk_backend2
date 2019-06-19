@@ -556,6 +556,60 @@ def process_cancellation_rejection(message_key):
         order.save()
 
 
+def _process_admin_cancellations(message, order):
+    try:
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
+            # Cancelled by administrator! Also cancel the order on our side.
+            order.status = MarketOrder.STATUS_CHOICES.cancelled
+    except TagNotFound:
+        # Nothing to do
+        pass
+
+    return order
+
+
+def _process_trade_corrections(message, order):
+    try:
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_correct:
+            # Order corrected! Use new price and quantity
+            try:
+                if message.LastPx is not None:
+                    order.price = int(
+                        utils.round_decimal(Decimal(message.LastPx.value)) / 100
+                    )  # Convert price to Rands
+            except TagNotFound:
+                pass
+
+            try:
+                if message.LastQty is not None:
+                    order.quantity = int(message.LastQty)
+            except TagNotFound:
+                pass
+
+    except TagNotFound:
+        # Nothing to do
+        pass
+
+    return order
+
+
+def _preserve_pending_orders(old_status, order):
+
+    if old_status == MarketOrder.STATUS_CHOICES.failed or (
+        old_status == MarketOrder.STATUS_CHOICES.request_cancel
+        and order.can_be_cancelled
+    ):
+        # (a) Either the dramatiq task to process this order has failed; or
+        #
+        # (b) A cancellation has not been processed yet
+        #
+        # Set status back to what it was so that the dramatiq task that has (hopefully?) been scheduled and is
+        # waiting to execute can process it?
+        order.status = old_status
+
+    return order
+
+
 def update_market_order(message, order_id, client_id, security_id, force_update=False):
     """
     Update a market order (most recent transaction time and status info) from the execution report message.
@@ -607,47 +661,19 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
                     # No ID available - ignore
                     pass
 
+                old_status = order.status
+
                 for field, value in fields.items():
                     if value:
                         if field == "price":
                             value = float(value) / 100  # Convert price to Rands
 
                         setattr(order, field, value)
-                try:
-                    if (
-                        message.ExecType
-                        == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel
-                    ):
-                        # Cancelled by administrator! Also cancel the order on our side.
-                        order.status = MarketOrder.STATUS_CHOICES.cancelled
-                except TagNotFound:
-                    # Nothing to do
-                    pass
 
-                try:
-                    if (
-                        message.ExecType
-                        == ExecutionReport.EXEC_TYPE_CHOICES.trade_correct
-                    ):
-                        # Order corrected! Use new price and quantity
-                        try:
-                            if message.LastPx is not None:
-                                order.price = int(
-                                    utils.round_decimal(Decimal(message.LastPx.value))
-                                    / 100
-                                )  # Convert price to Rands
-                        except TagNotFound:
-                            pass
+                order = _process_admin_cancellations(message, order)
+                order = _process_trade_corrections(message, order)
 
-                        try:
-                            if message.LastQty is not None:
-                                order.quantity = int(message.LastQty)
-                        except TagNotFound:
-                            pass
-
-                except TagNotFound:
-                    # Nothing to do
-                    pass
+                order = _preserve_pending_orders(old_status, order)
 
                 order.save()
                 filled_change = Decimal(order.quantity_filled) - Decimal(
