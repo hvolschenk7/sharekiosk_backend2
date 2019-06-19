@@ -4,11 +4,12 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from django.utils.translation import ugettext_lazy as _
 from rest_framework.views import APIView
 from wtfix.conf import settings as wtfix_settings
+from django.conf import settings
 
 from atrade_backend.core import utils
 from atrade_backend.core.api.views import ConnectionStatusAPIViewV1
@@ -264,7 +265,7 @@ order_management_connection_status_view_v1 = (
 
 class MarketStatusViewV1(APIView):
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, *args, **kwargs):
@@ -299,7 +300,11 @@ class MarketStatusViewV1(APIView):
                 },
             )
         else:
-            return JsonResultResponse(False, "Market is closed!", {"status": "closed"})
+            return JsonResultResponse(
+                False,
+                f"Trading hours are {settings.MARKET_OPEN} to {settings.MARKET_CLOSE} on weekdays.",
+                {"status": "closed"},
+            )
 
 
 market_status_view_v1 = MarketStatusViewV1.as_view()
