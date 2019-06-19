@@ -139,14 +139,14 @@
 
 .spinner {
     /*margin: 60px auto;*/
-    font-size: 2px;
+    font-size: 1rem;
     position: relative;
     margin-top: 2px;
     text-indent: -9999em;
-    border-top: 1.1em solid lightgray;
-    border-right: 1.1em solid lightgray;
-    border-bottom: 1.1em solid lightgray;
-    border-left: 1.1em solid grey;
+    border-top: 0.1rem solid lightgray;
+    border-right: 0.1rem solid lightgray;
+    border-bottom: 0.1rem solid lightgray;
+    border-left: 0.1rem solid grey;
     -webkit-transform: translateZ(0);
     -ms-transform: translateZ(0);
     transform: translateZ(0);
