@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.4.2 (2019-06-19)
+
+**Fixes**
+
+- Fix TypeError on cancelled buy order fee calculation.
+- Make API for requesting market status publicly accessible - no longer requires authentication.
+
 ## v1.4.1 (2019-06-19)
 
 **Fixes**

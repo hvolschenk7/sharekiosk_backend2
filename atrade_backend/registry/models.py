@@ -375,9 +375,11 @@ class Holdings(TimeStampedModel):
                 partial_fill_ids.append(partial_fill[0])
                 fill_costs += partial_fill[1] * partial_fill[2] / 100
 
-            total_fees = Fee.objects.filter(
-                execution_report_id__in=partial_fill_ids
-            ).aggregate(Sum("amount"))["amount__sum"]
+            total_fees = Decimal(0.00)
+            if partial_fill_ids:
+                total_fees = Fee.objects.filter(
+                    execution_report_id__in=partial_fill_ids
+                ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
             fill_costs += total_fees
             total_released += cancelled_buy.trade_value_estimate - fill_costs

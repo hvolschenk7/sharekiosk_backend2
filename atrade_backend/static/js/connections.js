@@ -167,6 +167,7 @@
       ajaxCall.done(function (data) {
         if (data['data']['status'] !== marketStatus) {
           marketStatus = data['data']['status']
+
           if (marketStatus === 'open') {
             $statusElement.removeClass('badge-warning badge-danger')
             $statusElement.addClass('badge-success')
