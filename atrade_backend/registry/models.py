@@ -361,12 +361,10 @@ class Holdings(TimeStampedModel):
         total_released = Decimal(0.00)
         for cancelled_buy in cancelled_buys:
 
-            partial_fills = cancelled_buy.execution_reports.value_list(
-                "id", "last_quantity", "last_price"
-            ).filter(
+            partial_fills = cancelled_buy.execution_reports.filter(
                 status=ExecutionReport.STATUS_CHOICES.partially_filled,
                 exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
-            )
+            ).value_list("id", "last_quantity", "last_price")
 
             partial_fill_ids = []
             fill_costs = Decimal(0.00)
