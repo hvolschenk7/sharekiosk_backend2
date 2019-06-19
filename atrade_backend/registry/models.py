@@ -346,6 +346,7 @@ class Holdings(TimeStampedModel):
         pulled holdings.
         """
         from atrade_backend.clients.models import MarketOrder
+        from atrade_backend.market.models_import_conflicts import ExecutionReport, Fee
 
         cancelled_buys = MarketOrder.objects.filter(
             client__account_id=self.account_id,
@@ -359,10 +360,27 @@ class Holdings(TimeStampedModel):
 
         total_released = Decimal(0.00)
         for cancelled_buy in cancelled_buys:
-            prorated_quantity = (
-                cancelled_buy.quantity_filled / cancelled_buy.quantity or Decimal(1.00)
+
+            partial_fills = cancelled_buy.execution_reports.value_list(
+                "id", "last_quantity", "last_price"
+            ).filter(
+                status=ExecutionReport.STATUS_CHOICES.partially_filled,
+                exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
             )
-            total_released += cancelled_buy.trade_value_estimate * prorated_quantity
+
+            partial_fill_ids = []
+            fill_costs = Decimal(0.00)
+
+            for partial_fill in partial_fills:
+                partial_fill_ids.append(partial_fill[0])
+                fill_costs += partial_fill[1] * partial_fill[2]
+
+            total_fees = Fee.objects.filter(
+                execution_report_id__in=partial_fill_ids
+            ).aggregate(Sum("amount"))["amount__sum"]
+
+            fill_costs += total_fees
+            total_released += cancelled_buy.trade_value_estimate - fill_costs
 
         return total_released
 
