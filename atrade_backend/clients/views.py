@@ -935,7 +935,7 @@ class HoldingsClientTable(HoldingsTable):
                 # Provide visual indication of shares that are locked on broker side.
                 locked = (
                     f"{utils.render_value(holdings.broker_locked + holdings.locked, decimals=0)} "
-                    f"(+{utils.render_value(holdings.broker_locked, decimals=0)})"
+                    f"({utils.render_value(holdings.broker_locked, decimals=0)})"
                 )
 
                 available = (
