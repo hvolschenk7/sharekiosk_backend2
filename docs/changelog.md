@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.4.3 (UNRELEASED)
+
+**Fixes**
+
+- Ensure that 'environment' variable is set for Sentry errors that are logged via dramatiq.
+
+
 ## v1.4.2 (2019-06-19)
 
 **Fixes**
