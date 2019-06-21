@@ -1460,9 +1460,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         password = Faker().word(ext_word_list=None)
         get_adapter().set_password(self.user, password)
 
+        broker = connection.tenant
+
         clickatell.tasks.send_text_message.send(
             self.id,
-            f"{connection.tenant.name} service desk: Your initial password is: {password}",
+            f"{connection.tenant.name} service desk: Your initial password is: {password}."
+            f"\n\nPlease log on to {broker.trading_url} or dial "
+            f"{broker.support_phone} for assistance.",
         )
 
     def _update_registry_client_record(self):
