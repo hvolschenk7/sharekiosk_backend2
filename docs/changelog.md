@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.6.0 (2019-06-21)
+
+**Enhancements**
+
+- Convert `api/v1/market_data/` for use with Highcharts.com based charts.
+
 ## v1.5.0 (2019-06-21)
 
 **Enhancements**

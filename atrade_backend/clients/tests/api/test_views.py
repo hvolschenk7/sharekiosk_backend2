@@ -1137,10 +1137,10 @@ class TestClientPortfolioAPIViewV1:
         data = result["data"]
 
         assert len(data["holdings"]) == 1
-        assert data["base_cost"] == "0.00"
-        assert data["valuation"] == "0.00"
+        assert data["totals"]["base_cost"] == "0.00"
+        assert data["totals"]["valuation"] == "0.00"
         assert data["cash"] == "100.00"
-        assert data["total_value"] == "100.00"
+        assert data["totals"]["total_value"] == "100.00"
 
 
 class TestClientPortfolioAssetAllocationAPIViewV1:

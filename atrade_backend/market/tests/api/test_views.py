@@ -101,7 +101,7 @@ class TestMarketDataListAPIViewV1:
 
         content = json.loads(response.content)
         assert content["success"] is True
-        assert len(content["data"]) == 5
+        assert len(content["data"][1]) == 5
 
 
 class TestSecurityOverviewAPIViewV1:
