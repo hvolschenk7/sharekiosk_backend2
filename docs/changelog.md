@@ -4,6 +4,11 @@ This changelog is used to track all major changes to A-Trade backend.
 
 ## v1.4.3 (UNRELEASED)
 
+**Enhancements**
+
+- Distinguish between order cancellations and order expiration when sending status change notification emails (Resolves [#101](https://github.com/pallidus-fintech/atrade_backend/issues/101)).
+- Now sends a notification SMS when an order expires.
+
 **Fixes**
 
 - Ensure that 'environment' variable is set for Sentry errors that are logged via dramatiq.
@@ -33,7 +38,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 ## v1.4.0 (2019-06-18)
 
-**Enhancement**
+**Enhancements**
 
 - Add ability to refresh individual client records from registry directly in the back-end (i.e. pull_holdings / get_transactions).
 

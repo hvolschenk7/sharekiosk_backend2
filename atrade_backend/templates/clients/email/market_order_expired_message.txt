@@ -1,0 +1,15 @@
+{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma remaining=order.quantity_remaining|floatformat|intcomma status_display=order.get_status_display %}Dear {{ client_name }},
+
+An order on your {{ broker_name }} account has just expired after reaching the end of its term:
+
+    {{ side }} {{ quantity }} {{ symbol }} ({{ description }}) @ R {{ price }}
+
+There were still {{ remaining }} shares remaining to be matched at the time of the expiration. Please log on to our online trading platform at {{ broker_trading_url }} should you wish to place another order.
+
+Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}
