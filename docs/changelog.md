@@ -9,6 +9,7 @@ This changelog is used to track all major changes to A-Trade backend.
 - Ensure that 'environment' variable is set for Sentry errors that are logged via dramatiq.
 - Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/atrade_backend/issues/150)).
 - Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
+- Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
 
 
 ## v1.4.2 (2019-06-19)
