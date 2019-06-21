@@ -8,6 +8,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 - Distinguish between order cancellations and order expiration when sending status change notification emails (Resolves [#101](https://github.com/pallidus-fintech/atrade_backend/issues/101)).
 - Now sends a notification SMS when an order expires.
+- Changed `api/v1/portfolio/` API to include portfolio totals.
 
 **Fixes**
 
