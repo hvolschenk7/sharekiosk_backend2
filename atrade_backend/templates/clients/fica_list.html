@@ -13,12 +13,12 @@
     </div>
 
     <form action="" method="GET">
-        <div class="form-group">
+        <div class="form-group mb-0">
             <div class="form-row justify-content-between">
-                <div class="col-8"><!--intentionally left blank--></div>
-                <div class="col-4 float-right">
+                <div class="col-sm-0 col-lg-4"><!--intentionally left blank--></div>
+                <div class="col-sm-12 col-lg-8">
                     <div class="input-group mb-3">
-                        <input id="search-box" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
+                        <input id="search-box" placeholder="Account ID, client #, name, ID, cell phone, email, username" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
                          <!-- Preserve sort order between searches -->
                         <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                         <div class="input-group-append">

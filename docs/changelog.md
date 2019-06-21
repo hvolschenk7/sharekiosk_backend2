@@ -2,6 +2,24 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.5.0 (2019-06-21)
+
+**Enhancements**
+
+- Distinguish between order cancellations and order expiration when sending status change notification emails (Resolves [#101](https://github.com/pallidus-fintech/atrade_backend/issues/101)).
+- Now sends a notification SMS when an order expires.
+- Changed `api/v1/portfolio/` API to include portfolio totals.
+
+**Fixes**
+
+- Ensure that 'environment' variable is set for Sentry errors that are logged via dramatiq.
+- Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/atrade_backend/issues/150)).
+- Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
+- Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
+- Change sort order of Client records in 'FIC Inbox' so that the most recent registration appears at the top.
+- Don't show security holdings with zero balances (Fixes [#277](https://github.com/pallidus-fintech/atrade-portal/issues/277)).
+
+
 ## v1.4.2 (2019-06-19)
 
 **Fixes**
@@ -21,7 +39,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 ## v1.4.0 (2019-06-18)
 
-**Enhancement**
+**Enhancements**
 
 - Add ability to refresh individual client records from registry directly in the back-end (i.e. pull_holdings / get_transactions).
 

@@ -28,5 +28,8 @@ class DramatiqAppConfig(AppConfig):
 
             # @formatter:on
 
-            raven_client = RavenClient(dsn=settings.RAVEN_CONFIG["dsn"])
+            raven_client = RavenClient(
+                dsn=settings.RAVEN_CONFIG["dsn"],
+                environment=settings.RAVEN_CONFIG["environment"],
+            )
             get_broker().add_middleware(SentryMiddleware(raven_client))

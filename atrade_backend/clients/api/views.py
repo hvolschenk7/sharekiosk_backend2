@@ -720,6 +720,15 @@ class ClientPortfolioAPIViewV1(APIView):
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
 
+        total_quantity = Decimal(0.00)
+        total_gain = Decimal(0.00)
+        total_gain_perc = Decimal(0.00)
+
+        if client.cash_holdings is not None:
+            cash = utils.round_decimal(client.cash_holdings.balance)
+        else:
+            cash = Decimal(0.00)
+
         for holdings in client.holdings.order_by("symbol"):
             try:
                 previous_close = (
@@ -738,8 +747,13 @@ class ClientPortfolioAPIViewV1(APIView):
                 ExecutionReport.vwap(holdings.security_id, client.id) / 100
             )  # Convert to Rands
 
+            total_quantity += holdings.security_balance
+
             cost_value = holdings.balance * vwap
+
             gain = current_value - cost_value
+            total_gain += gain
+
             gain_perc = Decimal(0.00)
 
             if cost_value > Decimal(0.00):
@@ -759,11 +773,19 @@ class ClientPortfolioAPIViewV1(APIView):
 
             base_cost += cost_value
             valuation += current_value
-
-        if client.cash_holdings is not None:
-            cash = utils.round_decimal(client.cash_holdings.balance)
         else:
-            cash = Decimal(0.00)
+
+            if base_cost > Decimal(0.00):
+                total_gain_perc = total_gain / base_cost * 100
+
+            totals = {
+                "total_quantity": total_quantity,
+                "base_cost": utils.round_decimal(base_cost),
+                "valuation": utils.round_decimal(valuation),
+                "total_value": utils.round_decimal(cash + valuation),
+                "total_gain": utils.round_decimal(total_gain),
+                "total_gain_perc": utils.round_decimal(total_gain_perc),
+            }
 
         return JsonResultResponse(
             True,
@@ -773,10 +795,8 @@ class ClientPortfolioAPIViewV1(APIView):
                 "client_id": client.client_id,
                 "account_id": client.account_id,
                 "holdings": portfolio,
-                "base_cost": utils.round_decimal(base_cost),
-                "valuation": utils.round_decimal(valuation),
                 "cash": utils.round_decimal(cash),
-                "total_value": utils.round_decimal(cash + valuation),
+                "totals": totals,
             },
         )
 

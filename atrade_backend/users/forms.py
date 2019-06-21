@@ -99,8 +99,9 @@ class ResetUserPasswordForm(ResetPasswordForm):
             for client in user.clients.all():
                 tasks.send_text_message.send(
                     client.id,
-                    f"{broker.name} service desk: A password reset has been requested on your account. If you "
-                    f"did not request this change or suspect any fraud please call the service desk.",
+                    f"{broker.name} service desk: A password reset has been requested on your account.\n\nIf you "
+                    f"did not request this change or suspect fraud then please dial "
+                    f"{broker.support_phone} for assistance.",
                 )
 
         return self.cleaned_data["email"]

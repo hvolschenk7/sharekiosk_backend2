@@ -1460,9 +1460,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         password = Faker().word(ext_word_list=None)
         get_adapter().set_password(self.user, password)
 
+        broker = connection.tenant
+
         clickatell.tasks.send_text_message.send(
             self.id,
-            f"{connection.tenant.name} service desk: Your initial password is: {password}",
+            f"{connection.tenant.name} service desk: Your initial password is: {password}."
+            f"\n\nPlease log on to {broker.trading_url} or dial "
+            f"{broker.support_phone} for assistance.",
         )
 
     def _update_registry_client_record(self):
@@ -2407,7 +2411,24 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         broker = connection.tenant
         ctx = {"broker": broker, "order": self}
 
-        email_template = "clients/email/market_order_inactive"
+        # TODO: Is there a better way of detecting order cancellations than using hard-coded text?
+        if "cancelled by market" in self.status_text.lower():
+            # Order expired
+            from atrade_backend.clickatell import tasks
+
+            email_template = "clients/email/market_order_expired"
+
+            tasks.send_text_message.send(
+                self.client.id,
+                f"{broker.name} service desk: your order to {self.get_side_display().lower()} "
+                f"{utils.round_decimal(self.quantity, decimals=0)} {self.security.symbol} "
+                f"shares has just expired. \n\n{utils.round_decimal(self.quantity, decimals=0)} shares are "
+                f"still remaining. \n\nPlease log on to {broker.trading_url} to place another order or dial "
+                f"{broker.support_phone} for assistance.",
+            )
+        else:
+            # Order was cancelled.
+            email_template = "clients/email/market_order_inactive"
 
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
