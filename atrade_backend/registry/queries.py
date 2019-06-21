@@ -23,4 +23,6 @@ class HoldingsQueryset(models.QuerySet):
         since the previous sync with the registry.
         :return: A Queryset of the security-related Holdings for the given input parameters
         """
-        return self.filter(account_id=account_id).exclude(symbol=self.model.CASH_SYMBOL)
+        return self.filter(account_id=account_id, security_balance__gt=0).exclude(
+            symbol=self.model.CASH_SYMBOL
+        )

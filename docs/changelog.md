@@ -11,6 +11,7 @@ This changelog is used to track all major changes to A-Trade backend.
 - Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
 - Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
 - Change sort order of Client records in 'FIC Inbox' so that the most recent registration appears at the top.
+- Don't show security holdings with zero balances (Fixes [#277](https://github.com/pallidus-fintech/atrade-portal/issues/277)).
 
 
 ## v1.4.2 (2019-06-19)
