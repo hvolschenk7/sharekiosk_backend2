@@ -1294,7 +1294,7 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-        return Client.objects.not_fica_compliant().order_by("start")
+        return Client.objects.not_fica_compliant().order_by("-start")
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()

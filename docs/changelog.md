@@ -10,6 +10,7 @@ This changelog is used to track all major changes to A-Trade backend.
 - Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/atrade_backend/issues/150)).
 - Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
 - Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
+- Change sort order of Client records in 'FIC Inbox' so that the most recent registration appears at the top.
 
 
 ## v1.4.2 (2019-06-19)
