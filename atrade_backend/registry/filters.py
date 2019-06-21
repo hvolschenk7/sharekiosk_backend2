@@ -94,12 +94,14 @@ class TransactionFilterHelper(ClientFilterHelper):
             InlineField(
                 "date_min",
                 data_provide="datepicker",
-                wrapper_class="col-sm-0 col-md-3 mb-3",
+                wrapper_class="col-sm-0 col-md-3 col-lg-2 mb-3",
             ),
             InlineField(
                 "date_max",
                 data_provide="datepicker",
-                wrapper_class="col-sm-0 col-md-3 mb-3",
+                wrapper_class="col-sm-0 col-md-3 col-lg-2 mb-3",
             ),
-            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
+            InlineField(
+                "client_uuid", wrapper_class="d-none col-sm-12 col-md-6 col-lg-8 mb-3"
+            ),
         )

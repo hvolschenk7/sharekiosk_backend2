@@ -71,8 +71,8 @@ class ClientFilterHelper(FormHelper):
         self.disable_csrf = True  # Don't need CSRF protection for GET requests
 
         self.layout = Layout(
-            Div(css_class="col-sm-0 col-md-6"),
-            InlineField("client_uuid", wrapper_class="col-sm-12 col-md-6"),
+            Div(css_class="col-sm-0 col-lg-4"),
+            InlineField("client_uuid", wrapper_class="col-sm-12 col-lg-8"),
             # Add hidden inputs that will be used to preserve table sort order and pagination
             Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
             Hidden(id="page", name="page", value="{{ request.GET.page }}"),
