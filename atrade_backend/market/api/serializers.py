@@ -14,9 +14,14 @@ class TimestampField(serializers.Field):
         return int(value.strftime("%s")) * 1_000
 
 
-class FloatField(serializers.Field):
+class CentsToRandField(serializers.Field):
     def to_representation(self, value):
         return float(value / 100)
+
+
+class FloatField(serializers.Field):
+    def to_representation(self, value):
+        return float(value)
 
 
 class MarketDataSerializerV1(serializers.ModelSerializer):
@@ -28,12 +33,12 @@ class MarketDataSerializerV1(serializers.ModelSerializer):
     """
 
     ts = TimestampField(source="date")
-    open = FloatField(source="opening_price")
-    close = FloatField(source="closing_price")
-    high = FloatField(source="high_price")
-    low = FloatField(source="low_price")
+    open = CentsToRandField(source="opening_price")
+    close = CentsToRandField(source="closing_price")
+    high = CentsToRandField(source="high_price")
+    low = CentsToRandField(source="low_price")
     volume = FloatField(source="total_volume")
-    value = FloatField(source="total_value")
+    value = CentsToRandField(source="total_value")
 
     class Meta:
         model = models.MarketData
