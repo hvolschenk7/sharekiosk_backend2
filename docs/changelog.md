@@ -2,13 +2,13 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.6.1 (UNRELEASED)
+## v1.6.1 (2019-06-22)
 
 **Fixes**
 
 - Sort list of securities returned by `api/v1/securities/` API.
 - No longer necessary to do gap-fills for security trading history using new charting package.
-- Update `api/v1/market_data/` API so that JSON results are returned in the correct types.
+- Update `api/v1/market_data/` API so that JSON results are returned in the correct types from the outset.
 
 ## v1.6.0 (2019-06-21)
 
