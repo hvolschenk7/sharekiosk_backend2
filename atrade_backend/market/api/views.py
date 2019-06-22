@@ -1,5 +1,3 @@
-from collections import OrderedDict
-from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from rest_framework.exceptions import NotFound
@@ -40,7 +38,7 @@ class SecurityListAPIViewV1(ListAPIView):
     queryset = Security.objects.all()
 
     def list(self, request, *args, **kwargs):
-        queryset = self.filter_queryset(self.get_queryset())
+        queryset = self.filter_queryset(self.get_queryset()).order_by("security_desc")
         serializer = self.get_serializer(queryset, many=True)
 
         return serializer.data
@@ -76,52 +74,11 @@ class MarketDataListAPIViewV1(GenericAPIView):
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
 
-        gap_filled_data = []
-        data = serializer.data
-        if len(data) == 0:
-            # No data available - bail out.
-            return gap_filled_data
-
-        prev_entry = data[0]
-        gap_filled_data.append(prev_entry)
-
-        for entry in data[1:]:  # First entry already added to list
-            gap_filled_data += self._gap_fill_dates(
-                prev_entry, datetime.fromtimestamp(int(entry["ts"]) / 1_000).date()
-            )
-            gap_filled_data.append(entry)
-            prev_entry = entry
-        else:
-            # Ensure that entries continue up to previous day
-            today = datetime.utcnow().date()
-            gap_filled_data += self._gap_fill_dates(
-                prev_entry, today
-            )  # Process final entry
-
-        return gap_filled_data
-
-    @classmethod
-    def _gap_fill_dates(cls, prev_entry, date):
-        gap_filled_data = []
-
-        prev_date = datetime.fromtimestamp(int(prev_entry["ts"]) / 1_000).date()
-        date_delta = (date - prev_date).days
-
-        for days in range(1, date_delta):
-            # Fill gaps in trading days in order to produce more readable charts.
-            gap_fill_entry = OrderedDict(**prev_entry)
-            gap_fill_entry["ts"] = (
-                int((prev_date + timedelta(days=days)).strftime("%s")) * 1_000
-            )
-            gap_fill_entry[
-                "total_volume"
-            ] = 0  # No actual trades occurred on gap fill dates
-            gap_filled_data.append(gap_fill_entry)
-
-        return gap_filled_data
+        return serializer.data
 
     def get(self, request, *args, **kwargs):
         self.security_id = kwargs["security_id"]
+
         security = get_object_or_404(
             Security, id=self.security_id
         )  # Make sure that security exists before we start

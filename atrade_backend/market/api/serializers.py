@@ -14,18 +14,27 @@ class TimestampField(serializers.Field):
         return int(value.strftime("%s")) * 1_000
 
 
-class CentsToRandsField(serializers.Field):
+class FloatField(serializers.Field):
     def to_representation(self, value):
-        return value / 100
+        return float(value / 100)
 
 
 class MarketDataSerializerV1(serializers.ModelSerializer):
+    """
+    Convert Fields to the JSON equivalents that we will need on the front-end.
+
+    This will avoid having to do further (expensive) type casting in JavaScript later on.
+
+    """
+
     ts = TimestampField(source="date")
-    open = CentsToRandsField(source="opening_price")
-    close = CentsToRandsField(source="closing_price")
-    high = CentsToRandsField(source="high_price")
-    low = CentsToRandsField(source="low_price")
+    open = FloatField(source="opening_price")
+    close = FloatField(source="closing_price")
+    high = FloatField(source="high_price")
+    low = FloatField(source="low_price")
+    volume = FloatField(source="total_volume")
+    value = FloatField(source="total_value")
 
     class Meta:
         model = models.MarketData
-        fields = ("ts", "open", "close", "high", "low", "total_volume", "total_value")
+        fields = ("ts", "open", "close", "high", "low", "volume", "value")
