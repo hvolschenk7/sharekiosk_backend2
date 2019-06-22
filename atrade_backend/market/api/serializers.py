@@ -19,9 +19,9 @@ class CentsToRandField(serializers.Field):
         return float(value / 100)
 
 
-class FloatField(serializers.Field):
+class IntegerField(serializers.Field):
     def to_representation(self, value):
-        return float(value)
+        return int(value)
 
 
 class MarketDataSerializerV1(serializers.ModelSerializer):
@@ -37,7 +37,7 @@ class MarketDataSerializerV1(serializers.ModelSerializer):
     close = CentsToRandField(source="closing_price")
     high = CentsToRandField(source="high_price")
     low = CentsToRandField(source="low_price")
-    volume = FloatField(source="total_volume")
+    volume = IntegerField(source="total_volume")
     value = CentsToRandField(source="total_value")
 
     class Meta:
