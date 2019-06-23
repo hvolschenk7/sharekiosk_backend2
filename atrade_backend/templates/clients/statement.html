@@ -23,7 +23,7 @@
                 {{ object.get_full_name }}
             </span>
         </h3>
-        <span class="statcard-desc">Client #: {{ object.client_id }}</span>
+        <span class="statcard-desc">Client #: {{ object.client_id | default_if_none:"(Not yet allocated)" }}</span>
     </div>
     <br>
     <br>

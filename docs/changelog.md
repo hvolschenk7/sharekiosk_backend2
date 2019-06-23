@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.6.2 (2019-06-23)
+
+- Generating a statement for a Client for which Holdings has not been pulled yet no longer raises an exception (Fixes [#153](https://github.com/pallidus-fintech/atrade_backend/issues/153)).
+
+**Fixes**
+
 ## v1.6.1 (2019-06-22)
 
 **Fixes**
