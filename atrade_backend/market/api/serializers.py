@@ -33,13 +33,9 @@ class MarketDataSerializerV1(serializers.ModelSerializer):
     """
 
     ts = TimestampField(source="date")
-    open = CentsToRandField(source="opening_price")
     close = CentsToRandField(source="closing_price")
-    high = CentsToRandField(source="high_price")
-    low = CentsToRandField(source="low_price")
     volume = IntegerField(source="total_volume")
-    value = CentsToRandField(source="total_value")
 
     class Meta:
         model = models.MarketData
-        fields = ("ts", "open", "close", "high", "low", "volume", "value")
+        fields = ("ts", "close", "volume")
