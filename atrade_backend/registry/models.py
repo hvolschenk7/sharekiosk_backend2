@@ -196,7 +196,10 @@ class Holdings(TimeStampedModel):
             account_id=account_id, symbol=Transaction.CASH_SYMBOL
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
-        current_cash = cls.objects.get_cash_holdings(account_id).cash_balance
+        try:
+            current_cash = cls.objects.get_cash_holdings(account_id).cash_balance
+        except Holdings.DoesNotExist:
+            return None
 
         return abs(current_cash - total_cash_transactions)
 
@@ -539,7 +542,8 @@ class Transaction(TimeStampedModel):
             account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
         ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
-        return Holdings.get_opening_cash_balance(account_id) + transactions_to_date
+        cash_balance = Holdings.get_opening_cash_balance(account_id) or Decimal(0.00)
+        return cash_balance + transactions_to_date
 
     @classmethod
     def get_trade_quantities_to_date(cls, account_id, date):
