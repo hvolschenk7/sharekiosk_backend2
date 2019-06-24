@@ -1,3 +1,7 @@
+from datetime import datetime
+
+import pytz
+from django.utils.timezone import get_current_timezone
 from rest_framework import serializers
 
 from atrade_backend.market import models
@@ -11,7 +15,13 @@ class SecuritySerializerV1(serializers.ModelSerializer):
 
 class TimestampField(serializers.Field):
     def to_representation(self, value):
-        return int(value.strftime("%s")) * 1_000
+        dt = datetime.combine(
+            value, datetime.min.time(), pytz.timezone("UTC")
+        )  # Get date as UTC
+
+        dt = get_current_timezone().normalize(dt)  # Convert to local time
+
+        return int(dt.strftime("%s")) * 1_000
 
 
 class CentsToRandField(serializers.Field):
