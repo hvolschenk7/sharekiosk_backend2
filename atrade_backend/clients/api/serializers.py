@@ -1599,6 +1599,14 @@ class ClientSerializerV1(
             # Channel not set - ignore
             pass
 
+        try:
+            if ret["zanibal_id"] in EMPTY_VALUES:
+                # Handle TypeError that would occur if empty string is saved to an IntegerField
+                del ret["zanibal_id"]
+        except KeyError:
+            # Zanibal ID not set - ignore
+            pass
+
         return ret
 
     def to_representation(self, instance):
@@ -1744,6 +1752,14 @@ class ClientSerializerV2(
                 ret["end"] = None
         except KeyError:
             # No end date defined - ignore
+            pass
+
+        try:
+            if ret["zanibal_id"] in EMPTY_VALUES:
+                # Handle TypeError that would occur if empty string is saved to an IntegerField
+                del ret["zanibal_id"]
+        except KeyError:
+            # Zanibal ID not set - ignore
             pass
 
         return ret
