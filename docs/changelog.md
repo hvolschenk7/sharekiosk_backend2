@@ -2,7 +2,7 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.6.3 (UNRELEASED)
+## v1.6.3 (2019-06-23)
 
 - Handle exception that occurs if new Clients, without zanibal_id's assigned, try to update their profiles via the portal. (See [#280](https://github.com/pallidus-fintech/atrade-portal/issues/280)).
 
