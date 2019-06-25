@@ -1,15 +1,44 @@
 [
-    {
-        "model": "explorer.query",
-        "pk": 1,
-        "fields": {
-            "title": "Cash Instruction Approval Report",
-            "sql": "SELECT \r\n\tinstruction.modified AS \"Date\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN contact.first_name || ' ' || contact.last_name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN company.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.name\r\n\tEND AS \"Client Name\",\r\n\tclient.account_id AS \"Client Portfolio Number\",\r\n\t(CASE WHEN (instruction.instruction_type = 1) THEN 'Deposit' ELSE 'Withdraw' END)  AS \"Transaction Type\",\r\n\tinstruction.amount AS \"Amount\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBankAccount.account_number\r\n\tEND AS \"Bank Account Number on System\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBank.name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBank.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBank.name\r\n\tEND AS \"Bank\"\r\nFROM clients_cashinstruction instruction\r\nINNER JOIN clients_client client ON instruction.client_id = client.id\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nLEFT JOIN clients_bankaccount individualBankAccount ON individual.bank_account_id = individualBankAccount.id\r\nLEFT JOIN clients_bank individualBank ON individualBankAccount.bank_name_id = individualBank.id\r\nLEFT JOIN clients_bankaccount companyBankAccount ON company.bank_account_id = companyBankAccount.id\r\nLEFT JOIN clients_bank companyBank ON companyBankAccount.bank_name_id = companyBank.id\r\nLEFT JOIN clients_bankaccount trustBankAccount ON trust.bank_account_id = trustBankAccount.id\r\nLEFT JOIN clients_bank trustBank ON trustBankAccount.bank_name_id = trustBank.id\r\nWHERE instruction.modified >= now()::date\r\nAND instruction.status in (2, 3, 4)",
-            "description": "A report of cash instructions to coordinate approval of cash transfers to client accounts. This only fetches new instructions made since midnight (that is, instructions made on the current day).",
-            "created_at": "2019-05-14T09:03:04.677Z",
-            "last_run_date": "2019-05-14T09:09:14.880Z",
-            "snapshot": false,
-            "connection": "default"
-        }
+{
+    "model": "explorer.query",
+    "pk": 1,
+    "fields": {
+        "title": "Cash Instruction Approval Report",
+        "sql": "SELECT \r\n\tinstruction.modified AS \"Date\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN contact.first_name || ' ' || contact.last_name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN company.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.name\r\n\tEND AS \"Client Name\",\r\n\tclient.client_id AS \"Client #\",\r\n    client.account_id AS \"Broker Acc. #\",\r\n\t(CASE WHEN (instruction.instruction_type = 1) THEN 'Deposit' ELSE 'Withdraw' END)  AS \"Transaction Type\",\r\n\tinstruction.amount AS \"Amount\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBankAccount.account_number\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBankAccount.account_number\r\n\tEND AS \"Bank Account #\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individualBank.name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN companyBank.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trustBank.name\r\n\tEND AS \"Bank\"\r\nFROM clients_cashinstruction instruction\r\nINNER JOIN clients_client client ON instruction.client_id = client.id\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nLEFT JOIN clients_bankaccount individualBankAccount ON individual.bank_account_id = individualBankAccount.id\r\nLEFT JOIN clients_bank individualBank ON individualBankAccount.bank_name_id = individualBank.id\r\nLEFT JOIN clients_bankaccount companyBankAccount ON company.bank_account_id = companyBankAccount.id\r\nLEFT JOIN clients_bank companyBank ON companyBankAccount.bank_name_id = companyBank.id\r\nLEFT JOIN clients_bankaccount trustBankAccount ON trust.bank_account_id = trustBankAccount.id\r\nLEFT JOIN clients_bank trustBank ON trustBankAccount.bank_name_id = trustBank.id\r\nWHERE instruction.modified >= $$from:now()$$::date AND instruction.modified <= $$to:now()$$::date\r\nAND instruction.status in (2, 3, 4)",
+        "description": "A report of cash instructions to coordinate approval of cash transfers to client accounts. This only fetches new instructions made since midnight (that is, instructions made on the current day).",
+        "created_by_user": null,
+        "created_at": "2019-05-06T14:01:39.784Z",
+        "last_run_date": "2019-06-25T04:35:24.627Z",
+        "snapshot": false,
+        "connection": "default"
     }
+},
+{
+    "model": "explorer.query",
+    "pk": 2,
+    "fields": {
+        "title": "Active Account Email Addresses",
+        "sql": "SELECT contact.email_address\r\nFROM clients_client client\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nWHERE u.is_active IS TRUE and contact.email_address IS NOT NULL\r\n\r\n",
+        "description": "A list of email addresses of all of the active client accounts.",
+        "created_by_user": 1,
+        "created_at": "2019-06-25T04:36:34.513Z",
+        "last_run_date": "2019-06-25T04:36:34.544Z",
+        "snapshot": false,
+        "connection": "default"
+    }
+},
+{
+    "model": "explorer.query",
+    "pk": 3,
+    "fields": {
+        "title": "Fee Report",
+        "sql": "SELECT security.symbol AS \"Symbol\",\r\n       execution_report.trade_report_id AS \"Trade ID\",\r\n       client.account_id AS \"Account Number\",\r\n       CASE\r\n           WHEN (client.juristic_person_individual_id IS NOT NULL) THEN contact.first_name || ' ' || contact.last_name\r\n           WHEN (client.juristic_person_company_id IS NOT NULL) THEN company.name\r\n           WHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.name\r\n       END AS \"Client Name\",\r\n       execution_report.transact_time AS \"Transaction Time\",\r\n       CASE\r\n           WHEN execution_report.side = '1' THEN 'Buy'\r\n           WHEN execution_report.side = '2' THEN 'Sell'\r\n       END AS \"Side\",\r\n       execution_report.last_quantity AS \"Quantity\",\r\n       execution_report.last_price AS \"Price\", -- Convert the type enumerator to be more human-readable\r\n CASE\r\n     WHEN fee.type = '1' THEN 'Regulatory'\r\n     WHEN fee.type = '2' THEN 'Tax'\r\n     WHEN fee.type = '3' THEN 'Local commission'\r\n     WHEN fee.type = '4' THEN 'Exchange fees'\r\n     WHEN fee.type = '5' THEN 'Stamp'\r\n     WHEN fee.type = '6' THEN 'Levy'\r\n     WHEN fee.type = '7' THEN 'Other'\r\n     WHEN fee.type = '8' THEN 'Markup'\r\n     WHEN fee.type = '9' THEN 'Consumption tax'\r\n     WHEN fee.type = 'A' THEN 'Brokerage fee'\r\n     WHEN fee.type = 'B' THEN 'FSB fee'\r\n     WHEN fee.type = 'C' THEN 'Investor protection levy'\r\n     WHEN fee.type = 'D' THEN 'CDS fee'\r\n     WHEN fee.type = 'E' THEN 'VAT'\r\n     WHEN fee.type = 'F' THEN 'Securities transfer tax'\r\n     WHEN fee.type = 'G' THEN 'Settlement fee'\r\n     WHEN fee.type = 'H' THEN 'Regulatory fee'\r\n END AS \"Type\",\r\n fee.amount AS \"Amount\"\r\nFROM market_executionreport AS execution_report\r\nINNER JOIN clients_client client ON execution_report.client_id = client.id\r\nINNER JOIN market_security SECURITY ON execution_report.security_id = security.id\r\nINNER JOIN market_fee AS fee ON fee.execution_report_id = execution_report.id\r\nINNER JOIN clients_marketorder marketorder ON execution_report.order_id = marketorder.order_id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nWHERE execution_report.exec_type = 'c'\r\n  AND execution_report.last_quantity > 0\r\n  AND execution_report.transact_time >= $$from:'01/01/2019'$$::date\r\n  AND execution_report.transact_time <= $$to:now()$$::date\r\nORDER BY execution_report.transact_time,\r\n         execution_report.trade_report_id",
+        "description": "A list of all fees for trades that occurred during the period",
+        "created_by_user": 1,
+        "created_at": "2019-06-25T04:37:25.307Z",
+        "last_run_date": "2019-06-25T04:37:25.362Z",
+        "snapshot": false,
+        "connection": "default"
+    }
+}
 ]
