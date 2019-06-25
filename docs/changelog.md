@@ -2,11 +2,21 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.7.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add SQL Explorer report for providing the fee breakdown for each completed trade.
+
 ## v1.6.3 (2019-06-23)
+
+**Fixes**
 
 - Handle exception that occurs if new Clients, without zanibal_id's assigned, try to update their profiles via the portal. (See [#280](https://github.com/pallidus-fintech/atrade-portal/issues/280)).
 
 ## v1.6.2 (2019-06-23)
+
+**Fixes**
 
 - Generating a statement for a Client for which Holdings has not been pulled yet no longer raises an exception (Fixes [#153](https://github.com/pallidus-fintech/atrade_backend/issues/153)).
 
