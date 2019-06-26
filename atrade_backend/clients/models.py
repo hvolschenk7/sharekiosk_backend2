@@ -2412,7 +2412,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         ctx = {"broker": broker, "order": self}
 
         # TODO: Is there a better way of detecting order cancellations than using hard-coded text?
-        if "cancelled by market" in self.status_text.lower():
+        if self.status_text and "cancelled by market" in self.status_text.lower():
             # Order expired
             from atrade_backend.clickatell import tasks
 
