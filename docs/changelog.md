@@ -4,6 +4,10 @@ This changelog is used to track all major changes to A-Trade backend.
 
 ## v1.7.0 (UNRELEASED)
 
+**Fixes**
+
+- Fix AttributeError that occurred when sending some order expiration emails (Fixes [#155](https://github.com/pallidus-fintech/atrade_backend/issues/155)).
+
 **Enhancements**
 
 - Add SQL Explorer report for providing the fee breakdown for each completed trade.
