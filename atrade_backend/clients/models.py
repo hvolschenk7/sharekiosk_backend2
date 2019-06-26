@@ -2421,10 +2421,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             tasks.send_text_message.send(
                 self.client.id,
                 f"{broker.name} service desk: your order to {self.get_side_display().lower()} "
-                f"{int(self.quantity)} {self.security.symbol} "
-                f"shares has just expired. \n\n{int(self.quantity_remaining)} "
-                f"shares are still remaining. \n\nPlease log on to {broker.trading_url} to place another order or "
-                f"dial {broker.support_phone} for assistance.",
+                f"{int(self.quantity)} {self.security.symbol} shares has just expired. "
+                f"\n\n{int(self.quantity_remaining)} shares are still remaining. \n\nPlease log on to "
+                f" {broker.trading_url} to place another order or dial {broker.support_phone} for assistance.",
             )
         else:
             # Order was cancelled.
