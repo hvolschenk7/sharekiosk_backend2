@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
@@ -131,13 +131,17 @@ class CashInstructionQueryset(models.QuerySet):
         ):  # All unmatched transactions that have been processed by registry, most recent first
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
+                earliest_recon_dt = datetime.combine(
+                    instruction.created, datetime.min.time()
+                )
+
                 id_, trade_id, description = (
                     (
                         Transaction.objects.values_list(
                             "id", "trade_id", "description"
                         ).filter(
                             account_id=instruction.client.account_id,
-                            date__lte=instruction.created,
+                            date__gte=earliest_recon_dt,
                             symbol=Transaction.CASH_SYMBOL,
                             transaction_type=instruction.instruction_type,
                             quantity=instruction.amount,
@@ -236,11 +240,7 @@ class MarketOrderQueryset(models.QuerySet):
         return self.filter(status=MarketOrder.STATUS_CHOICES.failed)
 
     def filter_client_orders_by_status_and_date(
-        self,
-        client_id,
-        status=None,
-        start: datetime.datetime = None,
-        end: datetime.datetime = None,
+        self, client_id, status=None, start: datetime = None, end: datetime = None
     ):
         """
         Convenience method for filtering client orders.

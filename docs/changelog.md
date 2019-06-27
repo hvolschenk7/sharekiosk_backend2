@@ -7,6 +7,7 @@ This changelog is used to track all major changes to A-Trade backend.
 **Fixes**
 
 - Fix AttributeError that occurred when sending some order expiration emails (Fixes [#155](https://github.com/pallidus-fintech/atrade_backend/issues/155)).
+- Fix date range selection for doing cash Transaction reconciliations (Fixes [#157](https://github.com/pallidus-fintech/atrade_backend/issues/157)).
 
 **Enhancements**
 
