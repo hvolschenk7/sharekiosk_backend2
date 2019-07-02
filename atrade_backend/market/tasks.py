@@ -218,29 +218,29 @@ def _update_market_depth(md_update_action, fields):
             md_entry.position_no = idx
             md_entry.save()
 
+    elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
+        # Make space for new entry
+        bottom_depth = reversed(new_depth[position_no:])
+
+        for bottom_entry in bottom_depth:
+            bottom_entry.position_no += 1
+            bottom_entry.save()
+
+        # Save new entry
+        md_entry = MarketDataEntry(security_id=security_id, **fields)
+        md_entry.save()
+
+    elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
+        # Update existing entry
+        md_entry = new_depth[position_no]
+        fields.pop("security")  # Security will never change
+        for field, value in fields.items():
+            setattr(md_entry, field, value)
+
+        md_entry.save()
+
     else:
-        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
-            # Make space for new entry
-            bottom_depth = reversed(new_depth[position_no:])
-
-            for bottom_entry in bottom_depth:
-                bottom_entry.position_no += 1
-                bottom_entry.save()
-
-            # Save new entry
-            md_entry = MarketDataEntry(security_id=security_id, **fields)
-            md_entry.save()
-
-        elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
-            # Update existing entry
-            md_entry = new_depth[position_no]
-            fields.pop("security")  # Security will never change
-            for field, value in fields.items():
-                setattr(md_entry, field, value)
-
-            md_entry.save()
-        else:
-            raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+        raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
 
 
 def update_market_data_entries(message):
