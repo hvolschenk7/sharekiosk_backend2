@@ -41,6 +41,11 @@ def check_registry_connection():
     )
 
 
+def _is_online():
+    connection = check_registry_connection()
+    return connection.status == ConnectionStatus.STATUS_CHOICES.online
+
+
 def _save_registry_records(records, serializer_class, max_days=None):
     unique_clients = set()
     cash_instruction_trade_ids = {}
@@ -90,8 +95,8 @@ def _save_registry_records(records, serializer_class, max_days=None):
     return len(unique_clients)
 
 
-# Retry while market is open, timeout after 10 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 @transaction.non_atomic_requests
 def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
     """
@@ -142,8 +147,8 @@ def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
     return count
 
 
-# Retry while market is open, timeout after 10 minutes
-@dramatiq.actor(retry_when=core_utils.is_market_open, time_limit=600_000)
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 @transaction.non_atomic_requests
 def get_transactions(
     *args, broker_id=None, exchange_id=None, account_ids=None, max_days=None
@@ -263,8 +268,8 @@ def _validate_registry_links(db_client: Client, registry_client):
             )
 
 
-# Retry forever, timeout after 5 minutes
-@dramatiq.actor(time_limit=300_000)
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
 def update_registry_client_record(client_id, broker_registry_id):
     """
     Update or create a Client record at the registry.
@@ -388,8 +393,10 @@ def update_registry_client_record(client_id, broker_registry_id):
         )
 
 
-# Retry forever, timeout after 5 minutes
-@dramatiq.actor(time_limit=300_000)
+# Retry while market is open, don't wait more than 30 minutes before retry, timeout after 5 minutes
+@dramatiq.actor(
+    retry_when=core_utils.is_market_open, max_backoff=1_800_000, time_limit=300_000
+)
 def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_registry_id):
     """
     Submit a new cash instruction to the registry.
