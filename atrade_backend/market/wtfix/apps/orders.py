@@ -104,7 +104,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         for batch_keys in utils.chunks(
                             self._status_updates, OrderManagementServerApp.BATCH_SIZE
                         ):
-                            tasks.process_status_updates.send(*batch_keys)
+                            tasks.process_status_updates.send_with_options(
+                                args=tuple(batch_keys), log_failures=True
+                            )
 
                         self._status_updates.clear()
 
@@ -114,7 +116,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                             )
 
                         for key in self._execution_reports:
-                            tasks.process_execution_report.send(key)
+                            tasks.process_execution_report.send_with_options(
+                                args=(key,), log_failures=True
+                            )
 
                         self._execution_reports.clear()
 
@@ -139,7 +143,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                 self._execution_reports.append(message_key)
         else:
             # Normal execution report
-            tasks.process_execution_report.send(message_key)
+            tasks.process_execution_report.send_with_options(
+                args=(message_key,), log_failures=True
+            )
 
         return message
 
@@ -150,6 +156,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        tasks.process_cancellation_rejection.send(message_key)
+        tasks.process_cancellation_rejection.send_with_options(
+            args=(message_key,), log_failures=True
+        )
 
         return message
