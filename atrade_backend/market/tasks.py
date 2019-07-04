@@ -74,7 +74,7 @@ def check_oms_connection():
 
 # TODO: Update to use bulk update once django 2.2 is released.
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_definitions(*message_keys):
     """
     Saves a security information from a Security Definition message to the database.
@@ -100,7 +100,7 @@ def save_security_definitions(*message_keys):
                 )
 
 
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_trading_status(message_key):
 
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
@@ -158,7 +158,7 @@ def send_exchange_news_notification(message_key):
 
 # TODO: Update to use bulk update once django 2.2 is released.
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_history(*message_keys):
     """
     Saves historical market data for a Market Data Snapshot Full Refresh message to the database.
@@ -218,29 +218,29 @@ def _update_market_depth(md_update_action, fields):
             md_entry.position_no = idx
             md_entry.save()
 
+    elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
+        # Make space for new entry
+        bottom_depth = reversed(new_depth[position_no:])
+
+        for bottom_entry in bottom_depth:
+            bottom_entry.position_no += 1
+            bottom_entry.save()
+
+        # Save new entry
+        md_entry = MarketDataEntry(security_id=security_id, **fields)
+        md_entry.save()
+
+    elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
+        # Update existing entry
+        md_entry = new_depth[position_no]
+        fields.pop("security")  # Security will never change
+        for field, value in fields.items():
+            setattr(md_entry, field, value)
+
+        md_entry.save()
+
     else:
-        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
-            # Make space for new entry
-            bottom_depth = reversed(new_depth[position_no:])
-
-            for bottom_entry in bottom_depth:
-                bottom_entry.position_no += 1
-                bottom_entry.save()
-
-            # Save new entry
-            md_entry = MarketDataEntry(security_id=security_id, **fields)
-            md_entry.save()
-
-        elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
-            # Update existing entry
-            md_entry = new_depth[position_no]
-            fields.pop("security")  # Security will never change
-            for field, value in fields.items():
-                setattr(md_entry, field, value)
-
-            md_entry.save()
-        else:
-            raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+        raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
 
 
 def update_market_data_entries(message):
@@ -279,7 +279,7 @@ def update_market_data_entries(message):
             )
 
 
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_market_data_snapshot(message_key):
     """
     Saves market data entries for a Market Data Snapshot Full Refresh message to the database.
@@ -306,7 +306,11 @@ def save_market_data_snapshot(message_key):
         update_market_data_entries(message)
 
 
-@dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(
+    retry_when=utils.is_market_open,
+    max_backoff=600_000,
+    time_limit=FIX_MSG_SAVE_TIMEOUT,
+)
 def submit_new_single_order(order_id, broker_rep_registry_id):
     """
     Submit a new market order to the exchange.
@@ -368,7 +372,11 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
 
 # Retry forever, timeout after 5 minutes
-@dramatiq.actor(retry_when=utils.is_market_open, time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(
+    retry_when=utils.is_market_open,
+    max_backoff=600_000,
+    time_limit=FIX_MSG_SAVE_TIMEOUT,
+)
 def submit_order_cancel_request(order_id, broker_rep_registry_id):
     """
     Submit an order cancellation request to the exchange.
@@ -448,7 +456,7 @@ def validate_client_id_from_message(message):
 
 # TODO: Update to use bulk update once django 2.2 is released.
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_status_updates(*message_keys):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
@@ -480,7 +488,7 @@ def process_status_updates(*message_keys):
             )  # force_update=True: always update MarketOrders based on mass status updates
 
 
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_execution_report(message_key):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
@@ -529,7 +537,7 @@ def process_execution_report(message_key):
         update_market_order(message, order_id, client_id, security_id)
 
 
-@dramatiq.actor(time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_cancellation_rejection(message_key):
     """
     Process a cancellation request rejection.

@@ -76,7 +76,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             for batch_keys in utils.chunks(
                 message_keys, MarketDataServerApp.BATCH_SIZE
             ):
-                tasks.save_security_definitions.send(*batch_keys)
+                tasks.save_security_definitions.send_with_options(
+                    args=tuple(batch_keys), log_failures=True
+                )
 
             for _, security_id in self._security_definitions:
                 # Get latest market data for each security.
@@ -110,7 +112,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                         for batch_keys in utils.chunks(
                             keys, MarketDataServerApp.BATCH_SIZE
                         ):
-                            tasks.save_market_data_history.send(*batch_keys)
+                            tasks.save_market_data_history.send_with_options(
+                                args=tuple(batch_keys), log_failures=True
+                            )
 
                         self._historical_market_data.clear()
                     else:
@@ -121,7 +125,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         except TagNotFound as e:
             if e.tag == Tag.SubscriptionRequestType:
-                tasks.save_market_data_snapshot.send(message_key)
+                tasks.save_market_data_snapshot.send_with_options(
+                    args=(message_key,), log_failures=True
+                )
             else:
                 raise e
 
@@ -141,7 +147,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             message_key = BaseStore.get_key(
                 self._session_app.session_id, self._session_app.target, message.seq_num
             )
-            tasks.save_market_data_snapshot.send(message_key)
+            tasks.save_market_data_snapshot.send_with_options(
+                args=(message_key,), log_failures=True
+            )
 
         return message
 
@@ -151,7 +159,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        tasks.save_security_trading_status.send(message_key)
+        tasks.save_security_trading_status.send_with_options(
+            args=(message_key,), log_failures=True
+        )
 
         return message
 

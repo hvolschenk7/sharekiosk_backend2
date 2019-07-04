@@ -7,11 +7,11 @@ curl https://sentry.io/api/0/organizations/pallidus/releases/ \
   -H 'Content-Type: application/json' \
   -d '
   {
-    "version": "v1.6.3",
+    "version": "v1.7.0",
     "refs": [{
         "repository":"pallidus-fintech/atrade_backend",
-        "commit":"61ccaac57c9204400a270f34ceb6ba669a5cc13c",
-        "previousCommit":"8a610c371da6a14d69081fb71022d377952791bb"
+        "commit":"0c66a2cec3c253400d5db4b3bda946fc5d40d35e",
+        "previousCommit":"61ccaac57c9204400a270f34ceb6ba669a5cc13c"
     }],
     "projects":["atrade_backend"]
 }

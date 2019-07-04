@@ -1,7 +1,9 @@
 import logging
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
+from django.utils import timezone
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -51,6 +53,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
+        # Only request trade capture reports from the last four weeks
+        date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
+        req_id = f"{req_id}|{date_filter}"
+
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
             (Tag.Account, "*"),
@@ -66,13 +72,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
-        self._mass_status_req_id = req_id
+        # Only request status updates for the last four weeks
+        date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
+        self._mass_status_req_id = f"{req_id}|{date_filter}"
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
             (Tag.Account, "*"),
             (Tag.ExDestination, settings.EX_DESTINATION),
-            (Tag.MassStatusReqID, req_id),
+            (Tag.MassStatusReqID, self._mass_status_req_id),
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
@@ -88,7 +96,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if self._mass_status_req_id:
             # Busy processing a mass status update
             try:
-                if message.MassStatusReqID == self._mass_status_req_id:
+                if str(message.MassStatusReqID) == self._mass_status_req_id:
                     # Part of a response to the mass status update request that was submitted at logon.
                     if bool(message.LastRptRequested) is True:
                         # All statuses received - done
@@ -104,7 +112,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         for batch_keys in utils.chunks(
                             self._status_updates, OrderManagementServerApp.BATCH_SIZE
                         ):
-                            tasks.process_status_updates.send(*batch_keys)
+                            tasks.process_status_updates.send_with_options(
+                                args=tuple(batch_keys), log_failures=True
+                            )
 
                         self._status_updates.clear()
 
@@ -114,7 +124,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                             )
 
                         for key in self._execution_reports:
-                            tasks.process_execution_report.send(key)
+                            tasks.process_execution_report.send_with_options(
+                                args=(key,), log_failures=True
+                            )
 
                         self._execution_reports.clear()
 
@@ -139,7 +151,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                 self._execution_reports.append(message_key)
         else:
             # Normal execution report
-            tasks.process_execution_report.send(message_key)
+            tasks.process_execution_report.send_with_options(
+                args=(message_key,), log_failures=True
+            )
 
         return message
 
@@ -150,6 +164,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        tasks.process_cancellation_rejection.send(message_key)
+        tasks.process_cancellation_rejection.send_with_options(
+            args=(message_key,), log_failures=True
+        )
 
         return message
