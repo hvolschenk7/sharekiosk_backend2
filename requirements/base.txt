@@ -65,5 +65,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 # FIX client
 # ------------------------------------------------------------------------------
 unsync==1.2  # https://github.com/alex-sherman/unsync
-git+git://github.com/jcass77/WTFIX.git
-# wtfix==0.12.2  # https://github.com/jcass77/WTFIX
+wtfix==0.12.3  # https://github.com/jcass77/WTFIX
