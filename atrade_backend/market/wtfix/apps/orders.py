@@ -93,7 +93,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if self._mass_status_req_id:
             # Busy processing a mass status update
             try:
-                if message.MassStatusReqID == self._mass_status_req_id:
+                if (
+                    str(message.MassStatusReqID).split("|")[0]
+                    == self._mass_status_req_id
+                ):
                     # Part of a response to the mass status update request that was submitted at logon.
                     if bool(message.LastRptRequested) is True:
                         # All statuses received - done
