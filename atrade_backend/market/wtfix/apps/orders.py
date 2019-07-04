@@ -53,13 +53,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
+        # Only request trade capture reports from the last four weeks
         date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
+        req_id = f"{req_id}|{date_filter}"
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
             (Tag.Account, "*"),
             (Tag.ExDestination, settings.EX_DESTINATION),
-            (Tag.TradeRequestID, f"{req_id}|{date_filter}"),
+            (Tag.TradeRequestID, req_id),
             (Tag.TradeRequestType, 0),  # All securities
         )
 
@@ -70,14 +72,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
-        self._mass_status_req_id = req_id
+        # Only request status updates for the last four weeks
         date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
+        self._mass_status_req_id = f"{req_id}|{date_filter}"
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
             (Tag.Account, "*"),
             (Tag.ExDestination, settings.EX_DESTINATION),
-            (Tag.MassStatusReqID, f"{req_id}|{date_filter}"),
+            (Tag.MassStatusReqID, self._mass_status_req_id),
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
@@ -93,10 +96,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if self._mass_status_req_id:
             # Busy processing a mass status update
             try:
-                if (
-                    str(message.MassStatusReqID).split("|")[0]
-                    == self._mass_status_req_id
-                ):
+                if str(message.MassStatusReqID) == self._mass_status_req_id:
                     # Part of a response to the mass status update request that was submitted at logon.
                     if bool(message.LastRptRequested) is True:
                         # All statuses received - done
