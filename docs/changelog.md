@@ -2,13 +2,17 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
-## v1.7.1 (UNRELEASED)
+## v1.8.0 (UNRELEASED)
 
 **Fixes**
 
 - More aggressive retries for dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/atrade_backend/issues/163)).
 - Add dramatiq task failure logging for high priority / critical tasks.
 - More sensible limits for retrying market-related dramatiq tasks.
+
+**Enhancements**
+
+- Add filter to OrderMassStatusRequest and TradeCaptureReportRequest to only request updates for the last four weeks.
 
 ## v1.7.0 (2019-06-27)
 

@@ -1,7 +1,9 @@
 import logging
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
+from django.utils import timezone
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -51,11 +53,13 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
+        date_filter = (timezone.now() - timedelta(weeks=4)).timestamp()
+
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
             (Tag.Account, "*"),
             (Tag.ExDestination, settings.EX_DESTINATION),
-            (Tag.TradeRequestID, req_id),
+            (Tag.TradeRequestID, f"{req_id}|{date_filter}"),
             (Tag.TradeRequestType, 0),  # All securities
         )
 
@@ -67,12 +71,13 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             req_id = uuid.uuid4().hex
 
         self._mass_status_req_id = req_id
+        date_filter = (timezone.now() - timedelta(weeks=4)).timestamp()
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
             (Tag.Account, "*"),
             (Tag.ExDestination, settings.EX_DESTINATION),
-            (Tag.MassStatusReqID, req_id),
+            (Tag.MassStatusReqID, f"{req_id}|{date_filter}"),
             (Tag.MassStatusReqType, 7),  # All securities
         )
 
