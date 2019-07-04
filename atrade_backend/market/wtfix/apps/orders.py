@@ -53,7 +53,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         if req_id is None:
             req_id = uuid.uuid4().hex
 
-        date_filter = (timezone.now() - timedelta(weeks=4)).timestamp()
+        date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.TradeCaptureReportRequest),
@@ -71,7 +71,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             req_id = uuid.uuid4().hex
 
         self._mass_status_req_id = req_id
-        date_filter = (timezone.now() - timedelta(weeks=4)).timestamp()
+        date_filter = int((timezone.now() - timedelta(weeks=4)).timestamp())
 
         request = generic_message_factory(
             (Tag.MsgType, MsgType.OrderMassStatusRequest),
