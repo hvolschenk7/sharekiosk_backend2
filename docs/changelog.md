@@ -15,7 +15,7 @@ This changelog is used to track all major changes to A-Trade backend.
 - More aggressive retries for Dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/atrade_backend/issues/163)).
 - Add Dramatiq task failure logging for high priority / critical tasks.
 - More sensible limits for retrying market-related Dramatiq tasks.
-- Incorporate upstream fixes in WTFIX v0.12.3 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+- Incorporate upstream fixes in WTFIX v0.12.3 (Fixes [#161](https://github.com/pallidus-fintech/atrade_backend/issues/161)).
 
 **Enhancements**
 
