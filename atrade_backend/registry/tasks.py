@@ -41,7 +41,7 @@ def check_registry_connection():
     )
 
 
-def _is_online():
+def _is_online(retries_so_far, exception):
     connection = check_registry_connection()
     return connection.status == ConnectionStatus.STATUS_CHOICES.online
 
