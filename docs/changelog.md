@@ -2,13 +2,19 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.8.1 (2019-07-09)
+
+**Fixes**
+
+- Fix TypeError in `registry.tasks._is_online()` (Fixes [#165](https://github.com/pallidus-fintech/atrade_backend/issues/165)).
+
 ## v1.8.0 (2019-07-04)
 
 **Fixes**
 
-- More aggressive retries for dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/atrade_backend/issues/163)).
-- Add dramatiq task failure logging for high priority / critical tasks.
-- More sensible limits for retrying market-related dramatiq tasks.
+- More aggressive retries for Dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/atrade_backend/issues/163)).
+- Add Dramatiq task failure logging for high priority / critical tasks.
+- More sensible limits for retrying market-related Dramatiq tasks.
 - Incorporate upstream fixes in WTFIX v0.12.3 (Fixes [#161](https://github.com/pallidus-fintech/atrade_backend/issues/161)).
 
 **Enhancements**
@@ -64,7 +70,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Fixes**
 
-- Ensure that 'environment' variable is set for Sentry errors that are logged via dramatiq.
+- Ensure that 'environment' variable is set for Sentry errors that are logged via Dramatiq.
 - Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/atrade_backend/issues/150)).
 - Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
 - Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
