@@ -239,7 +239,7 @@ def _validate_registry_links(db_client: Client, registry_client):
         or db_client.account_id is None
         or len(db_client.account_id) == 0
     ):
-        # Linking a new client, us registry-provided IDs
+        # Linking a new client, use registry-provided IDs
         db_client.client_id = registry_client["ClientID"]
         db_client.account_id = registry_client["Account"]
         logger.info(
@@ -376,6 +376,7 @@ def update_registry_client_record(client_id, broker_registry_id):
             # Obtain a fresh lock on the client.
             client = Client.objects.select_for_update().get(id=client.id)
             _validate_registry_links(client, registry_client)
+
             client.registry_sync_time = timezone.now()
             # Save only specific fields so that we do not change 'modified' timestamp again.
             client.save(update_fields=["registry_sync_time", "client_id", "account_id"])

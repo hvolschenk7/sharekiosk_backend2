@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to A-Trade backend.
 
+## v1.8.2 (UNRELEASED)
+
+**Fixes**
+
+- Wait until account has been broker linked (i.e. an `account_id` has been provided) before sending account activation email (Resolves [#166](https://github.com/pallidus-fintech/atrade_backend/issues/166)).
+
 ## v1.8.1 (2019-07-09)
 
 **Fixes**

@@ -1450,7 +1450,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Post-processing for new backend client registration
             self._send_initial_password()
 
-        if self.juristic_person.is_newly_ficad and self.user.is_active is True:
+        is_new_activation = (
+            self.user.is_active is True
+            and self.account_id not in EMPTY_VALUES
+            and (
+                self.change_tracker.has_changed("account_id") is True
+                or self.juristic_person.is_newly_ficad
+            )
+        )
+
+        if is_new_activation is True:
             # Account just activated!
             self._send_account_activation_email()
 
@@ -1507,7 +1516,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         email_confirmation.send(None, True)
 
     def _send_account_activation_email(self):
-        # Email confirming that registration process has started.
+        # Email confirming that account has been activated and is ready to be traded.
         broker = connection.tenant
         ctx = {"broker": broker, "client": self}
 
