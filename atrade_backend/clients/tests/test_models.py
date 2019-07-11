@@ -207,8 +207,8 @@ class TestCashInstruction:
         )
 
         instruction.save()
-        assert len(mail.outbox) == 1
-        assert "New cash instruction received" in mail.outbox[0].subject
+        assert len(mail.outbox) == 2
+        assert "New cash instruction received" in mail.outbox[1].subject
 
     def test_edit_new_does_not_send_instruction_receipt_email(self):
         instruction = CashInstructionFactory.create(
@@ -866,23 +866,29 @@ class TestClientModel:
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
 
-    def test_client_activation_sends_account_activation_email(self):
+    def test_client_activation_via_broker_link_sends_account_activation_email(self):
         proto_client_individual = IndividualClientFactory.create()
+        mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         proto_client_individual.user.is_active = True
         proto_client_individual.user.save()
 
         proto_client_individual.juristic_person.fica_compliant = True
         proto_client_individual.juristic_person.save()
+        proto_client_individual.juristic_person.save()  # Save second time to juristic person is no longer 'newly_ficad'
+
+        proto_client_individual.client_id = "123"
+        proto_client_individual.account_id = "123"
 
         proto_client_individual.save()
 
         assert "account has been activated!" in mail.outbox[0].subject
 
-    def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
-        self
-    ):
-        proto_client_individual = IndividualClientFactory.create()
+    def test_client_activation_via_fica_compliance_sends_account_activation_email(self):
+        proto_client_individual = IndividualClientFactory.create(
+            client_id="123", account_id="123"
+        )
+        mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         proto_client_individual.user.is_active = True
         proto_client_individual.user.save()
@@ -895,7 +901,29 @@ class TestClientModel:
         proto_client_individual.juristic_person.save()  # Simulate another update + save
         proto_client_individual.save()
 
-        assert len(mail.outbox) == 1
+        assert "account has been activated!" in mail.outbox[0].subject
+
+    def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
+        self
+    ):
+        proto_client_individual = IndividualClientFactory.create(
+            client_id="123", account_id="123"
+        )
+        mail.outbox.clear()  # Ignore account activation emails on test initialization
+
+        proto_client_individual.user.is_active = True
+        proto_client_individual.user.save()
+
+        proto_client_individual.juristic_person.fica_compliant = True
+        proto_client_individual.juristic_person.save()
+        proto_client_individual.juristic_person.save()  # Save second time to juristic person is no longer 'newly_ficad'
+
+        proto_client_individual.save()
+
+        proto_client_individual.juristic_person.save()  # Simulate another update + save
+        proto_client_individual.save()
+
+        assert len(mail.outbox) == 0
 
     def test_has_been_synced_not_modified_returns_true(self):
         proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
