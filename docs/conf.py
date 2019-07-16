@@ -1,4 +1,4 @@
-# A-Trade Backend documentation build configuration file, created by
+# ShareKiosk Backend documentation build configuration file, created by
 # sphinx-quickstart.
 #
 # This file is execfile()d with the current directory set to its containing dir.
@@ -36,7 +36,7 @@ source_suffix = ".rst"
 master_doc = "index"
 
 # General information about the project.
-project = "A-Trade Backend"
+project = "ShareKiosk Backend"
 copyright = """2019, John Cass"""
 
 # The version info for the project you're documenting, acts as replacement for
@@ -160,7 +160,7 @@ html_static_path = ["_static"]
 # html_file_suffix = None
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "atrade_backenddoc"
+htmlhelp_basename = "sharekiosk_backenddoc"
 
 
 # -- Options for LaTeX output --------------------------------------------------
@@ -179,8 +179,8 @@ latex_elements = {
 latex_documents = [
     (
         "index",
-        "atrade_backend.tex",
-        "A-Trade Backend Documentation",
+        "sharekiosk_backend.tex",
+        "ShareKiosk Backend Documentation",
         """John Cass""",
         "manual",
     )
@@ -212,7 +212,13 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    ("index", "atrade_backend", "A-Trade Backend Documentation", ["""John Cass"""], 1)
+    (
+        "index",
+        "sharekiosk_backend",
+        "ShareKiosk Backend Documentation",
+        ["""John Cass"""],
+        1,
+    )
 ]
 
 # If true, show URL addresses after external links.
@@ -227,11 +233,11 @@ man_pages = [
 texinfo_documents = [
     (
         "index",
-        "atrade_backend",
-        "A-Trade Backend Documentation",
+        "sharekiosk_backend",
+        "ShareKiosk Backend Documentation",
         """John Cass""",
-        "A-Trade Backend",
-        """A-Trade Backend Application""",
+        "ShareKiosk Backend",
+        """ShareKiosk Backend Application""",
         "Miscellaneous",
     )
 ]
