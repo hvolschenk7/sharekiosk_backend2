@@ -42,8 +42,8 @@ class FeeBandMixin(FeeMixin):
 
     lower_limit = models.DecimalField(
         _("lower limit"),
-        max_digits=22,
-        decimal_places=0,
+        max_digits=24,
+        decimal_places=2,
         null=True,
         blank=True,
         help_text=_("Required. Lowest trade value at which this rate applies (Rands)."),
@@ -51,8 +51,8 @@ class FeeBandMixin(FeeMixin):
 
     upper_limit = models.DecimalField(
         _("upper limit"),
-        max_digits=22,
-        decimal_places=0,
+        max_digits=24,
+        decimal_places=2,
         null=True,
         blank=True,
         help_text=_(
