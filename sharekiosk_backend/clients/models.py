@@ -2027,7 +2027,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             )["total_fees"]
         except TypeError as e:
             raise ValidationError(
-                f"Error calculating order value trade_value_estimate: {e}"
+                f"Error calculating order value fee_estimate: {e}"
             ) from e
 
         return fees
