@@ -126,7 +126,7 @@ Now that everything is installed, the application can be configured as described
 
     DJANGO_SETTINGS_MODULE=config.settings.staging
     DJANGO_SECRET_KEY=
-    DJANGO_EMAIL_SUBJECT_PREFIX=[A-Trade Backend]
+    DJANGO_EMAIL_SUBJECT_PREFIX=[ShareKiosk Backend]
 
     ZANIBAL_BACKEND_URL=
     ZANIBAL_API_USERNAME=

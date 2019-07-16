@@ -7,7 +7,9 @@ from pathlib import Path  # python3 only
 # Import unsync to set event loop and start ambient unsync thread
 from unsync import unsync  # noqa
 
-ROOT_DIR = Path(__file__).parents[0]  # (atrade_backend/manage.py - 1 = atrade_backend/)
+ROOT_DIR = Path(__file__).parents[
+    0
+]  # (sharekiosk_backend/manage.py - 1 = sharekiosk_backend/)
 
 env_path = Path(ROOT_DIR) / ".env"
 load_dotenv(dotenv_path=env_path)
@@ -33,8 +35,8 @@ if __name__ == "__main__":
         raise
 
     # This allows easy placement of apps within the interior
-    # atrade_backend directory.
+    # sharekiosk_backend directory.
     current_path = os.path.dirname(os.path.abspath(__file__))
-    sys.path.append(os.path.join(current_path, "atrade_backend"))
+    sys.path.append(os.path.join(current_path, "sharekiosk_backend"))
 
     execute_from_command_line(sys.argv)

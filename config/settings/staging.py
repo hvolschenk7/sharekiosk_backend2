@@ -69,12 +69,14 @@ TEMPLATES[0]["OPTIONS"]["loaders"] = [  # noqa F405
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#default-from-email
 DEFAULT_FROM_EMAIL = os.getenv(
-    "DJANGO_DEFAULT_FROM_EMAIL", "A-Trade Backend <general@atrade.co.za>"
+    "DJANGO_DEFAULT_FROM_EMAIL", "ShareKiosk Backend <general@atrade.co.za>"
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#server-email
 SERVER_EMAIL = os.getenv("DJANGO_SERVER_EMAIL", DEFAULT_FROM_EMAIL)
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-subject-prefix
-EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[A-Trade Backend]")
+EMAIL_SUBJECT_PREFIX = os.getenv(
+    "DJANGO_EMAIL_SUBJECT_PREFIX", "[ShareKiosk Backend (Staging)]"
+)
 
 EMAIL_HOST = os.getenv("EMAIL_HOST")
 EMAIL_PORT = os.getenv("EMAIL_PORT")
@@ -138,7 +140,7 @@ LOGGING = {
         },
         "redis": {
             "level": "INFO",
-            "class": "atrade_backend.core.logging.redis.RedisHandler",
+            "class": "sharekiosk_backend.core.logging.redis.RedisHandler",
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
@@ -166,7 +168,7 @@ LOGGING = {
             "handlers": ["console", "sentry"],
             "propagate": False,
         },
-        "atrade_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
+        "sharekiosk_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
         REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
         "wtfix": {"handlers": ["console", "sentry"], "level": "DEBUG"},
     },

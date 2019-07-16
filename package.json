@@ -1,5 +1,5 @@
 {
-  "name": "atrade_backend",
+  "name": "sharekiosk_backend",
   "version": "0.1.0",
   "dependencies": {},
   "devDependencies": {
@@ -13,7 +13,7 @@
 	"globals": ["$", "jQuery"]
   },
   "scripts": {
-    "js-check": "./node_modules/.bin/standard atrade_backend/static/js/**/*.js",
-    "js-fix": "./node_modules/.bin/standard --fix atrade_backend/static/js/**/*.js"
+    "js-check": "./node_modules/.bin/standard sharekiosk_backend/static/js/**/*.js",
+    "js-fix": "./node_modules/.bin/standard --fix sharekiosk_backend/static/js/**/*.js"
   }
 }

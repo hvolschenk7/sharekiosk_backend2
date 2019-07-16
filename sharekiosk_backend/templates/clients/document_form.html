@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static compress %}
+{% load crispy_forms_tags %}
+
+{% block title %}
+    {% if object %}
+        Client: {{ object.id }}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    {% include "clients/client_header.html" %}
+    <div class="form-group">
+        {% if has_docs %}
+            {% for doc in outstanding_docs %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ doc }} is outstanding
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+            {% for doc in unverified_docs %}
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    {{ doc }} has not been verified
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+    {% if request.resolver_match.url_name == 'documents_update' %}
+        <div id="upload-dropzone" class="text-muted text-center bg-light">
+            <span class="icon icon-arrow-down" style="font-size: 3rem;"></span>
+            <h3>Drop Files Here to Upload</h3>
+        </div>
+
+        <input id="id_dropzone-file" type="file" name="dropzone-file" multiple
+               style="display: none;"
+               data-url="{% url 'clients:documents_detail' object.uuid %}">
+        <div id="upload-progress" class="progress invisible">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%"></div>
+        </div>
+    {% elif formset|length == 0%}
+        <div class="mt-md-2 text-muted text-center">
+            <div class="text-primary text-center">No documents uploaded yet</div>
+        </div>
+    {% endif %}
+    {% crispy formset helper %}
+</div>
+
+{% endblock content %}
+
+{% block javascript %}
+    {# jQuery file upload scripts #}
+    <script src="{% static 'vendor/jquery-file-upload/js/vendor/jquery.ui.widget.js' %}"></script>
+    <script src="{% static 'vendor/jquery-file-upload/js/jquery.iframe-transport.js' %}"></script>
+    <script src="{% static 'vendor/jquery-file-upload/js/jquery.fileupload.js' %}"></script>
+
+    {% compress js %}
+        <script src="{% static 'js/clients/document_form.js' %}"></script>
+    {% endcompress %}
+
+{% endblock javascript %}

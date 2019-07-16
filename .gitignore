@@ -162,7 +162,7 @@ typings/
 # Provided default Pycharm Run/Debug Configurations should be tracked by git
 # In case of local modifications made by Pycharm, use update-index command
 # for each changed file, like this:
-# git update-index --assume-unchanged .idea/atrade_backend.iml
+# git update-index --assume-unchanged .idea/sharekiosk_backend.iml
 ### JetBrains template
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio and Webstorm
 # Reference: https://intellij-support.jetbrains.com/hc/en-us/articles/206544839
@@ -335,11 +335,11 @@ pip-selfcheck.json
 ### Project template
 
 MailHog
-atrade_backend/media/
+sharekiosk_backend/media/
 
 .pytest_cache/
 
 #12Factor environment variables
 /.env
 
-!/atrade_backend/static/vendor/theme-dashboard/dist/
+!/sharekiosk_backend/static/vendor/theme-dashboard/dist/
