@@ -13,6 +13,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Rename project / repository to utilise the new 'ShareKiosk' branding.
+- Use the maximum fee scale by default when calculating fee estimates.
 
 ## v1.8.1 (2019-07-09)
 

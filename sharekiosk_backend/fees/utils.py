@@ -1,13 +1,18 @@
 from decimal import Decimal
 
+from django.conf import settings
+
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import FIXOrderMixin
 
 
-def calc_fee_estimate(quantity, price, side, client_group_id):
+def calc_fee_estimate(
+    quantity, price, side, client_group_id, max_fee_override: bool = None
+):
     """
     Provide an estimate of the fees that would apply for the given input parameters
 
+    :param max_fee_override: True if the maximum fee band should always be applied when calculating estimates.
     :return: A dictionary containing the detailed fee breakdown.
     """
     from sharekiosk_backend.fees.models import BrokerCommission, STT, VAT, ExchangeFee
@@ -17,11 +22,18 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
 
     trade_value = utils.round_decimal(Decimal(quantity) * Decimal(price))
 
+    if max_fee_override is None:
+        max_fee_override = settings.MAX_FEE_OVERRIDE
+
     broker_commission = utils.round_decimal(
-        BrokerCommission.objects.calc_commission(trade_value, client_group_id)
+        BrokerCommission.objects.calc_commission(
+            trade_value, client_group_id, max_fee_override=max_fee_override
+        )
     )
 
-    exchange_fees = utils.round_decimal(ExchangeFee.objects.calc_fee(trade_value))
+    exchange_fees = utils.round_decimal(
+        ExchangeFee.objects.calc_fee(trade_value, max_fee_override=max_fee_override)
+    )
 
     stt = (
         utils.round_decimal(STT.objects.calc_stt(trade_value))
