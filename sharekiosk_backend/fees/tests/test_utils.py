@@ -1,9 +1,10 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 import pytest
 
 from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.fees import utils
+from sharekiosk_backend.core import utils as core_utils
 
 trade_quantities = [
     1000,
@@ -127,3 +128,11 @@ def test_calc_fee_estimate_all_permutations_according_to_official_fee_tables(
         assert utils.calc_fee_estimate(
             quantity, 1.0, trading_scenario["side"], trading_scenario["client_group_id"]
         )["total_trade_value"] == Decimal(trading_scenario["expected_result"][idx])
+
+
+# See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/169
+def test_calc_fee_estimate_ignores_cents(fee_fixtures):
+
+    assert utils.calc_fee_estimate(757_576, 0.66, MarketOrder.SIDE_CHOICES.buy, "1")[
+        "total_trade_value"
+    ] == core_utils.round_decimal(Decimal(507_402.66), rounding=ROUND_HALF_UP)

@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
@@ -28,8 +28,9 @@ class BrokerCommissionQueryset(models.QuerySet):
             )
 
     def calc_commission(self, trade_value, client_group_id, broker_id=None):
+        lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
         rate = self.get_commission_rate(
-            trade_value, broker_id=broker_id, client_group_id=client_group_id
+            lookup_value, broker_id=broker_id, client_group_id=client_group_id
         )
         return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
@@ -51,7 +52,8 @@ class ExchangeFeeQueryset(models.QuerySet):
             )
 
     def calc_fee(self, trade_value):
-        rate = self.get_fee_rate(trade_value)
+        lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
+        rate = self.get_fee_rate(lookup_value)
         return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
 
