@@ -7,17 +7,17 @@ AUTHORISED_REPRESENTATIVES_GROUP = "Authorised representatives"
 TRADERS_GROUP = "Traders"
 
 
-def get_group_members(group_name):
+def get_group_members(*group_names):
     """
     Get all users that belong to a specific authorisation Group.
 
     :param group_name: The natural name of the group
     :return: A QuerySet of Users that belong to this Group.
     """
-    group = Group.objects.get_by_natural_key(group_name)
-    users = get_user_model().objects.filter(groups__id=group.id)
+    group_ids = Group.objects.values_list("id", flat=True).filter(name__in=group_names)
+    users = get_user_model().objects.filter(groups__id__in=group_ids)
 
-    return users
+    return set(users)
 
 
 def get_new_client_notification_recipients():
@@ -31,9 +31,7 @@ def get_manual_order_approval_required_notification_recipients():
     """
     :return: Users that should be notified when an order requires manual approval.
     """
-    return list(get_group_members(AUTHORISED_REPRESENTATIVES_GROUP)) + list(
-        get_group_members(TRADERS_GROUP)
-    )
+    return get_group_members(AUTHORISED_REPRESENTATIVES_GROUP, TRADERS_GROUP)
 
 
 def get_exchange_news_recipients():
