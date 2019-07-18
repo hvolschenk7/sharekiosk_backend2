@@ -9,6 +9,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Wait until account has been broker linked (i.e. an `account_id` has been provided) before sending account activation email (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
 - Ignore cents when applying fee table calculations for a particular trade value (Fixes [#169](https://github.com/pallidus-fintech/sharekiosk_backend/issues/169)).
+- Fix calculation of change percentages in dashboard view.
 
 **Enhancements**
 

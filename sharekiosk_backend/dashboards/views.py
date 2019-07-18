@@ -373,13 +373,7 @@ class SimpleTotalsView(
             # Nothing to compare against
             return None
 
-        if current_value > prev_value:
-            return utils.round_decimal(Decimal((current_value / prev_value) * 100))
-        else:
-            return (
-                utils.round_decimal(Decimal((1 - (current_value / prev_value)) * 100))
-                * -1
-            )
+        return utils.round_decimal(Decimal(((current_value / prev_value) - 1) * 100))
 
 
 class NumTradesView(SimpleTotalsView):
