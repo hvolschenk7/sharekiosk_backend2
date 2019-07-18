@@ -8,7 +8,7 @@
         "description": "A report of cash instructions to coordinate approval of cash transfers to client accounts. This only fetches new instructions made since midnight (that is, instructions made on the current day).",
         "created_by_user": null,
         "created_at": "2019-05-06T14:01:39.784Z",
-        "last_run_date": "2019-06-25T04:35:24.627Z",
+        "last_run_date": "2019-06-25T05:22:59.358Z",
         "snapshot": false,
         "connection": "default"
     }
@@ -18,11 +18,11 @@
     "pk": 2,
     "fields": {
         "title": "Active Account Email Addresses",
-        "sql": "SELECT contact.email_address\r\nFROM clients_client client\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nWHERE u.is_active IS TRUE and contact.email_address IS NOT NULL\r\n\r\n",
+        "sql": "SELECT contact.email_address\r\nFROM clients_client client\r\nINNER JOIN users_user u ON client.user_id = u.id\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nWHERE u.is_active IS TRUE and contact.email_address IS NOT NULL\r\n",
         "description": "A list of email addresses of all of the active client accounts.",
         "created_by_user": 1,
         "created_at": "2019-06-25T04:36:34.513Z",
-        "last_run_date": "2019-06-25T04:36:34.544Z",
+        "last_run_date": "2019-06-25T05:22:12.032Z",
         "snapshot": false,
         "connection": "default"
     }
@@ -36,7 +36,21 @@
         "description": "A list of all fees for trades that occurred during the period",
         "created_by_user": 1,
         "created_at": "2019-06-25T04:37:25.307Z",
-        "last_run_date": "2019-06-25T04:37:25.362Z",
+        "last_run_date": "2019-06-25T05:20:40.872Z",
+        "snapshot": false,
+        "connection": "default"
+    }
+},
+{
+    "model": "explorer.query",
+    "pk": 4,
+    "fields": {
+        "title": "All client account numbers",
+        "sql": "SELECT\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN contact.last_name || ', ' || contact.first_name\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN company.name\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.name\r\n\tEND AS \"Client Name\",\r\n\tCASE \r\n\t\tWHEN (client.juristic_person_individual_id IS NOT NULL) THEN individual.identifier\r\n\t\tWHEN (client.juristic_person_company_id IS NOT NULL) THEN company.registration_number\r\n\t\tWHEN (client.juristic_person_trust_id IS NOT NULL) THEN trust.trust_number\r\n\tEND AS \"ID / Registration Number\",\r\n\tclient.client_id AS \"Client #\",\r\n    client.account_id AS \"Broker Acc. #\",\r\n\tclient.start,\r\n\tclient.registry_sync_active\r\nFROM clients_client client\r\nLEFT JOIN clients_individual individual ON client.juristic_person_individual_id = individual.id\r\nLEFT JOIN clients_trust trust ON client.juristic_person_trust_id = trust.id\r\nLEFT JOIN clients_company company ON client.juristic_person_company_id = company.id\r\nLEFT JOIN clients_contact contact ON individual.contact_id = contact.id\r\nORDER BY \"Client Name\"",
+        "description": "Broker and registry client numbers",
+        "created_by_user": 1,
+        "created_at": "2019-07-18T16:24:50.029Z",
+        "last_run_date": "2019-07-18T16:24:50.168Z",
         "snapshot": false,
         "connection": "default"
     }
