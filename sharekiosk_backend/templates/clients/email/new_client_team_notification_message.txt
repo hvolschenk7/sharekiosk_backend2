@@ -3,7 +3,6 @@
 Just a note to let you know that a new account has just been opened for {{ client_name }}.
 
 The account can be accessed on the {{ broker_name }} backend via this link: <a href="{{ client_detail_url }}">{{ client_uuid }}</a>
-
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk

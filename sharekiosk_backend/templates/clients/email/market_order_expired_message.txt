@@ -7,7 +7,6 @@ An order on your {{ broker_name }} account has just expired after reaching the e
 There were still {{ remaining }} shares remaining to be matched at the time of the expiration. Please log on to our online trading platform at {{ broker_trading_url }} should you wish to place another order.
 
 Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
-
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk

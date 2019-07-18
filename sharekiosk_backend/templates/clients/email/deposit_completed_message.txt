@@ -5,7 +5,6 @@ Your cash deposit instruction has been completed and R {{ amount }} has just bee
 Please visit our online trading platform at {{ broker_trading_url }} should you wish to make your next investment.
 
 Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
-
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk

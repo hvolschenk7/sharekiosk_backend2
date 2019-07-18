@@ -13,7 +13,6 @@ If you did not choose a password when you registered your account then a random 
 Please note that you will not be able to trade or make deposits or withdrawals until your account has been FICA'd successfully.
 
 Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
-
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk
