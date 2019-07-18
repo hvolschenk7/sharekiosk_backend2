@@ -228,6 +228,30 @@ class Security(FIXMessageMixin, TimeStampedModel):
             entry_type=MarketDataEntry.TYPE_CHOICES.offer
         ).order_by("position_no")
 
+    @property
+    def last_traded_price(self):
+        """
+        The price that this Security last traded at, which is either:
+
+        1. a 'trade' MarketDataEntry provided by the market data FIX server; or
+        2. the 'reference_price' that has been maintained for this security (often just yesterday's close)
+
+        :return: The last traded price, or None if not available.
+        """
+        try:
+            price = self.market_data_entries.values_list("price", flat=True).get(
+                entry_type=MarketDataEntry.TYPE_CHOICES.trade
+            )
+        except MarketDataEntry.DoesNotExist:
+            price = self.reference_price
+
+        if price is not None:
+            price = utils.round_decimal(
+                Decimal(price / 100), decimals=2
+            )  # Convert to Rands
+
+        return price
+
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
         """

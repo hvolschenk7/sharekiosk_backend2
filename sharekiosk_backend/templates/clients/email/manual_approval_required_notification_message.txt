@@ -1,0 +1,13 @@
+{% load i18n core_extras humanize %}{% autoescape off %}{% blocktrans with client_name=order.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}Dear {{ user_name }},
+
+{{ client_name }} has just loaded a new order to {{ side }} {{ quantity }} shares of {{ symbol }}.
+
+The price entered for this order is R {{ price }}, which exceeds the reference price of R {{ ref_price }} by {{ variance }}%.
+
+Please review the order for manual approval via this link: {{ client_order_detail_url }}
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

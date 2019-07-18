@@ -1,0 +1,27 @@
+{% extends "email-template.html" %}
+{% load humanize %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td>
+                    {% load i18n %}{% autoescape off %}{% blocktrans with client_name=order.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}<span style="font-weight: 500; color: #adb5bd">Dear {{ user_name }},</span><br />
+
+                    <p>
+                        {{ client_name }} has just loaded a new order to {{ side }} {{ quantity }} shares of {{ symbol }}.
+                    </p>
+                    <p>
+                        The price entered for this order is R {{ price }}, which exceeds the reference price of R {{ ref_price }} by {{ variance }}%.
+                    </p>
+                    <p>
+                        Please review the order for manual approval via this link: <a href="{{ client_order_detail_url }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ client_order_detail_url }}</a>
+                    </p>
+                    {% endblocktrans %}{% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}

@@ -32,7 +32,7 @@ from faker import Faker
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
-from sharekiosk_backend.auth.utils import get_new_client_notification_recipients
+from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderMixin
 from sharekiosk_backend import registry, clickatell
@@ -1531,7 +1531,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         email_template = "clients/email/new_client_team_notification"
 
-        users = get_new_client_notification_recipients()
+        users = auth_utils.get_new_client_notification_recipients()
         for user in users:
             user_name = user.get_short_name()
             if user_name == JuristicPersonModel.DEFAULT_NAME:
@@ -2380,6 +2380,28 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.quantity_remaining is None:
             self.quantity_remaining = self.quantity
 
+    def _check_auto_approve(self):
+
+        if settings.AUTO_APPROVE_THRESHOLD < 0:
+            # Disabled
+            return
+
+        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
+            schema_name=connection.schema_name
+        )
+
+        ref_price = self.security.last_traded_price
+        if ref_price in EMPTY_VALUES:
+            # No pricing information available, bail out
+            return
+
+        variance = utils.round_decimal(abs(1 - (self.price / ref_price)), decimals=2)
+
+        if variance <= settings.AUTO_APPROVE_THRESHOLD:
+            MarketOrder.submit(self.id, broker_registry_id)
+        else:
+            self._send_team_manual_approval_required_notification(variance)
+
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
@@ -2400,12 +2422,36 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
+                # ...and check if it can be approved automatically
+                self._check_auto_approve()
+
         elif (
             self.change_tracker.saved_data["status"] != self.status
             and self.status in MarketOrder.INACTIVE_STATES
         ):
             # Order has just become inactive
             self._send_order_inactive_email()
+
+    def _send_team_manual_approval_required_notification(self, variance):
+        # Email notifying team members that an order requires manual approval.
+        ctx = {"order": self}
+
+        email_template = "clients/email/manual_approval_required_notification"
+
+        users = auth_utils.get_manual_order_approval_required_notification_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+            ctx["variance"] = variance * 100
+            ctx["client_order_detail_url"] = (
+                f"{settings.STATIC_URL_PREFIX}"
+                f"{reverse('clients:market_order_client_list', kwargs={'uuid': self.client.uuid})}"
+            )
+
+            get_adapter().send_mail(email_template, user.email, ctx)
 
     def _send_order_receipt_email(self):
         # Email confirming that order has been received.

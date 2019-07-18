@@ -83,6 +83,10 @@ DRAMATIQ_BROKER = {
     ],
 }
 
+AUTO_APPROVE_THRESHOLD = (
+    -1
+)  # Avoid having to maintain user group to receive notifications on every test case.
+
 STATIC_URL_PREFIX = (
     "http://localhost:8000"
 )  # Used to generate static URLs for images in system-generated HTML emails
