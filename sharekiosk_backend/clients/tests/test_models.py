@@ -2,9 +2,10 @@ import copy
 import random
 from datetime import datetime, timedelta
 from decimal import Decimal
+from unittest import mock
 
 import pytest
-from django.contrib.auth.models import Group
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -12,10 +13,18 @@ from django.db import models
 from django.utils import timezone
 from wtfix.protocol.common import MsgType
 
-from sharekiosk_backend.auth.utils import REGISTRATION_ADMIN_GROUP
+from sharekiosk_backend.auth.factories import GroupFactory
+from sharekiosk_backend.market.models import MarketDataEntry
+from sharekiosk_backend.auth.utils import (
+    REGISTRATION_ADMIN_GROUP,
+    AUTHORISED_REPRESENTATIVES_GROUP,
+)
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
-from sharekiosk_backend.market.tests.factories import SecurityFactory
+from sharekiosk_backend.market.tests.factories import (
+    SecurityFactory,
+    MarketDataEntryFactory,
+)
 from sharekiosk_backend.registry.models import Holdings
 from sharekiosk_backend.registry.tests.factories import HoldingsFactory
 from sharekiosk_backend.users.tests.factories import UserFactory
@@ -830,8 +839,7 @@ class TestClientModel:
             proto_client_company.save()
 
     def test_new_client_registration_updates_user_info(self):
-        group = Group(name=REGISTRATION_ADMIN_GROUP)
-        group.save()
+        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
@@ -848,8 +856,7 @@ class TestClientModel:
         )
 
     def test_new_client_registration_sends_new_account_notification_to_team(self, user):
-        group = Group(name=REGISTRATION_ADMIN_GROUP)
-        group.save()
+        group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
         group.user_set.add(user)
 
         IndividualClientFactory.create(zanibal_id=None)
@@ -857,8 +864,7 @@ class TestClientModel:
         assert "A new client has just signed up" in mail.outbox[1].subject
 
     def test_new_web_client_registration_sends_registration_receipt_email(self):
-        group = Group(name=REGISTRATION_ADMIN_GROUP)
-        group.save()
+        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
         IndividualClientFactory.create(
             channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
         )
@@ -1452,3 +1458,88 @@ class TestMarketOrder:
             assert False  # Should not reach here
         except ValidationError as e:
             assert e
+
+    def test_auto_approve_no_ref_price_available_is_a_noop(self):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            settings.AUTO_APPROVE_THRESHOLD = 0.05
+
+            security = SecurityFactory.build(reference_price=None)
+            order = MarketOrderFactory.build(security=security)
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 0
+
+    def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(self):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            settings.AUTO_APPROVE_THRESHOLD = 0.05
+
+            security = SecurityFactory.create(reference_price=Decimal(100))
+
+            order = MarketOrderFactory.build(security=security, price=Decimal(1.00))
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 1
+
+    @pytest.mark.parametrize(
+        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+    )
+    def test_auto_approve_order_within_threshold_of_last_trade_submits_order(
+        self, side_choice
+    ):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            settings.AUTO_APPROVE_THRESHOLD = 0.05
+
+            security = SecurityFactory.create(reference_price=None)
+
+            MarketDataEntryFactory.create(
+                security=security,
+                entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                price=Decimal(100),
+                size=Decimal(100),
+            )  # Previous trade.
+
+            order = MarketOrderFactory.build(
+                security=security, side=side_choice, price=Decimal(1.05)
+            )
+
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 1
+
+    @pytest.mark.parametrize(
+        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+    )
+    def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_order(
+        self, side_choice
+    ):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            settings.AUTO_APPROVE_THRESHOLD = 0.05
+
+            security = SecurityFactory.create(reference_price=None)
+
+            MarketDataEntryFactory.create(
+                security=security,
+                entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                price=Decimal(100),
+                size=Decimal(100),
+            )  # Previous trade.
+
+            order = MarketOrderFactory.build(
+                security=security, side=side_choice, price=Decimal(1.06)
+            )
+
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 0
