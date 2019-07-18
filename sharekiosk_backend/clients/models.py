@@ -2382,27 +2382,43 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def _check_auto_approve(self):
 
-        if settings.AUTO_APPROVE_THRESHOLD < 0:
-            # Disabled
-            return
+        price_ok, value_ok = False, False
+        price_variance = None
+        value_exceeded_by = None
 
-        broker_id = Broker.objects.values_list("id", flat=True).get(
-            schema_name=connection.schema_name
-        )
+        if settings.AUTO_APPROVE_PRICE_THRESHOLD >= 0:
 
-        ref_price = self.security.last_traded_price
-        if ref_price in EMPTY_VALUES:
-            # No pricing information available, bail out
-            return
+            ref_price = self.security.last_traded_price
+            if ref_price not in EMPTY_VALUES:
+                price_variance = utils.round_decimal(
+                    abs(1 - (self.price / ref_price)), decimals=2
+                )
+                price_ok = price_variance <= settings.AUTO_APPROVE_PRICE_THRESHOLD
+        else:
+            price_ok = True
 
-        variance = utils.round_decimal(abs(1 - (self.price / ref_price)), decimals=2)
+        if settings.AUTO_APPROVE_VALUE_THRESHOLD >= 0:
+            value_exceeded_by = (
+                self.trade_value_estimate - settings.AUTO_APPROVE_VALUE_THRESHOLD
+            )
+            value_ok = value_exceeded_by <= 0
+        else:
+            value_ok = True
 
-        if variance <= settings.AUTO_APPROVE_THRESHOLD:
+        if price_ok and value_ok:
+
+            broker_id = Broker.objects.values_list("id", flat=True).get(
+                schema_name=connection.schema_name
+            )
+
             MarketOrder.submit(
                 self.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
             )
+
         else:
-            self._send_team_manual_approval_required_notification(variance)
+            self._send_team_manual_approval_required_notification(
+                price_variance=price_variance, value_exceeded_by=value_exceeded_by
+            )
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -2434,7 +2450,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # Order has just become inactive
             self._send_order_inactive_email()
 
-    def _send_team_manual_approval_required_notification(self, variance):
+    def _send_team_manual_approval_required_notification(
+        self, price_variance=None, value_exceeded_by=None
+    ):
+
         # Email notifying team members that an order requires manual approval.
         ctx = {"order": self}
 
@@ -2447,7 +2466,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 user_name = "team member"
 
             ctx["user_name"] = user_name
-            ctx["variance"] = variance * 100
+            ctx["price_threshold"] = settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
+            ctx["price_variance"] = price_variance * 100
+            ctx["value_threshold"] = settings.AUTO_APPROVE_VALUE_THRESHOLD
+            ctx["value_exceeded_by"] = value_exceeded_by
             ctx["client_order_detail_url"] = (
                 f"{settings.STATIC_URL_PREFIX}"
                 f"{reverse('clients:market_order_client_list', kwargs={'uuid': self.client.uuid})}"

@@ -83,7 +83,11 @@ DRAMATIQ_BROKER = {
     ],
 }
 
-AUTO_APPROVE_THRESHOLD = (
+AUTO_APPROVE_PRICE_THRESHOLD = (
+    -1
+)  # Avoid having to maintain user group to receive notifications on every test case.
+
+AUTO_APPROVE_VALUE_THRESHOLD = (
     -1
 )  # Avoid having to maintain user group to receive notifications on every test case.
 

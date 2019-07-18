@@ -1,12 +1,18 @@
-{% load i18n core_extras humanize %}{% autoescape off %}{% blocktrans with client_name=order.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}Dear {{ user_name }},
-
+{% load i18n core_extras humanize %}{% autoescape off %}
+Dear {{ user_name }},
+{% blocktrans with client_name=order.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma %}
 {{ client_name }} has just loaded a new order to {{ side }} {{ quantity }} shares of {{ symbol }}.
-
-The price entered for this order is R {{ price }}, which exceeds the reference price of R {{ ref_price }} by {{ variance }}%.
-
-Please review the order for manual approval via this link: {{ client_order_detail_url }}
-
-{% endblocktrans %}{% endautoescape %}
+{% endblocktrans %}{% if price_variance is None and value_exceeded_by is None %}
+No reference price is available, and the order cannot be auto-approved.
+{% else %}
+The order exceeds one ore more thresholds and cannot be approved automatically:{% if price_variance is not None and price_variance > 0 %}
+{% blocktrans with price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}
+    - The price entered for this order is R {{ price }}, which exceeds the reference price of R {{ ref_price }} by {{ price_variance }}% (the threshold is {{ price_threshold }}%).
+{% endblocktrans %}{% endif %}{% if value_exceeded_by > 0 %}{% blocktrans with value_estimate=order.trade_value_estimate|floatformat:"2"|intcomma value_threshold=value_threshold|floatformat:"2"|intcomma value_exceeded_by=value_exceeded_by|floatformat:"2"|intcomma%}
+    - The total value of this order is R {{ value_estimate }}, which exceeds the maximum threshold of R {{ value_threshold }} by R {{ value_exceeded_by }}.
+{% endblocktrans %}{% endif %}{% endif %}
+Please review the order for manual approval via this link:{{ client_order_detail_url }}
+{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk
 {% endblocktrans %}

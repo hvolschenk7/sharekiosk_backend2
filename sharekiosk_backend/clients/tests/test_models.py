@@ -1460,6 +1460,16 @@ class TestMarketOrder:
         except ValidationError as e:
             assert e
 
+    def test_auto_approve_no_thresholds_configured_always_submits(self):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+
+            order = MarketOrderFactory.build()
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 1
+
     def test_auto_approve_no_ref_price_available_is_a_noop(self):
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
@@ -1467,7 +1477,7 @@ class TestMarketOrder:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
             GroupFactory.create(name=TRADERS_GROUP)
 
-            settings.AUTO_APPROVE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
 
             security = SecurityFactory.build(reference_price=None)
             order = MarketOrderFactory.build(security=security)
@@ -1479,10 +1489,8 @@ class TestMarketOrder:
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
-            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
-            GroupFactory.create(name=TRADERS_GROUP)
 
-            settings.AUTO_APPROVE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=Decimal(100))
 
@@ -1500,10 +1508,8 @@ class TestMarketOrder:
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
-            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
-            GroupFactory.create(name=TRADERS_GROUP)
 
-            settings.AUTO_APPROVE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=None)
 
@@ -1534,7 +1540,7 @@ class TestMarketOrder:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
             GroupFactory.create(name=TRADERS_GROUP)
 
-            settings.AUTO_APPROVE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=None)
 
@@ -1547,6 +1553,48 @@ class TestMarketOrder:
 
             order = MarketOrderFactory.build(
                 security=security, side=side_choice, price=Decimal(1.06)
+            )
+
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 0
+
+    @pytest.mark.parametrize(
+        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+    )
+    def test_auto_approve_order_within_value_threshold_submits_order(
+        self, side_choice, fee_fixtures
+    ):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
+
+            order = MarketOrderFactory.build(
+                side=side_choice, quantity=Decimal(10_000), price=Decimal(1.00)
+            )
+
+            order._check_auto_approve()
+
+            assert mock_submit.call_count == 1
+
+    @pytest.mark.parametrize(
+        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+    )
+    def test_auto_approve_order_above_value_threshold_does_not_submit_order(
+        self, side_choice, fee_fixtures
+    ):
+        with mock.patch(
+            "sharekiosk_backend.clients.models.MarketOrder.submit"
+        ) as mock_submit:
+            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            GroupFactory.create(name=TRADERS_GROUP)
+
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
+
+            order = MarketOrderFactory.build(
+                side=side_choice, quantity=Decimal(100_000), price=Decimal(1.00)
             )
 
             order._check_auto_approve()
