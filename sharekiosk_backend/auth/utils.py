@@ -9,9 +9,9 @@ TRADERS_GROUP = "Traders"
 
 def get_group_members(*group_names):
     """
-    Get all users that belong to a specific authorisation Group.
+    Get all users that belong to a specific authorisation Group(s).
 
-    :param group_name: The natural name of the group
+    :param group_names: The natural names of the groups
     :return: A QuerySet of Users that belong to this Group.
     """
     group_ids = Group.objects.values_list("id", flat=True).filter(name__in=group_names)
