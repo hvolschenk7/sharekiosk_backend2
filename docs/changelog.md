@@ -8,12 +8,12 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 
 - Wait until account has been broker linked (i.e. an `account_id` has been provided) before sending account activation email (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
-- Ignore cents when applying fee table calculations for a particular trade value (Resolves [#169](https://github.com/pallidus-fintech/sharekiosk_backend/issues/169)).
+- Ignore cents when applying fee table calculations for a particular trade value (Fixes [#169](https://github.com/pallidus-fintech/sharekiosk_backend/issues/169)).
 
 **Enhancements**
 
 - Rename project / repository to utilise the new 'ShareKiosk' branding.
-- Use the maximum fee scale by default when calculating fee estimates.
+- Use the maximum fee scale by default when calculating fee estimates to align with exchange's approach for locking cash.
 - Auto-approve market orders that fall within a pre-configured threshold relative to the reference price (Resolves [#170](https://github.com/pallidus-fintech/sharekiosk_backend/issues/170)).
 
 
