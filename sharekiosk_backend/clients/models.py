@@ -2386,7 +2386,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # Disabled
             return
 
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
+        broker_id = Broker.objects.values_list("id", flat=True).get(
             schema_name=connection.schema_name
         )
 
@@ -2398,7 +2398,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         variance = utils.round_decimal(abs(1 - (self.price / ref_price)), decimals=2)
 
         if variance <= settings.AUTO_APPROVE_THRESHOLD:
-            MarketOrder.submit(self.id, broker_registry_id)
+            MarketOrder.submit(
+                self.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
+            )
         else:
             self._send_team_manual_approval_required_notification(variance)
 
