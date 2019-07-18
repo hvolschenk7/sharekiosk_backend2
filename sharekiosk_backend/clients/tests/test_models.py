@@ -18,6 +18,7 @@ from sharekiosk_backend.market.models import MarketDataEntry
 from sharekiosk_backend.auth.utils import (
     REGISTRATION_ADMIN_GROUP,
     AUTHORISED_REPRESENTATIVES_GROUP,
+    TRADERS_GROUP,
 )
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
@@ -1464,6 +1465,8 @@ class TestMarketOrder:
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            GroupFactory.create(name=TRADERS_GROUP)
+
             settings.AUTO_APPROVE_THRESHOLD = 0.05
 
             security = SecurityFactory.build(reference_price=None)
@@ -1477,6 +1480,8 @@ class TestMarketOrder:
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            GroupFactory.create(name=TRADERS_GROUP)
+
             settings.AUTO_APPROVE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=Decimal(100))
@@ -1496,6 +1501,8 @@ class TestMarketOrder:
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            GroupFactory.create(name=TRADERS_GROUP)
+
             settings.AUTO_APPROVE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=None)
@@ -1525,6 +1532,8 @@ class TestMarketOrder:
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+            GroupFactory.create(name=TRADERS_GROUP)
+
             settings.AUTO_APPROVE_THRESHOLD = 0.05
 
             security = SecurityFactory.create(reference_price=None)

@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group
 BROKER_ADMIN_GROUP = "Broker administrators"
 REGISTRATION_ADMIN_GROUP = "Registration administrators"
 AUTHORISED_REPRESENTATIVES_GROUP = "Authorised representatives"
+TRADERS_GROUP = "Traders"
 
 
 def get_group_members(group_name):
@@ -30,7 +31,9 @@ def get_manual_order_approval_required_notification_recipients():
     """
     :return: Users that should be notified when an order requires manual approval.
     """
-    return get_group_members(AUTHORISED_REPRESENTATIVES_GROUP)
+    return list(get_group_members(AUTHORISED_REPRESENTATIVES_GROUP)) + list(
+        get_group_members(TRADERS_GROUP)
+    )
 
 
 def get_exchange_news_recipients():
