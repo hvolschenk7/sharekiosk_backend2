@@ -110,7 +110,7 @@ Now that everything is installed, the application can be configured as described
     CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
     CLICKATELL_API_KEY=
 
-    DATABASE_URL=postgres://<username>:<password>>@localhost:5432/atrade_backend
+    DATABASE_URL=postgres://<username>:<password>>@localhost:5432/sharekiosk_backend
 
     EMAIL_HOST=
     EMAIL_PORT=
