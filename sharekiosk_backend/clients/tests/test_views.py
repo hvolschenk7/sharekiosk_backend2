@@ -1552,6 +1552,7 @@ class TestMarketOrderClientListView:
         django_user_model,
         admin_browser,
         proto_client_individual_with_holdings,
+        fee_fixtures,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
@@ -1594,7 +1595,11 @@ class TestMarketOrderClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_clicking_counters_shows_only_those_orders(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self,
+        live_server,
+        admin_browser,
+        proto_client_individual_with_holdings,
+        fee_fixtures,
     ):
         MarketOrderFactory.create(  # New order
             client=proto_client_individual_with_holdings,
@@ -1844,7 +1849,7 @@ class TestMarketOrderClientListView:
 
 
 class TestMarketOrderUpdateView:
-    def test_get_unauthorized(self, rf, logged_in_user):
+    def test_get_unauthorized(self, rf, logged_in_user, fee_fixtures):
         order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         with pytest.raises(PermissionDenied):
             request = rf.get(
@@ -1858,7 +1863,7 @@ class TestMarketOrderUpdateView:
         "To test views that contain dramatiq tasks: call task directly in the view instead of using the .send() method"
     )
     def test_post_authorized_update_updates_status(
-        self, transactional_db, broker, worker, client, logged_in_user
+        self, transactional_db, broker, worker, client, logged_in_user, fee_fixtures
     ):
         order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         content_type = ContentType.objects.get_for_model(MarketOrder)
@@ -1884,7 +1889,7 @@ class TestMarketOrderUpdateView:
         assert order.status == MarketOrder.STATUS_CHOICES.processed
 
     def test_post_only_allows_status_changes_for_pending_and_cancelled(
-        self, client, logged_in_user
+        self, client, logged_in_user, fee_fixtures
     ):
         order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.new)
         content_type = ContentType.objects.get_for_model(MarketOrder)

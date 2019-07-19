@@ -18,12 +18,6 @@ from sharekiosk_backend.clients.api.serializers import (
     DocumentSerializerV1,
 )
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.fees.tests.factories import (
-    VATFactory,
-    STTFactory,
-    BrokerCommissionFactory,
-    ExchangeFeeFactory,
-)
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 from ...models import (
@@ -113,7 +107,7 @@ class TestCancelClientOrderAPIViewV1:
         assert result["data"][0]["detail"] == uuid_
 
     def test_post_order_does_not_belong_to_user_raises_exception(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
     ):
         with pytest.raises(SuspiciousOperation):
             proto_client_individual_with_holdings.user = api_user
@@ -127,7 +121,7 @@ class TestCancelClientOrderAPIViewV1:
             CancelClientOrderAPIViewV1.as_view()(request, id=order.id)
 
     def test_post_cancels_order(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
     ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
@@ -1039,7 +1033,7 @@ class TestRetrieveClientOrderDetailViewV1:
         assert result["message"] == "No MarketOrder matches the given query."
 
     def test_get_retrieves_order_details(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
     ):
         proto_client_individual_with_holdings.user = api_user
         proto_client_individual_with_holdings.save()
@@ -1047,13 +1041,6 @@ class TestRetrieveClientOrderDetailViewV1:
         holdings = proto_client_individual_with_holdings.holdings[0]
 
         security = Security.objects.get(id=holdings.security_id)
-
-        VATFactory.create(start=None, end=None, rate=15.00)
-        STTFactory.create(start=None, end=None, rate=0.25)
-
-        BrokerCommissionFactory.create(rate=0.60, lower_limit=None, upper_limit=None)
-
-        ExchangeFeeFactory.create(rate=0.42, lower_limit=None, upper_limit=None)
 
         order = MarketOrderFactory.create(
             client=proto_client_individual_with_holdings, security=security

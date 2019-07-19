@@ -1146,7 +1146,7 @@ class TestClientModel:
 
         assert proto_client_company.processing_instruction_count == 2
 
-    def test_booked_orders_count_returns_correct_quantity(self):
+    def test_booked_orders_count_returns_correct_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
         HoldingsFactory.create(  # Holdings
@@ -1175,7 +1175,7 @@ class TestClientModel:
 
         assert proto_client_company.booked_orders_count == 1
 
-    def test_processing_orders_count_returns_correct_quantity(self):
+    def test_processing_orders_count_returns_correct_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
         HoldingsFactory.create(  # Holdings
@@ -1460,24 +1460,29 @@ class TestMarketOrder:
         except ValidationError as e:
             assert e
 
-    def test_auto_approve_no_thresholds_configured_always_submits(self):
+    def test_auto_approve_no_thresholds_configured_always_submits(self, fee_fixtures):
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
+
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = -1
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = -1
 
             order = MarketOrderFactory.build()
             order._check_auto_approve()
 
             assert mock_submit.call_count == 1
 
-    def test_auto_approve_no_ref_price_available_is_a_noop(self):
+    def test_auto_approve_no_ref_price_available_is_a_noop(self, fee_fixtures):
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
             GroupFactory.create(name=TRADERS_GROUP)
 
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+                -1
+            )  # Ignore order value to narrow scope of test to price variance
 
             security = SecurityFactory.build(reference_price=None)
             order = MarketOrderFactory.build(security=security)
@@ -1485,12 +1490,15 @@ class TestMarketOrder:
 
             assert mock_submit.call_count == 0
 
-    def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(self):
+    def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(
+        self, fee_fixtures
+    ):
         with mock.patch(
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+                -1
+            )  # Ignore order value to narrow scope of test to price variance
 
             security = SecurityFactory.create(reference_price=Decimal(100))
 
@@ -1510,6 +1518,9 @@ class TestMarketOrder:
         ) as mock_submit:
 
             settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+                -1
+            )  # Ignore order value to narrow scope of test to price variance
 
             security = SecurityFactory.create(reference_price=None)
 
@@ -1541,6 +1552,9 @@ class TestMarketOrder:
             GroupFactory.create(name=TRADERS_GROUP)
 
             settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+                -1
+            )  # Ignore order value to narrow scope of test to price variance
 
             security = SecurityFactory.create(reference_price=None)
 
@@ -1569,6 +1583,9 @@ class TestMarketOrder:
             "sharekiosk_backend.clients.models.MarketOrder.submit"
         ) as mock_submit:
 
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = (
+                -1
+            )  # Ignore price variance to narrow scope of test to order value
             settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
 
             order = MarketOrderFactory.build(
@@ -1591,6 +1608,9 @@ class TestMarketOrder:
             GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
             GroupFactory.create(name=TRADERS_GROUP)
 
+            settings.AUTO_APPROVE_PRICE_THRESHOLD = (
+                -1
+            )  # Ignore price variance to narrow scope of test to order value
             settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
 
             order = MarketOrderFactory.build(
