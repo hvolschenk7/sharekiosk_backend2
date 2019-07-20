@@ -217,8 +217,8 @@ class TestCashInstruction:
         )
 
         instruction.save()
-        assert len(mail.outbox) == 2
-        assert "New cash instruction received" in mail.outbox[1].subject
+        assert len(mail.outbox) == 3
+        assert "New cash instruction received" in mail.outbox[2].subject
 
     def test_edit_new_does_not_send_instruction_receipt_email(self):
         instruction = CashInstructionFactory.create(
@@ -844,7 +844,7 @@ class TestClientModel:
 
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
-            user=new_user, channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
+            user=new_user, channel=Client.CHANNEL_CHOICES.W
         )
 
         assert (
@@ -860,15 +860,13 @@ class TestClientModel:
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
         group.user_set.add(user)
 
-        IndividualClientFactory.create(zanibal_id=None)
+        IndividualClientFactory.create()
 
         assert "A new client has just signed up" in mail.outbox[1].subject
 
     def test_new_web_client_registration_sends_registration_receipt_email(self):
         GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
-        IndividualClientFactory.create(
-            channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
-        )
+        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
         )

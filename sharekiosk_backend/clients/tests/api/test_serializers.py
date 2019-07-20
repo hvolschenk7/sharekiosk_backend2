@@ -671,7 +671,6 @@ class TestClientSerializerV1:
 
         ret = serializer.to_representation(client)
 
-        assert ret["id"] == client.zanibal_id
         assert ret["customerGroupName"] == client.client_group.name[0]
         assert ret["channel"] == "OFFICE"
         assert ret["label"] == client.get_full_name()

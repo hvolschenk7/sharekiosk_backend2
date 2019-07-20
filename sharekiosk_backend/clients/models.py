@@ -1020,23 +1020,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text=_("The user account that this account is linked to."),
     )
 
-    zanibal_id = models.IntegerField(
-        _("zanibal ID"),
-        unique=True,
-        blank=True,
-        null=True,
-        help_text=_("The old account ID used on the legacy Zanibal system."),
-    )
-
-    zanibal_client_number = models.CharField(
-        _("zanibal client number"),
-        max_length=10,
-        unique=True,
-        blank=True,
-        null=True,
-        help_text=_("The old client account number used on the legacy Zanibal system."),
-    )
-
     account_id = models.CharField(
         _("registry broker account number"),
         unique=True,
@@ -1425,7 +1408,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 params={"person": self},
             )
 
-        new_client_registration = self.pk is None and self.zanibal_id in EMPTY_VALUES
+        new_client_registration = self.pk is None
         new_backend_registration = (
             new_client_registration and self.channel != self.CHANNEL_CHOICES.W
         )

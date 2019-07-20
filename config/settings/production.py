@@ -37,8 +37,6 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "production"}
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "False")))
-
 STATIC_URL_PREFIX = (
     "http://backend.atrade.co.za"
 )  # Used to generate static URLs for images in system-generated HTML emails

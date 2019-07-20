@@ -1365,8 +1365,6 @@ class ClientSerializerV1(
             "end",
             "channel",
             "user",
-            "zanibal_id",
-            "zanibal_client_number",
             "account_id",
             "client_id",
             "client_group",
@@ -1381,8 +1379,6 @@ class ClientSerializerV1(
         field_mappings = {
             "start": "accountOpened",
             "end": "active",
-            "zanibal_id": "id",
-            "zanibal_client_number": "name",
             "client_group": "customerGroupName",
             "dwt_exemption_code": "dWTExemptCd",
             "dwt_percentage": "dWTOverridePerc",
@@ -1599,14 +1595,6 @@ class ClientSerializerV1(
             # Channel not set - ignore
             pass
 
-        try:
-            if ret["zanibal_id"] in EMPTY_VALUES:
-                # Handle TypeError that would occur if empty string is saved to an IntegerField
-                del ret["zanibal_id"]
-        except KeyError:
-            # Zanibal ID not set - ignore
-            pass
-
         return ret
 
     def to_representation(self, instance):
@@ -1641,9 +1629,6 @@ class ClientSerializerV1(
     def _to_representation_post(self, data):
         ret = super()._to_representation_post(data)
 
-        if ret["id"] not in EMPTY_VALUES:
-            ret["id"] = int(ret["id"])
-
         if ret["dWTExemptCd"] == "":
             ret["dWTExemptCd"] = "0"
 
@@ -1676,8 +1661,6 @@ class ClientSerializerV2(
             "start",
             "end",
             "user",
-            "zanibal_id",
-            "zanibal_client_number",
             "account_id",
             "client_id",
             "channel",
@@ -1752,14 +1735,6 @@ class ClientSerializerV2(
                 ret["end"] = None
         except KeyError:
             # No end date defined - ignore
-            pass
-
-        try:
-            if ret["zanibal_id"] in EMPTY_VALUES:
-                # Handle TypeError that would occur if empty string is saved to an IntegerField
-                del ret["zanibal_id"]
-        except KeyError:
-            # Zanibal ID not set - ignore
             pass
 
         return ret

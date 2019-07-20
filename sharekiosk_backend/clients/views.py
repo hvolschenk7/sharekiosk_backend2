@@ -46,7 +46,6 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import HoldingsTable
 from sharekiosk_backend.registry.models import Holdings
-from sharekiosk_backend.zanibal.utils import get_zanibal_url_for_client
 from ..core.views import NestedFormView, JsonResultResponse
 from .models import (
     Client,
@@ -179,7 +178,6 @@ class CashInstructionClientListView(
 
         context = {
             "object": self.client,
-            "zanibal_url": get_zanibal_url_for_client(self.client),
             "last_sync": Holdings.get_last_synced(self.client.account_id),
         }
         return super().get_context_data(**context)
@@ -239,7 +237,6 @@ class CashInstructionCreateView(
 
         context["object"] = client
         context["helper"] = helper
-        context["zanibal_url"] = get_zanibal_url_for_client(client)
         context["last_sync"] = Holdings.get_last_synced(client.account_id)
 
         return context
@@ -567,9 +564,6 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
             # Add FICA doc status so that badges can be rendered in the nav menu
             context.update(**DocumentView.get_doc_status_context(self.object))
 
-            # Add Zanibal URL details so that link can be rendered in the client header
-            context["zanibal_url"] = get_zanibal_url_for_client(self.object)
-
         return context
 
     def get_form_kwargs(self):
@@ -686,7 +680,6 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
 
         context = self.get_context_data(**kwargs)
         context.update(**DocumentView.get_doc_status_context(self.object))
-        context["zanibal_url"] = get_zanibal_url_for_client(self.object)
 
         return self.render_to_response(context)
 
@@ -764,7 +757,6 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "helper": helper,
                 "form_id": "document-list",
                 **self.get_doc_status_context(client),
-                "zanibal_url": get_zanibal_url_for_client(client),
             },
         )
 
@@ -1042,7 +1034,6 @@ class MarketOrderCreateView(
                 ],  # Generic client header template expects a list of tables.
                 "helper": helper,
                 "last_sync": self.last_sync,
-                "zanibal_url": get_zanibal_url_for_client(self.object),
             }
         )
 
@@ -1204,13 +1195,7 @@ class MarketOrderClientListView(
     def get_context_data(self, *, object_list=None, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context.update(
-            {
-                "object": self.client,
-                "last_sync": self.last_sync,
-                "zanibal_url": get_zanibal_url_for_client(self.client),
-            }
-        )
+        context.update({"object": self.client, "last_sync": self.last_sync})
 
         return context
 
@@ -1234,11 +1219,7 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return render(
             self.request,
             "clients/workflow_form.html",
-            {
-                "object": client,
-                **DocumentView.get_doc_status_context(client),
-                "zanibal_url": get_zanibal_url_for_client(client),
-            },
+            {"object": client, **DocumentView.get_doc_status_context(client)},
         )
 
 

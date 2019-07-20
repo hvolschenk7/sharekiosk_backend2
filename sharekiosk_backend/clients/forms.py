@@ -339,8 +339,6 @@ class ClientForm(NestedModelForm):
             "channel",
             "start",
             "end",
-            "zanibal_id",
-            "zanibal_client_number",
             "client_id",
             "account_id",
             "registry_sync_active",

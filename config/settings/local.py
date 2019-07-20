@@ -111,12 +111,6 @@ LOGGING = {
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
-        "csv_file": {
-            "level": "DEBUG",
-            "class": "logging.FileHandler",
-            "formatter": "csv",
-            "filename": f"{ROOT_DIR}/django.csv",
-        },
     },
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO"},
@@ -126,7 +120,7 @@ LOGGING = {
             "propagate": False,
         },
         "sharekiosk_backend": {"handlers": ["console"], "level": "DEBUG"},
-        REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
+        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
         "wtfix": {"level": "DEBUG"},
     },
 }
