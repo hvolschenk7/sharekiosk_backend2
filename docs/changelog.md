@@ -3,7 +3,7 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v1.9.0 (UNRELEASED)
+## v1.9.0 (2019-07-20)
 
 **Fixes**
 
@@ -17,7 +17,6 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Use the maximum fee scale by default when calculating fee estimates to align with exchange's approach for locking cash.
 - Auto-approve market orders that fall within a pre-configured threshold relative to the reference price or estimated trade value (Resolves [#170](https://github.com/pallidus-fintech/sharekiosk_backend/issues/170)).
 - Add 'All client account numbers' report.
-
 
 ## v1.8.1 (2019-07-09)
 
