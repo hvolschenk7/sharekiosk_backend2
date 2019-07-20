@@ -5,8 +5,8 @@ from django.contrib import admin
 from django.views.generic import TemplateView, RedirectView
 from django.views import defaults as default_views
 
-from atrade_backend.core import error_views
-from atrade_backend.views import about_view
+from sharekiosk_backend.core import error_views
+from sharekiosk_backend.views import about_view
 
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="dashboards:overview"), name="home"),
@@ -15,26 +15,30 @@ urlpatterns = [
     path("admin/", include("admin_honeypot.urls", namespace="admin_honeypot")),
     path(settings.ADMIN_URL, admin.site.urls),
     # User management
-    path("users/", include("atrade_backend.users.urls", namespace="users")),
+    path("users/", include("sharekiosk_backend.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
     # Your stuff: custom urls includes go here
-    path("clients/", include("atrade_backend.clients.urls", namespace="clients")),
+    path("clients/", include("sharekiosk_backend.clients.urls", namespace="clients")),
     path("comments/", include("django_comments.urls")),
     path(
-        "clickatell/", include("atrade_backend.clickatell.urls", namespace="clickatell")
+        "clickatell/",
+        include("sharekiosk_backend.clickatell.urls", namespace="clickatell"),
     ),
     path("explorer/", include("explorer.urls")),
     path(
-        "dashboards/", include("atrade_backend.dashboards.urls", namespace="dashboards")
+        "dashboards/",
+        include("sharekiosk_backend.dashboards.urls", namespace="dashboards"),
     ),
-    path("registry/", include("atrade_backend.registry.urls", namespace="registry")),
-    path("market/", include("atrade_backend.market.urls", namespace="market")),
-    path("fees/", include("atrade_backend.fees.urls", namespace="fees")),
+    path(
+        "registry/", include("sharekiosk_backend.registry.urls", namespace="registry")
+    ),
+    path("market/", include("sharekiosk_backend.market.urls", namespace="market")),
+    path("fees/", include("sharekiosk_backend.fees.urls", namespace="fees")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-handler403 = "atrade_backend.core.error_views.permission_denied"
-handler404 = "atrade_backend.core.error_views.page_not_found"
-handler500 = "atrade_backend.core.error_views.server_error"
+handler403 = "sharekiosk_backend.core.error_views.permission_denied"
+handler404 = "sharekiosk_backend.core.error_views.page_not_found"
+handler500 = "sharekiosk_backend.core.error_views.server_error"
 
 if settings.DEBUG:
     # This allows the error pages to be debugged during development, just visit
@@ -62,4 +66,4 @@ if settings.DEBUG:
 
         urlpatterns = [path("__debug__/", include(debug_toolbar.urls))] + urlpatterns
 
-admin.site.site_header = "A-Trade Backend Administration"
+admin.site.site_header = "ShareKiosk Backend Administration"

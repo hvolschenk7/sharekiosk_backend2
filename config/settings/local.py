@@ -107,7 +107,7 @@ LOGGING = {
         },
         "redis": {
             "level": "INFO",
-            "class": "atrade_backend.core.logging.redis.RedisHandler",
+            "class": "sharekiosk_backend.core.logging.redis.RedisHandler",
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
@@ -125,7 +125,7 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
-        "atrade_backend": {"handlers": ["console"], "level": "DEBUG"},
+        "sharekiosk_backend": {"handlers": ["console"], "level": "DEBUG"},
         REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
         "wtfix": {"level": "DEBUG"},
     },

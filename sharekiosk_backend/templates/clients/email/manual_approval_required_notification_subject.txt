@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans %}A new order requires manual approval{% endblocktrans %}
+{% endautoescape %}

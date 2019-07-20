@@ -1,32 +1,48 @@
 # Changelog
 
-This changelog is used to track all major changes to A-Trade backend.
+This changelog is used to track all major changes to the ShareKiosk backend.
+
+
+## v1.9.0 (2019-07-20)
+
+**Fixes**
+
+- Wait until account has been broker linked (i.e. an `account_id` has been provided) before sending account activation email (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
+- Ignore cents when applying fee table calculations for a particular trade value (Fixes [#169](https://github.com/pallidus-fintech/sharekiosk_backend/issues/169)).
+- Fix calculation of change percentages in dashboard view.
+
+**Enhancements**
+
+- Rename project / repository to utilise the new 'ShareKiosk' branding.
+- Use the maximum fee scale by default when calculating fee estimates to align with exchange's approach for locking cash.
+- Auto-approve market orders that fall within a pre-configured threshold relative to the reference price or estimated trade value (Resolves [#170](https://github.com/pallidus-fintech/sharekiosk_backend/issues/170)).
+- Add 'All client account numbers' report.
 
 ## v1.8.1 (2019-07-09)
 
 **Fixes**
 
-- Fix TypeError in `registry.tasks._is_online()` (Fixes [#165](https://github.com/pallidus-fintech/atrade_backend/issues/165)).
+- Fix TypeError in `registry.tasks._is_online()` (Fixes [#165](https://github.com/pallidus-fintech/sharekiosk_backend/issues/165)).
 
 ## v1.8.0 (2019-07-04)
 
 **Fixes**
 
-- More aggressive retries for Dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/atrade_backend/issues/163)).
+- More aggressive retries for Dramatiq tasks that fail due to errors when interacting with the registry (Resolves [#163](https://github.com/pallidus-fintech/sharekiosk_backend/issues/163)).
 - Add Dramatiq task failure logging for high priority / critical tasks.
 - More sensible limits for retrying market-related Dramatiq tasks.
-- Incorporate upstream fixes in WTFIX v0.12.3 (Fixes [#161](https://github.com/pallidus-fintech/atrade_backend/issues/161)).
+- Incorporate upstream fixes in WTFIX v0.12.3 (Fixes [#161](https://github.com/pallidus-fintech/sharekiosk_backend/issues/161)).
 
 **Enhancements**
 
-- Add filter to `OrderMassStatusRequest` and `TradeCaptureReportRequest` to only request updates for the last four weeks (Resolves [#133](https://github.com/pallidus-fintech/atrade_backend/issues/133)).
+- Add filter to `OrderMassStatusRequest` and `TradeCaptureReportRequest` to only request updates for the last four weeks (Resolves [#133](https://github.com/pallidus-fintech/sharekiosk_backend/issues/133)).
 
 ## v1.7.0 (2019-06-27)
 
 **Fixes**
 
-- Fix AttributeError that occurred when sending some order expiration emails (Fixes [#155](https://github.com/pallidus-fintech/atrade_backend/issues/155)).
-- Fix date range selection for doing cash Transaction reconciliations (Fixes [#157](https://github.com/pallidus-fintech/atrade_backend/issues/157)).
+- Fix AttributeError that occurred when sending some order expiration emails (Fixes [#155](https://github.com/pallidus-fintech/sharekiosk_backend/issues/155)).
+- Fix date range selection for doing cash Transaction reconciliations (Fixes [#157](https://github.com/pallidus-fintech/sharekiosk_backend/issues/157)).
 
 **Enhancements**
 
@@ -42,7 +58,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Fixes**
 
-- Generating a statement for a Client for which Holdings has not been pulled yet no longer raises an exception (Fixes [#153](https://github.com/pallidus-fintech/atrade_backend/issues/153)).
+- Generating a statement for a Client for which Holdings has not been pulled yet no longer raises an exception (Fixes [#153](https://github.com/pallidus-fintech/sharekiosk_backend/issues/153)).
 
 **Fixes**
 
@@ -64,14 +80,14 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Enhancements**
 
-- Distinguish between order cancellations and order expiration when sending status change notification emails (Resolves [#101](https://github.com/pallidus-fintech/atrade_backend/issues/101)).
+- Distinguish between order cancellations and order expiration when sending status change notification emails (Resolves [#101](https://github.com/pallidus-fintech/sharekiosk_backend/issues/101)).
 - Now sends a notification SMS when an order expires.
 - Changed `api/v1/portfolio/` API to include portfolio totals.
 
 **Fixes**
 
 - Ensure that 'environment' variable is set for Sentry errors that are logged via Dramatiq.
-- Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/atrade_backend/issues/150)).
+- Some minor UI layout changes for mobile devices (Fixes [#150](https://github.com/pallidus-fintech/sharekiosk_backend/issues/150)).
 - Align searchable fields on 'FIC Inbox' page with those on 'Clients' page.
 - Fix issue where Client ID number was not being rendered in the Client header on iPhone devices.
 - Change sort order of Client records in 'FIC Inbox' so that the most recent registration appears at the top.
@@ -89,11 +105,11 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Fixes**
 
-- Fix rendering of loader spinner in Safari (Fixes [#26](https://github.com/pallidus-fintech/atrade_backend/issues/26)).
-- Only allow manual syncing with registry if Client account has been broker-linked already. (Fixes [#145](https://github.com/pallidus-fintech/atrade_backend/issues/145)).
-- Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/atrade_backend/issues/142)).
+- Fix rendering of loader spinner in Safari (Fixes [#26](https://github.com/pallidus-fintech/sharekiosk_backend/issues/26)).
+- Only allow manual syncing with registry if Client account has been broker-linked already. (Fixes [#145](https://github.com/pallidus-fintech/sharekiosk_backend/issues/145)).
+- Fix releasing of locked shares / cash when cancelling orders that were submitted on prior days (Fixes [#142](https://github.com/pallidus-fintech/sharekiosk_backend/issues/142)).
 - Generated a new, simplified, favicon icon set.
-- Fix order cancellations not being processed if submitted after hours (Fixes [#147](https://github.com/pallidus-fintech/atrade_backend/issues/147)).
+- Fix order cancellations not being processed if submitted after hours (Fixes [#147](https://github.com/pallidus-fintech/sharekiosk_backend/issues/147)).
 
 ## v1.4.0 (2019-06-18)
 
@@ -109,12 +125,12 @@ This changelog is used to track all major changes to A-Trade backend.
 
 **Fixes**
 
-- Fix authorisation object name (Fixes [#138](https://github.com/pallidus-fintech/atrade_backend/issues/138)).
+- Fix authorisation object name (Fixes [#138](https://github.com/pallidus-fintech/sharekiosk_backend/issues/138)).
 
 **Enhancements**
 
 - Add badges and icons for highlighting failed market orders.
-- Sort market orders by creation timestamp (Resolves [#139](https://github.com/pallidus-fintech/atrade_backend/issues/139)).
+- Sort market orders by creation timestamp (Resolves [#139](https://github.com/pallidus-fintech/sharekiosk_backend/issues/139)).
 
 ## v1.2.0 (2019-06-18)
 
@@ -122,7 +138,7 @@ This changelog is used to track all major changes to A-Trade backend.
 
 - Add support for injecting proprietary Argo tags in 'login' FIX admin message.
 - Add 'about' page and references to 'ShareKiosk' engine on landing page.
-- Add ability to submit cancellation requests and approvals for failed orders (Resolves [#136](https://github.com/pallidus-fintech/atrade_backend/issues/136)).
+- Add ability to submit cancellation requests and approvals for failed orders (Resolves [#136](https://github.com/pallidus-fintech/sharekiosk_backend/issues/136)).
 
 ## v1.1.0 (2019-06-15)
 

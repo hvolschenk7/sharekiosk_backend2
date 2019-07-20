@@ -1,5 +1,5 @@
 [run]
-include = atrade_backend/*
+include = sharekiosk_backend/*
 omit = *migrations*, *tests*
 # django_code_coverage does not seem to work? Always shows template coverage as 0%.
 #plugins =

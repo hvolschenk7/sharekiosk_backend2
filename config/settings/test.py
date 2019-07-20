@@ -73,7 +73,7 @@ DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.stub.StubBroker",
     "OPTIONS": {},
     "MIDDLEWARE": [
-        "atrade_backend.taskapp.middleware.LoggingMiddleware",
+        "sharekiosk_backend.taskapp.middleware.LoggingMiddleware",
         "dramatiq.middleware.AgeLimit",
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",
@@ -82,6 +82,14 @@ DRAMATIQ_BROKER = {
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ],
 }
+
+AUTO_APPROVE_PRICE_THRESHOLD = (
+    0
+)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
+
+AUTO_APPROVE_VALUE_THRESHOLD = (
+    0
+)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
 
 STATIC_URL_PREFIX = (
     "http://localhost:8000"

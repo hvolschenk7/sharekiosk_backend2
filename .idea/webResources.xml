@@ -6,6 +6,7 @@
         <entryData>
           <resourceRoots>
             <path value="file://$PROJECT_DIR$/atrade_backend/static" />
+            <path value="file://$PROJECT_DIR$/sharekiosk_backend/static" />
           </resourceRoots>
         </entryData>
       </entry>

@@ -1,0 +1,587 @@
+from decimal import Decimal
+
+from django.db import models
+from django.db.models import Sum, Min
+from django.utils.functional import cached_property
+from django.utils.translation import ugettext_lazy as _
+from model_utils import Choices
+from model_utils.models import TimeStampedModel
+
+from sharekiosk_backend.core import utils
+from sharekiosk_backend.core.validators import isdigit
+from sharekiosk_backend.market.models import Security
+from sharekiosk_backend.registry.queries import HoldingsQueryset
+
+
+class Holdings(TimeStampedModel):
+    STATUS_CHOICES = Choices(
+        (0, _("Disabled (inactive)")),
+        (1, _("Enabled (active)")),
+        (2, _("Liquidation only")),
+    )
+
+    CASH_SYMBOL = "CashFund"
+
+    account_id = models.CharField(
+        _("registry broker account ID"),
+        max_length=36,
+        db_index=True,
+        validators=[isdigit],
+        help_text=_(
+            "The unique broker account identifier that was assigned by the registry."
+        ),
+    )
+
+    client_id = models.CharField(
+        _("registry client ID"),
+        max_length=36,
+        validators=[isdigit],
+        help_text=_("The unique client identifier that was assigned by the registry."),
+    )
+
+    broker_id = models.CharField(
+        _("registry broker ID"),
+        max_length=36,
+        help_text=_(
+            "The registry-issued identifier of the brokerage firm that the account belongs to."
+        ),
+    )
+
+    last_update_time = models.DateTimeField(
+        _("last update time"),
+        help_text=_("Last time the account was updated by the registry."),
+    )
+
+    status = models.IntegerField(
+        _("account status"),
+        choices=STATUS_CHOICES,
+        default=0,
+        help_text=_(
+            "Status of this account (e.g. active, inactive, liquidation only)."
+        ),
+    )
+
+    cash_balance = models.DecimalField(
+        _("total cash"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total cash balance."),
+    )
+
+    available_cash = models.DecimalField(
+        _("available cash"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total cash available."),
+    )
+
+    locked_cash = models.DecimalField(
+        _("locked cash"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total locked cash (unavailable)."),
+    )
+
+    # DO NOT USE!!!
+    # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
+    # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
+    # between Holdings and Transaction instances.
+    registry_security_id = models.CharField(
+        _("registry security ID"),
+        max_length=36,
+        help_text=_("Unique security identifier assigned by the registry."),
+    )
+
+    symbol = models.CharField(_("symbol"), max_length=36, help_text=_("Asset name."))
+
+    security_balance = models.DecimalField(
+        _("security balance"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total security holding (available + locked)."),
+    )
+
+    available_security = models.DecimalField(
+        _("available securities"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Available security holding."),
+    )
+
+    locked_security = models.DecimalField(
+        _("locked securities"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Unavailable (locked) security holding."),
+    )
+
+    objects = HoldingsQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("holdings")
+        verbose_name_plural = _("holdings")
+        unique_together = ("account_id", "client_id", "broker_id", "symbol")
+
+    @cached_property
+    def security_id(self):
+        try:
+            return Security.objects.values_list("id", flat=True).get(symbol=self.symbol)
+        except Security.DoesNotExist as e:
+            if self.is_cash:
+                raise TypeError("Cash holdings do not have a security ID.")
+            else:
+                raise e
+
+    @property
+    def is_cash(self):
+        return self.symbol == self.CASH_SYMBOL
+
+    @property
+    def is_security(self):
+        return not self.is_cash
+
+    @property
+    def balance(self):
+        if self.is_security:
+            return self.security_balance
+        else:
+            return self.cash_balance
+
+    @property
+    def broker_balance(self):
+        # TODO: Also update broker balances based on trades?
+        return self.balance
+
+    @property
+    def available(self):
+        if self.is_security:
+            return self.available_security
+        else:
+            return self.available_cash
+
+    @property
+    def broker_available(self):
+        return self.available - self.broker_locked
+
+    @property
+    def locked(self):
+        if self.is_security:
+            return self.locked_security
+        else:
+            return self.locked_cash
+
+    @cached_property
+    def broker_locked(self):
+        if self.is_security:
+            return (
+                self._get_new_sells_quantity_shares()
+                - self._get_recently_cancelled_sells_quantity_shares()
+            )
+        else:
+            return (
+                self._get_new_buys_quantity_cash()
+                - self._get_recently_cancelled_buys_quantity_cash()
+            )
+
+    @classmethod
+    def get_opening_cash_balance(cls, account_id):
+        """
+        WORKAROUND: Use current holdings and transaction log to calculate the opening cash balances for the given
+        Client account_id
+
+        :param account_id: The account_id of the Client to calculate the opening balances for.
+        :return: a dictionary of Security IDs and their corresponding opening balances.
+        """
+        total_cash_transactions = Transaction.objects.filter(
+            account_id=account_id, symbol=Transaction.CASH_SYMBOL
+        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        try:
+            current_cash = cls.objects.get_cash_holdings(account_id).cash_balance
+        except Holdings.DoesNotExist:
+            return None
+
+        return abs(current_cash - total_cash_transactions)
+
+    @classmethod
+    def get_opening_holdings_balances(cls, account_id):
+        """
+        WORKAROUND: Use current holdings and transaction log to calculate the opening balances for the given
+        Client account_id
+
+        :param account_id: The account_id of the Client to calculate the opening balances for.
+        :return: a dictionary of Security IDs and their corresponding opening balances.
+        """
+        client_transactions = (
+            Transaction.objects.filter(account_id=account_id)
+            .exclude(symbol=Transaction.CASH_SYMBOL)
+            .values("symbol")
+            .annotate(quantity=Sum("quantity"))
+        )
+
+        current_holdings = cls.objects.get_security_holdings(account_id).values(
+            "symbol", "security_balance"
+        )
+
+        opening_balances = {}
+
+        for holdings in current_holdings:
+            security_id = Security.objects.values_list("id", flat=True).get(
+                symbol=holdings["symbol"]
+            )
+
+            opening_balances[security_id] = holdings["security_balance"]
+
+        for total_traded in client_transactions:
+            security_id = Security.objects.values_list("id", flat=True).get(
+                security_desc=total_traded["symbol"]
+            )
+
+            current_balance = opening_balances.get(security_id, Decimal(0.00))
+            opening_balance = abs(current_balance - total_traded["quantity"])
+            opening_balances[security_id] = opening_balance
+
+        return opening_balances
+
+    @classmethod
+    def get_holdings_balance_at_date(cls, account_id, security_id, date):
+        opening_balance = cls.get_opening_holdings_balances(account_id).get(
+            security_id, Decimal(0.00)
+        )
+
+        traded_to_date = Transaction.get_trade_quantities_to_date(account_id, date).get(
+            security_id, Decimal(0.00)
+        )
+
+        return utils.round_decimal(opening_balance + traded_to_date, decimals=0)
+
+    @classmethod
+    def get_last_synced(cls, account_id):
+        holdings = Holdings.objects.filter(account_id=account_id)
+        return holdings.aggregate(Min("modified"))["modified__min"]
+
+    def _get_new_sells_quantity_shares(self):
+        """
+        :return: The quantity of shares that have been locked as part of new sell orders.
+        """
+        from sharekiosk_backend.clients.models import MarketOrder
+
+        new_sells = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            security_id=self.security_id,
+            created__gte=self.last_update_time,
+        )
+
+        if new_sells.count() == 0:
+            return Decimal(0.00)
+
+        total_locked = Decimal(0.00)
+        for new_sell in new_sells:
+
+            if new_sell.status in MarketOrder.INACTIVE_STATES:
+                # Inactive state: pro-rate quantity_filled
+                total_locked += new_sell.quantity_filled
+
+            else:
+                # Active: lock all of quantity
+                total_locked += new_sell.quantity
+
+        return total_locked
+
+    def _get_recently_cancelled_sells_quantity_shares(self):
+        """
+        :return: The quantity of shares that can be released due to orders that have been cancelled since we last
+        pulled holdings.
+        """
+        from sharekiosk_backend.clients.models import MarketOrder
+
+        cancelled_sells = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.sell,
+            security_id=self.security_id,
+            status=MarketOrder.STATUS_CHOICES.cancelled,
+            transact_time__gte=self.last_update_time,
+        )
+
+        if cancelled_sells.count() == 0:
+            return Decimal(0.00)
+
+        total_released = Decimal(0.00)
+        for cancelled_sell in cancelled_sells:
+            total_released += cancelled_sell.quantity - cancelled_sell.quantity_filled
+
+        return total_released
+
+    def _get_new_buys_quantity_cash(self):
+        """
+        :return: The amount of cash that has been locked as part of new buy orders
+        """
+        from sharekiosk_backend.clients.models import MarketOrder
+
+        new_buys = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            created__gte=self.last_update_time,
+        )
+
+        if new_buys.count() == 0:
+            return Decimal(0.00)
+
+        total_locked = Decimal(0.00)
+        for new_buy in new_buys:
+
+            if new_buy.status in MarketOrder.INACTIVE_STATES:
+                # Inactive state: pro-rate quantity_filled
+                total_locked += new_buy.trade_value_estimate * (
+                    new_buy.quantity_filled / new_buy.quantity
+                )
+
+            else:
+                # Active: lock all of quantity
+                total_locked += new_buy.trade_value_estimate
+
+        return total_locked
+
+    def _get_recently_cancelled_buys_quantity_cash(self):
+        """
+        :return: The amount of cash that can be released due to orders that have been cancelled since we last
+        pulled holdings.
+        """
+        from sharekiosk_backend.clients.models import MarketOrder
+        from sharekiosk_backend.market.models_import_conflicts import (
+            ExecutionReport,
+            Fee,
+        )
+
+        cancelled_buys = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            status=MarketOrder.STATUS_CHOICES.cancelled,
+            transact_time__gte=self.last_update_time,
+        )
+
+        if cancelled_buys.count() == 0:
+            return Decimal(0.00)
+
+        total_released = Decimal(0.00)
+        for cancelled_buy in cancelled_buys:
+
+            partial_fills = cancelled_buy.execution_reports.values_list(
+                "id", "last_quantity", "last_price"
+            ).filter(
+                status=ExecutionReport.STATUS_CHOICES.partially_filled,
+                exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+            )
+
+            partial_fill_ids = []
+            fill_costs = Decimal(0.00)
+
+            for partial_fill in partial_fills:
+                partial_fill_ids.append(partial_fill[0])
+                fill_costs += partial_fill[1] * partial_fill[2] / 100
+
+            total_fees = Decimal(0.00)
+            if partial_fill_ids:
+                total_fees = Fee.objects.filter(
+                    execution_report_id__in=partial_fill_ids
+                ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+
+            fill_costs += total_fees
+            total_released += cancelled_buy.trade_value_estimate - fill_costs
+
+        return total_released
+
+    def __str__(self):
+        if self.is_cash:
+            return (
+                f"Cash - "
+                f"{format(self.available_cash, '.2f')} / "
+                f"{format(self.locked_cash, '.2f')} / "
+                f"{format(self.cash_balance, '.2f')}"
+            )
+        else:
+            return (
+                f"{self.symbol} - "
+                f"{format(self.available_security, '.2f')} / "
+                f"{format(self.locked_security, '.2f')} / "
+                f"{format(self.security_balance, '.2f')}"
+            )
+
+
+class Transaction(TimeStampedModel):
+    TYPE_CHOICES = Choices(
+        (1, "inflow", _("Inflow")),
+        (2, "outflow", _("Outflow")),
+        (3, "switch", _("Switch")),
+        (4, "transfer", _("Transfer")),
+        (8, "off_market_transfer", _("Off-market transfer")),
+    )
+
+    REPORTING_CODE_CHOICES = Choices(
+        ("Redemption", "redemption", _("Redemption")),
+        ("Investment", "investment", _("Investment")),
+        ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
+        (
+            "Broker Administration Fee",
+            "broker_admin_fee",
+            _("Broker Administration Fee"),
+        ),
+        ("Client Transfer In", "transfer_in", _("Client Transfer In")),
+        ("Client Transfer Out", "transfer_out", _("Client Transfer Out")),
+        (
+            "Off Market Transafer In",
+            "off_market_in",
+            _("Off Market Transfer In"),
+        ),  # Typo in registry API
+        (
+            "Off Market Transafer Out",
+            "off_market_out",
+            _("Off Market Transfer Out"),
+        ),  # Typo in registry API
+    )
+
+    CASH_SYMBOL = "Cash Fund"
+
+    account_id = models.CharField(
+        _("registry broker account ID"),
+        max_length=36,
+        db_index=True,
+        validators=[isdigit],
+        help_text=_(
+            "The unique broker account identifier that was assigned by the registry."
+        ),
+    )
+
+    client_id = models.CharField(
+        _("registry client ID"),
+        max_length=36,
+        validators=[isdigit],
+        help_text=_("The unique client identifier that was assigned by the registry."),
+    )
+
+    broker_id = models.CharField(
+        _("registry broker ID"),
+        max_length=36,
+        help_text=_(
+            "The exchange-issued identifier of the brokerage firm that the account belongs to."
+        ),
+    )
+
+    broker_rep_id = models.CharField(
+        _("registry broker representative ID"),
+        max_length=36,
+        blank=True,
+        help_text=_(
+            "The exchange-issued identifier of the broker representative associated with the transaction."
+        ),
+    )
+
+    last_update_time = models.DateTimeField(
+        _("last update time"),
+        help_text=_("Last time the account was updated by the registry."),
+    )
+
+    # DO NOT USE!!!
+    # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
+    # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
+    # between Holdings and Transaction instances.
+    registry_security_id = models.CharField(
+        _("registry security ID"),
+        max_length=36,
+        help_text=_("Unique security identifier assigned by the registry."),
+    )
+
+    symbol = models.CharField(_("symbol"), max_length=150, help_text=_("Asset name."))
+
+    transaction_type = models.IntegerField(
+        _("transaction type"),
+        choices=TYPE_CHOICES,
+        help_text=_("The registry code for the transaction type processed."),
+    )
+
+    reporting_code = models.CharField(
+        _("reporting code"),
+        max_length=36,
+        choices=REPORTING_CODE_CHOICES,
+        help_text=_("The registry description code for the transaction processed."),
+    )
+
+    description = models.CharField(
+        _("description"),
+        max_length=50,
+        help_text=_("The description of the transaction processed."),
+    )
+
+    date = models.DateTimeField(_("date"), help_text=_("The date of the transaction."))
+
+    quantity = models.DecimalField(
+        _("quantity"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Indicates the transaction size."),
+    )
+
+    price = models.DecimalField(
+        _("price"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Indicates the price at which the transaction was processed."),
+    )
+
+    trade_id = models.CharField(
+        _("trade ID"),
+        max_length=36,
+        blank=True,  # No trade ID provided for interest allocations, off-market trades, etc.
+        help_text=_(
+            "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
+            "will be provided."
+        ),
+    )
+
+    @classmethod
+    def get_cash_balance_on_date(cls, account_id, at_date):
+        transactions_to_date = cls.objects.filter(
+            account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
+        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        cash_balance = Holdings.get_opening_cash_balance(account_id) or Decimal(0.00)
+        return cash_balance + transactions_to_date
+
+    @classmethod
+    def get_trade_quantities_to_date(cls, account_id, date):
+
+        traded_to_date = (
+            cls.objects.filter(account_id=account_id, date__lt=date)
+            .exclude(symbol=Transaction.CASH_SYMBOL)
+            .values("symbol")
+            .annotate(quantity=Sum("quantity"))
+        )
+
+        # Convert keys to security IDs
+        traded_to_date = {
+            Security.objects.values_list("id", flat=True).get(
+                security_desc=transaction["symbol"]
+            ): transaction["quantity"]
+            for transaction in traded_to_date
+        }
+
+        return traded_to_date
+
+    @classmethod
+    def get_last_synced(cls, account_id):
+        transactions = Transaction.objects.filter(account_id=account_id)
+        return transactions.aggregate(Min("modified"))["modified__min"]
+
+    class Meta:
+        verbose_name = _("transaction")
+        verbose_name_plural = _("transactions")
+        unique_together = (
+            "account_id",
+            "client_id",
+            "broker_id",
+            "symbol",
+            "description",
+            "date",
+            "trade_id",
+        )

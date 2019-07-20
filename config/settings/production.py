@@ -16,6 +16,11 @@ CSRF_TRUSTED_ORIGINS = [
     "backend.atrade.co.za",
 ]
 
+# EMAIL
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#email-subject-prefix
+EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[ShareKiosk Backend]")
+
 # django-rest-framework
 # ------------------------------------------------------------------------------
 # https://www.django-rest-framework.org/api-guide/throttling/#setting-the-throttling-policy

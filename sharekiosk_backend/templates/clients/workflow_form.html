@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static compress %}
+{% load crispy_forms_tags %}
+{% load comments workflow_comments %}
+
+{% block title %}
+    {% if object %}
+        Client: {{ object.id }}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    {% include "clients/client_header.html" %}
+    <div class="card">
+        <div class="card-body">
+            <div class="float-right">
+                <div class="float-left" id="clickatell"><a href="https://portal.clickatell.com/#/" target="_blank">Balance:</a></div>
+                <span id="account_balance" class="ml-1"></span>
+            </div>
+            <h5 class="card-title">ID Verification</h5>
+            <span class="card-text">
+                <div class="form-row">
+                    <label class="col-sm-3" for="email"><strong>Email:</strong></label>
+                    <span class="col-sm-9">
+                        <span class="mr-1 align-baseline icon icon-email text-secondary"></span><a id="email" href="mailto:{{ object.juristic_person.contact.email_address }}?subject=Broker service desk feedback">{{ object.juristic_person.contact.email_address }}</a>
+                    </span>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="phone"><strong>Phone:</strong></label>
+                    <span class="col-sm-9">
+                        <span id="phone" class="mr-1 align-baseline icon icon-mobile text-secondary"></span>{{ object.juristic_person.contact.cell_phone.as_international }}
+                        {% if object.juristic_person.contact.home_phone %}<span class="ml-1 mr-1 align-baseline icon icon-old-phone text-secondary"> (h)</span>{{ object.juristic_person.contact.home_phone.as_international }}{% endif %}
+                        {% if object.juristic_person.contact.work_phone %}<span class="ml-1 mr-1 align-baseline icon icon-old-phone text-secondary"> (w)</span>{{ object.juristic_person.contact.work_phone.as_international }}{% endif %}
+                    </span>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="bank"><strong>Bank:</strong></label>
+                    <span class="col-sm-9">
+                        <span id="bank">{{ object.juristic_person.bank_account.bank_name }}</span>
+                    </span>
+                </div>
+                <div class="form-row">
+                    <label class="col-sm-3" for="address"><strong>Street address:</strong></label>
+                    <span class="col-sm-9">
+                        <span id="address" class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.residential_address }}
+                    </span>
+                </div>
+                {% if object.user.secret_question %}
+                    <div class="form-row">
+                        <label class="col-sm-3" for="secret"><strong>Verification question:</strong></label>
+                        <span id="secret">{{ object.user.secret_question }} - {{ object.user.secret_answer }}</span>
+                    </div>
+                {% endif %}
+            </span>
+            <div class="form-group float-right">
+                <a id="otp-button" href="#" role="button" onclick="workflow.sendOTP('{{ object.uuid }}');" class="btn btn-primary{% if not perms.comments.add_workflowcomment %} disabled" aria-disabled="true"{% endif %}">
+                    <div id="otp_button-text" class="float-left">Send OTP</div>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% if perms.comments.add_workflowcomment %}
+        <div id="add_comment-form" class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Workflow notes</h5>
+                {% render_comment_form for object %}
+            </div>
+        </div>
+    {% endif %}
+    <div class="row my-4">
+        <div class="col">
+            <div class="hr-divider pt-3 pb-3">
+                <h3 class="hr-divider-content hr-divider-heading">
+                    Workflow history
+                </h3>
+            </div>
+        </div>
+    </div>
+    {% render_workflow_comment_list for object %}
+</div>
+
+{% endblock content %}
+
+{% block javascript %}
+    {% compress js %}
+        <script src="{% static 'js/clients/workflow_form.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+        // Alias for $(document).ready()
+        $(function () {
+            // Retrieve the current account balance as soon as the page has loaded.
+            workflow.getBalance()
+        })
+    </script>
+
+{% endblock javascript %}

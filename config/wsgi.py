@@ -1,5 +1,5 @@
 """
-WSGI config for A-Trade Backend project.
+WSGI config for ShareKiosk Backend project.
 
 This module contains the WSGI application used by Django's development server
 and any production WSGI deployments. It should expose a module-level variable
@@ -23,16 +23,16 @@ from django.db.backends.signals import connection_created
 from django.dispatch import receiver
 
 # This allows easy placement of apps within the interior
-# atrade_backend directory.
+# sharekiosk_backend directory.
 app_path = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir)
 )
-sys.path.append(os.path.join(app_path, "atrade_backend"))
+sys.path.append(os.path.join(app_path, "sharekiosk_backend"))
 
 
 ROOT_DIR = Path(__file__).parents[
     1
-]  # (atrade_backend/config/wsgi.py - 2 = atrade_backend/)
+]  # (sharekiosk_backend/config/wsgi.py - 2 = sharekiosk_backend/)
 
 env_path = Path(ROOT_DIR) / ".env"
 load_dotenv(dotenv_path=env_path)

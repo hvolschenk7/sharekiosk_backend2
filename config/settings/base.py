@@ -11,9 +11,9 @@ from pathlib import Path  # python3 only
 
 ROOT_DIR = Path(__file__).parents[
     2
-]  # (atrade_backend/config/settings/base.py - 2 = atrade_backend/)
+]  # (sharekiosk_backend/config/settings/base.py - 2 = sharekiosk_backend/)
 
-APPS_DIR = Path(ROOT_DIR) / "atrade_backend"
+APPS_DIR = Path(ROOT_DIR) / "sharekiosk_backend"
 
 env_path = Path(ROOT_DIR) / ".env"
 load_dotenv(dotenv_path=env_path)
@@ -46,7 +46,7 @@ LOCALE_PATHS = [Path(ROOT_DIR) / "locale"]
 # Use pgbouncer for connection pools - https://pgbouncer.github.io/usage.html
 DATABASES = {
     "default": {
-        "NAME": "atrade_backend",
+        "NAME": "sharekiosk_backend",
         "USER": "postgres",
         "PASSWORD": "P05tgr35",
         "HOST": "127.0.0.1",
@@ -127,7 +127,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 SHARED_APPS = (
     "django_dramatiq",
     "django_tenants",  # Mandatory
-    "atrade_backend.brokers",  # The app that the tenant model resides in
+    "sharekiosk_backend.brokers",  # The app that the tenant model resides in
     # Django apps
     # -------------------------------------------------------------------------
     # https://github.com/Corvia/django-tenant-users#basic-settings
@@ -161,17 +161,17 @@ SHARED_APPS = (
     "cachalot",
     # Local apps
     # -------------------------------------------------------------------------
-    "atrade_backend.taskapp",
-    "atrade_backend.core",
-    "atrade_backend.zanibal",
-    "atrade_backend.dashboards",
-    "atrade_backend.clickatell",
-    "atrade_backend.users",
-    "atrade_backend.clients",
-    "atrade_backend.comments",
-    "atrade_backend.registry",
-    "atrade_backend.fees",
-    "atrade_backend.market",
+    "sharekiosk_backend.taskapp",
+    "sharekiosk_backend.core",
+    "sharekiosk_backend.zanibal",
+    "sharekiosk_backend.dashboards",
+    "sharekiosk_backend.clickatell",
+    "sharekiosk_backend.users",
+    "sharekiosk_backend.clients",
+    "sharekiosk_backend.comments",
+    "sharekiosk_backend.registry",
+    "sharekiosk_backend.fees",
+    "sharekiosk_backend.market",
 )
 
 TENANT_APPS = (
@@ -193,11 +193,11 @@ TENANT_APPS = (
     "explorer",
     # Local apps
     # -------------------------------------------------------------------------
-    "atrade_backend.users",
-    "atrade_backend.clients",
-    "atrade_backend.comments",
-    "atrade_backend.registry",
-    "atrade_backend.fees",
+    "sharekiosk_backend.users",
+    "sharekiosk_backend.clients",
+    "sharekiosk_backend.comments",
+    "sharekiosk_backend.registry",
+    "sharekiosk_backend.fees",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [
@@ -208,12 +208,12 @@ TENANT_MODEL = "brokers.Broker"
 TENANT_DOMAIN_MODEL = "brokers.Domain"
 
 # https://django-contrib-comments.readthedocs.io/en/latest/custom.html#customizing-the-comments-framework
-COMMENTS_APP = "atrade_backend.comments"
+COMMENTS_APP = "sharekiosk_backend.comments"
 
 # MIGRATIONS
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#migration-modules
-MIGRATION_MODULES = {"sites": "atrade_backend.contrib.sites.migrations"}
+MIGRATION_MODULES = {"sites": "sharekiosk_backend.contrib.sites.migrations"}
 
 # AUTHENTICATION
 # ------------------------------------------------------------------------------
@@ -362,8 +362,8 @@ MANAGERS = ADMINS
 # django-allauth
 # ------------------------------------------------------------------------------
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
-ACCOUNT_ADAPTER = "atrade_backend.users.adapters.AccountAdapter"
-SOCIALACCOUNT_ADAPTER = "atrade_backend.users.adapters.SocialAccountAdapter"
+ACCOUNT_ADAPTER = "sharekiosk_backend.users.adapters.AccountAdapter"
+SOCIALACCOUNT_ADAPTER = "sharekiosk_backend.users.adapters.SocialAccountAdapter"
 ACCOUNT_ALLOW_REGISTRATION = bool(
     strtobool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", "True"))
 )
@@ -383,8 +383,8 @@ ACCOUNT_PRESERVE_USERNAME_CASING = (
 ACCOUNT_USERNAME_MIN_LENGTH = 6
 
 ACCOUNT_FORMS = {
-    "reset_password": "atrade_backend.users.forms.ResetUserPasswordForm",  # Custom form that can be used in APIs.
-    "signup": "atrade_backend.users.forms.SignupForm",
+    "reset_password": "sharekiosk_backend.users.forms.ResetUserPasswordForm",  # Custom form that can be used in APIs.
+    "signup": "sharekiosk_backend.users.forms.SignupForm",
 }
 
 # django-compressor
@@ -399,12 +399,12 @@ STATICFILES_FINDERS += ["compressor.finders.CompressorFinder"]
 REST_FRAMEWORK = {
     # https://www.django-rest-framework.org/api-guide/permissions/#permissions
     "DEFAULT_PERMISSION_CLASSES": (
-        "atrade_backend.core.api.permissions.IsAuthenticatedSuperUser",
+        "sharekiosk_backend.core.api.permissions.IsAuthenticatedSuperUser",
     ),
     # https://www.django-rest-framework.org/api-guide/filtering/#setting-filter-backends
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     # https://www.django-rest-framework.org/api-guide/settings/#exception_handler
-    "EXCEPTION_HANDLER": "atrade_backend.core.views.exception_handler",
+    "EXCEPTION_HANDLER": "sharekiosk_backend.core.views.exception_handler",
 }
 
 # Your stuff...
@@ -445,7 +445,7 @@ DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.redis.RedisBroker",
     "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_QUEUE_URL)},
     "MIDDLEWARE": [
-        "atrade_backend.taskapp.middleware.LoggingMiddleware",
+        "sharekiosk_backend.taskapp.middleware.LoggingMiddleware",
         "dramatiq.middleware.AgeLimit",
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",
@@ -458,6 +458,16 @@ DRAMATIQ_BROKER = {
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
 EX_DESTINATION = os.getenv("EX_DESTINATION", "4AXT Showcase")
+
+MAX_FEE_OVERRIDE = os.getenv("MAX_FEE_OVERRIDE", True)
+
+AUTO_APPROVE_PRICE_THRESHOLD = os.getenv(
+    "AUTO_APPROVE_PRICE_THRESHOLD", 0.05
+)  # 5 percent. Set to '-1' to auto-approve without checking the price variance.
+
+AUTO_APPROVE_VALUE_THRESHOLD = os.getenv(
+    "AUTO_APPROVE_VALUE_THRESHOLD", 50_000
+)  # R 50 000. Set to '-1' to auto-approve without checking the total trade value.
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
