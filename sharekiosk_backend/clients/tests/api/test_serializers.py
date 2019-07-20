@@ -36,7 +36,6 @@ from sharekiosk_backend.clients.tests.factories import (
     ClientGroupFixtureFactory,
     IdentifierTypeFixtureFactory,
 )
-from sharekiosk_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientSerializerV1,
     ContactSerializerV1,
@@ -356,7 +355,7 @@ class TestIndividualSerializerV1:
         serializer = IndividualSerializerV1(individual)
 
         date = datetime.datetime.now(tz=pytz.timezone("Africa/Lagos"))
-        timestamp = int(date.timestamp()) * 1000
+        timestamp = int(date.timestamp())
 
         data = serializer.flat_data
         data["birthDate"] = timestamp
@@ -373,18 +372,6 @@ class TestIndividualSerializerV1:
         )
 
         assert serializer.to_representation(individual)["identifierType"] == "I"
-
-    def test_to_representation_converts_date_of_birth_to_timestamp(self):
-        IdentifierTypeFixtureFactory.create(index=2)
-
-        serializer = IndividualSerializerV1()
-        individual = IndividualFactory.build(
-            identifier_type=IdentifierType.objects.get(type="Identity document")
-        )
-
-        assert serializer.to_representation(individual)[
-            "birthDate"
-        ] == get_zanibal_timestamp_from_date(individual.date_of_birth)
 
 
 class TestCompanySerializerV1:
@@ -632,7 +619,7 @@ class TestClientSerializerV1:
 
     def test_to_internal_value_pre_sets_date_delimiter_to_today(self):
         date = timezone.now()
-        timestamp = int(date.timestamp()) * 1000
+        timestamp = int(date.timestamp())
 
         serializer = ClientSerializerV1(IndividualClientFactory.build())
         data = serializer.data
@@ -649,7 +636,6 @@ class TestClientSerializerV1:
         serializer = ClientSerializerV1(client)
 
         data = serializer.to_representation(client)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
         assert data["active"] is True
 
     def test_to_representation_sets_active_to_false_if_end_date(self):
@@ -657,7 +643,6 @@ class TestClientSerializerV1:
         serializer = ClientSerializerV1(client)
 
         data = serializer.to_representation(client)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
         assert data["active"] is False
 
     def test_to_representation_sets_legacy_fields(self):

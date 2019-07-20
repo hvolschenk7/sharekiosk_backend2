@@ -1396,7 +1396,7 @@ class TestMarketOrder:
         assert order.status == MarketOrder.STATUS_CHOICES.pending_cancel
         assert order.transact_time == transact_time
 
-    def test_clean_no_holdings_fails_validation(self):
+    def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         with pytest.raises(ValidationError):
             proto_client_company = CompanyClientFactory.create()
             security = SecurityFactory.create()

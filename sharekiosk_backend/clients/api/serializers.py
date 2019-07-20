@@ -1,7 +1,9 @@
 import base64
 import datetime
+import time
 
 import phonenumbers
+import pytz
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import EMPTY_VALUES
 from django.utils import timezone
@@ -23,10 +25,6 @@ from sharekiosk_backend.core.forms import NestedModelForm
 from sharekiosk_backend.core.utils import rec_merge
 from sharekiosk_backend.core.validators import isdigit
 from sharekiosk_backend.market.models import FIXOrderMixin
-from sharekiosk_backend.zanibal.utils import (
-    get_date_from_zanibal_timestamp,
-    get_zanibal_timestamp_from_date,
-)
 from ...clients import models
 from ...clients.models import (
     JuristicPersonMixin,
@@ -804,11 +802,13 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             pass
 
         try:
-            ret["date_of_birth"] = get_date_from_zanibal_timestamp(ret["date_of_birth"])
+            ret["date_of_birth"] = datetime.datetime.fromtimestamp(
+                ret["date_of_birth"]
+            ).date()
         except KeyError:
             # Date of birth not set, ignore.
             pass
-        except ValueError as e:
+        except TypeError as e:
             if isinstance(ret["date_of_birth"], datetime.date):
                 # Already a date
                 pass
@@ -824,7 +824,10 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             instance.identifier_type.type
         )
 
-        ret["birthDate"] = get_zanibal_timestamp_from_date(instance.date_of_birth)
+        dt = datetime.datetime.combine(
+            instance.date_of_birth, datetime.datetime.min.time(), pytz.timezone("UTC")
+        )  # Get date as UTC
+        ret["birthDate"] = int(time.mktime(dt.timetuple()))
 
         return ret
 
@@ -1558,11 +1561,11 @@ class ClientSerializerV1(
         ret = super()._to_internal_value_pre(data)
 
         try:
-            ret["start"] = get_date_from_zanibal_timestamp(ret["start"])
+            ret["start"] = datetime.datetime.fromtimestamp(ret["start"]).date()
         except KeyError:
             # No start date defined - ignore
             pass
-        except ValueError as e:
+        except TypeError as e:
             if not isinstance(ret["start"], datetime.date):
                 # Not already a date - re-raise.
                 raise e
@@ -1611,7 +1614,11 @@ class ClientSerializerV1(
                 _("Could not determine partner type."), code="invalid_identifier"
             )
 
-        ret["accountOpened"] = get_zanibal_timestamp_from_date(instance.start)
+        dt = datetime.datetime.combine(
+            instance.start, datetime.datetime.min.time(), pytz.timezone("UTC")
+        )  # Get date as UTC
+        ret["accountOpened"] = int(time.mktime(dt.timetuple()))
+
         ret["active"] = instance.end is None
 
         ret["customerGroupName"] = get_client_group_representation(

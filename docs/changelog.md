@@ -3,13 +3,13 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.0.0 (UNRELEASED)
+## v1.10.0 (UNRELEASED)
 
 **Fixes**
+- Start to remove legacy Zanibal code and configuration.
 
 **Enhancements**
 
-- Remove legacy Zanibal code and configuration
 - Added bash scripts for backing up site-related files.
 
 ## v1.9.0 (2019-07-20)
