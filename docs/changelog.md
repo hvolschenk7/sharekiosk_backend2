@@ -11,6 +11,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Added bash scripts for backing up site-related files.
+- Add commas to large numbers that are shared via text message to make them easier to read.
 
 ## v1.9.0 (2019-07-20)
 

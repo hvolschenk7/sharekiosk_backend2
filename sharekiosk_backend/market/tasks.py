@@ -6,6 +6,7 @@ import dramatiq
 import redis
 from allauth.account.adapter import get_adapter
 from django import db
+from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from dramatiq.results import ResultError
@@ -698,7 +699,7 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
         tasks.send_text_message.send(
             order.client.id,
             f"{broker.name} service desk: you have {side} "
-            f"{utils.round_decimal(filled_change, decimals=0)} {order.security.symbol} "
+            f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
             f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
         )
 
