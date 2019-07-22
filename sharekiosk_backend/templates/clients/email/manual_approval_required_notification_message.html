@@ -25,7 +25,7 @@
                         {% if price_variance is not None and price_variance > 0 %}
                             {% blocktrans with price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}
                             <li>
-                                The price entered for this order is R {{ price }}, which exceeds the reference price of R {{ ref_price }} by {{ price_variance }}% (the threshold is {{ price_threshold }}%).
+                                The price entered for this order is R {{ price }}, which has a {{ price_variance }}% variance relative to the reference price of R {{ ref_price }} (the threshold is {{ price_threshold }}%).
                             </li>
                             {% endblocktrans %}
                         {% endif %}
