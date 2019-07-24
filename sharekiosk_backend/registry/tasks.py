@@ -456,13 +456,14 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
         response = api_client.action(
             RegistryDocument(), ["CashInstructionSave"], params
         )
-        localtime = timezone.localtime().strftime("%H:%M:%S")
 
+        localtime = timezone.localtime()
         if response["Result"] == 1:
             # Success
             instruction.status = CashInstruction.STATUS_CHOICES.processed
             instruction.status_message = (
-                f"Successfully processed by registry at {localtime}."
+                f"Successfully processed by registry at {localtime:%H:%M:%S} "
+                f"on {localtime:%Y-%m-%d}."
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -476,7 +477,8 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
             # Failed
             instruction.status = CashInstruction.STATUS_CHOICES.failed
             instruction.status_message = (
-                f"Processing failed at {localtime}: {response['Reason']}."
+                f"Processing failed at {localtime:%H:%M:%S}"
+                f" on {localtime:%Y-%m-%d}: {response['Reason']}."
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])

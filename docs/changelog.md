@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Increase timeout for sending text messages from 10 to 30 seconds.
 - 'Market Orders' tables: fall back to showing time of most recent change to `MarketOrder` if `transact_time` is not
   available.
+- Standardise output of date and time in all status messages to 'H:M:S on Y-m-d'.
 
 ## v1.9.0 (2019-07-20)
 
