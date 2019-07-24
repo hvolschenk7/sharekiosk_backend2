@@ -13,7 +13,7 @@ from sharekiosk_backend.comments.models import WorkflowComment
 logger = logging.getLogger(__name__)
 
 
-@dramatiq.actor(max_retries=5, time_limit=10_000)
+@dramatiq.actor(max_retries=5, time_limit=30_000)
 def send_text_message(client_id, message):
 
     client = Client.objects.select_related().get(id=client_id)
