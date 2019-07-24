@@ -16,6 +16,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - 'Market Orders' tables: fall back to showing time of most recent change to `MarketOrder` if `transact_time` is not
   available.
 - Standardise output of date and time in all status messages to 'H:M:S on Y-m-d'.
+- Show absolute change in effective commission earned percentage on dashboard view instead of expressing the change
+  itself as a percentage.
 
 ## v1.9.0 (2019-07-20)
 
