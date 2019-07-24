@@ -1828,6 +1828,10 @@ class CashInstruction(AuditedModel):
     ):
         self._set_amount_sign()
 
+        if self.pk is None and self.status_message in EMPTY_VALUES:
+            # New instruction received - set status message
+            self.status_message = _("Instruction received")
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
@@ -2404,6 +2408,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+
+        if self.id in EMPTY_VALUES and self.status_text in EMPTY_VALUES:
+            # New order received - set status text
+            self.status_text = _("Order received")
 
         self._set_order_id_default()
         self._set_quantity_remaining_default()

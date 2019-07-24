@@ -18,6 +18,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Standardise output of date and time in all status messages to 'H:M:S on Y-m-d'.
 - Show absolute change in effective commission earned percentage on dashboard view instead of expressing the change
   itself as a percentage.
+- Set default status text for newly created `CashInstruction`s and `MarketOrder`s.
 
 ## v1.9.0 (2019-07-20)
 
