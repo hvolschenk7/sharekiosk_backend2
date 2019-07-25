@@ -272,7 +272,7 @@ class Holdings(TimeStampedModel):
             security_id=self.security_id,
         )
 
-        new_sells.filter(
+        new_sells = new_sells.filter(
             Q(created__gte=self.last_update_time)
             | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
         )
@@ -327,7 +327,7 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id, side=MarketOrder.SIDE_CHOICES.buy
         )
 
-        new_buys.filter(
+        new_buys = new_buys.filter(
             Q(created__gte=self.last_update_time)
             | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
         )
