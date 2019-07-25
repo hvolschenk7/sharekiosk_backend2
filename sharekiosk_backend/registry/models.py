@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Sum, Min
+from django.db.models import Sum, Min, Q
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -174,12 +174,12 @@ class Holdings(TimeStampedModel):
     def broker_locked(self):
         if self.is_security:
             return (
-                self._get_new_sells_quantity_shares()
+                self._get_locked_shares_unsynced_sells()
                 - self._get_recently_cancelled_sells_quantity_shares()
             )
         else:
             return (
-                self._get_new_buys_quantity_cash()
+                self._get_locked_cash_unsynced_buys()
                 - self._get_recently_cancelled_buys_quantity_cash()
             )
 
@@ -260,7 +260,7 @@ class Holdings(TimeStampedModel):
         holdings = Holdings.objects.filter(account_id=account_id)
         return holdings.aggregate(Min("modified"))["modified__min"]
 
-    def _get_new_sells_quantity_shares(self):
+    def _get_locked_shares_unsynced_sells(self):
         """
         :return: The quantity of shares that have been locked as part of new sell orders.
         """
@@ -270,7 +270,11 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             security_id=self.security_id,
-            created__gte=self.last_update_time,
+        )
+
+        new_sells.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
         )
 
         if new_sells.count() == 0:
@@ -313,16 +317,19 @@ class Holdings(TimeStampedModel):
 
         return total_released
 
-    def _get_new_buys_quantity_cash(self):
+    def _get_locked_cash_unsynced_buys(self):
         """
         :return: The amount of cash that has been locked as part of new buy orders
         """
         from sharekiosk_backend.clients.models import MarketOrder
 
         new_buys = MarketOrder.objects.filter(
-            client__account_id=self.account_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            created__gte=self.last_update_time,
+            client__account_id=self.account_id, side=MarketOrder.SIDE_CHOICES.buy
+        )
+
+        new_buys.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
         )
 
         if new_buys.count() == 0:
