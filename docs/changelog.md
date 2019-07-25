@@ -7,6 +7,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 **Fixes**
 - Start to remove legacy Zanibal code and configuration.
+- Lock shares and cash for orders that are created after the market closes, but before the next registry sync takes place (Fixes [#173](https://github.com/pallidus-fintech/sharekiosk_backend/issues/173)).
 
 **Enhancements**
 
