@@ -3,9 +3,8 @@ import logging
 import dramatiq
 from django.conf import settings
 from django.core.validators import EMPTY_VALUES
-from django.db import connection
 
-from sharekiosk_backend.brokers.models import Broker, RepresentativeID
+from sharekiosk_backend.brokers.models import RepresentativeID
 from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.tasks import FIX_MSG_SAVE_TIMEOUT
@@ -18,7 +17,7 @@ logger = logging.getLogger(__name__)
     max_backoff=600_000,
     time_limit=FIX_MSG_SAVE_TIMEOUT,
 )
-def check_auto_approve(order_id):
+def check_auto_approve(broker_id, order_id):
 
     order = MarketOrder.objects.get(id=order_id)
 
@@ -47,15 +46,13 @@ def check_auto_approve(order_id):
 
     if price_ok and value_ok:
 
-        broker_id = Broker.objects.values_list("id", flat=True).get(
-            schema_name=connection.schema_name
-        )
-
         MarketOrder.submit(
             order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
         )
 
     else:
         order.send_team_manual_approval_required_notification(
-            price_variance=price_variance, value_exceeded_by=value_exceeded_by
+            broker_id,
+            price_variance=price_variance,
+            value_exceeded_by=value_exceeded_by,
         )

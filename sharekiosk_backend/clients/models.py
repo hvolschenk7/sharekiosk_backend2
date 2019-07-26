@@ -2396,9 +2396,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
+                broker_id = Broker.objects.values_list("id", flat=True).get(
+                    schema_name=connection.schema_name
+                )
+
                 # ...and check if it can be approved automatically
                 client_tasks.check_auto_approve.send_with_options(
-                    args=(self.id,), log_failures=True
+                    args=(broker_id, self.id), log_failures=True
                 )
 
         elif (
@@ -2409,7 +2413,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             self._send_order_inactive_email()
 
     def send_team_manual_approval_required_notification(
-        self, price_variance=None, value_exceeded_by=None
+        self, broker_id, price_variance=None, value_exceeded_by=None
     ):
 
         # Email notifying team members that an order requires manual approval.
@@ -2423,6 +2427,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if user_name == JuristicPersonModel.DEFAULT_NAME:
                 user_name = "team member"
 
+            ctx["broker"] = Broker.objects.get(id=broker_id)
             ctx["user_name"] = user_name
             ctx["price_threshold"] = settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
             ctx["price_variance"] = price_variance * 100
