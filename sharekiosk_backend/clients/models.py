@@ -33,7 +33,6 @@ from faker import Faker
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
 from sharekiosk_backend.auth import utils as auth_utils
-from sharekiosk_backend.clients import tasks
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderMixin
 from sharekiosk_backend import registry, clickatell
@@ -2375,6 +2374,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
 
+        from sharekiosk_backend.clients import tasks as client_tasks
+
         if self.id in EMPTY_VALUES and self.status_text in EMPTY_VALUES:
             # New order received - set status text
             self.status_text = _("Order received")
@@ -2396,7 +2397,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 self._send_order_receipt_email()
 
                 # ...and check if it can be approved automatically
-                tasks.check_auto_approve.send_with_options(
+                client_tasks.check_auto_approve.send_with_options(
                     args=(self.id,), log_failures=True
                 )
 
