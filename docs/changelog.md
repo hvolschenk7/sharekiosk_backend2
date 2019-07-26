@@ -20,6 +20,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Show absolute change in effective commission earned percentage on dashboard view instead of expressing the change
   itself as a percentage.
 - Set default status text for newly created `CashInstruction`s and `MarketOrder`s.
+- Send emails asynchronously via Dramatiq (Resolves [#174](https://github.com/pallidus-fintech/sharekiosk_backend/issues/174)).
+- Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total).
 
 ## v1.9.0 (2019-07-20)
 
