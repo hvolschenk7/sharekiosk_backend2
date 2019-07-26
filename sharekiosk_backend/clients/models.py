@@ -2408,7 +2408,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # Order has just become inactive
             self._send_order_inactive_email()
 
-    def _send_team_manual_approval_required_notification(
+    def send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None
     ):
 

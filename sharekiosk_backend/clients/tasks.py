@@ -56,6 +56,6 @@ def check_auto_approve(order_id):
         )
 
     else:
-        order._send_team_manual_approval_required_notification(
+        order.send_team_manual_approval_required_notification(
             price_variance=price_variance, value_exceeded_by=value_exceeded_by
         )
