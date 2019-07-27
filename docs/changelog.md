@@ -14,15 +14,14 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Added bash scripts for backing up site-related files.
 - Add commas to large numbers that are shared via text message to make them easier to read.
-- Increase timeout for sending text messages from 10 to 30 seconds.
-- 'Market Orders' tables: fall back to showing time of most recent change to `MarketOrder` if `transact_time` is not
-  available.
+- Increase timeout for sending text messages from 10 to 30 seconds to make timeouts less likely.
+- Fall back to showing time of most recent change to `MarketOrder` if `transact_time` is not available in table views.
 - Standardise output of date and time in all status messages to 'H:M:S on Y-m-d'.
 - Show absolute change in effective commission earned percentage on dashboard view instead of expressing the change
   itself as a percentage.
 - Set default status text for newly created `CashInstruction`s and `MarketOrder`s.
 - Send emails asynchronously via Dramatiq (Resolves [#174](https://github.com/pallidus-fintech/sharekiosk_backend/issues/174)).
-- Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total).
+- Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total) to make message sending more robust.
 - Make subject lines of email notifications more descriptive.
 
 ## v1.9.0 (2019-07-20)
