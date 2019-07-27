@@ -29,10 +29,6 @@ class AccountAdapter(DefaultAccountAdapter):
         :return: A dictionary containing the email definition, which can be used to create a new email message. The
         dictionary is JSON serializable, which means that it can be passed to a Dramaatiq task for further processing.
         """
-        # Inject current 'broker' in the context so that it is accessible in the template.
-        if "broker" not in context:
-            context["broker"] = connection.tenant
-
         subject = render_to_string("{}_subject.txt".format(template_prefix), context)
         # Remove superfluous line breaks
         subject = " ".join(subject.splitlines()).strip()
@@ -99,7 +95,15 @@ class AccountAdapter(DefaultAccountAdapter):
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
         email_definition = self.render_mail(template_prefix, email, context)
-        user_tasks.send_mail(email_definition)
+        # TODO: Simplify Dramatiq message for sending emails.
+        # It might be better to simplify the Dramatiq message by persisting the email definition using a unique key
+        # (e.g. to database or a redis store), and just including the key in the Dramatiq message instead of the
+        # entire message.
+        user_tasks.send_mail.send_with_options(
+            args=(email_definition,), log_failures=True
+        )
+
+        # user_tasks.send_mail(email_definition)
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

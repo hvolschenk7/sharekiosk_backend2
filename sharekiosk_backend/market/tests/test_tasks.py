@@ -1,10 +1,19 @@
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 import redis
-from wtfix.conf import settings
+from django.conf import settings as django_settings
+from wtfix.conf import settings as wtfix_settings
 from wtfix.core import encoders
 
+from sharekiosk_backend.auth.factories import GroupFactory
+from sharekiosk_backend.auth.utils import (
+    AUTHORISED_REPRESENTATIVES_GROUP,
+    TRADERS_GROUP,
+)
+from sharekiosk_backend.clients.models import MarketOrder
+from sharekiosk_backend.clients.tests.factories import MarketOrderFactory
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import (
     Security,
@@ -23,7 +32,7 @@ def test_save_security_definitions(d_msg):
     try:
         Security.objects.get(id=str(d_msg.SecurityID))
     except Security.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
             "dummy_key", encoders.to_json(d_msg)
         )  # Simulate message stored in MessageStore
@@ -50,7 +59,7 @@ def test_save_security_trading_status(sample_f_msg):
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
             "dummy_key", encoders.to_json(sample_f_msg)
         )  # Simulate message stored in MessageStore
@@ -79,7 +88,7 @@ async def test_save_market_data_history(
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
             "dummy_key", encoders.to_json(sample_w_historical_msg)
         )  # Simulate message stored in MessageStore
@@ -220,7 +229,7 @@ async def test_save_market_data_snapshot(
     try:
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
             "dummy_key", encoders.to_json(sample_w_snapshot_msg)
         )  # Simulate message stored in MessageStore
@@ -247,3 +256,201 @@ async def test_save_market_data_snapshot(
 #         mock_post.return_value = mock_response
 #
 #         tasks.submit_new_single_order(order.id, broker_rep_id)
+
+
+def test_auto_approve_no_thresholds_configured_always_submits(
+    fee_fixtures, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        django_settings.AUTO_APPROVE_PRICE_THRESHOLD = -1
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = -1
+
+        MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.booked)
+        worker.join()
+
+        assert mock_submit.call_count == 1
+
+
+def test_auto_approve_no_ref_price_available_is_a_noop(
+    fee_fixtures, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+        GroupFactory.create(name=TRADERS_GROUP)
+
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+            -1
+        )  # Ignore order value to narrow scope of test to price variance
+
+        security = SecurityFactory.create(reference_price=None)
+        MarketOrderFactory.create(
+            security=security, status=MarketOrder.STATUS_CHOICES.booked
+        )
+        worker.join()
+
+        assert mock_submit.call_count == 0
+
+
+def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(
+    fee_fixtures, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+            -1
+        )  # Ignore order value to narrow scope of test to price variance
+
+        security = SecurityFactory.create(reference_price=Decimal(100))
+
+        MarketOrderFactory.create(
+            security=security,
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+        worker.join()
+
+        assert mock_submit.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+)
+def test_auto_approve_order_within_threshold_of_last_trade_submits_order(
+    side_choice, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        django_settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+            -1
+        )  # Ignore order value to narrow scope of test to price variance
+
+        security = SecurityFactory.create(reference_price=None)
+
+        MarketDataEntryFactory.create(
+            security=security,
+            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+            price=Decimal(100),
+            size=Decimal(100),
+        )  # Previous trade.
+
+        MarketOrderFactory.create(
+            security=security,
+            side=side_choice,
+            price=Decimal(1.05),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+
+        worker.join()
+
+        assert mock_submit.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+)
+def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_order(
+    side_choice, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+        GroupFactory.create(name=TRADERS_GROUP)
+
+        django_settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
+            -1
+        )  # Ignore order value to narrow scope of test to price variance
+
+        security = SecurityFactory.create(reference_price=None)
+
+        MarketDataEntryFactory.create(
+            security=security,
+            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+            price=Decimal(100),
+            size=Decimal(100),
+        )  # Previous trade.
+
+        MarketOrderFactory.create(
+            security=security,
+            side=side_choice,
+            price=Decimal(1.06),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+        worker.join()
+
+        assert mock_submit.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+)
+def test_auto_approve_order_within_value_threshold_submits_order(
+    side_choice, fee_fixtures, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        django_settings.AUTO_APPROVE_PRICE_THRESHOLD = (
+            -1
+        )  # Ignore price variance to narrow scope of test to order value
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
+
+        MarketOrderFactory.create(
+            side=side_choice,
+            quantity=Decimal(10_000),
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+        worker.join()
+
+        assert mock_submit.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
+)
+def test_auto_approve_order_above_value_threshold_does_not_submit_order(
+    side_choice, fee_fixtures, transactional_db, broker, worker
+):
+    with mock.patch(
+        "sharekiosk_backend.clients.models.MarketOrder.submit"
+    ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
+        GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
+        GroupFactory.create(name=TRADERS_GROUP)
+
+        django_settings.AUTO_APPROVE_PRICE_THRESHOLD = (
+            -1
+        )  # Ignore price variance to narrow scope of test to order value
+        django_settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
+
+        MarketOrderFactory.create(
+            side=side_choice,
+            quantity=Decimal(100_000),
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+        worker.join()
+
+        assert mock_submit.call_count == 0
