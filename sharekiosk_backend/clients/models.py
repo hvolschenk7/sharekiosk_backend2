@@ -2168,15 +2168,15 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         connection.tenant.id
                     )
 
-                from sharekiosk_backend.market import tasks
+                from sharekiosk_backend.market import tasks as market_tasks
 
-                tasks.submit_order_cancel_request.send_with_options(
+                market_tasks.submit_order_cancel_request.send_with_options(
                     args=(order_id, broker_rep_registry_id),
                     delay=delay,
                     log_failures=True,
                 )
 
-                # tasks.submit_order_cancel_request(
+                # market_tasks.submit_order_cancel_request(
                 #     order_id,
                 #     broker_rep_registry_id,
                 # )
@@ -2374,8 +2374,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
 
-        from sharekiosk_backend.clients import tasks as client_tasks
-
         if self.id in EMPTY_VALUES and self.status_text in EMPTY_VALUES:
             # New order received - set status text
             self.status_text = _("Order received")
@@ -2393,16 +2391,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.change_tracker.saved_data in EMPTY_VALUES:
             #  Market order was just created
             if self.status == MarketOrder.STATUS_CHOICES.booked:
+
+                from sharekiosk_backend.market import tasks as market_tasks
+
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
-                broker_id = Broker.objects.values_list("id", flat=True).get(
-                    schema_name=connection.schema_name
-                )
-
-                # ...and check if it can be approved automatically
-                client_tasks.check_auto_approve.send_with_options(
-                    args=(broker_id, self.id), log_failures=True
+                # ...and check if it can be approved automatically.
+                market_tasks.check_auto_approve.send_with_options(
+                    args=(self.id,),
+                    kwargs={"broker_id": connection.tenant.id},
+                    delay=2_000,  # Give `save()` an opportunity to complete before checking for auto-approval.
+                    log_failures=True,
                 )
 
         elif (
@@ -2411,34 +2411,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         ):
             # Order has just become inactive
             self._send_order_inactive_email()
-
-    def send_team_manual_approval_required_notification(
-        self, broker_id, price_variance=None, value_exceeded_by=None
-    ):
-
-        # Email notifying team members that an order requires manual approval.
-        ctx = {"order": self}
-
-        email_template = "clients/email/manual_approval_required_notification"
-
-        users = auth_utils.get_manual_order_approval_required_notification_recipients()
-        for user in users:
-            user_name = user.get_short_name()
-            if user_name == JuristicPersonModel.DEFAULT_NAME:
-                user_name = "team member"
-
-            ctx["broker"] = Broker.objects.get(id=broker_id)
-            ctx["user_name"] = user_name
-            ctx["price_threshold"] = settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
-            ctx["price_variance"] = price_variance * 100
-            ctx["value_threshold"] = settings.AUTO_APPROVE_VALUE_THRESHOLD
-            ctx["value_exceeded_by"] = value_exceeded_by
-            ctx["client_order_detail_url"] = (
-                f"{settings.STATIC_URL_PREFIX}"
-                f"{reverse('clients:market_order_client_list', kwargs={'uuid': self.client.uuid})}"
-            )
-
-            get_adapter().send_mail(email_template, user.email, ctx)
 
     def _send_order_receipt_email(self):
         # Email confirming that order has been received.

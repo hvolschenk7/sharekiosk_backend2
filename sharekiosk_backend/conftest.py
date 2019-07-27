@@ -325,9 +325,9 @@ def broker():
           django_dramatiq.middleware.AdminMiddleware to work.
     """
     broker = dramatiq.get_broker()
-    yield broker
+    broker.emit_after("process_boot")
     broker.flush_all()
-    broker.close()
+    return broker
 
 
 @pytest.fixture

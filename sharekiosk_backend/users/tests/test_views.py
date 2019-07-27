@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from selenium.common.exceptions import NoSuchElementException
 
 from sharekiosk_backend.users.tests.factories import UserFactory
+from sharekiosk_backend.users import tasks as user_tasks
 from ...users.models import User
 from ...users.views import (
     UserRedirectView,
@@ -125,17 +126,31 @@ class TestUserEmailView:
         ).text.startswith(str(user.email))
 
     @pytest.mark.webtest
-    def test_ui_view_click_re_send_sends_email(self, user, live_server, admin_browser):
+    def test_ui_view_click_re_send_sends_email(
+        self, user, live_server, admin_browser, transactional_db, worker, broker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+        mail.outbox.clear()
+
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
         admin_browser.find_element_by_xpath(
             f"//button[@name='action_send']"
         ).click()  # Click 're-send verification'
 
+        worker.join()
+
         assert len(mail.outbox) == 1
 
     @pytest.mark.webtest
-    def test_ui_view_verify_email_address(self, live_server, admin_browser):
+    def test_ui_view_verify_email_address(
+        self, live_server, admin_browser, transactional_db, worker, broker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+        mail.outbox.clear()
+
         user = UserFactory.create()
 
         email = EmailAddress.objects.get_primary(user)
@@ -148,6 +163,7 @@ class TestUserEmailView:
             f"//button[@name='action_send']"
         ).click()  # Click 're-send verification'
 
+        worker.join()
         message = mail.outbox[0].body
         url_start = message.find("http://")
         verification_url = message[url_start : message.find("\n", url_start)]
