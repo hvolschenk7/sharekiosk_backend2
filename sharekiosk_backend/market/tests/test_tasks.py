@@ -3,7 +3,6 @@ from unittest import mock
 
 import pytest
 import redis
-from django.db import connection
 from django.conf import settings as django_settings
 from wtfix.conf import settings as wtfix_settings
 from wtfix.core import encoders
@@ -259,23 +258,31 @@ async def test_save_market_data_snapshot(
 #         tasks.submit_new_single_order(order.id, broker_rep_id)
 
 
-def test_auto_approve_no_thresholds_configured_always_submits(fee_fixtures):
+def test_auto_approve_no_thresholds_configured_always_submits(
+    fee_fixtures, transactional_db, broker, worker
+):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         django_settings.AUTO_APPROVE_PRICE_THRESHOLD = -1
         django_settings.AUTO_APPROVE_VALUE_THRESHOLD = -1
 
-        order = MarketOrderFactory.create()
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.booked)
+        worker.join()
 
         assert mock_submit.call_count == 1
 
 
-def test_auto_approve_no_ref_price_available_is_a_noop(fee_fixtures):
+def test_auto_approve_no_ref_price_available_is_a_noop(
+    fee_fixtures, transactional_db, broker, worker
+):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
         GroupFactory.create(name=TRADERS_GROUP)
 
@@ -284,24 +291,34 @@ def test_auto_approve_no_ref_price_available_is_a_noop(fee_fixtures):
         )  # Ignore order value to narrow scope of test to price variance
 
         security = SecurityFactory.create(reference_price=None)
-        order = MarketOrderFactory.create(security=security)
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        MarketOrderFactory.create(
+            security=security, status=MarketOrder.STATUS_CHOICES.booked
+        )
+        worker.join()
 
         assert mock_submit.call_count == 0
 
 
-def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(fee_fixtures):
+def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(
+    fee_fixtures, transactional_db, broker, worker
+):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
             -1
         )  # Ignore order value to narrow scope of test to price variance
 
         security = SecurityFactory.create(reference_price=Decimal(100))
 
-        order = MarketOrderFactory.create(security=security, price=Decimal(1.00))
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        MarketOrderFactory.create(
+            security=security,
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
+        )
+        worker.join()
 
         assert mock_submit.call_count == 1
 
@@ -309,10 +326,14 @@ def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(fee_fixtures):
 @pytest.mark.parametrize(
     "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
 )
-def test_auto_approve_order_within_threshold_of_last_trade_submits_order(side_choice):
+def test_auto_approve_order_within_threshold_of_last_trade_submits_order(
+    side_choice, transactional_db, broker, worker
+):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         django_settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
         django_settings.AUTO_APPROVE_VALUE_THRESHOLD = (
             -1
@@ -327,11 +348,14 @@ def test_auto_approve_order_within_threshold_of_last_trade_submits_order(side_ch
             size=Decimal(100),
         )  # Previous trade.
 
-        order = MarketOrderFactory.create(
-            security=security, side=side_choice, price=Decimal(1.05)
+        MarketOrderFactory.create(
+            security=security,
+            side=side_choice,
+            price=Decimal(1.05),
+            status=MarketOrder.STATUS_CHOICES.booked,
         )
 
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        worker.join()
 
         assert mock_submit.call_count == 1
 
@@ -340,11 +364,13 @@ def test_auto_approve_order_within_threshold_of_last_trade_submits_order(side_ch
     "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
 )
 def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_order(
-    side_choice
+    side_choice, transactional_db, broker, worker
 ):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
         GroupFactory.create(name=TRADERS_GROUP)
 
@@ -362,11 +388,13 @@ def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_orde
             size=Decimal(100),
         )  # Previous trade.
 
-        order = MarketOrderFactory.create(
-            security=security, side=side_choice, price=Decimal(1.06)
+        MarketOrderFactory.create(
+            security=security,
+            side=side_choice,
+            price=Decimal(1.06),
+            status=MarketOrder.STATUS_CHOICES.booked,
         )
-
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        worker.join()
 
         assert mock_submit.call_count == 0
 
@@ -375,21 +403,25 @@ def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_orde
     "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
 )
 def test_auto_approve_order_within_value_threshold_submits_order(
-    side_choice, fee_fixtures
+    side_choice, fee_fixtures, transactional_db, broker, worker
 ):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         django_settings.AUTO_APPROVE_PRICE_THRESHOLD = (
             -1
         )  # Ignore price variance to narrow scope of test to order value
         django_settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
 
-        order = MarketOrderFactory.create(
-            side=side_choice, quantity=Decimal(10_000), price=Decimal(1.00)
+        MarketOrderFactory.create(
+            side=side_choice,
+            quantity=Decimal(10_000),
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
         )
-
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        worker.join()
 
         assert mock_submit.call_count == 1
 
@@ -398,11 +430,13 @@ def test_auto_approve_order_within_value_threshold_submits_order(
     "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
 )
 def test_auto_approve_order_above_value_threshold_does_not_submit_order(
-    side_choice, fee_fixtures
+    side_choice, fee_fixtures, transactional_db, broker, worker
 ):
     with mock.patch(
         "sharekiosk_backend.clients.models.MarketOrder.submit"
     ) as mock_submit:
+        broker.join(tasks.check_auto_approve.queue_name)
+
         GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
         GroupFactory.create(name=TRADERS_GROUP)
 
@@ -411,10 +445,12 @@ def test_auto_approve_order_above_value_threshold_does_not_submit_order(
         )  # Ignore price variance to narrow scope of test to order value
         django_settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
 
-        order = MarketOrderFactory.create(
-            side=side_choice, quantity=Decimal(100_000), price=Decimal(1.00)
+        MarketOrderFactory.create(
+            side=side_choice,
+            quantity=Decimal(100_000),
+            price=Decimal(1.00),
+            status=MarketOrder.STATUS_CHOICES.booked,
         )
-
-        tasks.check_auto_approve(order.id, broker_id=connection.tenant.id)
+        worker.join()
 
         assert mock_submit.call_count == 0

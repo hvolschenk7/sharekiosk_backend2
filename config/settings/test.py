@@ -81,14 +81,6 @@ DRAMATIQ_BROKER = {
     ],
 }
 
-AUTO_APPROVE_PRICE_THRESHOLD = (
-    0
-)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
-
-AUTO_APPROVE_VALUE_THRESHOLD = (
-    0
-)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
-
 STATIC_URL_PREFIX = (
     "http://localhost:8000"
 )  # Used to generate static URLs for images in system-generated HTML emails
