@@ -23,6 +23,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Set default status text for newly created `CashInstruction`s and `MarketOrder`s.
 - Send emails asynchronously via Dramatiq (Resolves [#174](https://github.com/pallidus-fintech/sharekiosk_backend/issues/174)).
 - Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total).
+- Make subject lines of email notifications more descriptive.
 
 ## v1.9.0 (2019-07-20)
 

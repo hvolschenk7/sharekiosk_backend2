@@ -1,4 +1,4 @@
 {% load i18n %}
 {% autoescape off %}
-{% blocktrans %}Woohoo! A new client has just signed up{% endblocktrans %}
+{% blocktrans with client_name=client.get_full_name %}Woohoo! {{ client_name }} has just signed up{% endblocktrans %}
 {% endautoescape %}
