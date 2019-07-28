@@ -1,28 +1,37 @@
-import os
 import logging
+import os
 import textwrap
 from decimal import Decimal
+
 import dramatiq
 import redis
 from allauth.account.adapter import get_adapter
 from django import db
+from django.conf import settings as django_settings
+from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
+from django.core.validators import EMPTY_VALUES
+from django.db import connection
 from django.db import transaction
-from dramatiq.results import ResultError
+from django.urls import reverse
 from django.utils import timezone
+from django_tenants.utils import get_public_schema_name
+from dramatiq.results import ResultError
 from wtfix.apps.brokers import RedisPubSubApp
+from wtfix.conf import settings as wtfix_settings
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
-from wtfix.conf import settings as wtfix_settings, settings
 
+from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
+from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 from sharekiosk_backend.clickatell import tasks
-from sharekiosk_backend.brokers.models import Broker
-from sharekiosk_backend.clients.models import MarketOrder, Client, JuristicPersonModel
+from sharekiosk_backend.clients.models import Client
+from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.core.wtfix import utils as fix_utils
 from sharekiosk_backend.core.models import ConnectionStatus
+from sharekiosk_backend.core.wtfix import utils as fix_utils
 from sharekiosk_backend.market.models import (
     Security,
     MarketData,
@@ -82,7 +91,7 @@ def save_security_definitions(*message_keys):
     :param message_keys: The key(s) that was used to persist the Security Definition FIX message (MsgType "d") in the
     MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     messages = [
         decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
     ]
@@ -103,7 +112,7 @@ def save_security_definitions(*message_keys):
 @dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def save_security_trading_status(message_key):
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(message)
@@ -120,7 +129,7 @@ def save_security_trading_status(message_key):
 @dramatiq.actor(time_limit=EMAIL_SEND_TIMEOUT)
 def send_exchange_news_notification(message_key):
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     brokers = Broker.objects.all()
@@ -166,7 +175,7 @@ def save_market_data_history(*message_keys):
     :param message_keys: The key(s) that was used to persist the  Market Data Snapshot Full Refresh FIX
     message (MsgType "W") in the MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     messages = [
         decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
     ]
@@ -287,7 +296,7 @@ def save_market_data_snapshot(message_key):
     :param message_key: The key that was used to persist the Market Data Snapshot Full Refresh FIX
     message (MsgType "W") in the MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     security_id = str(message.SecurityID)
@@ -337,15 +346,18 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
         order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
 
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         num_subscribers = redis_.publish(
             RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
 
+        localtime = timezone.localtime()
         if num_subscribers > 0:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.submitted
-            instruction.status_text = f"Submitted at {timezone.localtime():%H:%M:%S}."
+            instruction.status_text = (
+                f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+            )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -358,7 +370,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Submission failed: no subscribers available ({timezone.localtime():%H:%M:%S}).",
+                f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -403,17 +415,16 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
         order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
 
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         num_subscribers = redis_.publish(
             RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
 
+        localtime = timezone.localtime()
         if num_subscribers > 0:
             # Success
             instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-            instruction.status_text = (
-                f"Cancellation requested at {timezone.localtime():%H:%M:%S}."
-            )
+            instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_text"])
@@ -426,7 +437,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # Failed
             instruction.status = MarketOrder.STATUS_CHOICES.failed
             instruction.status_text = textwrap.shorten(
-                f"Cancellation failed: no subscribers available ({timezone.localtime():%H:%M:%S}).",
+                f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                 width=64,
             )
             # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -464,7 +475,7 @@ def process_status_updates(*message_keys):
     :param message_keys: The key(s) that was used to persist the Execution Report FIX message (MsgType "8") in
     the MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     messages = [
         decoders.from_json(message_json) for message_json in redis_.mget(message_keys)
     ]
@@ -496,7 +507,7 @@ def process_execution_report(message_key):
     :param message_key: The key that was used to persist the Execution Report FIX message (MsgType "8")
     in the MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     try:
@@ -545,7 +556,7 @@ def process_cancellation_rejection(message_key):
     :param message_key: The key that was used to persist the Order Cancel Reject FIX message (MsgType "9") in
     the MessageStore.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     client_order_id = str(message.OrigClOrdID)
@@ -698,7 +709,7 @@ def update_market_order(message, order_id, client_id, security_id, force_update=
         tasks.send_text_message.send(
             order.client.id,
             f"{broker.name} service desk: you have {side} "
-            f"{utils.round_decimal(filled_change, decimals=0)} {order.security.symbol} "
+            f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
             f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
         )
 
@@ -788,3 +799,82 @@ def update_execution_report(message, order_id, client_id, security_id):
             )
 
     return report, created
+
+
+@dramatiq.actor(max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
+def check_auto_approve(order_id, broker_id=None):
+    if broker_id is None:
+        broker = Broker.objects.get(schema_name=get_public_schema_name())
+        broker.activate()
+        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
+    else:
+        Broker.objects.get(id=broker_id).activate()
+
+    order = MarketOrder.objects.get(id=order_id)
+
+    if order.status != MarketOrder.STATUS_CHOICES.booked:
+        # Nothing to do
+        return
+
+    price_ok, value_ok = False, False
+    price_variance = None
+    value_exceeded_by = None
+
+    if django_settings.AUTO_APPROVE_PRICE_THRESHOLD >= 0:
+
+        ref_price = order.security.last_traded_price
+        if ref_price not in EMPTY_VALUES:
+            price_variance = utils.round_decimal(
+                abs(1 - (order.price / ref_price)), decimals=2
+            )
+            price_ok = price_variance <= django_settings.AUTO_APPROVE_PRICE_THRESHOLD
+    else:
+        price_ok = True
+
+    if django_settings.AUTO_APPROVE_VALUE_THRESHOLD >= 0:
+        value_exceeded_by = (
+            order.trade_value_estimate - django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        )
+        value_ok = value_exceeded_by <= 0
+    else:
+        value_ok = True
+
+    if price_ok and value_ok:
+
+        MarketOrder.submit(
+            order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
+        )
+
+    else:
+        _send_team_manual_approval_required_notification(
+            order, price_variance=price_variance, value_exceeded_by=value_exceeded_by
+        )
+
+
+def _send_team_manual_approval_required_notification(
+    order, price_variance=None, value_exceeded_by=None
+):
+
+    # Email notifying team members that an order requires manual approval.
+    ctx = {"order": order}
+
+    email_template = "clients/email/manual_approval_required_notification"
+
+    users = auth_utils.get_manual_order_approval_required_notification_recipients()
+    for user in users:
+        user_name = user.get_short_name()
+        if user_name == JuristicPersonModel.DEFAULT_NAME:
+            user_name = "team member"
+
+        ctx["broker"] = Broker.objects.get(id=connection.tenant.id)
+        ctx["user_name"] = user_name
+        ctx["price_threshold"] = django_settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
+        ctx["price_variance"] = price_variance * 100
+        ctx["value_threshold"] = django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        ctx["value_exceeded_by"] = value_exceeded_by
+        ctx["client_order_detail_url"] = (
+            f"{django_settings.STATIC_URL_PREFIX}"
+            f"{reverse('clients:market_order_client_list', kwargs={'uuid': order.client.uuid})}"
+        )
+
+        get_adapter().send_mail(email_template, user.email, ctx)

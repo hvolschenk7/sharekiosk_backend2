@@ -59,7 +59,7 @@ class TestHoldings:
         ],
     )
     def test_broker_getters_ignores_cancelled_orders(
-        self, proto_client_individual_with_holdings, broker_getter, getter
+        self, proto_client_individual_with_holdings, broker_getter, getter, fee_fixtures
     ):
         now = timezone.now()
         holdings = proto_client_individual_with_holdings.holdings[0]
@@ -105,7 +105,7 @@ class TestHoldings:
             )
 
     def test_broker_getters_new_sell_orders_changes_values(
-        self, proto_client_individual_with_holdings
+        self, proto_client_individual_with_holdings, fee_fixtures
     ):
         holdings = proto_client_individual_with_holdings.holdings[0]
         now = timezone.now()

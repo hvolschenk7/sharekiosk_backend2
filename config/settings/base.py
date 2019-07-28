@@ -409,12 +409,6 @@ REST_FRAMEWORK = {
 
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_BACKEND_URL = os.getenv("ZANIBAL_BACKEND_URL")
-ZANIBAL_API_USERNAME = os.getenv("ZANIBAL_API_USERNAME")
-ZANIBAL_API_PASSWORD = os.getenv("ZANIBAL_API_PASSWORD")
-ZANIBAL_API_ENDPOINT = os.getenv("ZANIBAL_API_ENDPOINT")
-ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "True")))
-
 REGISTRY_API_HOST = os.getenv("REGISTRY_API_HOST")
 REGISTRY_API_PORT = os.getenv("REGISTRY_API_PORT")
 REGISTRY_API_ENDPOINT = os.getenv("REGISTRY_API_ENDPOINT")

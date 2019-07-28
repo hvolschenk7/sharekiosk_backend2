@@ -1,7 +1,9 @@
 import base64
 import datetime
+import time
 
 import phonenumbers
+import pytz
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import EMPTY_VALUES
 from django.utils import timezone
@@ -18,15 +20,14 @@ from sharekiosk_backend.clients.forms import (
     TrustClientForm,
     CompanyClientForm,
 )
-from sharekiosk_backend.clients.views import _remove_alternate_contact_form_if_empty
+from sharekiosk_backend.clients.views import (
+    _remove_alternate_contact_form_if_empty,
+    _delete_alternate_contact_instance_if_empty,
+)
 from sharekiosk_backend.core.forms import NestedModelForm
 from sharekiosk_backend.core.utils import rec_merge
 from sharekiosk_backend.core.validators import isdigit
 from sharekiosk_backend.market.models import FIXOrderMixin
-from sharekiosk_backend.zanibal.utils import (
-    get_date_from_zanibal_timestamp,
-    get_zanibal_timestamp_from_date,
-)
 from ...clients import models
 from ...clients.models import (
     JuristicPersonMixin,
@@ -558,11 +559,11 @@ class AlternateContactSerializerV1(
         fields = ("name", "email", "address", "phone", "relationship")
 
         field_mappings = {
-            "name": "nexofKin",
-            "email": "nexofKinEmailAddress",
-            "address": "nextofKinAddress",
-            "phone": "nextofKinPhone",
-            "relationship": "nextofKinRelationship",
+            "name": "alternateContactName",
+            "email": "alternateContactEmailAddress",
+            "address": "alternateContactAddress",
+            "phone": "alternateContactPhone",
+            "relationship": "alternateContactRelationship",
         }
 
         # We allow blank values in the serializer as this will enable use to signal
@@ -604,6 +605,24 @@ class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializ
             "modified",
             "modified_by",
         )
+
+        # We allow blank values in the serializer as this will enable use to signal
+        # that an existing alternate contact, that is linked to a main contact, needs
+        # to be deleted.
+        extra_kwargs = {"name": {"allow_blank": True}}
+
+    def __init__(self, instance=None, data=empty, **kwargs):
+        super().__init__(instance=instance, data=data, **kwargs)
+
+        # We'll re-format the phone number in a custom validator - remove 'validate_international_phonenumber'.
+        self.fields["phone"].validators = [
+            validator
+            for validator in self.fields["phone"].validators
+            if validator is not validate_international_phonenumber
+        ]
+
+    def validate_phone(self, value):
+        return validate_phone_number(value)
 
 
 class ContactSerializerV1(
@@ -654,6 +673,40 @@ class ContactSerializerV1(
                 for validator in self.fields[phone_field].validators
                 if validator is not validate_international_phonenumber
             ]
+
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
+
+        try:
+            if all(
+                value in EMPTY_VALUES for value in ret["alternate_contact"].values()
+            ):
+                # No alternate contact info provided - set to none to prevent further processing
+                ret["alternate_contact"] = None
+        except KeyError:
+            # No alternate contact specified - no special processing
+            pass
+        except AttributeError as e:
+            # OK if alternate contact is None, re-raise otherwise
+            if ret["alternate_contact"] is not None:
+                raise e
+
+        return ret
+
+    def _to_representation_post(self, data):
+
+        ret = super()._to_representation_post(data)
+
+        try:
+            # Don't serialize the nested alternate contact serializer if empty - prevents field
+            # collisions when data structure is flattened.
+            if ret["alternate_contact"] is None:
+                del ret["alternate_contact"]
+        except KeyError:
+            # No alternate contact specified - no special processing
+            pass
+
+        return ret
 
     def validate_cell_phone(self, value):
         return validate_phone_number(value)
@@ -804,11 +857,13 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             pass
 
         try:
-            ret["date_of_birth"] = get_date_from_zanibal_timestamp(ret["date_of_birth"])
+            ret["date_of_birth"] = datetime.datetime.fromtimestamp(
+                ret["date_of_birth"]
+            ).date()
         except KeyError:
             # Date of birth not set, ignore.
             pass
-        except ValueError as e:
+        except TypeError as e:
             if isinstance(ret["date_of_birth"], datetime.date):
                 # Already a date
                 pass
@@ -824,7 +879,10 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
             instance.identifier_type.type
         )
 
-        ret["birthDate"] = get_zanibal_timestamp_from_date(instance.date_of_birth)
+        dt = datetime.datetime.combine(
+            instance.date_of_birth, datetime.datetime.min.time(), pytz.timezone("UTC")
+        )  # Get date as UTC
+        ret["birthDate"] = int(time.mktime(dt.timetuple()))
 
         return ret
 
@@ -1322,7 +1380,10 @@ class ClientSerializerMixin:
         if errors:
             raise serializers.ValidationError(errors)
 
-        return NestedModelForm.save_forms(forms)
+        instance = NestedModelForm.save_forms(forms)
+        _delete_alternate_contact_instance_if_empty(forms)
+
+        return instance
 
     def create(self, validated_data):
         return self._submit_form(validated_data)
@@ -1365,8 +1426,6 @@ class ClientSerializerV1(
             "end",
             "channel",
             "user",
-            "zanibal_id",
-            "zanibal_client_number",
             "account_id",
             "client_id",
             "client_group",
@@ -1381,8 +1440,6 @@ class ClientSerializerV1(
         field_mappings = {
             "start": "accountOpened",
             "end": "active",
-            "zanibal_id": "id",
-            "zanibal_client_number": "name",
             "client_group": "customerGroupName",
             "dwt_exemption_code": "dWTExemptCd",
             "dwt_percentage": "dWTOverridePerc",
@@ -1562,11 +1619,11 @@ class ClientSerializerV1(
         ret = super()._to_internal_value_pre(data)
 
         try:
-            ret["start"] = get_date_from_zanibal_timestamp(ret["start"])
+            ret["start"] = datetime.datetime.fromtimestamp(ret["start"]).date()
         except KeyError:
             # No start date defined - ignore
             pass
-        except ValueError as e:
+        except TypeError as e:
             if not isinstance(ret["start"], datetime.date):
                 # Not already a date - re-raise.
                 raise e
@@ -1599,14 +1656,6 @@ class ClientSerializerV1(
             # Channel not set - ignore
             pass
 
-        try:
-            if ret["zanibal_id"] in EMPTY_VALUES:
-                # Handle TypeError that would occur if empty string is saved to an IntegerField
-                del ret["zanibal_id"]
-        except KeyError:
-            # Zanibal ID not set - ignore
-            pass
-
         return ret
 
     def to_representation(self, instance):
@@ -1623,7 +1672,11 @@ class ClientSerializerV1(
                 _("Could not determine partner type."), code="invalid_identifier"
             )
 
-        ret["accountOpened"] = get_zanibal_timestamp_from_date(instance.start)
+        dt = datetime.datetime.combine(
+            instance.start, datetime.datetime.min.time(), pytz.timezone("UTC")
+        )  # Get date as UTC
+        ret["accountOpened"] = int(time.mktime(dt.timetuple()))
+
         ret["active"] = instance.end is None
 
         ret["customerGroupName"] = get_client_group_representation(
@@ -1640,9 +1693,6 @@ class ClientSerializerV1(
 
     def _to_representation_post(self, data):
         ret = super()._to_representation_post(data)
-
-        if ret["id"] not in EMPTY_VALUES:
-            ret["id"] = int(ret["id"])
 
         if ret["dWTExemptCd"] == "":
             ret["dWTExemptCd"] = "0"
@@ -1676,8 +1726,6 @@ class ClientSerializerV2(
             "start",
             "end",
             "user",
-            "zanibal_id",
-            "zanibal_client_number",
             "account_id",
             "client_id",
             "channel",
@@ -1752,14 +1800,6 @@ class ClientSerializerV2(
                 ret["end"] = None
         except KeyError:
             # No end date defined - ignore
-            pass
-
-        try:
-            if ret["zanibal_id"] in EMPTY_VALUES:
-                # Handle TypeError that would occur if empty string is saved to an IntegerField
-                del ret["zanibal_id"]
-        except KeyError:
-            # Zanibal ID not set - ignore
             pass
 
         return ret

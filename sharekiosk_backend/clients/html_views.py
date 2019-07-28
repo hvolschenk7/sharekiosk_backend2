@@ -228,6 +228,14 @@ class MarketOrderTable(tables.Table):
     def render_trade_value_estimate(self, value):
         return utils.render_value(value)
 
+    def render_transact_time(self, record, value):
+        if value is None:
+            value = (
+                record.modified
+            )  # Fall back to showing time of most recent change to order
+
+        return value
+
 
 class MarketOrderHTMLTableView(HTMLTableView):
     template_name_suffix = ""  # Don't use usual '_list' suffix.

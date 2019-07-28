@@ -259,7 +259,7 @@ class TestDocumentFormHelper:
 
 
 class TestMarketOrderForm:
-    def test_clean_quantity_with_decimals_fails_validation(self):
+    def test_clean_quantity_with_decimals_fails_validation(self, fee_fixtures):
         order = MarketOrderFactory.create()
 
         test_form = MarketOrderForm(
@@ -279,7 +279,9 @@ class TestMarketOrderForm:
             == "Quantity must be a whole number and cannot contain any decimals."
         )
 
-    def test_clean_price_with_more_than_two_decimals_fails_validation(self):
+    def test_clean_price_with_more_than_two_decimals_fails_validation(
+        self, fee_fixtures
+    ):
         order = MarketOrderFactory.create()
 
         test_form = MarketOrderForm(

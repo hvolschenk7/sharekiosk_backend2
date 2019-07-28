@@ -144,12 +144,6 @@ LOGGING = {
             "redis": redis.Redis.from_url(REDIS_URL),
             "formatter": "verbose",
         },
-        "csv_file": {
-            "level": "DEBUG",
-            "class": "logging.FileHandler",
-            "formatter": "csv",
-            "filename": f"{ROOT_DIR}/django.csv",
-        },
     },
     "loggers": {
         "django.db.backends": {
@@ -169,7 +163,7 @@ LOGGING = {
             "propagate": False,
         },
         "sharekiosk_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
-        REDIS_LOGGER: {"handlers": ["redis", "console", "csv_file"], "level": "INFO"},
+        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
         "wtfix": {"handlers": ["console", "sentry"], "level": "DEBUG"},
     },
 }
@@ -178,7 +172,6 @@ LOGGING = {
 RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "staging"}
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "True")))
 
 STATIC_URL_PREFIX = (
     "http://test.backend.atrade.co.za"

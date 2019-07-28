@@ -39,8 +39,6 @@ def individual_client_form_data(
                 "security_answer": "Ford",
                 "force_password_reset": False,
             },
-            "zanibal_id": "1264885",
-            "zanibal_client_number": "0000012526",
             "client_group": client_group.id,
             "dwt_exemption_code": "",
             "dwt_percentage": "20",

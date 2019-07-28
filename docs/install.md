@@ -128,11 +128,6 @@ Now that everything is installed, the application can be configured as described
     DJANGO_SECRET_KEY=
     DJANGO_EMAIL_SUBJECT_PREFIX=[ShareKiosk Backend]
 
-    ZANIBAL_BACKEND_URL=
-    ZANIBAL_API_USERNAME=
-    ZANIBAL_API_PASSWORD=
-    ZANIBAL_API_ENDPOINT=/ebclient/rest/api/v1
-
     REGISTRY_API_HOST=
     REGISTRY_API_PORT=
     REGISTRY_API_ENDPOINT=/brokerapi/api/brokerapi

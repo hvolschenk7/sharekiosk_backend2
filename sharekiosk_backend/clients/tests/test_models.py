@@ -2,10 +2,8 @@ import copy
 import random
 from datetime import datetime, timedelta
 from decimal import Decimal
-from unittest import mock
 
 import pytest
-from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -14,21 +12,14 @@ from django.utils import timezone
 from wtfix.protocol.common import MsgType
 
 from sharekiosk_backend.auth.factories import GroupFactory
-from sharekiosk_backend.market.models import MarketDataEntry
-from sharekiosk_backend.auth.utils import (
-    REGISTRATION_ADMIN_GROUP,
-    AUTHORISED_REPRESENTATIVES_GROUP,
-    TRADERS_GROUP,
-)
+from sharekiosk_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
-from sharekiosk_backend.market.tests.factories import (
-    SecurityFactory,
-    MarketDataEntryFactory,
-)
+from sharekiosk_backend.market.tests.factories import SecurityFactory
 from sharekiosk_backend.registry.models import Holdings
 from sharekiosk_backend.registry.tests.factories import HoldingsFactory
 from sharekiosk_backend.users.tests.factories import UserFactory
+from sharekiosk_backend.users import tasks as user_tasks
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
     IdentifierTypeFactory,
@@ -209,45 +200,75 @@ class TestCashInstruction:
             )
             instruction._validate_available_cash()
 
-    def test_new_instruction_sends_instruction_receipt_email(self):
+    def test_new_instruction_sends_instruction_receipt_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
+        client = IndividualClientFactory.create()
+
+        worker.join()
+        mail.outbox.clear()
+
         instruction = CashInstructionFactory.build(
-            client=IndividualClientFactory.create(),
+            client=client,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
         instruction.save()
-        assert len(mail.outbox) == 2
-        assert "New cash instruction received" in mail.outbox[1].subject
 
-    def test_edit_new_does_not_send_instruction_receipt_email(self):
+        worker.join()
+
+        assert len(mail.outbox) == 1
+        assert "New cash instruction received" in mail.outbox[0].subject
+
+    def test_edit_new_does_not_send_instruction_receipt_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
+        worker.join()
         mail.outbox.clear()
 
         instruction.amount = Decimal(10.00)
         instruction.save()
+
+        worker.join()
+
         assert len(mail.outbox) == 0
 
-    def test_new_reconciled_deposit_sends_deposit_completed_email(self):
+    def test_new_reconciled_deposit_sends_deposit_completed_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         instruction = CashInstructionFactory.create(
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
+        worker.join()
         mail.outbox.clear()
 
         instruction.status = CashInstruction.STATUS_CHOICES.reconciled
         instruction.save()
+
+        worker.join()
+
         assert len(mail.outbox) == 1
         assert "New funds have been allocated to your account" in mail.outbox[0].subject
 
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self, proto_client_individual_with_holdings
+        self, proto_client_individual_with_holdings, transactional_db, broker, worker
     ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         instruction = CashInstructionFactory.create(
             client=proto_client_individual_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
@@ -255,10 +276,14 @@ class TestCashInstruction:
             amount=Decimal(10.00),
         )
 
+        worker.join()
         mail.outbox.clear()
 
         instruction.status = CashInstruction.STATUS_CHOICES.reconciled
         instruction.save()
+
+        worker.join()
+
         assert len(mail.outbox) == 0
 
     def test_set_amount_sign_changes_sign_to_match_instruction_type(self):
@@ -844,7 +869,7 @@ class TestClientModel:
 
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
-            user=new_user, channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
+            user=new_user, channel=Client.CHANNEL_CHOICES.W
         )
 
         assert (
@@ -856,25 +881,48 @@ class TestClientModel:
             == proto_client_individual.juristic_person.contact.last_name
         )
 
-    def test_new_client_registration_sends_new_account_notification_to_team(self, user):
+    def test_new_client_registration_sends_new_account_notification_to_team(
+        self, user, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
         group.user_set.add(user)
 
-        IndividualClientFactory.create(zanibal_id=None)
+        worker.join()
+        mail.outbox.clear()
 
-        assert "A new client has just signed up" in mail.outbox[1].subject
+        client = IndividualClientFactory.create()
 
-    def test_new_web_client_registration_sends_registration_receipt_email(self):
-        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
-        IndividualClientFactory.create(
-            channel=Client.CHANNEL_CHOICES.W, zanibal_id=None
+        worker.join()
+
+        assert (
+            f"Woohoo! {client.get_full_name()} has just signed up"
+            in mail.outbox[1].subject
         )
+
+    def test_new_web_client_registration_sends_registration_receipt_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
+        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+        IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
+
+        worker.join()
+
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
 
-    def test_client_activation_via_broker_link_sends_account_activation_email(self):
+    def test_client_activation_via_broker_link_sends_account_activation_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         proto_client_individual = IndividualClientFactory.create()
+
+        worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         proto_client_individual.user.is_active = True
@@ -889,12 +937,21 @@ class TestClientModel:
 
         proto_client_individual.save()
 
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+
         assert "account has been activated!" in mail.outbox[0].subject
 
-    def test_client_activation_via_fica_compliance_sends_account_activation_email(self):
+    def test_client_activation_via_fica_compliance_sends_account_activation_email(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
         proto_client_individual = IndividualClientFactory.create(
             client_id="123", account_id="123"
         )
+
+        worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         proto_client_individual.user.is_active = True
@@ -908,14 +965,19 @@ class TestClientModel:
         proto_client_individual.juristic_person.save()  # Simulate another update + save
         proto_client_individual.save()
 
+        worker.join()
+
         assert "account has been activated!" in mail.outbox[0].subject
 
     def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
-        self
+        self, transactional_db, broker, worker
     ):
+        broker.join(user_tasks.send_mail.queue_name)
         proto_client_individual = IndividualClientFactory.create(
             client_id="123", account_id="123"
         )
+
+        worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         proto_client_individual.user.is_active = True
@@ -929,6 +991,8 @@ class TestClientModel:
 
         proto_client_individual.juristic_person.save()  # Simulate another update + save
         proto_client_individual.save()
+
+        worker.join()
 
         assert len(mail.outbox) == 0
 
@@ -1398,7 +1462,7 @@ class TestMarketOrder:
         assert order.status == MarketOrder.STATUS_CHOICES.pending_cancel
         assert order.transact_time == transact_time
 
-    def test_clean_no_holdings_fails_validation(self):
+    def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         with pytest.raises(ValidationError):
             proto_client_company = CompanyClientFactory.create()
             security = SecurityFactory.create()
@@ -1459,164 +1523,3 @@ class TestMarketOrder:
             assert False  # Should not reach here
         except ValidationError as e:
             assert e
-
-    def test_auto_approve_no_thresholds_configured_always_submits(self, fee_fixtures):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = -1
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = -1
-
-            order = MarketOrderFactory.build()
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 1
-
-    def test_auto_approve_no_ref_price_available_is_a_noop(self, fee_fixtures):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
-            GroupFactory.create(name=TRADERS_GROUP)
-
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
-                -1
-            )  # Ignore order value to narrow scope of test to price variance
-
-            security = SecurityFactory.build(reference_price=None)
-            order = MarketOrderFactory.build(security=security)
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 0
-
-    def test_auto_approve_no_last_trade_falls_back_to_using_ref_price(
-        self, fee_fixtures
-    ):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
-                -1
-            )  # Ignore order value to narrow scope of test to price variance
-
-            security = SecurityFactory.create(reference_price=Decimal(100))
-
-            order = MarketOrderFactory.build(security=security, price=Decimal(1.00))
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 1
-
-    @pytest.mark.parametrize(
-        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
-    )
-    def test_auto_approve_order_within_threshold_of_last_trade_submits_order(
-        self, side_choice
-    ):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
-                -1
-            )  # Ignore order value to narrow scope of test to price variance
-
-            security = SecurityFactory.create(reference_price=None)
-
-            MarketDataEntryFactory.create(
-                security=security,
-                entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                price=Decimal(100),
-                size=Decimal(100),
-            )  # Previous trade.
-
-            order = MarketOrderFactory.build(
-                security=security, side=side_choice, price=Decimal(1.05)
-            )
-
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 1
-
-    @pytest.mark.parametrize(
-        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
-    )
-    def test_auto_approve_order_outside_threshold_of_last_trade_does_not_submit_order(
-        self, side_choice
-    ):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
-            GroupFactory.create(name=TRADERS_GROUP)
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = 0.05
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = (
-                -1
-            )  # Ignore order value to narrow scope of test to price variance
-
-            security = SecurityFactory.create(reference_price=None)
-
-            MarketDataEntryFactory.create(
-                security=security,
-                entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                price=Decimal(100),
-                size=Decimal(100),
-            )  # Previous trade.
-
-            order = MarketOrderFactory.build(
-                security=security, side=side_choice, price=Decimal(1.06)
-            )
-
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 0
-
-    @pytest.mark.parametrize(
-        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
-    )
-    def test_auto_approve_order_within_value_threshold_submits_order(
-        self, side_choice, fee_fixtures
-    ):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = (
-                -1
-            )  # Ignore price variance to narrow scope of test to order value
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
-
-            order = MarketOrderFactory.build(
-                side=side_choice, quantity=Decimal(10_000), price=Decimal(1.00)
-            )
-
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 1
-
-    @pytest.mark.parametrize(
-        "side_choice", [choice[0] for choice in MarketOrder.SIDE_CHOICES]
-    )
-    def test_auto_approve_order_above_value_threshold_does_not_submit_order(
-        self, side_choice, fee_fixtures
-    ):
-        with mock.patch(
-            "sharekiosk_backend.clients.models.MarketOrder.submit"
-        ) as mock_submit:
-            GroupFactory.create(name=AUTHORISED_REPRESENTATIVES_GROUP)
-            GroupFactory.create(name=TRADERS_GROUP)
-
-            settings.AUTO_APPROVE_PRICE_THRESHOLD = (
-                -1
-            )  # Ignore price variance to narrow scope of test to order value
-            settings.AUTO_APPROVE_VALUE_THRESHOLD = 50_000
-
-            order = MarketOrderFactory.build(
-                side=side_choice, quantity=Decimal(100_000), price=Decimal(1.00)
-            )
-
-            order._check_auto_approve()
-
-            assert mock_submit.call_count == 0

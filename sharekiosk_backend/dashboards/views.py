@@ -666,7 +666,7 @@ class EffectiveCommissionView(SimpleTotalsView):
                 previous_period_start, period_start
             )
 
-            change = self.get_change_percentage(avg_commission, prev_avg_commission)
+            change = utils.round_decimal(avg_commission - prev_avg_commission)
 
         return f"{intcomma(utils.round_decimal(Decimal(avg_commission)))}%", change
 

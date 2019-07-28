@@ -66,8 +66,6 @@ EMAIL_PORT = 1025
 
 # Your stuff...
 # ------------------------------------------------------------------------------
-ZANIBAL_DATA_SCRAMBLE = bool(strtobool(os.getenv("ZANIBAL_DATA_SCRAMBLE", "False")))
-
 # https://github.com/Bogdanp/django_dramatiq#testing
 DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.stub.StubBroker",
@@ -82,14 +80,6 @@ DRAMATIQ_BROKER = {
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ],
 }
-
-AUTO_APPROVE_PRICE_THRESHOLD = (
-    0
-)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
-
-AUTO_APPROVE_VALUE_THRESHOLD = (
-    0
-)  # Prevent auto-approval of MarketOrders during testing: Dramatiq task to submit orders causes tests to hang.
 
 STATIC_URL_PREFIX = (
     "http://localhost:8000"

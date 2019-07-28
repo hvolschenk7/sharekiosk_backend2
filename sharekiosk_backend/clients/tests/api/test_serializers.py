@@ -35,8 +35,9 @@ from sharekiosk_backend.clients.tests.factories import (
     DocumentFactory,
     ClientGroupFixtureFactory,
     IdentifierTypeFixtureFactory,
+    ContactFactory,
+    AlternateContactFactory,
 )
-from sharekiosk_backend.zanibal.utils import get_zanibal_timestamp_from_date
 from ...api.serializers import (
     ClientSerializerV1,
     ContactSerializerV1,
@@ -56,6 +57,7 @@ from ...api.serializers import (
     CompanySerializerV1,
     TrustSerializerV1,
     DocumentSerializerV1,
+    AlternateContactSerializerV2,
 )
 
 
@@ -280,7 +282,63 @@ class TestAlternateContactSerializerV1:
             assert serializer.validate_phone(phone_number[0]) == phone_number[1]
 
 
+class TestAlternateContactSerializerV2:
+    def test_validate_phone(self, valid_phone_numbers):
+        serializer = AlternateContactSerializerV2()
+
+        for phone_number in valid_phone_numbers:
+            assert serializer.validate_phone(phone_number[0]) == phone_number[1]
+
+
 class TestContactSerializerV1:
+    def test_to_internal_value_pre_ignores_alternate_contact_if_none(self):
+        contact = ContactFactory.build(alternate_contact=None)
+        serializer = ContactSerializerV1(contact)
+
+        data = serializer._to_internal_value_pre(serializer.flat_data)
+        assert "alternate_contact" not in data
+
+    def test_to_internal_value_pre_clears_alternate_contact_data_if_empty(self):
+        alternate_contact = AlternateContactFactory.build(
+            name="", phone="", email="", address="", relationship=""
+        )
+        contact = ContactFactory.build(alternate_contact=alternate_contact)
+        serializer = ContactSerializerV1(contact)
+
+        data = serializer._to_internal_value_pre(serializer.flat_data)
+        assert data["alternate_contact"] is None
+
+    def test_to_internal_value_pre_retains_alternate_contact_data(self):
+        alternate_contact = AlternateContactFactory.build(
+            name="Jane Doe", email="jane@nowhere.com", relationship="Wife"
+        )
+        contact = ContactFactory.build(alternate_contact=alternate_contact)
+        serializer = ContactSerializerV1(contact)
+
+        data = serializer._to_internal_value_pre(serializer.flat_data)
+        assert data["alternate_contact"]["name"] == "Jane Doe"
+
+    def test_to_representation_post_removes_alternate_contact_field_if_none(self):
+        contact = ContactFactory.build(alternate_contact=None)
+        serializer = ContactSerializerV1(contact)
+
+        data = serializer.flat_data
+        data["alternate_contact"] = None
+        data = serializer._to_representation_post(data)
+
+        assert "alternate_contact" not in data
+
+    def test_to_representation_post_removes_alternate_contact_field_if_empty(self):
+        alternate_contact = AlternateContactFactory.build(
+            name="", phone="", email="", address="", relationship=""
+        )
+        contact = ContactFactory.build(alternate_contact=alternate_contact)
+        serializer = ContactSerializerV1(contact)
+
+        data = serializer._to_representation_post(serializer.flat_data)
+
+        assert "alternate_contact" not in data
+
     def test_validate_cell_phone(self, valid_phone_numbers):
         serializer = ContactSerializerV1()
 
@@ -356,7 +414,7 @@ class TestIndividualSerializerV1:
         serializer = IndividualSerializerV1(individual)
 
         date = datetime.datetime.now(tz=pytz.timezone("Africa/Lagos"))
-        timestamp = int(date.timestamp()) * 1000
+        timestamp = int(date.timestamp())
 
         data = serializer.flat_data
         data["birthDate"] = timestamp
@@ -373,18 +431,6 @@ class TestIndividualSerializerV1:
         )
 
         assert serializer.to_representation(individual)["identifierType"] == "I"
-
-    def test_to_representation_converts_date_of_birth_to_timestamp(self):
-        IdentifierTypeFixtureFactory.create(index=2)
-
-        serializer = IndividualSerializerV1()
-        individual = IndividualFactory.build(
-            identifier_type=IdentifierType.objects.get(type="Identity document")
-        )
-
-        assert serializer.to_representation(individual)[
-            "birthDate"
-        ] == get_zanibal_timestamp_from_date(individual.date_of_birth)
 
 
 class TestCompanySerializerV1:
@@ -562,6 +608,8 @@ class TestClientSerializerV1:
             db_client = Client.objects.get(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
 
         db_serializer = ClientSerializerV1(db_client)
 
@@ -572,7 +620,7 @@ class TestClientSerializerV1:
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
-    def test_update_updated_client_record_in_db(self, client_factories):
+    def test_update_updates_client_record_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params[
@@ -613,10 +661,69 @@ class TestClientSerializerV1:
             db_client = Client.objects.get(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
 
         db_serializer = ClientSerializerV1(db_client)
 
         assert json.dumps(expected_data) == json.dumps(db_serializer.data)
+
+    @pytest.mark.parametrize(
+        "client_factories",
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
+    )
+    @pytest.mark.django_db
+    def test_update_deletes_alternate_contact_if_empty(self, client_factories):
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+        assert client.juristic_person.contact.alternate_contact is not None
+
+        client_field = client.juristic_person_field_name
+
+        client_serializer = ClientSerializerV1(
+            client,
+            data={
+                client_field: {
+                    "contact": {
+                        "alternate_contact": {
+                            "name": "",
+                            "phone": "",
+                            "email": "",
+                            "address": "",
+                            "relationship": "",
+                        }
+                    }
+                }
+            },
+            partial=True,
+        )
+
+        client_serializer.is_valid(raise_exception=True)
+        client_serializer.save()
+
+        if client.is_individual:
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
+
+        elif client.is_company:
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
+
+        elif client.is_trust:
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
+
+        assert db_client.juristic_person.contact.alternate_contact is None
 
     def test_to_internal_maps_group_and_channel(self):
         client = IndividualClientFactory.build()
@@ -632,7 +739,7 @@ class TestClientSerializerV1:
 
     def test_to_internal_value_pre_sets_date_delimiter_to_today(self):
         date = timezone.now()
-        timestamp = int(date.timestamp()) * 1000
+        timestamp = int(date.timestamp())
 
         serializer = ClientSerializerV1(IndividualClientFactory.build())
         data = serializer.data
@@ -649,7 +756,6 @@ class TestClientSerializerV1:
         serializer = ClientSerializerV1(client)
 
         data = serializer.to_representation(client)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
         assert data["active"] is True
 
     def test_to_representation_sets_active_to_false_if_end_date(self):
@@ -657,7 +763,6 @@ class TestClientSerializerV1:
         serializer = ClientSerializerV1(client)
 
         data = serializer.to_representation(client)
-        assert data["accountOpened"] == get_zanibal_timestamp_from_date(client.start)
         assert data["active"] is False
 
     def test_to_representation_sets_legacy_fields(self):
@@ -671,7 +776,6 @@ class TestClientSerializerV1:
 
         ret = serializer.to_representation(client)
 
-        assert ret["id"] == client.zanibal_id
         assert ret["customerGroupName"] == client.client_group.name[0]
         assert ret["channel"] == "OFFICE"
         assert ret["label"] == client.get_full_name()
@@ -836,6 +940,8 @@ class TestClientSerializerV2:
             db_client = Client.objects.get(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
 
         db_serializer = ClientSerializerV2(db_client)
 
@@ -860,7 +966,7 @@ class TestClientSerializerV2:
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     @pytest.mark.django_db
-    def test_update_updated_client_record_in_db(self, client_factories):
+    def test_update_updates_client_record_in_db(self, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params[
@@ -900,6 +1006,8 @@ class TestClientSerializerV2:
             db_client = Client.objects.get(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
 
         db_serializer = ClientSerializerV2(db_client)
 
@@ -927,6 +1035,63 @@ class TestClientSerializerV2:
             if flat_data_1[key] != flat_data_2[key]:
                 continue
             assert flat_data_1[key] == flat_data_2[key]
+
+    @pytest.mark.parametrize(
+        "client_factories",
+        [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
+    )
+    @pytest.mark.django_db
+    def test_update_deletes_alternate_contact_if_empty(self, client_factories):
+        factory_params = {}
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            factory_params[
+                f"{JURISTIC_PERSON_INDIVIDUAL}__identifier"
+            ] = "7703175014085"
+
+        client = client_factories.create(**factory_params)
+        assert client.juristic_person.contact.alternate_contact is not None
+
+        client_field = client.juristic_person_field_name
+
+        client_serializer = ClientSerializerV2(
+            client,
+            data={
+                client_field: {
+                    "contact": {
+                        "alternate_contact": {
+                            "name": "",
+                            "phone": "",
+                            "email": "",
+                            "address": "",
+                            "relationship": "",
+                        }
+                    }
+                }
+            },
+            partial=True,
+        )
+
+        client_serializer.is_valid(raise_exception=True)
+        client_serializer.save()
+
+        if client.is_individual:
+            db_client = Client.objects.get(
+                juristic_person_individual__identifier=client.juristic_person.identifier
+            )
+
+        elif client.is_company:
+            db_client = Client.objects.get(
+                juristic_person_company__registration_number=client.juristic_person.identifier
+            )
+
+        elif client.is_trust:
+            db_client = Client.objects.get(
+                juristic_person_trust__trust_number=client.juristic_person.identifier
+            )
+        else:
+            pytest.fail(f"Unexpected client type {client.juristic_person}.")
+
+        assert db_client.juristic_person.contact.alternate_contact is None
 
     def test_idempotency_of_serialization_and_deserialization(self):
         # Build a new client record.

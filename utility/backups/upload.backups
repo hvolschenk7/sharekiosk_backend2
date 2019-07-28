@@ -1,4 +1,4 @@
 open -u <hetzner_username>,<hetzner_password> sftp://<hetzner_ftp_server>
 mirror -c -e -R /home/backups/database/ backups/<instance e.g. 'prod'>/database/
-mirror -c -e -R /var/www/html/<broker_dir>/sharekiosk_backend/sharekiosk_backend/media/ backups/<instance e.g. 'prod'>/media/
+mirror -c -e -R /home/backups/site/ backups/<instance e.g. 'prod'>/database/
 exit
