@@ -312,7 +312,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         ):
             raise ValidationError(
                 _(
-                    "Need to specify either a phone number or email address for the contact."
+                    "Need to specify either a phone number or email address for the alternate contact person."
                 ),
                 code="no_phone_or_email",
             )
