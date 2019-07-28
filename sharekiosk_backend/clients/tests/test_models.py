@@ -892,11 +892,14 @@ class TestClientModel:
         worker.join()
         mail.outbox.clear()
 
-        IndividualClientFactory.create()
+        client = IndividualClientFactory.create()
 
         worker.join()
 
-        assert "A new client has just signed up" in mail.outbox[1].subject
+        assert (
+            f"Woohoo! {client.get_full_name()} has just signed up"
+            in mail.outbox[1].subject
+        )
 
     def test_new_web_client_registration_sends_registration_receipt_email(
         self, transactional_db, broker, worker
