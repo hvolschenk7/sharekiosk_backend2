@@ -104,6 +104,7 @@ async def test_save_market_data_history(
 
 
 def test_update_market_depth_new_creates_new_depth():
+    MarketDataEntry.objects.all().delete()
     security = SecurityFactory.create()
 
     fields = {
@@ -118,10 +119,12 @@ def test_update_market_depth_new_creates_new_depth():
         tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, fields)
 
     assert MarketDataEntry.objects.all().count() == 3
+    MarketDataEntry.objects.all().delete()
 
 
 @pytest.mark.parametrize("position_no", range(4))
 def test_update_market_depth_new_insert_entry(position_no):
+    MarketDataEntry.objects.all().delete()
     security = SecurityFactory.create()
 
     for idx in range(3):
@@ -148,9 +151,12 @@ def test_update_market_depth_new_insert_entry(position_no):
         position_no=position_no
     ).price == utils.round_decimal(insert_field["price"])
 
+    MarketDataEntry.objects.all().delete()
+
 
 @pytest.mark.parametrize("position_no", range(3))
 def test_update_market_depth_delete_entry(position_no):
+    MarketDataEntry.objects.all().delete()
     security = SecurityFactory.create()
 
     prices = [utils.round_decimal(Decimal(idx * 100)) for idx in [3, 2, 1]]
@@ -180,9 +186,12 @@ def test_update_market_depth_delete_entry(position_no):
         position_no=position_no - offset
     ).price == utils.round_decimal(prices[position_no + 1 - 2 * offset])
 
+    MarketDataEntry.objects.all().delete()
+
 
 @pytest.mark.parametrize("position_no", range(3))
 def test_update_market_depth_change_entry(position_no):
+    MarketDataEntry.objects.all().delete()
     security = SecurityFactory.create()
 
     for idx in range(3):
@@ -213,6 +222,8 @@ def test_update_market_depth_change_entry(position_no):
     assert MarketDataEntry.objects.get(
         position_no=position_no
     ).size == utils.round_decimal(Decimal(1.23))
+
+    MarketDataEntry.objects.all().delete()
 
 
 @pytest.mark.asyncio

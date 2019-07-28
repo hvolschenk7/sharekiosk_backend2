@@ -20,7 +20,10 @@ from sharekiosk_backend.clients.forms import (
     TrustClientForm,
     CompanyClientForm,
 )
-from sharekiosk_backend.clients.views import _remove_alternate_contact_form_if_empty
+from sharekiosk_backend.clients.views import (
+    _remove_alternate_contact_form_if_empty,
+    _delete_alternate_contact_instance_if_empty,
+)
 from sharekiosk_backend.core.forms import NestedModelForm
 from sharekiosk_backend.core.utils import rec_merge
 from sharekiosk_backend.core.validators import isdigit
@@ -556,11 +559,11 @@ class AlternateContactSerializerV1(
         fields = ("name", "email", "address", "phone", "relationship")
 
         field_mappings = {
-            "name": "nexofKin",
-            "email": "nexofKinEmailAddress",
-            "address": "nextofKinAddress",
-            "phone": "nextofKinPhone",
-            "relationship": "nextofKinRelationship",
+            "name": "alternateContactName",
+            "email": "alternateContactEmailAddress",
+            "address": "alternateContactAddress",
+            "phone": "alternateContactPhone",
+            "relationship": "alternateContactRelationship",
         }
 
         # We allow blank values in the serializer as this will enable use to signal
@@ -602,6 +605,24 @@ class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializ
             "modified",
             "modified_by",
         )
+
+        # We allow blank values in the serializer as this will enable use to signal
+        # that an existing alternate contact, that is linked to a main contact, needs
+        # to be deleted.
+        extra_kwargs = {"name": {"allow_blank": True}}
+
+    def __init__(self, instance=None, data=empty, **kwargs):
+        super().__init__(instance=instance, data=data, **kwargs)
+
+        # We'll re-format the phone number in a custom validator - remove 'validate_international_phonenumber'.
+        self.fields["phone"].validators = [
+            validator
+            for validator in self.fields["phone"].validators
+            if validator is not validate_international_phonenumber
+        ]
+
+    def validate_phone(self, value):
+        return validate_phone_number(value)
 
 
 class ContactSerializerV1(
@@ -652,6 +673,40 @@ class ContactSerializerV1(
                 for validator in self.fields[phone_field].validators
                 if validator is not validate_international_phonenumber
             ]
+
+    def _to_internal_value_pre(self, data):
+        ret = super()._to_internal_value_pre(data)
+
+        try:
+            if all(
+                value in EMPTY_VALUES for value in ret["alternate_contact"].values()
+            ):
+                # No alternate contact info provided - set to none to prevent further processing
+                ret["alternate_contact"] = None
+        except KeyError:
+            # No alternate contact specified - no special processing
+            pass
+        except AttributeError as e:
+            # OK if alternate contact is None, re-raise otherwise
+            if ret["alternate_contact"] is not None:
+                raise e
+
+        return ret
+
+    def _to_representation_post(self, data):
+
+        ret = super()._to_representation_post(data)
+
+        try:
+            # Don't serialize the nested alternate contact serializer if empty - prevents field
+            # collisions when data structure is flattened.
+            if ret["alternate_contact"] is None:
+                del ret["alternate_contact"]
+        except KeyError:
+            # No alternate contact specified - no special processing
+            pass
+
+        return ret
 
     def validate_cell_phone(self, value):
         return validate_phone_number(value)
@@ -1325,7 +1380,10 @@ class ClientSerializerMixin:
         if errors:
             raise serializers.ValidationError(errors)
 
-        return NestedModelForm.save_forms(forms)
+        instance = NestedModelForm.save_forms(forms)
+        _delete_alternate_contact_instance_if_empty(forms)
+
+        return instance
 
     def create(self, validated_data):
         return self._submit_form(validated_data)

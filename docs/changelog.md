@@ -9,6 +9,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Start to remove legacy Zanibal code and configuration.
 - Lock shares and cash for orders that are created after the market closes, but before the next registry sync takes place (Fixes [#173](https://github.com/pallidus-fintech/sharekiosk_backend/issues/173)).
 - Resolve deadlock situations that could occur when a `MarketOrder` is auto-approved (Fixes [#179](https://github.com/pallidus-fintech/sharekiosk_backend/issues/179)).
+- Don't serialize alternate contact information if empty (Fixes: [#286](https://github.com/pallidus-fintech/sharekiosk-portal/issues/286)).
+- Fix API for updating client records via portal so that `AlternateContact` instances are deleted if all alternate contact fields are empty.
 
 **Enhancements**
 
