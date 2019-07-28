@@ -2,6 +2,11 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.10.1 (UNRELEASED)
+
+**Fixes**
+- Fix URL tag for application icon on mobile devices.
+
 
 ## v1.10.0 (2019-07-28)
 
