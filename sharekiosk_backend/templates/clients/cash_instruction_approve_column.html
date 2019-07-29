@@ -1,6 +1,27 @@
+{% load humanize %}
 {% if record.status == record.STATUS_CHOICES.new and perms.clients.change_cashinstruction %}
-    <form id="id-cashinstruction-approve-{{ record.id }}" action="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.pending %}" method="post">
-        {% csrf_token %}
-        <input id="submit-approve-{{ record.id }}" name="submit" value="Approve" class="btn btn-pill btn-xs btn-primary" type="submit">
-    </form>
+    <input id="submit-approve-{{ record.id }}" name="launch-modal" value="Approve" class="btn btn-pill btn-xs btn-primary" type="submit" data-toggle="modal" data-target="#confirm-approve-{{ record.id }}">
+    <div class="modal fade" id="confirm-approve-{{ record.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Submit instruction</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        Please confirm that you want to <span class="font-weight-bold">submit</span> this instruction for <span class="font-weight-bold">{{ record.client.get_full_name }}</span> to
+                        <span class="font-weight-bold">{{ record.get_instruction_type_display|lower }} R {{ record.amount|abs|floatformat:"2"|intcomma }}</span>? This action cannot be undone.
+                    </p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
+                    <form id="id-cashinstruction-approve-{{ record.id }}" action="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.pending %}" method="post">
+                        {% csrf_token %}
+                        <input id="submit-approve-{{ record.id }}" name="confirm" value="Yes" class="btn btn-danger modal-action">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endif %}

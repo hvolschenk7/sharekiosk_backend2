@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags compress static %}
 
 {% block title %}
     {% if object %}
@@ -33,6 +33,23 @@
                             </span>
                         </div>
                     </div>
+                    <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-hidden="true" data-client="{{ object.get_full_name }}">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Submit instruction</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p></p>
+                                </div>
+                                <div class="modal-actions">
+                                    <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
+                                    <input name="confirm" value="Yes" class="btn btn-danger modal-action">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -40,3 +57,19 @@
 </div>
 
 {% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        // Submit event implies that field validation was successful. Open confirmation dialog.
+        $('#id-cashinstruction-add').on('submit', confirmationDialog.initCashInstructionConfirmationModal)
+    })
+    </script>
+
+{% endblock javascript %}

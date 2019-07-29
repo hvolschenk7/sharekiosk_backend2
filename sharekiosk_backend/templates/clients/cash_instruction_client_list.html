@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n humanize %}
+{% load i18n compress static %}
 {% load django_tables2 %}
 
 {% block title %}
@@ -36,3 +36,19 @@
     </div>
 </div>
 {% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+        // Alias for $(document).ready()
+        $(function () {
+            // Initialize event handlers for modal dialogs
+            $('input[name=launch-modal]').on('click', confirmationDialog.initActionConfirmationModal)
+        })
+    </script>
+
+{% endblock javascript %}

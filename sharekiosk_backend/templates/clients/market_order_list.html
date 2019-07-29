@@ -49,6 +49,7 @@
         <script src="{% static 'admin/js/vendor/select2/select2.full.js' %}"></script>
         <script src="{% static 'js/core/filtered_table.js' %}"></script>
         <script src="{% static 'js/clients/filtered_table.js' %}"></script>
+        <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
     {% endcompress %}
 
     <script>
@@ -76,7 +77,10 @@
         // Do submit on HTML table fragment when the 'filter' button is clicked.
         $('#filter-button').on('click', function (e) {
             e.preventDefault()
-            filteredTable.updateTable($('#filtered_table'))
+            $.when(filteredTable.updateTable($('#filtered_table'))).done(function () {
+                // Initialize event handlers for modal dialogs
+                $('input[name=launch-modal]').on('click', confirmationDialog.initActionConfirmationModal)
+            })
         })
     })
     </script>
