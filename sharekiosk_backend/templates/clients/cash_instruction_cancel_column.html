@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize mathfilters%}
 {% if perms.clients.change_cashinstruction %}
     {% if record.can_be_cancelled %}
         <input id="submit-cancel-{{ record.id }}" name="launch-modal" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit" data-toggle="modal" data-target="#confirm-cancel-{{ record.id }}">

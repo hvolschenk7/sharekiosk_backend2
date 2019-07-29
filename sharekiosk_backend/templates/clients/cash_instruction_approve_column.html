@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize mathfilters %}
 {% if record.status == record.STATUS_CHOICES.new and perms.clients.change_cashinstruction %}
     <input id="submit-approve-{{ record.id }}" name="launch-modal" value="Approve" class="btn btn-pill btn-xs btn-primary" type="submit" data-toggle="modal" data-target="#confirm-approve-{{ record.id }}">
     <div class="modal fade" id="confirm-approve-{{ record.id }}" tabindex="-1" role="dialog" aria-hidden="true">

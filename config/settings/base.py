@@ -159,6 +159,7 @@ SHARED_APPS = (
     "django_apscheduler",
     "django_filters",
     "cachalot",
+    "mathfilters",
     # Local apps
     # -------------------------------------------------------------------------
     "sharekiosk_backend.taskapp",
