@@ -80,6 +80,6 @@ function getMarketOrderDetails (clientName) {
   return 'Please confirm that you want to <span class="font-weight-bold">submit</span> this ' +
       'order for <span class="font-weight-bold">' + clientName + '</span> to ' +
       '<span class="font-weight-bold">' + $('#id_side option:selected').text().toLowerCase() +
-      ' ' + $('#id_quantity').val() + ' @ ' + ' R ' + utils.formatAmount($('#id_price').val()) +
-      '</span>? This action cannot be undone.'
+      ' ' + $('#id_quantity').val() + ' ' + $('#id_security option:selected').text().split('-')[0] + ' @ ' + ' R ' +
+      utils.formatAmount($('#id_price').val()) + '</span>? This action cannot be undone.'
 }
