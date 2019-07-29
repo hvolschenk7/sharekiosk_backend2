@@ -1762,6 +1762,13 @@ class CashInstruction(AuditedModel):
 
     objects = CashInstructionQueryset.as_manager()
 
+    @property
+    def can_be_cancelled(self):
+        return self.status in [
+            CashInstruction.STATUS_CHOICES.new,
+            CashInstruction.STATUS_CHOICES.pending,
+        ]
+
     def _validate_state_transition(self):
         """
         Ensure that approval / cancellation can only be done if instruction is still 'New' (i.e. hasn't been

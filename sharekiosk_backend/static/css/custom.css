@@ -80,3 +80,7 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
 	height: calc(2.25rem + 2px) !important;
 	/*top: 0 !important;*/
 }
+
+.modal-body p {
+    white-space: normal !important;  /* Re-enable line wrapping for modal popup dialogs */
+}

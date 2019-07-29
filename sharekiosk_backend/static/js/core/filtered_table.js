@@ -139,6 +139,8 @@
         utils.hideSpinnerFor($parentDiv)
         $element.removeClass('d-none')
       })
+
+      return ajaxCall
     }
   }
 

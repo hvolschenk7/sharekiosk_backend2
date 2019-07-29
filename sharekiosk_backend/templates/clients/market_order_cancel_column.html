@@ -1,10 +1,33 @@
+{% load humanize %}
 {% if user.is_broker_representative %}
     {% if perms.clients.change_marketorder or perms.clients.cancel_marketorder %}
         {% if record.can_be_cancelled %}
-            <form id="id-marketorder-cancel-{{ record.id }}" action="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.request_cancel %}" method="post">
-                {% csrf_token %}
-                <input id="submit-cancel-{{ record.id }}" name="submit" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit">
-            </form>
+            <input id="submit-cancel-{{ record.id }}" name="launch-modal" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit" data-toggle="modal" data-target="#confirm-cancel-{{ record.id }}">
+            <div class="modal fade" id="confirm-cancel-{{ record.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title">Submit cancellation request</h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>
+                                Please confirm that you want to <span class="font-weight-bold">cancel</span> this order for
+                                <span class="font-weight-bold">{{ record.client.get_full_name }}</span> to <span class="font-weight-bold">{{ record.get_side_display|lower }}
+                                {{ record.quantity|floatformat|intcomma }} {{ record.security.symbol }} @ R {{ record.price|floatformat:"2"|intcomma }}</span>? {{ record.quantity_remaining|floatformat|intcomma }} shares
+                                have not been filled yet. This action cannot be undone.
+                            </p>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
+                            <form id="id-marketorder-confirm-{{ record.id }}" action="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.request_cancel %}" method="post" >
+                                {% csrf_token %}
+                                <input id="submit-cancel-{{ record.id }}" name="confirm" value="Yes" class="btn btn-danger modal-action">
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
         {% endif %}
     {% endif %}
 {% endif %}
