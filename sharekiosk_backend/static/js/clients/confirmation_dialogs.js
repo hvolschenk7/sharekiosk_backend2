@@ -152,7 +152,8 @@
       $modal.find('.modal-title').text(action + ' market order')
 
       let $bodyContent = $modal.find('div.modal-body > p')
-      let remainingText = typeof quantity === 'undefined' ? '' : ' ' + quantityRemaining + ' shares have not been filled yet.'
+      let remainingText = typeof quantityRemaining === 'undefined' ? '' : ' ' + quantityRemaining +
+        ' shares have not been filled yet.'
 
       $bodyContent.html(
         'Please confirm that you want to <span class="text-primary font-weight-bold">' + action.toLowerCase() +
