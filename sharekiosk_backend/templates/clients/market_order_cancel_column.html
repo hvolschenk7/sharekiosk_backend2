@@ -12,10 +12,10 @@
                         </div>
                         <div class="modal-body">
                             <p>
-                                Please confirm that you want to <span class="font-weight-bold">cancel</span> this order for
-                                <span class="font-weight-bold">{{ record.client.get_full_name }}</span> to <span class="font-weight-bold">{{ record.get_side_display|lower }}
-                                {{ record.quantity|floatformat|intcomma }} {{ record.security.symbol }} @ R {{ record.price|floatformat:"2"|intcomma }}</span>? {{ record.quantity_remaining|floatformat|intcomma }} shares
-                                have not been filled yet. This action cannot be undone.
+                                Please confirm that you want to <span class="text-primary font-weight-bold">cancel</span> this order for
+                                <span class="text-primary font-weight-bold">{{ record.client.get_full_name }}</span> to <span class="text-primary font-weight-bold">{{ record.get_side_display|lower }}
+                                {{ record.quantity|floatformat|intcomma }} {{ record.security.symbol }} @ R {{ record.price|floatformat:"2"|intcomma }}</span>?
+                                {{ record.quantity_remaining|floatformat|intcomma }} shares have not been filled yet. This action cannot be undone.
                             </p>
                         </div>
                         <div class="modal-actions">

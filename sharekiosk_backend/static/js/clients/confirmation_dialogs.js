@@ -70,16 +70,16 @@ function initFromConfirmationModal (event, $form, detailFunction) {
 }
 
 function getCashInstructionDetails (clientName) {
-  return 'Please confirm that you want to <span class="font-weight-bold">submit</span> this ' +
-      'instruction for <span class="font-weight-bold">' + clientName + '</span> to ' +
-      '<span class="font-weight-bold">' + $('#id_instruction_type option:selected').text().toLowerCase() +
+  return 'Please confirm that you want to <span class="text-primary font-weight-bold">submit</span> this ' +
+      'instruction for <span class="text-primary font-weight-bold">' + clientName + '</span> to ' +
+      '<span class="text-primary font-weight-bold">' + $('#id_instruction_type option:selected').text().toLowerCase() +
       ' R ' + utils.formatAmount($('#id_amount').val()) + '</span>? This action cannot be undone.'
 }
 
 function getMarketOrderDetails (clientName) {
-  return 'Please confirm that you want to <span class="font-weight-bold">submit</span> this ' +
-      'order for <span class="font-weight-bold">' + clientName + '</span> to ' +
-      '<span class="font-weight-bold">' + $('#id_side option:selected').text().toLowerCase() +
+  return 'Please confirm that you want to <span class="text-primary font-weight-bold">submit</span> this ' +
+      'order for <span class="text-primary font-weight-bold">' + clientName + '</span> to ' +
+      '<span class="text-primary font-weight-bold">' + $('#id_side option:selected').text().toLowerCase() +
       ' ' + $('#id_quantity').val() + ' ' + $('#id_security option:selected').text().split('-')[0] + ' @ ' + ' R ' +
       utils.formatAmount($('#id_price').val()) + '</span>? This action cannot be undone.'
 }
