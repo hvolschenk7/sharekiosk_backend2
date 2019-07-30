@@ -62,7 +62,7 @@
 
       $.when(filteredTable.updateTable(filteredTableElement)).done(function () {
         // Initialize event handlers for modal dialogs
-        $('input[name=launch-modal]').on('click', confirmationDialog.initActionConfirmationModal)
+        $('#confirmation-modal').on('show.bs.modal', confirmationDialog.initActionConfirmationModal)
       })
     }
   }

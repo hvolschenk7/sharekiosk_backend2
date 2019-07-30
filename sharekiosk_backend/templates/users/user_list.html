@@ -15,11 +15,11 @@
     <form action="" method="GET">
         <div class="form-group mb-0">
             <div class="form-row justify-content-between">
-                <div class="col-sm-0 col-lg-4"><!--intentionally left blank--></div>
+                <div class="col-sm-0 col-lg-4">{# Intentionally left blank #}</div>
                 <div class="col-sm-12 col-lg-8">
                     <div class="input-group mb-3">
                         <input type="text" name="q" placeholder="Username, first name, last name, or email" class="form-control" aria-label="Search" aria-describedby="button-addon"/>
-                         <!-- Preserve sort order between searches -->
+                        {# Preserve sort order between searches #}
                         <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
                         <div class="input-group-append">
                             <button class="btn btn-outline-secondary" type="submit" id="button-addon">Search</button>

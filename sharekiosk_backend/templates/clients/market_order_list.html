@@ -23,7 +23,7 @@
                             <div class="form-row">
                                 <div class="col">
                                     <div class="float-right">
-                                        <!--We'll use the 'onClick' event to trigger a table refresh-->
+                                        {# We'll use the 'onClick' event to trigger a table refresh #}
                                         <a href="" id="filter-button" class="btn btn-secondary">Filter</a>
                                     </div>
                                 </div>
@@ -37,7 +37,25 @@
     <div class="row mt-4">
         <div class="col">
             <div id="filtered_table" class="col"></div>
-            <!--Filtered table will be rendered here -->
+            {# Filtered table will be rendered here #}
+        </div>
+    </div>
+    <div class="modal fade" id="confirmation-modal" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="title-label">{# Dynamically generated #}</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        {# Modal dialog body will be rendered here dynamically #}
+                    </p>
+                </div>
+                <div class="modal-actions">
+                    {# Form to confirm actions will be rendered here #}
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -79,7 +97,7 @@
             e.preventDefault()
             $.when(filteredTable.updateTable($('#filtered_table'))).done(function () {
                 // Initialize event handlers for modal dialogs
-                $('input[name=launch-modal]').on('click', confirmationDialog.initActionConfirmationModal)
+                $('#confirmation-modal').on('show.bs.modal', confirmationDialog.initActionConfirmationModal())
             })
         })
     })

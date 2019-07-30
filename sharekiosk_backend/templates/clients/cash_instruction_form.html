@@ -33,15 +33,17 @@
                             </span>
                         </div>
                     </div>
-                    <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-hidden="true" data-client="{{ object.get_full_name }}">
+                    <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true" data-record-client-name="{{ object.get_full_name }}" data-record-action-type="cash">
                         <div class="modal-dialog">
                             <div class="modal-content">
                                 <div class="modal-header">
-                                    <h4 class="modal-title">Submit instruction</h4>
+                                    <h4 class="modal-title" id="title-label">Submit instruction</h4>
                                     <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                                 </div>
                                 <div class="modal-body">
-                                    <p></p>
+                                    <p>
+                                        {# Modal dialog body will be rendered here dynamically #}
+                                    </p>
                                 </div>
                                 <div class="modal-actions">
                                     <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
@@ -68,7 +70,7 @@
     // Alias for $(document).ready()
     $(function () {
         // Submit event implies that field validation was successful. Open confirmation dialog.
-        $('#id-cashinstruction-add').on('submit', confirmationDialog.initCashInstructionConfirmationModal)
+        $('#id-cashinstruction-add').on('submit', confirmationDialog.initSubmitConfirmationModal)
     })
     </script>
 
