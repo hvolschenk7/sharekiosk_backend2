@@ -6,6 +6,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 **Fixes**
 - Fix URL tag for application icon on mobile devices.
+- Fix issue whereby manual confirmation emails would incorrectly show a price variance even if the threshold was not exceeded.
 
 **Enhancements**
 - Add confirmation prompt when submitting, approving, or cancelling market orders and cash instructions.

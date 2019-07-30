@@ -22,7 +22,7 @@
                     <p>
                         The order exceeds one ore more thresholds and cannot be approved automatically:
                         <ul>
-                        {% if price_variance is not None and price_variance > 0 %}
+                        {% if price_variance is not None and price_variance > price_threshold %}
                             {% blocktrans with price=order.price|floatformat:"2"|intcomma ref_price=order.security.last_traded_price|floatformat:"2"|intcomma %}
                             <li>
                                 The price entered for this order is R {{ price }}, which has a <span style="font-weight: 800; color: #4f81be;">{{ price_variance }}%</span> variance relative to the reference price of R {{ ref_price }} (the threshold is {{ price_threshold }}%).
