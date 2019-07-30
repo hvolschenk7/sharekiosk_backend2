@@ -75,6 +75,12 @@
      * @param event - The click event for the button that will open the modal dialog.
      */
     initSubmitConfirmationModal: function (event) {
+      let $form = $(this)
+
+      if ($form.data('hasBeenSubmitted') === true) {
+        return false // Don't allow form to be submitted more than once
+      }
+
       event.preventDefault() // Interrupt form submission
       let $modal = $('#confirm-submit')
 
@@ -99,12 +105,14 @@
       }
 
       let $confirmBtn = $modal.find('input[name=confirm]')
-      let $form = $(this)
 
       $confirmBtn.one('click', function () {
         $form.off('submit') // Re-enable normal form submit event handling
+        $form.data('hasBeenSubmitted', true) // Flag the form as submitted
         $modal.modal('hide')
+
         $('#submit-id-submit').click() // Click button again to submit form
+        $form.on('submit', confirmationDialog.initSubmitConfirmationModal) // Re-set from submission interrupt
       })
 
       $modal.on('hidden.bs.modal', function () {
