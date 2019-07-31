@@ -1394,10 +1394,7 @@ class ContractNoteView(APIView, ContextMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        client = get_object_or_404(Client, uuid=kwargs["uuid"])
-        order = get_object_or_404(MarketOrder, id=kwargs["orderId"])
-
-        context["client"] = client
+        order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
         context["order"] = order
 
         return context

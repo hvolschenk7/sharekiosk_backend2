@@ -97,7 +97,7 @@ urlpatterns = [
         name="generate_statement",
     ),
     path(
-        "api/contract_notes/generate/<uuid:uuid>/<str:orderId>/",
+        "api/contract_notes/generate/<str:order_id>/",
         api_views.contract_note_view,
         name="contract_note_view",
     ),

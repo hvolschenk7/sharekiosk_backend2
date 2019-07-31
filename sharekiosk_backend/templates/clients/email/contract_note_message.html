@@ -1,0 +1,35 @@
+{% extends "email-template.html" %}
+{% load humanize mathfilters %}
+
+{% block content %}
+
+<table border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tbody>
+    <tr>
+      <td>
+        {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name security=order.security quantity_sold=order.quantity_filled|abs|intcomma trade_value=order.fees.trade_value|abs|floatformat:"2"|intcomma %}<span
+          style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
+
+        <p>
+          Your sell order for the following security has been filled, or was cancelled/expired while partially filled:
+          <ul>
+            <li>Security: {{ security }}</li>
+            <li>Quantity sold: {{ quantity_sold }}</li>
+            <li>Trade value: R {{ trade_value }}</li>
+          </ul>
+        </p>
+        <p>
+          Please find your tax invoice attached.
+        </p>
+        <p>
+          Contact our service desk at <a href="mailto:{{ broker_email }}?subject=Contract note query"
+            style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker_email }}</a> or
+          {{ broker_phone }} should you require further assistance.
+        </p>
+        {% endblocktrans %}{% endautoescape %}
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+{% endblock content %}

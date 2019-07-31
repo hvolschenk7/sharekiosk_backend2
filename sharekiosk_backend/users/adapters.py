@@ -1,7 +1,12 @@
 from typing import Any
 
+import redis
+import json
+import base64
+
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from email.mime.multipart import MIMEMultipart
 from django.conf import settings
 from django.core.validators import EMPTY_VALUES
 from django.db import connection
@@ -90,20 +95,27 @@ class AccountAdapter(DefaultAccountAdapter):
             email_template = "account/email/email_confirmation"
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
 
-    def send_mail(self, template_prefix, email, context):
+    def send_mail(self, template_prefix, email, context, attachment=None):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        email_definition = self.render_mail(template_prefix, email, context)
-        # TODO: Simplify Dramatiq message for sending emails.
-        # It might be better to simplify the Dramatiq message by persisting the email definition using a unique key
-        # (e.g. to database or a redis store), and just including the key in the Dramatiq message instead of the
-        # entire message.
-        user_tasks.send_mail.send_with_options(
-            args=(email_definition,), log_failures=True
-        )
+        redis_ = redis.Redis.from_url(settings.REDIS_QUEUE_URL)
 
-        # user_tasks.send_mail(email_definition)
+        email_definition = self.render_mail(template_prefix, email, context)
+        
+        if attachment is not None:
+            # Base64 encode the attachment and add it to the email definition
+            attachment = base64.b64encode(attachment).decode()
+            email_definition['attachment'] = attachment
+        
+        # Save to redis
+        key = f'{template_prefix}-{email}'
+        redis_.set(key, json.dumps(email_definition))
+
+        # Queue task
+        user_tasks.send_mail.send_with_options(
+            args=(key,), log_failures=True
+        )
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

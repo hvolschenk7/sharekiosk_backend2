@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
 from django.db.models import Q
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -29,6 +30,7 @@ from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
 from faker import Faker
+from weasyprint import HTML
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
@@ -2448,14 +2450,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             self.change_tracker.saved_data["status"] != MarketOrder.STATUS_CHOICES.filled
             and self.status == MarketOrder.STATUS_CHOICES.filled
         ):
-            # Send email if the order has been filled, or cancelled after being partially filled
-            print('filled now')
+            # Send email if the order has been filled
+            self._send_contract_note_mail()
         elif (
             self.change_tracker.saved_data["status"] != self.status
             and self.status in MarketOrder.INACTIVE_STATES
         ):
             # Send email if the order is cancelled while partially filled
-            print('cancelled while partially filled')
+            self._send_contract_note_mail()
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None
@@ -2492,6 +2494,23 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         email_template = "clients/email/market_order_receipt"
 
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
+    def _send_contract_note_mail(self):
+        # Email notifying client that an order has been filled (with tax invoice/contract note attached)
+        broker = connection.tenant
+        ctx = {"broker": broker, "order": self}
+
+        # Generate contract note PDF
+        html_string = render_to_string("clients/contract_note.html", ctx)
+
+        # Note - if the trading_url is not correct then the email will not render correctly.
+        # Unsure a) If this is a problem and b) how to fix it
+        html = HTML(string=html_string, base_url=broker.trading_url)
+        attachment = html.write_pdf()
+
+        email_template = "clients/email/contract_note"
+
+        get_adapter().send_mail(email_template, self.client.user.email, ctx, attachment)
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
