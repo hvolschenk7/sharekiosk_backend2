@@ -711,6 +711,7 @@ class JuristicPersonSerializerV1(
         fields = (
             "contact",
             "tax_number",
+            "vat_number",
             "country_of_domicile",
             "resident_status",
             "fica_compliant",
@@ -721,6 +722,7 @@ class JuristicPersonSerializerV1(
 
         field_mappings = {
             "tax_number": "taxIdNumber",
+            "vat_number": "vatIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
@@ -757,6 +759,7 @@ class JuristicPersonSerializerV2(
         fields = (
             "contact",
             "tax_number",
+            "vat_number",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -771,6 +774,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
         fields = (
             "contact",
             "tax_number",
+            "vat_number",
             "country_of_domicile",
             "resident_status",
             "fica_compliant",
@@ -785,6 +789,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
         field_mappings = {
             "tax_number": "taxIdNumber",
+            "vat_number": "vatIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
@@ -844,6 +849,7 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "end",
             "contact",
             "tax_number",
+            "vat_number",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -994,7 +1000,7 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         fields = (
             "registration_number",
             "contact",
-            "tax_number",
+            "vat_number",
             "country_of_domicile",
             "resident_status",
             "fica_compliant",
@@ -1009,6 +1015,7 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         field_mappings = {
             "registration_number": "identifier",
             "tax_number": "taxIdNumber",
+            "vat_number": "vatIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
@@ -1032,6 +1039,7 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
             "end",
             "contact",
             "tax_number",
+            "vat_number",
             "resident_status",
             "fica_compliant",
             "bank_account",
@@ -1051,6 +1059,7 @@ class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer)
         fields = (
             "contact",
             "tax_number",
+            "vat_number",
             "country_of_domicile",
             "resident_status",
             "fica_compliant",
@@ -1064,6 +1073,8 @@ class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer)
 
         field_mappings = {
             "tax_number": "taxIdNumber",
+            "vat_number": "vatIdNumber",
+            "vat_number": "vatIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",
             "fica_compliant": "ficaCompliant",
@@ -1084,6 +1095,7 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
             "end",
             "contact",
             "tax_number",
+            "vat_number",
             "resident_status",
             "fica_compliant",
             "bank_account",

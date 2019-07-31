@@ -96,6 +96,11 @@ urlpatterns = [
         api_views.statement_view,
         name="generate_statement",
     ),
+    path(
+        "api/contract_notes/generate/<uuid:uuid>/<str:orderId>/",
+        api_views.contract_note_view,
+        name="contract_note_view",
+    ),
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),

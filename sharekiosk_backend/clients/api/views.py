@@ -976,7 +976,14 @@ class ContractGeneratorMixin:
                 "side",
                 "quantity_filled",
                 "average_price",
+                "status"
             ).get(id=order_id)
+
+            # Used to disable/enable the 'generate note' button on the frontend
+            contract["active"] = (
+                contract["status"] not in MarketOrder.INACTIVE_STATES
+                and contract["status"] != MarketOrder.STATUS_CHOICES.filled
+            )
 
             # Rewrite keys to produce more useful API output
             contract["security_id"] = contract["security__id"]
@@ -1121,7 +1128,6 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
                 _("Could not retrieve contract details for order."),
                 [{"code": "no_execution_reports_found", "detail": order_id}],
             )
-
         try:
             contract = self._generate_contracts_for_reports(reports)[0]
         except KeyError:
@@ -1378,3 +1384,33 @@ class StatementView(APIView, ContextMixin):
 
 
 statement_view = StatementView.as_view()
+
+class ContractNoteView(APIView, ContextMixin):
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        order = get_object_or_404(MarketOrder, id=kwargs["orderId"])
+
+        context["client"] = client
+        context["order"] = order
+
+        return context
+
+    def get(self, request, *args, **kwargs):
+        context = self.get_context_data(*args, **kwargs)
+
+        html_string = render_to_string("clients/contract_note.html", context)
+        html = HTML(string=html_string, base_url=request.build_absolute_uri())
+        pdf = html.write_pdf()
+
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        return response
+
+contract_note_view = ContractNoteView.as_view()

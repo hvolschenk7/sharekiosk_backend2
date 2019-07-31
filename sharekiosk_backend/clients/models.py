@@ -413,6 +413,14 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         help_text=_("A valid tax number provided by a recognized tax authority."),
     )
 
+    vat_number = models.CharField(
+        _("vat number"),
+        null=True,
+        blank=True,
+        max_length=20,
+        help_text=_("The clients registered VAT number."),
+    )
+
     resident_status = models.CharField(
         _("resident status"),
         choices=RESIDENT_STATUS,
@@ -2016,6 +2024,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         return fees
 
     @cached_property
+    def fees(self):
+        try:
+            quantity = Decimal(self.quantity)
+            price = Decimal(self.price)
+
+            fees = fee_utils.calc_fee_estimate(
+                quantity, price, self.side, self.client.client_group_id
+            )
+        except TypeError as e:
+            raise ValidationError(
+                f"Error calculating order value fee_estimate: {e}"
+            ) from e
+
+        return fees
+
+    @cached_property
     def trade_value_estimate(self):
         try:
             quantity = Decimal(self.quantity)
@@ -2432,6 +2456,20 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         ):
             # Order has just become inactive
             self._send_order_inactive_email()
+
+        # Contract note sending
+        if (
+            self.change_tracker.saved_data["status"] != MarketOrder.STATUS_CHOICES.filled
+            and self.status == MarketOrder.STATUS_CHOICES.filled
+        ):
+            # Send email if the order has been filled, or cancelled after being partially filled
+            print('filled now')
+        elif (
+            self.change_tracker.saved_data["status"] != self.status
+            and self.status in MarketOrder.INACTIVE_STATES
+        ):
+            # Send email if the order is cancelled while partially filled
+            print('cancelled while partially filled')
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None

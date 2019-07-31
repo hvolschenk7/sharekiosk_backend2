@@ -232,7 +232,7 @@ class ContactForm(NestedModelForm):
 
 class JuristicPersonFormMixin:
     class Meta:
-        fields = ["tax_number", "resident_status", "fica_compliant"]
+        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant"]
 
         abstract = True
 
@@ -250,6 +250,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             # JuristicPersonMixin
             "resident_status",
             "tax_number",
+            "vat_number",
             "fica_compliant",
         ]
 
@@ -288,6 +289,7 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
             "registration_number",
             "resident_status",
             # JuristicPersonMixin
+            "vat_number",
             "tax_number",
             "tax_year_end",
             "fica_compliant",
@@ -314,6 +316,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
             "resident_status",
             "tax_number",
             "tax_year_end",
+            "vat_number",
             # JuristicPersonMixin
             "fica_compliant",
         ]

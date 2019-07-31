@@ -1,0 +1,153 @@
+{% load static i18n compress humanize%}
+<!DOCTYPE html>
+<html lang="en">
+
+{% include "html-head.html" %}
+
+<body>
+  <link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
+
+  <div class="float-right">
+    <img class="right" height="40" src="{% static 'images/brand_logo.png' %}" alt="Broker Logo" />
+  </div>
+
+  <small>
+    <p>
+      <strong>A-Trade Proprietary Limited</strong>
+    </p>
+    <p>
+      <strong>
+        A member of the 4 Africa Exchange,<br>
+        subject to the rules of the 4 Africa Exchange.
+      </strong>
+    </p>
+    <p>Reg No: 2015/234354/07 VAT No: 4200281444</p>
+    <p>
+      1240 Southdowns Ridge Office Park<br>
+      Suite 2, Irene, Centurion, 0123<br>
+      087 095 3359<br>
+      general@atrade.co.za
+    </p>
+  </small>
+  <br>
+  <div class="dashhead">
+    <div class="dashhead-titles">
+      <h6 class="dashhead-subtitle">Tax Invoice</h6>
+      <h2 class="dashhead-title">Contract Note</h2>
+    </div>
+  </div>
+  <div class="statcard statcard-primary p-3 text-xs-right">
+    <h3 class="statcard-number">
+      <span>
+        {{ client.get_full_name }}
+      </span>
+    </h3>
+    <span class="statcard-desc">Client #: {{ client.client_id | default_if_none:"(Not yet allocated)" }}</span>
+  </div>
+  <br>
+  <br>
+  <div class="float-right">
+    <span class="text-muted">Trade date</span>: {{ order.transact_time | date:"M d, Y" }} <br>
+    <span class="text-muted">Client ID</span>: {{ client.client_id | default_if_none:"(Not yet allocated)" }} <br>
+    <span class="text-muted">Account number</span>: {{ client.account_id | default_if_none:"(Not yet allocated)" }} <br>
+    <span class="text-muted">VAT number</span>: {{ client.juristic_person.vat_number | default_if_none:"(None)" }} <br>
+  </div>
+  <div>
+    <p>
+      {{ client.get_full_name }} <br>
+      {{ client.juristic_person.residential_address.line_1 }} <br>
+      {{ client.juristic_person.residential_address.line_2 }} <br>
+      {{ client.juristic_person.residential_address.city }} <br>
+      {{ client.juristic_person.residential_address.post_code }}
+    </p>
+  </div>
+  <div class="hr-divider pb-1">
+    <h3 class="hr-divider-content hr-divider-heading">
+      Sale Information
+    </h3>
+  </div>
+  <br>
+
+  <table class="table-borderless">
+    <tbody>
+      <tr>
+        <td>Security</td>
+        <td class="text-right">{{ order.security.security_desc | title }} ({{ order.security.name }})</td>
+      </tr>
+    </tbody>
+  </table>
+  <table class="table-borderless">
+    <tbody>
+      <tr>
+        <td>Quantity sold</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ order.quantity }}</td>
+      </tr>
+      <tr>
+        <td>Price per share</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ order.average_price }}</td>
+      </tr>
+      <tr>
+        <td>Trade value</td>
+
+        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.trade_value }}</td>
+      </tr>
+      <tr>
+        <td>Commission</td>
+
+        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.broker_commission }}</td>
+      </tr>
+      <tr>
+        <td>Exchange fees</td>
+
+        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.exchange_fees }}</td>
+      </tr>
+      <tr>
+        <td>VAT (15%)</td>
+
+        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.total_vat }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <hr>
+  <table class="table-borderless">
+    <tbody>
+      <tr>
+        <td>Transaction total</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.total_trade_value }}</td>
+      </tr>
+      <tr>
+        <td>Settlement date</td>
+        <td class="text-right">{{ order.transact_time | date:"M d, Y" }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <br>
+  <p>For and on behalf of A-Trade (Pty) Ltd</p>
+
+  <br>
+  <br>
+  <div class="flex justify-content-center">
+    <small>Directors: JA Cass, JD Symington, G Moon, PAL Van Zyl</small>
+  </div>
+
+  <br>
+  <br>
+  <br>
+  <p class="small">
+    “This Contract Note sets out the transaction details following the instruction received by A-Trade as submitted by
+    the client. In circumstances where the transaction details reflected in this Contact Note are incorrect, the client
+    must notify A-Trade by no later than close of business on the business day following the Trade Date. In the absence
+    of such notification, A-Trade will deem the details of the transaction as reflected in this Contract Note as being
+    correct. The client irrevocably and unconditionally acknowledges and confirms that, in submitting the instruction
+    comprising the transaction as reflected in this Contract Note, A-Trade (including any of its directors, prescribed
+    officers, officials and/or employees) did not under any circumstances, act as an investment adviser, did not make
+    any recommendations and/or provided any advice (as contemplated in the FAIS Act 2002, as amended from time to time)
+    in relation to the transaction (or prior instruction as referred to above). Accordingly, the client hereby accepts
+    that ATrade will not be held responsible for any financial gain or loss in relation to the transaction (or prior
+    instruction as referred to above) and the client indemnifies and keeps ATrade harmless against any claims, loss,
+    damages, expenses and/or costs incurred and/or suffered by the client.”
+  </p>
+</body>
+
+</html>
