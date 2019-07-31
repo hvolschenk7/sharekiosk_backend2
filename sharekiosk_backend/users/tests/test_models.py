@@ -2,6 +2,7 @@ from django.core import mail
 from faker import Faker
 
 from sharekiosk_backend.clients.models import JuristicPersonModel
+from sharekiosk_backend.users import tasks as user_tasks
 from ...users.tests.factories import UserFactory
 
 
@@ -34,10 +35,18 @@ class TestUser:
         user = UserFactory.build(first_name="", last_name="Doe")
         assert user.get_short_name() == JuristicPersonModel.DEFAULT_NAME
 
-    def test_save_sends_email_confirmation_link_if_email_address_changes(self):
+    def test_save_sends_email_confirmation_link_if_email_address_changes(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+        mail.outbox.clear()
+
         user = UserFactory.create()
 
         user.email = Faker().email()
         user.save()
+
+        worker.join()
 
         assert "Please confirm your email address" in mail.outbox[0].subject

@@ -10,6 +10,7 @@ from django.core import mail, signing
 from rest_framework.authtoken.models import Token
 
 from sharekiosk_backend.users.tests.factories import get_test_password
+from sharekiosk_backend.users import tasks as user_tasks
 
 
 class TestLoginAPIViewV1:
@@ -114,12 +115,20 @@ class TestChangePasswordAPIViewV1:
 
 
 class TestResetPasswordAPIViewV1:
-    def test_post_sends_password_reset_link(self, api_client, api_user):
+    def test_post_sends_password_reset_link(
+        self, api_client, api_user, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+        mail.outbox.clear()
+
         response = api_client.post(
             "/users/api/v1/reset_password/", data={"email": api_user.email}
         )
 
         result = json.loads(response.content.decode("utf-8"))
+
+        worker.join()
 
         assert result["success"] is True
         assert len(mail.outbox) == 1

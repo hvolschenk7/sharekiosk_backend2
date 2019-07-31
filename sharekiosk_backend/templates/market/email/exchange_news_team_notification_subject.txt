@@ -1,4 +1,4 @@
 {% load i18n %}
 {% autoescape off %}
-{% blocktrans %}A new exchange news item has just been published!{% endblocktrans %}
+{% blocktrans %}A new exchange news item has just been published for {{ symbol }}!{% endblocktrans %}
 {% endautoescape %}

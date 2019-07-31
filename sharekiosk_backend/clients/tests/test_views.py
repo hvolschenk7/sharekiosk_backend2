@@ -378,7 +378,7 @@ class TestCashInstructionClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_instructions(
+    def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_and_pending_instructions(
         self, live_server, admin_browser, proto_client_individual_with_holdings
     ):
         new_instruction = CashInstructionFactory.create(
@@ -393,6 +393,14 @@ class TestCashInstructionClientListView:
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
+
+        processed_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            amount=Decimal(200.00),
+            status=CashInstruction.STATUS_CHOICES.processed,
+        )
+
         admin_browser.get(
             f"{live_server.url}/clients/cash_instruction/{proto_client_individual_with_holdings.uuid}/"
         )
@@ -402,23 +410,38 @@ class TestCashInstructionClientListView:
             "//a[text()='Cash']"
         ).get_attribute("class")
 
-        # Shows the two deposit instructions
+        # Shows the three instructions
         admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
         admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'-200.00')]")
 
         # Shows approve and cancel button for new instruction
         admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
         admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
 
+        # Shows only cancel button for pending instruction
         try:
-            # Does not show approve and cancel button for other instruction
+            # Does not show approve button for pending instruction
             admin_browser.find_element_by_id(f"submit-approve-{pending_instruction.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
+        admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+
         try:
-            admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+            # Does not show approve and cancel button for processed instruction
+            admin_browser.find_element_by_id(
+                f"submit-approve-{processed_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            admin_browser.find_element_by_id(
+                f"submit-cancel-{processed_instruction.id}"
+            )
             assert False  # Should not reach here
         except NoSuchElementException:
             pass

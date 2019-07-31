@@ -1,8 +1,19 @@
+{% load humanize %}
 {% if user.is_broker_representative and perms.clients.change_marketorder %}
     {% if record.can_be_submitted %}
-        <form id="id-marketorder-approve-{{ record.id }}" action="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.pending %}" method="post">
-            {% csrf_token %}
-            <input id="submit-approve-{{ record.id }}" name="submit" value="Approve" class="btn btn-pill btn-xs btn-primary" type="submit">
-        </form>
+        <button id="submit-approve-{{ record.id }}" class="btn btn-pill btn-xs btn-primary"
+            data-toggle="modal" data-target="#confirmation-modal"
+            data-record-id="{{ record.id }}"
+            data-record-client-name="{{ record.client.get_full_name }}"
+            data-record-side="{{ record.get_side_display|lower }}"
+            data-record-quantity="{{ record.quantity|floatformat|intcomma }}"
+            data-record-symbol="{{ record.security.symbol }}"
+            data-record-price="{{ record.price|floatformat:"2"|intcomma }}"
+            data-record-quantity-remaining="{{ record.quantity_remaining|floatformat|intcomma }}"
+            data-record-action-type="market"
+            data-record-action-url="{% url 'clients:market_order_update' record.id record.STATUS_CHOICES.pending %}"
+        >
+            Approve
+        </button>
     {% endif %}
 {% endif %}

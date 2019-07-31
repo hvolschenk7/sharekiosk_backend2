@@ -319,11 +319,11 @@ class CashInstructionUpdateView(
         delay = utils.delay_to_market_hours()
         localtime = timezone.localtime()
         if delay == 0:
-            message = f"Submitted for immediate processing at {localtime:%H:%M:%S}."
+            message = f"Submitted for immediate processing at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
         else:
             market_open_time = localtime + datetime.timedelta(milliseconds=delay)
             message = (
-                f"Submitted for processing at {localtime} for when "
+                f"Submitted for processing at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d} for when "
                 f"the market opens {naturalday(market_open_time)}."
             )
 

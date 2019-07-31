@@ -6,8 +6,11 @@ from django.conf import settings
 from django.core.validators import EMPTY_VALUES
 from django.db import connection
 from django.http import HttpRequest
+from django.template import TemplateDoesNotExist
+from django.template.loader import render_to_string
 
 from sharekiosk_backend.clients.models import Client
+from sharekiosk_backend.users import tasks as user_tasks
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -20,10 +23,35 @@ class AccountAdapter(DefaultAccountAdapter):
         return getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True)
 
     def render_mail(self, template_prefix, email, context):
-        # Inject current 'broker' in the context so that it is accessible in the template.
-        context["broker"] = connection.tenant
+        """
+        Split email rendering and message creation so that emails can be sent asynchronously via Dramatiq.
 
-        return super().render_mail(template_prefix, email, context)
+        :return: A dictionary containing the email definition, which can be used to create a new email message. The
+        dictionary is JSON serializable, which means that it can be passed to a Dramaatiq task for further processing.
+        """
+        subject = render_to_string("{}_subject.txt".format(template_prefix), context)
+        # Remove superfluous line breaks
+        subject = " ".join(subject.splitlines()).strip()
+        subject = self.format_email_subject(subject)
+
+        from_email = self.get_from_email()
+
+        bodies = {}
+        for ext in ["html", "txt"]:
+            try:
+                template_name = "{}_message.{}".format(template_prefix, ext)
+                bodies[ext] = render_to_string(template_name, context).strip()
+            except TemplateDoesNotExist:
+                if ext == "txt" and not bodies:
+                    # We need at least one body
+                    raise
+
+        return {
+            "subject": subject,
+            "bodies": bodies,
+            "from_email": from_email,
+            "email": email,
+        }
 
     def get_email_confirmation_url(self, request, emailconfirmation):
         user_id = emailconfirmation.email_address.user_id
@@ -61,6 +89,21 @@ class AccountAdapter(DefaultAccountAdapter):
         else:
             email_template = "account/email/email_confirmation"
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
+
+    def send_mail(self, template_prefix, email, context):
+        """
+        Pass the email definition to a Dramatiq task for asynchronous sending.
+        """
+        email_definition = self.render_mail(template_prefix, email, context)
+        # TODO: Simplify Dramatiq message for sending emails.
+        # It might be better to simplify the Dramatiq message by persisting the email definition using a unique key
+        # (e.g. to database or a redis store), and just including the key in the Dramatiq message instead of the
+        # entire message.
+        user_tasks.send_mail.send_with_options(
+            args=(email_definition,), log_failures=True
+        )
+
+        # user_tasks.send_mail(email_definition)
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

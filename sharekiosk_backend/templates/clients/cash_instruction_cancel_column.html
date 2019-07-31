@@ -1,6 +1,16 @@
-{% if record.status == record.STATUS_CHOICES.new and perms.clients.change_cashinstruction %}
-    <form id="id-cashinstruction-cancel-{{ record.id }}" action="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.cancelled %}" method="post">
-        {% csrf_token %}
-        <input id="submit-cancel-{{ record.id }}" name="submit" value="Cancel" class="btn btn-pill btn-xs btn-secondary" type="submit">
-    </form>
+{% load humanize mathfilters %}
+{% if perms.clients.change_cashinstruction %}
+    {% if record.can_be_cancelled %}
+        <button id="submit-cancel-{{ record.id }}" class="btn btn-pill btn-xs btn-secondary"
+           data-toggle="modal" data-target="#confirmation-modal"
+           data-record-id="{{ record.id }}"
+           data-record-client-name="{{ record.client.get_full_name }}"
+           data-record-type="{{ record.get_instruction_type_display|lower }}"
+           data-record-amount="{{ record.amount|abs|floatformat:"2"|intcomma }}"
+           data-record-action-type="cash"
+           data-record-action-url="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.cancelled %}"
+        >
+            Cancel
+        </button>
+    {% endif %}
 {% endif %}

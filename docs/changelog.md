@@ -2,16 +2,39 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.10.1 (UNRELEASED)
 
-## v1.10.0 (UNRELEASED)
+**Fixes**
+- Fix URL tag for application icon on mobile devices.
+- Fix issue whereby manual confirmation emails would incorrectly show a price variance even if the threshold was not exceeded.
+
+**Enhancements**
+- Add confirmation prompt when submitting, approving, or cancelling market orders and cash instructions.
+- Add ability to cancel pending cash instructions that have not been submitted to the registry yet.
+
+
+## v1.10.0 (2019-07-28)
 
 **Fixes**
 - Start to remove legacy Zanibal code and configuration.
+- Lock shares and cash for orders that are created after the market closes, but before the next registry sync takes place (Fixes [#173](https://github.com/pallidus-fintech/sharekiosk_backend/issues/173)).
+- Resolve deadlock situations that could occur when a `MarketOrder` is auto-approved (Fixes [#179](https://github.com/pallidus-fintech/sharekiosk_backend/issues/179)).
+- Don't serialize alternate contact information if empty (Fixes: [#286](https://github.com/pallidus-fintech/sharekiosk-portal/issues/286)).
+- Fix API for updating client records via portal so that `AlternateContact` instances are deleted if all alternate contact fields are empty.
 
 **Enhancements**
 
 - Added bash scripts for backing up site-related files.
 - Add commas to large numbers that are shared via text message to make them easier to read.
+- Increase timeout for sending text messages from 10 to 30 seconds to make timeouts less likely.
+- Fall back to showing time of most recent change to `MarketOrder` if `transact_time` is not available in table views.
+- Standardise output of date and time in all status messages to 'H:M:S on Y-m-d'.
+- Show absolute change in effective commission earned percentage on dashboard view instead of expressing the change
+  itself as a percentage.
+- Set default status text for newly created `CashInstruction`s and `MarketOrder`s.
+- Send emails asynchronously via Dramatiq (Resolves [#174](https://github.com/pallidus-fintech/sharekiosk_backend/issues/174)).
+- Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total) to make message sending more robust.
+- Make subject lines of email notifications more descriptive.
 
 ## v1.9.0 (2019-07-20)
 

@@ -101,8 +101,8 @@
                 <strong>{{ object.juristic_person.bank_account.account_holder }}</strong><br>
                 Acc #: {{ object.juristic_person.bank_account.account_number }}<br>
                 {{ object.juristic_person.bank_account.bank_name }}<br>
-                Branch: {{ object.juristic_person.bank_account.branch|default_if_none:"None provided" }} <br>
-                Branch code: {{ object.juristic_person.bank_account.branch_code|default_if_none:"None provided" }} <br>
+                Branch: {{ object.juristic_person.bank_account.branch|default:"None provided" }} <br>
+                Branch code: {{ object.juristic_person.bank_account.branch_code|default:"None provided" }} <br>
             </div>
             <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
             <div class="form-group">
@@ -116,11 +116,11 @@
             </div>
             <div class="form-group">
                 <strong>Security question</strong>
-                <p>{{ object.user.security_question|default_if_none:"None set" }}</p>
+                <p>{{ object.user.security_question|default:"None set" }}</p>
             </div>
             <div class="form-group">
                 <strong>Security answer</strong>
-                <p>{{ object.user.security_answer|default_if_none:"None provided" }}</p>
+                <p>{{ object.user.security_answer|default:"None provided" }}</p>
             </div>
             {% if object.user.force_password_reset %}
                 <div class="form-group">
@@ -141,9 +141,9 @@
                 <h5>Alternate Contact</h5>
                 <div class="form-group">
                     <strong>{{ object.juristic_person.contact.alternate_contact.name }} {% if object.juristic_person.contact.alternate_contact.relationship %}({{ object.juristic_person.contact.alternate_contact.relationship }}){% endif %}</strong><br>
-                    <span class="mr-1 align-baseline icon icon-old-mobile text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.phone.as_international }}<br>
-                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.email }}<br>
-                    <span class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.address }}<br>
+                    <span class="mr-1 align-baseline icon icon-old-mobile text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.phone.as_international|default:"None provided" }}<br>
+                    <span class="mr-1 align-baseline icon icon-email text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.email|default:"None provided" }}<br>
+                    <span class="mr-1 align-baseline icon icon-home text-secondary"></span>{{ object.juristic_person.contact.alternate_contact.address|default:"None provided" }}<br>
                 </div>
             {% endif %}
             <h5>Residential Address</h5>

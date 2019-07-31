@@ -1,8 +1,8 @@
-{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=instruction.client.get_short_name instruction_type=instruction.get_instruction_type_display amount=instruction.amount|floatformat:"2"|intcomma %}Dear {{ client_name }},
+{% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=instruction.client.get_short_name instruction_type=instruction.get_instruction_type_display amount=instruction.amount|abs|floatformat:"2"|intcomma %}Dear {{ client_name }},
 
 We have received the following instruction for your {{ broker_name }} account:
 
-    {{ instruction_type }}: {{ amount }}
+    {{ instruction_type }}: R {{ amount }}
 
 Our team is currently processing your request, and we will let you know as soon as this instruction has been completed.
 
