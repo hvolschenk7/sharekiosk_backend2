@@ -411,6 +411,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("tax number"),
         null=True,
         blank=True,
+        unique=True,
         max_length=20,
         help_text=_("A valid tax number provided by a recognized tax authority."),
     )
@@ -419,6 +420,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("vat number"),
         null=True,
         blank=True,
+        unique=True,
         max_length=20,
         help_text=_("The clients registered VAT number."),
     )
@@ -2034,22 +2036,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             fees = fee_utils.calc_fee_estimate(
                 quantity, price, self.side, self.client.client_group_id
             )["total_fees"]
-        except TypeError as e:
-            raise ValidationError(
-                f"Error calculating order value fee_estimate: {e}"
-            ) from e
-
-        return fees
-
-    @cached_property
-    def fees(self):
-        try:
-            quantity = Decimal(self.quantity)
-            price = Decimal(self.price)
-
-            fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.client.client_group_id
-            )
         except TypeError as e:
             raise ValidationError(
                 f"Error calculating order value fee_estimate: {e}"
