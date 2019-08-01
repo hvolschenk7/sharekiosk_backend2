@@ -3,6 +3,7 @@ from typing import Any
 import redis
 import json
 import base64
+import uuid
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
@@ -105,9 +106,9 @@ class AccountAdapter(DefaultAccountAdapter):
         
         # Base64 encode the attachments and add it to the email definition
         email_definition['attachments'] = list(map(lambda a: base64.b64encode(a).decode(), attachments))
-        
+        id = uuid.uuid4()
         # Save to redis
-        key = f'{template_prefix}-{email}'
+        key = f'{template_prefix}-{email}-{id}'
         redis_.set(key, json.dumps(email_definition))
 
         # Queue task

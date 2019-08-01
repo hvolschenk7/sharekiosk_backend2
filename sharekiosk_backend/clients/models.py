@@ -2475,23 +2475,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def _send_contract_note_mail(self):
+        # Hoepfully we can refactor this out at some point
+        from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
+
         # Email notifying client that an order has been filled (with tax invoice/contract note attached)
         broker = connection.tenant
 
 
         report_ids = self.execution_reports.values("id", "client_order_id")
-        # ! Problem - This creates a circular dependency on Fee
-        # fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
-        fee_breakdown = {}
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
         trade_value = self.quantity_filled * self.average_price
 
-        ctx = {"broker": broker, "order": self, "trade_value": trade_value, "fees": fee_breakdown, 'total_value': 12 } # trade_value + fee_breakdown['total'][1]}
+        ctx = {"broker": broker, "order": self, "trade_value": trade_value, "fees": fee_breakdown, 'total_value': trade_value + fee_breakdown['total'][1]}
 
         # Generate contract note PDF
         html_string = render_to_string("clients/contract_note.html", ctx)
 
-        # Note - if the trading_url is not correct then the email will not render correctly.
-        # Unsure a) If this is a problem and b) how to fix it
         html = HTML(string=html_string, base_url=broker.trading_url)
         attachment = html.write_pdf()
 
