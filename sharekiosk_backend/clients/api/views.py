@@ -8,6 +8,7 @@ from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
+from django.db import connection
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
@@ -980,12 +981,9 @@ class ContractGeneratorMixin:
             ).get(id=order_id)
 
             # Used to disable/enable the 'generate note' button on the frontend
-            contract["active"] = (
-                contract["quantity_filled"] <= 0 or
-                (
-                    contract["status"] not in MarketOrder.INACTIVE_STATES
-                    and contract["status"] != MarketOrder.STATUS_CHOICES.filled
-                )
+            contract["active"] = not (
+                (contract["status"] in MarketOrder.INACTIVE_STATES or contract["status"] == MarketOrder.STATUS_CHOICES.filled)
+                and contract["quantity_filled"] > 0
             )
 
             # Rewrite keys to produce more useful API output
@@ -1177,7 +1175,7 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
 
 
-class StatementView(APIView, ContextMixin):
+class StatementViewV1(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1391,22 +1389,21 @@ class StatementView(APIView, ContextMixin):
         return response
 
 
-statement_view = StatementView.as_view()
+statement_view_V1 = StatementViewV1.as_view()
 
-class ContractNoteView(APIView, ContextMixin):
+class ContractNoteViewV1(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
 
-    def get_extra_context_data(self, order_id):
-        order = get_object_or_404(MarketOrder, id=order_id)
-
-        execution_report = ExecutionReport.objects.get(client_order=order)
-        fee_breakdown = Fee.get_fee_breakdown(execution_report.id)
+    def get_extra_context_data(self, order):
+        report_ids = order.execution_reports.values("id", "client_order_id")
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
         trade_value = order.quantity_filled * order.average_price
         
         return {
+            'broker': connection.tenant,
             'order': order,
             'fees': fee_breakdown,
             'trade_value': trade_value,
@@ -1415,8 +1412,15 @@ class ContractNoteView(APIView, ContextMixin):
         
 
     def get(self, request, *args, **kwargs):
+        order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
+        client = self.request.user.clients.first()
+        if order.client_id != client.id:
+            raise SuspiciousOperation(
+                f"Order with UUID {order.id} does not belong to client {client}. Cannot cancel order! "
+            )
+
         # Define extra context data
-        self.extra_context = self.get_extra_context_data(kwargs["order_id"])
+        self.extra_context = self.get_extra_context_data(order)
         context = self.get_context_data(*args, **kwargs)
 
         # Render PDF
@@ -1432,4 +1436,4 @@ class ContractNoteView(APIView, ContextMixin):
         response["Content-Disposition"] = f'attachment; filename="contract-note-{now}.pdf"'
         return response
 
-contract_note_view = ContractNoteView.as_view()
+contract_note_view_v1 = ContractNoteViewV1.as_view()

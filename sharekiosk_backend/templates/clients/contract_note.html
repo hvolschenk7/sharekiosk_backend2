@@ -13,7 +13,7 @@
 
   <small>
     <p>
-      <strong>A-Trade Proprietary Limited</strong>
+      <strong>{{ broker.name }}</strong>
     </p>
     <p>
       <strong>
@@ -21,12 +21,14 @@
         subject to the rules of the 4 Africa Exchange.
       </strong>
     </p>
-    <p>Reg No: 2015/234354/07 VAT No: 4200281444</p>
+    <!-- Additional broker information required -->
+    <!-- <p>Reg No: 2015/234354/07 VAT No: 4200281444</p> -->
     <p>
-      1240 Southdowns Ridge Office Park<br>
-      Suite 2, Irene, Centurion, 0123<br>
-      087 095 3359<br>
-      general@atrade.co.za
+      <!-- Additional broker information required -->
+      <!-- 1240 Southdowns Ridge Office Park<br> -->
+      <!-- Suite 2, Irene, Centurion, 0123<br> -->
+      {{ broker.support_phone }}<br>
+      {{ broker.support_email }}
     </p>
   </small>
   <br>
@@ -126,26 +128,27 @@
   </table>
 
   <br>
-  <p>For and on behalf of A-Trade (Pty) Ltd</p>
+  <p>For and on behalf of {{ broker.name }}</p>
 
   <br>
   <br>
-  <div class="flex justify-content-center">
-    <small>Directors: JA Cass, JD Symington, G Moon, PAL Van Zyl</small>
-  </div>
 
   <br>
   <br>
   <br>
   <p class="small">
-    “This Contract Note sets out the transaction details following the instruction received by A-Trade as submitted by
+    “This Contract Note sets out the transaction details following the instruction received by {{ broker.name }} as
+    submitted by
     the order.client. In circumstances where the transaction details reflected in this Contact Note are incorrect, the
     order.client
-    must notify A-Trade by no later than close of business on the business day following the Trade Date. In the absence
-    of such notification, A-Trade will deem the details of the transaction as reflected in this Contract Note as being
+    must notify {{ broker.name }} by no later than close of business on the business day following the Trade Date. In
+    the absence
+    of such notification, {{ broker.name }} will deem the details of the transaction as reflected in this Contract Note
+    as being
     correct. The order.client irrevocably and unconditionally acknowledges and confirms that, in submitting the
     instruction
-    comprising the transaction as reflected in this Contract Note, A-Trade (including any of its directors, prescribed
+    comprising the transaction as reflected in this Contract Note, {{ broker.name }} (including any of its directors,
+    prescribed
     officers, officials and/or employees) did not under any circumstances, act as an investment adviser, did not make
     any recommendations and/or provided any advice (as contemplated in the FAIS Act 2002, as amended from time to time)
     in relation to the transaction (or prior instruction as referred to above). Accordingly, the order.client hereby

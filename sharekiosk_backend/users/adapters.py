@@ -95,18 +95,16 @@ class AccountAdapter(DefaultAccountAdapter):
             email_template = "account/email/email_confirmation"
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
 
-    def send_mail(self, template_prefix, email, context, attachment=None):
+    def send_mail(self, template_prefix, email, context, attachments=[]):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        redis_ = redis.Redis.from_url(settings.REDIS_QUEUE_URL)
+        redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
         email_definition = self.render_mail(template_prefix, email, context)
         
-        if attachment is not None:
-            # Base64 encode the attachment and add it to the email definition
-            attachment = base64.b64encode(attachment).decode()
-            email_definition['attachment'] = attachment
+        # Base64 encode the attachments and add it to the email definition
+        email_definition['attachments'] = list(map(lambda a: base64.b64encode(a).decode(), attachments))
         
         # Save to redis
         key = f'{template_prefix}-{email}'

@@ -2042,7 +2042,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ) from e
 
         return fees
-
     @cached_property
     def trade_value_estimate(self):
         try:
@@ -2433,16 +2432,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         # Contract note sending
         if (
-            self.change_tracker.saved_data["status"] != MarketOrder.STATUS_CHOICES.filled
-            and self.status == MarketOrder.STATUS_CHOICES.filled
-        ):
-            # Send email if the order has been filled
-            self._send_contract_note_mail()
-        elif (
             self.change_tracker.saved_data["status"] != self.status
-            and self.status in MarketOrder.INACTIVE_STATES
+            and (self.status in MarketOrder.INACTIVE_STATES or self.status == MarketOrder.STATUS_CHOICES.filled)
+            and self.quantity_filled > 0
         ):
-            # Send email if the order is cancelled while partially filled
             self._send_contract_note_mail()
 
     def _send_team_manual_approval_required_notification(
@@ -2484,7 +2477,15 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def _send_contract_note_mail(self):
         # Email notifying client that an order has been filled (with tax invoice/contract note attached)
         broker = connection.tenant
-        ctx = {"broker": broker, "order": self}
+
+
+        report_ids = self.execution_reports.values("id", "client_order_id")
+        # ! Problem - This creates a circular dependency on Fee
+        # fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
+        fee_breakdown = {}
+        trade_value = self.quantity_filled * self.average_price
+
+        ctx = {"broker": broker, "order": self, "trade_value": trade_value, "fees": fee_breakdown, 'total_value': 12 } # trade_value + fee_breakdown['total'][1]}
 
         # Generate contract note PDF
         html_string = render_to_string("clients/contract_note.html", ctx)
@@ -2496,7 +2497,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         email_template = "clients/email/contract_note"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx, attachment)
+        get_adapter().send_mail(email_template, self.client.user.email, ctx, [attachment])
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active

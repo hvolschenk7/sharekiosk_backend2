@@ -19,14 +19,14 @@ def send_mail(key: str):
     definition stored in Redis under the key provided.
     """
 
-    redis_ = redis.Redis.from_url(settings.REDIS_QUEUE_URL)
+    redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
     # Fetch the email definition from Redis based on the key provided
     email_definition = redis_.get(key)
     email_definition = json.loads(email_definition)
 
     # Fetch the attachment from the email definition
-    attachment = email_definition['attachment']
+    attachments = email_definition['attachments']
     
     if "txt" in email_definition["bodies"]:
         msg = EmailMultiAlternatives(
@@ -46,8 +46,8 @@ def send_mail(key: str):
         )
         msg.content_subtype = "html"  # Main content is now text/html
     
-    if attachment is not None:
-        # Decode and attach the attachment
+    # Decode and attach the attachments
+    for attachment in attachments:
         msg.attach('contract-note.pdf', base64.b64decode(attachment))
 
     msg.send()
