@@ -15,8 +15,6 @@ DATABASES = {
     }
 }
 
-CACHALOT_ENABLED = False
-
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-host
 EMAIL_HOST = "mailhog"
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-port
