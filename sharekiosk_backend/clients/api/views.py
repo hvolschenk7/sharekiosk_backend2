@@ -981,8 +981,11 @@ class ContractGeneratorMixin:
 
             # Used to disable/enable the 'generate note' button on the frontend
             contract["active"] = (
-                contract["status"] not in MarketOrder.INACTIVE_STATES
-                and contract["status"] != MarketOrder.STATUS_CHOICES.filled
+                contract["quantity_filled"] <= 0 or
+                (
+                    contract["status"] not in MarketOrder.INACTIVE_STATES
+                    and contract["status"] != MarketOrder.STATUS_CHOICES.filled
+                )
             )
 
             # Rewrite keys to produce more useful API output
@@ -1326,18 +1329,18 @@ class StatementView(APIView, ContextMixin):
 
         return transactions_per_security
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
+    def get_extra_context_data(self, start, end, uuid):
+        extra_context = {}
 
-        start_date = datetime.datetime.strptime(kwargs["start"], "%d-%m-%Y")
+        start_date = datetime.datetime.strptime(start, "%d-%m-%Y")
         start_date = timezone.make_aware(start_date)
 
-        end_date = datetime.datetime.strptime(kwargs["end"], "%d-%m-%Y")
+        end_date = datetime.datetime.strptime(end, "%d-%m-%Y")
         end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
         end_date = timezone.make_aware(end_date)
 
-        if "uuid" in kwargs:
-            client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        if uuid is not None:
+            client = get_object_or_404(Client, uuid=uuid)
         else:
             client = self.request.user.clients.get()
 
@@ -1360,26 +1363,31 @@ class StatementView(APIView, ContextMixin):
             client.account_id, start_date, end_date
         )
 
-        context["object"] = client
-        context["start_date"] = start_date
-        context["end_date"] = end_date
-        context["opening_balance"] = opening_balance
-        context["closing_balance"] = closing_balance
-        context["holdings_summary"] = holdings_summary.values()
-        context["cash_transactions"] = cash_transactions
-        context["security_transactions"] = security_transactions
+        extra_context["object"] = client
+        extra_context["start_date"] = start_date
+        extra_context["end_date"] = end_date
+        extra_context["opening_balance"] = opening_balance
+        extra_context["closing_balance"] = closing_balance
+        extra_context["holdings_summary"] = holdings_summary.values()
+        extra_context["cash_transactions"] = cash_transactions
+        extra_context["security_transactions"] = security_transactions
 
-        return context
+        return extra_context
 
     def get(self, request, *args, **kwargs):
+        self.extra_context = self.get_extra_context_data(kwargs["start"], kwargs["end"], kwargs["uuid"])
         context = self.get_context_data(*args, **kwargs)
 
         html_string = render_to_string("clients/statement.html", context)
         html = HTML(string=html_string, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
+        # Generate timestamp to ensure uniqueness between statements
+        now = datetime.datetime.now()
+        now = timezone.make_aware(now)
+
         response = HttpResponse(pdf, content_type="application/pdf")
-        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        response["Content-Disposition"] = f'attachment; filename="statement-{now}.pdf"'
         return response
 
 
@@ -1391,23 +1399,37 @@ class ContractNoteView(APIView, ContextMixin):
 
     permission_classes = (IsAuthenticated,)
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
+    def get_extra_context_data(self, order_id):
+        order = get_object_or_404(MarketOrder, id=order_id)
 
-        order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
-        context["order"] = order
-
-        return context
+        execution_report = ExecutionReport.objects.get(client_order=order)
+        fee_breakdown = Fee.get_fee_breakdown(execution_report.id)
+        trade_value = order.quantity_filled * order.average_price
+        
+        return {
+            'order': order,
+            'fees': fee_breakdown,
+            'trade_value': trade_value,
+            'total_value': trade_value + fee_breakdown['total'][1]
+        }
+        
 
     def get(self, request, *args, **kwargs):
+        # Define extra context data
+        self.extra_context = self.get_extra_context_data(kwargs["order_id"])
         context = self.get_context_data(*args, **kwargs)
 
+        # Render PDF
         html_string = render_to_string("clients/contract_note.html", context)
         html = HTML(string=html_string, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
+        # Generate timestamp to ensure uniqueness between contract notes
+        now = datetime.datetime.now()
+        now = timezone.make_aware(now)
+
         response = HttpResponse(pdf, content_type="application/pdf")
-        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        response["Content-Disposition"] = f'attachment; filename="contract-note-{now}.pdf"'
         return response
 
 contract_note_view = ContractNoteView.as_view()

@@ -1,4 +1,4 @@
-{% load static i18n compress humanize%}
+{% load static i18n compress humanize mathfilters %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -47,7 +47,7 @@
   <br>
   <br>
   <div class="float-right">
-    <span class="text-muted">Trade date</span>: {{ order.transact_time | date:"M d, Y" }} <br>
+    <span class="text-muted">Trade date</span>: {{ order.transact_time | date:"M d, Y"  }} <br>
     <span class="text-muted">Client ID</span>: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }} <br>
     <span class="text-muted">Account number</span>:
     {{ order.client.account_id | default_if_none:"(Not yet allocated)" }} <br>
@@ -82,31 +82,32 @@
     <tbody>
       <tr>
         <td>Quantity sold</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ order.quantity }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ order.quantity | floatformat:2 | intcomma }}</td>
       </tr>
       <tr>
         <td>Price per share</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ order.average_price }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ order.average_price | floatformat:2 | intcomma }}
+        </td>
       </tr>
       <tr>
         <td>Trade value</td>
 
-        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.trade_value }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ trade_value | floatformat:2 | intcomma }}</td>
       </tr>
       <tr>
         <td>Commission</td>
 
-        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.broker_commission }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ fees.brokerage.1 | floatformat:2 | intcomma }}</td>
       </tr>
       <tr>
         <td>Exchange fees</td>
 
-        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.exchange_fees }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ fees.exchange.1 | floatformat:2 | intcomma }}</td>
       </tr>
       <tr>
         <td>VAT (15%)</td>
 
-        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.total_vat }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ fees.vat.1 | floatformat:2 | intcomma }}</td>
       </tr>
     </tbody>
   </table>
@@ -115,7 +116,7 @@
     <tbody>
       <tr>
         <td>Transaction total</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ order.fees.total_trade_value }}</td>
+        <td class="text-right"><span class="text-muted">R</span> {{ total_value | floatformat:2 | intcomma }}</td>
       </tr>
       <tr>
         <td>Settlement date</td>
