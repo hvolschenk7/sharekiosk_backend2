@@ -107,9 +107,9 @@ class AccountAdapter(DefaultAccountAdapter):
         email_definition["attachments"] = list(
             map(lambda a: base64.b64encode(a).decode(), attachments)
         )
-        id = uuid.uuid4()
+        id_ = uuid.uuid4()
         # Save to redis
-        key = f"{template_prefix}-{email}-{id}"
+        key = f"{template_prefix}-{email}-{id_}"
         redis_.set(key, json.dumps(email_definition))
 
         # Queue task

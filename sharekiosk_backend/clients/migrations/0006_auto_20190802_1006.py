@@ -5,39 +5,79 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0005_auto_20190725_1346'),
-    ]
+    dependencies = [("clients", "0005_auto_20190725_1346")]
 
     operations = [
         migrations.AlterField(
-            model_name='company',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, unique=True, verbose_name='tax number'),
+            model_name="company",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="tax number",
+            ),
         ),
         migrations.AlterField(
-            model_name='company',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, unique=True, verbose_name='vat number'),
+            model_name="company",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="vat number",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, unique=True, verbose_name='tax number'),
+            model_name="individual",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="tax number",
+            ),
         ),
         migrations.AlterField(
-            model_name='individual',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, unique=True, verbose_name='vat number'),
+            model_name="individual",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="vat number",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='tax_number',
-            field=models.CharField(blank=True, help_text='A valid tax number provided by a recognized tax authority.', max_length=20, null=True, unique=True, verbose_name='tax number'),
+            model_name="trust",
+            name="tax_number",
+            field=models.CharField(
+                blank=True,
+                help_text="A valid tax number provided by a recognized tax authority.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="tax number",
+            ),
         ),
         migrations.AlterField(
-            model_name='trust',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, unique=True, verbose_name='vat number'),
+            model_name="trust",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                unique=True,
+                verbose_name="vat number",
+            ),
         ),
     ]

@@ -422,7 +422,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         blank=True,
         unique=True,
         max_length=20,
-        help_text=_("The clients registered VAT number."),
+        help_text=_("The client's registered VAT number."),
     )
 
     resident_status = models.CharField(
@@ -2496,7 +2496,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def _send_contract_note_mail(self):
-        # Hoepfully we can refactor this out at some point
+        # Hopefully we can refactor this out at some point
         from sharekiosk_backend.market.models_import_conflicts import Fee
 
         # Email notifying client that an order has been filled (with tax invoice/contract note attached)

@@ -1331,8 +1331,6 @@ class StatementViewV1(APIView, ContextMixin):
         return transactions_per_security
 
     def get_context_data(self, **kwargs):
-        self.extra_context = {}
-
         start_date = datetime.datetime.strptime(kwargs["start"], "%d-%m-%Y")
         start_date = timezone.make_aware(start_date)
 
@@ -1364,14 +1362,16 @@ class StatementViewV1(APIView, ContextMixin):
             client.account_id, start_date, end_date
         )
 
-        self.extra_context["object"] = client
-        self.extra_context["start_date"] = start_date
-        self.extra_context["end_date"] = end_date
-        self.extra_context["opening_balance"] = opening_balance
-        self.extra_context["closing_balance"] = closing_balance
-        self.extra_context["holdings_summary"] = holdings_summary.values()
-        self.extra_context["cash_transactions"] = cash_transactions
-        self.extra_context["security_transactions"] = security_transactions
+        self.extra_context = {
+            "object": client,
+            "start_date": start_date,
+            "end_date": end_date,
+            "opening_balance": opening_balance,
+            "closing_balance": closing_balance,
+            "holdings_summary": holdings_summary.values(),
+            "cash_transactions": cash_transactions,
+            "security_transactions": security_transactions,
+        }
 
         return super().get_context_data(**kwargs)
 
@@ -1382,7 +1382,7 @@ class StatementViewV1(APIView, ContextMixin):
         if not request.user.has_perm("transactions.view_transaction"):
             if uuid is not None and uuid != client.uuid:
                 raise SuspiciousOperation(
-                    f"Client {uuid} is requesting a statement for {client} - this is not allowed."
+                    f"Client {uuid} is requesting a statement for {client}."
                 )
 
         context = self.get_context_data(*args, **kwargs)
@@ -1392,15 +1392,14 @@ class StatementViewV1(APIView, ContextMixin):
         pdf = html.write_pdf()
 
         # Generate timestamp to ensure uniqueness between statements
-        now = datetime.datetime.now()
-        now = timezone.make_aware(now)
+        now = timezone.now()
 
         response = HttpResponse(pdf, content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="statement-{now}.pdf"'
         return response
 
 
-statement_view_V1 = StatementViewV1.as_view()
+statement_view_v1 = StatementViewV1.as_view()
 
 
 class ContractNoteViewV1(APIView, ContextMixin):
@@ -1409,31 +1408,34 @@ class ContractNoteViewV1(APIView, ContextMixin):
 
     permission_classes = (IsAuthenticated,)
 
-    def get_extra_context_data(self, order):
-        report_ids = order.execution_reports.values("id", "client_order_id")
-        fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
-        trade_value = order.quantity_filled * order.average_price
+    order = None
 
-        return {
+    def get_context_data(self, **kwargs):
+        report_ids = self.order.execution_reports.values("id", "client_order_id")
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.order.id]
+        trade_value = self.order.quantity_filled * self.order.average_price
+
+        self.extra_context = {
             "broker": connection.tenant,
-            "order": order,
+            "order": self.order,
             "fees": fee_breakdown,
             "trade_value": trade_value,
             "total_value": trade_value + fee_breakdown["total"][1],
         }
 
+        return super().get_context_data(**kwargs)
+
     def get(self, request, *args, **kwargs):
-        order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
+        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
         client = self.request.user.clients.first()
+
         if not request.user.has_perm("transactions.view_transaction"):
-            if order.client_id != client.id:
+            if self.order.client_id != client.id:
                 raise SuspiciousOperation(
-                    f"Order with UUID {order.id} does not belong to client {client}. This is not allowed!"
+                    f"Order with ID {self.order.id} does not belong to client {client}. This is not allowed!"
                 )
 
-        # Define extra context data
-        self.extra_context = self.get_extra_context_data(order)
-        context = self.get_context_data(*args, **kwargs)
+        context = self.get_context_data(**kwargs)
 
         # Render PDF
         html_string = render_to_string("clients/contract_note.html", context)
@@ -1441,13 +1443,13 @@ class ContractNoteViewV1(APIView, ContextMixin):
         pdf = html.write_pdf()
 
         # Generate timestamp to ensure uniqueness between contract notes
-        now = datetime.datetime.now()
-        now = timezone.make_aware(now)
+        now = timezone.now()
 
         response = HttpResponse(pdf, content_type="application/pdf")
         response[
             "Content-Disposition"
         ] = f'attachment; filename="contract-note-{now}.pdf"'
+
         return response
 
 

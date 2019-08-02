@@ -1,6 +1,6 @@
 {% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name security=order.security status=order.get_status_display filled=order.quantity_filled|intcomma trade_value=order.fees.trade_value|floatformat:"2"|intcomma %}Dear {{ client_name }},
 
-Your sell order for the following security has been filled, or was cancelled/expired while partially filled:
+Your order has been completed:
 
 - Security: {{ security }}
 - Status: {{ status }}

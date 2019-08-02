@@ -289,8 +289,8 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
             "registration_number",
             "resident_status",
             # JuristicPersonMixin
-            "vat_number",
             "tax_number",
+            "vat_number",
             "tax_year_end",
             "fica_compliant",
         ]
