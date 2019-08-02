@@ -8,29 +8,25 @@
   <link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
 
   <div class="float-right">
-    <img class="right" height="40" src="{% static 'images/brand_logo.png' %}" alt="Broker Logo" />
+    <img class="right pb-2" height="40" src="{% static 'images/brand_logo.png' %}" alt="Broker Logo" />
+    <span style="font-size:0.8em">
+        <p>
+            A member of the 4 Africa Exchange,<br>
+            subject to the rules of the 4 Africa Exchange.
+        </p>
+        {# TODO: Additional broker information required #}
+        <p>Reg No: 2015/234354/07 VAT No: 4200281444</p>
+    </span>
   </div>
-
-  <small>
+  <span style="font-size:0.8em">
     <p>
-      <strong>{{ broker.name }}</strong>
+      {# TODO: Additional broker information required #}
+      1240 Southdowns Ridge Office Park<br>
+      Suite 2, Irene, Centurion, 0123<br><br>
+      Tel:&nbsp;{{ broker.support_phone }}<br>
+      E-mail:&nbsp;{{ broker.support_email }}
     </p>
-    <p>
-      <strong>
-        A member of the 4 Africa Exchange,<br>
-        subject to the rules of the 4 Africa Exchange.
-      </strong>
-    </p>
-    <!-- Additional broker information required -->
-    <!-- <p>Reg No: 2015/234354/07 VAT No: 4200281444</p> -->
-    <p>
-      <!-- Additional broker information required -->
-      <!-- 1240 Southdowns Ridge Office Park<br> -->
-      <!-- Suite 2, Irene, Centurion, 0123<br> -->
-      {{ broker.support_phone }}<br>
-      {{ broker.support_email }}
-    </p>
-  </small>
+  </span>
   <br>
   <div class="dashhead">
     <div class="dashhead-titles">
@@ -46,24 +42,19 @@
     </h3>
     <span class="statcard-desc">Client #: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }}</span>
   </div>
-  <br>
-  <br>
   <div class="float-right">
-    <span class="text-muted">Trade date</span>: {{ order.transact_time | date:"M d, Y"  }} <br>
-    <span class="text-muted">Client ID</span>: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }} <br>
-    <span class="text-muted">Account number</span>:
+    <span class="font-weight-bold">Trade date</span>: {{ order.transact_time | date:"M d, Y"  }} <br>
+    <span class="font-weight-bold">Client ID</span>: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }} <br>
+    <span class="font-weight-bold">Account number</span>:
     {{ order.client.account_id | default_if_none:"(Not yet allocated)" }} <br>
-    <span class="text-muted">VAT number</span>: {{ order.client.juristic_person.vat_number | default_if_none:"(None)" }}
-    <br>
+    <span class="font-weight-bold">VAT number</span>: {{ order.client.juristic_person.vat_number | default_if_none:"None provided" }}
   </div>
   <div>
-    <p>
       {{ order.client.get_full_name }} <br>
       {{ order.client.juristic_person.residential_address.line_1 }} <br>
       {{ order.client.juristic_person.residential_address.line_2 }} <br>
       {{ order.client.juristic_person.residential_address.city }} <br>
       {{ order.client.juristic_person.residential_address.post_code }}
-    </p>
   </div>
   <div class="hr-divider pb-1">
     <h3 class="hr-divider-content hr-divider-heading">
