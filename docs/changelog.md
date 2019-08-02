@@ -15,7 +15,6 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Add contract note PDF generation APIs and backend integration features.
 - Automatically email contract notes to clients when an order has been completed.
 
-
 ## v1.10.0 (2019-07-28)
 
 **Fixes**
