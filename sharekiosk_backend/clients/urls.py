@@ -113,7 +113,7 @@ urlpatterns = [
         name="cash_instruction_list",
     ),
     path(
-        "cash_instruction/<uuid:uuid>/",
+        "cash_instructions/<uuid:uuid>/",
         views.cash_instruction_client_list_view,
         name="cash_instruction_client_list",
     ),
@@ -136,9 +136,14 @@ urlpatterns = [
     path("fica/", views.fica_list_view, name="fica_list"),
     path("market_orders/", views.market_order_list_view, name="market_order_list"),
     path(
-        "market_order/<uuid:uuid>/",
+        "market_orders/<uuid:uuid>/",
         views.market_order_client_list_view,
         name="market_order_client_list",
+    ),
+    path(
+        "market_order/<str:id>/",
+        views.market_order_detail_view,
+        name="market_order_detail",
     ),
     path(
         "market_order/create/<uuid:uuid>/",

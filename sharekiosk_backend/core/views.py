@@ -1,11 +1,13 @@
 import logging
 from typing import Optional, Any
+from urllib.parse import urlparse
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
 from django.http import HttpResponseRedirect, Http404
+from django.views.generic.base import ContextMixin
 from django.views.generic.edit import ModelFormMixin
 from django.http import JsonResponse
 from rest_framework import exceptions
@@ -200,3 +202,51 @@ def exception_handler(exc, context):
     logger.exception(exc)
 
     return Response(data)
+
+
+class BackNavigationMixin(ContextMixin):
+    """
+    Mixin class for keeping track of the URL that should be used when a 'Back' button is clicked.
+
+    """
+
+    query_string = False
+
+    def get_back_url(self, *args, **kwargs):
+        """
+        Get the URL for going 'back' to the previous logical screen.
+
+        The URL is looked up in the following order:
+
+        1. as part of a 'back_url' parameter on the current request
+        2. via a 'back_url' that was sent as part of a form; or
+        3. the HTTP_REFERER (fallback)
+
+        :return: The URL if defined, or None otherwise.
+        """
+        back_url = self.request.GET.get("back_url")
+
+        if back_url is None:
+            try:
+                back_url = self.request.POST["back_url"]
+            except KeyError:
+                back_url = self.request.META.get("HTTP_REFERER")
+
+        if back_url is None:
+            return None
+
+        o = urlparse(back_url)
+        path = o.path
+
+        if self.query_string is True:
+            path = f"{path}?{o.query}"
+
+        return path
+
+    def get_context_data(self, **kwargs):
+        back_url = self.get_back_url()
+
+        if back_url is not None:
+            self.extra_context = {"back_url": self.get_back_url()}
+
+        return super().get_context_data(**kwargs)
