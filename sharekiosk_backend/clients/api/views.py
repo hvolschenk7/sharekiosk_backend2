@@ -1421,7 +1421,7 @@ class ContractNoteViewV1(APIView, ContextMixin):
         if self.order.side == MarketOrder.SIDE_CHOICES.sell:
             total_value = trade_value - fee_breakdown["total"][1]
         else:
-            total_value = (trade_value + fee_breakdown["total"][1],)
+            total_value = trade_value + fee_breakdown["total"][1]
 
         self.extra_context = {
             "broker": connection.tenant,
