@@ -42,6 +42,7 @@
     </h3>
     <span class="statcard-desc">Client #: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }}</span>
   </div>
+  <br>
   <div class="float-right">
     <span class="font-weight-bold">Trade date</span>: {{ order.transact_time | date:"M d, Y"  }} <br>
     <span class="font-weight-bold">Client ID</span>: {{ order.client.client_id | default_if_none:"(Not yet allocated)" }} <br>
@@ -127,7 +128,7 @@
   <br>
   <br>
   <br>
-  <p class="small">
+  <p class="text-muted small">
     “This Contract Note sets out the transaction details following the instruction received by {{ broker.name }} as
     submitted by
     the order.client. In circumstances where the transaction details reflected in this Contact Note are incorrect, the
