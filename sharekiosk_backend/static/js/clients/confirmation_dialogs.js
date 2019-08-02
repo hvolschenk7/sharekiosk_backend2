@@ -48,7 +48,8 @@
       confirmationDialog.renderModalActions(
         $modal,
         $button.data('record-id'),
-        $button.data('record-action-url')
+        $button.data('record-action-url'),
+        $button.data('back-url')
       )
 
       let $confirmBtn = $modal.find('input[name=confirm]')
@@ -177,15 +178,20 @@
      * @param $modal - the jQuery modal instance (div)
      * @param recordID - the database ID of the instruction to be actioned.
      * @param actionURL - the URL to post in order to process this action on the backend.
+     * @param backURL - URL to use for the 'Back' button.
      */
-    renderModalActions: function ($modal, recordID, actionURL) {
-      $modal.find('.modal-actions').html(
-        '<button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>' +
-        '<form id="id-cashinstruction-cancel-' + recordID + '" action="' + actionURL + '" method="post">' +
-        '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrftoken + '">' +
-        '<input id="submit-cancel-' + recordID + '" name="confirm" value="Yes" class="btn btn-danger modal-action">' +
-        '</form>'
-      )
+    renderModalActions: function ($modal, recordID, actionURL, backURL) {
+      let html = '<button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>' +
+        '<form id="id-modal-action-' + recordID + '" action="' + actionURL + '" method="post">' +
+        '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrftoken + '">'
+
+      if (typeof backURL !== 'undefined') {
+        html += '<input type="hidden" name="back_url" value="' + backURL + '">'
+      }
+
+      html += '<input id="submit-cancel-' + recordID + '" name="confirm" value="Yes" ' +
+        'class="btn btn-danger modal-action"></form>'
+      $modal.find('.modal-actions').html(html)
     }
   }
 

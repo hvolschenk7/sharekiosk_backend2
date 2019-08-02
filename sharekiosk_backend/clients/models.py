@@ -2042,6 +2042,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ) from e
 
         return fees
+
     @cached_property
     def trade_value_estimate(self):
         try:
@@ -2058,6 +2059,23 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ) from e
 
         return fees
+
+    @property
+    def order_term(self):
+        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            return 1
+        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            try:
+                start_date = self.start_date.date()
+            except AttributeError:
+                # Start date not assigned by exchange yet, default to creation date in the interim.
+                start_date = self.created.date()
+
+            return (self.expire_date - start_date).days
+        else:
+            raise NotImplementedError(
+                f"Don't know how to determine order_term from time in force code '{self.time_in_force}'."
+            )
 
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
@@ -2433,7 +2451,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         # Contract note sending
         if (
             self.change_tracker.saved_data["status"] != self.status
-            and (self.status in MarketOrder.INACTIVE_STATES or self.status == MarketOrder.STATUS_CHOICES.filled)
+            and (
+                self.status in MarketOrder.INACTIVE_STATES
+                or self.status == MarketOrder.STATUS_CHOICES.filled
+            )
             and self.quantity_filled > 0
         ):
             self._send_contract_note_mail()
@@ -2476,17 +2497,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def _send_contract_note_mail(self):
         # Hoepfully we can refactor this out at some point
-        from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
+        from sharekiosk_backend.market.models_import_conflicts import Fee
 
         # Email notifying client that an order has been filled (with tax invoice/contract note attached)
         broker = connection.tenant
-
 
         report_ids = self.execution_reports.values("id", "client_order_id")
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
         trade_value = self.quantity_filled * self.average_price
 
-        ctx = {"broker": broker, "order": self, "trade_value": trade_value, "fees": fee_breakdown, 'total_value': trade_value + fee_breakdown['total'][1]}
+        ctx = {
+            "broker": broker,
+            "order": self,
+            "trade_value": trade_value,
+            "fees": fee_breakdown,
+            "total_value": trade_value + fee_breakdown["total"][1],
+        }
 
         # Generate contract note PDF
         html_string = render_to_string("clients/contract_note.html", ctx)
@@ -2496,7 +2522,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         email_template = "clients/email/contract_note"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx, [attachment])
+        get_adapter().send_mail(
+            email_template, self.client.user.email, ctx, [attachment]
+        )
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active

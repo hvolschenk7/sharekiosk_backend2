@@ -966,6 +966,7 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
             "price",
             "status",
             "start_date",
+            "order_term",
         )
 
     def to_representation(self, instance):
@@ -1031,16 +1032,10 @@ class MarketOrderSerializerV1(
         ret["account_id"] = instance.client.account_id
         del ret["client"]
 
-        try:
-            start_date = instance.start_date.date()
-        except AttributeError:
-            # Start date not assigned by exchange yet, default to creation date in the interim.
-            start_date = instance.created.date()
-
-        if instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+        if instance.order_term == 1:
             ret["order_term"] = "One day"
-        elif instance.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
-            ret["order_term"] = f"{(instance.expire_date - start_date).days} days"
+        else:
+            ret["order_term"] = f"{instance.order_term} days"
 
         ret["security_desc"] = instance.security.security_desc
         ret["trade_value_estimate"] = instance.trade_value_estimate
@@ -1055,6 +1050,7 @@ class CompanySerializerV1(JuristicPersonSerializerV1, serializers.ModelSerialize
         fields = (
             "registration_number",
             "contact",
+            "tax_number",
             "vat_number",
             "country_of_domicile",
             "resident_status",
@@ -1128,7 +1124,6 @@ class TrustSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerializer)
 
         field_mappings = {
             "tax_number": "taxIdNumber",
-            "vat_number": "vatIdNumber",
             "vat_number": "vatIdNumber",
             "country_of_domicile": "countryOfDomicile",
             "resident_status": "residentStatus",

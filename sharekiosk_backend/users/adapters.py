@@ -7,7 +7,6 @@ import uuid
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
-from email.mime.multipart import MIMEMultipart
 from django.conf import settings
 from django.core.validators import EMPTY_VALUES
 from django.db import connection
@@ -103,18 +102,18 @@ class AccountAdapter(DefaultAccountAdapter):
         redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
         email_definition = self.render_mail(template_prefix, email, context)
-        
+
         # Base64 encode the attachments and add it to the email definition
-        email_definition['attachments'] = list(map(lambda a: base64.b64encode(a).decode(), attachments))
+        email_definition["attachments"] = list(
+            map(lambda a: base64.b64encode(a).decode(), attachments)
+        )
         id = uuid.uuid4()
         # Save to redis
-        key = f'{template_prefix}-{email}-{id}'
+        key = f"{template_prefix}-{email}-{id}"
         redis_.set(key, json.dumps(email_definition))
 
         # Queue task
-        user_tasks.send_mail.send_with_options(
-            args=(key,), log_failures=True
-        )
+        user_tasks.send_mail.send_with_options(args=(key,), log_failures=True)
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

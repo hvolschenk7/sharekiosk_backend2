@@ -11,8 +11,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 - Add confirmation prompt when submitting, approving, or cancelling market orders and cash instructions.
 - Add ability to cancel pending cash instructions that have not been submitted to the registry yet.
-- Add contract note generation.
-- Add contract note emails upon orders being completed.
+- Add a `MarketOrder` detail view that contains all available information relating to an order.
+- Add contract note PDF generation.
+- Automatically email contract notes to clients when an order has been completed.
 
 
 ## v1.10.0 (2019-07-28)

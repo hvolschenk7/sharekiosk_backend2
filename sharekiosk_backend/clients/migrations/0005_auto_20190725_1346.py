@@ -5,24 +5,40 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('clients', '0004_auto_20190720_0438'),
-    ]
+    dependencies = [("clients", "0004_auto_20190720_0438")]
 
     operations = [
         migrations.AddField(
-            model_name='company',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, verbose_name='vat number'),
+            model_name="company",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                verbose_name="vat number",
+            ),
         ),
         migrations.AddField(
-            model_name='individual',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, verbose_name='vat number'),
+            model_name="individual",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                verbose_name="vat number",
+            ),
         ),
         migrations.AddField(
-            model_name='trust',
-            name='vat_number',
-            field=models.CharField(blank=True, help_text='The clients registered VAT number.', max_length=20, null=True, verbose_name='vat number'),
+            model_name="trust",
+            name="vat_number",
+            field=models.CharField(
+                blank=True,
+                help_text="The clients registered VAT number.",
+                max_length=20,
+                null=True,
+                verbose_name="vat number",
+            ),
         ),
     ]
