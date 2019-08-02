@@ -1376,6 +1376,15 @@ class StatementViewV1(APIView, ContextMixin):
         return super().get_context_data(**kwargs)
 
     def get(self, request, *args, **kwargs):
+        uuid = kwargs["uuid"]
+
+        client = self.request.user.clients.first()
+        if not request.user.has_perm("transactions.view_transaction"):
+            if uuid is not None and uuid != client.uuid:
+                raise SuspiciousOperation(
+                    f"Client {uuid} is requesting a statement for {client} - this is not allowed."
+                )
+
         context = self.get_context_data(*args, **kwargs)
 
         html_string = render_to_string("clients/statement.html", context)
@@ -1416,10 +1425,11 @@ class ContractNoteViewV1(APIView, ContextMixin):
     def get(self, request, *args, **kwargs):
         order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
         client = self.request.user.clients.first()
-        if order.client_id != client.id:
-            raise SuspiciousOperation(
-                f"Order with UUID {order.id} does not belong to client {client}. Cannot cancel order! "
-            )
+        if not request.user.has_perm("transactions.view_transaction"):
+            if order.client_id != client.id:
+                raise SuspiciousOperation(
+                    f"Order with UUID {order.id} does not belong to client {client}. This is not allowed!"
+                )
 
         # Define extra context data
         self.extra_context = self.get_extra_context_data(order)
