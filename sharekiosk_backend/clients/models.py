@@ -2027,6 +2027,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             MarketOrder.STATUS_CHOICES.failed,
         ]
 
+    @property
+    def is_contract_note_ready(self):
+        return self.quantity_filled > 0 and (
+            self.status in MarketOrder.INACTIVE_STATES
+            or self.status == MarketOrder.STATUS_CHOICES.filled
+        )
+
     @cached_property
     def fee_estimate(self):
         try:
@@ -2448,10 +2455,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 self._send_order_inactive_email()
 
             # Contract note sending
-            if self.quantity_filled > 0 and (
-                self.status in MarketOrder.INACTIVE_STATES
-                or self.status == MarketOrder.STATUS_CHOICES.filled
-            ):
+            if self.is_contract_note_ready:
                 self._send_contract_note_mail()
 
     def _send_team_manual_approval_required_notification(

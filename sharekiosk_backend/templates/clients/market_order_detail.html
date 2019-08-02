@@ -128,6 +128,11 @@
                     {% endif %}
                 {% endif %}
             {% endif %}
+            {% if object.is_contract_note_ready %}
+                <button id="generate-button" class="btn btn-secondary">
+                    <div id="generate-button-text" class="float-left"><span class="icon icon-download"> Contract Note</span></div>
+                </button>
+            {% endif %}
         </div>
     </div>
     <div class="modal fade" id="confirmation-modal" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true">
@@ -156,6 +161,7 @@
 
     {% compress js %}
         <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
+        <script src="{% static 'js/clients/contract_note.js' %}"></script>
     {% endcompress %}
 
     <script>
@@ -163,6 +169,8 @@
     $(function () {
         // Initialize event handlers for modal dialogs
         $('#confirmation-modal').on('show.bs.modal', confirmationDialog.initActionConfirmationModal)
+
+        contractNote.initUI('{{ object.id }}', '{{ request.user.auth_token }}')
     })
     </script>
 
