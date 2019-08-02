@@ -1381,8 +1381,9 @@ class StatementViewV1(APIView, ContextMixin):
         client = self.request.user.clients.first()
         if not request.user.has_perm("transactions.view_transaction"):
             if uuid is not None and uuid != client.uuid:
+
                 raise SuspiciousOperation(
-                    f"Client {uuid} is requesting a statement for {client}."
+                    f"{client} is requesting a statement for client with UUID {uuid} without the proper authorization!"
                 )
 
         context = self.get_context_data(*args, **kwargs)
@@ -1395,7 +1396,9 @@ class StatementViewV1(APIView, ContextMixin):
         now = timezone.now()
 
         response = HttpResponse(pdf, content_type="application/pdf")
-        response["Content-Disposition"] = f'attachment; filename="statement-{now}.pdf"'
+        response[
+            "Content-Disposition"
+        ] = f'attachment; filename="statement-{uuid}-{now}.pdf"'
         return response
 
 
@@ -1431,8 +1434,10 @@ class ContractNoteViewV1(APIView, ContextMixin):
 
         if not request.user.has_perm("transactions.view_transaction"):
             if self.order.client_id != client.id:
+
                 raise SuspiciousOperation(
-                    f"Order with ID {self.order.id} does not belong to client {client}. This is not allowed!"
+                    f"{client} is requesting a broker note for order ID {self.order.id} "
+                    f"without the proper authorization!"
                 )
 
         context = self.get_context_data(**kwargs)
@@ -1448,7 +1453,7 @@ class ContractNoteViewV1(APIView, ContextMixin):
         response = HttpResponse(pdf, content_type="application/pdf")
         response[
             "Content-Disposition"
-        ] = f'attachment; filename="contract-note-{now}.pdf"'
+        ] = f'attachment; filename="contract-note-{self.order.id}-{now}.pdf"'
 
         return response
 
