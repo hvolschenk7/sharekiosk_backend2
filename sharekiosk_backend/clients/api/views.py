@@ -1418,12 +1418,17 @@ class ContractNoteViewV1(APIView, ContextMixin):
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.order.id]
         trade_value = self.order.quantity_filled * self.order.average_price
 
+        if self.order.side == MarketOrder.SIDE_CHOICES.sell:
+            total_value = trade_value - fee_breakdown["total"][1]
+        else:
+            total_value = (trade_value + fee_breakdown["total"][1],)
+
         self.extra_context = {
             "broker": connection.tenant,
             "order": self.order,
             "fees": fee_breakdown,
             "trade_value": trade_value,
-            "total_value": trade_value + fee_breakdown["total"][1],
+            "total_value": total_value,
         }
 
         return super().get_context_data(**kwargs)
