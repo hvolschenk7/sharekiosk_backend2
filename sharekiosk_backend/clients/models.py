@@ -2048,6 +2048,23 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         return fees
 
+    @property
+    def order_term(self):
+        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            return 1
+        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            try:
+                start_date = self.start_date.date()
+            except AttributeError:
+                # Start date not assigned by exchange yet, default to creation date in the interim.
+                start_date = self.created.date()
+
+            return (self.expire_date - start_date).days
+        else:
+            raise NotImplementedError(
+                f"Don't know how to determine order_term from time in force code '{self.time_in_force}'."
+            )
+
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
         """

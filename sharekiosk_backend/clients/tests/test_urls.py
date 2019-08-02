@@ -1,4 +1,6 @@
 import uuid
+
+import faker
 from django.urls import reverse, resolve
 
 from sharekiosk_backend.market.tests.factories import SecurityFactory
@@ -205,10 +207,10 @@ def test_cash_instruction_client_list(proto_client_individual):
             "clients:cash_instruction_client_list",
             kwargs={"uuid": proto_client_individual.uuid},
         )
-        == f"/clients/cash_instruction/{proto_client_individual.uuid}/"
+        == f"/clients/cash_instructions/{proto_client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/cash_instruction/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/cash_instructions/{proto_client_individual.uuid}/").view_name
         == "clients:cash_instruction_client_list"
     )
 
@@ -341,11 +343,23 @@ def test_market_order_client_list(proto_client_individual):
             "clients:market_order_client_list",
             kwargs={"uuid": proto_client_individual.uuid},
         )
-        == f"/clients/market_order/{proto_client_individual.uuid}/"
+        == f"/clients/market_orders/{proto_client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/market_order/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/market_orders/{proto_client_individual.uuid}/").view_name
         == "clients:market_order_client_list"
+    )
+
+
+def test_market_order_detail():
+    order_id = faker.Faker().pystr(max_chars=24)
+    assert (
+        reverse("clients:market_order_detail", kwargs={"id": order_id})
+        == f"/clients/market_order/{order_id}/"
+    )
+    assert (
+        resolve(f"/clients/market_order/{order_id}/").view_name
+        == "clients:market_order_detail"
     )
 
 

@@ -46,7 +46,7 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import HoldingsTable
 from sharekiosk_backend.registry.models import Holdings
-from ..core.views import NestedFormView, JsonResultResponse
+from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
     Client,
     Document,
@@ -1048,8 +1048,29 @@ class MarketOrderCreateView(
 market_order_create_view = MarketOrderCreateView.as_view()
 
 
+class MarketOrderDetailView(
+    LoginRequiredMixin, PermissionRequiredMixin, BackNavigationMixin, DetailView
+):
+
+    permission_required = "market.view_marketorder"
+    template_name = "clients/market_order_detail.html"
+
+    query_string = True
+    model = MarketOrder
+
+    slug_field = "id"
+    slug_url_kwarg = "id"
+
+
+market_order_detail_view = MarketOrderDetailView.as_view()
+
+
 class MarketOrderUpdateView(
-    LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, RedirectView
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SuccessMessageMixin,
+    BackNavigationMixin,
+    RedirectView,
 ):
     """
     User's should only be able to either 'approve', or 'cancel' a market order - all other fields are
@@ -1074,7 +1095,7 @@ class MarketOrderUpdateView(
             )
 
     def get_redirect_url(self, *args, **kwargs):
-        return self.request.META["HTTP_REFERER"]
+        return f"{self.request.META['HTTP_REFERER']}?back_url={self.get_back_url()}"
 
     def post(self, request, *args, **kwargs):
         order_id = kwargs["id"]

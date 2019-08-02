@@ -1,4 +1,6 @@
+from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django_tables2 import tables, columns, A, TemplateColumn
 from django.utils.translation import ugettext_lazy as _
 
@@ -119,6 +121,7 @@ cash_instructions_html_table_view = CashInstructionHTMLTableView.as_view()
 
 
 class MarketOrderTable(tables.Table):
+    order_id = columns.Column(accessor=A("id"), verbose_name="Order ID")
     name = columns.Column(
         verbose_name=_("Name"),
         accessor=A("client"),
@@ -205,6 +208,12 @@ class MarketOrderTable(tables.Table):
                 break
 
         return self.Meta.status_css_mappings.get(status_key, "")
+
+    def render_order_id(self, record, value):
+        order_id = record.order_id or "(Not submitted yet)"
+
+        url = reverse("clients:market_order_detail", kwargs={"id": record.id})
+        return mark_safe(f"<a href='{url}'>{order_id}</a>")
 
     def render_status(self, value):
         return format_html(
