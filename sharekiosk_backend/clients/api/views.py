@@ -8,6 +8,7 @@ from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
+from django.db import connection
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
@@ -976,7 +977,17 @@ class ContractGeneratorMixin:
                 "side",
                 "quantity_filled",
                 "average_price",
+                "status",
             ).get(id=order_id)
+
+            # Used to disable/enable the 'generate note' button on the frontend
+            contract["active"] = not (
+                (
+                    contract["status"] in MarketOrder.INACTIVE_STATES
+                    or contract["status"] == MarketOrder.STATUS_CHOICES.filled
+                )
+                and contract["quantity_filled"] > 0
+            )
 
             # Rewrite keys to produce more useful API output
             contract["security_id"] = contract["security__id"]
@@ -1121,7 +1132,6 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
                 _("Could not retrieve contract details for order."),
                 [{"code": "no_execution_reports_found", "detail": order_id}],
             )
-
         try:
             contract = self._generate_contracts_for_reports(reports)[0]
         except KeyError:
@@ -1168,7 +1178,7 @@ class RetrieveGoodTillDateChoicesV1(APIView):
 client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
 
 
-class StatementView(APIView, ContextMixin):
+class StatementViewV1(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1321,8 +1331,6 @@ class StatementView(APIView, ContextMixin):
         return transactions_per_security
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
         start_date = datetime.datetime.strptime(kwargs["start"], "%d-%m-%Y")
         start_date = timezone.make_aware(start_date)
 
@@ -1354,27 +1362,105 @@ class StatementView(APIView, ContextMixin):
             client.account_id, start_date, end_date
         )
 
-        context["object"] = client
-        context["start_date"] = start_date
-        context["end_date"] = end_date
-        context["opening_balance"] = opening_balance
-        context["closing_balance"] = closing_balance
-        context["holdings_summary"] = holdings_summary.values()
-        context["cash_transactions"] = cash_transactions
-        context["security_transactions"] = security_transactions
+        self.extra_context = {
+            "object": client,
+            "start_date": start_date,
+            "end_date": end_date,
+            "opening_balance": opening_balance,
+            "closing_balance": closing_balance,
+            "holdings_summary": holdings_summary.values(),
+            "cash_transactions": cash_transactions,
+            "security_transactions": security_transactions,
+        }
 
-        return context
+        return super().get_context_data(**kwargs)
 
     def get(self, request, *args, **kwargs):
+        uuid = kwargs["uuid"]
+
+        client = self.request.user.clients.first()
+        if not request.user.has_perm("transactions.view_transaction"):
+            if uuid is not None and uuid != client.uuid:
+
+                raise SuspiciousOperation(
+                    f"{client} is requesting a statement for client with UUID {uuid} without the proper authorization!"
+                )
+
         context = self.get_context_data(*args, **kwargs)
 
         html_string = render_to_string("clients/statement.html", context)
         html = HTML(string=html_string, base_url=request.build_absolute_uri())
         pdf = html.write_pdf()
 
+        # Generate timestamp to ensure uniqueness between statements
+        now = timezone.now()
+
         response = HttpResponse(pdf, content_type="application/pdf")
-        response["Content-Disposition"] = 'attachment; filename="statement.pdf"'
+        response[
+            "Content-Disposition"
+        ] = f'attachment; filename="statement-{uuid}-{now}.pdf"'
         return response
 
 
-statement_view = StatementView.as_view()
+statement_view_v1 = StatementViewV1.as_view()
+
+
+class ContractNoteViewV1(APIView, ContextMixin):
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+
+    order = None
+
+    def get_context_data(self, **kwargs):
+        report_ids = self.order.execution_reports.values("id", "client_order_id")
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.order.id]
+        trade_value = self.order.quantity_filled * self.order.average_price
+
+        if self.order.side == MarketOrder.SIDE_CHOICES.sell:
+            total_value = trade_value - fee_breakdown["total"][1]
+        else:
+            total_value = trade_value + fee_breakdown["total"][1]
+
+        self.extra_context = {
+            "broker": connection.tenant,
+            "order": self.order,
+            "fees": fee_breakdown,
+            "trade_value": trade_value,
+            "total_value": total_value,
+        }
+
+        return super().get_context_data(**kwargs)
+
+    def get(self, request, *args, **kwargs):
+        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
+        client = self.request.user.clients.first()
+
+        if not request.user.has_perm("transactions.view_transaction"):
+            if self.order.client_id != client.id:
+
+                raise SuspiciousOperation(
+                    f"{client} is requesting a broker note for order ID {self.order.id} "
+                    f"without the proper authorization!"
+                )
+
+        context = self.get_context_data(**kwargs)
+
+        # Render PDF
+        html_string = render_to_string("clients/contract_note.html", context)
+        html = HTML(string=html_string, base_url=request.build_absolute_uri())
+        pdf = html.write_pdf()
+
+        # Generate timestamp to ensure uniqueness between contract notes
+        now = timezone.now()
+
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response[
+            "Content-Disposition"
+        ] = f'attachment; filename="contract-note-{self.order.id}-{now}.pdf"'
+
+        return response
+
+
+contract_note_view_v1 = ContractNoteViewV1.as_view()

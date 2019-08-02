@@ -63,6 +63,10 @@
                     <strong>Tax number</strong>
                     <p>{{ object.juristic_person.tax_number }}</p>
                 </div>
+                <div class="form-group">
+                    <strong>VAT number</strong>
+                    <p>{{ object.juristic_person.vat_number }}</p>
+                </div>
             {% else %}
                 <h5>
                     {% if object.is_company %}Company{% else %}Trust{% endif %} Information
