@@ -970,6 +970,7 @@ class ContractGeneratorMixin:
             # Prepare the contract note structure
             contract = MarketOrder.objects.values(
                 "id",
+                "order_id",
                 "client_id",
                 "transact_time",
                 "security__id",

@@ -7,26 +7,35 @@
 <body>
   <link rel="stylesheet" type="text/css" href="{% static 'css/statement.css' %}">
 
-  <div class="float-right">
-    <img class="right pb-2" height="40" src="{% static 'images/brand_logo.png' %}" alt="Broker Logo" />
-    <span style="font-size:0.8em">
-        <p>
-            A member of the 4 Africa Exchange,<br>
-            subject to the rules of the 4 Africa Exchange.
-        </p>
-        {# TODO: Additional broker information required #}
-        <p>Reg No: 2015/234354/07 VAT No: 4200281444</p>
-    </span>
-  </div>
-  <span style="font-size:0.8em">
-    <p>
-      {# TODO: Additional broker information required #}
-      1240 Southdowns Ridge Office Park<br>
-      Suite 2, Irene, Centurion, 0123<br><br>
-      Tel:&nbsp;{{ broker.support_phone }}<br>
-      E-mail:&nbsp;{{ broker.support_email }}
-    </p>
-  </span>
+  <table class="table-borderless">
+      <tr>
+          <td></td>
+          <td class="text-right">
+            <img class="right pb-2" height="40" src="{% static 'images/brand_logo.png' %}" alt="Broker Logo" />
+          </td>
+      </tr>
+      <tr>
+          <td>
+              {# TODO: Additional broker information required #}
+              <p style="font-size: 14px">
+                  1240 Southdowns Ridge Office Park<br>
+                  Suite 2, Irene, Centurion, 0123<br><br>
+                  Tel:&nbsp;{{ broker.support_phone }}<br>
+                  E-mail:&nbsp;<span class="text-primary">{{ broker.support_email }}</span>
+              </p>
+          </td>
+          <td class="text-right">
+              <span style="font-size:0.8em">
+                <p>
+                    A member of the 4 Africa Exchange.<br>
+                    Subject to the rules of the 4 Africa Exchange.
+                </p>
+              </span>
+            {# TODO: Additional broker information required #}
+            <p style="font-size: 14px">Reg No: 2015/234354/07<br>VAT No: 4200281444</p>
+          </td>
+      </tr>
+  </table>
   <br>
   <div class="dashhead">
     <div class="dashhead-titles">
@@ -43,19 +52,66 @@
     <span class="statcard-desc">Client #: {{ order.client.client_id|default_if_none:"(Not yet allocated)" }}</span>
   </div>
   <br>
-  <div class="float-right">
-    <span class="font-weight-bold">Trade date</span>: {{ order.transact_time|date:"M d, Y"  }} <br>
-    <span class="font-weight-bold">Account number</span>:
-    {{ order.client.account_id|default_if_none:"(Not yet allocated)" }} <br>
-    <span class="font-weight-bold">VAT number</span>: {{ order.client.juristic_person.vat_number|default_if_none:"None provided" }}
-  </div>
-  <div>
-      {{ order.client.get_full_name }} <br>
-      {{ order.client.juristic_person.residential_address.line_1 }} <br>
-      {{ order.client.juristic_person.residential_address.line_2 }} <br>
-      {{ order.client.juristic_person.residential_address.city }} <br>
-      {{ order.client.juristic_person.residential_address.post_code }}
-  </div>
+  <table class="table-borderless">
+    <tr>
+        <td style="width: 75%">
+            <table class="table-borderless">
+                <tbody>
+                    <tr>
+                        <td style="font-size: 14px">
+                            {{ order.client.juristic_person.residential_address.line_1|default_if_none:"" }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 14px">
+                            {{ order.client.juristic_person.residential_address.line_2|default_if_none:"" }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 14px">
+                            {{ order.client.juristic_person.residential_address.city|default_if_none:"" }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 14px">
+                            {{ order.client.juristic_person.residential_address.post_code|default_if_none:"" }}
+                        </td>
+                    </tr>
+                </tbody>
+          </table>
+        </td>
+        <td class="align-right" style="width: 25%">
+            <table class="table-borderless">
+                <tbody>
+                    <tr>
+                        <td style="font-size: 14px">
+                            <span class="font-weight-bold">Trade date:</span>
+                        </td>
+                        <td style="font-size: 14px">
+                            {{ order.transact_time|date:"M d, Y"  }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 14px">
+                            <span class="font-weight-bold">Account number:</span>
+                        </td>
+                        <td style="font-size: 14px">
+                            {{ order.client.account_id|default_if_none:"(Not yet allocated)" }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 14px">
+                            <span class="font-weight-bold">VAT number:</span>
+                        </td>
+                        <td style="font-size: 14px">
+                            {{ order.client.juristic_person.vat_number|default_if_none:"None on file" }}
+                        </td>
+                    </tr>
+                </tbody>
+          </table>
+        </td>
+    </tr>
+  </table>
   <div class="hr-divider pb-1">
     <h3 class="hr-divider-content hr-divider-heading">
       Sale Information
@@ -66,33 +122,39 @@
   <table class="table-borderless table-striped">
     <tbody>
       <tr class="font-weight-bold">
-        <td>Security</td>
-        <td class="text-right">{{ order.security.security_desc }} ({{ order.security.name }})</td>
+        <td style="font-size: 14px">Security</td>
+        <td class="text-right" style="font-size: 14px">{{ order.security.security_desc }} ({{ order.security.name }})</td>
       </tr>
       <tr>
-        <td>Quantity sold</td>
-        <td class="text-right"><span class="text-muted"></span> {{ order.quantity_filled|floatformat|intcomma }}</td>
+        <td style="font-size: 14px">Quantity sold</td>
+        <td class="text-right" style="font-size: 14px"> {{ order.quantity_filled|floatformat|intcomma }}</td>
       </tr>
       <tr>
-        <td>Price per share</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ order.average_price|floatformat:2|intcomma }}
+        <td style="font-size: 14px">Price per share</td>
+        <td class="text-right" style="font-size: 14px">R {{ order.average_price|floatformat:2|intcomma }}
         </td>
       </tr>
       <tr>
-        <td>Trade value</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ trade_value|floatformat:2|intcomma }}</td>
+        <td style="font-size: 14px">Trade value</td>
+        <td class="text-right" style="font-size: 14px">R {{ trade_value|floatformat:2|intcomma }}</td>
       </tr>
       <tr>
-        <td>Commission</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ fees.brokerage.1|floatformat:2|intcomma }}</td>
+        <td style="font-size: 14px">Commission</td>
+        <td class="text-right" style="font-size: 14px">R {{ fees.brokerage.1|floatformat:2|intcomma }}</td>
       </tr>
       <tr>
-        <td>Exchange fees</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ fees.exchange.1|floatformat:2|intcomma }}</td>
+        <td style="font-size: 14px">Exchange fees</td>
+        <td class="text-right" style="font-size: 14px">R {{ fees.exchange.1|floatformat:2|intcomma }}</td>
       </tr>
+      {% if order.side == "1" %}
       <tr>
-        <td>VAT (15%)</td>
-        <td class="text-right"><span class="text-muted">R</span> {{ fees.vat.1|floatformat:2|intcomma }}</td>
+        <td style="font-size: 14px">Securities Transfer Tax</td>
+        <td class="text-right" style="font-size: 14px">R {{ fees.stt.1|floatformat:2|intcomma }}</td>
+      </tr>
+      {% endif %}
+      <tr>
+        <td style="font-size: 14px">VAT (15%)</td>
+        <td class="text-right" style="font-size: 14px">R {{ fees.vat.1|floatformat:2|intcomma }}</td>
       </tr>
     </tbody>
   </table>
@@ -100,16 +162,28 @@
   <table class="table-borderless">
     <tbody>
       <tr class="font-weight-bold text-primary">
-        <td>Transaction total</td>
-          <td class="text-right">R {{ total_value|floatformat:2|intcomma }}</td>
+        <td style="font-size: 14px">Transaction total</td>
+          <td class="text-right" style="font-size: 14px">R {{ total_value|floatformat:2|intcomma }}</td>
       </tr>
       <tr class="font-italic">
-        <td>Settlement date</td>
-        <td class="text-right">{{ order.transact_time|date:"M d, Y" }}</td>
+        <td style="font-size: 14px">Settlement date</td>
+        <td class="text-right" style="font-size: 14px">{{ order.transact_time|date:"M d, Y" }}</td>
       </tr>
     </tbody>
   </table>
 
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
+  <br>
   <br>
   <br>
   <br>

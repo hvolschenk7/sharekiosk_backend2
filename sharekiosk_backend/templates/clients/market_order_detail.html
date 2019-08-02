@@ -17,7 +17,7 @@
             {{ object.client.get_full_name }}
         </span>
     </h3>
-    <span class="statcard-desc">{% if object %}{{ object.get_side_display }} order for {{ object.quantity|floatformat|intcomma }} shares in {{ object.security.security_desc }}{% endif %}</span>
+    <span class="statcard-desc">{% if object %}{{ object.get_side_display }} order for {{ object.quantity|floatformat|intcomma }} shares in {{ object.security.symbol }} @ R {{ object.price|floatformat:"2"|intcomma }}{% endif %}</span>
 </div>
 
 <div class="pt-3"></div>

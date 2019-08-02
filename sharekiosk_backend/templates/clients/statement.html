@@ -36,14 +36,14 @@
     <table>
         <thead>
             <tr>
-                <th>Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
-                <th>Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
+                <th style="font-size: 14px">Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
+                <th style="font-size: 14px">Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td class="right">R {{ opening_balance | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ closing_balance | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ opening_balance | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ closing_balance | floatformat:2 | intcomma }}</td>
             </tr>
         </tbody>
     </table>
@@ -58,29 +58,29 @@
     <table>
         <thead>
             <tr>
-                <th rowspan="2">Security</th>
-                <th colspan="3">Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
-                <th colspan="3">Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
+                <th style="font-size: 14px" rowspan="2">Security</th>
+                <th style="font-size: 14px" colspan="3">Opening Balance as at {{ start_date | date:"M d, Y" }}</th>
+                <th style="font-size: 14px" colspan="3">Closing Balance as at {{ end_date | date:"M d, Y" }}</th>
             </tr>
             <tr>
-                <th>Securities</th>
-                <th>Price *</th>
-                <th>Market Value *</th>
-                <th>Securities</th>
-                <th>Price*</th>
-                <th>Market Value*</th>
+                <th style="font-size: 14px">Securities</th>
+                <th style="font-size: 14px">Price *</th>
+                <th style="font-size: 14px">Market Value *</th>
+                <th style="font-size: 14px">Securities</th>
+                <th style="font-size: 14px">Price*</th>
+                <th style="font-size: 14px">Market Value*</th>
             </tr>
         </thead>
         <tbody>
             {% for security in holdings_summary %}
             <tr>
-                <td>{{ security.description }}</td>
-                <td class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
-                <td class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
-                <td class="right">{{ security.closing_quantity | floatformat:0 | intcomma }}</td>
-                <td class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px">{{ security.description }}</td>
+                <td style="font-size: 14px" class="right">{{ security.opening_quantity | floatformat:0 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ security.opening_price | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ security.opening_market_value | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">{{ security.closing_quantity | floatformat:0 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ security.closing_price | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ security.closing_market_value | floatformat:2 | intcomma }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -98,19 +98,19 @@
     <table>
         <thead>
             <tr>
-                <th>Transaction Date</th>
-                <th>Transaction</th>
-                <th>Transaction Value</th>
-                <th>Cash Balance</th>
+                <th style="font-size: 14px">Transaction Date</th>
+                <th style="font-size: 14px">Transaction</th>
+                <th style="font-size: 14px">Transaction Value</th>
+                <th style="font-size: 14px">Cash Balance</th>
             </tr>
         </thead>
         <tbody>
             {% for transaction in cash_transactions %}
             <tr>
-                <td>{{ transaction.date | date:"M d, Y" }}</td>
-                <td>{{ transaction.description }}</td>
-                <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
-                <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px">{{ transaction.date | date:"M d, Y" }}</td>
+                <td style="font-size: 14px">{{ transaction.description }}</td>
+                <td style="font-size: 14px" class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+                <td style="font-size: 14px" class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -134,23 +134,23 @@
     <table>
         <thead>
             <tr>
-                <th>Transaction Date</th>
-                <th>Transaction</th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Transaction Value</th>
-                <th>Holdings Balance</th>
+                <th style="font-size: 14px">Transaction Date</th>
+                <th style="font-size: 14px">Transaction</th>
+                <th style="font-size: 14px">Quantity</th>
+                <th style="font-size: 14px">Price</th>
+                <th style="font-size: 14px">Transaction Value</th>
+                <th style="font-size: 14px">Holdings Balance</th>
             </tr>
         </thead>
         <tbody>
             {% for transaction in transactions %}
             <tr>
-                <td>{{ transaction.date | date:"M d, Y" }}</td>
-                <td>{{ transaction.description }}</td>
-                <td class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
-                <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
-                <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
-                <td class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
+                <td style="font-size: 14px">{{ transaction.date | date:"M d, Y" }}</td>
+                <td style="font-size: 14px">{{ transaction.description }}</td>
+                <td style="font-size: 14px" class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
+                <td style="font-size: 14px" class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+                <td style="font-size: 14px" class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
+                <td style="font-size: 14px" class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
             </tr>
             {% endfor %}
         </tbody>
