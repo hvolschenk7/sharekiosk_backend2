@@ -114,7 +114,7 @@
   </table>
   <div class="hr-divider pb-1">
     <h3 class="hr-divider-content hr-divider-heading">
-      Sale Information
+      Order Information
     </h3>
   </div>
   <br>
@@ -126,7 +126,7 @@
         <td class="text-right" style="font-size: 14px">{{ order.security.security_desc }} ({{ order.security.name }})</td>
       </tr>
       <tr>
-        <td style="font-size: 14px">Quantity sold</td>
+        <td style="font-size: 14px">Quantity {% if order.side == "1" %}bought{% else %}sold{% endif %}</td>
         <td class="text-right" style="font-size: 14px"> {{ order.quantity_filled|floatformat|intcomma }}</td>
       </tr>
       <tr>
