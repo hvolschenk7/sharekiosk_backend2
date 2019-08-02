@@ -2441,23 +2441,18 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     log_failures=True,
                 )
 
-        elif (
-            self.change_tracker.saved_data["status"] != self.status
-            and self.status in MarketOrder.INACTIVE_STATES
-        ):
-            # Order has just become inactive
-            self._send_order_inactive_email()
+        elif self.change_tracker.saved_data["status"] != self.status:
 
-        # Contract note sending
-        if (
-            self.change_tracker.saved_data["status"] != self.status
-            and (
+            if self.status in MarketOrder.INACTIVE_STATES:
+                # Order has just become inactive
+                self._send_order_inactive_email()
+
+            # Contract note sending
+            if self.quantity_filled > 0 and (
                 self.status in MarketOrder.INACTIVE_STATES
                 or self.status == MarketOrder.STATUS_CHOICES.filled
-            )
-            and self.quantity_filled > 0
-        ):
-            self._send_contract_note_mail()
+            ):
+                self._send_contract_note_mail()
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None
