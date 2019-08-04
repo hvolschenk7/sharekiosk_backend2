@@ -5,7 +5,7 @@ Your order has been completed:
 - Security: {{ security }}
 - Status: {{ status }}
 - Quantity sold: {{ filled }}
-- Trade value: {{ trade_value }}
+- Trade value: R {{ trade_value }}
 
 Please find your tax invoice attached.
 
