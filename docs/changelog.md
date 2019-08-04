@@ -9,11 +9,15 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix issue whereby manual confirmation emails would incorrectly show a price variance even if the threshold was not exceeded.
 
 **Enhancements**
-- Add confirmation prompt when submitting, approving, or cancelling market orders and cash instructions.
-- Add ability to cancel pending cash instructions that have not been submitted to the registry yet.
+- Add a 'VAT number' field to the Client record.
+- Tax and VAT numbers now need to be unique, and can only be linked to one client at a time.
+- Add confirmation prompt that is displayed before submitting, approving, or cancelling market orders and cash instructions.
 - Add a `MarketOrder` detail view that contains all available information relating to an order.
-- Add contract note PDF generation APIs and backend integration features.
-- Automatically email contract notes to clients when an order has been completed.
+- Add ability to generate a Contract Note in PDF format once an order has been completed. These are also emailed out to
+  clients automatically as soon as the order has been completed.
+- Add ability to cancel pending cash instructions that have not been submitted to the registry yet.
+- Increase font sizes on 'Statement' and 'Contract Note' PDFs to make them easier to read.
+- Optimization: email messages are now queued in a Redis instance before being mailed out via a Dramatiq task.
 
 ## v1.10.0 (2019-07-28)
 
