@@ -411,7 +411,6 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("tax number"),
         null=True,
         blank=True,
-        unique=True,
         max_length=20,
         help_text=_("A valid tax number provided by a recognized tax authority."),
     )
@@ -420,7 +419,6 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("vat number"),
         null=True,
         blank=True,
-        unique=True,
         max_length=20,
         help_text=_("The client's registered VAT number."),
     )

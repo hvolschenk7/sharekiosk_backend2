@@ -2,6 +2,11 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.11.1 (UNRELEASED)
+
+**Fixes**
+- Relax requirement for VAT and tax numbers to be unique.
+
 ## v1.11.0 (2019-08-04)
 
 **Fixes**
