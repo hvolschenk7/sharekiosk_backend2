@@ -1381,7 +1381,7 @@ class StatementViewV1(APIView, ContextMixin):
 
         client = self.request.user.clients.first()
         if not request.user.has_perm("transactions.view_transaction"):
-            if uuid is not None and uuid != client.uuid:
+            if uuid != client.uuid:
 
                 raise SuspiciousOperation(
                     f"{client} is requesting a statement for client with UUID {uuid} without the proper authorization!"
