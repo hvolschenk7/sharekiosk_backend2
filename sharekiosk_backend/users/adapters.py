@@ -1,5 +1,10 @@
 from typing import Any
 
+import redis
+import json
+import base64
+import uuid
+
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
@@ -90,20 +95,25 @@ class AccountAdapter(DefaultAccountAdapter):
             email_template = "account/email/email_confirmation"
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
 
-    def send_mail(self, template_prefix, email, context):
+    def send_mail(self, template_prefix, email, context, attachments=[]):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        email_definition = self.render_mail(template_prefix, email, context)
-        # TODO: Simplify Dramatiq message for sending emails.
-        # It might be better to simplify the Dramatiq message by persisting the email definition using a unique key
-        # (e.g. to database or a redis store), and just including the key in the Dramatiq message instead of the
-        # entire message.
-        user_tasks.send_mail.send_with_options(
-            args=(email_definition,), log_failures=True
-        )
+        redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
-        # user_tasks.send_mail(email_definition)
+        email_definition = self.render_mail(template_prefix, email, context)
+
+        # Base64 encode the attachments and add it to the email definition
+        email_definition["attachments"] = list(
+            map(lambda a: base64.b64encode(a).decode(), attachments)
+        )
+        id_ = uuid.uuid4()
+        # Save to redis
+        key = f"{template_prefix}-{email}-{id_}"
+        redis_.set(key, json.dumps(email_definition))
+
+        # Queue task
+        user_tasks.send_mail.send_with_options(args=(key,), log_failures=True)
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

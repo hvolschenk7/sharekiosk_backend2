@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags compress static %}
 
 {% block title %}
     {% if object %}
@@ -17,7 +17,7 @@
                 <form id="id-marketorder-add" action="{% url 'clients:market_order_create' object.uuid %}" method="post">
                     <div class="card">
                         <div class="card-body">
-                            <h5 class="card-title">Market order</h5>
+                            <h5 class="card-title">Submit order</h5>
                             <span class="card-text">
                                 <div class="form-row">
                                     {% crispy form helper %}
@@ -33,6 +33,25 @@
                             </span>
                         </div>
                     </div>
+                    <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true" data-record-client-name="{{ object.get_full_name }}" data-record-action-type="market">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title" id="title-label">Create order</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>
+                                        {# Modal dialog body will be rendered here dynamically #}
+                                    </p>
+                                </div>
+                                <div class="modal-actions">
+                                    <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
+                                    <input name="confirm" value="Yes" class="btn btn-danger modal-action">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -40,3 +59,19 @@
 </div>
 
 {% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        // Submit event implies that field validation was successful. Open confirmation dialog.
+        $('#id-marketorder-add').on('submit', confirmationDialog.initSubmitConfirmationModal)
+    })
+    </script>
+
+{% endblock javascript %}

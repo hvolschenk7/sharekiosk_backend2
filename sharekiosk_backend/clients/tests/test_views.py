@@ -61,6 +61,7 @@ from ...clients.views import (
     MarketOrderCreateView,
     MarketOrderUpdateView,
     MarketOrderClientListView,
+    MarketOrderDetailView,
 )
 from ...core.views import NestedFormView
 
@@ -186,7 +187,7 @@ class TestCashInstructionClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(
-                f"/clients/cash_instruction/",
+                f"/clients/cash_instructions/",
                 follow=False,
                 kwargs={"uuid": uuid.uuid4()},
             )
@@ -203,7 +204,7 @@ class TestCashInstructionClientListView:
             )
         )
         response = client.get(
-            f"/clients/cash_instruction/{proto_client.uuid}/", follow=False
+            f"/clients/cash_instructions/{proto_client.uuid}/", follow=False
         )
 
         assert response.status_code == 200
@@ -300,7 +301,7 @@ class TestCashInstructionClientListView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.get(f"/clients/cash_instruction/", follow=False)
+            request = rf.get(f"/clients/cash_instructions/", follow=False)
             request.user = admin_user
             CashInstructionClientListView.as_view()(request, uuid=uuid.uuid4())
 
@@ -310,7 +311,7 @@ class TestCashInstructionClientListView:
         test_view.object_list = []
         test_view.client = proto_client
         request = rf.get(
-            "/clients/cash_instruction/", kwargs={"uuid": proto_client.uuid}
+            "/clients/cash_instructions/", kwargs={"uuid": proto_client.uuid}
         )
         test_view.request = request
 
@@ -330,7 +331,7 @@ class TestCashInstructionClientListView:
                 )
             )
             authenticated_browser.get(
-                f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+                f"{live_server.url}/clients/cash_instructions/{proto_client.uuid}/"
             )
             authenticated_browser.find_element_by_id("new-button")
 
@@ -350,7 +351,7 @@ class TestCashInstructionClientListView:
             ),
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{proto_client.uuid}/"
         )
         authenticated_browser.find_element_by_id("new-button")
 
@@ -373,12 +374,12 @@ class TestCashInstructionClientListView:
                 ),
             )
             authenticated_browser.get(
-                f"{live_server.url}/clients/cash_instruction/{proto_client.uuid}/"
+                f"{live_server.url}/clients/cash_instructions/{proto_client.uuid}/"
             )
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_instructions(
+    def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_and_pending_instructions(
         self, live_server, admin_browser, proto_client_individual_with_holdings
     ):
         new_instruction = CashInstructionFactory.create(
@@ -393,8 +394,16 @@ class TestCashInstructionClientListView:
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
+
+        processed_instruction = CashInstructionFactory.create(
+            client=proto_client_individual_with_holdings,
+            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            amount=Decimal(200.00),
+            status=CashInstruction.STATUS_CHOICES.processed,
+        )
+
         admin_browser.get(
-            f"{live_server.url}/clients/cash_instruction/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{proto_client_individual_with_holdings.uuid}/"
         )
 
         # 'Cash' nav link is active
@@ -402,23 +411,38 @@ class TestCashInstructionClientListView:
             "//a[text()='Cash']"
         ).get_attribute("class")
 
-        # Shows the two deposit instructions
+        # Shows the three instructions
         admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
         admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+        admin_browser.find_element_by_xpath(f"//td[contains(text(),'-200.00')]")
 
         # Shows approve and cancel button for new instruction
         admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
         admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
 
+        # Shows only cancel button for pending instruction
         try:
-            # Does not show approve and cancel button for other instruction
+            # Does not show approve button for pending instruction
             admin_browser.find_element_by_id(f"submit-approve-{pending_instruction.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
+        admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+
         try:
-            admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+            # Does not show approve and cancel button for processed instruction
+            admin_browser.find_element_by_id(
+                f"submit-approve-{processed_instruction.id}"
+            )
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            admin_browser.find_element_by_id(
+                f"submit-cancel-{processed_instruction.id}"
+            )
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
@@ -457,7 +481,7 @@ class TestCashInstructionClientListView:
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/cash_instruction/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{proto_client_individual_with_holdings.uuid}/"
         )
 
         # 'Cash' nav link is active
@@ -1520,6 +1544,111 @@ class TestMarketOrderCreateView:
         )
 
 
+class TestMarketOrderDetailView:
+    def test_get_unauthorized(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            order = MarketOrderFactory.create()
+            request = rf.get(f"/clients/market_order/{order.id}/")
+            request.user = logged_in_user
+            MarketOrderDetailView.as_view()(request, id=order.id)
+
+    @pytest.mark.webtest
+    def test_get_authorized_view_does_not_show_approval_buttons(
+        self, live_server, authenticated_browser, logged_in_user
+    ):
+        with pytest.raises(NoSuchElementException):
+            order = MarketOrderFactory.create()
+            content_type = ContentType.objects.get_for_model(MarketOrder)
+
+            logged_in_user.user_permissions.add(
+                Permission.objects.get(
+                    codename="view_marketorder", content_type=content_type
+                )
+            )
+            authenticated_browser.get(
+                f"{live_server.url}/clients/market_order/{order.id}/"
+            )
+            authenticated_browser.find_element_by_id(f"submit-approve-{ order.id }")
+            authenticated_browser.find_element_by_id(f"submit-cancel-{order.id}")
+
+    @pytest.mark.webtest
+    def test_ui_view_shows_approve_and_cancel_buttons_for_new_orders(
+        self,
+        live_server,
+        django_user_model,
+        admin_browser,
+        proto_client_individual_with_holdings,
+        fee_fixtures,
+    ):
+        with mock.patch.object(
+            django_user_model, "is_broker_representative", return_value=True
+        ):
+            new_order = MarketOrderFactory.create(
+                client=proto_client_individual_with_holdings,
+                status=MarketOrder.STATUS_CHOICES.booked,
+                quantity=Decimal(10),
+            )
+            admin_browser.get(f"{live_server.url}/clients/market_order/{new_order.id}/")
+
+            # 'Market Orders' nav link is active
+            assert "active" in admin_browser.find_element_by_xpath(
+                "//a[@id='market_orders']"
+            ).get_attribute("class")
+
+            # Shows approve and cancel button for new orders
+            admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+
+    @pytest.mark.webtest
+    def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
+        self,
+        live_server,
+        authenticated_browser,
+        logged_in_user,
+        proto_client_individual_with_holdings,
+        fee_fixtures,
+    ):
+
+        instruction_content_type = ContentType.objects.get_for_model(MarketOrder)
+        client_content_type = ContentType.objects.get_for_model(Client)
+
+        logged_in_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_marketorder", content_type=instruction_content_type
+            ),
+            Permission.objects.get(
+                codename="view_client", content_type=client_content_type
+            ),
+        )
+
+        new_order = MarketOrderFactory.create(
+            client=proto_client_individual_with_holdings,
+            status=MarketOrder.STATUS_CHOICES.booked,
+            quantity=Decimal(10),
+        )
+        authenticated_browser.get(
+            f"{live_server.url}/clients/market_order/{new_order.id}/"
+        )
+
+        # 'Portfolio' nav link is active
+        assert "active" in authenticated_browser.find_element_by_xpath(
+            "//a[@id='market_orders']"
+        ).get_attribute("class")
+
+        # Does not show any approve or cancel buttons
+        try:
+            authenticated_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+        try:
+            authenticated_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+            assert False  # Should not reach here
+        except NoSuchElementException:
+            pass
+
+
 class TestMarketOrderClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
@@ -1539,7 +1668,7 @@ class TestMarketOrderClientListView:
             )
         )
         response = client.get(
-            f"/clients/market_order/{proto_client.uuid}/", follow=False
+            f"/clients/market_orders/{proto_client.uuid}/", follow=False
         )
 
         assert response.status_code == 200
@@ -1669,7 +1798,7 @@ class TestMarketOrderClientListView:
                 )
             )
             authenticated_browser.get(
-                f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+                f"{live_server.url}/clients/market_orders/{proto_client.uuid}/"
             )
             authenticated_browser.find_element_by_id("new-button")
 
@@ -1689,7 +1818,7 @@ class TestMarketOrderClientListView:
             ),
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+            f"{live_server.url}/clients/market_orders/{proto_client.uuid}/"
         )
         authenticated_browser.find_element_by_id("new-button")
 
@@ -1712,7 +1841,7 @@ class TestMarketOrderClientListView:
                 ),
             )
             authenticated_browser.get(
-                f"{live_server.url}/clients/market_order/{proto_client.uuid}/"
+                f"{live_server.url}/clients/market_orders/{proto_client.uuid}/"
             )
             authenticated_browser.find_element_by_id("new-button")
 
@@ -1745,7 +1874,7 @@ class TestMarketOrderClientListView:
             )
 
             admin_browser.get(
-                f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
+                f"{live_server.url}/clients/market_orders/{proto_client_individual_with_holdings.uuid}/"
             )
 
             # 'Portfolio' nav link is active
@@ -1806,7 +1935,7 @@ class TestMarketOrderClientListView:
         )
 
         authenticated_browser.get(
-            f"{live_server.url}/clients/market_order/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/market_orders/{proto_client_individual_with_holdings.uuid}/"
         )
 
         # 'Portfolio' nav link is active

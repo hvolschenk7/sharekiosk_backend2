@@ -874,7 +874,7 @@ def _send_team_manual_approval_required_notification(
         ctx["value_exceeded_by"] = value_exceeded_by
         ctx["client_order_detail_url"] = (
             f"{django_settings.STATIC_URL_PREFIX}"
-            f"{reverse('clients:market_order_client_list', kwargs={'uuid': order.client.uuid})}"
+            f"{reverse('clients:market_order_detail', kwargs={'id': order.id})}"
         )
 
         get_adapter().send_mail(email_template, user.email, ctx)

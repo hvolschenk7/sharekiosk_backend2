@@ -60,7 +60,10 @@
         $('#id_status').change()
       }
 
-      filteredTable.updateTable(filteredTableElement)
+      $.when(filteredTable.updateTable(filteredTableElement)).done(function () {
+        // Initialize event handlers for modal dialogs
+        $('#confirmation-modal').on('show.bs.modal', confirmationDialog.initActionConfirmationModal)
+      })
     }
   }
 

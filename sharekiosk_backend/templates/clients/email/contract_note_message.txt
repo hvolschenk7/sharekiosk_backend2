@@ -1,0 +1,16 @@
+{% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name security=order.security status=order.get_status_display filled=order.quantity_filled|intcomma trade_value=order.fees.trade_value|floatformat:"2"|intcomma %}Dear {{ client_name }},
+
+Your order has been completed:
+
+- Security: {{ security }}
+- Status: {{ status }}
+- Quantity sold: {{ filled }}
+- Trade value: R {{ trade_value }}
+
+Please find your tax invoice attached.
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

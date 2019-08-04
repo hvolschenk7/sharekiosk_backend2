@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load humanize static compress %}
+
+{% block title %}Order: {{ object.id }}{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    <div class="dashhead pb-md-3">
+    <div class="dashhead-titles">
+        <h6 class="dashhead-subtitle">Brokerage</h6>
+        <h2 class="dashhead-title">Order Details</h2>
+    </div>
+</div>
+<div class="statcard statcard-primary p-3 text-xs-right">
+    <h3 class="statcard-number">
+        <span>
+            {{ object.client.get_full_name }}
+        </span>
+    </h3>
+    <span class="statcard-desc">{% if object %}{{ object.get_side_display }} order for {{ object.quantity|floatformat|intcomma }} shares in {{ object.security.symbol }} @ R {{ object.price|floatformat:"2"|intcomma }}{% endif %}</span>
+</div>
+
+<div class="pt-3"></div>
+    <table class="table table-bordered table-striped table-sm">
+        <tbody>
+            <tr>
+                <td width="50%">Order ID</td>
+                <td width="50%">{{ object.order_id|default_if_none:"(Not submitted yet)" }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Client order #</td>
+                <td width="50%">{{ object.id }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Start date</td>
+                <td width="50%">{{ object.start_date|default:"(Not submitted yet)" }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Order term</td>
+                <td width="50%">{% if object.order_term == 1 %}One day{% else %}{{ object.order_term }} days{% endif %}</td>
+            </tr>
+            <tr>
+                <td width="50%">Expire date</td>
+                <td width="50%">{{ object.expire_date|date:"D, N j, Y" }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Last transaction time</td>
+                <td width="50%">{{ object.transact_time|default_if_none:object.created|date:"D, N j, Y" }} {{ object.transact_time|default_if_none:object.created|time:"H:i:s" }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Symbol</td>
+                <td width="50%">{{ object.security.symbol }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Order type</td>
+                <td width="50%">{{object.get_side_display }}</td>
+            </tr>
+            <tr>
+            <td width="50%">Quantity requested</td>
+                <td width="50%">{{ object.quantity|floatformat|intcomma }}</td>
+            </tr>
+            <tr>
+            <td width="50%">Quantity filled</td>
+                <td width="50%">{{ object.quantity_filled|floatformat|intcomma }}</td>
+            </tr>
+            <tr>
+            <td width="50%">Quantity remaining</td>
+                <td width="50%">{{ object.quantity_remaining|floatformat|intcomma }}</td>
+            </tr>
+            <tr>
+                <td width="50%">Price</td>
+                <td width="50%">R {{ object.price|floatformat:"2"|intcomma }}</td>
+            </tr>
+                <td width="50%">Estimated total {% if object.side == 1 %} cost {% else %} proceeds (net of fees){% endif %}</td>
+                <td width="50%">R {{ object.trade_value_estimate|floatformat:"2"|intcomma}}</td>
+            </tr>
+            <tr>
+                <td width="50%">Order status</td>
+                <td width="50%">
+                    {{ object.get_status_display }}
+                    <span class="{% if object.status_text is None %} 'd-none' {% else %} ''{% endif %}"> - {{ object.status_text }}</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <div class="form-group float-right">
+        <div class="">
+            {% if back_url %}
+                <a id="back-button" class="btn btn-outline-primary" href="{{ request.scheme }}://{{ request.META.HTTP_HOST }}{{ back_url }}" role="button">Back</a>
+            {% endif %}
+            {% if user.is_broker_representative and perms.clients.change_marketorder %}
+                {% if object.can_be_submitted %}
+                    <button id="submit-approve-{{ object.id }}" class="btn btn-primary"
+                        data-toggle="modal" data-target="#confirmation-modal"
+                        data-record-id="{{ object.id }}"
+                        data-record-client-name="{{ object.client.get_full_name }}"
+                        data-record-side="{{ object.get_side_display|lower }}"
+                        data-record-quantity="{{ object.quantity|floatformat|intcomma }}"
+                        data-record-symbol="{{ object.security.symbol }}"
+                        data-record-price="{{ object.price|floatformat:"2"|intcomma }}"
+                        data-record-quantity-remaining="{{ object.quantity_remaining|floatformat|intcomma }}"
+                        data-record-action-type="market"
+                        data-record-action-url="{% url 'clients:market_order_update' object.id object.STATUS_CHOICES.pending %}"
+                        data-back-url="{{ back_url }}"
+                    >
+                        Approve
+                    </button>
+                {% endif %}
+            {% endif %}
+            {% if user.is_broker_representative %}
+                {% if perms.clients.change_marketorder or perms.clients.cancel_marketorder %}
+                    {% if object.can_be_cancelled %}
+                        <button id="submit-cancel-{{ object.id }}" class="btn btn-secondary"
+                            data-toggle="modal" data-target="#confirmation-modal"
+                            data-record-id="{{ object.id }}"
+                            data-record-client-name="{{ object.client.get_full_name }}"
+                            data-record-side="{{ object.get_side_display|lower }}"
+                            data-record-quantity="{{ object.quantity|floatformat|intcomma }}"
+                            data-record-symbol="{{ object.security.symbol }}"
+                            data-record-price="{{ object.price|floatformat:"2"|intcomma }}"
+                            data-record-quantity-remaining="{{ object.quantity_remaining|floatformat|intcomma }}"
+                            data-record-action-type="market"
+                            data-record-action-url="{% url 'clients:market_order_update' object.id object.STATUS_CHOICES.request_cancel %}"
+                            data-back-url="{{ back_url }}"
+                        >
+                            Cancel
+                        </button>
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+            {% if object.is_contract_note_ready %}
+                <button id="generate-button" class="btn btn-secondary">
+                    <div id="generate-button-text" class="float-left"><span class="icon icon-download"> Contract Note</span></div>
+                </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="modal fade" id="confirmation-modal" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="title-label">{# Dynamically generated #}</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        {# Modal dialog body will be rendered here dynamically #}
+                    </p>
+                </div>
+                <div class="modal-actions">
+                    {# Form to confirm actions will be rendered here #}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}
+
+{% block javascript %}
+
+    {% compress js %}
+        <script src="{% static 'js/clients/confirmation_dialogs.js' %}"></script>
+        <script src="{% static 'js/clients/contract_note.js' %}"></script>
+    {% endcompress %}
+
+    <script>
+    // Alias for $(document).ready()
+    $(function () {
+        // Initialize event handlers for modal dialogs
+        $('#confirmation-modal').on('show.bs.modal', confirmationDialog.initActionConfirmationModal)
+
+        contractNote.initUI('{{ object.id }}', '{{ request.user.auth_token }}')
+    })
+    </script>
+
+{% endblock javascript %}

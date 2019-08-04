@@ -4,7 +4,7 @@
 <div class="d-md-none col-md-3 sidebar">
     <nav class="sidebar-nav navbar-light">
         <div class="sidebar-header">
-            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}}">
+            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}">
                 <img src="{% static 'images/brand_icon.png' %}" alt="Broker Backend" />
             </a>
             <button class="sidebar-toggler navbar-toggler mt-2 d-md-none" type="button" data-toggle="collapse" data-target="#nav-toggleable-md">
@@ -43,7 +43,7 @@
 <div class="col-md-3 sidebar">
     <nav class="sidebar-nav navbar-light">
         <div class="sidebar-header pb-md-0 mt-md-5">
-            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}}">
+            <a class="sidebar-brand img-fluid d-md-none" href="{% url 'home' %}">
                 <img src="{% static 'images/brand_icon.png' %}" alt="Broker Backend"/>
             </a>
             <button class="sidebar-toggler navbar-toggler mt-2 d-md-none" type="button" data-toggle="collapse" data-target="#nav-toggleable-md">
@@ -57,7 +57,7 @@
                     <a class="nav-link {% if request.resolver_match.app_name == 'dashboards' %} active {% endif %}" href="{% url 'dashboards:overview' %}">Dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'cash_instruction_list' and request.resolver_match.url_name != 'market_order_list' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name != 'cash_instruction_list' and request.resolver_match.url_name != 'market_order_list' and request.resolver_match.url_name != 'market_order_detail' and request.resolver_match.url_name != 'fica_list' %} active {% endif %}" href="{% url 'clients:list' %}">Clients</a>
                 </li>
                 <li class="nav-item">
                     <a id="cash_instructions" class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'cash_instruction_list' %} active {% endif %}" href="{% url 'clients:cash_instruction_list' %}">
@@ -79,7 +79,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a id="market_orders" class="nav-link {% if request.resolver_match.app_name == 'clients' and request.resolver_match.url_name == 'market_order_list' %} active {% endif %}" href="{% url 'clients:market_order_list' %}">
+                    <a id="market_orders" class="nav-link
+                        {% if request.resolver_match.app_name == 'clients' %}
+                            {% if request.resolver_match.url_name == 'market_order_list' or request.resolver_match.url_name == 'market_order_detail'%}
+                                active
+                            {% endif %}
+                        {% endif %}" href="{% url 'clients:market_order_list' %}">
                         <span id="market_order_menu_option">
                             Market Orders
                             {% booked_orders_count as new_count %}

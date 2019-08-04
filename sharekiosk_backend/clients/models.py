@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
 from django.db.models import Q
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -29,6 +30,7 @@ from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
 from faker import Faker
+from weasyprint import HTML
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
@@ -409,8 +411,18 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         _("tax number"),
         null=True,
         blank=True,
+        unique=True,
         max_length=20,
         help_text=_("A valid tax number provided by a recognized tax authority."),
+    )
+
+    vat_number = models.CharField(
+        _("vat number"),
+        null=True,
+        blank=True,
+        unique=True,
+        max_length=20,
+        help_text=_("The client's registered VAT number."),
     )
 
     resident_status = models.CharField(
@@ -1762,6 +1774,13 @@ class CashInstruction(AuditedModel):
 
     objects = CashInstructionQueryset.as_manager()
 
+    @property
+    def can_be_cancelled(self):
+        return self.status in [
+            CashInstruction.STATUS_CHOICES.new,
+            CashInstruction.STATUS_CHOICES.pending,
+        ]
+
     def _validate_state_transition(self):
         """
         Ensure that approval / cancellation can only be done if instruction is still 'New' (i.e. hasn't been
@@ -2008,6 +2027,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             MarketOrder.STATUS_CHOICES.failed,
         ]
 
+    @property
+    def is_contract_note_ready(self):
+        return self.quantity_filled > 0 and (
+            self.status in MarketOrder.INACTIVE_STATES
+            or self.status == MarketOrder.STATUS_CHOICES.filled
+        )
+
     @cached_property
     def fee_estimate(self):
         try:
@@ -2040,6 +2066,23 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ) from e
 
         return fees
+
+    @property
+    def order_term(self):
+        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            return 1
+        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            try:
+                start_date = self.start_date.date()
+            except AttributeError:
+                # Start date not assigned by exchange yet, default to creation date in the interim.
+                start_date = self.created.date()
+
+            return (self.expire_date - start_date).days
+        else:
+            raise NotImplementedError(
+                f"Don't know how to determine order_term from time in force code '{self.time_in_force}'."
+            )
 
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
@@ -2405,12 +2448,42 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     log_failures=True,
                 )
 
-        elif (
-            self.change_tracker.saved_data["status"] != self.status
-            and self.status in MarketOrder.INACTIVE_STATES
-        ):
-            # Order has just become inactive
-            self._send_order_inactive_email()
+        elif self.change_tracker.saved_data["status"] != self.status:
+
+            if self.status in MarketOrder.INACTIVE_STATES:
+                # Order has just become inactive
+                self._send_order_inactive_email()
+
+            # Contract note sending
+            if self.is_contract_note_ready:
+                self._send_contract_note_mail()
+
+    def _send_team_manual_approval_required_notification(
+        self, price_variance=None, value_exceeded_by=None
+    ):
+
+        # Email notifying team members that an order requires manual approval.
+        ctx = {"order": self}
+
+        email_template = "clients/email/manual_approval_required_notification"
+
+        users = auth_utils.get_manual_order_approval_required_notification_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+            ctx["price_threshold"] = settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
+            ctx["price_variance"] = price_variance * 100
+            ctx["value_threshold"] = settings.AUTO_APPROVE_VALUE_THRESHOLD
+            ctx["value_exceeded_by"] = value_exceeded_by
+            ctx["client_order_detail_url"] = (
+                f"{settings.STATIC_URL_PREFIX}"
+                f"{reverse('clients:market_order_client_list', kwargs={'uuid': self.client.uuid})}"
+            )
+
+            get_adapter().send_mail(email_template, user.email, ctx)
 
     def _send_order_receipt_email(self):
         # Email confirming that order has been received.
@@ -2420,6 +2493,37 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         email_template = "clients/email/market_order_receipt"
 
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
+
+    def _send_contract_note_mail(self):
+        # Hopefully we can refactor this out at some point
+        from sharekiosk_backend.market.models_import_conflicts import Fee
+
+        # Email notifying client that an order has been filled (with tax invoice/contract note attached)
+        broker = connection.tenant
+
+        report_ids = self.execution_reports.values("id", "client_order_id")
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
+        trade_value = self.quantity_filled * self.average_price
+
+        ctx = {
+            "broker": broker,
+            "order": self,
+            "trade_value": trade_value,
+            "fees": fee_breakdown,
+            "total_value": trade_value + fee_breakdown["total"][1],
+        }
+
+        # Generate contract note PDF
+        html_string = render_to_string("clients/contract_note.html", ctx)
+
+        html = HTML(string=html_string, base_url=broker.trading_url)
+        attachment = html.write_pdf()
+
+        email_template = "clients/email/contract_note"
+
+        get_adapter().send_mail(
+            email_template, self.client.user.email, ctx, [attachment]
+        )
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
