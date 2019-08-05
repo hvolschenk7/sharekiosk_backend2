@@ -1880,7 +1880,7 @@ class CashInstruction(AuditedModel):
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
 
     def _send_deposit_completed_email(self):
-        # Email confirming that deposit has been allocated to client's eaccount
+        # Email confirming that deposit has been allocated to client's account
         broker = connection.tenant
         ctx = {"broker": broker, "instruction": self}
 
@@ -2501,20 +2501,26 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         report_ids = self.execution_reports.values("id", "client_order_id")
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
+
         trade_value = Decimal(self.quantity_filled) * Decimal(self.average_price)
+
+        if self.side == MarketOrder.SIDE_CHOICES.sell:
+            total_value = trade_value - Decimal(fee_breakdown["total"][1])
+        else:
+            total_value = trade_value + Decimal(fee_breakdown["total"][1])
 
         ctx = {
             "broker": broker,
             "order": self,
-            "trade_value": trade_value,
             "fees": fee_breakdown,
-            "total_value": trade_value + Decimal(fee_breakdown["total"][1]),
+            "trade_value": trade_value,
+            "total_value": total_value,
         }
 
         # Generate contract note PDF
         html_string = render_to_string("clients/contract_note.html", ctx)
 
-        html = HTML(string=html_string, base_url=broker.trading_url)
+        html = HTML(string=html_string, base_url=settings.STATIC_URL_PREFIX)
         attachment = html.write_pdf()
 
         email_template = "clients/email/contract_note"

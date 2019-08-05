@@ -7,6 +7,7 @@ import base64
 
 from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.conf import settings
+from django.utils.text import slugify
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,11 @@ def send_mail(key: str):
         msg.content_subtype = "html"  # Main content is now text/html
 
     # Decode and attach the attachments
-    for attachment in attachments:
-        msg.attach("contract-note.pdf", base64.b64decode(attachment))
+    safe_attachment_name = slugify(email_definition["subject"])
+    for number, attachment in enumerate(attachments):
+        msg.attach(
+            f"{safe_attachment_name}-attachment-{number + 1}.pdf",
+            base64.b64decode(attachment),
+        )
 
     msg.send()
