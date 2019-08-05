@@ -2,6 +2,11 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.11.2 (UNRELEASED)
+
+**Fixes**
+- Fix `TypeError` on `is_contract_note_ready` check (Fixes [#186](https://github.com/pallidus-fintech/sharekiosk_backend/issues/186)).
+
 ## v1.11.1 (2019-08-04)
 
 **Fixes**

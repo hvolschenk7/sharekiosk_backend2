@@ -25,7 +25,7 @@
         <tbody>
             <tr>
                 <td width="50%">Order ID</td>
-                <td width="50%">{{ object.order_id|default_if_none:"(Not submitted yet)" }}</td>
+                <td width="50%">{{ object.order_id|default_if_none:"(Not assigned yet)" }}</td>
             </tr>
             <tr>
                 <td width="50%">Client order #</td>
@@ -33,7 +33,7 @@
             </tr>
             <tr>
                 <td width="50%">Start date</td>
-                <td width="50%">{{ object.start_date|default:"(Not submitted yet)" }}</td>
+                <td width="50%">{{ object.start_date|default:"(Not assigned yet)" }}</td>
             </tr>
             <tr>
                 <td width="50%">Order term</td>

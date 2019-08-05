@@ -210,7 +210,7 @@ class MarketOrderTable(tables.Table):
         return self.Meta.status_css_mappings.get(status_key, "")
 
     def render_order_id(self, record, value):
-        order_id = record.order_id or "(Not submitted yet)"
+        order_id = record.order_id or "(Not assigned yet)"
 
         url = reverse("clients:market_order_detail", kwargs={"id": record.id})
         return mark_safe(f"<a href='{url}'>{order_id}</a>")
