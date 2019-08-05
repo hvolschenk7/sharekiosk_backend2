@@ -2453,8 +2453,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 self._send_order_inactive_email()
 
             # Contract note sending
-            # if self.is_contract_note_ready:
-            #     self._send_contract_note_mail()
+            if self.is_contract_note_ready:
+                self._send_contract_note_mail()
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None
