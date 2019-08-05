@@ -2501,14 +2501,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         report_ids = self.execution_reports.values("id", "client_order_id")
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
-        trade_value = self.quantity_filled * self.average_price
+        trade_value = Decimal(self.quantity_filled) * Decimal(self.average_price)
 
         ctx = {
             "broker": broker,
             "order": self,
             "trade_value": trade_value,
             "fees": fee_breakdown,
-            "total_value": trade_value + fee_breakdown["total"][1],
+            "total_value": trade_value + Decimal(fee_breakdown["total"][1]),
         }
 
         # Generate contract note PDF
