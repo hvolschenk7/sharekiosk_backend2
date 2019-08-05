@@ -2027,7 +2027,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     @property
     def is_contract_note_ready(self):
-        return self.quantity_filled > 0 and (
+        return Decimal(self.quantity_filled) > Decimal(0.00) and (
             self.status in MarketOrder.INACTIVE_STATES
             or self.status == MarketOrder.STATUS_CHOICES.filled
         )
