@@ -13,7 +13,6 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
 from django.db.models import Q
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -30,7 +29,6 @@ from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
 from faker import Faker
-from weasyprint import HTML
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
@@ -2498,43 +2496,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         email_template = "clients/email/market_order_receipt"
 
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
-
-    def _send_contract_note_mail(self):
-        # Hopefully we can refactor this out at some point
-        from sharekiosk_backend.market.models_import_conflicts import Fee
-
-        # Email notifying client that an order has been filled (with tax invoice/contract note attached)
-        broker = connection.tenant
-
-        report_ids = self.execution_reports.values("id", "client_order_id")
-        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
-
-        trade_value = Decimal(self.quantity_filled) * Decimal(self.average_price)
-
-        if self.side == MarketOrder.SIDE_CHOICES.sell:
-            total_value = trade_value - Decimal(fee_breakdown["total"][1])
-        else:
-            total_value = trade_value + Decimal(fee_breakdown["total"][1])
-
-        ctx = {
-            "broker": broker,
-            "order": self,
-            "fees": fee_breakdown,
-            "trade_value": trade_value,
-            "total_value": total_value,
-        }
-
-        # Generate contract note PDF
-        html_string = render_to_string("clients/contract_note.html", ctx)
-
-        html = HTML(string=html_string, base_url=settings.STATIC_URL_PREFIX)
-        attachment = html.write_pdf()
-
-        email_template = "clients/email/contract_note"
-
-        get_adapter().send_mail(
-            email_template, self.client.user.email, ctx, [attachment]
-        )
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
