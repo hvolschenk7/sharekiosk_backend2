@@ -2431,19 +2431,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         )
 
         if self.change_tracker.saved_data in EMPTY_VALUES:
-            print('aaaaaaa')
             #  Market order was just created
             if self.status == MarketOrder.STATUS_CHOICES.booked:
-                print('bbbbbbbb')
-
-                from sharekiosk_backend.market import tasks as market_tasks
-
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
                 # ...and check if it can be approved automatically.
                 transaction.on_commit(
-                    lambda: market_tasks.check_auto_approve.send_with_options(
+                    lambda: client_tasks.check_auto_approve.send_with_options(
                         args=(self.id,),
                         kwargs={"broker_id": connection.tenant.id},
                         log_failures=True,
@@ -2460,13 +2455,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # Contract note sending
             if self.is_contract_note_ready:
                 # Only queue the contract note after the commit to reduce the chance of it failing
-                transaction.on_commit(lambda: self._queue_contract_note_task())
-
-    def _queue_contract_note_task(self):
-        # Send the order ID to the Dramatiq actor
-        # The actual order object isn't sent as it isn't JSON-serializable
-        client_tasks.send_contract_note.send(self.id)
-        
+                transaction.on_commit(
+                    lambda: client_tasks.send_contract_note.send_with_options(
+                        args=(self.id,),
+                        kwargs={"broker_id": connection.tenant.id},
+                        log_failures=True,
+                    )
+                )
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None

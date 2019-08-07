@@ -1,41 +1,45 @@
-import logging
-
-import redis
+from decimal import Decimal
+import base64
 import dramatiq
 import json
-import base64
-from decimal import Decimal
+import logging
+import redis
 
-from django.core.mail import EmailMessage, EmailMultiAlternatives
-from django.conf import settings
-from django.utils.text import slugify
 from allauth.account.adapter import get_adapter
-from django.template.loader import render_to_string
-from weasyprint import HTML
+from django_tenants.utils import get_public_schema_name
+from django.conf import settings
+from django.conf import settings as django_settings
+from django.core.mail import EmailMessage, EmailMultiAlternatives
+from django.core.validators import EMPTY_VALUES
 from django.db import connection
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.text import slugify
+from weasyprint import HTML
 
+from sharekiosk_backend.auth import utils as auth_utils
+from sharekiosk_backend.brokers.models import RepresentativeID, Broker
+from sharekiosk_backend.core import utils
 
 logger = logging.getLogger(__name__)
 
 
-# * This max_retries and time_limt should be iterated to find a good number
-# * May need to look into different backoff times as well?
 @dramatiq.actor(max_retries=8, time_limit=30_000)
-def send_contract_note(orderId):
-    # Hopefully we can refactor these imports out at some point
+def send_contract_note(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
     from sharekiosk_backend.market.models_import_conflicts import Fee
 
-    order = MarketOrder.objects.get(id=orderId)
-
-    broker = connection.tenant
+    order = MarketOrder.objects.get(id=order_id)
+    broker = get_broker_or_default(broker_id)
+    broker.activate()
 
     report_ids = order.execution_reports.values("id", "client_order_id")
     fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
-    
-    if (not fee_breakdown):
+
+    # If the fee breakdown is empty there are no fees for this order
+    if fee_breakdown is None or len(fee_breakdown) == 0:
         # Raise exception to cancel the task and requeue it
-        raise Exception(f'No fees exist for order {orderId}')
+        raise Exception(f'No fees exist for order {order_id}')
 
     trade_value = Decimal(order.quantity_filled) * Decimal(order.average_price)
 
@@ -63,3 +67,91 @@ def send_contract_note(orderId):
     get_adapter().send_mail(
         email_template, order.client.user.email, ctx, [attachment]
     )
+
+
+@dramatiq.actor(max_backoff=600_000, time_limit=300_000)
+def check_auto_approve(order_id, broker_id=None):
+    from sharekiosk_backend.clients.models import MarketOrder
+
+    order = MarketOrder.objects.get(id=order_id)
+    broker = get_broker_or_default(broker_id)
+    broker.activate()
+
+    if order.status != MarketOrder.STATUS_CHOICES.booked:
+        # Nothing to do
+        return
+
+    price_ok, value_ok = False, False
+    price_variance = None
+    value_exceeded_by = None
+
+    if django_settings.AUTO_APPROVE_PRICE_THRESHOLD >= 0:
+
+        ref_price = order.security.last_traded_price
+        if ref_price not in EMPTY_VALUES:
+            print(ref_price)
+            price_variance = utils.round_decimal(
+                abs(1 - (order.price / ref_price)), decimals=2
+            )
+            price_ok = price_variance <= django_settings.AUTO_APPROVE_PRICE_THRESHOLD
+    else:
+        price_ok = True
+
+    if django_settings.AUTO_APPROVE_VALUE_THRESHOLD >= 0:
+        value_exceeded_by = (
+            order.trade_value_estimate - django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        )
+        value_ok = value_exceeded_by <= 0
+    else:
+        value_ok = True
+
+    if price_ok and value_ok:
+
+        MarketOrder.submit(
+            order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
+        )
+
+    else:
+        _send_team_manual_approval_required_notification(
+            order, price_variance=price_variance, value_exceeded_by=value_exceeded_by
+        )
+
+
+# Utility function used for check_auto_approve()
+def _send_team_manual_approval_required_notification(
+    order, price_variance=None, value_exceeded_by=None
+):
+    from sharekiosk_backend.clients.models import JuristicPersonModel
+
+    # Email notifying team members that an order requires manual approval.
+    ctx = {"order": order}
+
+    email_template = "clients/email/manual_approval_required_notification"
+
+    users = auth_utils.get_manual_order_approval_required_notification_recipients()
+    for user in users:
+        user_name = user.get_short_name()
+        if user_name == JuristicPersonModel.DEFAULT_NAME:
+            user_name = "team member"
+
+        ctx["broker"] = Broker.objects.get(id=connection.tenant.id)
+        ctx["user_name"] = user_name
+        ctx["price_threshold"] = django_settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
+        ctx["price_variance"] = price_variance * 100
+        ctx["value_threshold"] = django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        ctx["value_exceeded_by"] = value_exceeded_by
+        ctx["client_order_detail_url"] = (
+            f"{django_settings.STATIC_URL_PREFIX}"
+            f"{reverse('clients:market_order_detail', kwargs={'id': order.id})}"
+        )
+
+        get_adapter().send_mail(email_template, user.email, ctx)
+
+
+# Utility function used for check_auto_approve() and send_contract_note()
+def get_broker_or_default(broker_id):
+    if broker_id is None:
+        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
+        return Broker.objects.get(schema_name=get_public_schema_name())
+    else:
+        return Broker.objects.get(id=broker_id)
