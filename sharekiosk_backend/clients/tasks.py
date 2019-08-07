@@ -89,7 +89,6 @@ def check_auto_approve(order_id, broker_id=None):
 
         ref_price = order.security.last_traded_price
         if ref_price not in EMPTY_VALUES:
-            print(ref_price)
             price_variance = utils.round_decimal(
                 abs(1 - (order.price / ref_price)), decimals=2
             )
