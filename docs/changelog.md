@@ -14,6 +14,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Moved database-dependent `MarketOrder.save()` checks to Dramatiq actors and `on_commit` hooks. Resolves
   DB instance creation timing issues. (Fixes [#190](https://github.com/pallidus-fintech/sharekiosk_backend/issues/190)).
 - Fix permission object name for viewing market order details.
+- Fix issue where staff Users could not download statements or contract note PDFs.
 
 ## v1.11.1 (2019-08-04)
 

@@ -1379,10 +1379,14 @@ class StatementViewV1(APIView, ContextMixin):
     def get(self, request, *args, **kwargs):
         uuid = kwargs["uuid"]
 
-        client = self.request.user.clients.first()
-        if not request.user.has_perm("transactions.view_transaction"):
-            if uuid != client.uuid:
+        if not request.user.has_perm("registry.view_transaction"):
 
+            client = self.request.user.clients.first()
+            if client is None:
+                # Staff user is not authorised
+                self.permission_denied(request)
+
+            if uuid != client.uuid:
                 raise SuspiciousOperation(
                     f"{client} is requesting a statement for client with UUID {uuid} without the proper authorization!"
                 )
@@ -1436,9 +1440,14 @@ class ContractNoteViewV1(APIView, ContextMixin):
 
     def get(self, request, *args, **kwargs):
         self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
-        client = self.request.user.clients.first()
 
-        if not request.user.has_perm("transactions.view_transaction"):
+        if not request.user.has_perm("registry.view_transaction"):
+
+            client = self.request.user.clients.first()
+            if client is None:
+                # Staff user is not authorised
+                self.permission_denied(request)
+
             if self.order.client_id != client.id:
 
                 raise SuspiciousOperation(
