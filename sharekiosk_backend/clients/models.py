@@ -2467,7 +2467,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 client_tasks.send_contract_note.send_with_options(
                     args=(self.id,),
                     kwargs={"broker_id": connection.tenant.id},
-                    log_failures=True,
+                    # log_failures=True,  # We expect some failures until Fees have been persisted to the database
                 )
 
     def _send_team_manual_approval_required_notification(
