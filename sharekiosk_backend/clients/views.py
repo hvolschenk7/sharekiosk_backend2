@@ -1052,7 +1052,7 @@ class MarketOrderDetailView(
     LoginRequiredMixin, PermissionRequiredMixin, BackNavigationMixin, DetailView
 ):
 
-    permission_required = "market.clients_marketorder"
+    permission_required = "clients.view_marketorder"
     template_name = "clients/market_order_detail.html"
 
     query_string = True
