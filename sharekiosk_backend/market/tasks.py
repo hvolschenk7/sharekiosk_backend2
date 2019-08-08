@@ -7,15 +7,10 @@ import dramatiq
 import redis
 from allauth.account.adapter import get_adapter
 from django import db
-from django.conf import settings as django_settings
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
-from django.core.validators import EMPTY_VALUES
-from django.db import connection
 from django.db import transaction
-from django.urls import reverse
 from django.utils import timezone
-from django_tenants.utils import get_public_schema_name
 from dramatiq.results import ResultError
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.conf import settings as wtfix_settings
@@ -23,9 +18,8 @@ from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 
-from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
-from sharekiosk_backend.brokers.models import RepresentativeID, Broker
+from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
@@ -799,82 +793,3 @@ def update_execution_report(message, order_id, client_id, security_id):
             )
 
     return report, created
-
-
-@dramatiq.actor(max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def check_auto_approve(order_id, broker_id=None):
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        Broker.objects.get(id=broker_id).activate()
-
-    order = MarketOrder.objects.get(id=order_id)
-
-    if order.status != MarketOrder.STATUS_CHOICES.booked:
-        # Nothing to do
-        return
-
-    price_ok, value_ok = False, False
-    price_variance = None
-    value_exceeded_by = None
-
-    if django_settings.AUTO_APPROVE_PRICE_THRESHOLD >= 0:
-
-        ref_price = order.security.last_traded_price
-        if ref_price not in EMPTY_VALUES:
-            price_variance = utils.round_decimal(
-                abs(1 - (order.price / ref_price)), decimals=2
-            )
-            price_ok = price_variance <= django_settings.AUTO_APPROVE_PRICE_THRESHOLD
-    else:
-        price_ok = True
-
-    if django_settings.AUTO_APPROVE_VALUE_THRESHOLD >= 0:
-        value_exceeded_by = (
-            order.trade_value_estimate - django_settings.AUTO_APPROVE_VALUE_THRESHOLD
-        )
-        value_ok = value_exceeded_by <= 0
-    else:
-        value_ok = True
-
-    if price_ok and value_ok:
-
-        MarketOrder.submit(
-            order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
-        )
-
-    else:
-        _send_team_manual_approval_required_notification(
-            order, price_variance=price_variance, value_exceeded_by=value_exceeded_by
-        )
-
-
-def _send_team_manual_approval_required_notification(
-    order, price_variance=None, value_exceeded_by=None
-):
-
-    # Email notifying team members that an order requires manual approval.
-    ctx = {"order": order}
-
-    email_template = "clients/email/manual_approval_required_notification"
-
-    users = auth_utils.get_manual_order_approval_required_notification_recipients()
-    for user in users:
-        user_name = user.get_short_name()
-        if user_name == JuristicPersonModel.DEFAULT_NAME:
-            user_name = "team member"
-
-        ctx["broker"] = Broker.objects.get(id=connection.tenant.id)
-        ctx["user_name"] = user_name
-        ctx["price_threshold"] = django_settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
-        ctx["price_variance"] = price_variance * 100
-        ctx["value_threshold"] = django_settings.AUTO_APPROVE_VALUE_THRESHOLD
-        ctx["value_exceeded_by"] = value_exceeded_by
-        ctx["client_order_detail_url"] = (
-            f"{django_settings.STATIC_URL_PREFIX}"
-            f"{reverse('clients:market_order_detail', kwargs={'id': order.id})}"
-        )
-
-        get_adapter().send_mail(email_template, user.email, ctx)

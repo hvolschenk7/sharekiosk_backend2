@@ -13,7 +13,6 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection
 from django.db.models import Q
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -30,7 +29,6 @@ from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import MsgType
 from faker import Faker
-from weasyprint import HTML
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
@@ -41,6 +39,7 @@ from sharekiosk_backend import registry, clickatell
 from sharekiosk_backend.registry.models import Holdings, Transaction
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
+from sharekiosk_backend.clients import tasks as client_tasks
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import (
     ClientQueryset,
@@ -2419,8 +2418,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # New order received - set status text
             self.status_text = _("Order received")
 
-        self._set_order_id_default()
-        self._set_quantity_remaining_default()
+        # Provide sensible defaults for instances where relying on the `default` property in the `Field`
+        # will not be sufficient
+        self._set_order_id_default()  # Use UUIDs on the new system
+        self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
 
         super().save(
             force_insert=force_insert,
@@ -2432,29 +2433,42 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         if self.change_tracker.saved_data in EMPTY_VALUES:
             #  Market order was just created
             if self.status == MarketOrder.STATUS_CHOICES.booked:
-
-                from sharekiosk_backend.market import tasks as market_tasks
-
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
-                # ...and check if it can be approved automatically.
-                market_tasks.check_auto_approve.send_with_options(
-                    args=(self.id,),
-                    kwargs={"broker_id": connection.tenant.id},
-                    delay=2_000,  # Give `save()` an opportunity to complete before checking for auto-approval.
-                    log_failures=True,
+                # Check if the MarketOrder can be approved automatically.
+                # NOTE: on_commit ensures that transaction is committed first so that we avoid deadlock that
+                #       would occur if submit() is subsequently called while the MarketOrder instance is still
+                #       locked for update here
+                transaction.on_commit(
+                    lambda: client_tasks.check_auto_approve.send_with_options(
+                        args=(self.id,),
+                        kwargs={"broker_id": connection.tenant.id},
+                        log_failures=True,
+                    )
                 )
+                # UNCOMMENT this for tests in clients.tests.test_tasks to work :(
+                # transaction.on_commit(
+                #     lambda: client_tasks.check_auto_approve(
+                #         self.id,
+                #         broker_id=connection.tenant.id
+                #     )
+                # )
 
         elif self.change_tracker.saved_data["status"] != self.status:
 
+            # MarketOrder status has been changed
             if self.status in MarketOrder.INACTIVE_STATES:
-                # Order has just become inactive
+                # Order has just become inactive - inform Client via email
                 self._send_order_inactive_email()
 
-            # Contract note sending
+            # Check if contract note should be sent.
             if self.is_contract_note_ready:
-                self._send_contract_note_mail()
+                client_tasks.send_contract_note.send_with_options(
+                    args=(self.id,),
+                    kwargs={"broker_id": connection.tenant.id},
+                    log_failures=True,
+                )
 
     def _send_team_manual_approval_required_notification(
         self, price_variance=None, value_exceeded_by=None
@@ -2491,43 +2505,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         email_template = "clients/email/market_order_receipt"
 
         get_adapter().send_mail(email_template, self.client.user.email, ctx)
-
-    def _send_contract_note_mail(self):
-        # Hopefully we can refactor this out at some point
-        from sharekiosk_backend.market.models_import_conflicts import Fee
-
-        # Email notifying client that an order has been filled (with tax invoice/contract note attached)
-        broker = connection.tenant
-
-        report_ids = self.execution_reports.values("id", "client_order_id")
-        fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.id]
-
-        trade_value = Decimal(self.quantity_filled) * Decimal(self.average_price)
-
-        if self.side == MarketOrder.SIDE_CHOICES.sell:
-            total_value = trade_value - Decimal(fee_breakdown["total"][1])
-        else:
-            total_value = trade_value + Decimal(fee_breakdown["total"][1])
-
-        ctx = {
-            "broker": broker,
-            "order": self,
-            "fees": fee_breakdown,
-            "trade_value": trade_value,
-            "total_value": total_value,
-        }
-
-        # Generate contract note PDF
-        html_string = render_to_string("clients/contract_note.html", ctx)
-
-        html = HTML(string=html_string, base_url=settings.STATIC_URL_PREFIX)
-        attachment = html.write_pdf()
-
-        email_template = "clients/email/contract_note"
-
-        get_adapter().send_mail(
-            email_template, self.client.user.email, ctx, [attachment]
-        )
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
