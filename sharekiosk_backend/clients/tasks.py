@@ -1,20 +1,15 @@
 from decimal import Decimal
-import base64
 import dramatiq
-import json
 import logging
-import redis
 
 from allauth.account.adapter import get_adapter
 from django_tenants.utils import get_public_schema_name
 from django.conf import settings
 from django.conf import settings as django_settings
-from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.core.validators import EMPTY_VALUES
 from django.db import connection
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.text import slugify
 from weasyprint import HTML
 
 from sharekiosk_backend.auth import utils as auth_utils
@@ -36,10 +31,11 @@ def send_contract_note(order_id, broker_id=None):
     report_ids = order.execution_reports.values("id", "client_order_id")
     fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
 
-    # If the fee breakdown is empty there are no fees for this order
+    # If the fee breakdown is empty we should re-queue this task: it might just be that the ExecutionReport FIX
+    # message containing the fees for the order has not arrived / been processed yet.
     if fee_breakdown is None or len(fee_breakdown) == 0:
         # Raise exception to cancel the task and requeue it
-        raise Exception(f'No fees exist for order {order_id}')
+        raise Exception(f"No fees exist for order {order_id}")
 
     trade_value = Decimal(order.quantity_filled) * Decimal(order.average_price)
 
@@ -64,12 +60,10 @@ def send_contract_note(order_id, broker_id=None):
 
     email_template = "clients/email/contract_note"
 
-    get_adapter().send_mail(
-        email_template, order.client.user.email, ctx, [attachment]
-    )
+    get_adapter().send_mail(email_template, order.client.user.email, ctx, [attachment])
 
 
-@dramatiq.actor(max_backoff=600_000, time_limit=300_000)
+@dramatiq.actor(max_backoff=600_000, time_limit=30_000)
 def check_auto_approve(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
 
@@ -148,6 +142,7 @@ def _send_team_manual_approval_required_notification(
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
+# TODO: Supplying a broker should always be required - it is not safe to assume the default broker would be appropriate.
 def get_broker_or_default(broker_id):
     if broker_id is None:
         logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")

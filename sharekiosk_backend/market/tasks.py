@@ -7,13 +7,9 @@ import dramatiq
 import redis
 from allauth.account.adapter import get_adapter
 from django import db
-from django.conf import settings as django_settings
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
-from django.core.validators import EMPTY_VALUES
-from django.db import connection
 from django.db import transaction
-from django.urls import reverse
 from django.utils import timezone
 from dramatiq.results import ResultError
 from wtfix.apps.brokers import RedisPubSubApp
@@ -22,9 +18,8 @@ from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.common import Tag, MsgType
 
-from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
-from sharekiosk_backend.brokers.models import RepresentativeID, Broker
+from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel

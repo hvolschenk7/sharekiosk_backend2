@@ -2418,8 +2418,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # New order received - set status text
             self.status_text = _("Order received")
 
-        self._set_order_id_default()
-        self._set_quantity_remaining_default()
+        # Provide sensible defaults for instances where relying on the `default` property in the `Field`
+        # will not be sufficient
+        self._set_order_id_default()  # Use UUIDs on the new system
+        self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
 
         super().save(
             force_insert=force_insert,
@@ -2434,7 +2436,10 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # It is also a 'New' order - send email confirmation
                 self._send_order_receipt_email()
 
-                # ...and check if it can be approved automatically.
+                # Check if the MarketOrder can be approved automatically.
+                # NOTE: on_commit ensures that transaction is committed first so that we avoid deadlock that
+                #       would occur if submit() is subsequently called while the MarketOrder instance is still
+                #       locked for update here
                 transaction.on_commit(
                     lambda: client_tasks.check_auto_approve.send_with_options(
                         args=(self.id,),
@@ -2442,23 +2447,27 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         log_failures=True,
                     )
                 )
-                
+                # UNCOMMENT this for tests in clients.tests.test_tasks to work :(
+                # transaction.on_commit(
+                #     lambda: client_tasks.check_auto_approve(
+                #         self.id,
+                #         broker_id=connection.tenant.id
+                #     )
+                # )
 
         elif self.change_tracker.saved_data["status"] != self.status:
 
+            # MarketOrder status has been changed
             if self.status in MarketOrder.INACTIVE_STATES:
-                # Order has just become inactive
+                # Order has just become inactive - inform Client via email
                 self._send_order_inactive_email()
 
-            # Contract note sending
+            # Check if contract note should be sent.
             if self.is_contract_note_ready:
-                # Only queue the contract note after the commit to reduce the chance of it failing
-                transaction.on_commit(
-                    lambda: client_tasks.send_contract_note.send_with_options(
-                        args=(self.id,),
-                        kwargs={"broker_id": connection.tenant.id},
-                        log_failures=True,
-                    )
+                client_tasks.send_contract_note.send_with_options(
+                    args=(self.id,),
+                    kwargs={"broker_id": connection.tenant.id},
+                    log_failures=True,
                 )
 
     def _send_team_manual_approval_required_notification(
