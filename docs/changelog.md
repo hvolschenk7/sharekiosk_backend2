@@ -13,6 +13,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix calculation of the 'Transaction total' value that is displayed in contract notes that are emailed out to clients.
 - Moved database-dependent `MarketOrder.save()` checks to Dramatiq actors and `on_commit` hooks. Resolves
   DB instance creation timing issues. (Fixes [#190](https://github.com/pallidus-fintech/sharekiosk_backend/issues/190)).
+- Fix permission object name for viewing market order details.
 
 ## v1.11.1 (2019-08-04)
 
