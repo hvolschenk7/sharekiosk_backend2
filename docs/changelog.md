@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.11.3 (UNRELEASED)
+
+**Fixes**
+- Add support for new Registry transaction with reporting code 'Interest Allocation Adj', which appears to be used to
+  make interest allocation corrections at the registry.
+
 ## v1.11.2 (2019-08-09)
 
 **Fixes**

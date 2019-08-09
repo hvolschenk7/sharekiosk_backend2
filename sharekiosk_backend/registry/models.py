@@ -430,6 +430,11 @@ class Transaction(TimeStampedModel):
         ("Investment", "investment", _("Investment")),
         ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
         (
+            "Interest Allocation Adj",
+            "interest_allocation_adj",
+            _("Interest Allocation Adjustment"),
+        ),
+        (
             "Broker Administration Fee",
             "broker_admin_fee",
             _("Broker Administration Fee"),
