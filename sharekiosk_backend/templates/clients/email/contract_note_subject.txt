@@ -1,4 +1,4 @@
 {% load i18n %}
 {% autoescape off %}
-{% blocktrans with order_id=order.id %}Tax invoice for order #{{ order_id }}{% endblocktrans %}
+{% blocktrans with order_id=order.order_id %}Tax invoice for trade #{{ order_id }}{% endblocktrans %}
 {% endautoescape %}
