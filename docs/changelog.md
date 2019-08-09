@@ -8,7 +8,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix `TypeError` on `is_contract_note_ready` check (Fixes [#186](https://github.com/pallidus-fintech/sharekiosk_backend/issues/186)).
 - Fix `TypeError` on `_send_contract_note_email` (Fixes [#187](https://github.com/pallidus-fintech/sharekiosk_backend/issues/187)).
 - Ensure that the correct stylesheet is applied when rendering the PDF attachments for contract note emails. Resolves
-  several formatting issues with contract notes that are emailed out to  clients.
+  several formatting issues with contract notes that are emailed out to clients.
 - Use a more descriptive, case specific, file name when emailing out attachments.
 - Fix calculation of the 'Transaction total' value that is displayed in contract notes that are emailed out to clients.
 - Moved database-dependent `MarketOrder.save()` checks to Dramatiq actors and `on_commit` hooks. Resolves
