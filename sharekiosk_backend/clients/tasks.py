@@ -79,20 +79,20 @@ def check_auto_approve(order_id, broker_id=None):
     price_variance = None
     value_exceeded_by = None
 
-    if Decimal(django_settings.AUTO_APPROVE_PRICE_THRESHOLD) >= 0:
+    if django_settings.AUTO_APPROVE_PRICE_THRESHOLD >= 0:
 
         ref_price = order.security.last_traded_price
         if ref_price not in EMPTY_VALUES:
             price_variance = utils.round_decimal(
                 abs(1 - (order.price / ref_price)), decimals=2
             )
-            price_ok = price_variance <= Decimal(django_settings.AUTO_APPROVE_PRICE_THRESHOLD)
+            price_ok = price_variance <= django_settings.AUTO_APPROVE_PRICE_THRESHOLD
     else:
         price_ok = True
 
-    if Decimal(django_settings.AUTO_APPROVE_VALUE_THRESHOLD) >= 0:
+    if django_settings.AUTO_APPROVE_VALUE_THRESHOLD >= 0:
         value_exceeded_by = (
-            order.trade_value_estimate - Decimal(django_settings.AUTO_APPROVE_VALUE_THRESHOLD)
+            order.trade_value_estimate - django_settings.AUTO_APPROVE_VALUE_THRESHOLD
         )
         value_ok = value_exceeded_by <= 0
     else:
@@ -129,9 +129,9 @@ def _send_team_manual_approval_required_notification(
 
         ctx["broker"] = Broker.objects.get(id=connection.tenant.id)
         ctx["user_name"] = user_name
-        ctx["price_threshold"] = Decimal(django_settings.AUTO_APPROVE_PRICE_THRESHOLD) * 100
+        ctx["price_threshold"] = django_settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
         ctx["price_variance"] = price_variance * 100
-        ctx["value_threshold"] = Decimal(django_settings.AUTO_APPROVE_VALUE_THRESHOLD)
+        ctx["value_threshold"] = django_settings.AUTO_APPROVE_VALUE_THRESHOLD
         ctx["value_exceeded_by"] = value_exceeded_by
         ctx["client_order_detail_url"] = (
             f"{django_settings.STATIC_URL_PREFIX}"
