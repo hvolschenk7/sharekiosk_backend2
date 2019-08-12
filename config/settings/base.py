@@ -3,6 +3,7 @@ Base settings to build other settings files upon.
 """
 
 import os
+from decimal import Decimal
 from distutils.util import strtobool
 
 import redis
@@ -456,12 +457,12 @@ EX_DESTINATION = os.getenv("EX_DESTINATION", "4AXT Showcase")
 
 MAX_FEE_OVERRIDE = os.getenv("MAX_FEE_OVERRIDE", True)
 
-AUTO_APPROVE_PRICE_THRESHOLD = os.getenv(
-    "AUTO_APPROVE_PRICE_THRESHOLD", 0.05
+AUTO_APPROVE_PRICE_THRESHOLD = Decimal(
+    os.getenv("AUTO_APPROVE_PRICE_THRESHOLD", 0.05)
 )  # 5 percent. Set to '-1' to auto-approve without checking the price variance.
 
-AUTO_APPROVE_VALUE_THRESHOLD = os.getenv(
-    "AUTO_APPROVE_VALUE_THRESHOLD", 50_000
+AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
+    os.getenv("AUTO_APPROVE_VALUE_THRESHOLD", 50_000)
 )  # R 50 000. Set to '-1' to auto-approve without checking the total trade value.
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
