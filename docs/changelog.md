@@ -10,6 +10,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix `TypeError` on `check_auto_approve` check (Fixes [#191](https://github.com/pallidus-fintech/sharekiosk_backend/issues/191)).
 - Fix contract note PDF page layout that runs over two pages, instead of rendering on a single page, for buy side
   transaction that include STT.
+- Incorporate fixes to the custom [fix/staticfiles](https://github.com/jcass77/django-tenants/tree/fix/staticfiles)
+  branch of django-tenants. Please re-install the django-tenants package via pip to get the latest version.
 
 ## v1.11.2 (2019-08-09)
 
