@@ -8,6 +8,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Add support for new Registry transaction with reporting code 'Interest Allocation Adj', which appears to be used to
   make interest allocation corrections at the registry.
 - Fix `TypeError` on `check_auto_approve` check (Fixes [#191](https://github.com/pallidus-fintech/sharekiosk_backend/issues/191)).
+- Fix contract note PDF page layout that runs over two pages, instead of rendering on a single page, for buy side
+  transaction that include STT.
 
 ## v1.11.2 (2019-08-09)
 
