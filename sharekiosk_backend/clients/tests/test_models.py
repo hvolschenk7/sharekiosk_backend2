@@ -1485,9 +1485,9 @@ class TestMarketOrder:
         holdings = HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
-            security_balance=100,
-            available_security=100,
-            locked_security=0,
+            security_balance=Decimal(100),
+            available_security=Decimal(100),
+            locked_security=Decimal(0),
             last_update_time=now - timedelta(days=2),
         )
 
@@ -1495,13 +1495,13 @@ class TestMarketOrder:
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=10,
+            quantity=Decimal(10),
             transact_time=now - timedelta(days=1),
             created=now - timedelta(days=1),
         )
 
-        holdings.locked_security = 10
-        holdings.available_security = 90
+        holdings.locked_security = Decimal(10)
+        holdings.available_security = Decimal(90)
         holdings.last_update_time = now
         holdings.save()  # Simulate 'pull_holdings'.
 
@@ -1509,14 +1509,14 @@ class TestMarketOrder:
             client=proto_client_company,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
-            quantity=90,
+            quantity=Decimal(90),
             transact_time=now + timedelta(days=1),
             created=now + timedelta(days=1),
         )
 
         un_synced_order.clean()  # Test no exception
 
-        un_synced_order.quantity = 91
+        un_synced_order.quantity = Decimal(91)
 
         try:
             un_synced_order.clean()
