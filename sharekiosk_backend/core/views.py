@@ -266,9 +266,9 @@ class MediaView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
         return self.request.user.is_staff
 
-    def get(self, request, path):
+    def get(self, request, file_path):
         # Strip out the tenant prefix (we can only ever retrieve media files for the active tenant via this view).
-        full_path = path.partition(connection.schema_name)[-1]
+        full_path = file_path.partition(connection.schema_name)[-1]
 
         # Create filesystem path, removing duplicate slashes
         full_path = "/" + "/".join(
