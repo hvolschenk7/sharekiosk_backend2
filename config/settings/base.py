@@ -302,8 +302,8 @@ MEDIA_URL = "/media/"
 # https://github.com/moggers87/django-sendfile2
 SENDFILE_BACKEND = "sendfile.backends.development"
 
-SENDFILE_ROOT = MEDIA_ROOT
-SENDFILE_URL = MEDIA_URL
+SENDFILE_ROOT = f"{MEDIA_ROOT}/protected"
+SENDFILE_URL = "protected"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
