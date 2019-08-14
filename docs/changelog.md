@@ -12,6 +12,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   transaction that include STT.
 - Incorporate fixes to the custom [fix/staticfiles](https://github.com/jcass77/django-tenants/tree/fix/staticfiles)
   branch of django-tenants. Please re-install the django-tenants package via pip to get the latest version.
+- Remove legacy Zanibal models. Note that, after migrations have been run, the related `ContentTypes` need to be
+  deleted manually with `ContentType.objects.filter(app_label='zanibal').delete()`.
 
 ## v1.11.2 (2019-08-09)
 
