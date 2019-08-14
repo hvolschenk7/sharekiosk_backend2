@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.urls import include, path
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.views.generic import TemplateView, RedirectView
+from django.views.generic import RedirectView
 from django.views import defaults as default_views
 
 from sharekiosk_backend.core import error_views
@@ -34,7 +33,8 @@ urlpatterns = [
     ),
     path("market/", include("sharekiosk_backend.market.urls", namespace="market")),
     path("fees/", include("sharekiosk_backend.fees.urls", namespace="fees")),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    path("media/", include("sharekiosk_backend.core.urls", namespace="core")),
+]
 
 handler403 = "sharekiosk_backend.core.error_views.permission_denied"
 handler404 = "sharekiosk_backend.core.error_views.page_not_found"

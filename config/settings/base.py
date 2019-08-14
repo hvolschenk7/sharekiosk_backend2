@@ -299,6 +299,12 @@ MEDIA_ROOT = str(APPS_DIR / "media")
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
 
+# https://github.com/moggers87/django-sendfile2
+SENDFILE_BACKEND = "sendfile.backends.development"
+
+SENDFILE_ROOT = MEDIA_ROOT
+SENDFILE_URL = MEDIA_URL
+
 # TEMPLATES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#templates
@@ -421,8 +427,6 @@ DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap4-responsive.html"
 
 DATE_FORMAT = "D, N j, Y, G:i"
 SHORT_DATE_FORMAT = "d/m/y"
-
-REDIS_LOGGER = "redis_logger"
 
 # Clickatell SMS integration
 # https://www.clickatell.com/developers/platform/

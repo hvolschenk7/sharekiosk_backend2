@@ -1,3 +1,9 @@
+import shutil
+
+import faker
+import pytest
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from tenacity import wait_none, stop_after_attempt
 
 from ..utils import tenacious_action, tenacious_get, _tenacious_check_connection
@@ -11,3 +17,21 @@ tenacious_action.retry.stop = stop_after_attempt(1)
 
 _tenacious_check_connection.retry.wait = wait_none()
 _tenacious_check_connection.retry.stop = stop_after_attempt(1)
+
+
+@pytest.fixture
+def media_file(request):
+    """
+    Creates a temporary text file in the '/media' folder.
+    """
+    fake = faker.Faker()
+
+    file_path = fake.file_path(extension="txt")[1:]
+    saved_name = default_storage.save(file_path, ContentFile(fake.text()))
+
+    def remove_file():
+        shutil.rmtree(default_storage.location)
+
+    request.addfinalizer(remove_file)
+
+    return saved_name
