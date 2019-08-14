@@ -303,7 +303,7 @@ MEDIA_URL = "/media/"
 SENDFILE_BACKEND = "sendfile.backends.development"
 
 SENDFILE_ROOT = MEDIA_ROOT
-SENDFILE_URL = "/media"
+SENDFILE_URL = "/protected_media"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
