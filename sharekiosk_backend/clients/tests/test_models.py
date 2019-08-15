@@ -1496,6 +1496,7 @@ class TestMarketOrder:
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=Decimal(10),
+            status=MarketOrder.STATUS_CHOICES.new,
             transact_time=now - timedelta(days=1),
             created=now - timedelta(days=1),
         )
