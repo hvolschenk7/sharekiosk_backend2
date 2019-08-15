@@ -2,9 +2,16 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.11.4 (UNRELEASED)
+
+**Fixes**
+
+- Remove the remainder of the legacy Zanibal objects.
+
 ## v1.11.3 (2019-08-15)
 
 **Fixes**
+
 - Add support for new Registry transaction with reporting code 'Interest Allocation Adj', which appears to be used to
   make interest allocation corrections at the registry.
 - Fix `TypeError` on `check_auto_approve` check (Fixes [#191](https://github.com/pallidus-fintech/sharekiosk_backend/issues/191)).
@@ -25,6 +32,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 ## v1.11.2 (2019-08-09)
 
 **Fixes**
+
 - Fix `TypeError` on `is_contract_note_ready` check (Fixes [#186](https://github.com/pallidus-fintech/sharekiosk_backend/issues/186)).
 - Fix `TypeError` on `_send_contract_note_email` (Fixes [#187](https://github.com/pallidus-fintech/sharekiosk_backend/issues/187)).
 - Ensure that the correct stylesheet is applied when rendering the PDF attachments for contract note emails. Resolves
@@ -39,15 +47,18 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 ## v1.11.1 (2019-08-04)
 
 **Fixes**
+
 - Relax requirement for VAT and tax numbers to be unique.
 
 ## v1.11.0 (2019-08-04)
 
 **Fixes**
+
 - Fix URL tag for application icon on mobile devices.
 - Fix issue whereby manual confirmation emails would incorrectly show a price variance even if the threshold was not exceeded.
 
 **Enhancements**
+
 - Add a 'VAT number' field to the Client record.
 - Tax and VAT numbers now need to be unique, and can only be linked to one client at a time.
 - Add confirmation prompt that is displayed before submitting, approving, or cancelling market orders and cash instructions.
@@ -61,6 +72,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 ## v1.10.0 (2019-07-28)
 
 **Fixes**
+
 - Start to remove legacy Zanibal code and configuration.
 - Lock shares and cash for orders that are created after the market closes, but before the next registry sync takes place (Fixes [#173](https://github.com/pallidus-fintech/sharekiosk_backend/issues/173)).
 - Resolve deadlock situations that could occur when a `MarketOrder` is auto-approved (Fixes [#179](https://github.com/pallidus-fintech/sharekiosk_backend/issues/179)).

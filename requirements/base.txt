@@ -21,9 +21,6 @@ watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.7.1  # https://github.com/Bogdanp/django_dramatiq
 
 # Used to scramble data from production environment
-# TODO: Move these to 'local.txt' once legacy Zanibal is removed
-faker==2.0.0  # https://github.com/joke2k/faker
-faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
 xlsxwriter==1.1.8  # https://github.com/jmcnamara/XlsxWriter

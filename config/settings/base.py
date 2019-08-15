@@ -165,7 +165,6 @@ SHARED_APPS = (
     # -------------------------------------------------------------------------
     "sharekiosk_backend.taskapp",
     "sharekiosk_backend.core",
-    "sharekiosk_backend.zanibal",
     "sharekiosk_backend.dashboards",
     "sharekiosk_backend.clickatell",
     "sharekiosk_backend.users",
