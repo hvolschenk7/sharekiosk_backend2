@@ -1,4 +1,11 @@
-from ..views import JsonResultResponse
+import pytest
+from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
+from django.db import connection
+from django.http import Http404
+from django_tenants.utils import get_public_schema_name
+
+from ..views import JsonResultResponse, MediaView
 
 
 class TestJsonResultResponse:
@@ -24,3 +31,41 @@ class TestJsonResultResponse:
             result.content
             == b'{"success": false, "message": "test message", "data": {}}'
         )
+
+
+class TestMediaView:
+    def test_get_not_authenticated_redirects_to_login_page(self, rf):
+        request = rf.get("/media")
+        request.user = AnonymousUser()
+
+        response = MediaView.as_view()(request, file_path="/public/dummy.txt")
+
+        assert response.status_code == 302
+        assert response.url.startswith("/accounts/login/")
+
+    def test_get_not_staff_member_raises_exception(self, rf, logged_in_user):
+        with pytest.raises(PermissionDenied):
+            request = rf.get("/media")
+            request.user = logged_in_user
+
+            MediaView.as_view()(request, file_path="/public/dummy.txt")
+
+    def test_get_returns_file(self, rf, logged_in_user, media_file):
+        logged_in_user.is_staff = True
+        request = rf.get("/media")
+        request.user = logged_in_user
+
+        response = MediaView.as_view()(
+            request, file_path=f"/{connection.schema_name}/{media_file}"
+        )
+        assert response.status_code == 200
+
+    def test_get_wrong_tenant_returns_404(self, rf, logged_in_user, media_file):
+        with pytest.raises(Http404):
+            logged_in_user.is_staff = True
+            request = rf.get("/media")
+            request.user = logged_in_user
+
+            MediaView.as_view()(
+                request, file_path=f"/{get_public_schema_name()}/{media_file}"
+            )

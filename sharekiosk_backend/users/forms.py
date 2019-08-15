@@ -60,7 +60,7 @@ class ResetUserPasswordForm(ResetPasswordForm):
             return f"{request.data['password_reset_url']}".replace(
                 "%s", f"{uidb36}-{key}"
             )
-        except KeyError:
+        except (AttributeError, KeyError):
             path = reverse(
                 "account_reset_password_from_key", kwargs=dict(uidb36=uidb36, key=key)
             )

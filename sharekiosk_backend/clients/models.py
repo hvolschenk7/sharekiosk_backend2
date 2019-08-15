@@ -2366,6 +2366,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 holdings = Holdings.objects.get_security_holdings(
                     self.client.account_id
                 ).get(symbol=self.security.symbol)
+
                 if holdings.broker_available == 0:
                     raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
 
@@ -2373,13 +2374,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     raise ValidationError(
                         {
                             "quantity": ValidationError(
-                                _("Only %(qty)s '%(id)s' shares available to sell."),
+                                _(
+                                    "Only %(available)s '%(id)s' shares available to sell. Requested %(qty)s."
+                                ),
                                 code="insufficient_holdings",
                                 params={
-                                    "qty": intcomma(
+                                    "available": intcomma(
                                         str(
                                             utils.round_decimal(
                                                 holdings.broker_available, decimals=0
+                                            )
+                                        )
+                                    ),
+                                    "qty": intcomma(
+                                        str(
+                                            utils.round_decimal(
+                                                self.quantity, decimals=0
                                             )
                                         )
                                     ),

@@ -3,16 +3,19 @@ from typing import Optional, Any
 from urllib.parse import urlparse
 
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
+from django.core.files.storage import default_storage
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
 from django.http import HttpResponseRedirect, Http404
-from django.views.generic.base import ContextMixin
+from django.views.generic.base import ContextMixin, View
 from django.views.generic.edit import ModelFormMixin
 from django.http import JsonResponse
 from rest_framework import exceptions
 from rest_framework.response import Response
 from rest_framework.views import set_rollback
+from sendfile import sendfile
 
 from sharekiosk_backend.brokers.models import Broker
 from .forms import NestedModelForm
@@ -250,3 +253,29 @@ class BackNavigationMixin(ContextMixin):
             self.extra_context = {"back_url": self.get_back_url()}
 
         return super().get_context_data(**kwargs)
+
+
+class MediaView(LoginRequiredMixin, UserPassesTestMixin, View):
+    """
+    A wrapper that can be used to check the permissions for retrieving files in MEDIA_ROOT without having to
+    actually serve the files with Django.
+
+    Based on https://github.com/johnsensible/django-sendfile
+    """
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def get(self, request, file_path):
+        # Strip out the tenant prefix (we can only ever retrieve media files for the active tenant via this view).
+        full_path = file_path.partition(connection.schema_name)[-1]
+
+        # Create filesystem path, removing duplicate slashes
+        full_path = "/" + "/".join(
+            s.strip("/") for s in [default_storage.location, full_path]
+        )
+
+        return sendfile(request, full_path)
+
+
+media_view = MediaView.as_view()

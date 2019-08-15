@@ -99,12 +99,6 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "django.server",
         },
-        "redis": {
-            "level": "INFO",
-            "class": "sharekiosk_backend.core.logging.redis.RedisHandler",
-            "redis": redis.Redis.from_url(REDIS_URL),
-            "formatter": "verbose",
-        },
     },
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO"},
@@ -114,7 +108,6 @@ LOGGING = {
             "propagate": False,
         },
         "sharekiosk_backend": {"handlers": ["console"], "level": "DEBUG"},
-        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
         "wtfix": {"level": "DEBUG"},
     },
 }

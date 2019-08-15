@@ -2,11 +2,25 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.11.3 (UNRELEASED)
+## v1.11.3 (2019-08-15)
 
 **Fixes**
 - Add support for new Registry transaction with reporting code 'Interest Allocation Adj', which appears to be used to
   make interest allocation corrections at the registry.
+- Fix `TypeError` on `check_auto_approve` check (Fixes [#191](https://github.com/pallidus-fintech/sharekiosk_backend/issues/191)).
+- Fix contract note PDF page layout that runs over two pages, instead of rendering on a single page, for buy side
+  transaction that include STT.
+- Incorporate fixes to the custom [fix/staticfiles](https://github.com/jcass77/django-tenants/tree/fix/staticfiles)
+  branch of django-tenants. Please re-install the django-tenants package via pip to get the latest version.
+- Remove legacy Zanibal models. Note that, after migrations have been run, the related `ContentTypes` need to be
+  deleted manually with `ContentType.objects.filter(app_label='zanibal').delete()`.
+- Update package dependencies to the latest available versions.
+- Drop support for Python 3.6
+- Remove deprecated custom `RedisHandler` logger for logging to a Redis queue - was only used during Zanibal migrations.
+- Add permission checks for files in '/media' folder (Resolves [#193](https://github.com/pallidus-fintech/sharekiosk_backend/issues/193)).
+- Sort the list of options that are displayed in various filter dropdowns in alphabetical order.
+- Fixed an issue that prevented staff users from resetting their passwords using the standard Django 'reset password'
+  features on the ShareKiosk backend.
 
 ## v1.11.2 (2019-08-09)
 

@@ -51,6 +51,11 @@ CSRF_TRUSTED_ORIGINS = ["localhost", "0.0.0.0", "127.0.0.1", "*.backend.atrade.c
 # ------------------------------------------------------------------------------
 REWRITE_STATIC_URLS = True
 
+# MEDIA
+# ------------------------------------------------------------------------------
+# https://github.com/moggers87/django-sendfile2
+SENDFILE_BACKEND = "sendfile.backends.nginx"
+
 # TEMPLATES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#templates
@@ -138,12 +143,6 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "basic",
         },
-        "redis": {
-            "level": "INFO",
-            "class": "sharekiosk_backend.core.logging.redis.RedisHandler",
-            "redis": redis.Redis.from_url(REDIS_URL),
-            "formatter": "verbose",
-        },
     },
     "loggers": {
         "django.db.backends": {
@@ -163,7 +162,6 @@ LOGGING = {
             "propagate": False,
         },
         "sharekiosk_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
-        REDIS_LOGGER: {"handlers": ["redis", "console"], "level": "INFO"},
         "wtfix": {"handlers": ["console", "sentry"], "level": "DEBUG"},
     },
 }

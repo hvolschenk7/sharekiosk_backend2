@@ -3,6 +3,7 @@ Base settings to build other settings files upon.
 """
 
 import os
+from decimal import Decimal
 from distutils.util import strtobool
 
 import redis
@@ -178,10 +179,7 @@ SHARED_APPS = (
 TENANT_APPS = (
     # Django apps
     # -------------------------------------------------------------------------
-    "django.contrib.auth",
     # "django.contrib.contenttypes",  # <-- Should never be in TENANT_APPS. See: https://github.com/tomturner/django-tenants/issues/232#issuecomment-457869485
-    "django.contrib.sessions",
-    "django.contrib.sites",
     "django.contrib.admin",
     # 3rd party apps
     # -------------------------------------------------------------------------
@@ -189,7 +187,6 @@ TENANT_APPS = (
     "allauth.account",
     "allauth.socialaccount",
     "rest_framework.authtoken",
-    "admin_honeypot",
     "django_comments",
     "explorer",
     # Local apps
@@ -297,6 +294,12 @@ DEFAULT_FILE_STORAGE = "django_tenants.files.storage.TenantFileSystemStorage"
 MEDIA_ROOT = str(APPS_DIR / "media")
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
+
+# https://github.com/moggers87/django-sendfile2
+SENDFILE_BACKEND = "sendfile.backends.development"
+
+SENDFILE_ROOT = MEDIA_ROOT
+SENDFILE_URL = "/protected_media"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
@@ -421,8 +424,6 @@ DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap4-responsive.html"
 DATE_FORMAT = "D, N j, Y, G:i"
 SHORT_DATE_FORMAT = "d/m/y"
 
-REDIS_LOGGER = "redis_logger"
-
 # Clickatell SMS integration
 # https://www.clickatell.com/developers/platform/
 CLICKATELL_API_ENDPOINT = os.getenv("CLICKATELL_API_ENDPOINT")
@@ -456,12 +457,12 @@ EX_DESTINATION = os.getenv("EX_DESTINATION", "4AXT Showcase")
 
 MAX_FEE_OVERRIDE = os.getenv("MAX_FEE_OVERRIDE", True)
 
-AUTO_APPROVE_PRICE_THRESHOLD = os.getenv(
-    "AUTO_APPROVE_PRICE_THRESHOLD", 0.05
+AUTO_APPROVE_PRICE_THRESHOLD = Decimal(
+    os.getenv("AUTO_APPROVE_PRICE_THRESHOLD", 0.05)
 )  # 5 percent. Set to '-1' to auto-approve without checking the price variance.
 
-AUTO_APPROVE_VALUE_THRESHOLD = os.getenv(
-    "AUTO_APPROVE_VALUE_THRESHOLD", 50_000
+AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
+    os.getenv("AUTO_APPROVE_VALUE_THRESHOLD", 50_000)
 )  # R 50 000. Set to '-1' to auto-approve without checking the total trade value.
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
