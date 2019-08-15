@@ -18,6 +18,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Drop support for Python 3.6
 - Remove deprecated custom `RedisHandler` logger for logging to a Redis queue - was only used during Zanibal migrations.
 - Add permission checks for files in '/media' folder (Resolves [#193](https://github.com/pallidus-fintech/sharekiosk_backend/issues/193)).
+- Sort the list of options that are displayed in various filter dropdowns in alphabetical order.
 
 ## v1.11.2 (2019-08-09)
 

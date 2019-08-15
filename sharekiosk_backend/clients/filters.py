@@ -80,7 +80,9 @@ class ClientFilterHelper(FormHelper):
 
 
 class CashInstructionFilter(ClientFilter):
-    status = django_filters.MultipleChoiceFilter(choices=CashInstruction.STATUS_CHOICES)
+    status = django_filters.MultipleChoiceFilter(
+        choices=sorted(CashInstruction.STATUS_CHOICES, key=lambda tup: tup[1].lower())
+    )
 
     class Meta:
         model = CashInstruction
@@ -110,7 +112,9 @@ class CashInstructionFilterHelper(ClientFilterHelper):
 
 
 class MarketOrderFilter(ClientFilter):
-    status = django_filters.MultipleChoiceFilter(choices=MarketOrder.STATUS_CHOICES)
+    status = django_filters.MultipleChoiceFilter(
+        choices=sorted(MarketOrder.STATUS_CHOICES, key=lambda tup: tup[1].lower())
+    )
 
     class Meta:
         model = MarketOrder
