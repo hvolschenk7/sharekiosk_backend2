@@ -179,18 +179,13 @@ SHARED_APPS = (
 TENANT_APPS = (
     # Django apps
     # -------------------------------------------------------------------------
-    "django.contrib.auth",
     # "django.contrib.contenttypes",  # <-- Should never be in TENANT_APPS. See: https://github.com/tomturner/django-tenants/issues/232#issuecomment-457869485
-    "django.contrib.sessions",
-    "django.contrib.sites",
     "django.contrib.admin",
     # 3rd party apps
     # -------------------------------------------------------------------------
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
-    "rest_framework.authtoken",
-    "admin_honeypot",
     "django_comments",
     "explorer",
     # Local apps
