@@ -14,7 +14,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   branch of django-tenants. Please re-install the django-tenants package via pip to get the latest version.
 - Remove legacy Zanibal models. Note that, after migrations have been run, the related `ContentTypes` need to be
   deleted manually with `ContentType.objects.filter(app_label='zanibal').delete()`.
-- Update package dependencies to latest available versions.
+- Update package dependencies to the latest available versions.
 - Drop support for Python 3.6
 - Remove deprecated custom `RedisHandler` logger for logging to a Redis queue - was only used during Zanibal migrations.
 - Add permission checks for files in '/media' folder (Resolves [#193](https://github.com/pallidus-fintech/sharekiosk_backend/issues/193)).

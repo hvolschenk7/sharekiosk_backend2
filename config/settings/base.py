@@ -186,6 +186,7 @@ TENANT_APPS = (
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    "rest_framework.authtoken",
     "django_comments",
     "explorer",
     # Local apps
