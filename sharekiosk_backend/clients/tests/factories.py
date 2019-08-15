@@ -248,7 +248,7 @@ class IdentifierTypeFactory(factory.DjangoModelFactory):
 
 
 class IndividualFactory(factory.DjangoModelFactory):
-    date_of_birth = datetime.strptime("1977-03-17", "%Y-%m-%d").date()
+    date_of_birth = datetime.strptime("1977-03-17 UTC", "%Y-%m-%d %Z").date()
     # Note: these ID numbers won't be valid or pass luhn formula checks.
     #       Pass in a valid ID number explicitly if the test depends on
     #       a valid ID number - e.g. IndividualFactory.build(identifier="7703175014085")

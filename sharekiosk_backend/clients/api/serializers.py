@@ -863,7 +863,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
 
         try:
             ret["date_of_birth"] = datetime.datetime.fromtimestamp(
-                ret["date_of_birth"]
+                ret["date_of_birth"], tz=pytz.utc
             ).date()
         except KeyError:
             # Date of birth not set, ignore.
@@ -887,7 +887,7 @@ class IndividualSerializerV1(JuristicPersonSerializerV1, serializers.ModelSerial
         dt = datetime.datetime.combine(
             instance.date_of_birth, datetime.datetime.min.time(), pytz.timezone("UTC")
         )  # Get date as UTC
-        ret["birthDate"] = int(time.mktime(dt.timetuple()))
+        ret["birthDate"] = dt.timestamp()
 
         return ret
 
