@@ -62,8 +62,10 @@ def test_get_default_id_type():
 
 
 def test_get_default_client_group():
-    ClientGroupFactory.create(name="Test group", default=True)
+    group = ClientGroupFactory.create(name="Test group", default=True)
     assert ClientGroup.objects.get(id=get_default_client_group()).name == "Test group"
+
+    group.delete()
 
 
 class TestBankModel:
@@ -311,12 +313,15 @@ class TestClientGroup:
         assert str(group) == "Some group (default)"
 
     def test_save_sets_single_default(self):
-        ClientGroupFactory.create(name="Orig group", default=True)
+        orig_group = ClientGroupFactory.create(name="Orig group", default=True)
         new_group = ClientGroupFactory.build(name="New group", default=True)
 
         assert ClientGroup.objects.get(default=True).name == "Orig group"
         new_group.save()
         assert ClientGroup.objects.get(default=True).name == "New group"
+
+        orig_group.delete()
+        new_group.delete()
 
 
 class TestContactModel:
@@ -865,7 +870,7 @@ class TestClientModel:
             proto_client_company.save()
 
     def test_new_client_registration_updates_user_info(self):
-        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+        group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
@@ -880,6 +885,8 @@ class TestClientModel:
             proto_client_individual.user.last_name
             == proto_client_individual.juristic_person.contact.last_name
         )
+
+        group.delete()
 
     def test_new_client_registration_sends_new_account_notification_to_team(
         self, user, transactional_db, broker, worker
@@ -901,12 +908,14 @@ class TestClientModel:
             in mail.outbox[1].subject
         )
 
+        group.delete()
+
     def test_new_web_client_registration_sends_registration_receipt_email(
         self, transactional_db, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+        group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
         IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
 
         worker.join()
@@ -914,6 +923,8 @@ class TestClientModel:
         assert any(
             "Thank you for registering!" in email.subject for email in mail.outbox
         )
+
+        group.delete()
 
     def test_client_activation_via_broker_link_sends_account_activation_email(
         self, transactional_db, broker, worker
