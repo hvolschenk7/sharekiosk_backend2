@@ -7,6 +7,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 
 - Remove the remainder of the legacy Zanibal objects.
+- Fix merge conflict: duplicate `_send_team_manual_approval_required_notification` method.
+- Format auto-approve thresholds to two decimal places in approval emails.
 
 ## v1.11.3 (2019-08-15)
 
