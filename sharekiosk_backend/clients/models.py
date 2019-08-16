@@ -2480,33 +2480,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     # log_failures=True,  # We expect some failures until Fees have been persisted to the database
                 )
 
-    def _send_team_manual_approval_required_notification(
-        self, price_variance=None, value_exceeded_by=None
-    ):
-
-        # Email notifying team members that an order requires manual approval.
-        ctx = {"order": self}
-
-        email_template = "clients/email/manual_approval_required_notification"
-
-        users = auth_utils.get_manual_order_approval_required_notification_recipients()
-        for user in users:
-            user_name = user.get_short_name()
-            if user_name == JuristicPersonModel.DEFAULT_NAME:
-                user_name = "team member"
-
-            ctx["user_name"] = user_name
-            ctx["price_threshold"] = settings.AUTO_APPROVE_PRICE_THRESHOLD * 100
-            ctx["price_variance"] = price_variance * 100
-            ctx["value_threshold"] = settings.AUTO_APPROVE_VALUE_THRESHOLD
-            ctx["value_exceeded_by"] = value_exceeded_by
-            ctx["client_order_detail_url"] = (
-                f"{settings.STATIC_URL_PREFIX}"
-                f"{reverse('clients:market_order_client_list', kwargs={'uuid': self.client.uuid})}"
-            )
-
-            get_adapter().send_mail(email_template, user.email, ctx)
-
     def _send_order_receipt_email(self):
         # Email confirming that order has been received.
         broker = connection.tenant
