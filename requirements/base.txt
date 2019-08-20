@@ -18,9 +18,9 @@ psycopg2==2.8.3 # https://github.com/psycopg/psycopg2
 dramatiq==1.6.1  # https://github.com/Bogdanp/dramatiq
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
-# TODO: Revert to official branch of django_dramatic once https://github.com/Bogdanp/django_dramatiq/pull/50 is merged and released.
+# TODO: Revert to official branch of django_dramatic once https://github.com/Bogdanp/django_dramatiq/pull/50 and https://github.com/Bogdanp/django_dramatiq/pull/51 are merged and released.
 # django_dramatiq==0.7.1  # https://github.com/Bogdanp/django_dramatiq
-git+git://github.com/jcass77/django_dramatiq.git@enh/more_task_filters
+git+git://github.com/jcass77/django_dramatiq.git@enh/bleeding
 
 # Used to scramble data from production environment
 
