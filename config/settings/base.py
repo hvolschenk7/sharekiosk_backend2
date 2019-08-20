@@ -23,6 +23,11 @@ load_dotenv(dotenv_path=env_path)
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
 DEBUG = bool(strtobool(os.getenv("DJANGO_DEBUG", "False")))
+# Local time zone. Choices are
+# http://en.wikipedia.org/wiki/List_of_tz_zones_by_name
+# though not all of them may be available with every OS.
+# In Windows, this must be set to your system time zone.
+TIME_ZONE = "Africa/Johannesburg"
 # https://docs.djangoproject.com/en/dev/ref/settings/#language-code
 LANGUAGE_CODE = "en-za"
 # https://docs.djangoproject.com/en/dev/ref/settings/#site-id

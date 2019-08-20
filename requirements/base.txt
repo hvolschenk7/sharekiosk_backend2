@@ -20,7 +20,7 @@ watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 # TODO: Revert to official branch of django_dramatic once https://github.com/Bogdanp/django_dramatiq/pull/50 and https://github.com/Bogdanp/django_dramatiq/pull/51 are merged and released.
 # django_dramatiq==0.7.1  # https://github.com/Bogdanp/django_dramatiq
-git+git://github.com/jcass77/django_dramatiq.git@enh/bleeding
+git+git://github.com/jcass77/django_dramatiq.git@bleeding
 
 # Used to scramble data from production environment
 

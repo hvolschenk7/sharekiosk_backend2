@@ -1,4 +1,5 @@
 from allauth.account.models import EmailAddress
+from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin, UserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -105,7 +106,7 @@ class User(TimeStampedModel, AbstractBaseUser, UUIDModel, PermissionsMixin):
     )
 
     timezone = TimezoneField(
-        default="Africa/Johannesburg",
+        default=settings.TIME_ZONE,
         choices=COMMON_GROUPED_CHOICES,
         help_text=_(
             "The time zone that the user resides in. Used for "
