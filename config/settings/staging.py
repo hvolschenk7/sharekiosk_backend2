@@ -133,9 +133,12 @@ LOGGING["loggers"]["django.db.backends"] = {
     "propagate": False,
 }
 
-LOGGING["loggers"]["django.security.DisallowedHost"] = (
-    {"level": "ERROR", "handlers": ["console"], "propagate": False},
-)
+LOGGING["loggers"]["django.security.DisallowedHost"] = {
+    "level": "ERROR",
+    "handlers": ["console"],
+    "propagate": False,
+}
+
 # Errors logged by the SDK itself
 LOGGING["loggers"]["sentry_sdk"] = {
     "level": "ERROR",
