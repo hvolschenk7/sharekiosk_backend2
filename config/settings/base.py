@@ -396,7 +396,7 @@ LOGGING = {
             "formatter": "django.server",
         },
         "console": {
-            "filters": ["require_debug_true", "tenant_context"],
+            "filters": ["tenant_context"],
             "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",
