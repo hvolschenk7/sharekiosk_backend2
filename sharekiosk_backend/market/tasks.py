@@ -373,7 +373,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
     # We need the 'atomic' block to complete successfully so that status changes can be committed.
     # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
     raise ResultError(
-        f"Submission of market order '{instruction}' failed: no subscribers available."
+        f"Submission of market order '{instruction}' failed: No subscribers available."
     )
 
 

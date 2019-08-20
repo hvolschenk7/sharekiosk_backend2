@@ -2,7 +2,7 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.11.4 (UNRELEASED)
+## v1.12.0 (UNRELEASED)
 
 **Fixes**
 
@@ -11,6 +11,12 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Format auto-approve thresholds to two decimal places in approval emails.
 - Add custom version of [django_dramatiq](https://github.com/Bogdanp/django_dramatiq) with more filter options for
   finding Dramatiq Tasks in the admin interface.
+
+**Enhancements**
+
+- Switch to using [sentry-dramatiq](https://github.com/jmagnusson/sentry-dramatiq) for Sentry / Dramatiq integration
+  (Resolves [#198](https://github.com/pallidus-fintech/sharekiosk_backend/issues/198)).
+- Switch to using the new unified Sentry SDK (Resolves [#199](https://github.com/pallidus-fintech/sharekiosk_backend/issues/199)).
 
 ## v1.11.3 (2019-08-15)
 

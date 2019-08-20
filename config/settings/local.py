@@ -62,55 +62,6 @@ INTERNAL_IPS = ["127.0.0.1", "10.0.2.2"]
 # https://django-extensions.readthedocs.io/en/latest/installation_instructions.html#configuration
 INSTALLED_APPS += ["django_extensions"]  # noqa F405
 
-# LOGGING
-# ------------------------------------------------------------------------------
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "filters": {
-        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
-        "require_debug_true": {"()": "django.utils.log.RequireDebugTrue"},
-        "tenant_context": {"()": "django_tenants.log.TenantContextFilter"},
-    },
-    "formatters": {
-        "django.server": {
-            "()": "django.utils.log.ServerFormatter",
-            "format": "[%(server_time)s] %(message)s",
-        },
-        "verbose": {
-            "format": "%(levelname)s %(asctime)s %(module)s "
-            "%(process)d %(thread)d %(message)s"
-        },
-        "basic": {"format": "[%(asctime)s] %(levelname)s: %(message)s"},
-        "csv": {"format": "[%(asctime)s], %(levelname)8s, %(message)s"},
-        "tenant_context": {
-            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s"
-        },
-    },
-    "handlers": {
-        "console": {
-            "filters": ["require_debug_true", "tenant_context"],
-            "level": "DEBUG",
-            "class": "logging.StreamHandler",
-            "formatter": "basic",
-        },
-        "django.server": {
-            "level": "INFO",
-            "class": "logging.StreamHandler",
-            "formatter": "django.server",
-        },
-    },
-    "loggers": {
-        "django": {"handlers": ["console"], "level": "INFO"},
-        "django.server": {
-            "handlers": ["django.server"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        "sharekiosk_backend": {"handlers": ["console"], "level": "DEBUG"},
-        "wtfix": {"level": "DEBUG"},
-    },
-}
 
 STATIC_URL_PREFIX = (
     "http://dev.backend.atrade.co.za:8000"
