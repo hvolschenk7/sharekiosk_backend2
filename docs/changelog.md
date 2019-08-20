@@ -17,6 +17,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Switch to using [sentry-dramatiq](https://github.com/jmagnusson/sentry-dramatiq) for Sentry / Dramatiq integration
   (Resolves [#198](https://github.com/pallidus-fintech/sharekiosk_backend/issues/198)).
 - Switch to using the new unified Sentry SDK (Resolves [#199](https://github.com/pallidus-fintech/sharekiosk_backend/issues/199)).
+- Allow 'pending' orders to be changed back to 'booked' without enforcing order validity checks. This is a workaround to
+  allow orders that are stuck in the 'pending' status to be approved again and re-submitted to the market.
 
 ## v1.11.3 (2019-08-15)
 

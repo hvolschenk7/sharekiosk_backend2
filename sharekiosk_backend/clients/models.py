@@ -2102,10 +2102,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     f"{order.get_status_display()} submission to the market."
                 )
 
-                current_user = get_current_authenticated_user()
-                if current_user:
-                    order.status_text += f" by {current_user}"
-
                 order.transact_time = now()
                 order.save()
 
@@ -2328,6 +2324,22 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def clean(self):
         super().clean()
+
+        # TODO: Remove this status check workaround below once auto-approvals are more reliable.
+        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/197
+        try:
+            if (
+                self.change_tracker.saved_data["status"]
+                == MarketOrder.STATUS_CHOICES.pending
+                and self.status == MarketOrder.STATUS_CHOICES.booked
+            ):
+                # Don't perform validations if we are changing the order status back from 'pending' to 'booked'.
+                # This is a workaround that allows us to trigger a re-submission of orders that are stuck in the
+                # 'pending' status via the backend by approving the (now booked) order again.
+                return
+        except KeyError:
+            # New order (no status available), continue.
+            pass
 
         self._validate_order()
 
