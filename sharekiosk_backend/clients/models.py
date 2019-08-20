@@ -2098,8 +2098,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             if order.can_be_submitted:
                 order.status = MarketOrder.STATUS_CHOICES.pending
-
-                order.status_text = order.get_status_display()
+                order.status_text = (
+                    f"{order.get_status_display()} submission to the market."
+                )
 
                 current_user = get_current_authenticated_user()
                 if current_user:
