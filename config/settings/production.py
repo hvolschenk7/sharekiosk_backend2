@@ -33,8 +33,20 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "user": "10000/day",
 }  # Set throttles to avoid API abuse
 
-# https://docs.sentry.io/clients/python/advanced/#client-arguments
-RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "production"}
+# Sentry
+# ------------------------------------------------------------------------------
+sentry_sdk.init(
+    dsn=SENTRY_DSN,
+    integrations=[
+        sentry_logging,
+        DjangoIntegration(),
+        RedisIntegration(),
+        DramatiqIntegration(),
+    ],
+    environment="production",
+    send_default_pii=True,
+)
+
 # Your stuff...
 # ------------------------------------------------------------------------------
 STATIC_URL_PREFIX = (

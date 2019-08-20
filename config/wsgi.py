@@ -15,6 +15,7 @@ framework.
 """
 import os
 import sys
+
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
 
@@ -37,10 +38,6 @@ ROOT_DIR = Path(__file__).parents[
 env_path = Path(ROOT_DIR) / ".env"
 load_dotenv(dotenv_path=env_path)
 
-if os.getenv("DJANGO_SETTINGS_MODULE") == (
-    "config.settings.production" or "config.settings.staging"
-):
-    from raven.contrib.django.raven_compat.middleware.wsgi import Sentry
 # We defer to a DJANGO_SETTINGS_MODULE already in the environment. This breaks
 # if running multiple sites in the same mod_wsgi process. To fix this, use
 # mod_wsgi daemon mode with each site in its own daemon process, or use
@@ -51,10 +48,6 @@ if os.getenv("DJANGO_SETTINGS_MODULE") == (
 # file. This includes Django's development server, if the WSGI_APPLICATION
 # setting points here.
 application = get_wsgi_application()
-if os.getenv("DJANGO_SETTINGS_MODULE") == (
-    "config.settings.production" or "config.settings.staging"
-):
-    application = Sentry(application)
 # Apply WSGI middleware here.
 # from helloworld.wsgi import HelloWorldApplication
 # application = HelloWorldApplication(application)
