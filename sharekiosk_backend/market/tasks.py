@@ -29,7 +29,6 @@ from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.models import ConnectionStatus
-from sharekiosk_backend.core.wtfix import utils as fix_utils
 from sharekiosk_backend.market.models import (
     Security,
     MarketData,
@@ -143,7 +142,7 @@ def process_security_definition_messages(redis_queue_key):
                         )
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
-        pass
+        return
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -227,7 +226,7 @@ def process_historical_market_data_messages(redis_queue_key):
 
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
-        pass
+        return
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -278,7 +277,7 @@ def process_market_data_messages(redis_queue_key):
 
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
-        pass
+        return
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -342,25 +341,29 @@ def _update_market_depth(md_update_action, fields):
         del new_depth[position_no]
 
         for idx, md_entry in enumerate(new_depth):
+            # Move entries 'up' in the list. The unique constraint on position_no works because an entry either:
+            #   1. keeps its position_no in the list' or
+            #   2. moves up one position, filling the position_no of the entry that was just deleted or moved above it.
             md_entry.position_no = idx
             md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
-        # Make space for new entry
+        # Make space for new entry. We reverse the order of the bottom portion of the list so that each entry is
+        # moved 'down' while still enforcing the unique constraint on position_no.
         bottom_depth = reversed(new_depth[position_no:])
 
         for bottom_entry in bottom_depth:
             bottom_entry.position_no += 1
             bottom_entry.save()
 
-        # Save new entry
+        # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
         md_entry = MarketDataEntry(security_id=security_id, **fields)
         md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
         # Update existing entry
         md_entry = new_depth[position_no]
-        fields.pop("security")  # Security will never change
+        fields.pop("security")  # Security may never change
         for field, value in fields.items():
             setattr(md_entry, field, value)
 
@@ -396,7 +399,7 @@ def process_security_trading_status_messages(redis_queue_key):
 
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
-        pass
+        return
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -619,9 +622,22 @@ def process_execution_report_messages(redis_queue_key):
 
                 message = decoders.from_json(redis_.get(message_key))
                 security_id = str(message.SecurityID)
-                client_id = validate_client_id_from_message(message)
 
-                if message.ExecType in [
+                try:
+                    client_id = validate_client_id_from_message(message)
+                except ValidationError as e:
+                    # Problem with client or security ID, abort processing of execution report without retrying.
+                    if os.getenv("DJANGO_SETTINGS_MODULE") == (
+                        "config.settings.production"
+                    ):
+                        raise e
+                    else:
+                        # Skip over invalid records for all environments other than production
+                        continue
+
+                msg_exec_type = str(message.ExecType)
+
+                if msg_exec_type in [
                     ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
                     ExecutionReport.EXEC_TYPE_CHOICES.replaced,
                 ]:
@@ -632,34 +648,17 @@ def process_execution_report_messages(redis_queue_key):
 
                 with transaction.atomic():
 
-                    if (
-                        str(message.ExecType)
-                        == ExecutionReport.EXEC_TYPE_CHOICES.cleared
-                    ):
-                        # Only save 'cleared' execution reports and associated fees
+                    if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+                        # Save 'cleared' execution reports and associated fees
                         _update_execution_report(
                             message, order_id, client_id, security_id
                         )
 
-                    # force_update=True: always update MarketOrders based on mass status updates
-                    force_update = Tag.MassStatusReqID in message
-                    _update_market_order(
-                        message,
-                        order_id,
-                        client_id,
-                        security_id,
-                        force_update=force_update,
-                    )
+                    # Update market order from execution report.
+                    _update_market_order(message, order_id, client_id, security_id)
 
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
-        pass
-
-    except ValidationError as e:
-        # Problem with client or security ID, abort processing of execution report without retrying.
-        if os.getenv("DJANGO_SETTINGS_MODULE") == ("config.settings.production"):
-            # Log Sentry error in production
-            logger.error(e)
         return
 
     except Exception as e:
@@ -761,18 +760,14 @@ def _preserve_pending_orders(old_status, order):
     return order
 
 
-def _update_market_order(message, order_id, client_id, security_id, force_update=False):
+def _update_market_order(message, order_id, client_id, security_id):
     """
-    Update a market order (most recent transaction time and status info) from the execution report message.
-
-    The order should only be updated if the report has a more recent transact_time.
+    Update a market order from the execution report message.
 
     :param message: An Execution Report (MsgType=8) FIX message
     :param order_id: The MarketOrder ID that this report relates to.
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
-    :param force_update: Whether the market order should always be updated from the message, even if it has a lower
-    sequence number or transaction time (probably only safe if part of a mass status update).
     """
 
     # TODO: Need to activate the correct broker here.
@@ -780,50 +775,35 @@ def _update_market_order(message, order_id, client_id, security_id, force_update
     broker = Broker.objects.filter().first()
     broker.activate()
 
-    should_update = False
     filled_change = Decimal(0.00)
 
     try:
         order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
-        if not force_update:
-            # Determine if this ExecutionReport message is more recent than the most recent update to the
-            # MarketOrder
-            transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+        quantity_filled = order.quantity_filled
+        fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
-            # TODO: Is there a better way of detecting execution reports that should update a MarketOrder?
-            # 1. ExecutionReport message was sent in the current or a more recent FIX session (by trading day); and
-            # 2. The ExecutionReport message has a higher sequence number than the last message that was used to
-            #    update the order, or the order has never been updated before.
-            should_update = transact_time.date() >= order.transact_time.date() and (
-                order.seq_num is None or order.seq_num < int(message.seq_num)
-            )
+        try:
+            del fields["id"]  # Never overwrite the order ID
+        except KeyError:
+            # No ID available - ignore
+            pass
 
-        if force_update or should_update:
-            quantity_filled = order.quantity_filled
-            fields = MarketOrder.get_field_defaults_from_fieldmap(message)
+        old_status = order.status
 
-            try:
-                del fields["id"]  # Never overwrite the order ID
-            except KeyError:
-                # No ID available - ignore
-                pass
+        for field, value in fields.items():
+            if value:
+                if field == "price":
+                    value = float(value) / 100  # Convert price to Rands
 
-            old_status = order.status
+                setattr(order, field, value)
 
-            for field, value in fields.items():
-                if value:
-                    if field == "price":
-                        value = float(value) / 100  # Convert price to Rands
+        order = _process_admin_cancellations(message, order)
+        order = _process_trade_corrections(message, order)
+        order = _preserve_pending_orders(old_status, order)
 
-                    setattr(order, field, value)
-
-            order = _process_admin_cancellations(message, order)
-            order = _process_trade_corrections(message, order)
-            order = _preserve_pending_orders(old_status, order)
-
-            order.save()
-            filled_change = Decimal(order.quantity_filled) - Decimal(quantity_filled)
+        order.save()
+        filled_change = Decimal(order.quantity_filled) - Decimal(quantity_filled)
 
     except MarketOrder.DoesNotExist:
         _create_historical_market_order(message, client_id, security_id)
