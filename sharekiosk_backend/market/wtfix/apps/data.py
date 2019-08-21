@@ -1,35 +1,30 @@
-import uuid
-from datetime import date, datetime
-
-from django.db import transaction
+import redis
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.core.exceptions import TagNotFound
-from wtfix.message.collections import Group
-from wtfix.message.message import generic_message_factory
+from wtfix.conf import settings as wtfix_settings
+from wtfix.core.exceptions import TagNotFound, ValidationError
 from wtfix.protocol.common import MsgType, Tag
 
-from sharekiosk_backend.core import utils
 from sharekiosk_backend.market import tasks
 from sharekiosk_backend.market.models import Security
-from sharekiosk_backend.market.tasks import update_market_data_entries
+from sharekiosk_backend.market.wtfix.message.data import (
+    market_data_request_message_factory,
+    security_definition_request_message_factory,
+)
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
 
     name = "market_data_server"
 
-    BATCH_SIZE = 50
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
 
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
 
-        self._security_definitions = []
-        self._historical_market_data = []
         self._security_req_id = None
-
         self._session_app = None
 
     @unsync
@@ -37,6 +32,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
+
+    def get_queue_key(self, *message_types: str) -> str:
+        return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
     @unsync
     @on(MsgType.Logon)
@@ -56,100 +54,108 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     @unsync
     @on(MsgType.SecurityDefinition)
     async def on_security_definition(self, message):
-        if (
-            message.SecurityID == "#END"
-            and message.SecurityReqID == self._security_req_id
-        ):
+        security_req_id = str(message.SecurityReqID)
+
+        if security_req_id != self._security_req_id:
+            raise ValidationError(
+                f"{self.name}: Unexpected security request id '{security_req_id}'. "
+                f"Busy with {self._security_req_id} ({message})."
+            )
+
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+        queue_key = self.get_queue_key(MsgType.SecurityDefinition)
+
+        if message.SecurityID == "#END":
             # All securities received - done
             self._security_req_id = None
 
             # Update security definitions in the database.
-            message_keys = [
-                BaseStore.get_key(
-                    self._session_app.session_id,
-                    self._session_app.target,
-                    definition[0],
-                )
-                for definition in self._security_definitions
-            ]
-
-            for batch_keys in utils.chunks(
-                message_keys, MarketDataServerApp.BATCH_SIZE
-            ):
-                tasks.save_security_definitions.send_with_options(
-                    args=tuple(batch_keys), log_failures=True
-                )
-
-            for _, security_id in self._security_definitions:
-                # Get latest market data for each security.
-                await self.send_historical_market_data_request(security_id)
-                await self.send_market_data_request(security_id)
+            tasks.process_security_definition_messages.send_with_options(
+                args=(queue_key,), log_failures=True
+            )
 
         else:
             # Queue security definition until all have been received
-            self._security_definitions.append(
-                (message.seq_num, str(message.SecurityID))
-            )
+            self.redis_.rpush(queue_key, message_key)
 
         return message
 
     @unsync
     @on(MsgType.MarketDataSnapshotFullRefresh)
     async def on_market_data_snapshot_full_refresh(self, message):
-        message_key = BaseStore.get_key(
-            self._session_app.session_id, self._session_app.target, message.seq_num
+        queue_key = self.get_queue_key(
+            MsgType.MarketDataSnapshotFullRefresh, MsgType.MarketDataIncrementalRefresh
         )
         try:
             if str(message.SubscriptionRequestType) == "h":
-                try:
-                    if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
-                        # Full history received - done
-                        keys = (
-                            self._historical_market_data
-                            if self._historical_market_data
-                            else [message_key]
-                        )
-                        for batch_keys in utils.chunks(
-                            keys, MarketDataServerApp.BATCH_SIZE
-                        ):
-                            tasks.save_market_data_history.send_with_options(
-                                args=tuple(batch_keys), log_failures=True
-                            )
-
-                        self._historical_market_data.clear()
-                    else:
-                        self._historical_market_data.append(message_key)
-                except TagNotFound:
-                    # Not the last history record, continue
-                    self._historical_market_data.append(message_key)
-
-        except TagNotFound as e:
-            if e.tag == Tag.SubscriptionRequestType:
-                tasks.save_market_data_snapshot.send_with_options(
-                    args=(message_key,), log_failures=True
+                # Historical market data messages do not have the same structure as regular
+                # market data updates - enqueue them separately
+                self._handle_historical_market_data_message(
+                    f"{queue_key} (historical)", message
                 )
             else:
+                self._handle_market_data_message(queue_key, message)
+
+        except TagNotFound as e:
+            # Not historical data, message can be processed immediately
+            if e.tag == Tag.SubscriptionRequestType:
+                self._handle_market_data_message(queue_key, message)
+            else:
+                # Unexpected, re-raise.
                 raise e
 
         return message
 
+    def _handle_historical_market_data_message(self, queue_key, message):
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+
+        self.redis_.rpush(queue_key, message_key)
+        try:
+            # Historical data, wait for full set
+            if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
+                # Full history received - done
+                tasks.process_historical_market_data_messages.send_with_options(
+                    args=(queue_key,), log_failures=True
+                )
+        except TagNotFound:
+            # Not the last history record, continue
+            pass
+
+    def _handle_market_data_message(self, queue_key, message):
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+
+        # Add the message to the redis queue
+        self.redis_.rpush(queue_key, message_key)
+
+        # Kick off a task to process the queue
+        tasks.process_market_data_messages.send_with_options(
+            args=(queue_key,), log_failures=True
+        )
+
     @unsync
     @on(MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
-        # TODO: We shouldn't be doing I/O related processing synchronously in the FIX pipeline
-        # Need to implemented a better mechanism for guaranteeing message processing order.
-        if message.type == str(MsgType.MarketDataIncrementalRefresh):
-            # Incremental refreshes need to be performed synchronously so that market depth updates (bids / offers)
-            # can be processed in the correct order.
-            with transaction.atomic():
-                update_market_data_entries(message)
-        else:
-            message_key = BaseStore.get_key(
-                self._session_app.session_id, self._session_app.target, message.seq_num
-            )
-            tasks.save_market_data_snapshot.send_with_options(
-                args=(message_key,), log_failures=True
-            )
+        message_key = BaseStore.get_key(
+            self._session_app.session_id, self._session_app.target, message.seq_num
+        )
+
+        queue_key = self.get_queue_key(
+            MsgType.MarketDataSnapshotFullRefresh, MsgType.MarketDataIncrementalRefresh
+        )
+
+        # Add the message to the redis queue
+        self.redis_.rpush(queue_key, message_key)
+
+        # Kick off a task to process the queue
+        tasks.process_market_data_messages.send_with_options(
+            args=(queue_key,), log_failures=True
+        )
 
         return message
 
@@ -159,107 +165,30 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        tasks.save_security_trading_status.send_with_options(
-            args=(message_key,), log_failures=True
+        queue_key = self.get_queue_key(MsgType.SecurityStatus)
+
+        self.redis_.rpush(queue_key, message_key)
+
+        tasks.process_security_trading_status_messages.send_with_options(
+            args=(queue_key,), log_failures=True
         )
 
         return message
 
     @unsync
     async def send_security_definition_request(self, symbol="^.*$", req_id=None):
-        if req_id is None:
-            req_id = uuid.uuid4().hex
-
-        self._security_req_id = req_id
-
-        request = generic_message_factory(
-            (Tag.MsgType, MsgType.SecurityDefinitionRequest),
-            (Tag.Symbol, symbol),
-            (Tag.SecurityType, "CS"),
-            (Tag.SecurityReqID, req_id),
-            (Tag.SecurityRequestType, 3),  # List securities
-            (9951, 3),
+        request_msg = security_definition_request_message_factory(
+            symbol=symbol, req_id=req_id
         )
 
-        self.send(request)  # Non-blocking send
+        self._security_req_id = str(request_msg.SecurityReqID)
 
-    @unsync
-    async def send_historical_market_data_request(
-        self, security_id, from_date: datetime = None, to_date: datetime = None
-    ):
-
-        if from_date is None:
-            from_date = datetime.combine(date(2015, 1, 1), datetime.min.time())
-
-        if to_date is None:
-            to_date = datetime.utcnow()
-
-        request = generic_message_factory(
-            (Tag.MsgType, MsgType.MarketDataRequest),
-            (Tag.MDReqID, uuid.uuid4().hex),
-            (Tag.SubscriptionRequestType, "h"),  # Historical request
-            (Tag.MarketDepth, 0),  # Full book
-        )
-
-        request.NoRelatedSym = Group(
-            (Tag.NoRelatedSym, 1),
-            (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
-                MsgType.MarketDataRequest
-            ],
-        )
-
-        request[Tag.NoMDEntryTypes] = Group(
-            (Tag.NoMDEntryTypes, 2),
-            (Tag.MDEntryType, 2),
-            (Tag.MDEntryType, "h"),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries]["*"],
-        )
-
-        request[9956] = 1  # OHCL interval
-        request[9957] = 4  # OHLC type = days
-        request[9958] = int(from_date.timestamp())
-        request[9959] = int(to_date.timestamp())
-        request[9960] = 1  # Historical OHLC
-
-        self.send(request)  # Non-blocking send
+        self.send(request_msg)  # Non-blocking send
 
     @unsync
     async def send_market_data_request(self, security_id):
-
-        request = generic_message_factory(
-            (Tag.MsgType, MsgType.MarketDataRequest),
-            (Tag.MDReqID, uuid.uuid4().hex),
-            (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-            (Tag.MarketDepth, 0),  # Full book
-            (Tag.MDUpdateType, 1),
-            (Tag.AggregatedBook, "Y"),
+        request_msg = market_data_request_message_factory(
+            security_id, connection_name="market_data"
         )
 
-        request.NoRelatedSym = Group(
-            (Tag.NoRelatedSym, 1),
-            (Tag.SecurityID, security_id),
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoRelatedSym][
-                MsgType.MarketDataRequest
-            ],
-        )
-
-        request.NoMDEntryTypes = Group(
-            (Tag.NoMDEntryTypes, 12),
-            # (Tag.MDEntryType, "l"),  # Previous close
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryType, "2"),  # Last trade
-            (Tag.MDEntryType, "7"),  # Trading session high
-            (Tag.MDEntryType, "8"),  # Trading session low
-            (Tag.MDEntryType, "B"),  # Total volume traded
-            (Tag.MDEntryType, "D"),  # Best bid
-            (Tag.MDEntryType, "F"),  # Best offer
-            (Tag.MDEntryType, "0"),  # Bid
-            (Tag.MDEntryType, "1"),  # Offer
-            (Tag.MDEntryType, "X"),  # 52 week high
-            (Tag.MDEntryType, "W"),  # 52 week low
-            template=self.pipeline.settings.GROUP_TEMPLATES[Tag.NoMDEntries]["*"],
-        )
-
-        self.send(request)  # Non-blocking send
+        self.send(request_msg)  # Non-blocking send

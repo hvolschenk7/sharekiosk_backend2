@@ -52,6 +52,7 @@ MARKET_DATA_SETTINGS = {
     "PIPELINE_APPS": [
         "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
         "sharekiosk_backend.market.wtfix.apps.data.MarketDataServerApp",
+        "wtfix.apps.brokers.RedisPubSubApp",
         "wtfix.apps.admin.HeartbeatApp",
         "sharekiosk_backend.market.wtfix.apps.admin.ArgoAuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
