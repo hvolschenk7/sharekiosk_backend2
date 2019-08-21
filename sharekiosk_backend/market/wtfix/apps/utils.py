@@ -51,7 +51,7 @@ class SentinelApp(MessageTypeHandlerApp):
                 self._session_app.session_id, self._session_app.target, message.seq_num
             )
 
-            tasks.send_exchange_news_notification.send(message_key)
+            tasks.distribute_exchange_news_notification_emails.send(message_key)
 
         return message
 

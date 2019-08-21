@@ -19,6 +19,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Switch to using the new unified Sentry SDK (Resolves [#199](https://github.com/pallidus-fintech/sharekiosk_backend/issues/199)).
 - Allow 'pending' orders to be changed back to 'booked' without enforcing order validity checks. This is a workaround to
   allow orders that are stuck in the 'pending' status to be approved again and re-submitted to the market.
+- Switch from parallel processing to sequential processing of selected FIX messages in various Dramatiq tasks (Resolves
+  [#160](https://github.com/pallidus-fintech/sharekiosk_backend/issues/160), [#194](https://github.com/pallidus-fintech/sharekiosk_backend/issues/194)).
+- Prevent multiple emails from being sent concurrently (Resolves [#201](https://github.com/pallidus-fintech/sharekiosk_backend/issues/201)).
 
 ## v1.11.3 (2019-08-15)
 

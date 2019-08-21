@@ -8,8 +8,13 @@ import base64
 from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.conf import settings
 from django.utils.text import slugify
+from dramatiq.rate_limits import ConcurrentRateLimiter
+from dramatiq.rate_limits.backends import RedisBackend
 
 logger = logging.getLogger(__name__)
+
+backend = RedisBackend()
+EMAIL_MUTEX = ConcurrentRateLimiter(backend, "email-mutex", limit=1)
 
 
 @dramatiq.actor(max_retries=8, time_limit=30_000)
@@ -18,40 +23,42 @@ def send_mail(key: str):
     Based on DefaultAccountAdapter.render_email. Instantiates and sends an email message asynchronously based on the
     definition stored in Redis under the key provided.
     """
+    # Only permit one actor at a time to send an email - prevents flooding the email server and getting
+    # 'sender thread limit exceeded' errors from SMTP server
+    with EMAIL_MUTEX.acquire():
+        redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URL)
+        # Fetch the email definition from Redis based on the key provided
+        email_definition = redis_.get(key)
+        email_definition = json.loads(email_definition)
 
-    # Fetch the email definition from Redis based on the key provided
-    email_definition = redis_.get(key)
-    email_definition = json.loads(email_definition)
+        # Fetch the attachment from the email definition
+        attachments = email_definition["attachments"]
 
-    # Fetch the attachment from the email definition
-    attachments = email_definition["attachments"]
+        if "txt" in email_definition["bodies"]:
+            msg = EmailMultiAlternatives(
+                email_definition["subject"],
+                email_definition["bodies"]["txt"],
+                email_definition["from_email"],
+                [email_definition["email"]],
+            )
+            if "html" in email_definition["bodies"]:
+                msg.attach_alternative(email_definition["bodies"]["html"], "text/html")
+        else:
+            msg = EmailMessage(
+                email_definition["subject"],
+                email_definition["bodies"]["html"],
+                email_definition["from_email"],
+                [email_definition["email"]],
+            )
+            msg.content_subtype = "html"  # Main content is now text/html
 
-    if "txt" in email_definition["bodies"]:
-        msg = EmailMultiAlternatives(
-            email_definition["subject"],
-            email_definition["bodies"]["txt"],
-            email_definition["from_email"],
-            [email_definition["email"]],
-        )
-        if "html" in email_definition["bodies"]:
-            msg.attach_alternative(email_definition["bodies"]["html"], "text/html")
-    else:
-        msg = EmailMessage(
-            email_definition["subject"],
-            email_definition["bodies"]["html"],
-            email_definition["from_email"],
-            [email_definition["email"]],
-        )
-        msg.content_subtype = "html"  # Main content is now text/html
+        # Decode and attach the attachments
+        safe_attachment_name = slugify(email_definition["subject"])
+        for number, attachment in enumerate(attachments):
+            msg.attach(
+                f"{safe_attachment_name}-attachment-{number + 1}.pdf",
+                base64.b64decode(attachment),
+            )
 
-    # Decode and attach the attachments
-    safe_attachment_name = slugify(email_definition["subject"])
-    for number, attachment in enumerate(attachments):
-        msg.attach(
-            f"{safe_attachment_name}-attachment-{number + 1}.pdf",
-            base64.b64decode(attachment),
-        )
-
-    msg.send()
+        msg.send()

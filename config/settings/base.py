@@ -410,9 +410,9 @@ LOGGING = {
             "propagate": False,
         },
         "sharekiosk_backend": {"handlers": ["console"], "level": "DEBUG"},
-        "wtfix": {"handlers": ["console"], "level": "DEBUG"},
+        "wtfix": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
     },
-    "root": {"level": "INFO", "handlers": ["console"]},
+    "root": {"handlers": ["console"], "level": "INFO"},
 }
 
 # django-allauth
