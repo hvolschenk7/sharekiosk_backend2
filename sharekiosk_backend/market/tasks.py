@@ -113,9 +113,9 @@ def process_security_definition_messages(redis_queue_key):
     """
     try:
 
-        with _get_mutex(redis_queue_key).acquire(
-            raise_on_failure=True
-        ):  # Only permit one actor at a time to process the queue
+        with _get_mutex(
+            redis_queue_key
+        ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
 
