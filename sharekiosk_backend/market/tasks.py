@@ -148,7 +148,7 @@ def process_security_definition_messages(redis_queue_key):
         # Put the message back on the queue if errors of any kind occur.
         redis_.rpush(redis_queue_key, message_key)
         logger.error(
-            f"Error trying process security definition message {message}: {e}."
+            f"Error trying to process security definition message {message}: {e}."
         )
         raise e
 
