@@ -409,11 +409,6 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
-        "sharekiosk_backend": {
-            "handlers": ["console"],
-            "level": "DEBUG",
-            "propagate": False,
-        },
         "wtfix": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
     },
     "root": {"handlers": ["console"], "level": "INFO"},
