@@ -8,13 +8,15 @@ import base64
 from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.conf import settings
 from django.utils.text import slugify
-from dramatiq.rate_limits import ConcurrentRateLimiter
-from dramatiq.rate_limits.backends import RedisBackend
+from dramatiq import rate_limits
+from dramatiq.rate_limits import backends
 
 logger = logging.getLogger(__name__)
 
-backend = RedisBackend()
-EMAIL_MUTEX = ConcurrentRateLimiter(backend, "email-mutex", limit=1)
+backend = backends.redis.RedisBackend()
+EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
+    backend, "email-mutex", limit=1, window=5
+)
 
 
 @dramatiq.actor(max_retries=8, time_limit=30_000)
@@ -23,9 +25,10 @@ def send_mail(key: str):
     Based on DefaultAccountAdapter.render_email. Instantiates and sends an email message asynchronously based on the
     definition stored in Redis under the key provided.
     """
-    # Only permit one actor at a time to send an email - prevents flooding the email server and getting
+    # Only permit one email to be sent every 5 seconds - prevents flooding the email server and getting
     # 'sender thread limit exceeded' errors from SMTP server
-    with EMAIL_MUTEX.acquire():
+    with EMAIL_THROTTLE.acquire():
+
         redis_ = redis.Redis.from_url(settings.REDIS_URL)
 
         # Fetch the email definition from Redis based on the key provided

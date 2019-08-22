@@ -2,6 +2,7 @@ import logging
 
 import coreapi
 import dramatiq
+from django.conf import settings
 
 from sharekiosk_backend.clickatell.api import transports
 from sharekiosk_backend.clickatell.api.documents import ClickatellDocument
@@ -15,6 +16,12 @@ logger = logging.getLogger(__name__)
 
 @dramatiq.actor(max_retries=8, time_limit=30_000)
 def send_text_message(client_id, message):
+
+    if not settings.CLICKATELL_API_KEY:
+        logger.warning(
+            "CLICKATELL_API_KEY not configured - skipping text message sending..."
+        )
+        return {}
 
     client = Client.objects.select_related().get(id=client_id)
     number = client.juristic_person.contact.cell_phone.as_international

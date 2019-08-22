@@ -13,8 +13,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from dramatiq import RateLimitExceeded
-from dramatiq.rate_limits import ConcurrentRateLimiter
-from dramatiq.rate_limits.backends import RedisBackend
+from dramatiq import rate_limits
+from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.conf import settings as wtfix_settings
@@ -28,6 +28,7 @@ from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
 from sharekiosk_backend.core import utils
+from sharekiosk_backend.core.wtfix import utils as fix_utils
 from sharekiosk_backend.core.models import ConnectionStatus
 from sharekiosk_backend.market.models import (
     Security,
@@ -47,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 FIX_MSG_SAVE_TIMEOUT = EMAIL_SEND_TIMEOUT = 300_000  # 5 minutes
 
-backend = RedisBackend()
+backend = backends.redis.RedisBackend()
 DISTRIBUTED_MUTEXES = {}
 
 
@@ -62,7 +63,9 @@ def _get_mutex(redis_queue_key):
     """
     return DISTRIBUTED_MUTEXES.setdefault(
         redis_queue_key,
-        ConcurrentRateLimiter(backend, "security_definitions-mutex", limit=1),
+        rate_limits.ConcurrentRateLimiter(
+            backend, "security_definitions-mutex", limit=1
+        ),
     )
 
 
@@ -697,7 +700,17 @@ def process_cancellation_rejection(message_key):
         order.save()
 
 
-def _process_admin_cancellations(message, order):
+def _process_market_cancellations(message, previous_status, order):
+    """
+    Cancellations can arise due to:
+
+    1. the market triggering a cancellation from their side (trade_cancel); or
+    2. the broker requesting a cancellation (request_cancel); or
+    3. the order expiring once it reaches its expiration date
+
+    This function tries to determine the reason for the cancellation so that we can provide a more
+    descriptive status text, and show order state transitions that make logical sense.
+    """
     try:
         if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
             # Cancelled by administrator! Also cancel the order on our side.
@@ -705,6 +718,14 @@ def _process_admin_cancellations(message, order):
             logger.warning(
                 f"Order {order} has been cancelled by the market ({message})."
             )
+        elif order.status == MarketOrder.STATUS_CHOICES.cancelled:
+            if (
+                message.ExecType != ExecutionReport.EXEC_TYPE_CHOICES.cancelled
+                and previous_status != MarketOrder.STATUS_CHOICES.request_cancel
+            ):
+                # This cancellation is not in response to a request from the broker or client - must be an expiration
+                order.status = MarketOrder.STATUS_CHOICES.expired
+
     except TagNotFound:
         # Nothing to do
         pass
@@ -713,6 +734,9 @@ def _process_admin_cancellations(message, order):
 
 
 def _process_trade_corrections(message, order):
+    """
+    Process corrections to order price and quantity.
+    """
     try:
         if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_correct:
             # Order corrected! Use new price and quantity
@@ -740,21 +764,23 @@ def _process_trade_corrections(message, order):
     return order
 
 
-def _preserve_pending_orders(old_status, order):
-
-    if old_status == MarketOrder.STATUS_CHOICES.failed or (
-        old_status == MarketOrder.STATUS_CHOICES.request_cancel
-        and order.can_be_cancelled
-    ):
+def _preserve_pending_cancellations(message, previous_status, order):
+    """
+    Retain status of pending cancellations / failures so that they can be retried by Dramatiq actors if required.
+    """
+    if (
+        previous_status == MarketOrder.STATUS_CHOICES.failed
+        or previous_status == MarketOrder.STATUS_CHOICES.request_cancel
+    ) and order.can_be_cancelled:
         # (a) Either the Dramatiq task to process this order has failed; or
         #
         # (b) A cancellation has not been processed yet
         #
         # Set status back to what it was so that the Dramatiq task that has (hopefully?) been scheduled and is
         # waiting to execute can process it?
-        order.status = old_status
+        order.status = previous_status
         logger.warning(
-            f"Resetting status for {order} to '{old_status}' so that it can be retried."
+            f"Resetting status for {order} to '{previous_status}' so that it can be retried."
         )
 
     return order
@@ -780,6 +806,12 @@ def _update_market_order(message, order_id, client_id, security_id):
     try:
         order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
+        transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+
+        if transact_time < order.transact_time:
+            # Order has been updated more recently than this ExecutionReport
+            return
+
         quantity_filled = order.quantity_filled
         fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
@@ -789,7 +821,9 @@ def _update_market_order(message, order_id, client_id, security_id):
             # No ID available - ignore
             pass
 
-        old_status = order.status
+        previous_status = str(
+            order.status
+        )  # Make a copy of status by converting it to its string literal representation
 
         for field, value in fields.items():
             if value:
@@ -798,9 +832,9 @@ def _update_market_order(message, order_id, client_id, security_id):
 
                 setattr(order, field, value)
 
-        order = _process_admin_cancellations(message, order)
+        order = _process_market_cancellations(message, previous_status, order)
         order = _process_trade_corrections(message, order)
-        order = _preserve_pending_orders(old_status, order)
+        order = _preserve_pending_cancellations(message, previous_status, order)
 
         order.save()
         filled_change = Decimal(order.quantity_filled) - Decimal(quantity_filled)
@@ -825,6 +859,7 @@ def _create_historical_market_order(message, client_id, security_id):
     Create a historical market order from the provided execution report.
 
     Allows the system to keep track of orders that were placed by external systems for all registered Clients.
+
     :param message: An Execution Report (MsgType=8) FIX message
     :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.

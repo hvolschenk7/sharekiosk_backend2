@@ -7,6 +7,7 @@ from shutil import copyfile, move
 import coreapi
 import dramatiq
 import pytest
+import redis
 from django.utils import timezone
 from unsync import unsync
 from django.conf import settings
@@ -16,8 +17,11 @@ from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
+from dramatiq import rate_limits
+from dramatiq.rate_limits import backends
+
 from sharekiosk_backend.brokers.tests.factories import BrokerFactory
-from sharekiosk_backend.clickatell import tasks
+from sharekiosk_backend.clickatell import tasks as clickatell_tasks
 from sharekiosk_backend.clients.tests.factories import (
     IndividualClientFactory,
     IdentifierTypeFixtureFactory,
@@ -27,6 +31,8 @@ from sharekiosk_backend.clients.tests.factories import (
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 from sharekiosk_backend.registry.models import Holdings
 from sharekiosk_backend.registry.tests.factories import HoldingsFactory
+from sharekiosk_backend.users import tasks as user_tasks
+
 from .users.tests.factories import UserFactory, get_test_password
 from django.db.models.signals import post_save
 
@@ -78,11 +84,17 @@ def global_setup(request):
     # Don't send any text messages during testing
     disable_sms_sending()
 
+    # Don't try to throttle email sending
+    disable_email_throttling()
+
     # Don't perform any REST API calls
     disable_rest_api_actions()
 
     # Don't try to update registry client records
     disable_registry_updates()
+
+    # Don't try to submit messages via WTFIX
+    disable_redis_publishing()
 
     # Don't perform connection status checks during testing
     JavaScriptDisabler.disable_connection_status_checks()
@@ -115,8 +127,15 @@ def dummy_send_text_message(client, message):
 
 
 def disable_sms_sending():
-    tasks.send_text_message = dummy_send_text_message
-    tasks.send_text_message.send = dummy_send_text_message
+    clickatell_tasks.send_text_message = dummy_send_text_message
+    clickatell_tasks.send_text_message.send = dummy_send_text_message
+
+
+def disable_email_throttling():
+    backend = backends.redis.RedisBackend()
+    user_tasks.EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
+        backend, "email-mutex", limit=999, window=1
+    )
 
 
 def dummy_action(*args, **kwargs):
@@ -148,6 +167,10 @@ def disable_rest_api_actions():
 
 def disable_registry_updates():
     Client._update_registry_client_record = lambda x: None
+
+
+def disable_redis_publishing():
+    redis.Redis.publish = lambda x, y, z: 0
 
 
 class JavaScriptDisabler:

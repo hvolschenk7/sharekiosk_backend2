@@ -2,7 +2,7 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.12.0 (UNRELEASED)
+## v1.12.0 (UNRELEASED)  # NOTE: DISABLE SMS AND EMAIL SENDING FOR FIRST MARKET SYNC IN NEXT RELEASE !!!
 
 **Fixes**
 
@@ -21,7 +21,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   allow orders that are stuck in the 'pending' status to be approved again and re-submitted to the market.
 - Switch from parallel processing to sequential processing of selected FIX messages in various Dramatiq tasks (Resolves
   [#160](https://github.com/pallidus-fintech/sharekiosk_backend/issues/160), [#194](https://github.com/pallidus-fintech/sharekiosk_backend/issues/194)).
-- Prevent multiple emails from being sent concurrently (Resolves [#201](https://github.com/pallidus-fintech/sharekiosk_backend/issues/201)).
+- Prevent more than one email from being sent within any given 5-second window (Resolves [#201](https://github.com/pallidus-fintech/sharekiosk_backend/issues/201)).
 
 ## v1.11.3 (2019-08-15)
 
