@@ -711,24 +711,39 @@ def _process_market_cancellations(message, previous_status, order):
     This function tries to determine the reason for the cancellation so that we can provide a more
     descriptive status text, and show order state transitions that make logical sense.
     """
-    try:
-        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
-            # Cancelled by administrator! Also cancel the order on our side.
-            order.status = MarketOrder.STATUS_CHOICES.cancelled
-            logger.warning(
-                f"Order {order} has been cancelled by the market ({message})."
-            )
-        elif order.status == MarketOrder.STATUS_CHOICES.cancelled:
-            if (
-                message.ExecType != ExecutionReport.EXEC_TYPE_CHOICES.cancelled
-                and previous_status != MarketOrder.STATUS_CHOICES.request_cancel
-            ):
-                # This cancellation is not in response to a request from the broker or client - must be an expiration
-                order.status = MarketOrder.STATUS_CHOICES.expired
 
-    except TagNotFound:
-        # Nothing to do
-        pass
+    exec_type = message.get(Tag.ExecType, None)
+
+    if exec_type == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
+        # Cancelled by administrator! Also cancel the order on our side.
+        order.status = MarketOrder.STATUS_CHOICES.cancelled
+        logger.warning(f"Order {order} has been cancelled by the market ({message}).")
+
+    elif (
+        order.status == MarketOrder.STATUS_CHOICES.cancelled
+        and order.status != previous_status
+        and previous_status != MarketOrder.STATUS_CHOICES.expired
+    ):
+        # This is a new cancellation - find origin
+
+        is_cancellation_acknowledgement = (
+            exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cancelled
+        )  # Cancellation being acknowledged by market
+
+        cancel_was_requested = (
+            previous_status == MarketOrder.STATUS_CHOICES.request_cancel
+        )  # Cancellation was requested before
+
+        if not (is_cancellation_acknowledgement or cancel_was_requested):
+            # This cancellation is not in response to a request from the broker or client.
+            # It must be an expiration.
+
+            order.status = MarketOrder.STATUS_CHOICES.expired
+            logger.warning(
+                f"Order {order} has expired with full quantity remaining. Marking as 'expired'... ({message})."
+            )
+
+            # Implicit catch-all: just show order as 'cancelled.
 
     return order
 
@@ -768,16 +783,18 @@ def _preserve_pending_cancellations(message, previous_status, order):
     """
     Retain status of pending cancellations / failures so that they can be retried by Dramatiq actors if required.
     """
-    if (
-        previous_status == MarketOrder.STATUS_CHOICES.failed
-        or previous_status == MarketOrder.STATUS_CHOICES.request_cancel
-    ) and order.can_be_cancelled:
-        # (a) Either the Dramatiq task to process this order has failed; or
+    is_cancellation_pending = previous_status in [
+        MarketOrder.STATUS_CHOICES.failed,
+        MarketOrder.STATUS_CHOICES.request_cancel,
+    ]
+
+    if is_cancellation_pending and order.can_be_cancelled:
+        # (a) Either the Dramatiq task to process this order cancellation has failed; or
         #
         # (b) A cancellation has not been processed yet
         #
         # Set status back to what it was so that the Dramatiq task that has (hopefully?) been scheduled and is
-        # waiting to execute can process it?
+        # waiting to execute can process the cancellation?
         order.status = previous_status
         logger.warning(
             f"Resetting status for {order} to '{previous_status}' so that it can be retried."
@@ -832,9 +849,9 @@ def _update_market_order(message, order_id, client_id, security_id):
 
                 setattr(order, field, value)
 
+        order = _preserve_pending_cancellations(message, previous_status, order)
         order = _process_market_cancellations(message, previous_status, order)
         order = _process_trade_corrections(message, order)
-        order = _preserve_pending_cancellations(message, previous_status, order)
 
         order.save()
         filled_change = Decimal(order.quantity_filled) - Decimal(quantity_filled)
