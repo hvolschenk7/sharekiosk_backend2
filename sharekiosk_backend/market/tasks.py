@@ -711,12 +711,6 @@ def _process_market_cancellations(message, order):
             logger.warning(
                 f"Order {order} has been cancelled by the market ({message})."
             )
-        elif order.status == MarketOrder.STATUS_CHOICES.cancelled and Decimal(
-            order.quantity_filled
-        ) > Decimal(0.00):
-            # Order was cancelled after some shares had already matched - retain 'partially_filled' status to
-            # make reporting / filtering easier for end users
-            order.status = MarketOrder.STATUS_CHOICES.partially_filled
     except TagNotFound:
         # No execution type - ignore
         pass
