@@ -1,3 +1,4 @@
+import copy
 import logging
 import os
 import textwrap
@@ -798,7 +799,6 @@ def _update_market_order(message, order_id, client_id, security_id):
             # Order has been updated more recently than this ExecutionReport is for - ignore
             return
 
-        quantity_filled = order.quantity_filled
         fields = MarketOrder.get_field_defaults_from_fieldmap(message)
 
         try:
@@ -807,9 +807,8 @@ def _update_market_order(message, order_id, client_id, security_id):
             # No ID available - ignore
             pass
 
-        previous_status = str(
-            order.status
-        )  # Make a copy of status by converting it to its string literal representation
+        previous_status = copy.copy(order.status)
+        previous_quantity_filled = copy.copy(order.quantity_filled)
 
         for field, value in fields.items():
             if value:
@@ -823,7 +822,9 @@ def _update_market_order(message, order_id, client_id, security_id):
         order = _process_trade_corrections(message, order)
 
         order.save()
-        filled_change = Decimal(order.quantity_filled) - Decimal(quantity_filled)
+        filled_change = Decimal(order.quantity_filled) - Decimal(
+            previous_quantity_filled
+        )
 
     except MarketOrder.DoesNotExist:
         _create_historical_market_order(message, client_id, security_id)
