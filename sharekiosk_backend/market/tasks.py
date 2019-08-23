@@ -807,9 +807,11 @@ def _update_market_order(message, order_id, client_id, security_id):
             # No ID available - ignore
             pass
 
+        # Keep copies of current status for comparison later on
         previous_status = copy.copy(order.status)
         previous_quantity_filled = copy.copy(order.quantity_filled)
 
+        # Update order from message
         for field, value in fields.items():
             if value:
                 if field == "price":
@@ -817,6 +819,7 @@ def _update_market_order(message, order_id, client_id, security_id):
 
                 setattr(order, field, value)
 
+        # Post-process order to handle edge cases :(
         order = _preserve_pending_cancellations(message, previous_status, order)
         order = _process_market_cancellations(message, order)
         order = _process_trade_corrections(message, order)
@@ -826,19 +829,19 @@ def _update_market_order(message, order_id, client_id, security_id):
             previous_quantity_filled
         )
 
+        if filled_change > Decimal(0.00):
+            # Send SMS notifications as order is filled.
+            side = "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
+
+            tasks.send_text_message.send(
+                order.client.id,
+                f"{broker.name} service desk: you have {side} "
+                f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
+                f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
+            )
+
     except MarketOrder.DoesNotExist:
         _create_historical_market_order(message, client_id, security_id)
-
-    if filled_change > Decimal(0.00):
-        # Send SMS notifications as order is filled.
-        side = "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
-
-        tasks.send_text_message.send(
-            order.client.id,
-            f"{broker.name} service desk: you have {side} "
-            f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
-            f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
-        )
 
 
 def _create_historical_market_order(message, client_id, security_id):
