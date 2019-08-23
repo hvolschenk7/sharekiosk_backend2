@@ -702,48 +702,18 @@ def process_cancellation_rejection(message_key):
 
 def _process_market_cancellations(message, previous_status, order):
     """
-    Cancellations can arise due to:
-
-    1. the market triggering a cancellation from their side (trade_cancel); or
-    2. the broker requesting a cancellation (request_cancel); or
-    3. the order expiring once it reaches its expiration date
-
-    This function tries to determine the reason for the cancellation so that we can provide a more
-    descriptive status text, and show order state transitions that make logical sense.
+    Set order status to 'cancelled' if the market triggered a cancellation on their side (trade_cancel)
     """
-
-    exec_type = message.get(Tag.ExecType, None)
-
-    if exec_type == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
-        # Cancelled by administrator! Also cancel the order on our side.
-        order.status = MarketOrder.STATUS_CHOICES.cancelled
-        logger.warning(f"Order {order} has been cancelled by the market ({message}).")
-
-    elif (
-        order.status == MarketOrder.STATUS_CHOICES.cancelled
-        and order.status != previous_status
-        and previous_status != MarketOrder.STATUS_CHOICES.expired
-    ):
-        # This is a new cancellation - find origin
-
-        is_cancellation_acknowledgement = (
-            exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cancelled
-        )  # Cancellation being acknowledged by market
-
-        cancel_was_requested = (
-            previous_status == MarketOrder.STATUS_CHOICES.request_cancel
-        )  # Cancellation was requested before
-
-        if not (is_cancellation_acknowledgement or cancel_was_requested):
-            # This cancellation is not in response to a request from the broker or client.
-            # It must be an expiration.
-
-            order.status = MarketOrder.STATUS_CHOICES.expired
+    try:
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
+            # Cancelled by administrator! Also cancel the order on our side.
+            order.status = MarketOrder.STATUS_CHOICES.cancelled
             logger.warning(
-                f"Order {order} has expired with full quantity remaining. Marking as 'expired'... ({message})."
+                f"Order {order} has been cancelled by the market ({message})."
             )
-
-            # Implicit catch-all: just show order as 'cancelled.
+    except TagNotFound:
+        # No execution type - ignore
+        pass
 
     return order
 

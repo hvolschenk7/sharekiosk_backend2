@@ -2453,8 +2453,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             update_fields=update_fields,
         )
 
-        previous_status = self.change_tracker.saved_data.get("status", None)
-
         if self.change_tracker.saved_data in EMPTY_VALUES:
             #  Market order was just created
             if self.status == MarketOrder.STATUS_CHOICES.booked:
@@ -2480,7 +2478,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 #     )
                 # )
 
-        elif previous_status is not None and previous_status != self.status:
+        elif self.change_tracker.saved_data["status"] != self.status:
 
             # MarketOrder status has been changed
             if self.status in MarketOrder.INACTIVE_STATES:
@@ -2513,7 +2511,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         broker = connection.tenant
         ctx = {"broker": broker, "order": self}
 
-        if self.status == MarketOrder.STATUS_CHOICES.expired:
+        # TODO: Is there a better way of detecting order cancellations than using hard-coded text?
+        if self.status_text and "cancelled by market" in self.status_text.lower():
             # Order expired
             from sharekiosk_backend.clickatell import tasks
 
