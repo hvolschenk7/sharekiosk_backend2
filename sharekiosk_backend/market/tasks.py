@@ -366,7 +366,13 @@ def _update_market_depth(md_update_action, fields):
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
         # Update existing entry
-        md_entry = new_depth[position_no]
+        try:
+            md_entry = new_depth[position_no]
+        except IndexError:
+            # We clear the market depth when doing a full refresh (instead of filling it with zeros like the
+            # market seems to expect). So if we then receive a 'change', and the entry does not exist, we should
+            # be safely be able to just create it.
+            md_entry = MarketDataEntry()
         fields.pop("security")  # Security may never change
         for field, value in fields.items():
             setattr(md_entry, field, value)
