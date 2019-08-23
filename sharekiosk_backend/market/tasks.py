@@ -700,7 +700,7 @@ def process_cancellation_rejection(message_key):
         order.save()
 
 
-def _process_market_cancellations(message, previous_status, order):
+def _process_market_cancellations(message, order):
     """
     Set order status to 'cancelled' if the market triggered a cancellation on their side (trade_cancel)
     """
@@ -711,6 +711,12 @@ def _process_market_cancellations(message, previous_status, order):
             logger.warning(
                 f"Order {order} has been cancelled by the market ({message})."
             )
+        elif order.status == MarketOrder.STATUS_CHOICES.cancelled and Decimal(
+            order.quantity_filled
+        ) > Decimal(0.00):
+            # Order was cancelled after some shares had already matched - retain 'partially_filled' status to
+            # make reporting / filtering easier for end users
+            order.status = MarketOrder.STATUS_CHOICES.partially_filled
     except TagNotFound:
         # No execution type - ignore
         pass
@@ -792,11 +798,10 @@ def _update_market_order(message, order_id, client_id, security_id):
 
     try:
         order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
+        msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
 
-        transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
-
-        if transact_time < order.transact_time:
-            # Order has been updated more recently than this ExecutionReport
+        if order.transact_time > msg_transact_time:
+            # Order has been updated more recently than this ExecutionReport is for - ignore
             return
 
         quantity_filled = order.quantity_filled
@@ -820,7 +825,7 @@ def _update_market_order(message, order_id, client_id, security_id):
                 setattr(order, field, value)
 
         order = _preserve_pending_cancellations(message, previous_status, order)
-        order = _process_market_cancellations(message, previous_status, order)
+        order = _process_market_cancellations(message, order)
         order = _process_trade_corrections(message, order)
 
         order.save()
