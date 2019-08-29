@@ -264,20 +264,7 @@ def process_market_data_messages(redis_queue_key):
                     break
 
                 message = decoders.from_json(redis_.get(message_key))
-                security_id = str(message.SecurityID)
-
-                with transaction.atomic():
-                    if message.type == str(MsgType.MarketDataSnapshotFullRefresh):
-                        # Doing a full refresh - clear market depth
-                        MarketDataEntry.objects.filter(
-                            security_id=security_id,
-                            entry_type__in=[
-                                MarketDataEntry.TYPE_CHOICES.bid,
-                                MarketDataEntry.TYPE_CHOICES.offer,
-                            ],
-                        ).delete()
-
-                    _update_market_data_entries(message)
+                _update_market_data_entries(message)
 
     except RateLimitExceeded:
         # Another process is already processing the queue - don't retry
@@ -294,36 +281,38 @@ def _update_market_data_entries(message):
     security_id = str(message.SecurityID)
     md_entries = message[Tag.NoMDEntries]
 
-    for idx, fields in enumerate(
-        MarketDataEntry.get_field_defaults_from_fieldmap(message)
-    ):
+    is_full_refresh = message.type == str(MsgType.MarketDataSnapshotFullRefresh)
+    depth_cleared = False
 
-        entry_type = fields["entry_type"]
-        md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
+    with transaction.atomic():
+        for idx, fields in enumerate(
+            MarketDataEntry.get_field_defaults_from_fieldmap(message)
+        ):
 
-        if entry_type in [
-            MarketDataEntry.TYPE_CHOICES.bid,
-            MarketDataEntry.TYPE_CHOICES.offer,
-        ]:
-            _update_market_depth(md_update_action, fields)
-            continue
+            entry_type = fields["entry_type"]
+            md_update_action = MarketDataEntry.get_action_for_group(md_entries[idx])
 
-        if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
-            MarketDataEntry.objects.filter(
-                security_id=security_id, entry_type=entry_type
-            ).delete()
-        else:
-            # Always provide a default position_no so that we can enforce 'unique-together' constraints.
-            position_no = fields.pop("position_no", 0)
-            if position_no is None:
-                position_no = 0
+            if entry_type in [
+                MarketDataEntry.TYPE_CHOICES.bid,
+                MarketDataEntry.TYPE_CHOICES.offer,
+            ]:
+                if is_full_refresh and not depth_cleared:
+                    # Clear the market depth when we receive bids or offers as part of a full refresh.
+                    # The depth should be re-built from scratch as part of this MarketDataSnapshotFullRefresh message
+                    MarketDataEntry.objects.filter(
+                        security_id=security_id,
+                        entry_type__in=[
+                            MarketDataEntry.TYPE_CHOICES.bid,
+                            MarketDataEntry.TYPE_CHOICES.offer,
+                        ],
+                    ).delete()
 
-            MarketDataEntry.objects.update_or_create(
-                security_id=security_id,
-                entry_type=entry_type,
-                position_no=position_no,
-                defaults=fields,
-            )
+                    depth_cleared = True
+
+                _update_market_depth(md_update_action, fields)
+
+            else:
+                _update_market_data_entry(md_update_action, fields)
 
 
 def _update_market_depth(md_update_action, fields):
@@ -366,13 +355,7 @@ def _update_market_depth(md_update_action, fields):
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
         # Update existing entry
-        try:
-            md_entry = new_depth[position_no]
-        except IndexError:
-            # We clear the market depth when doing a full refresh (instead of filling it with zeros like the
-            # market seems to expect). So if we then receive a 'change', and the entry does not exist, it should
-            # be safe to just create it as required.
-            md_entry = MarketDataEntry()
+        md_entry = new_depth[position_no]
         fields.pop("security")  # Security may never change
         for field, value in fields.items():
             setattr(md_entry, field, value)
@@ -381,6 +364,29 @@ def _update_market_depth(md_update_action, fields):
 
     else:
         raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
+
+
+def _update_market_data_entry(md_update_action, fields):
+
+    security_id = fields["security"].id
+    entry_type = fields["entry_type"]
+
+    if md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.delete:
+        MarketDataEntry.objects.filter(
+            security_id=security_id, entry_type=entry_type
+        ).delete()
+    else:
+        # Always provide a default position_no so that we can enforce 'unique-together' constraints.
+        position_no = fields.pop("position_no", 0)
+        if position_no is None:
+            position_no = 0
+
+        MarketDataEntry.objects.update_or_create(
+            security_id=security_id,
+            entry_type=entry_type,
+            position_no=position_no,
+            defaults=fields,
+        )
 
 
 @dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
