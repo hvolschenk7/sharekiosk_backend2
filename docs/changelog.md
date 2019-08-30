@@ -11,6 +11,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Format auto-approve thresholds to two decimal places in approval emails.
 - Add custom version of [django_dramatiq](https://github.com/Bogdanp/django_dramatiq) with more filter options for
   finding Dramatiq Tasks in the admin interface.
+- Display date of last fill / partial fill on contract notes instead of the order's `transact_time` (Fixes [#294](https://github.com/pallidus-fintech/sharekiosk-portal/issues/294)).
 
 **Enhancements**
 

@@ -1428,9 +1428,19 @@ class ContractNoteViewV1(APIView, ContextMixin):
         else:
             total_value = trade_value + fee_breakdown["total"][1]
 
+        # Determine the last fill / partial fill that took place for this order
+        # We don't handle any 'DoesNotExists' exceptions as it is assumed that every order that we can
+        # request a contract note for will have at least one partial fill.
+        last_trade_date = (
+            self.order.execution_reports.order_by("transact_time")
+            .values_list("transact_time", flat=True)
+            .last()
+        )
+
         self.extra_context = {
             "broker": connection.tenant,
             "order": self.order,
+            "last_trade_date": last_trade_date,
             "fees": fee_breakdown,
             "trade_value": trade_value,
             "total_value": total_value,
