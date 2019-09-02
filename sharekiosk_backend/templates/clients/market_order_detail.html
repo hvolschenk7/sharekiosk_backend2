@@ -37,11 +37,11 @@
             </tr>
             <tr>
                 <td width="50%">Order term</td>
-                <td width="50%">{% if object.order_term == 1 %}One day{% else %}{{ object.order_term }} days{% endif %}</td>
+                <td width="50%">{{ object.get_good_till_date_display|default:"Unknown" }}</td>
             </tr>
             <tr>
                 <td width="50%">Expire date</td>
-                <td width="50%">{{ object.expire_date|date:"D, N j, Y" }}</td>
+                <td width="50%">{{ object.expire_date|date:"D, N j, Y"|default:"Unknown" }}</td>
             </tr>
             <tr>
                 <td width="50%">Last transaction time</td>

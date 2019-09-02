@@ -18,7 +18,6 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.encoding import force_text
 from django.utils.functional import cached_property
-from django.utils.timezone import now
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
@@ -1908,7 +1907,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     )
 
     GOOD_TILL_DATE_CHOICES = Choices(
-        ("0", "day", _("Good for today")),
+        ("0", "day", _("Good for one day")),
         ("7", "one_week", _("Good for one week")),
         ("14", "two_weeks", _("Good for two weeks")),
     )
@@ -2064,23 +2063,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         return fees
 
-    @property
-    def order_term(self):
-        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
-            return 1
-        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
-            try:
-                start_date = self.start_date.date()
-            except AttributeError:
-                # Start date not assigned by exchange yet, default to creation date in the interim.
-                start_date = self.created.date()
-
-            return (self.expire_date - start_date).days
-        else:
-            raise NotImplementedError(
-                f"Don't know how to determine order_term from time in force code '{self.time_in_force}'."
-            )
-
     @classmethod
     def submit(cls, order_id, broker_rep_registry_id=None):
         """
@@ -2105,7 +2087,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 if current_user:
                     order.status_text += f" by {current_user}"
 
-                order.transact_time = now()
+                order.transact_time = timezone.now()
                 order.save()
 
             else:
@@ -2181,7 +2163,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if current_user:
                 order.status_text += f" by {current_user}"
 
-            order.transact_time = now()
+            order.transact_time = timezone.now()
             order.save()
 
             if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
@@ -2223,7 +2205,30 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             return message
 
-    def set_good_till_date(self, good_till_date=None):
+    def get_good_till_date_display(self) -> str:
+        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            return self.GOOD_TILL_DATE_CHOICES[self.time_in_force]
+
+        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            try:
+                start_date = self.start_date.date()
+            except AttributeError:
+                # Start date not assigned by exchange yet, default to creation date in the interim.
+                start_date = self.created.date()
+
+            try:
+                return self.GOOD_TILL_DATE_CHOICES[
+                    str((self.expire_date - start_date).days)
+                ]
+            except (TypeError, LookupError):
+                # expire_date not available or unknown good till date choice
+                return None
+        else:
+            raise NotImplementedError(
+                f"Don't know how to determine good till date display from time in force code '{self.time_in_force}'."
+            )
+
+    def set_order_expiration(self, good_till_date=None):
         if good_till_date is None:
             good_till_date = MarketOrder.GOOD_TILL_DATE_CHOICES.two_weeks
 
@@ -2232,7 +2237,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         else:
             self.time_in_force = MarketOrder.TIME_IN_FORCE_CHOICES.till_date
 
-        self.expire_date = (now() + datetime.timedelta(days=int(good_till_date))).date()
+        self.expire_date = (
+            self.start_date + datetime.timedelta(days=int(good_till_date))
+        ).date()
 
     def generate_fix_message(self, msg_type):
         fix_msg = super().generate_fix_message(msg_type)
