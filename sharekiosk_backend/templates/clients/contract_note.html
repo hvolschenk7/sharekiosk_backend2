@@ -88,7 +88,7 @@
                             <span class="font-weight-bold">Trade date:</span>
                         </td>
                         <td>
-                            {{ order.transact_time|date:"M d, Y"  }}
+                            {{ last_trade_date|date:"M d, Y"  }}
                         </td>
                     </tr>
                     <tr>
@@ -167,7 +167,7 @@
       </tr>
       <tr class="font-italic">
         <td>Settlement date</td>
-        <td class="text-right">{{ order.transact_time|date:"M d, Y" }}</td>
+        <td class="text-right">{{ last_trade_date|date:"M d, Y" }}</td>
       </tr>
     </tbody>
   </table>
