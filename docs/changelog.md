@@ -9,6 +9,10 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Remove the remainder of the legacy Zanibal objects.
 - Fix merge conflict: duplicate `_send_team_manual_approval_required_notification` method.
 - Format auto-approve thresholds to two decimal places in approval emails.
+- Handle `TypeError` that would occur when trying to determine the 'good till date' value for a `MarketOrder` if the
+  `expire_date` had not been set for that order.
+ - Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
+  a new `MarketOrder`.
 - Add custom version of [django_dramatiq](https://github.com/Bogdanp/django_dramatiq) with more filter options for
   finding Dramatiq Tasks in the admin interface.
 
