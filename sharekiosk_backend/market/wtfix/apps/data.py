@@ -1,6 +1,7 @@
 import redis
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.conf import settings as wtfix_settings
@@ -192,3 +193,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         self.send(request_msg)  # Non-blocking send
+
+
+class MarketDataRedisPubSubApp(RedisPubSubApp):
+    """
+    Creates a Redis channel for sending messages to the Market Data Server
+    """
+
+    SEND_CHANNEL = f"channel:send:{MarketDataServerApp.name}"

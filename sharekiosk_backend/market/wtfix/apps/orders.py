@@ -3,6 +3,7 @@ import logging
 import redis
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
+from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.conf import settings as wtfix_settings
@@ -113,3 +114,11 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
     async def send_trade_capture_report_request(self, req_id=None):
         request_msg = trade_capture_report_request_message_factory(req_id=req_id)
         self.send(request_msg)  # Non-blocking send
+
+
+class OrderManagementRedisPubSubApp(RedisPubSubApp):
+    """
+    Creates a Redis channel for sending messages to the Order Management Server
+    """
+
+    SEND_CHANNEL = f"channel:send:{OrderManagementServerApp.name}"

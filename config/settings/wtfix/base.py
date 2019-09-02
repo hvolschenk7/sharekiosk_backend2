@@ -52,7 +52,7 @@ MARKET_DATA_SETTINGS = {
     "PIPELINE_APPS": [
         "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
         "sharekiosk_backend.market.wtfix.apps.data.MarketDataServerApp",
-        "wtfix.apps.brokers.RedisPubSubApp",
+        "sharekiosk_backend.market.wtfix.apps.data.MarketDataRedisPubSubApp",
         "wtfix.apps.admin.HeartbeatApp",
         "sharekiosk_backend.market.wtfix.apps.admin.ArgoAuthenticationApp",
         "wtfix.apps.admin.SeqNumManagerApp",
@@ -105,7 +105,7 @@ ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
     "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementServerApp",
-    "wtfix.apps.brokers.RedisPubSubApp",
+    "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementRedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",
     "sharekiosk_backend.market.wtfix.apps.admin.ArgoAuthenticationApp",
     "wtfix.apps.admin.SeqNumManagerApp",

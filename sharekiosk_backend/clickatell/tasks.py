@@ -38,7 +38,10 @@ def send_text_message(client_id, message):
     except IndexError:
         message_errors = {}
 
-    if data["errorCode"] is not None or message_errors.get("accepted", False) is False:
+    if (
+        data.get("errorCode", None) is not None
+        or message_errors.get("accepted", False) is False
+    ):
         raise MessageSendException(
             number,
             data.get("errorCode", message_errors.get("errorCode", None)),

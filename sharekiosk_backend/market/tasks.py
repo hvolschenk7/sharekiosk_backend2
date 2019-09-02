@@ -17,7 +17,6 @@ from dramatiq import RateLimitExceeded
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
-from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.conf import settings as wtfix_settings
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
@@ -38,6 +37,8 @@ from sharekiosk_backend.market.models import (
     MarketDataEntry,
 )
 from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
+from sharekiosk_backend.market.wtfix.apps.data import MarketDataRedisPubSubApp
+from sharekiosk_backend.market.wtfix.apps.orders import OrderManagementRedisPubSubApp
 from sharekiosk_backend.market.wtfix.message.data import (
     historical_market_data_request_message_factory,
     market_data_request_message_factory,
@@ -166,7 +167,9 @@ def _submit_historical_market_data_request(
     )
 
     redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-    return redis_.publish(RedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg))
+    return redis_.publish(
+        MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
+    )
 
 
 def _submit_market_data_request(security_id):
@@ -175,7 +178,9 @@ def _submit_market_data_request(security_id):
     )
 
     redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-    return redis_.publish(RedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg))
+    return redis_.publish(
+        MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
+    )
 
 
 # TODO: Update to use bulk update once django 2.2 is released.
@@ -498,7 +503,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
         redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         num_subscribers = redis_.publish(
-            RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+            OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
 
         localtime = timezone.localtime()
@@ -567,7 +572,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
         redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         num_subscribers = redis_.publish(
-            RedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+            OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
 
         localtime = timezone.localtime()
@@ -800,8 +805,6 @@ def _update_market_order(message, order_id, client_id, security_id):
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
     broker = Broker.objects.filter().first()
     broker.activate()
-
-    filled_change = Decimal(0.00)
 
     try:
         order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)

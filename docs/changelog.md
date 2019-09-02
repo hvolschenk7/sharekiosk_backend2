@@ -11,11 +11,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Format auto-approve thresholds to two decimal places in approval emails.
 - Handle `TypeError` that would occur when trying to determine the 'good till date' value for a `MarketOrder` if the
   `expire_date` had not been set for that order.
- - Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
+- Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
   a new `MarketOrder`.
 - Add custom version of [django_dramatiq](https://github.com/Bogdanp/django_dramatiq) with more filter options for
   finding Dramatiq Tasks in the admin interface.
 - Display date of last fill / partial fill on contract notes instead of the order's `transact_time` (Fixes [#294](https://github.com/pallidus-fintech/sharekiosk-portal/issues/294)).
+- Fix amount of shares that remain locked after a partially filled order is cancelled and before the next registry
+  sync occurs (Fixes [#204](https://github.com/pallidus-fintech/sharekiosk_backend/issues/204)).
 
 **Enhancements**
 
