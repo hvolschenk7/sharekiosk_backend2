@@ -43,6 +43,7 @@ from ...clients.models import (
     Bank,
     Document,
     DocumentType,
+    MarketOrder,
 )
 from ...core.api.serializers import (
     FlatJSONSerializer,
@@ -966,7 +967,6 @@ class MarketOrderListSerializerV1(serializers.ModelSerializer):
             "price",
             "status",
             "start_date",
-            "order_term",
         )
 
     def to_representation(self, instance):
@@ -1014,12 +1014,19 @@ class MarketOrderSerializerV1(
         ret = super()._to_internal_value_pre(data)
 
         # Set order term if not specified
-        term = ret.get("term", None)
-        if term is not None:
+        if (
+            ret.setdefault(
+                "good_till_date", MarketOrder.GOOD_TILL_DATE_CHOICES.two_weeks
+            )
+            == MarketOrder.GOOD_TILL_DATE_CHOICES.day
+        ):
+            ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.day
+        else:
             ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date
-            ret["expire_date"] = (
-                timezone.now() + datetime.timedelta(days=int(ret["term"]))
-            ).date()
+
+        ret["expire_date"] = (
+            timezone.now() + datetime.timedelta(days=int(ret["good_till_date"]))
+        ).date()
 
         ret["client"] = Client.objects.values_list("id", flat=True).get(
             account_id=ret["account_id"]
@@ -1032,10 +1039,7 @@ class MarketOrderSerializerV1(
         ret["account_id"] = instance.client.account_id
         del ret["client"]
 
-        if instance.order_term == 1:
-            ret["order_term"] = "One day"
-        else:
-            ret["order_term"] = f"{instance.order_term} days"
+        ret["good_till_date"] = instance.get_good_till_date_display()
 
         ret["security_desc"] = instance.security.security_desc
         ret["trade_value_estimate"] = instance.trade_value_estimate
