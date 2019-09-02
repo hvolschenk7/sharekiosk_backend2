@@ -2207,9 +2207,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def get_good_till_date_display(self) -> str:
         if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+            # GOOD_TILL_DATE_CHOICES and TIME_IN_FORCE_CHOICES just happen to be equivalent for
+            # orders that are only good for one day - use this coincidence to lookup the display value
             return self.GOOD_TILL_DATE_CHOICES[self.time_in_force]
 
         elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+            # Need to determine the number of days that the order is valid for in order to determine
+            # which 'good till date' option was used to create the order.
             try:
                 start_date = self.start_date.date()
             except AttributeError:
@@ -2221,7 +2225,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     str((self.expire_date - start_date).days)
                 ]
             except (TypeError, LookupError):
-                # expire_date not available or unknown good till date choice
+                # expire_date not available or unknown good till date choice.
+                # Return 'None' so that Django form or API consumer can decide how to render the empty value themselves
                 return None
         else:
             raise NotImplementedError(
@@ -2229,6 +2234,12 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             )
 
     def set_order_expiration(self, good_till_date=None):
+        """
+        Dynamically set the `time_in_force` and `expire_date` values for this order.
+
+        :param good_till_date: The 'good till date' option that was selected for this order.
+        :return: None
+        """
         if good_till_date is None:
             good_till_date = MarketOrder.GOOD_TILL_DATE_CHOICES.two_weeks
 
