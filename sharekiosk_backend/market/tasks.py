@@ -116,7 +116,6 @@ def process_security_definition_messages(redis_queue_key):
     (MsgType "d") keys in the MessageStore.
     """
     try:
-
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
@@ -145,9 +144,9 @@ def process_security_definition_messages(redis_queue_key):
                             f"Submission of historical and current market data request for '{security_id}' failed: "
                             f"No subscribers available."
                         )
-    except RateLimitExceeded:
-        # Another process is already processing the queue - don't retry
-        return
+    except RateLimitExceeded as e:
+        # Another process is already processing the queue - re-queue
+        raise e
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -195,7 +194,6 @@ def process_historical_market_data_messages(redis_queue_key):
     """
 
     try:
-
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
@@ -233,9 +231,9 @@ def process_historical_market_data_messages(redis_queue_key):
                                     f"Could not save save market data history using fields {fields}: {e}."
                                 )
 
-    except RateLimitExceeded:
-        # Another process is already processing the queue - don't retry
-        return
+    except RateLimitExceeded as e:
+        # Another process is already processing the queue - re-queue
+        raise e
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -256,7 +254,6 @@ def process_market_data_messages(redis_queue_key):
     Incremental ("X") refresh FIX messages
     """
     try:
-
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
@@ -271,9 +268,9 @@ def process_market_data_messages(redis_queue_key):
                 message = decoders.from_json(redis_.get(message_key))
                 _update_market_data_entries(message)
 
-    except RateLimitExceeded:
-        # Another process is already processing the queue - don't retry
-        return
+    except RateLimitExceeded as e:
+        # Another process is already processing the queue - re-queue
+        raise e
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -398,7 +395,6 @@ def _update_market_data_entry(md_update_action, fields):
 def process_security_trading_status_messages(redis_queue_key):
 
     try:
-
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
@@ -418,9 +414,9 @@ def process_security_trading_status_messages(redis_queue_key):
                     security__id=security_id, defaults=fields
                 )
 
-    except RateLimitExceeded:
-        # Another process is already processing the queue - don't retry
-        return
+    except RateLimitExceeded as e:
+        # Another process is already processing the queue - re-queue
+        raise e
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -629,7 +625,6 @@ def process_execution_report_messages(redis_queue_key):
     (MsgType "8") from the MessageStore to be processed.
     """
     try:
-
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
@@ -678,9 +673,9 @@ def process_execution_report_messages(redis_queue_key):
                     # Update market order from execution report.
                     _update_market_order(message, order_id, client_id, security_id)
 
-    except RateLimitExceeded:
-        # Another process is already processing the queue - don't retry
-        return
+    except RateLimitExceeded as e:
+        # Another process is already processing the queue - re-queue
+        raise e
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
