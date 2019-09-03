@@ -10,8 +10,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Format auto-approve thresholds to two decimal places in approval emails.
 - Handle `TypeError` that would occur when trying to determine the 'good till date' value for a `MarketOrder` if the
   `expire_date` had not been set for that order.
- - Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
+- Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
   a new `MarketOrder`.
+- Fix errors that would occur when sending text messages due to some undocumented changes to the Clickatell APIs (Fixes [#208](https://github.com/pallidus-fintech/sharekiosk_backend/issues/208)).
 
 ## v1.11.3 (2019-08-15)
 
