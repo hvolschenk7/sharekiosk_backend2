@@ -33,6 +33,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Workaround: add 1-second delay to `clients.tasks.send_contract_note()` to allow time for WTFIX to create the `Fee`s
   that are related to an order when the order is updated in the database. Reduces 'No fees exist for order...'
   exceptions reported in Sentry.
+- Added All Users report.
+- Added date format hint to various reports.
 
 ## v1.11.3 (2019-08-15)
 
