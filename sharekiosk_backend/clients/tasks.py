@@ -44,9 +44,17 @@ def send_contract_note(order_id, broker_id=None):
     else:
         total_value = trade_value + Decimal(fee_breakdown["total"][1])
 
+    # Determine the last fill / partial fill that took place for this order
+    last_trade_date = (
+        order.order.execution_reports.order_by("transact_time")
+        .values_list("transact_time", flat=True)
+        .last()
+    )
+
     ctx = {
         "broker": broker,
         "order": order,
+        "last_trade_date": last_trade_date,
         "fees": fee_breakdown,
         "trade_value": trade_value,
         "total_value": total_value,
