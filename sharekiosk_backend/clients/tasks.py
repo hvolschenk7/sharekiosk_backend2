@@ -46,7 +46,7 @@ def send_contract_note(order_id, broker_id=None):
 
     # Determine the last fill / partial fill that took place for this order
     last_trade_date = (
-        order.order.execution_reports.order_by("transact_time")
+        order.execution_reports.order_by("transact_time")
         .values_list("transact_time", flat=True)
         .last()
     )
