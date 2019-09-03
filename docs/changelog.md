@@ -18,6 +18,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Display date of last fill / partial fill on contract notes instead of the order's `transact_time` (Fixes [#294](https://github.com/pallidus-fintech/sharekiosk-portal/issues/294)).
 - Fix amount of shares that remain locked after a partially filled order is cancelled and before the next registry
   sync occurs (Fixes [#204](https://github.com/pallidus-fintech/sharekiosk_backend/issues/204)).
+- Fix errors that would occur when sending text messages due to some undocumented changes to the Clickatell APIs (Fixes [#208](https://github.com/pallidus-fintech/sharekiosk_backend/issues/208)).
 - Update office address displayed on client contact notes.
 - Add missing VAT number fields to client detail view for Companies / Trusts (Fixes [#211](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
 
