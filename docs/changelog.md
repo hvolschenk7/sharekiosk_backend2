@@ -34,6 +34,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   exceptions reported in Sentry.
 - Added All Users report.
 - Added date format hint to various reports.
+- Added client's middle name to various reports.
 
 ## v1.11.3 (2019-08-15)
 
