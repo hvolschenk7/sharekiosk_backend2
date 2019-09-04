@@ -13,8 +13,11 @@ from sharekiosk_backend.comments.models import WorkflowComment
 
 logger = logging.getLogger(__name__)
 
+TEXT_SEND_TIMEOUT = 30_000  # 30 seconds
 
-@dramatiq.actor(max_retries=8, time_limit=30_000)
+
+# Give up after 63.75 minutes. Timeout after 30 seconds.
+@dramatiq.actor(max_retries=8, time_limit=TEXT_SEND_TIMEOUT)
 def send_text_message(client_id, message):
 
     if not settings.CLICKATELL_API_KEY:

@@ -15,11 +15,12 @@ logger = logging.getLogger(__name__)
 
 backend = backends.redis.RedisBackend()
 EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
-    backend, "email-mutex", limit=1, window=5
+    backend, "email-mutex", limit=1, window=5  # 1 email every 5 seconds
 )
 
 
-@dramatiq.actor(max_retries=8, time_limit=30_000)
+# Try up to 16 times up to 5 minutes apart for a total of 62.75 minutes. Timeout if not successful in 30 seconds
+@dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def send_mail(key: str):
     """
     Based on DefaultAccountAdapter.render_email. Instantiates and sends an email message asynchronously based on the

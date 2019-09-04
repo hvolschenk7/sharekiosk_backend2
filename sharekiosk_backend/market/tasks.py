@@ -48,7 +48,8 @@ from sharekiosk_backend.market.wtfix.protocol import argo
 logger = logging.getLogger(__name__)
 
 
-FIX_MSG_SAVE_TIMEOUT = EMAIL_SEND_TIMEOUT = 300_000  # 5 minutes
+FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
+EMAIL_SEND_TIMEOUT = 30_000  # 30 seconds
 
 backend = backends.redis.RedisBackend()
 DISTRIBUTED_MUTEXES = {}
@@ -107,7 +108,8 @@ def check_oms_connection():
 
 # TODO: Update to use bulk update once django 2.2 is released.
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_security_definition_messages(redis_queue_key):
     """
     Saves security information from a Security Definition messages to the database.
@@ -184,7 +186,8 @@ def _submit_market_data_request(security_id):
 
 # TODO: Update to use bulk update once django 2.2 is released.
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_historical_market_data_messages(redis_queue_key):
     """
     Saves historical market data for a Market Data Snapshot Full Refresh message to the database.
@@ -244,7 +247,8 @@ def process_historical_market_data_messages(redis_queue_key):
         raise e
 
 
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_market_data_messages(redis_queue_key):
     """
     Saves market data entries for Market Data Snapshot Full Refresh messages to the database.
@@ -391,7 +395,8 @@ def _update_market_data_entry(md_update_action, fields):
         )
 
 
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_security_trading_status_messages(redis_queue_key):
 
     try:
@@ -427,7 +432,8 @@ def process_security_trading_status_messages(redis_queue_key):
         raise e
 
 
-@dramatiq.actor(time_limit=EMAIL_SEND_TIMEOUT)
+# Try up to 16 times up to 5 minutes apart for a total of 62.75 minutes. Timeout if not successful in 30 seconds
+@dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def distribute_exchange_news_notification_emails(message_key):
 
     redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
@@ -616,7 +622,8 @@ def validate_client_id_from_message(message):
     return client_id
 
 
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_execution_report_messages(redis_queue_key):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
@@ -686,7 +693,8 @@ def process_execution_report_messages(redis_queue_key):
         raise e
 
 
-@dramatiq.actor(max_retries=3, time_limit=FIX_MSG_SAVE_TIMEOUT)
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_cancellation_rejection(message_key):
     """
     Process a cancellation request rejection.
