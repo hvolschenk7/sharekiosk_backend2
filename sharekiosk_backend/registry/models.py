@@ -293,7 +293,7 @@ class Holdings(TimeStampedModel):
             status__in=MarketOrder.INACTIVE_STATES,
         )
 
-        inactive_sells.filter(
+        inactive_sells = inactive_sells.filter(
             Q(created__gte=self.last_update_time)
             | Q(transact_time__gte=self.last_update_time)
         )
@@ -340,7 +340,7 @@ class Holdings(TimeStampedModel):
             status__in=MarketOrder.INACTIVE_STATES,
         )
 
-        inactive_buys.filter(
+        inactive_buys = inactive_buys.filter(
             Q(created__gte=self.last_update_time)
             | Q(transact_time__gte=self.last_update_time)
         )
