@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Sum, Min
+from django.db.models import Sum, Min, Q
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -291,7 +291,11 @@ class Holdings(TimeStampedModel):
             side=MarketOrder.SIDE_CHOICES.sell,
             security_id=self.security_id,
             status__in=MarketOrder.INACTIVE_STATES,
-            created__gte=self.last_update_time,
+        )
+
+        inactive_sells.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(transact_time__gte=self.last_update_time)
         )
 
         total_released = Decimal(0.00)
@@ -334,7 +338,11 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             status__in=MarketOrder.INACTIVE_STATES,
-            created__gte=self.last_update_time,
+        )
+
+        inactive_buys.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(transact_time__gte=self.last_update_time)
         )
 
         total_released = Decimal(0.00)
