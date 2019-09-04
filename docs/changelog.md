@@ -2,7 +2,7 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.12.0 (UNRELEASED)  # NOTE: DISABLE SMS AND EMAIL SENDING FOR FIRST MARKET SYNC IN NEXT RELEASE. ALSO FLUSH REDIS CACHES IN PRODUCTION !!!
+## v1.12.0 (2019-09-04)
 
 **Fixes**
 
