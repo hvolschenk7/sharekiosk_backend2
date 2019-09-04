@@ -21,6 +21,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix errors that would occur when sending text messages due to some undocumented changes to the Clickatell APIs (Fixes [#208](https://github.com/pallidus-fintech/sharekiosk_backend/issues/208)).
 - Update office address displayed on client contact notes.
 - Add missing VAT number fields to client detail view for Companies / Trusts (Fixes [#211](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
+- Fix 'None' client names in reports where client middle name was missing (Fixes [#213](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
 
 **Enhancements**
 
