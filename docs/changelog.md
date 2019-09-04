@@ -32,7 +32,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Switch from parallel processing to sequential processing of selected FIX messages in various Dramatiq tasks (Resolves
   [#160](https://github.com/pallidus-fintech/sharekiosk_backend/issues/160), [#194](https://github.com/pallidus-fintech/sharekiosk_backend/issues/194)).
 - Prevent more than one email from being sent within any given 5-second window (Resolves [#201](https://github.com/pallidus-fintech/sharekiosk_backend/issues/201)).
-- Workaround: add 1-second delay to `clients.tasks.send_contract_note()` to allow time for WTFIX to create the `Fee`s
+- Workaround: add 30-second delay to `clients.tasks.send_contract_note()` to allow time for WTFIX to create the `Fee`s
   that are related to an order when the order is updated in the database. Reduces 'No fees exist for order...'
   exceptions reported in Sentry.
 - Added All Users report.
