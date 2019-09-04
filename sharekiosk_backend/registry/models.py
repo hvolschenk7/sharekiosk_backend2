@@ -175,12 +175,12 @@ class Holdings(TimeStampedModel):
         if self.is_security:
             return (
                 self._get_locked_shares_unsynced_sells()
-                - self._get_recently_cancelled_sells_quantity_shares()
+                - self._get_recently_inactive_sells_quantity_shares()
             )
         else:
             return (
                 self._get_locked_cash_unsynced_buys()
-                - self._get_recently_cancelled_buys_quantity_cash()
+                - self._get_recently_inactive_buys_quantity_cash()
             )
 
     @classmethod
@@ -266,54 +266,45 @@ class Holdings(TimeStampedModel):
         """
         from sharekiosk_backend.clients.models import MarketOrder
 
-        new_sells = MarketOrder.objects.filter(
+        unsynced_sells_quantity = MarketOrder.objects.filter(
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             security_id=self.security_id,
+            created__gte=self.last_update_time,
+        ).aggregate(Sum("quantity"))["quantity__sum"]
+
+        return (
+            Decimal(0.00)
+            if unsynced_sells_quantity is None
+            else unsynced_sells_quantity
         )
 
-        new_sells = new_sells.filter(
-            Q(created__gte=self.last_update_time)
-            | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
-        )
-
-        if new_sells.count() == 0:
-            return Decimal(0.00)
-
-        total_locked = Decimal(0.00)
-        for new_sell in new_sells:
-
-            if new_sell.status in MarketOrder.INACTIVE_STATES:
-                # Inactive state: pro-rate quantity_filled
-                total_locked += new_sell.quantity_filled
-
-            else:
-                # Active: lock all of quantity
-                total_locked += new_sell.quantity
-
-        return total_locked
-
-    def _get_recently_cancelled_sells_quantity_shares(self):
+    def _get_recently_inactive_sells_quantity_shares(self):
         """
         :return: The quantity of shares that can be released due to orders that have been cancelled since we last
         pulled holdings.
         """
         from sharekiosk_backend.clients.models import MarketOrder
 
-        cancelled_sells = MarketOrder.objects.filter(
+        inactive_sells = MarketOrder.objects.filter(
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             security_id=self.security_id,
-            status=MarketOrder.STATUS_CHOICES.cancelled,
-            transact_time__gte=self.last_update_time,
+            status__in=MarketOrder.INACTIVE_STATES,
         )
 
-        if cancelled_sells.count() == 0:
-            return Decimal(0.00)
+        inactive_sells = inactive_sells.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(transact_time__gte=self.last_update_time)
+        )
 
         total_released = Decimal(0.00)
-        for cancelled_sell in cancelled_sells:
-            total_released += cancelled_sell.quantity - cancelled_sell.quantity_filled
+        for inactive_sell in inactive_sells:
+            total_filled = inactive_sell.execution_reports.aggregate(
+                Sum("last_quantity")
+            )["last_quantity__sum"] or Decimal(0.00)
+
+            total_released += inactive_sell.quantity - total_filled
 
         return total_released
 
@@ -323,70 +314,50 @@ class Holdings(TimeStampedModel):
         """
         from sharekiosk_backend.clients.models import MarketOrder
 
-        new_buys = MarketOrder.objects.filter(
-            client__account_id=self.account_id, side=MarketOrder.SIDE_CHOICES.buy
+        unsynced_buys = MarketOrder.objects.filter(
+            client__account_id=self.account_id,
+            side=MarketOrder.SIDE_CHOICES.buy,
+            created__gte=self.last_update_time,
         )
-
-        new_buys = new_buys.filter(
-            Q(created__gte=self.last_update_time)
-            | Q(status__in=MarketOrder.UN_SUBMITTED_STATES)
-        )
-
-        if new_buys.count() == 0:
-            return Decimal(0.00)
 
         total_locked = Decimal(0.00)
-        for new_buy in new_buys:
-
-            if new_buy.status in MarketOrder.INACTIVE_STATES:
-                # Inactive state: pro-rate quantity_filled
-                total_locked += new_buy.trade_value_estimate * (
-                    new_buy.quantity_filled / new_buy.quantity
-                )
-
-            else:
-                # Active: lock all of quantity
-                total_locked += new_buy.trade_value_estimate
+        for unsynced_buy in unsynced_buys:
+            total_locked += unsynced_buy.trade_value_estimate
 
         return total_locked
 
-    def _get_recently_cancelled_buys_quantity_cash(self):
+    def _get_recently_inactive_buys_quantity_cash(self):
         """
         :return: The amount of cash that can be released due to orders that have been cancelled since we last
         pulled holdings.
         """
         from sharekiosk_backend.clients.models import MarketOrder
-        from sharekiosk_backend.market.models_import_conflicts import (
-            ExecutionReport,
-            Fee,
-        )
+        from sharekiosk_backend.market.models_import_conflicts import Fee
 
-        cancelled_buys = MarketOrder.objects.filter(
+        inactive_buys = MarketOrder.objects.filter(
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.buy,
-            status=MarketOrder.STATUS_CHOICES.cancelled,
-            transact_time__gte=self.last_update_time,
+            status__in=MarketOrder.INACTIVE_STATES,
         )
 
-        if cancelled_buys.count() == 0:
-            return Decimal(0.00)
+        inactive_buys = inactive_buys.filter(
+            Q(created__gte=self.last_update_time)
+            | Q(transact_time__gte=self.last_update_time)
+        )
 
         total_released = Decimal(0.00)
-        for cancelled_buy in cancelled_buys:
+        for inactive_buy in inactive_buys:
 
-            partial_fills = cancelled_buy.execution_reports.values_list(
+            fills = inactive_buy.execution_reports.values_list(
                 "id", "last_quantity", "last_price"
-            ).filter(
-                status=ExecutionReport.STATUS_CHOICES.partially_filled,
-                exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared,
-            )
+            ).filter(last_quantity__gt=Decimal(0.00))
 
             partial_fill_ids = []
             fill_costs = Decimal(0.00)
 
-            for partial_fill in partial_fills:
-                partial_fill_ids.append(partial_fill[0])
-                fill_costs += partial_fill[1] * partial_fill[2] / 100
+            for fill in fills:
+                partial_fill_ids.append(fill[0])
+                fill_costs += fill[1] * fill[2] / 100
 
             total_fees = Decimal(0.00)
             if partial_fill_ids:
@@ -395,7 +366,7 @@ class Holdings(TimeStampedModel):
                 ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
             fill_costs += total_fees
-            total_released += cancelled_buy.trade_value_estimate - fill_costs
+            total_released += inactive_buy.trade_value_estimate - fill_costs
 
         return total_released
 

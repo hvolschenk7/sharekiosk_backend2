@@ -1,7 +1,9 @@
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 import redis
+from dramatiq.results import ResultError
 from wtfix.conf import settings as wtfix_settings
 from wtfix.core import encoders
 
@@ -19,28 +21,61 @@ from sharekiosk_backend.market.tests.factories import (
 )
 
 
-def test_save_security_definitions(d_msg):
-    try:
-        Security.objects.get(id=str(d_msg.SecurityID))
-    except Security.DoesNotExist:
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-        redis_.set(
-            "dummy_key", encoders.to_json(d_msg)
-        )  # Simulate message stored in MessageStore
+def test_process_security_definition_messages_creates_db_instances(d_msg):
+    with mock.patch(
+        "sharekiosk_backend.market.tasks._submit_historical_market_data_request",
+        return_value=1,
+    ):
+        with mock.patch(
+            "sharekiosk_backend.market.tasks._submit_market_data_request",
+            return_value=1,
+        ):
+            try:
+                Security.objects.get(id=str(d_msg.SecurityID))
+            except Security.DoesNotExist:
+                redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+                redis_.set(
+                    "dummy_msg_key", encoders.to_json(d_msg)
+                )  # Simulate message stored in MessageStore
 
-        tasks.save_security_definitions("dummy_key")
-        security_id = Security.objects.values_list("id", flat=True).get(
-            id=str(d_msg.SecurityID)
-        )
+                redis_.rpush(
+                    "dummy_queue_key", "dummy_msg_key"
+                )  # Simulate adding the message to the processing queue
 
-        assert security_id == d_msg.SecurityID
+                tasks.process_security_definition_messages("dummy_queue_key")
+                security_id = Security.objects.values_list("id", flat=True).get(
+                    id=str(d_msg.SecurityID)
+                )
 
-        return
+                assert security_id == d_msg.SecurityID
 
-    assert False  # Should not reach here.
+                return
+
+            assert False  # Should not reach here.
 
 
-def test_save_security_trading_status(sample_f_msg):
+def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
+    with pytest.raises(ResultError):
+        try:
+            Security.objects.get(id=str(d_msg.SecurityID))
+        except Security.DoesNotExist:
+            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            redis_.set(
+                "dummy_msg_key", encoders.to_json(d_msg)
+            )  # Simulate message stored in MessageStore
+
+            redis_.rpush(
+                "dummy_queue_key", "dummy_msg_key"
+            )  # Simulate adding the message to the processing queue
+
+            tasks.process_security_definition_messages("dummy_queue_key")
+
+            assert not Security.objects.filter(id=str(d_msg.SecurityID)).exists()
+
+    assert redis_.lindex("dummy_queue_key", 0).decode() == "dummy_msg_key"
+
+
+def test_process_security_trading_status_messages_creates_db_instances(sample_f_msg):
     security_id = str(sample_f_msg.SecurityID)
 
     SecurityFactory(
@@ -52,10 +87,14 @@ def test_save_security_trading_status(sample_f_msg):
     except SecurityTradingStatus.DoesNotExist:
         redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
-            "dummy_key", encoders.to_json(sample_f_msg)
+            "dummy_msg_key", encoders.to_json(sample_f_msg)
         )  # Simulate message stored in MessageStore
 
-        tasks.save_security_trading_status("dummy_key")
+        redis_.rpush(
+            "dummy_queue_key", "dummy_msg_key"
+        )  # Simulate adding the message to the processing queue
+
+        tasks.process_security_trading_status_messages("dummy_queue_key")
         status = SecurityTradingStatus.objects.get(security__id=security_id)
 
         assert status.security.id == security_id
@@ -66,7 +105,7 @@ def test_save_security_trading_status(sample_f_msg):
 
 
 @pytest.mark.asyncio
-async def test_save_market_data_history(
+async def test_process_historical_market_data_messages_creates_db_instances(
     unsync_event_loop, msg_parser_app, decoder_app, sample_w_historical_msg
 ):
     await msg_parser_app.initialize()
@@ -81,10 +120,14 @@ async def test_save_market_data_history(
     except MarketData.DoesNotExist:
         redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
-            "dummy_key", encoders.to_json(sample_w_historical_msg)
+            "dummy_msg_key", encoders.to_json(sample_w_historical_msg)
         )  # Simulate message stored in MessageStore
 
-        tasks.save_market_data_history("dummy_key")
+        redis_.rpush(
+            "dummy_queue_key", "dummy_msg_key"
+        )  # Simulate adding the message to the processing queue
+
+        tasks.process_historical_market_data_messages("dummy_queue_key")
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
@@ -218,7 +261,7 @@ def test_update_market_depth_change_entry(position_no):
 
 
 @pytest.mark.asyncio
-async def test_save_market_data_snapshot(
+async def test_process_market_data_messages_creates_db_instances(
     unsync_event_loop, msg_parser_app, decoder_app, sample_w_snapshot_msg
 ):
     await msg_parser_app.initialize()
@@ -233,10 +276,14 @@ async def test_save_market_data_snapshot(
     except MarketDataEntry.DoesNotExist:
         redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
         redis_.set(
-            "dummy_key", encoders.to_json(sample_w_snapshot_msg)
+            "dummy_msg_key", encoders.to_json(sample_w_snapshot_msg)
         )  # Simulate message stored in MessageStore
 
-        tasks.save_market_data_snapshot("dummy_key")
+        redis_.rpush(
+            "dummy_queue_key", "dummy_msg_key"
+        )  # Simulate adding the message to the processing queue
+
+        tasks.process_market_data_messages("dummy_queue_key")
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
         assert data.count() == 10

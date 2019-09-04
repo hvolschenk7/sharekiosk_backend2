@@ -19,6 +19,7 @@ from sharekiosk_backend.core import utils
 logger = logging.getLogger(__name__)
 
 
+# Give up after 63.75 minutes. Timeout after 30 seconds
 @dramatiq.actor(max_retries=8, time_limit=30_000)
 def send_contract_note(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
@@ -44,9 +45,17 @@ def send_contract_note(order_id, broker_id=None):
     else:
         total_value = trade_value + Decimal(fee_breakdown["total"][1])
 
+    # Determine the last fill / partial fill that took place for this order
+    last_trade_date = (
+        order.execution_reports.order_by("transact_time")
+        .values_list("transact_time", flat=True)
+        .last()
+    )
+
     ctx = {
         "broker": broker,
         "order": order,
+        "last_trade_date": last_trade_date,
         "fees": fee_breakdown,
         "trade_value": trade_value,
         "total_value": total_value,
@@ -63,7 +72,9 @@ def send_contract_note(order_id, broker_id=None):
     get_adapter().send_mail(email_template, order.client.user.email, ctx, [attachment])
 
 
-@dramatiq.actor(max_backoff=600_000, time_limit=30_000)
+@dramatiq.actor(
+    max_backoff=600_000, time_limit=30_000
+)  # Retry at least every 10 minutes for up to 155.75 minutes
 def check_auto_approve(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
 

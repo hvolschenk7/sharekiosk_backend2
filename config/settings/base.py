@@ -165,7 +165,6 @@ SHARED_APPS = (
     # -------------------------------------------------------------------------
     "sharekiosk_backend.taskapp",
     "sharekiosk_backend.core",
-    "sharekiosk_backend.zanibal",
     "sharekiosk_backend.dashboards",
     "sharekiosk_backend.clickatell",
     "sharekiosk_backend.users",
@@ -362,6 +361,58 @@ ADMIN_URL = "django-admin/"
 ADMINS = [("""John Cass""", "john.cass@pallidus.co.za")]
 # https://docs.djangoproject.com/en/dev/ref/settings/#managers
 MANAGERS = ADMINS
+
+# LOGGING
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#logging
+# See https://docs.djangoproject.com/en/dev/topics/logging for
+# more details on how to customize your logging configuration.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "django.server": {
+            "()": "django.utils.log.ServerFormatter",
+            "format": "[%(server_time)s] %(message)s",
+        },
+        "verbose": {
+            "format": "%(levelname)s %(asctime)s %(module)s "
+            "%(process)d %(thread)d %(message)s"
+        },
+        "basic": {"format": "[%(asctime)s] %(levelname)s: %(message)s"},
+        "tenant_context": {
+            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s"
+        },
+    },
+    "filters": {
+        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+        "require_debug_true": {"()": "django.utils.log.RequireDebugTrue"},
+        "tenant_context": {"()": "django_tenants.log.TenantContextFilter"},
+    },
+    "handlers": {
+        "django.server": {
+            "level": "INFO",
+            "class": "logging.StreamHandler",
+            "formatter": "django.server",
+        },
+        "console": {
+            "filters": ["tenant_context"],
+            "level": "DEBUG",
+            "class": "logging.StreamHandler",
+            "formatter": "basic",
+        },
+    },
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO"},
+        "django.server": {
+            "handlers": ["django.server"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "wtfix": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
 
 # django-allauth
 # ------------------------------------------------------------------------------

@@ -18,8 +18,8 @@
           <td>
               {# TODO: Additional broker information required #}
               <p>
-                  1240 Southdowns Ridge Office Park<br>
-                  Suite 2, Irene, Centurion, 0123<br><br>
+                  Die Groenhuis<br>
+                  38 Garsfontein Road, Waterkloof, Pretoria, 0145<br><br>
                   Tel:&nbsp;{{ broker.support_phone }}<br>
                   E-mail:&nbsp;<span class="text-primary">{{ broker.support_email }}</span>
               </p>
@@ -88,7 +88,7 @@
                             <span class="font-weight-bold">Trade date:</span>
                         </td>
                         <td>
-                            {{ order.transact_time|date:"M d, Y"  }}
+                            {{ last_trade_date|date:"M d, Y"  }}
                         </td>
                     </tr>
                     <tr>
@@ -167,7 +167,7 @@
       </tr>
       <tr class="font-italic">
         <td>Settlement date</td>
-        <td class="text-right">{{ order.transact_time|date:"M d, Y" }}</td>
+        <td class="text-right">{{ last_trade_date|date:"M d, Y" }}</td>
       </tr>
     </tbody>
   </table>

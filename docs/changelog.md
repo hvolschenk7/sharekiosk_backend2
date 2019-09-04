@@ -2,17 +2,43 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.11.4 (UNRELEASED)
+## v1.12.0 (2019-09-04)
 
 **Fixes**
 
+- Remove the remainder of the legacy Zanibal objects.
 - Fix merge conflict: duplicate `_send_team_manual_approval_required_notification` method.
 - Format auto-approve thresholds to two decimal places in approval emails.
 - Handle `TypeError` that would occur when trying to determine the 'good till date' value for a `MarketOrder` if the
   `expire_date` had not been set for that order.
 - Align defaulting of `time_in_force` and `expire_date` fields between Django views and DRF API's when submitting
   a new `MarketOrder`.
+- Add custom version of [django_dramatiq](https://github.com/Bogdanp/django_dramatiq) with more filter options for
+  finding Dramatiq Tasks in the admin interface.
+- Display date of last fill / partial fill on contract notes instead of the order's `transact_time` (Fixes [#294](https://github.com/pallidus-fintech/sharekiosk-portal/issues/294)).
+- Fix amount of shares that remain locked after a partially filled order is cancelled and before the next registry
+  sync occurs (Fixes [#204](https://github.com/pallidus-fintech/sharekiosk_backend/issues/204)).
 - Fix errors that would occur when sending text messages due to some undocumented changes to the Clickatell APIs (Fixes [#208](https://github.com/pallidus-fintech/sharekiosk_backend/issues/208)).
+- Update office address displayed on client contact notes.
+- Add missing VAT number fields to client detail view for Companies / Trusts (Fixes [#211](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
+- Fix 'None' client names in reports where client middle name was missing (Fixes [#213](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
+
+**Enhancements**
+
+- Switch to using [sentry-dramatiq](https://github.com/jmagnusson/sentry-dramatiq) for Sentry / Dramatiq integration
+  (Resolves [#198](https://github.com/pallidus-fintech/sharekiosk_backend/issues/198)).
+- Switch to using the new unified Sentry SDK (Resolves [#199](https://github.com/pallidus-fintech/sharekiosk_backend/issues/199)).
+- Allow 'pending' orders to be changed back to 'booked' without enforcing order validity checks. This is a workaround to
+  allow orders that are stuck in the 'pending' status to be approved again and re-submitted to the market.
+- Switch from parallel processing to sequential processing of selected FIX messages in various Dramatiq tasks (Resolves
+  [#160](https://github.com/pallidus-fintech/sharekiosk_backend/issues/160), [#194](https://github.com/pallidus-fintech/sharekiosk_backend/issues/194)).
+- Prevent more than one email from being sent within any given 5-second window (Resolves [#201](https://github.com/pallidus-fintech/sharekiosk_backend/issues/201)).
+- Workaround: add 30-second delay to `clients.tasks.send_contract_note()` to allow time for WTFIX to create the `Fee`s
+  that are related to an order when the order is updated in the database. Reduces 'No fees exist for order...'
+  exceptions reported in Sentry.
+- Added All Users report.
+- Added date format hint to various reports.
+- Added client's middle name to various reports.
 
 ## v1.11.3 (2019-08-15)
 

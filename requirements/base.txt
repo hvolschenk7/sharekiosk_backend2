@@ -18,12 +18,11 @@ psycopg2==2.8.3 # https://github.com/psycopg/psycopg2
 dramatiq==1.6.1  # https://github.com/Bogdanp/dramatiq
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
-django_dramatiq==0.7.1  # https://github.com/Bogdanp/django_dramatiq
+# TODO: Revert to official branch of django_dramatic once https://github.com/Bogdanp/django_dramatiq/pull/50 and https://github.com/Bogdanp/django_dramatiq/pull/51 are merged and released.
+# django_dramatiq==0.7.1  # https://github.com/Bogdanp/django_dramatiq
+git+git://github.com/jcass77/django_dramatiq.git@bleeding
 
 # Used to scramble data from production environment
-# TODO: Move these to 'local.txt' once legacy Zanibal is removed
-faker==2.0.0  # https://github.com/joke2k/faker
-faker-e164==0.1.0  # https://github.com/crowdcomms/faker-e164
 
 # Used by django-sql-explorer to download query results in Excel format
 xlsxwriter==1.1.8  # https://github.com/jmcnamara/XlsxWriter
@@ -71,4 +70,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 # FIX client
 # ------------------------------------------------------------------------------
 unsync==1.2  # https://github.com/alex-sherman/unsync
-wtfix==0.12.3  # https://github.com/jcass77/WTFIX
+wtfix==0.12.4  # https://github.com/jcass77/WTFIX

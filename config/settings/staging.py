@@ -1,5 +1,11 @@
 import logging
 
+import sentry_sdk
+from sentry_dramatiq import DramatiqIntegration
+from sentry_sdk.integrations.django import DjangoIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
+from sentry_sdk.integrations.redis import RedisIntegration
+
 from .base import *  # noqa
 
 # GENERAL
@@ -98,76 +104,48 @@ INSTALLED_APPS += ["gunicorn"]  # noqa F405
 # https://django-compressor.readthedocs.io/en/latest/settings/#django.conf.settings.COMPRESS_ENABLED
 COMPRESS_ENABLED = bool(strtobool(os.getenv("COMPRESS_ENABLED", "True")))
 
-# raven
-# ------------------------------------------------------------------------------
-# https://docs.sentry.io/clients/python/integrations/django/
-INSTALLED_APPS += ["raven.contrib.django.raven_compat"]  # noqa F405
-MIDDLEWARE = [
-    # https://docs.sentry.io/clients/python/integrations/django/#message-references
-    "raven.contrib.django.raven_compat.middleware.SentryResponseErrorIdMiddleware",
-    # https://docs.sentry.io/clients/python/integrations/django/#logging
-    "raven.contrib.django.raven_compat.middleware.Sentry404CatchMiddleware",
-] + MIDDLEWARE
-
 # Sentry
 # ------------------------------------------------------------------------------
 SENTRY_DSN = os.getenv("SENTRY_DSN")
-SENTRY_CLIENT = os.getenv(
-    "DJANGO_SENTRY_CLIENT", "raven.contrib.django.raven_compat.DjangoClient"
+SENTRY_LOG_LEVEL = int(os.getenv("DJANGO_SENTRY_LOG_LEVEL", logging.INFO))
+
+sentry_logging = LoggingIntegration(
+    level=SENTRY_LOG_LEVEL,  # Capture info and above as breadcrumbs
+    event_level=None,  # Send no events from log messages
 )
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": True,
-    "filters": {"tenant_context": {"()": "django_tenants.log.TenantContextFilter"}},
-    "root": {"level": "WARNING", "handlers": ["sentry"]},
-    "formatters": {
-        "verbose": {
-            "format": "%(levelname)s %(asctime)s %(module)s "
-            "%(process)d %(thread)d %(message)s"
-        },
-        "basic": {"format": "[%(asctime)s] %(levelname)s: %(message)s"},
-        "csv": {"format": "[%(asctime)s], %(levelname)8s, %(message)s"},
-        "tenant_context": {
-            "format": "[%(schema_name)s:%(domain_url)s] %(levelname)-7s %(asctime)s %(message)s"
-        },
-    },
-    "handlers": {
-        "sentry": {
-            "level": "ERROR",
-            "class": "raven.contrib.django.raven_compat.handlers.SentryHandler",
-        },
-        "console": {
-            # "filters": ["tenant_context"],
-            "level": "DEBUG",
-            "class": "logging.StreamHandler",
-            "formatter": "basic",
-        },
-    },
-    "loggers": {
-        "django.db.backends": {
-            "level": "ERROR",
-            "handlers": ["console"],
-            "propagate": False,
-        },
-        "raven": {"level": "DEBUG", "handlers": ["console"], "propagate": False},
-        "sentry.errors": {
-            "level": "DEBUG",
-            "handlers": ["console"],
-            "propagate": False,
-        },
-        "django.security.DisallowedHost": {
-            "level": "ERROR",
-            "handlers": ["console", "sentry"],
-            "propagate": False,
-        },
-        "sharekiosk_backend": {"handlers": ["console", "sentry"], "level": "DEBUG"},
-        "wtfix": {"handlers": ["console", "sentry"], "level": "DEBUG"},
-    },
+sentry_sdk.init(
+    dsn=SENTRY_DSN,
+    integrations=[
+        sentry_logging,
+        DjangoIntegration(),
+        RedisIntegration(),
+        DramatiqIntegration(),
+    ],
+    environment="staging",
+    send_default_pii=True,
+)
+
+LOGGING["disable_existing_loggers"] = True
+LOGGING["loggers"]["django.db.backends"] = {
+    "level": "ERROR",
+    "handlers": ["console"],
+    "propagate": False,
 }
 
-# https://docs.sentry.io/clients/python/advanced/#client-arguments
-RAVEN_CONFIG = {"dsn": SENTRY_DSN, "environment": "staging"}
+LOGGING["loggers"]["django.security.DisallowedHost"] = {
+    "level": "ERROR",
+    "handlers": ["console"],
+    "propagate": False,
+}
+
+# Errors logged by the SDK itself
+LOGGING["loggers"]["sentry_sdk"] = {
+    "level": "ERROR",
+    "handlers": ["console"],
+    "propagate": False,
+}
+
 # Your stuff...
 # ------------------------------------------------------------------------------
 

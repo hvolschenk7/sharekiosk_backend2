@@ -4,6 +4,7 @@ import pytest
 from django.utils import timezone
 
 from sharekiosk_backend.market.tests.factories import SecurityFactory
+from sharekiosk_backend.registry.tests.factories import HoldingsFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -130,6 +131,13 @@ class TestMarketOrderQueryset:
         security = SecurityFactory.create()
         client = CompanyClientFactory.create()
         now = timezone.now()
+
+        # Simulate holdings having been pulled a short while ago
+        HoldingsFactory.create(
+            account_id=client.account_id,
+            symbol=security.symbol,
+            last_update_time=now - timedelta(minutes=5),
+        )
 
         MarketOrderFactory.create(  # Old buy
             client=client,

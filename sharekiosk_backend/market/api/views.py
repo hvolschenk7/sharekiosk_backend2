@@ -60,8 +60,6 @@ security_list_view_v1 = SecurityListAPIViewV1.as_view()
 class MarketDataListAPIViewV1(GenericAPIView):
     """
     Version 1 of the API for retrieving market data.
-
-    Automatically fills gaps (i.e. days on which no trades took place) to make charting easier.
     """
 
     permission_classes = (AllowAny,)

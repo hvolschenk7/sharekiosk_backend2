@@ -1,9 +1,7 @@
-import datetime
 import json
 from unittest import mock
 
 import pytest
-import pytz
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
@@ -413,7 +411,7 @@ class TestIndividualSerializerV1:
         individual = IndividualFactory.build()
         serializer = IndividualSerializerV1(individual)
 
-        date = datetime.datetime.now(tz=pytz.timezone("Africa/Lagos"))
+        date = timezone.now()
         timestamp = int(date.timestamp())
 
         data = serializer.flat_data
