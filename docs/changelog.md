@@ -7,6 +7,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 
 - Reduce dependency on clocks between backend and exchange systems being in sync when updating order status (Resolves [#215](https://github.com/pallidus-fintech/sharekiosk_backend/issues/215)).
+- Don't send account activation email unless account has been marked as FICA compliant (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
 
 ## v1.12.0 (2019-09-04)
 
