@@ -67,7 +67,7 @@ def _get_mutex(redis_queue_key):
     return DISTRIBUTED_MUTEXES.setdefault(
         redis_queue_key,
         rate_limits.ConcurrentRateLimiter(
-            backend, "security_definitions-mutex", limit=1
+            backend, f"market_tasks_{redis_queue_key}-mutex", limit=1
         ),
     )
 
@@ -123,12 +123,9 @@ def process_security_definition_messages(redis_queue_key):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            message_key = redis_.lpop(redis_queue_key)
 
-            while True:
-                message_key = redis_.lpop(redis_queue_key)
-                if message_key is None:
-                    # No more messages to process - done
-                    break
+            while message_key is not None:
 
                 message = decoders.from_json(redis_.get(message_key))
                 security_id = str(message.SecurityID)
@@ -146,6 +143,9 @@ def process_security_definition_messages(redis_queue_key):
                             f"Submission of historical and current market data request for '{security_id}' failed: "
                             f"No subscribers available."
                         )
+
+                message_key = redis_.lpop(redis_queue_key)
+
     except RateLimitExceeded as e:
         # Another process is already processing the queue - re-queue
         raise e
@@ -202,13 +202,9 @@ def process_historical_market_data_messages(redis_queue_key):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            message_key = redis_.lpop(redis_queue_key)
 
-            while True:
-                message_key = redis_.lpop(redis_queue_key)
-                if message_key is None:
-                    # No more messages to process - done
-                    break
-
+            while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
 
                 with transaction.atomic():
@@ -233,6 +229,8 @@ def process_historical_market_data_messages(redis_queue_key):
                                 logger.error(
                                     f"Could not save save market data history using fields {fields}: {e}."
                                 )
+
+                message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
         # Another process is already processing the queue - re-queue
@@ -263,14 +261,13 @@ def process_market_data_messages(redis_queue_key):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            message_key = redis_.lpop(redis_queue_key)
 
-            while True:
-                message_key = redis_.lpop(redis_queue_key)
-                if message_key is None:
-                    break
-
+            while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
                 _update_market_data_entries(message)
+
+                message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
         # Another process is already processing the queue - re-queue
@@ -405,12 +402,9 @@ def process_security_trading_status_messages(redis_queue_key):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            message_key = redis_.lpop(redis_queue_key)
 
-            while True:
-                message_key = redis_.lpop(redis_queue_key)
-                if message_key is None:
-                    break
-
+            while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
                 security_id = str(message.SecurityID)
                 fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(message)
@@ -419,9 +413,13 @@ def process_security_trading_status_messages(redis_queue_key):
                     security__id=security_id, defaults=fields
                 )
 
-    except RateLimitExceeded as e:
-        # Another process is already processing the queue - re-queue
-        raise e
+                message_key = redis_.lpop(redis_queue_key)
+
+    except RateLimitExceeded:
+        # Another process is already processing the queue.
+        # We receive security trading status updates so frequently that we can just wait until the next
+        # FIX message is received, which will trigger processing the entire queue anyway.
+        pass
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -637,12 +635,9 @@ def process_execution_report_messages(redis_queue_key):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            message_key = redis_.lpop(redis_queue_key)
 
-            while True:
-                message_key = redis_.lpop(redis_queue_key)
-                if message_key is None:
-                    break
-
+            while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
                 security_id = str(message.SecurityID)
 
@@ -679,6 +674,8 @@ def process_execution_report_messages(redis_queue_key):
 
                     # Update market order from execution report.
                     _update_market_order(message, order_id, client_id, security_id)
+
+                message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
         # Another process is already processing the queue - re-queue

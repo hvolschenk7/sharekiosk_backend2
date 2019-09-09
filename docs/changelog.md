@@ -8,6 +8,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Reduce dependency on clocks between backend and exchange systems being in sync when updating order status (Resolves [#215](https://github.com/pallidus-fintech/sharekiosk_backend/issues/215)).
 - Don't send account activation email unless account has been marked as FICA compliant (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
+- Fixed an issue where all of the Dramatiq tasks where inadvertently sharing the same `ConcurrentRateLimiter`, which
+  severely limits performance.
+- Don't insist on the FIX message processing queue for Security trading status updates to be emptied by the last
+  Dramatiq task. Updates are received every minute so we can afford to wait for the next batch in order to complete
+  processing all messages.
+- Switch from 'while' to 'do while' loop for processing FIX message queues - increases the chance that the queue will
+  be flushed completely by the current Dramatiq task.
 
 ## v1.12.0 (2019-09-04)
 
