@@ -651,6 +651,7 @@ def process_execution_report_messages(redis_queue_key):
                         raise e
                     else:
                         # Skip over invalid records for all environments other than production
+                        message_key = redis_.lpop(redis_queue_key)
                         continue
 
                 msg_exec_type = str(message.ExecType)
