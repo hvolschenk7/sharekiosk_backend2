@@ -813,8 +813,21 @@ def _update_market_order(message, order_id, client_id, security_id):
         order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
         msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
 
-        if order.transact_time > msg_transact_time:
-            # Order has been updated more recently than this ExecutionReport is for - ignore
+        # Determine if this execution report should be used to update the order
+        if order.status == MarketOrder.STATUS_CHOICES.submitted:
+            # Always update newly submitted orders from market
+            pass
+        elif order.status == MarketOrder.STATUS_CHOICES.request_cancel:
+            if str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled:
+                # Always process successful cancellations
+                pass
+            elif order.transact_time >= msg_transact_time:
+                # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
+                # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
+                # Waiting for a cancellation to be processed - ignore execution report
+                return
+        elif order.transact_time >= msg_transact_time:
+            # A more recent transaction from the market has already been used to update the order - ignore
             return
 
         fields = MarketOrder.get_field_defaults_from_fieldmap(message)
