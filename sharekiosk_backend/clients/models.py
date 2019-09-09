@@ -496,8 +496,8 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         ]
 
     @property
-    def is_newly_ficad(self):
-        return self.Meta._newly_ficad
+    def fica_changed(self):
+        return self.Meta._fica_changed
 
     def _validate_fica_compliant_permissions(self):
         current_user = get_current_authenticated_user()
@@ -543,9 +543,8 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
             update_fields=update_fields,
         )
 
-        self.Meta._newly_ficad = (
-            self.fica_compliant is True
-            and self.change_tracker.has_changed("fica_compliant") is True
+        self.Meta._fica_changed = (
+            self.change_tracker.has_changed("fica_compliant") is True
         )
 
     def __str__(self):
@@ -553,7 +552,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     class Meta:
         abstract = True
-        _newly_ficad = (
+        _fica_changed = (
             False
         )  # Whether this record as FICA'd on the previous save or not
 
@@ -1444,9 +1443,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         is_new_activation = (
             self.user.is_active is True
             and self.account_id not in EMPTY_VALUES
+            and self.juristic_person.fica_compliant is True
             and (
                 self.change_tracker.has_changed("account_id") is True
-                or self.juristic_person.is_newly_ficad
+                or self.juristic_person.fica_changed is True
             )
         )
 

@@ -2,6 +2,20 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.12.1 (2019-09-09)
+
+**Fixes**
+
+- Reduce dependency on clocks between backend and exchange systems being in sync when updating order status (Resolves [#215](https://github.com/pallidus-fintech/sharekiosk_backend/issues/215)).
+- Don't send account activation email unless account has been marked as FICA compliant (Resolves [#166](https://github.com/pallidus-fintech/sharekiosk_backend/issues/166)).
+- Fixed an issue where all of the Dramatiq tasks where inadvertently sharing the same `ConcurrentRateLimiter`, which
+  severely limits performance.
+- Don't insist on the FIX message processing queue for Security trading status updates to be emptied by the last
+  Dramatiq task. Updates are received every minute so we can afford to wait for the next batch in order to complete
+  processing all messages.
+- Switch from 'while' to 'do while' loop for processing FIX message queues - increases the chance that the queue will
+  be flushed completely by the current Dramatiq task.
+
 ## v1.12.0 (2019-09-04)
 
 **Fixes**
@@ -21,7 +35,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix errors that would occur when sending text messages due to some undocumented changes to the Clickatell APIs (Fixes [#208](https://github.com/pallidus-fintech/sharekiosk_backend/issues/208)).
 - Update office address displayed on client contact notes.
 - Add missing VAT number fields to client detail view for Companies / Trusts (Fixes [#211](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
-- Fix 'None' client names in reports where client middle name was missing (Fixes [#213](https://github.com/pallidus-fintech/sharekiosk_backend/issues/211)).
+- Fix 'None' client names in reports where client middle name was missing (Fixes [#213](https://github.com/pallidus-fintech/sharekiosk_backend/issues/213)).
 
 **Enhancements**
 
