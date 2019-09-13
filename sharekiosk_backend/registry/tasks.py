@@ -86,6 +86,7 @@ def _save_registry_records(records, serializer_class, max_days=None):
                 # Holdings instead of a Transaction? No additional processing necessary
                 pass
 
+            logger.info(f"Transaction is: {serializer.validated_data}")
             serializer.save()
 
             unique_clients.add(serializer.validated_data["account_id"])
