@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.12.2 (UNRELEASED)
+
+**Fixes**
+
+- Use CashInstruction.id as reference number when making deposits or withdrawals to ensure that the corresponding
+  Transaction.trade_id will always be unique. (Resolves [#218](https://github.com/pallidus-fintech/sharekiosk_backend/issues/218)).
+
 ## v1.12.1 (2019-09-09)
 
 **Fixes**
