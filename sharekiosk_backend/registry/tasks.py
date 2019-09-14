@@ -90,11 +90,11 @@ def _save_registry_records(records, serializer_class, max_days=None):
                     counter = cash_instruction_trade_ids.get(key, 0) + 1
 
                     if not trade_id:
-                        # No trade_id exists, create a sequential one
+                        # No trade_id exists: create a sequential one
                         serializer.validated_data["trade_id"] = str(counter)
                         logger.info(f"Generating trade_id for {entry}")
                     elif counter > 1:
-                        # Collision detected for this trade_id, append counter
+                        # Collision detected for this trade_id: append a counter
                         serializer.validated_data["trade_id"] = f"{trade_id}_{counter}"
                         logger.info(f"Resolving trade_id collision for {entry}")
 
@@ -104,6 +104,7 @@ def _save_registry_records(records, serializer_class, max_days=None):
                 logger.error(f"KeyError saving registry record: {e}")
                 pass
 
+            # TODO: Uncomment once testing is completed so that changes are persisted to DB.
             # serializer.save()
 
             unique_clients.add(serializer.validated_data["account_id"])
