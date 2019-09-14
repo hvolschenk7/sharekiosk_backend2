@@ -46,9 +46,38 @@ def _is_online(retries_so_far, exception):
     return connection.status == ConnectionStatus.STATUS_CHOICES.online
 
 
+def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
+
+    if serialized_data["symbol"] == Transaction.CASH_SYMBOL and (
+        not trade_id
+        or serialized_data["description"].lower() in ["cash deposit", "cash_withdrawal"]
+    ):
+        # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
+        # might be multiple occurrences on the same date - check for collisions
+        key = (
+            f"{serialized_data['account_id']}:{trade_id}:"
+            f"{serialized_data['date'].date()}"
+        )
+
+        counter = trade_id_counters.get(key, 0) + 1
+
+        if not trade_id:
+            # No trade_id exists: create a sequential one
+            serialized_data["trade_id"] = str(counter)
+            logger.info(f"Generating trade_id {counter} for {serialized_data}")
+        elif counter > 1:
+            # Collision detected for this trade_id: append a counter
+            serialized_data["trade_id"] = f"{trade_id}_{counter}"
+            logger.info(
+                f"Resolving trade_id collision {trade_id} for {serialized_data}"
+            )
+
+        trade_id_counters[key] = counter
+
+
 def _save_registry_records(records, serializer_class, max_days=None):
     unique_clients = set()
-    cash_instruction_trade_ids = {}
+    trade_id_counters = {}
     now = timezone.now()
 
     for entry in records:
@@ -71,39 +100,13 @@ def _save_registry_records(records, serializer_class, max_days=None):
                     pass
 
             try:
-                trade_id = serializer.validated_data.get("trade_id", "")
-
-                if serializer.validated_data[
-                    "symbol"
-                ] == serializer_class.Meta.model.CASH_SYMBOL and (
-                    not trade_id
-                    or serializer.validated_data["description"].lower()
-                    in ["cash deposit", "cash_withdrawal"]
-                ):
-                    # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
-                    # might be multiple occurrences on the same date - check for collisions
-                    key = (
-                        f"{serializer.validated_data['account_id']}:{serializer.validated_data['trade_id']}:"
-                        f"{serializer.validated_data['date'].date()}"
-                    )
-
-                    counter = cash_instruction_trade_ids.get(key, 0) + 1
-
-                    if not trade_id:
-                        # No trade_id exists: create a sequential one
-                        serializer.validated_data["trade_id"] = str(counter)
-                        logger.info(f"Generating trade_id {counter} for {entry}")
-                    elif counter > 1:
-                        # Collision detected for this trade_id: append a counter
-                        serializer.validated_data["trade_id"] = f"{trade_id}_{counter}"
-                        logger.info(
-                            f"Resolving trade_id collision {trade_id} for {entry}"
-                        )
-
-                    cash_instruction_trade_ids[key] = counter
-            except KeyError as e:
-                # Holdings instead of a Transaction? No additional processing necessary
-                logger.error(f"KeyError saving registry record: {e}")
+                trade_id = serializer.validated_data["trade_id"]
+                # This is a Transaction type entry - do pre-processing
+                _pre_process_cash_transaction(
+                    trade_id, trade_id_counters, serializer.validated_data
+                )
+            except KeyError:
+                # This is a Holdings type entry, no pre-processing required
                 pass
 
             # TODO: Uncomment once testing is completed so that changes are persisted to DB.
