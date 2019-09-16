@@ -27,6 +27,7 @@ class HoldingsAdmin(admin.ModelAdmin):
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "trade_id",
         "account_id",
         "symbol",
@@ -41,6 +42,7 @@ class TransactionAdmin(admin.ModelAdmin):
     list_filter = (
         "symbol",
         "reporting_code",
+        "description",
         "last_update_time",
         "date",
         "created",
