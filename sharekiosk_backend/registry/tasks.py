@@ -69,7 +69,7 @@ def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
             # Collision detected for this trade_id: append a counter
             serialized_data["trade_id"] = f"{trade_id}_{counter}"
             logger.info(
-                f"Resolving trade_id collision {trade_id} for {serialized_data}"
+                f"Resolving trade_id collision {trade_id}_{counter} for {serialized_data}"
             )
 
         trade_id_counters[key] = counter
