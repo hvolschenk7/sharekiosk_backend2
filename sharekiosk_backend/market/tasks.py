@@ -117,14 +117,13 @@ def process_security_definition_messages(redis_queue_key):
     :param redis_queue_key: The key of the Redis queue that contains the list of Security Definition FIX message
     (MsgType "d") keys in the MessageStore.
     """
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             message_key = redis_.lpop(redis_queue_key)
-
             while message_key is not None:
 
                 message = decoders.from_json(redis_.get(message_key))
@@ -147,8 +146,11 @@ def process_security_definition_messages(redis_queue_key):
                 message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
-        # Another process is already processing the queue - re-queue
-        raise e
+        # Another worker is already processing the queue.
+        if redis_.llen(redis_queue_key) > 0:
+            # There are more elements in the queue to be processed - re-queue worker.
+            raise e
+        # Implicit: queue has already been processed in its entirety - nothing more to do.
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -195,15 +197,13 @@ def process_historical_market_data_messages(redis_queue_key):
     :param redis_queue_key: The key for the Redis queue that contains the keys of the historical Market Data Snapshot
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
     """
-
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             message_key = redis_.lpop(redis_queue_key)
-
             while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
 
@@ -233,8 +233,11 @@ def process_historical_market_data_messages(redis_queue_key):
                 message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
-        # Another process is already processing the queue - re-queue
-        raise e
+        # Another worker is already processing the queue.
+        if redis_.llen(redis_queue_key) > 0:
+            # There are more elements in the queue to be processed - re-queue worker.
+            raise e
+        # Implicit: queue has already been processed in its entirety - nothing more to do.
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -255,14 +258,13 @@ def process_market_data_messages(redis_queue_key):
     should already be available in the Message Store and can be for either Market Data Snapshot Full ("W") or
     Incremental ("X") refresh FIX messages
     """
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             message_key = redis_.lpop(redis_queue_key)
-
             while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
                 _update_market_data_entries(message)
@@ -270,8 +272,11 @@ def process_market_data_messages(redis_queue_key):
                 message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
-        # Another process is already processing the queue - re-queue
-        raise e
+        # Another worker is already processing the queue.
+        if redis_.llen(redis_queue_key) > 0:
+            # There are more elements in the queue to be processed - re-queue worker.
+            raise e
+        # Implicit: queue has already been processed in its entirety - nothing more to do.
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
@@ -629,14 +634,13 @@ def process_execution_report_messages(redis_queue_key):
     :param redis_queue_key: The name of the Redis list that contains the keys of the Execution Report FIX messages
     (MsgType "8") from the MessageStore to be processed.
     """
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             message_key = redis_.lpop(redis_queue_key)
-
             while message_key is not None:
                 message = decoders.from_json(redis_.get(message_key))
                 security_id = str(message.SecurityID)
@@ -679,8 +683,11 @@ def process_execution_report_messages(redis_queue_key):
                 message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
-        # Another process is already processing the queue - re-queue
-        raise e
+        # Another worker is already processing the queue.
+        if redis_.llen(redis_queue_key) > 0:
+            # There are more elements in the queue to be processed - re-queue worker.
+            raise e
+        # Implicit: queue has already been processed in its entirety - nothing more to do.
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.

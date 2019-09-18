@@ -9,6 +9,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Use `CashInstruction.id` as reference number when making deposits or withdrawals to ensure that the corresponding
   `Transaction.trade_id` will always be unique.
 - Generate unique `trade_id`s for historical `Transaction` records that do not have one assigned. (Resolves [#218](https://github.com/pallidus-fintech/sharekiosk_backend/issues/218)).
+- Check if there are FIX messages in the processing queue before re-queueing Dramatic workers: reduces the number of
+  `RateLimitExceeded` exceptions that are raised and reported to Sentry.
 
 ## v1.12.1 (2019-09-09)
 
