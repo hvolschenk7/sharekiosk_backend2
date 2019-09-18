@@ -109,7 +109,8 @@ def _save_registry_records(records, serializer_class, max_days=None):
                 # This is a Holdings type entry, no pre-processing required
                 pass
 
-            serializer.save()
+            # TODO: Uncomment once testing completed.
+            # serializer.save()
 
             unique_clients.add(serializer.validated_data["account_id"])
         except DRFValidationError as e:
