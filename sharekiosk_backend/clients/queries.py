@@ -133,7 +133,7 @@ class CashInstructionQueryset(models.QuerySet):
         ).order_by(
             "modified"
         ):  # All unmatched transactions that have been processed by registry, most recent first
-            logger.info(f"Doing recon on {instruction}.")
+            logger.info(f"Doing recon on {instruction}")
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
                 earliest_recon_dt = datetime.combine(
@@ -151,7 +151,7 @@ class CashInstructionQueryset(models.QuerySet):
                             date__gte=earliest_recon_dt,
                             symbol=Transaction.CASH_SYMBOL,
                             transaction_type=instruction.instruction_type,
-                            quantity=instruction.amount,
+                            # quantity=instruction.amount,
                             matched_instruction=None,  # Not yet reconciled against other instructions
                         )
                     )
@@ -170,10 +170,10 @@ class CashInstructionQueryset(models.QuerySet):
                 logger.info(f"Not a deposit / withdrawal ({description}).")
                 continue
 
-            instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-            instruction.status_message = f"Reconciled with trade ID {trade_id}"
-            instruction.matched_transaction_id = id_
-            instruction.save()
+            # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+            # instruction.status_message = f"Reconciled with trade ID {trade_id}"
+            # instruction.matched_transaction_id = id_
+            # instruction.save()
 
             reconciled_instructions.append(instruction)
 
