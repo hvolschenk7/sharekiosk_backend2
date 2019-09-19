@@ -134,44 +134,42 @@ class CashInstructionQueryset(models.QuerySet):
             "modified"
         ):  # All unmatched transactions that have been processed by registry, most recent first
             logger.info(f"Doing recon on {instruction}")
-            try:
-                # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
-                earliest_recon_dt = datetime.combine(
-                    instruction.created, datetime.min.time()
+            # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
+            earliest_recon_dt = datetime.combine(
+                instruction.created, datetime.min.time()
+            )
+
+            logger.info(f"Recon date is {earliest_recon_dt}.")
+
+            transactions = (
+                Transaction.objects.values_list(
+                    "id", "trade_id", "description", "quantity"
                 )
-
-                logger.info(f"Recon date is {earliest_recon_dt}.")
-
-                id_, trade_id, description, quantity = (
-                    (
-                        Transaction.objects.values_list(
-                            "id", "trade_id", "description", "quantity"
-                        ).filter(
-                            account_id=instruction.client.account_id,
-                            date__gte=earliest_recon_dt,
-                            symbol=Transaction.CASH_SYMBOL,
-                            transaction_type=instruction.instruction_type,
-                            # quantity=instruction.amount,
-                            matched_instruction=None,  # Not yet reconciled against other instructions
-                        )
-                    )
-                    .order_by("date")
-                    .first()  # All matching transactions that have not been reconciled yet, most recent first
+                .filter(
+                    account_id=instruction.client.account_id,
+                    date__gte=earliest_recon_dt,
+                    symbol=Transaction.CASH_SYMBOL,
+                    transaction_type=instruction.instruction_type,
+                    # quantity=instruction.amount,
+                    matched_instruction=None,  # Not yet reconciled against other instructions
                 )
-            except (TypeError, ValueError) as e:
-                # No match found, continue
-                logger.info(f"No matches found! ({e})")
-                continue
+                .order_by("date")
+            )
 
-            if not any(
-                text in description.lower() for text in ["deposit", "withdrawal"]
-            ):
-                # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
-                logger.info(f"Not a deposit / withdrawal ({description}).")
-                continue
+            if transactions is not None:
+                logger.info(f"found transactions: {list(transactions.all())}")
+                for id_, trade_id, description, quantity in transactions:
 
-            logger.info(f"quantity is {quantity}")
-            logger.info(f"amount is {instruction.amount}")
+                    if not any(
+                        text in description.lower()
+                        for text in ["deposit", "withdrawal"]
+                    ):
+                        # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
+                        logger.info(f"Not a deposit / withdrawal ({description}).")
+                        continue
+
+                    logger.info(f"quantity is {quantity}")
+                    logger.info(f"amount is {instruction.amount}")
 
             # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
             # instruction.status_message = f"Reconciled with trade ID {trade_id}"
