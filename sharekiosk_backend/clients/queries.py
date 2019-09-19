@@ -161,10 +161,10 @@ class CashInstructionQueryset(models.QuerySet):
                 # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
                 continue
 
-            # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-            # instruction.status_message = f"Reconciled with trade ID {trade_id}"
-            # instruction.matched_transaction_id = id_
-            # instruction.save()
+            instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+            instruction.status_message = f"Reconciled with trade ID {trade_id}"
+            instruction.matched_transaction_id = id_
+            instruction.save()
 
             reconciled_instructions.append(instruction)
 
