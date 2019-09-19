@@ -145,7 +145,7 @@ class CashInstructionQueryset(models.QuerySet):
 
             transactions = (
                 Transaction.objects.values_list(
-                    "id", "trade_id", "description", "quantity", "matched_transaction"
+                    "id", "trade_id", "description", "quantity", "matched_instruction"
                 )
                 .filter(
                     account_id=instruction.client.account_id,
