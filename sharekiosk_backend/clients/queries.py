@@ -8,7 +8,6 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
-from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Transaction, Holdings
 
 
@@ -143,16 +142,16 @@ class CashInstructionQueryset(models.QuerySet):
 
                 logger.info(f"Recon date is {earliest_recon_dt}.")
 
-                id_, trade_id, description = (
+                id_, trade_id, description, quantity = (
                     (
                         Transaction.objects.values_list(
-                            "id", "trade_id", "description"
+                            "id", "trade_id", "description", "quantity"
                         ).filter(
                             account_id=instruction.client.account_id,
                             date__gte=earliest_recon_dt,
                             symbol=Transaction.CASH_SYMBOL,
                             transaction_type=instruction.instruction_type,
-                            quantity=utils.round_decimal(instruction.amount, 6),
+                            quantity=instruction.amount,
                             matched_instruction=None,  # Not yet reconciled against other instructions
                         )
                     )
@@ -170,6 +169,9 @@ class CashInstructionQueryset(models.QuerySet):
                 # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
                 logger.info(f"Not a deposit / withdrawal ({description}).")
                 continue
+
+            logger.info(f"quantity is {quantity}")
+            logger.info(f"amount is {instruction.amount}")
 
             # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
             # instruction.status_message = f"Reconciled with trade ID {trade_id}"
