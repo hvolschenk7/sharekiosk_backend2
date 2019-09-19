@@ -160,26 +160,35 @@ class CashInstructionQueryset(models.QuerySet):
 
             if transactions is not None:
                 logger.info(f"found transactions: {list(transactions.all())}")
-                for id_, trade_id, description, quantity in transactions:
+                for (
+                    id_,
+                    trade_id,
+                    description,
+                    quantity,
+                    matched_instruction,
+                ) in transactions:
 
-                    if utils.round_decimal(quantity) != amount:
-                        continue
-
-                    if not any(
-                        text in description.lower()
-                        for text in ["deposit", "withdrawal"]
+                    if (
+                        matched_instruction is not None
+                        or utils.round_decimal(quantity) != amount
+                        or not any(
+                            text in description.lower()
+                            for text in ["deposit", "withdrawal"]
+                        )
                     ):
-                        # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
-                        logger.info(f"Not a deposit / withdrawal ({description}).")
+                        # Transaction is either (a) already matched or (b) does not have same amount or (c) not
+                        # a deposit / withdrawal - skip
+                        logger.info(f"Not a match {id_}")
                         continue
 
-                    logger.info(f"quantity is {quantity}")
-                    logger.info(f"amount is {instruction.amount}")
+                    logger.info(
+                        f"Match found! {id_}, {trade_id}, {description}, {quantity}, {matched_instruction}"
+                    )
 
-            # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-            # instruction.status_message = f"Reconciled with trade ID {trade_id}"
-            # instruction.matched_transaction_id = id_
-            # instruction.save()
+                    # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+                    # instruction.status_message = f"Reconciled with trade ID {trade_id}"
+                    # instruction.matched_transaction_id = id_
+                    # instruction.save()
 
             reconciled_instructions.append(instruction)
 
