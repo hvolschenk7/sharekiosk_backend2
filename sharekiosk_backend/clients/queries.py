@@ -8,6 +8,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
+from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Transaction, Holdings
 
 
@@ -151,7 +152,7 @@ class CashInstructionQueryset(models.QuerySet):
                             date__gte=earliest_recon_dt,
                             symbol=Transaction.CASH_SYMBOL,
                             transaction_type=instruction.instruction_type,
-                            quantity=instruction.amount,
+                            quantity=utils.round_decimal(instruction.amount, 6),
                             matched_instruction=None,  # Not yet reconciled against other instructions
                         )
                     )
