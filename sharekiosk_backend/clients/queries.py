@@ -158,9 +158,9 @@ class CashInstructionQueryset(models.QuerySet):
                     .order_by("date")
                     .first()  # All matching transactions that have not been reconciled yet, most recent first
                 )
-            except (TypeError, ValueError):
+            except (TypeError, ValueError) as e:
                 # No match found, continue
-                logger.info("No matches found!")
+                logger.info(f"No matches found! ({e})")
                 continue
 
             if not any(
