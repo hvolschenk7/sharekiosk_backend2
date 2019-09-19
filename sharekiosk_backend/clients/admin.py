@@ -32,6 +32,7 @@ class BankAdmin(admin.ModelAdmin):
 @admin.register(models.CashInstruction)
 class CashInstructionAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "client",
         "instruction_type",
         "status",
