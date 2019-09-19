@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from decimal import Decimal
 
@@ -8,6 +9,9 @@ from django.utils import timezone
 from django.utils.encoding import force_text
 
 from sharekiosk_backend.registry.models import Transaction, Holdings
+
+
+logger = logging.getLogger(__name__)
 
 
 class ClientQueryset(models.QuerySet):
@@ -129,11 +133,14 @@ class CashInstructionQueryset(models.QuerySet):
         ).order_by(
             "modified"
         ):  # All unmatched transactions that have been processed by registry, most recent first
+            logger.info(f"Doing recon on {instruction}.")
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
                 earliest_recon_dt = datetime.combine(
                     instruction.created, datetime.min.time()
                 )
+
+                logger.info(f"Recon date is {earliest_recon_dt}.")
 
                 id_, trade_id, description = (
                     (
@@ -153,12 +160,14 @@ class CashInstructionQueryset(models.QuerySet):
                 )
             except (TypeError, ValueError):
                 # No match found, continue
+                logger.info("No matches found!")
                 continue
 
             if not any(
                 text in description.lower() for text in ["deposit", "withdrawal"]
             ):
                 # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
+                logger.info(f"Not a deposit / withdrawal ({description}).")
                 continue
 
             instruction.status = CashInstruction.STATUS_CHOICES.reconciled
