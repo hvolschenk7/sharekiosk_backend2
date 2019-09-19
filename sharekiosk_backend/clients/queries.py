@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime
 from decimal import Decimal
 
@@ -8,11 +7,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
-from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Transaction, Holdings
-
-
-logger = logging.getLogger(__name__)
 
 
 class ClientQueryset(models.QuerySet):
@@ -134,61 +129,42 @@ class CashInstructionQueryset(models.QuerySet):
         ).order_by(
             "modified"
         ):  # All unmatched transactions that have been processed by registry, most recent first
-            logger.info(f"Doing recon on {instruction}")
-            # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
-            earliest_recon_dt = datetime.combine(
-                instruction.created, datetime.min.time()
-            )
-            amount = utils.round_decimal(instruction.amount)
-
-            logger.info(f"Recon date is {earliest_recon_dt}.")
-
-            transactions = (
-                Transaction.objects.values_list(
-                    "id", "trade_id", "description", "quantity", "matched_instruction"
+            try:
+                # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
+                earliest_recon_dt = datetime.combine(
+                    instruction.created, datetime.min.time()
                 )
-                .filter(
-                    account_id=instruction.client.account_id,
-                    date__gte=earliest_recon_dt,
-                    symbol=Transaction.CASH_SYMBOL,
-                    transaction_type=instruction.instruction_type,
-                    quantity=instruction.amount,
-                    matched_instruction=None,  # Not yet reconciled against other instructions
-                )
-                .order_by("date")
-            )
 
-            if transactions is not None:
-                logger.info(f"found transactions: {list(transactions.all())}")
-                for (
-                    id_,
-                    trade_id,
-                    description,
-                    quantity,
-                    matched_instruction,
-                ) in transactions:
-
-                    if (
-                        matched_instruction is not None
-                        or utils.round_decimal(quantity) != amount
-                        or not any(
-                            text in description.lower()
-                            for text in ["deposit", "withdrawal"]
+                id_, trade_id, description = (
+                    (
+                        Transaction.objects.values_list(
+                            "id", "trade_id", "description"
+                        ).filter(
+                            account_id=instruction.client.account_id,
+                            date__gte=earliest_recon_dt,
+                            symbol=Transaction.CASH_SYMBOL,
+                            transaction_type=instruction.instruction_type,
+                            quantity=instruction.amount,
+                            matched_instruction=None,  # Not yet reconciled against other instructions
                         )
-                    ):
-                        # Transaction is either (a) already matched or (b) does not have same amount or (c) not
-                        # a deposit / withdrawal - skip
-                        logger.info(f"Not a match {id_}")
-                        continue
-
-                    logger.info(
-                        f"Match found! {id_}, {trade_id}, {description}, {quantity}, {matched_instruction}"
                     )
+                    .order_by("date")
+                    .first()  # All matching transactions that have not been reconciled yet, most recent first
+                )
+            except (TypeError, ValueError):
+                # No match found, continue
+                continue
 
-                    # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-                    # instruction.status_message = f"Reconciled with trade ID {trade_id}"
-                    # instruction.matched_transaction_id = id_
-                    # instruction.save()
+            if not any(
+                text in description.lower() for text in ["deposit", "withdrawal"]
+            ):
+                # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
+                continue
+
+            # instruction.status = CashInstruction.STATUS_CHOICES.reconciled
+            # instruction.status_message = f"Reconciled with trade ID {trade_id}"
+            # instruction.matched_transaction_id = id_
+            # instruction.save()
 
             reconciled_instructions.append(instruction)
 
