@@ -8,6 +8,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
+from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Transaction, Holdings
 
 
@@ -138,12 +139,13 @@ class CashInstructionQueryset(models.QuerySet):
             earliest_recon_dt = datetime.combine(
                 instruction.created, datetime.min.time()
             )
+            amount = utils.round_decimal(instruction.amount)
 
             logger.info(f"Recon date is {earliest_recon_dt}.")
 
             transactions = (
                 Transaction.objects.values_list(
-                    "id", "trade_id", "description", "quantity"
+                    "id", "trade_id", "description", "quantity", "matched_transaction"
                 )
                 .filter(
                     account_id=instruction.client.account_id,
@@ -159,6 +161,9 @@ class CashInstructionQueryset(models.QuerySet):
             if transactions is not None:
                 logger.info(f"found transactions: {list(transactions.all())}")
                 for id_, trade_id, description, quantity in transactions:
+
+                    if utils.round_decimal(quantity) != amount:
+                        continue
 
                     if not any(
                         text in description.lower()
