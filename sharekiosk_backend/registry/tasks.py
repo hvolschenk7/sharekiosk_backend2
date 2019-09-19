@@ -64,7 +64,7 @@ def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
         if not trade_id:
             # No trade_id exists: create a sequential one
             serialized_data["trade_id"] = str(counter)
-            logger.info(f"Generating trade_id {counter} for {serialized_data}")
+            logger.debug(f"Generating trade_id {counter} for {serialized_data}")
         elif counter > 1:
             # Collision detected for this trade_id: append a counter
             serialized_data["trade_id"] = f"{trade_id}_{counter}"
