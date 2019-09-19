@@ -131,6 +131,8 @@ class CashInstructionQueryset(models.QuerySet):
         ):  # All unmatched transactions that have been processed by registry, most recent first
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
+                # We should have guaranteed unique trade_ids from v1.12.2 onwards so can probably start
+                # doing the filter based on trade_id to avoid duplicates.
                 earliest_recon_dt = datetime.combine(
                     instruction.created, datetime.min.time()
                 )
