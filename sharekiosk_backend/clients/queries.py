@@ -150,7 +150,7 @@ class CashInstructionQueryset(models.QuerySet):
                     date__gte=earliest_recon_dt,
                     symbol=Transaction.CASH_SYMBOL,
                     transaction_type=instruction.instruction_type,
-                    quantity=instruction.amount,
+                    # quantity=instruction.amount,
                     matched_instruction=None,  # Not yet reconciled against other instructions
                 )
                 .order_by("date")
