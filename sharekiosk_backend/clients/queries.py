@@ -171,7 +171,7 @@ class CashInstructionQueryset(models.QuerySet):
                     if (
                         matched_instruction is not None
                         or utils.round_decimal(quantity) != amount
-                        or not all(
+                        or not any(
                             text in description.lower()
                             for text in ["deposit", "withdrawal"]
                         )
