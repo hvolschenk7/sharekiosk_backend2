@@ -1510,6 +1510,7 @@ class TestMarketOrder:
             status=MarketOrder.STATUS_CHOICES.new,
             transact_time=now - timedelta(days=1),
             created=now - timedelta(days=1),
+            start_date=now - timedelta(days=1),
         )
 
         holdings.locked_security = Decimal(10)
@@ -1524,6 +1525,7 @@ class TestMarketOrder:
             quantity=Decimal(90),
             transact_time=now + timedelta(days=1),
             created=now + timedelta(days=1),
+            start_date=None,
         )
 
         un_synced_order.clean()  # Test no exception

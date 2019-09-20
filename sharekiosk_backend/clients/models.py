@@ -1986,8 +1986,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     start_date = fields.FIXDateTimeField(
         _("start date"),
         tag=916,
+        null=True,
         blank=True,
-        default=timezone.now,
         help_text=_("Start date for this order."),
     )
 
@@ -2240,8 +2240,9 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         else:
             self.time_in_force = MarketOrder.TIME_IN_FORCE_CHOICES.till_date
 
+        start_date = timezone.now() if self.start_date is None else self.start_date
         self.expire_date = (
-            self.start_date + datetime.timedelta(days=int(good_till_date))
+            start_date + datetime.timedelta(days=int(good_till_date))
         ).date()
 
     def generate_fix_message(self, msg_type):

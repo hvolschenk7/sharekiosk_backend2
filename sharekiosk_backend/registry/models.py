@@ -270,7 +270,10 @@ class Holdings(TimeStampedModel):
             client__account_id=self.account_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             security_id=self.security_id,
-            created__gte=self.last_update_time,
+        )
+
+        unsynced_sells_quantity = unsynced_sells_quantity.filter(
+            Q(start_date__isnull=True) | Q(start_date__gte=self.last_update_time)
         ).aggregate(Sum("quantity"))["quantity__sum"]
 
         return (
@@ -294,7 +297,8 @@ class Holdings(TimeStampedModel):
         )
 
         inactive_sells = inactive_sells.filter(
-            Q(created__gte=self.last_update_time)
+            Q(start_date__isnull=True)
+            | Q(start_date__gte=self.last_update_time)
             | Q(transact_time__gte=self.last_update_time)
         )
 
@@ -315,9 +319,11 @@ class Holdings(TimeStampedModel):
         from sharekiosk_backend.clients.models import MarketOrder
 
         unsynced_buys = MarketOrder.objects.filter(
-            client__account_id=self.account_id,
-            side=MarketOrder.SIDE_CHOICES.buy,
-            created__gte=self.last_update_time,
+            client__account_id=self.account_id, side=MarketOrder.SIDE_CHOICES.buy
+        )
+
+        unsynced_buys = unsynced_buys.filter(
+            Q(start_date__isnull=True) | Q(start_date__gte=self.last_update_time)
         )
 
         total_locked = Decimal(0.00)
@@ -341,7 +347,8 @@ class Holdings(TimeStampedModel):
         )
 
         inactive_buys = inactive_buys.filter(
-            Q(created__gte=self.last_update_time)
+            Q(start_date__isnull=True)
+            | Q(start_date__gte=self.last_update_time)
             | Q(transact_time__gte=self.last_update_time)
         )
 
