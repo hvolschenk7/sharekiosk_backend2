@@ -2358,7 +2358,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def _validate_order(self):
         self._check_sell_does_not_exceed_holdings()
-        self._check_buy_does_not_exceed_cash_available()
+        # self._check_buy_does_not_exceed_cash_available()
 
     def _check_buy_does_not_exceed_cash_available(self):
         if self.side == self.SIDE_CHOICES.buy:
