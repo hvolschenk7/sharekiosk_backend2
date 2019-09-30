@@ -2,11 +2,14 @@ import shutil
 
 import faker
 import pytest
+from django.utils import timezone
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from tenacity import wait_none, stop_after_attempt
 
 from ..utils import tenacious_action, tenacious_get, _tenacious_check_connection
+
+from sharekiosk_backend.market.models import PublicHoliday
 
 # Disable tenacity retries for testing purposes. See: https://github.com/jd/tenacity/issues/106
 tenacious_get.retry.wait = wait_none()
@@ -35,3 +38,18 @@ def media_file(request):
     request.addfinalizer(remove_file)
 
     return saved_name
+
+
+@pytest.fixture
+def w_christmas_public_holiday(request):
+    """
+    Create a temporary public holiday on December 25
+    """
+
+    christmas_day = timezone.localtime().replace(day=25, month=12)
+    public_holiday = PublicHoliday.objects.create(name="Test Christmas", date=christmas_day)
+
+    yield public_holiday
+
+    # Delete the public holiday after the test finishes
+    PublicHoliday.objects.get(name="Test Christmas").delete()

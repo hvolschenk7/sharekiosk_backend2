@@ -831,3 +831,26 @@ class FIXOrderMixin(FIXMessageMixin, models.Model):
             pass
 
         return fix_msg
+
+
+class PublicHoliday(models.Model):
+    """
+    Model for storing public holidays.
+    """
+
+    name = models.CharField(
+        _("name"),
+        unique=True,
+        max_length=150,
+        help_text=_("Required. The name of this public holiday."),
+    )
+
+    date = models.DateField(
+        _("date"),
+        null=True,
+        blank=True,
+        help_text=_("Required. The date that the public holiday falls on."),
+    )
+
+    def __str__(self):
+        return self.name
