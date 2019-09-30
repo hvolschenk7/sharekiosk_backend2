@@ -185,7 +185,6 @@ def find_next_trading_day_from(from_date):
 
     iterator = from_date
 
-    # todo: optimize
     public_holidays = PublicHoliday.objects.filter(date__lte=from_date).order_by('date')[:10]
     dates = list(map(lambda holiday: holiday.date, public_holidays))
 
