@@ -185,13 +185,15 @@ def find_next_trading_day_from(from_date):
 
     iterator = from_date
 
-    public_holidays = PublicHoliday.objects.filter(date__lte=from_date).order_by('date')[:10]
-    dates = list(map(lambda holiday: holiday.date, public_holidays))
-
-    print(public_holidays)
+    public_holidays = list(
+        PublicHoliday.objects
+        .filter(date__gte=from_date)
+        .values_list('date', flat=True)
+        .order_by('date')[:10]
+    )
 
     # Iterate through days until we find a day that is neither a public holiday or weekend
-    while iterator.isoweekday() in [6, 7] or iterator.date() in list(dates):
+    while iterator.isoweekday() in [6, 7] or iterator.date() in public_holidays:
         iterator += timedelta(days=1)
 
     return iterator
