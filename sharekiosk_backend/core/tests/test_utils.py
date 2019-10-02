@@ -6,7 +6,7 @@ from unittest import mock
 from django.utils import timezone
 
 from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
-from .conftest import w_christmas_public_holiday
+from .conftest import w_christmas_public_holiday, w_long_weekend_public_holidays
 from .. import utils
 
 
@@ -107,23 +107,43 @@ def test_delay_to_market_hours_weekend():
 def test_delay_to_market_hours_public_holiday(w_christmas_public_holiday):
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
-        boxing_day = reference_date = datetime(
-            2019, 12, 26, 9, 0, 0, 0
-        )  # 9am on Boxing Day
-
-        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
-
-        reference_date = datetime(
+        start_date = datetime(
             2019, 12, 25, 9, 0, 0, 0
         )  # 9am on Christmas
 
-        mock_date.localtime.return_value = reference_date
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        mock_date.localtime.return_value = start_date
 
         wait_until = datetime.fromtimestamp(
-            reference_date.timestamp() + utils.delay_to_market_hours() / 1_000
+            start_date.timestamp() + utils.delay_to_market_hours() / 1_000
         )
 
-        assert wait_until == boxing_day
+        expected_end_date = datetime(
+            2019, 12, 26, 9, 0, 0, 0
+        )  # 9am on Boxing Day
+
+        assert wait_until == expected_end_date
+
+
+# Assumes market hours is 9:00 to 16:00
+def test_delay_to_market_hours_long_weekend(w_long_weekend_public_holidays):
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+        start_date = datetime(
+            2019, 12, 27, 9, 0, 0, 0
+        )  # 9am on the first day of the long weekend (Friday 27 December)
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        mock_date.localtime.return_value = start_date
+
+        wait_until = datetime.fromtimestamp(
+            start_date.timestamp() + utils.delay_to_market_hours() / 1_000
+        )
+
+        expected_end_date = datetime(
+            2019, 12, 31, 9, 0, 0, 0
+        )  # 9am on the last day of the long weekend (Monday 31 December)
+
+        assert wait_until == expected_end_date
 
 
 # Assumes market hours is 9:00 to 16:00

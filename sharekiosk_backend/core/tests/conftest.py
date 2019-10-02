@@ -2,6 +2,7 @@ import shutil
 
 import faker
 import pytest
+from datetime import datetime
 from django.utils import timezone
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -46,10 +47,34 @@ def w_christmas_public_holiday(request):
     Create a temporary public holiday on December 25
     """
 
-    christmas_day = timezone.localtime().replace(day=25, month=12)
+    christmas_day = datetime(2019, 12, 25, 9, 0, 0, 0)
     public_holiday = PublicHoliday.objects.create(name="Test Christmas", date=christmas_day)
 
     yield public_holiday
 
     # Delete the public holiday after the test finishes
     PublicHoliday.objects.get(name="Test Christmas").delete()
+
+
+@pytest.fixture
+def w_long_weekend_public_holidays(request):
+    """
+    Create a temporary public holiday on December 27 and December 30
+    """
+
+    before_weekend = datetime(
+        2019, 12, 27, 9, 0, 0, 0
+    )
+
+    after_weekend = datetime(
+        2019, 12, 30, 9, 0, 0, 0
+    )
+
+    before_weekend_holiday = PublicHoliday.objects.create(name="Test Before-Weekend Holiday", date=before_weekend)
+    after_weekend_holiday = PublicHoliday.objects.create(name="Test After-Weekend Holiday", date=after_weekend)
+
+    yield [before_weekend_holiday, after_weekend_holiday]
+
+    # Delete the public holidays after the test finishes
+    PublicHoliday.objects.get(name="Test Before-Weekend Holiday").delete()
+    PublicHoliday.objects.get(name="Test After-Weekend Holiday").delete()
