@@ -3,7 +3,7 @@
     "model": "market.publicholiday",
     "pk": 1,
     "fields": {
-      "name": "New Year's Day (2019)",
+      "name": "New Year's Day",
       "date": "2019-01-01"
     }
   },
@@ -11,7 +11,7 @@
     "model": "market.publicholiday",
     "pk": 2,
     "fields": {
-      "name": "Human Rights Day (2019)",
+      "name": "Human Rights Day",
       "date": "2019-03-21"
     }
   },
@@ -19,7 +19,7 @@
     "model": "market.publicholiday",
     "pk": 3,
     "fields": {
-      "name": "Good Friday (2019)",
+      "name": "Good Friday",
       "date": "2019-04-19"
     }
   },
@@ -27,7 +27,7 @@
     "model": "market.publicholiday",
     "pk": 4,
     "fields": {
-      "name": "Family Day (2019)",
+      "name": "Family Day",
       "date": "2019-04-22"
     }
   },
@@ -35,7 +35,7 @@
     "model": "market.publicholiday",
     "pk": 5,
     "fields": {
-      "name": "Freedom Day (2019)",
+      "name": "Freedom Day",
       "date": "2019-04-27"
     }
   },
@@ -43,7 +43,7 @@
     "model": "market.publicholiday",
     "pk": 6,
     "fields": {
-      "name": "Worker's Day (2019)",
+      "name": "Worker's Day",
       "date": "2019-05-01"
     }
   },
@@ -51,7 +51,7 @@
     "model": "market.publicholiday",
     "pk": 7,
     "fields": {
-      "name": "Youth Day (2019)",
+      "name": "Youth Day",
       "date": "2019-06-16"
     }
   },
@@ -59,7 +59,7 @@
     "model": "market.publicholiday",
     "pk": 8,
     "fields": {
-      "name": "Youth Day Observed (2019)",
+      "name": "Youth Day Observed",
       "date": "2019-06-17"
     }
   },
@@ -67,7 +67,7 @@
     "model": "market.publicholiday",
     "pk": 9,
     "fields": {
-      "name": "National Womens Day (2019)",
+      "name": "National Womens Day",
       "date": "2019-08-09"
     }
   },
@@ -75,7 +75,7 @@
     "model": "market.publicholiday",
     "pk": 10,
     "fields": {
-      "name": "Heritage Day (2019)",
+      "name": "Heritage Day",
       "date": "2019-09-24"
     }
   },
@@ -83,7 +83,7 @@
     "model": "market.publicholiday",
     "pk": 11,
     "fields": {
-      "name": "Day of Reconciliation (2019)",
+      "name": "Day of Reconciliation",
       "date": "2019-12-16"
     }
   },
@@ -91,7 +91,7 @@
     "model": "market.publicholiday",
     "pk": 12,
     "fields": {
-      "name": "Christmas Day (2019)",
+      "name": "Christmas Day",
       "date": "2019-12-25"
     }
   },
@@ -99,7 +99,7 @@
     "model": "market.publicholiday",
     "pk": 13,
     "fields": {
-      "name": "Day of Goodwill (2019)",
+      "name": "Day of Goodwill",
       "date": "2019-12-26"
     }
   },
@@ -107,7 +107,7 @@
     "model": "market.publicholiday",
     "pk": 14,
     "fields": {
-      "name": "New Year's Day (2020)",
+      "name": "New Year's Day",
       "date": "2020-01-01"
     }
   },
@@ -115,7 +115,7 @@
     "model": "market.publicholiday",
     "pk": 15,
     "fields": {
-      "name": "Human Rights Day (2020)",
+      "name": "Human Rights Day",
       "date": "2020-03-21"
     }
   },
@@ -123,7 +123,7 @@
     "model": "market.publicholiday",
     "pk": 16,
     "fields": {
-      "name": "Good Friday (2020)",
+      "name": "Good Friday",
       "date": "2020-04-10"
     }
   },
@@ -131,7 +131,7 @@
     "model": "market.publicholiday",
     "pk": 17,
     "fields": {
-      "name": "Family Day (2020)",
+      "name": "Family Day",
       "date": "2020-04-13"
     }
   },
@@ -139,7 +139,7 @@
     "model": "market.publicholiday",
     "pk": 18,
     "fields": {
-      "name": "Freedom Day (2020)",
+      "name": "Freedom Day",
       "date": "2020-04-27"
     }
   },
@@ -147,7 +147,7 @@
     "model": "market.publicholiday",
     "pk": 19,
     "fields": {
-      "name": "Worker's Day (2020)",
+      "name": "Worker's Day",
       "date": "2020-05-01"
     }
   },
@@ -155,7 +155,7 @@
     "model": "market.publicholiday",
     "pk": 20,
     "fields": {
-      "name": "Youth Day (2020)",
+      "name": "Youth Day",
       "date": "2020-05-16"
     }
   },
@@ -163,7 +163,7 @@
     "model": "market.publicholiday",
     "pk": 21,
     "fields": {
-      "name": "National Women's Day (2020)",
+      "name": "National Women's Day",
       "date": "2020-08-09"
     }
   },
@@ -171,7 +171,7 @@
     "model": "market.publicholiday",
     "pk": 22,
     "fields": {
-      "name": "National Women's Day Observed (2020)",
+      "name": "National Women's Day Observed",
       "date": "2020-08-10"
     }
   },
@@ -179,7 +179,7 @@
     "model": "market.publicholiday",
     "pk": 23,
     "fields": {
-      "name": "Heritage Day (2020)",
+      "name": "Heritage Day",
       "date": "2020-09-24"
     }
   },
@@ -187,7 +187,7 @@
     "model": "market.publicholiday",
     "pk": 24,
     "fields": {
-      "name": "Day of Reconciliation (2020)",
+      "name": "Day of Reconciliation",
       "date": "2020-12-16"
     }
   },
@@ -195,7 +195,7 @@
     "model": "market.publicholiday",
     "pk": 25,
     "fields": {
-      "name": "Christmas Day (2020)",
+      "name": "Christmas Day",
       "date": "2020-12-25"
     }
   },
@@ -203,7 +203,7 @@
     "model": "market.publicholiday",
     "pk": 26,
     "fields": {
-      "name": "Day of Goodwill (2020)",
+      "name": "Day of Goodwill",
       "date": "2020-12-26"
     }
   }
