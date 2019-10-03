@@ -185,7 +185,7 @@ def find_next_trading_day_from(from_date):
 
     iterator = from_date
 
-    public_holidays = list(
+    public_holidays = (
         PublicHoliday.objects
         .filter(date__gte=from_date)
         .values_list('date', flat=True)
