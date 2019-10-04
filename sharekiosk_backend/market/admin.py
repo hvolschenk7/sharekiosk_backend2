@@ -127,8 +127,7 @@ class FeeAdmin(admin.ModelAdmin):
 @admin.register(models.PublicHoliday)
 class PublicHolidayAdmin(admin.ModelAdmin):
 
-    list_display = (
-        "name",
-        "date"
-    )
+    list_display = ("name", "date")
+
+    ordering = ("-date",)
     search_fields = ["name", "date"]

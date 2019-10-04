@@ -178,25 +178,22 @@ def is_market_open(retries_so_far, exception):
     return delay_to_market_hours() == 0
 
 
-def find_next_trading_day_from(from_date):
+def find_next_trading_day(date_):
     """
     Find a day after or including the current day that is a trading day (ie not a weekend or a public holiday)
     """
 
-    iterator = from_date
-
     public_holidays = (
-        PublicHoliday.objects
-        .filter(date__gte=from_date)
-        .values_list('date', flat=True)
-        .order_by('date')[:10]
+        PublicHoliday.objects.filter(date__gte=date_)
+        .values_list("date", flat=True)
+        .order_by("date")[:10]
     )
 
     # Iterate through days until we find a day that is neither a public holiday or weekend
-    while iterator.isoweekday() in [6, 7] or iterator.date() in public_holidays:
-        iterator += timedelta(days=1)
+    while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
+        date_ += timedelta(days=1)
 
-    return iterator
+    return date_
 
 
 # TODO: we should ideally be able to interrogate the market directly, instead of relying on a schedule.
@@ -221,7 +218,7 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     close_minute = int(close_minute)
 
     current_datetime = timezone.localtime()
-    market_open = find_next_trading_day_from(current_datetime)
+    market_open = find_next_trading_day(current_datetime)
 
     # Factor in offsets.
     market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(

@@ -6,7 +6,6 @@ from unittest import mock
 from django.utils import timezone
 
 from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
-from .conftest import w_christmas_public_holiday, w_long_weekend_public_holidays
 from .. import utils
 
 
@@ -104,12 +103,10 @@ def test_delay_to_market_hours_weekend():
 
 
 # Assumes market hours is 9:00 to 16:00
-def test_delay_to_market_hours_public_holiday(w_christmas_public_holiday):
+def test_delay_to_market_hours_public_holiday(christmas_public_holiday):
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
-        start_date = datetime(
-            2019, 12, 25, 9, 0, 0, 0
-        )  # 9am on Christmas
+        start_date = datetime(2019, 12, 25, 9, 0, 0, 0)  # 9am on Christmas
 
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
         mock_date.localtime.return_value = start_date
@@ -118,15 +115,13 @@ def test_delay_to_market_hours_public_holiday(w_christmas_public_holiday):
             start_date.timestamp() + utils.delay_to_market_hours() / 1_000
         )
 
-        expected_end_date = datetime(
-            2019, 12, 26, 9, 0, 0, 0
-        )  # 9am on Boxing Day
+        expected_end_date = datetime(2019, 12, 26, 9, 0, 0, 0)  # 9am on Boxing Day
 
         assert wait_until == expected_end_date
 
 
 # Assumes market hours is 9:00 to 16:00
-def test_delay_to_market_hours_long_weekend(w_long_weekend_public_holidays):
+def test_delay_to_market_hours_long_weekend(long_weekend_public_holidays):
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
         start_date = datetime(
             2019, 12, 27, 9, 0, 0, 0

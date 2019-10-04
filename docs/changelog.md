@@ -2,12 +2,16 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.12.3 (UNRELEASED)
+## v1.13.0 (UNRELEASED)
 
 **Fixes**
 
 - Switch from using `created` to `start_date` for determining whether an order will have been entered into the registry
   yet, and if shares or cash should still be locked for the order on the broker side (Resolves [#220](https://github.com/pallidus-fintech/sharekiosk_backend/issues/220)).
+
+**Enhancements**
+
+- Implement public holiday calendar (Resolves [#135](https://github.com/pallidus-fintech/sharekiosk_backend/issues/135)).
 
 ## v1.12.2 (2019-09-19)
 

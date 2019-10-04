@@ -845,8 +845,7 @@ class PublicHoliday(models.Model):
     )
 
     date = models.DateField(
-        _("date"),
-        help_text=_("Required. The date that the public holiday falls on."),
+        _("date"), help_text=_("Required. The date that the public holiday falls on.")
     )
 
     def __str__(self):
