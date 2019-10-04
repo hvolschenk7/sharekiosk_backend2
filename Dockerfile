@@ -2,6 +2,14 @@ FROM python:3.6
 
 USER root
 
+# Install geckodriver and firefox for unit testing purposes
+RUN apt-get update && apt-get install -yq firefox-esr
+
+RUN wget https://github.com/mozilla/geckodriver/releases/download/v0.25.0/geckodriver-v0.25.0-linux64.tar.gz
+RUN mkdir geckodriver
+RUN tar -xzf geckodriver-v0.25.0-linux64.tar.gz -C geckodriver
+ENV PATH="${PATH}:${PWD}/geckodriver"
+
 WORKDIR /home/root/sharekiosk
 
 # Copy the requirements.txt files in

@@ -103,6 +103,45 @@ def test_delay_to_market_hours_weekend():
 
 
 # Assumes market hours is 9:00 to 16:00
+def test_delay_to_market_hours_public_holiday(christmas_public_holiday):
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        start_date = datetime(2019, 12, 25, 9, 0, 0, 0)  # 9am on Christmas
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        mock_date.localtime.return_value = start_date
+
+        wait_until = datetime.fromtimestamp(
+            start_date.timestamp() + utils.delay_to_market_hours() / 1_000
+        )
+
+        expected_end_date = datetime(2019, 12, 26, 9, 0, 0, 0)  # 9am on Boxing Day
+
+        assert wait_until == expected_end_date
+
+
+# Assumes market hours is 9:00 to 16:00
+def test_delay_to_market_hours_long_weekend(long_weekend_public_holidays):
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+        start_date = datetime(
+            2019, 12, 27, 9, 0, 0, 0
+        )  # 9am on the first day of the long weekend (Friday 27 December)
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        mock_date.localtime.return_value = start_date
+
+        wait_until = datetime.fromtimestamp(
+            start_date.timestamp() + utils.delay_to_market_hours() / 1_000
+        )
+
+        expected_end_date = datetime(
+            2019, 12, 31, 9, 0, 0, 0
+        )  # 9am on the last day of the long weekend (Monday 31 December)
+
+        assert wait_until == expected_end_date
+
+
+# Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_too_early():
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 

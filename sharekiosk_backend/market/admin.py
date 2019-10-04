@@ -122,3 +122,12 @@ class FeeAdmin(admin.ModelAdmin):
         )
 
     order_details.short_description = "For order (client ID / order ID)"
+
+
+@admin.register(models.PublicHoliday)
+class PublicHolidayAdmin(admin.ModelAdmin):
+
+    list_display = ("name", "date")
+
+    ordering = ("-date",)
+    search_fields = ["name", "date"]

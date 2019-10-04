@@ -12,4 +12,5 @@ sharekiosk_backend/fees/fixtures/vat.json \
 sharekiosk_backend/fees/fixtures/stt.json \
 sharekiosk_backend/fees/fixtures/exchange_fee.json \
 sharekiosk_backend/fees/fixtures/broker_commission.json \
+sharekiosk_backend/market/fixtures/public_holidays.json \
 sharekiosk_backend/explorer/fixtures/query.json
