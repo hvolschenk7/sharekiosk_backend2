@@ -122,6 +122,7 @@ class TestHoldings:
             expire_date=now + timedelta(days=1),
             transact_time=now - timedelta(days=1),
             created=now - timedelta(days=1),
+            start_date=now - timedelta(days=1),
         )
 
         MarketOrderFactory.create(  # New sell
@@ -136,6 +137,7 @@ class TestHoldings:
             expire_date=now + timedelta(days=1),
             transact_time=now + timedelta(days=1),
             created=now + timedelta(days=1),
+            start_date=now + timedelta(days=1),
         )
 
         assert holdings.broker_balance == Decimal(100.00)
@@ -161,6 +163,7 @@ class TestHoldings:
             expire_date=now + timedelta(days=1),
             transact_time=now - timedelta(days=1),
             created=now - timedelta(days=1),
+            start_date=now - timedelta(days=1),
         )
 
         new_buy = MarketOrderFactory.create(
@@ -175,6 +178,7 @@ class TestHoldings:
             expire_date=now + timedelta(days=1),
             transact_time=now + timedelta(days=1),
             created=now + timedelta(days=1),
+            start_date=None,
         )
 
         assert cash_holdings.broker_balance == Decimal(100.00)

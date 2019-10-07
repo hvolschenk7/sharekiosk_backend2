@@ -15,6 +15,8 @@ from django_tables2 import tables
 from model_utils.models import TimeStampedModel
 from tenacity import retry, wait_exponential, stop_after_attempt
 
+from sharekiosk_backend.market.models import PublicHoliday
+
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +178,24 @@ def is_market_open(retries_so_far, exception):
     return delay_to_market_hours() == 0
 
 
+def find_next_trading_day(date_):
+    """
+    Find a day after or including the current day that is a trading day (ie not a weekend or a public holiday)
+    """
+
+    public_holidays = (
+        PublicHoliday.objects.filter(date__gte=date_)
+        .values_list("date", flat=True)
+        .order_by("date")[:10]
+    )
+
+    # Iterate through days until we find a day that is neither a public holiday or weekend
+    while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
+        date_ += timedelta(days=1)
+
+    return date_
+
+
 # TODO: we should ideally be able to interrogate the market directly, instead of relying on a schedule.
 def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     """
@@ -198,16 +218,7 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     close_minute = int(close_minute)
 
     current_datetime = timezone.localtime()
-
-    if current_datetime.isoweekday() in [6, 7]:
-        # Weekend, wait until next Monday
-        market_open = current_datetime + timedelta(
-            days=8 - current_datetime.isoweekday()
-        )
-    else:
-        # Market should be open today
-        # TODO: cater for public holidays?
-        market_open = current_datetime
+    market_open = find_next_trading_day(current_datetime)
 
     # Factor in offsets.
     market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
