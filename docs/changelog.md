@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.13.1 (2019-10-10)
+
+**Fixes**
+
+- Only process transactions that have occurred within the last 365 days when the scheduled `get_transactions` task
+  is run (Resolves [#222](https://github.com/pallidus-fintech/sharekiosk_backend/issues/222)).
+
 ## v1.13.0 (2019-10-07)
 
 **Fixes**

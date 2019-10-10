@@ -35,7 +35,7 @@ def pull_holdings_job():
 
 def get_transactions_job():
     registry_tasks.get_transactions.send_with_options(
-        kwargs={"broker_id": "A_TRADE"}, log_failures=True
+        kwargs={"broker_id": "A_TRADE", "max_days": 365}, log_failures=True
     )
 
 
