@@ -45,6 +45,14 @@ class RegistryTaskCommand(BaseCommand):
             help="The registry-assigned ID for the broker to run the task for.",
         )
 
+        parser.add_argument(
+            "--max_days",
+            dest="max_days",
+            type=int,
+            help="The maximum number of days' worth of history to retrieve. "
+            "Records older than this will not be synced.",
+        )
+
     def _get_params(self, **options):
         params = {}
         broker_id = options.get("broker_id", None)
@@ -57,6 +65,10 @@ class RegistryTaskCommand(BaseCommand):
         account_ids = options["account_id"]
         if account_ids is not None and len(account_ids) > 0:
             params["account_ids"] = account_ids
+
+        max_days = options["max_days"]
+        if max_days is not None:
+            params["max_days"] = max_days
 
         return params
 
