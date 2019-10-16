@@ -2355,7 +2355,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # New order (no status available), continue.
             pass
 
-        self._validate_order()
+        # self._validate_order()
 
     def _validate_order(self):
         self._check_sell_does_not_exceed_holdings()
