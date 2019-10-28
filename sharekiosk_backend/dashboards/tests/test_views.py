@@ -51,9 +51,9 @@ class TestOverviewView:
         )  # Three clients registered today
 
         IndividualClientFactory.create(
-            start=timezone.now() - timedelta(days=100),
+            start=timezone.now() - timedelta(days=366),
             client_group=ClientGroup.objects.get(name="Private"),
-        )  # One client registered 100 days ago.
+        )  # One client registered 366 days.
 
         admin_browser.get(f"{live_server.url}/dashboards/")
 
