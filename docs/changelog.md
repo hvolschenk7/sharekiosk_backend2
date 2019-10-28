@@ -2,6 +2,13 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.0 (UNRELEASED)
+
+**Enhancements**
+
+- Update package dependencies to latest available versions.
+- Switch to showing statistics on dashboard on rolling 12-month basis instead of 90-days.
+
 ## v1.13.1 (2019-10-10)
 
 **Fixes**
