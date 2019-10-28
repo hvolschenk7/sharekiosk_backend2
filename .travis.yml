@@ -79,4 +79,4 @@ script:
   - coverage run -m pytest  --create-db
 
 after_success:
-  - codecov -t b1d9a320-570a-4847-9aec-22efdc966d52
+  - codecov -t e62f7f34-df48-4150-b82f-d14f9ee3b51f

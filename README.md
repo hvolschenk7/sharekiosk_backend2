@@ -3,7 +3,7 @@
 ShareKiosk Backend Application
 
 [![Build Status](https://travis-ci.com/pallidus-fintech/sharekiosk_backend.svg?token=G2ch2AQkqKYBZmhoCpFq&branch=develop)](https://travis-ci.com/pallidus-fintech/sharekiosk_backend)
-[![codecov](https://codecov.io/gh/pallidus-fintech/sharekiosk_backend/branch/develop/graph/badge.svg?token=NAm9c8nmjG)](https://codecov.io/gh/pallidus-fintech/sharekiosk_backend)
+[![codecov](https://codecov.io/gh/pallidus-fintech/bitmule/branch/develop/graph/badge.svg?token=h9um1OiZjz)](https://codecov.io/gh/pallidus-fintech/bitmule)
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg)](https://github.com/pydanny/cookiecutter-django/)
 [![Code style:black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://pypi.org/project/black/)
 
