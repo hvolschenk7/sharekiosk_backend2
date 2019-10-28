@@ -47,11 +47,11 @@ LOCALE_PATHS = [Path(ROOT_DIR) / "locale"]
 # Use pgbouncer for connection pools - https://pgbouncer.github.io/usage.html
 DATABASES = {
     "default": {
-        "NAME": "sharekiosk_backend",
-        "USER": "postgres",
-        "PASSWORD": "P05tgr35",
-        "HOST": "127.0.0.1",
-        "PORT": "6432",
+        "NAME": os.getenv("DATABASE_NAME", "sharekiosk_backend"),
+        "USER": os.getenv("DATABASE_USER"),
+        "PASSWORD": os.getenv("DATABASE_PASSWORD"),
+        "HOST": os.getenv("DATABASE_HOST", "127.0.0.1"),
+        "PORT": os.getenv("DATABASE_PORT", "6432"),
     }
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True

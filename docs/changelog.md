@@ -7,6 +7,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 
 - Remove superfluous configuration settings.
+- Configure database credentials using .env file.
 
 **Enhancements**
 
