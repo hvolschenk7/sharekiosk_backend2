@@ -1827,7 +1827,7 @@ class CashInstruction(AuditedModel):
         super().clean()
 
         self._validate_state_transition()
-        self._validate_available_cash()
+        # self._validate_available_cash()
 
     def _set_amount_sign(self):
         """
