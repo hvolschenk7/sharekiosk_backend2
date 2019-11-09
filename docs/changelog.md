@@ -13,6 +13,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Update package dependencies to latest available versions.
 - Switch to showing statistics on dashboard on rolling 12-month basis instead of 90-days.
+- Performance optimisation: switch to using async-based Redis commands in all WTFIX pipeline apps.
 
 ## v1.13.1 (2019-10-10)
 

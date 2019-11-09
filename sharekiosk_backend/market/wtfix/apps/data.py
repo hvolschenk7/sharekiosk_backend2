@@ -1,4 +1,4 @@
-import redis
+import aioredis
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
@@ -20,19 +20,22 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     name = "market_data_server"
 
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
 
         self._security_req_id = None
         self._session_app = None
+        self.redis_pool = None
 
     @unsync
     async def initialize(self, *args, **kwargs):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
+
+        self.redis_pool = await aioredis.create_redis_pool(
+            wtfix_settings.REDIS_URI, loop=unsync.loop
+        )
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
@@ -79,7 +82,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         else:
             # Queue security definition until all have been received
-            self.redis_.rpush(queue_key, message_key)
+            with await self.redis_pool as conn:
+                await conn.execute("rpush", queue_key, message_key)
 
         return message
 
@@ -93,28 +97,31 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             if str(message.SubscriptionRequestType) == "h":
                 # Historical market data messages do not have the same structure as regular
                 # market data updates - enqueue them separately
-                self._handle_historical_market_data_message(
+                await self._handle_historical_market_data_message(
                     f"{queue_key} (historical)", message
                 )
             else:
-                self._handle_market_data_message(queue_key, message)
+                await self._handle_market_data_message(queue_key, message)
 
         except TagNotFound as e:
             # Not historical data, message can be processed immediately
             if e.tag == Tag.SubscriptionRequestType:
-                self._handle_market_data_message(queue_key, message)
+                await self._handle_market_data_message(queue_key, message)
             else:
                 # Unexpected, re-raise.
                 raise e
 
         return message
 
-    def _handle_historical_market_data_message(self, queue_key, message):
+    @unsync
+    async def _handle_historical_market_data_message(self, queue_key, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        self.redis_.rpush(queue_key, message_key)
+        with await self.redis_pool as conn:
+            await conn.execute("rpush", queue_key, message_key)
+
         try:
             # Historical data, wait for full set
             if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
@@ -126,13 +133,15 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             # Not the last history record, continue
             pass
 
-    def _handle_market_data_message(self, queue_key, message):
+    @unsync
+    async def _handle_market_data_message(self, queue_key, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
         # Add the message to the redis queue
-        self.redis_.rpush(queue_key, message_key)
+        with await self.redis_pool as conn:
+            await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
         tasks.process_market_data_messages.send_with_options(
@@ -151,7 +160,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         # Add the message to the redis queue
-        self.redis_.rpush(queue_key, message_key)
+        with await self.redis_pool as conn:
+            await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
         tasks.process_market_data_messages.send_with_options(
@@ -168,7 +178,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
         queue_key = self.get_queue_key(MsgType.SecurityStatus)
 
-        self.redis_.rpush(queue_key, message_key)
+        with await self.redis_pool as conn:
+            await conn.execute("rpush", queue_key, message_key)
 
         tasks.process_security_trading_status_messages.send_with_options(
             args=(queue_key,), log_failures=True

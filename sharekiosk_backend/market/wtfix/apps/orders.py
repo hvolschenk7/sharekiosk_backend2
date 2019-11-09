@@ -1,6 +1,6 @@
 import logging
 
-import redis
+import aioredis
 from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
@@ -24,18 +24,21 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
     name = "order_management_server"
 
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
 
         self._session_app = None
+        self.redis_pool = None
 
     @unsync
     async def initialize(self, *args, **kwargs):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
+
+        self.redis_pool = await aioredis.create_redis_pool(
+            wtfix_settings.REDIS_URI, loop=unsync.loop
+        )
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
@@ -77,14 +80,16 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                 # There must be more messages in this mass status update, continue
                 pass
 
-            self.redis_.rpush(queue_key, message_key)
+            with await self.redis_pool as conn:
+                await conn.execute("rpush", queue_key, message_key)
             logger.debug(
                 f"{self.name}: Queueing status update {message.seq_num} until all updates "
                 f"have been received..."
             )
         else:
             # Individual execution report, process immediately
-            self.redis_.rpush(queue_key, message_key)
+            with await self.redis_pool as conn:
+                await conn.execute("rpush", queue_key, message_key)
             tasks.process_execution_report_messages.send_with_options(
                 args=(queue_key,), log_failures=True
             )
