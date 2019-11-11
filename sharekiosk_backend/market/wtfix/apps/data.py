@@ -205,6 +205,13 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         self.send(request_msg)  # Non-blocking send
 
+    @unsync
+    async def stop(self, *args, **kwargs):
+        await super().stop(*args, **kwargs)
+
+        self.redis_pool.close()
+        await self.redis_pool.wait_closed()  # Closing all open connections
+
 
 class MarketDataRedisPubSubApp(RedisPubSubApp):
     """

@@ -120,6 +120,13 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         request_msg = trade_capture_report_request_message_factory(req_id=req_id)
         self.send(request_msg)  # Non-blocking send
 
+    @unsync
+    async def stop(self, *args, **kwargs):
+        await super().stop(*args, **kwargs)
+
+        self.redis_pool.close()
+        await self.redis_pool.wait_closed()  # Closing all open connections
+
 
 class OrderManagementRedisPubSubApp(RedisPubSubApp):
     """
