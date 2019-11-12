@@ -6,6 +6,7 @@ from .base import *  # noqa
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
 DEBUG = True
+DJANGO_LOG_LEVEL = "DEBUG"
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
 SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY",

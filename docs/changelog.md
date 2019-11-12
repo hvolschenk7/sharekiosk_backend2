@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Switch to showing statistics on dashboard on rolling 12-month basis instead of 90-days.
 - Performance optimisation: switch to using async-based Redis commands in all WTFIX pipeline apps.
 - Ensure that Redis pool connections are closed properly when the relevant pipeline apps are stopped.
+- Set logging level based on DJANGO_LOG_LEVEL environment variable.
 
 
 ## v1.13.1 (2019-10-10)

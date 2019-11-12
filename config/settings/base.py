@@ -397,7 +397,6 @@ LOGGING = {
         },
         "console": {
             "filters": ["tenant_context"],
-            "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",
         },
@@ -409,9 +408,13 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
-        "wtfix": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
+        "wtfix": {
+            "handlers": ["console"],
+            "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
+            "propagate": False,
+        },
     },
-    "root": {"handlers": ["console"], "level": "INFO"},
+    "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
 }
 
 # django-allauth
