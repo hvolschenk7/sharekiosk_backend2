@@ -8,6 +8,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Remove superfluous configuration settings.
 - Configure database credentials using .env file.
+- Use string 'None' as default for the `TaxID` field when communicating with the registry API's (Fixes [#224](https://github.com/pallidus-fintech/sharekiosk_backend/issues/224))
 
 **Enhancements**
 
