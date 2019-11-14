@@ -6,7 +6,7 @@ from decimal import Decimal
 import shortuuid
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
-from django.conf import settings
+from django.conf import settings as django_settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import validators
 from django.core.exceptions import ValidationError
@@ -25,8 +25,8 @@ from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
+from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound
-from wtfix.protocol.common import MsgType
 from faker import Faker
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
@@ -1020,7 +1020,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     )
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        django_settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         related_name="clients",
@@ -1531,7 +1531,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             ctx["user_name"] = user_name
             ctx[
                 "client_detail_url"
-            ] = f"{settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+            ] = f"{django_settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
 
             get_adapter().send_mail(email_template, user.email, ctx)
 
@@ -2257,7 +2257,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self.format_price_and_quantity(fix_msg)
 
-        if fix_msg.type == MsgType.NewOrderSingle:
+        if fix_msg.type == settings.protocol.MsgType.NewOrderSingle:
             try:
                 del fix_msg.OrdStatus  # Never submit status to the market
             except TagNotFound:
@@ -2284,7 +2284,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             #     2048
             # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
-        elif fix_msg.type == MsgType.OrderCancelRequest:
+        elif fix_msg.type == settings.protocol.MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs
             fix_msg.ClOrdID = shortuuid.uuid()
             fix_msg.OrigClOrdID = self.id  # Set original client ID

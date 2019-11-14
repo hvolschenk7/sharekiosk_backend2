@@ -1,15 +1,14 @@
+import asyncio
 import logging
 
 import aioredis
-from unsync import unsync
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings as wtfix_settings
+from wtfix.conf import settings
 
 from wtfix.core.exceptions import TagNotFound
-from wtfix.protocol.common import MsgType, Tag
 
 from sharekiosk_backend.market import tasks
 from sharekiosk_backend.market.wtfix.message.orders import (
@@ -30,21 +29,17 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         self._session_app = None
         self.redis_pool = None
 
-    @unsync
     async def initialize(self, *args, **kwargs):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        self.redis_pool = await aioredis.create_redis_pool(
-            wtfix_settings.REDIS_URI, loop=unsync.loop
-        )
+        self.redis_pool = await aioredis.create_redis_pool(settings.REDIS_URI)
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
-    @unsync
-    @on(MsgType.Logon)
+    @on(settings.protocol.MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh all orders.
@@ -54,16 +49,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             await self.send_trade_capture_report_request()
         return message
 
-    @unsync
-    @on(MsgType.ExecutionReport)
+    @on(settings.protocol.MsgType.ExecutionReport)
     async def on_execution_report(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        queue_key = self.get_queue_key(MsgType.ExecutionReport)
+        queue_key = self.get_queue_key(settings.protocol.MsgType.ExecutionReport)
 
-        if Tag.MassStatusReqID in message:
+        if settings.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
             try:
                 if bool(message.LastRptRequested) is True:
@@ -96,8 +90,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @unsync
-    @on(MsgType.OrderCancelReject)
+    @on(settings.protocol.MsgType.OrderCancelReject)
     async def on_order_cancel_reject(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
@@ -109,18 +102,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @unsync
     async def send_mass_status_request(self, req_id=None):
         request_msg = mass_status_request_message_factory(req_id=req_id)
 
-        self.send(request_msg)  # Non-blocking send
+        asyncio.create_task(self.send(request_msg))  # Non-blocking send
 
-    @unsync
     async def send_trade_capture_report_request(self, req_id=None):
         request_msg = trade_capture_report_request_message_factory(req_id=req_id)
-        self.send(request_msg)  # Non-blocking send
+        asyncio.create_task(self.send(request_msg))  # Non-blocking send
 
-    @unsync
     async def stop(self, *args, **kwargs):
         await super().stop(*args, **kwargs)
 

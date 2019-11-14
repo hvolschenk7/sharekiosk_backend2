@@ -1,3 +1,4 @@
+import importlib
 from collections import OrderedDict
 from contextlib import contextmanager
 from decimal import Decimal
@@ -9,7 +10,6 @@ import dramatiq
 import pytest
 import redis
 from django.utils import timezone
-from unsync import unsync
 from django.conf import settings
 from django.db import connection
 from pytest_django.lazy_django import skip_if_no_django
@@ -19,6 +19,9 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
+
+from config.settings.wtfix import base
+from wtfix.conf import settings as wtfix_settings
 
 from sharekiosk_backend.brokers.tests.factories import BrokerFactory
 from sharekiosk_backend.clickatell import tasks as clickatell_tasks
@@ -64,6 +67,21 @@ from .users.models import User
 from faker import Faker
 
 fake = Faker()
+
+
+def set_test_protocol():
+    mod_name, class_name = base.CONNECTIONS["test"]["PROTOCOL"].rsplit(".", 1)
+    module = importlib.import_module(mod_name)
+    protocol_class = getattr(module, class_name)
+
+    wtfix_settings.protocol = protocol_class
+
+
+@pytest.fixture(autouse=True, params=[base.MARKET_DATA_SETTINGS])
+def connection_setup(request):
+    # Run test suite for each connection (and different protocols) individually
+    base.CONNECTIONS = {"test": request.param}
+    set_test_protocol()
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -275,24 +293,6 @@ def client_group_fixtures(db):
 @pytest.fixture
 def bank_fixtures(db):
     BankFixtureFactory.create_all()
-
-
-@pytest.fixture
-def unsync_event_loop(event_loop):
-    # Force unsync to use the same event loop as pytest-asyncio
-    # See: https://github.com/pytest-dev/pytest-asyncio#event_loop
-
-    # Stop the current unsync loop
-    current_loop = unsync.loop
-    if current_loop != event_loop:
-        try:
-            current_loop.call_soon_threadsafe(current_loop.stop)
-        except RuntimeError:
-            # Loop already closed.
-            pass
-
-    # Use pytest-asyncio's event loop instead
-    unsync.loop = event_loop
 
 
 @pytest.fixture(autouse=True)

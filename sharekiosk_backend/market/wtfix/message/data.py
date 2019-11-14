@@ -1,10 +1,9 @@
 import uuid
 from datetime import datetime, date
 
-from wtfix.conf import settings as wtfix_settings
+from wtfix.conf import settings
 from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory, FIXMessage
-from wtfix.protocol.common import Tag, MsgType
 
 
 def security_definition_request_message_factory(
@@ -14,11 +13,14 @@ def security_definition_request_message_factory(
         req_id = uuid.uuid4().hex
 
     request_msg = generic_message_factory(
-        (Tag.MsgType, MsgType.SecurityDefinitionRequest),
-        (Tag.Symbol, symbol),
-        (Tag.SecurityType, "CS"),
-        (Tag.SecurityReqID, req_id),
-        (Tag.SecurityRequestType, 3),  # List securities
+        (
+            settings.protocol.Tag.MsgType,
+            settings.protocol.MsgType.SecurityDefinitionRequest,
+        ),
+        (settings.protocol.Tag.Symbol, symbol),
+        (settings.protocol.Tag.SecurityType, "CS"),
+        (settings.protocol.Tag.SecurityReqID, req_id),
+        (settings.protocol.Tag.SecurityRequestType, 3),  # List securities
         (9951, 3),
     )
 
@@ -39,27 +41,31 @@ def historical_market_data_request_message_factory(
         to_date = datetime.utcnow()
 
     request_msg = generic_message_factory(
-        (Tag.MsgType, MsgType.MarketDataRequest),
-        (Tag.MDReqID, uuid.uuid4().hex),
-        (Tag.SubscriptionRequestType, "h"),  # Historical request
-        (Tag.MarketDepth, 0),  # Full book
+        (settings.protocol.Tag.MsgType, settings.protocol.MsgType.MarketDataRequest),
+        (settings.protocol.Tag.MDReqID, uuid.uuid4().hex),
+        (settings.protocol.Tag.SubscriptionRequestType, "h"),  # Historical request
+        (settings.protocol.Tag.MarketDepth, 0),  # Full book
     )
 
     request_msg.NoRelatedSym = Group(
-        (Tag.NoRelatedSym, 1),
-        (Tag.SecurityID, security_id),
-        template=wtfix_settings.get_group_templates(
-            connection_name=connection_name, identifiers=[Tag.NoRelatedSym]
-        )[Tag.NoRelatedSym][MsgType.MarketDataRequest],
+        (settings.protocol.Tag.NoRelatedSym, 1),
+        (settings.protocol.Tag.SecurityID, security_id),
+        template=settings.get_group_templates(
+            connection_name=connection_name,
+            identifiers=[settings.protocol.Tag.NoRelatedSym],
+        )[settings.protocol.Tag.NoRelatedSym][
+            settings.protocol.MsgType.MarketDataRequest
+        ],
     )
 
-    request_msg[Tag.NoMDEntryTypes] = Group(
-        (Tag.NoMDEntryTypes, 2),
-        (Tag.MDEntryType, 2),
-        (Tag.MDEntryType, "h"),
-        template=wtfix_settings.get_group_templates(
-            connection_name=connection_name, identifiers=[Tag.NoMDEntries]
-        )[Tag.NoMDEntries]["*"],
+    request_msg[settings.protocol.Tag.NoMDEntryTypes] = Group(
+        (settings.protocol.Tag.NoMDEntryTypes, 2),
+        (settings.protocol.Tag.MDEntryType, 2),
+        (settings.protocol.Tag.MDEntryType, "h"),
+        template=settings.get_group_templates(
+            connection_name=connection_name,
+            identifiers=[settings.protocol.Tag.NoMDEntries],
+        )[settings.protocol.Tag.NoMDEntries]["*"],
     )
 
     request_msg[9956] = 1  # OHCL interval
@@ -76,40 +82,44 @@ def market_data_request_message_factory(
 ) -> FIXMessage:
 
     request_msg = generic_message_factory(
-        (Tag.MsgType, MsgType.MarketDataRequest),
-        (Tag.MDReqID, uuid.uuid4().hex),
-        (Tag.SubscriptionRequestType, 1),  # Snapshot + updates
-        (Tag.MarketDepth, 0),  # Full book
-        (Tag.MDUpdateType, 1),
-        (Tag.AggregatedBook, "Y"),
+        (settings.protocol.Tag.MsgType, settings.protocol.MsgType.MarketDataRequest),
+        (settings.protocol.Tag.MDReqID, uuid.uuid4().hex),
+        (settings.protocol.Tag.SubscriptionRequestType, 1),  # Snapshot + updates
+        (settings.protocol.Tag.MarketDepth, 0),  # Full book
+        (settings.protocol.Tag.MDUpdateType, 1),
+        (settings.protocol.Tag.AggregatedBook, "Y"),
     )
 
     request_msg.NoRelatedSym = Group(
-        (Tag.NoRelatedSym, 1),
-        (Tag.SecurityID, security_id),
-        template=wtfix_settings.get_group_templates(
-            connection_name=connection_name, identifiers=[Tag.NoRelatedSym]
-        )[Tag.NoRelatedSym][MsgType.MarketDataRequest],
+        (settings.protocol.Tag.NoRelatedSym, 1),
+        (settings.protocol.Tag.SecurityID, security_id),
+        template=settings.get_group_templates(
+            connection_name=connection_name,
+            identifiers=[settings.protocol.Tag.NoRelatedSym],
+        )[settings.protocol.Tag.NoRelatedSym][
+            settings.protocol.MsgType.MarketDataRequest
+        ],
     )
 
     request_msg.NoMDEntryTypes = Group(
-        (Tag.NoMDEntryTypes, 12),
+        (settings.protocol.Tag.NoMDEntryTypes, 12),
         # (Tag.MDEntryType, "l"),  # Previous close
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryType, "2"),  # Last trade
-        (Tag.MDEntryType, "7"),  # Trading session high
-        (Tag.MDEntryType, "8"),  # Trading session low
-        (Tag.MDEntryType, "B"),  # Total volume traded
-        (Tag.MDEntryType, "D"),  # Best bid
-        (Tag.MDEntryType, "F"),  # Best offer
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryType, "X"),  # 52 week high
-        (Tag.MDEntryType, "W"),  # 52 week low
-        template=wtfix_settings.get_group_templates(
-            connection_name=connection_name, identifiers=[Tag.NoMDEntries]
-        )[Tag.NoMDEntries]["*"],
+        (settings.protocol.Tag.MDEntryType, "0"),  # Bid
+        (settings.protocol.Tag.MDEntryType, "1"),  # Offer
+        (settings.protocol.Tag.MDEntryType, "2"),  # Last trade
+        (settings.protocol.Tag.MDEntryType, "7"),  # Trading session high
+        (settings.protocol.Tag.MDEntryType, "8"),  # Trading session low
+        (settings.protocol.Tag.MDEntryType, "B"),  # Total volume traded
+        (settings.protocol.Tag.MDEntryType, "D"),  # Best bid
+        (settings.protocol.Tag.MDEntryType, "F"),  # Best offer
+        (settings.protocol.Tag.MDEntryType, "0"),  # Bid
+        (settings.protocol.Tag.MDEntryType, "1"),  # Offer
+        (settings.protocol.Tag.MDEntryType, "X"),  # 52 week high
+        (settings.protocol.Tag.MDEntryType, "W"),  # 52 week low
+        template=settings.get_group_templates(
+            connection_name=connection_name,
+            identifiers=[settings.protocol.Tag.NoMDEntries],
+        )[settings.protocol.Tag.NoMDEntries]["*"],
     )
 
     return request_msg

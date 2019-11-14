@@ -1,3 +1,4 @@
+import asyncio
 import functools
 import os
 import signal
@@ -6,7 +7,6 @@ from asyncio import futures
 import logging
 
 from django.core.management.base import BaseCommand
-from unsync import unsync
 from wtfix.conf import settings
 from wtfix.core.exceptions import ImproperlyConfigured
 
@@ -46,7 +46,6 @@ class Command(BaseCommand):
             help=f"reset sequence numbers and start a new session",
         )
 
-    @unsync
     async def graceful_shutdown(self, sig_name_, pipeline):
         logger.info(f"Received signal {sig_name_}! Initiating shutdown...")
 
@@ -60,11 +59,14 @@ class Command(BaseCommand):
             sys.exit(os.EX_UNAVAILABLE)
 
     def handle(self, *args, **options):
+        asyncio.run(self.run_pipeline(**options))
+
+    async def run_pipeline(self, **options):
 
         connection = options.get("connection", self.default_connection)
         if connection is None:
             raise ImproperlyConfigured(
-                f"More than one connection has been configured using the 'SETTINGS' configuration option. "
+                f"More than one connection has been configured using the 'CONNECTIONS' configuration option. "
                 f"You MUST specify which connection to connect to using the '--connection' command line option."
             )
 
@@ -74,14 +76,15 @@ class Command(BaseCommand):
 
         try:
             # Graceful shutdown on termination signals.
-            # See: https://docs.python.org/3.6/library/asyncio-eventloop.html#set-signal-handlers-for-sigint-and-sigterm
+            # See: https://docs.python.org/3.7/library/asyncio-eventloop.html#set-signal-handlers-for-sigint-and-sigterm
+            loop = asyncio.get_running_loop()
             for sig_name in {"SIGINT", "SIGTERM"}:
-                unsync.loop.add_signal_handler(
+                loop.add_signal_handler(
                     getattr(signal, sig_name),
                     functools.partial(self.graceful_shutdown, sig_name, fix_pipeline),
                 )
 
-            fix_pipeline.start().result()
+            await fix_pipeline.start()
 
         except futures.TimeoutError as e:
             logger.error(e)
@@ -107,7 +110,7 @@ class Command(BaseCommand):
 
         finally:
             try:
-                fix_pipeline.stop().result()
+                await fix_pipeline.stop()
             except futures.CancelledError as e:
                 logger.error(f"Cancelled: session terminated abnormally! ({e})")
                 sys.exit(os.EX_UNAVAILABLE)

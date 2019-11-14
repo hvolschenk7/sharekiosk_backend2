@@ -1,6 +1,6 @@
+from wtfix.conf import settings
 from wtfix.core import utils
 from wtfix.message.collections import FieldList
-from wtfix.protocol.common import MsgType
 
 from sharekiosk_backend.core.wtfix.tests.conftest import DummyFixModel
 
@@ -29,9 +29,9 @@ class TestFIXMessageMixin:
             fix_int_field=123,
         )
 
-        msg = model.generate_fix_message(MsgType.UserNotification)
+        msg = model.generate_fix_message(settings.protocol.MsgType.UserNotification)
 
-        assert msg.type == MsgType.UserNotification
+        assert msg.type == settings.protocol.MsgType.UserNotification
         assert str(msg[1]) == "xyz"
         assert bool(msg[2]) == True  # noqa
         assert int(msg[3]) == 123

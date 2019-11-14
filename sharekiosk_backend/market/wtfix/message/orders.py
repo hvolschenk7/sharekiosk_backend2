@@ -1,11 +1,11 @@
 import uuid
 from datetime import timedelta
 
-from django.conf import settings
+from django.conf import settings as django_settings
 from django.utils import timezone
+from wtfix.conf import settings
 
 from wtfix.message.message import generic_message_factory, FIXMessage
-from wtfix.protocol.common import Tag, MsgType
 
 
 def mass_status_request_message_factory(req_id: str = None) -> FIXMessage:
@@ -17,11 +17,14 @@ def mass_status_request_message_factory(req_id: str = None) -> FIXMessage:
     mass_status_req_id = f"{req_id}|{date_filter}"
 
     request_msg = generic_message_factory(
-        (Tag.MsgType, MsgType.OrderMassStatusRequest),
-        (Tag.Account, "*"),
-        (Tag.ExDestination, settings.EX_DESTINATION),
-        (Tag.MassStatusReqID, mass_status_req_id),
-        (Tag.MassStatusReqType, 7),  # All securities
+        (
+            settings.protocol.Tag.MsgType,
+            settings.protocol.MsgType.OrderMassStatusRequest,
+        ),
+        (settings.protocol.Tag.Account, "*"),
+        (settings.protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
+        (settings.protocol.Tag.MassStatusReqID, mass_status_req_id),
+        (settings.protocol.Tag.MassStatusReqType, 7),  # All securities
     )
 
     return request_msg
@@ -36,11 +39,14 @@ def trade_capture_report_request_message_factory(req_id: str = None) -> FIXMessa
     req_id = f"{req_id}|{date_filter}"
 
     request_msg = generic_message_factory(
-        (Tag.MsgType, MsgType.TradeCaptureReportRequest),
-        (Tag.Account, "*"),
-        (Tag.ExDestination, settings.EX_DESTINATION),
-        (Tag.TradeRequestID, req_id),
-        (Tag.TradeRequestType, 0),  # All securities
+        (
+            settings.protocol.Tag.MsgType,
+            settings.protocol.MsgType.TradeCaptureReportRequest,
+        ),
+        (settings.protocol.Tag.Account, "*"),
+        (settings.protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
+        (settings.protocol.Tag.TradeRequestID, req_id),
+        (settings.protocol.Tag.TradeRequestType, 0),  # All securities
     )
 
     return request_msg

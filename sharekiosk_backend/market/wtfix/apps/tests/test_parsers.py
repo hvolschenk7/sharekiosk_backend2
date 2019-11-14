@@ -5,7 +5,7 @@ from wtfix.message.message import OptimizedGenericMessage
 class TestMessageParsing:
     @pytest.mark.asyncio
     async def test_parse_security_definition(
-        self, unsync_event_loop, decoder_app, msg_parser_app, sample_raw_d_msg
+        self, decoder_app, msg_parser_app, sample_raw_d_msg
     ):
         await msg_parser_app.initialize()
 
@@ -23,11 +23,7 @@ class TestMessageParsing:
 
     @pytest.mark.asyncio
     async def test_parse_market_data_snapshot_full_refresh_historical(
-        self,
-        unsync_event_loop,
-        decoder_app,
-        msg_parser_app,
-        sample_raw_w_historical_msg,
+        self, decoder_app, msg_parser_app, sample_raw_w_historical_msg
     ):
         await msg_parser_app.initialize()
 
@@ -45,7 +41,7 @@ class TestMessageParsing:
 
     @pytest.mark.asyncio
     async def test_parse_market_data_snapshot_full_refresh_snapshot(
-        self, unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg
+        self, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg
     ):
         await msg_parser_app.initialize()
 
@@ -63,7 +59,7 @@ class TestMessageParsing:
 
     @pytest.mark.asyncio
     async def test_parse_security_status(
-        self, unsync_event_loop, decoder_app, msg_parser_app, sample_raw_f_msg
+        self, decoder_app, msg_parser_app, sample_raw_f_msg
     ):
         await msg_parser_app.initialize()
 

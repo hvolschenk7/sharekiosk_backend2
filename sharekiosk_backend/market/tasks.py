@@ -17,10 +17,9 @@ from dramatiq import RateLimitExceeded
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
-from wtfix.conf import settings as wtfix_settings
+from wtfix.conf import settings
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
-from wtfix.protocol.common import Tag, MsgType
 
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
 from sharekiosk_backend.brokers.models import Broker
@@ -84,8 +83,8 @@ def check_mds_connection():
     """
 
     return ConnectionStatus.update_or_create(
-        wtfix_settings.MARKET_DATA_SETTINGS["HOST"],
-        int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"]),
+        settings.MARKET_DATA_SETTINGS["HOST"],
+        int(settings.MARKET_DATA_SETTINGS["PORT"]),
     )
 
 
@@ -101,8 +100,8 @@ def check_oms_connection():
     """
 
     return ConnectionStatus.update_or_create(
-        wtfix_settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
-        int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"]),
+        settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
+        int(settings.ORDER_MANAGEMENT_SETTINGS["PORT"]),
     )
 
 
@@ -117,7 +116,7 @@ def process_security_definition_messages(redis_queue_key):
     :param redis_queue_key: The key of the Redis queue that contains the list of Security Definition FIX message
     (MsgType "d") keys in the MessageStore.
     """
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -169,7 +168,7 @@ def _submit_historical_market_data_request(
         security_id, from_date=from_date, to_date=to_date, connection_name="market_data"
     )
 
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     return redis_.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
@@ -180,7 +179,7 @@ def _submit_market_data_request(security_id):
         security_id, connection_name="market_data"
     )
 
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     return redis_.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
@@ -197,7 +196,7 @@ def process_historical_market_data_messages(redis_queue_key):
     :param redis_queue_key: The key for the Redis queue that contains the keys of the historical Market Data Snapshot
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
     """
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -258,7 +257,7 @@ def process_market_data_messages(redis_queue_key):
     should already be available in the Message Store and can be for either Market Data Snapshot Full ("W") or
     Incremental ("X") refresh FIX messages
     """
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -287,9 +286,11 @@ def process_market_data_messages(redis_queue_key):
 
 def _update_market_data_entries(message):
     security_id = str(message.SecurityID)
-    md_entries = message[Tag.NoMDEntries]
+    md_entries = message[settings.protocol.Tag.NoMDEntries]
 
-    is_full_refresh = message.type == str(MsgType.MarketDataSnapshotFullRefresh)
+    is_full_refresh = message.type == str(
+        settings.protocol.MsgType.MarketDataSnapshotFullRefresh
+    )
     depth_cleared = False
 
     with transaction.atomic():
@@ -406,7 +407,7 @@ def process_security_trading_status_messages(redis_queue_key):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            redis_ = redis.Redis.from_url(settings.REDIS_URI)
             message_key = redis_.lpop(redis_queue_key)
 
             while message_key is not None:
@@ -439,7 +440,7 @@ def process_security_trading_status_messages(redis_queue_key):
 @dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def distribute_exchange_news_notification_emails(message_key):
 
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     brokers = Broker.objects.all()
@@ -448,17 +449,23 @@ def distribute_exchange_news_notification_emails(message_key):
         broker.activate()
 
         # Email notifying team members that a news item has been published on the exchange
-        url_link = str(message.get(Tag.URLLink, "(no link provided)"))
+        url_link = str(message.get(settings.protocol.Tag.URLLink, "(no link provided)"))
         if len(url_link) == 0:
             url_link = "(no link provided)"
 
         ctx = {
             "broker": broker,
-            "sending_time": str(message.get(Tag.OrigTime, "(no timestamp available")),
-            "symbol": str(message.get(Tag.Symbol, "(no symbol provided)")),
-            "headline": str(message.get(Tag.Headline, "(no headline provided)")),
+            "sending_time": str(
+                message.get(settings.protocol.Tag.OrigTime, "(no timestamp available")
+            ),
+            "symbol": str(
+                message.get(settings.protocol.Tag.Symbol, "(no symbol provided)")
+            ),
+            "headline": str(
+                message.get(settings.protocol.Tag.Headline, "(no headline provided)")
+            ),
             "news_headline": str(message.get(10081, "(no headline provided)")),
-            "text": str(message.get(Tag.Text, "(no text)")),
+            "text": str(message.get(settings.protocol.Tag.Text, "(no text)")),
             "url_link": url_link,
         }
 
@@ -504,9 +511,11 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             # orders that failed to submit on previous attempts.
             return
 
-        order_msg = instruction.generate_fix_message(MsgType.NewOrderSingle)
+        order_msg = instruction.generate_fix_message(
+            settings.protocol.MsgType.NewOrderSingle
+        )
 
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
         num_subscribers = redis_.publish(
             OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
@@ -573,9 +582,11 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             # cancellation requests that failed to submit on previous attempts.
             return
 
-        order_msg = instruction.generate_fix_message(MsgType.OrderCancelRequest)
+        order_msg = instruction.generate_fix_message(
+            settings.protocol.MsgType.OrderCancelRequest
+        )
 
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
         num_subscribers = redis_.publish(
             OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
         )
@@ -634,7 +645,7 @@ def process_execution_report_messages(redis_queue_key):
     :param redis_queue_key: The name of the Redis list that contains the keys of the Execution Report FIX messages
     (MsgType "8") from the MessageStore to be processed.
     """
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -707,7 +718,7 @@ def process_cancellation_rejection(message_key):
     :param message_key: The key that was used to persist the Order Cancel Reject FIX message (MsgType "9") in
     the MessageStore.
     """
-    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(settings.REDIS_URI)
     message = decoders.from_json(redis_.get(message_key))
 
     client_order_id = str(message.OrigClOrdID)
