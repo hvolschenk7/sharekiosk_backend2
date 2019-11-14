@@ -6,8 +6,9 @@ from model_utils import Choices
 
 from model_utils.models import TimeStampedModel
 from wtfix.core.exceptions import TagNotFound, UnknownTag
+from wtfix.protocol.fix._44.spec import FIX44Protocol
 
-from wtfix.conf import settings
+
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.core.wtfix.models import FIXMessageMixin
@@ -283,7 +284,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         alt_ids = fieldmap.NoSecurityAltID.instances
         for id_ in alt_ids:
             # TODO: This will use only the last alt_id - what if there are more than one?
-            data["name"] = str(id_[settings.protocol.Tag.SecurityAltID])
+            data["name"] = str(id_[FIX44Protocol.Tag.SecurityAltID])
 
         return data
 
@@ -423,7 +424,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
         # Market data entries
-        md_entries = fieldmap[settings.protocol.Tag.NoMDEntries]
+        md_entries = fieldmap[FIX44Protocol.Tag.NoMDEntries]
 
         if md_entries.size == 0:
             return []
@@ -611,7 +612,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         :return: A generator of MarketData instances with all fields extracted from 'message'.
         """
         # Market data entries
-        md_entries = fieldmap[settings.protocol.Tag.NoMDEntries]
+        md_entries = fieldmap[FIX44Protocol.Tag.NoMDEntries]
 
         if md_entries.size == 0:
             return []
@@ -640,7 +641,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         :return: the value of the MDUpdateAction tag for this group
         """
         for field in md_entries_group.values():
-            if field.tag == settings.protocol.Tag.MDUpdateAction:
+            if field.tag == FIX44Protocol.Tag.MDUpdateAction:
                 return field
 
         return (

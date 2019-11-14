@@ -18,6 +18,8 @@ from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
 from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 
@@ -286,10 +288,10 @@ def process_market_data_messages(redis_queue_key):
 
 def _update_market_data_entries(message):
     security_id = str(message.SecurityID)
-    md_entries = message[settings.protocol.Tag.NoMDEntries]
+    md_entries = message[FIX44Protocol.Tag.NoMDEntries]
 
     is_full_refresh = message.type == str(
-        settings.protocol.MsgType.MarketDataSnapshotFullRefresh
+        FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh
     )
     depth_cleared = False
 
@@ -449,23 +451,23 @@ def distribute_exchange_news_notification_emails(message_key):
         broker.activate()
 
         # Email notifying team members that a news item has been published on the exchange
-        url_link = str(message.get(settings.protocol.Tag.URLLink, "(no link provided)"))
+        url_link = str(message.get(FIX44Protocol.Tag.URLLink, "(no link provided)"))
         if len(url_link) == 0:
             url_link = "(no link provided)"
 
         ctx = {
             "broker": broker,
             "sending_time": str(
-                message.get(settings.protocol.Tag.OrigTime, "(no timestamp available")
+                message.get(FIX44Protocol.Tag.OrigTime, "(no timestamp available")
             ),
             "symbol": str(
-                message.get(settings.protocol.Tag.Symbol, "(no symbol provided)")
+                message.get(FIX44Protocol.Tag.Symbol, "(no symbol provided)")
             ),
             "headline": str(
-                message.get(settings.protocol.Tag.Headline, "(no headline provided)")
+                message.get(FIX44Protocol.Tag.Headline, "(no headline provided)")
             ),
             "news_headline": str(message.get(10081, "(no headline provided)")),
-            "text": str(message.get(settings.protocol.Tag.Text, "(no text)")),
+            "text": str(message.get(FIX44Protocol.Tag.Text, "(no text)")),
             "url_link": url_link,
         }
 
@@ -512,7 +514,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             return
 
         order_msg = instruction.generate_fix_message(
-            settings.protocol.MsgType.NewOrderSingle
+            FIX44Protocol.MsgType.NewOrderSingle
         )
 
         redis_ = redis.Redis.from_url(settings.REDIS_URI)
@@ -583,7 +585,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             return
 
         order_msg = instruction.generate_fix_message(
-            settings.protocol.MsgType.OrderCancelRequest
+            FIX44Protocol.MsgType.OrderCancelRequest
         )
 
         redis_ = redis.Redis.from_url(settings.REDIS_URI)

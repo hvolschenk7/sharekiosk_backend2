@@ -1,4 +1,5 @@
-from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 from wtfix.core import utils
 from wtfix.message.collections import FieldList
 
@@ -29,9 +30,9 @@ class TestFIXMessageMixin:
             fix_int_field=123,
         )
 
-        msg = model.generate_fix_message(settings.protocol.MsgType.UserNotification)
+        msg = model.generate_fix_message(FIX44Protocol.MsgType.UserNotification)
 
-        assert msg.type == settings.protocol.MsgType.UserNotification
+        assert msg.type == FIX44Protocol.MsgType.UserNotification
         assert str(msg[1]) == "xyz"
         assert bool(msg[2]) == True  # noqa
         assert int(msg[3]) == 123

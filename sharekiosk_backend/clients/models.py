@@ -25,8 +25,9 @@ from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
-from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 from faker import Faker
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
@@ -2257,7 +2258,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self.format_price_and_quantity(fix_msg)
 
-        if fix_msg.type == settings.protocol.MsgType.NewOrderSingle:
+        if fix_msg.type == FIX44Protocol.MsgType.NewOrderSingle:
             try:
                 del fix_msg.OrdStatus  # Never submit status to the market
             except TagNotFound:
@@ -2284,7 +2285,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             #     2048
             # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
-        elif fix_msg.type == settings.protocol.MsgType.OrderCancelRequest:
+        elif fix_msg.type == FIX44Protocol.MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs
             fix_msg.ClOrdID = shortuuid.uuid()
             fix_msg.OrigClOrdID = self.id  # Set original client ID

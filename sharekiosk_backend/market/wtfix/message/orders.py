@@ -3,7 +3,8 @@ from datetime import timedelta
 
 from django.conf import settings as django_settings
 from django.utils import timezone
-from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 
 from wtfix.message.message import generic_message_factory, FIXMessage
 
@@ -17,14 +18,11 @@ def mass_status_request_message_factory(req_id: str = None) -> FIXMessage:
     mass_status_req_id = f"{req_id}|{date_filter}"
 
     request_msg = generic_message_factory(
-        (
-            settings.protocol.Tag.MsgType,
-            settings.protocol.MsgType.OrderMassStatusRequest,
-        ),
-        (settings.protocol.Tag.Account, "*"),
-        (settings.protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
-        (settings.protocol.Tag.MassStatusReqID, mass_status_req_id),
-        (settings.protocol.Tag.MassStatusReqType, 7),  # All securities
+        (FIX44Protocol.Tag.MsgType, FIX44Protocol.MsgType.OrderMassStatusRequest),
+        (FIX44Protocol.Tag.Account, "*"),
+        (FIX44Protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
+        (FIX44Protocol.Tag.MassStatusReqID, mass_status_req_id),
+        (FIX44Protocol.Tag.MassStatusReqType, 7),  # All securities
     )
 
     return request_msg
@@ -39,14 +37,11 @@ def trade_capture_report_request_message_factory(req_id: str = None) -> FIXMessa
     req_id = f"{req_id}|{date_filter}"
 
     request_msg = generic_message_factory(
-        (
-            settings.protocol.Tag.MsgType,
-            settings.protocol.MsgType.TradeCaptureReportRequest,
-        ),
-        (settings.protocol.Tag.Account, "*"),
-        (settings.protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
-        (settings.protocol.Tag.TradeRequestID, req_id),
-        (settings.protocol.Tag.TradeRequestType, 0),  # All securities
+        (FIX44Protocol.Tag.MsgType, FIX44Protocol.MsgType.TradeCaptureReportRequest),
+        (FIX44Protocol.Tag.Account, "*"),
+        (FIX44Protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
+        (FIX44Protocol.Tag.TradeRequestID, req_id),
+        (FIX44Protocol.Tag.TradeRequestType, 0),  # All securities
     )
 
     return request_msg

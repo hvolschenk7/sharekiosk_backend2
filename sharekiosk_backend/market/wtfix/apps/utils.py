@@ -3,7 +3,7 @@ import logging
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 from sharekiosk_backend.market import tasks
 
@@ -24,13 +24,13 @@ class SentinelApp(MessageTypeHandlerApp):
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-    @on(settings.protocol.MsgType.Reject)
+    @on(FIX44Protocol.MsgType.Reject)
     async def on_reject(self, message):
         logger.error(f"{self.name}: Unhandled rejection message ({message:t}).")
 
         return message
 
-    @on(settings.protocol.MsgType.BusinessMessageReject)
+    @on(FIX44Protocol.MsgType.BusinessMessageReject)
     async def on_business_message_reject(self, message):
         logger.error(
             f"{self.name}: Unhandled business message rejection ({message:t})."
@@ -38,7 +38,7 @@ class SentinelApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(settings.protocol.MsgType.News)
+    @on(FIX44Protocol.MsgType.News)
     async def on_news(self, message):
         if str(message.Headline) not in ["EXCHANGE_LOGON", "EXCHANGE_LOGOUT"]:
             # Send notifications on anything other than login / logout messages.
@@ -50,7 +50,7 @@ class SentinelApp(MessageTypeHandlerApp):
 
         return message
 
-    # @on(settings.protocol.MsgType.Email)
+    # @on(FIX44Protocol.MsgType.Email)
     # async def on_email(self, message):
     #     logger.error(f"{self.name}: Unhandled email message ({message:t}).")
     #

@@ -5,7 +5,7 @@ from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings as wtfix_settings, settings
+from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound, ValidationError
 
 from sharekiosk_backend.market import tasks
@@ -14,6 +14,8 @@ from sharekiosk_backend.market.wtfix.message.data import (
     market_data_request_message_factory,
     security_definition_request_message_factory,
 )
+
+from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -32,12 +34,12 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        self.redis_pool = await aioredis.create_redis_pool(wtfix_settings.REDIS_URI)
+        self.redis_pool = await aioredis.create_redis_pool(settings.REDIS_URI)
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
-    @on(settings.protocol.MsgType.Logon)
+    @on(FIX44Protocol.MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh security definitions.
@@ -51,7 +53,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(settings.protocol.MsgType.SecurityDefinition)
+    @on(FIX44Protocol.MsgType.SecurityDefinition)
     async def on_security_definition(self, message):
         security_req_id = str(message.SecurityReqID)
 
@@ -64,7 +66,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        queue_key = self.get_queue_key(settings.protocol.MsgType.SecurityDefinition)
+        queue_key = self.get_queue_key(FIX44Protocol.MsgType.SecurityDefinition)
 
         if message.SecurityID == "#END":
             # All securities received - done
@@ -82,11 +84,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(settings.protocol.MsgType.MarketDataSnapshotFullRefresh)
+    @on(FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh)
     async def on_market_data_snapshot_full_refresh(self, message):
         queue_key = self.get_queue_key(
-            settings.protocol.MsgType.MarketDataSnapshotFullRefresh,
-            settings.protocol.MsgType.MarketDataIncrementalRefresh,
+            FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh,
+            FIX44Protocol.MsgType.MarketDataIncrementalRefresh,
         )
         try:
             if str(message.SubscriptionRequestType) == "h":
@@ -100,7 +102,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         except TagNotFound as e:
             # Not historical data, message can be processed immediately
-            if e.tag == settings.protocol.Tag.SubscriptionRequestType:
+            if e.tag == FIX44Protocol.Tag.SubscriptionRequestType:
                 await self._handle_market_data_message(queue_key, message)
             else:
                 # Unexpected, re-raise.
@@ -141,15 +143,15 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             args=(queue_key,), log_failures=True
         )
 
-    @on(settings.protocol.MsgType.MarketDataIncrementalRefresh)
+    @on(FIX44Protocol.MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
         queue_key = self.get_queue_key(
-            settings.protocol.MsgType.MarketDataSnapshotFullRefresh,
-            settings.protocol.MsgType.MarketDataIncrementalRefresh,
+            FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh,
+            FIX44Protocol.MsgType.MarketDataIncrementalRefresh,
         )
 
         # Add the message to the redis queue
@@ -163,12 +165,12 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(settings.protocol.MsgType.SecurityStatus)
+    @on(FIX44Protocol.MsgType.SecurityStatus)
     async def on_security_status(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        queue_key = self.get_queue_key(settings.protocol.MsgType.SecurityStatus)
+        queue_key = self.get_queue_key(FIX44Protocol.MsgType.SecurityStatus)
 
         with await self.redis_pool as conn:
             await conn.execute("rpush", queue_key, message_key)

@@ -8,8 +8,7 @@ from distutils.util import strtobool
 from pathlib import Path
 
 from dotenv import load_dotenv
-from wtfix.core.klass import get_class_from_module_string
-
+from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 load_dotenv()
 
@@ -38,8 +37,6 @@ REDIS_URI = os.getenv("REDIS_URI")
 # ------------------------------------------------------------------------------
 
 # Get protocol Type so that we can configure repeating groups on a per-protocol basis
-protocol_class = "wtfix.protocol.fix._44.spec.FIXProtocol"
-protocol = get_class_from_module_string(protocol_class)
 
 MARKET_DATA_SETTINGS = {
     "HEARTBEAT_INT": 30,
@@ -66,7 +63,7 @@ MARKET_DATA_SETTINGS = {
         "wtfix.apps.sessions.ClientSessionApp",
     ],
     # PROTOCOL
-    "PROTOCOL": protocol_class,
+    "PROTOCOL": "wtfix.protocol.fix._44.spec.FIXProtocol",
     # MESSAGE STORE
     "MESSAGE_STORE": {
         "CLASS": "wtfix.apps.store.RedisStore",
@@ -76,42 +73,45 @@ MARKET_DATA_SETTINGS = {
     # REPEATING GROUPS
     "GROUP_TEMPLATES": {
         # Security Definition (d)
-        protocol.Tag.NoSecurityAltID: {
-            "*": [protocol.Tag.SecurityAltID, protocol.Tag.SecurityAltIDSource]
-        },  # Security display name
-        protocol.Tag.DerivativeSymbolSfx: {
+        FIX44Protocol.Tag.NoSecurityAltID: {
             "*": [
-                protocol.Tag.DerivativeSecurityIDSource,
-                protocol.Tag.DerivativeSecurityID,
+                FIX44Protocol.Tag.SecurityAltID,
+                FIX44Protocol.Tag.SecurityAltIDSource,
+            ]
+        },  # Security display name
+        FIX44Protocol.Tag.DerivativeSymbolSfx: {
+            "*": [
+                FIX44Protocol.Tag.DerivativeSecurityIDSource,
+                FIX44Protocol.Tag.DerivativeSecurityID,
             ]
         },  # Derivative ID
-        protocol.Tag.NoEvents: {
+        FIX44Protocol.Tag.NoEvents: {
             "*": [
-                protocol.Tag.EventType,
-                protocol.Tag.EventDate,
-                protocol.Tag.EventTime,
-                protocol.Tag.UnitOfMeasureQty,
+                FIX44Protocol.Tag.EventType,
+                FIX44Protocol.Tag.EventDate,
+                FIX44Protocol.Tag.EventTime,
+                FIX44Protocol.Tag.UnitOfMeasureQty,
             ]
         },  # Events
-        protocol.Tag.NoRelatedSym: {
+        FIX44Protocol.Tag.NoRelatedSym: {
             # Historical Market Data Request (V)
-            protocol.MsgType.MarketDataRequest: [protocol.Tag.SecurityID],
+            FIX44Protocol.MsgType.MarketDataRequest: [FIX44Protocol.Tag.SecurityID],
             # News (B)
-            protocol.MsgType.News: [protocol.Tag.Symbol],
+            FIX44Protocol.MsgType.News: [FIX44Protocol.Tag.Symbol],
         },
-        protocol.Tag.NoMDEntryTypes: {"*": [protocol.Tag.MDEntryType]},
+        FIX44Protocol.Tag.NoMDEntryTypes: {"*": [FIX44Protocol.Tag.MDEntryType]},
         # Market Data Request (V), Market Data Snapshot (W), Market Data Incremental Refresh (X)
-        protocol.Tag.NoMDEntries: {
+        FIX44Protocol.Tag.NoMDEntries: {
             "*": [
-                protocol.Tag.MDEntryType,
-                protocol.Tag.MDEntryPx,
-                protocol.Tag.MDEntrySize,
-                protocol.Tag.MDEntryDate,
-                protocol.Tag.MDEntryTime,
-                protocol.Tag.MDUpdateAction,
-                protocol.Tag.OpenCloseSettlFlag,
-                protocol.Tag.NumberOfOrders,
-                protocol.Tag.MDEntryPositionNo,
+                FIX44Protocol.Tag.MDEntryType,
+                FIX44Protocol.Tag.MDEntryPx,
+                FIX44Protocol.Tag.MDEntrySize,
+                FIX44Protocol.Tag.MDEntryDate,
+                FIX44Protocol.Tag.MDEntryTime,
+                FIX44Protocol.Tag.MDUpdateAction,
+                FIX44Protocol.Tag.OpenCloseSettlFlag,
+                FIX44Protocol.Tag.NumberOfOrders,
+                FIX44Protocol.Tag.MDEntryPositionNo,
             ]
         },  # Market data
     },
@@ -136,8 +136,8 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     # Execution Report (8)
-    protocol.Tag.NoMiscFees: {
-        "*": [protocol.Tag.MiscFeeAmt, protocol.Tag.MiscFeeType]
+    FIX44Protocol.Tag.NoMiscFees: {
+        "*": [FIX44Protocol.Tag.MiscFeeAmt, FIX44Protocol.Tag.MiscFeeType]
     }  # Fees
 }
 

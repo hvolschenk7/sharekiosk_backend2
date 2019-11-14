@@ -7,6 +7,8 @@ from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 
 from wtfix.core.exceptions import TagNotFound
 
@@ -39,7 +41,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
-    @on(settings.protocol.MsgType.Logon)
+    @on(FIX44Protocol.MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh all orders.
@@ -49,15 +51,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             await self.send_trade_capture_report_request()
         return message
 
-    @on(settings.protocol.MsgType.ExecutionReport)
+    @on(FIX44Protocol.MsgType.ExecutionReport)
     async def on_execution_report(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        queue_key = self.get_queue_key(settings.protocol.MsgType.ExecutionReport)
+        queue_key = self.get_queue_key(FIX44Protocol.MsgType.ExecutionReport)
 
-        if settings.protocol.Tag.MassStatusReqID in message:
+        if FIX44Protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
             try:
                 if bool(message.LastRptRequested) is True:
@@ -90,7 +92,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(settings.protocol.MsgType.OrderCancelReject)
+    @on(FIX44Protocol.MsgType.OrderCancelReject)
     async def on_order_cancel_reject(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num

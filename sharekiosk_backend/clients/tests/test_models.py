@@ -9,7 +9,8 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-from wtfix.conf import settings
+from wtfix.protocol.fix._44.spec import FIX44Protocol
+
 
 from sharekiosk_backend.auth.factories import GroupFactory
 from sharekiosk_backend.auth.utils import REGISTRATION_ADMIN_GROUP
@@ -1418,7 +1419,7 @@ class TestMarketOrder:
 
     def test_generate_fix_message_generates_correct_message(self):
         order = MarketOrderFactory.build()
-        fix_order = order.generate_fix_message(settings.protocol.MsgType.NewOrderSingle)
+        fix_order = order.generate_fix_message(FIX44Protocol.MsgType.NewOrderSingle)
         fix_order[999] = "abc"
 
         assert fix_order.Account == order.client.account_id
