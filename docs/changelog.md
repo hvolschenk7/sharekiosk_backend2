@@ -17,8 +17,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Performance optimisation: switch to using async-based Redis commands in all WTFIX pipeline apps.
 - Ensure that Redis pool connections are closed properly when the relevant pipeline apps are stopped.
 - Set logging level based on DJANGO_LOG_LEVEL environment variable.
-- Apply pipeline config changes required by WTFIX version 0.13.0.
+- Apply pipeline config changes required by WTFIX version 0.14.0.
 - Remove dependency on unsync in favour of standard Python asyncio.
+- Use WTFIX's new `connection_manager` for switching between connections and protocols.
 
 
 ## v1.13.1 (2019-10-10)

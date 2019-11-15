@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
-from wtfix.conf import SessionSettings
-from wtfix.protocol.fix._44.spec import FIX44Protocol
+from wtfix.conf import ConnectionSettings
+from wtfix.protocol.contextlib import connection
 
 from wtfix.core import utils
 from wtfix.message.collections import Group
@@ -13,9 +13,9 @@ from wtfix.pipeline import BasePipeline
 
 
 @pytest.fixture
-def base_pipeline(connection_setup):
+def base_pipeline():
     pipeline = MagicMock(BasePipeline)
-    pipeline.settings = SessionSettings("market_data")
+    pipeline.settings = ConnectionSettings(connection.name)
 
     return pipeline
 
@@ -62,22 +62,25 @@ def d_msg():
     Security Definition message (MsgType "d")
     """
     security_definition_message = generic_message_factory(
-        (FIX44Protocol.Tag.MsgType, FIX44Protocol.MsgType.SecurityDefinition),
-        (FIX44Protocol.Tag.Currency, "ZAR"),
-        (FIX44Protocol.Tag.SecurityID, "1000000001"),
-        (FIX44Protocol.Tag.Quantity, 100_000_000),
-        (FIX44Protocol.Tag.Symbol, "TEST"),
-        (FIX44Protocol.Tag.SettlType, 3),
-        (FIX44Protocol.Tag.ExDestination, "4 AXT Showcase"),
-        (FIX44Protocol.Tag.Issuer, "ISSUER1"),
-        (FIX44Protocol.Tag.SecurityDesc, "TEST"),
-        (FIX44Protocol.Tag.SecurityType, "CS"),
-        (FIX44Protocol.Tag.SecurityExchange, "4 AXT Showcase"),
+        (
+            connection.protocol.Tag.MsgType,
+            connection.protocol.MsgType.SecurityDefinition,
+        ),
+        (connection.protocol.Tag.Currency, "ZAR"),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.Quantity, 100_000_000),
+        (connection.protocol.Tag.Symbol, "TEST"),
+        (connection.protocol.Tag.SettlType, 3),
+        (connection.protocol.Tag.ExDestination, "4 AXT Showcase"),
+        (connection.protocol.Tag.Issuer, "ISSUER1"),
+        (connection.protocol.Tag.SecurityDesc, "TEST"),
+        (connection.protocol.Tag.SecurityType, "CS"),
+        (connection.protocol.Tag.SecurityExchange, "4 AXT Showcase"),
         # (Tag.IssueDate, "20160702"),
-        (FIX44Protocol.Tag.MarketDepth, 5),
-        (FIX44Protocol.Tag.SecurityTradingStatus, 24),  # Open
-        (FIX44Protocol.Tag.MinTradeVol, 1),
-        (FIX44Protocol.Tag.SettlPrice, 1000),
+        (connection.protocol.Tag.MarketDepth, 5),
+        (connection.protocol.Tag.SecurityTradingStatus, 24),  # Open
+        (connection.protocol.Tag.MinTradeVol, 1),
+        (connection.protocol.Tag.SettlPrice, 1000),
         (9901, 1),
         (9902, 100),
         (9903, 0.010_000),
@@ -105,35 +108,35 @@ def d_msg():
     )
 
     security_definition_message.NoSecurityAltID = Group(
-        (FIX44Protocol.Tag.NoSecurityAltID, 1),
-        (FIX44Protocol.Tag.SecurityAltID, "TEST Desc"),
-        (FIX44Protocol.Tag.SecurityAltIDSource, "001"),
+        (connection.protocol.Tag.NoSecurityAltID, 1),
+        (connection.protocol.Tag.SecurityAltID, "TEST Desc"),
+        (connection.protocol.Tag.SecurityAltIDSource, "001"),
         template=[
-            FIX44Protocol.Tag.SecurityAltID,
-            FIX44Protocol.Tag.SecurityAltIDSource,
+            connection.protocol.Tag.SecurityAltID,
+            connection.protocol.Tag.SecurityAltIDSource,
         ],
     )
 
     security_definition_message.NoEvents = Group(
-        (FIX44Protocol.Tag.NoEvents, 1),
-        (FIX44Protocol.Tag.EventType, 5),
-        (FIX44Protocol.Tag.EventDate, "20160712"),
-        (FIX44Protocol.Tag.EventTime, "16:00:00"),
+        (connection.protocol.Tag.NoEvents, 1),
+        (connection.protocol.Tag.EventType, 5),
+        (connection.protocol.Tag.EventDate, "20160712"),
+        (connection.protocol.Tag.EventTime, "16:00:00"),
         template=[
-            FIX44Protocol.Tag.EventType,
-            FIX44Protocol.Tag.EventDate,
-            FIX44Protocol.Tag.EventTime,
-            FIX44Protocol.Tag.UnitOfMeasureQty,
+            connection.protocol.Tag.EventType,
+            connection.protocol.Tag.EventDate,
+            connection.protocol.Tag.EventTime,
+            connection.protocol.Tag.UnitOfMeasureQty,
         ],
     )
 
     security_definition_message.DerivativeSymbolSfx = Group(
-        (FIX44Protocol.Tag.DerivativeSymbolSfx, 1),
-        (FIX44Protocol.Tag.DerivativeSecurityIDSource, 4),
-        (FIX44Protocol.Tag.DerivativeSecurityID, "ZAE400000"),
+        (connection.protocol.Tag.DerivativeSymbolSfx, 1),
+        (connection.protocol.Tag.DerivativeSecurityIDSource, 4),
+        (connection.protocol.Tag.DerivativeSecurityID, "ZAE400000"),
         template=[
-            FIX44Protocol.Tag.DerivativeSecurityIDSource,
-            FIX44Protocol.Tag.DerivativeSecurityID,
+            connection.protocol.Tag.DerivativeSecurityIDSource,
+            connection.protocol.Tag.DerivativeSecurityID,
         ],
     )
 
@@ -171,60 +174,60 @@ def w_historical_msg():
     Market Data Snapshot message (MsgType "W")
     """
     market_data_snapshot_message = generic_message_factory(
-        (FIX44Protocol.Tag.SecurityID, "1000000001"),
-        (FIX44Protocol.Tag.MDReqID, 0),
-        (FIX44Protocol.Tag.SubscriptionRequestType, "h"),
-        (FIX44Protocol.Tag.NoMDEntryTypes, 1),
-        (FIX44Protocol.Tag.MDEntryType, 2),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.MDReqID, 0),
+        (connection.protocol.Tag.SubscriptionRequestType, "h"),
+        (connection.protocol.Tag.NoMDEntryTypes, 1),
+        (connection.protocol.Tag.MDEntryType, 2),
         (9960, 1),
         (9961, 1),
         (10046, 100),
     )
 
     market_data_snapshot_message.NoMDEntries = Group(
-        (FIX44Protocol.Tag.NoMDEntries, 14),
+        (connection.protocol.Tag.NoMDEntries, 14),
         # Dec 1st, 2018 data:
-        (FIX44Protocol.Tag.MDEntryType, "4"),  # Opening price
-        (FIX44Protocol.Tag.MDEntryPx, "5"),
-        (FIX44Protocol.Tag.MDEntryType, "5"),  # Closing price
-        (FIX44Protocol.Tag.MDEntryPx, "10"),
-        (FIX44Protocol.Tag.MDEntryType, "7"),  # Trading session high price
-        (FIX44Protocol.Tag.MDEntryPx, "15"),
-        (FIX44Protocol.Tag.MDEntryType, "8"),  # Trading session low price
-        (FIX44Protocol.Tag.MDEntryPx, "12"),
-        (FIX44Protocol.Tag.MDEntryType, "B"),  # Total traded volume
-        (FIX44Protocol.Tag.MDEntryPx, "100"),
-        (FIX44Protocol.Tag.MDEntryType, "v"),  # Trade value
-        (FIX44Protocol.Tag.MDEntryPx, "1000"),
-        (FIX44Protocol.Tag.MDEntryType, "s"),  # Date?
-        (FIX44Protocol.Tag.MDEntryDate, "20181201"),
-        (FIX44Protocol.Tag.MDEntryTime, "00:00:00"),
+        (connection.protocol.Tag.MDEntryType, "4"),  # Opening price
+        (connection.protocol.Tag.MDEntryPx, "5"),
+        (connection.protocol.Tag.MDEntryType, "5"),  # Closing price
+        (connection.protocol.Tag.MDEntryPx, "10"),
+        (connection.protocol.Tag.MDEntryType, "7"),  # Trading session high price
+        (connection.protocol.Tag.MDEntryPx, "15"),
+        (connection.protocol.Tag.MDEntryType, "8"),  # Trading session low price
+        (connection.protocol.Tag.MDEntryPx, "12"),
+        (connection.protocol.Tag.MDEntryType, "B"),  # Total traded volume
+        (connection.protocol.Tag.MDEntryPx, "100"),
+        (connection.protocol.Tag.MDEntryType, "v"),  # Trade value
+        (connection.protocol.Tag.MDEntryPx, "1000"),
+        (connection.protocol.Tag.MDEntryType, "s"),  # Date?
+        (connection.protocol.Tag.MDEntryDate, "20181201"),
+        (connection.protocol.Tag.MDEntryTime, "00:00:00"),
         # Dec 2nd, 2018 data:
-        (FIX44Protocol.Tag.MDEntryType, "4"),  # Opening price
-        (FIX44Protocol.Tag.MDEntryPx, "6"),
-        (FIX44Protocol.Tag.MDEntryType, "5"),  # Closing price
-        (FIX44Protocol.Tag.MDEntryPx, "11"),
-        (FIX44Protocol.Tag.MDEntryType, "7"),  # Trading session high price
-        (FIX44Protocol.Tag.MDEntryPx, "16"),
-        (FIX44Protocol.Tag.MDEntryType, "8"),  # Trading session low price
-        (FIX44Protocol.Tag.MDEntryPx, "13"),
-        (FIX44Protocol.Tag.MDEntryType, "B"),  # Total traded volume
-        (FIX44Protocol.Tag.MDEntryPx, "101"),
-        (FIX44Protocol.Tag.MDEntryType, "v"),  # Trade value
-        (FIX44Protocol.Tag.MDEntryPx, "1001"),
-        (FIX44Protocol.Tag.MDEntryType, "s"),  # Date?
-        (FIX44Protocol.Tag.MDEntryDate, "20181202"),
-        (FIX44Protocol.Tag.MDEntryTime, "00:00:00"),
+        (connection.protocol.Tag.MDEntryType, "4"),  # Opening price
+        (connection.protocol.Tag.MDEntryPx, "6"),
+        (connection.protocol.Tag.MDEntryType, "5"),  # Closing price
+        (connection.protocol.Tag.MDEntryPx, "11"),
+        (connection.protocol.Tag.MDEntryType, "7"),  # Trading session high price
+        (connection.protocol.Tag.MDEntryPx, "16"),
+        (connection.protocol.Tag.MDEntryType, "8"),  # Trading session low price
+        (connection.protocol.Tag.MDEntryPx, "13"),
+        (connection.protocol.Tag.MDEntryType, "B"),  # Total traded volume
+        (connection.protocol.Tag.MDEntryPx, "101"),
+        (connection.protocol.Tag.MDEntryType, "v"),  # Trade value
+        (connection.protocol.Tag.MDEntryPx, "1001"),
+        (connection.protocol.Tag.MDEntryType, "s"),  # Date?
+        (connection.protocol.Tag.MDEntryDate, "20181202"),
+        (connection.protocol.Tag.MDEntryTime, "00:00:00"),
         template=[
-            FIX44Protocol.Tag.MDEntryType,
-            FIX44Protocol.Tag.MDEntryPx,
-            FIX44Protocol.Tag.MDEntrySize,
-            FIX44Protocol.Tag.MDEntryDate,
-            FIX44Protocol.Tag.MDEntryTime,
-            FIX44Protocol.Tag.MDUpdateAction,
-            FIX44Protocol.Tag.OpenCloseSettlFlag,
-            FIX44Protocol.Tag.NumberOfOrders,
-            FIX44Protocol.Tag.MDEntryPositionNo,
+            connection.protocol.Tag.MDEntryType,
+            connection.protocol.Tag.MDEntryPx,
+            connection.protocol.Tag.MDEntrySize,
+            connection.protocol.Tag.MDEntryDate,
+            connection.protocol.Tag.MDEntryTime,
+            connection.protocol.Tag.MDUpdateAction,
+            connection.protocol.Tag.OpenCloseSettlFlag,
+            connection.protocol.Tag.NumberOfOrders,
+            connection.protocol.Tag.MDEntryPositionNo,
         ],
     )
 
@@ -260,84 +263,84 @@ def w_snapshot_msg():
     Market Data Snapshot message (MsgType "W")
     """
     market_data_snapshot_message = generic_message_factory(
-        (FIX44Protocol.Tag.SecurityID, "1000000001"),
-        (FIX44Protocol.Tag.MDReqID, 0),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.MDReqID, 0),
         (10046, 100),
         (10216, 0),
     )
 
     market_data_snapshot_message.NoMDEntries = Group(
-        (FIX44Protocol.Tag.NoMDEntries, 10),
+        (connection.protocol.Tag.NoMDEntries, 10),
         # Leading bid
-        (FIX44Protocol.Tag.MDEntryType, "0"),  # Bid
-        (FIX44Protocol.Tag.MDEntryPx, "10"),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "10"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "2"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 0),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "10"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "10"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "2"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 0),  # Position
         # 2nd bid
-        (FIX44Protocol.Tag.MDEntryType, "0"),  # Bid
-        (FIX44Protocol.Tag.MDEntryPx, "8"),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "100"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "1"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 1),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "8"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "100"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "1"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 1),  # Position
         # 3rd bid
-        (FIX44Protocol.Tag.MDEntryType, "0"),  # Bid
-        (FIX44Protocol.Tag.MDEntryPx, "7"),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "1000"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "50"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 2),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "7"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "1000"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "50"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 2),  # Position
         # 4th bid - empty
-        (FIX44Protocol.Tag.MDEntryType, "0"),  # Bid
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 3),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 3),  # Position
         # 5th bid - empty
-        (FIX44Protocol.Tag.MDEntryType, "0"),  # Bid
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 4),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 4),  # Position
         # Leading offer
-        (FIX44Protocol.Tag.MDEntryType, "1"),  # Offer
-        (FIX44Protocol.Tag.MDEntryPx, "11"),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "1000"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "25"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 0),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, "11"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "1000"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "25"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 0),  # Position
         # 2nd offer - empty
-        (FIX44Protocol.Tag.MDEntryType, "1"),  # Offer
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 1),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 1),  # Position
         # 3rd offer - empty
-        (FIX44Protocol.Tag.MDEntryType, "1"),  # Offer
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 2),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 2),  # Position
         # 4th offer - empty
-        (FIX44Protocol.Tag.MDEntryType, "1"),  # Offer
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 3),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 3),  # Position
         # 5th offer - empty
-        (FIX44Protocol.Tag.MDEntryType, "1"),  # Offer
-        (FIX44Protocol.Tag.MDEntryPx, utils.null),  # Price
-        (FIX44Protocol.Tag.MDEntrySize, "0"),  # Size
-        (FIX44Protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (FIX44Protocol.Tag.MDEntryPositionNo, 4),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 4),  # Position
         template=[
-            FIX44Protocol.Tag.MDEntryType,
-            FIX44Protocol.Tag.MDEntryPx,
-            FIX44Protocol.Tag.MDEntrySize,
-            FIX44Protocol.Tag.MDEntryDate,
-            FIX44Protocol.Tag.MDEntryTime,
-            FIX44Protocol.Tag.MDUpdateAction,
-            FIX44Protocol.Tag.OpenCloseSettlFlag,
-            FIX44Protocol.Tag.NumberOfOrders,
-            FIX44Protocol.Tag.MDEntryPositionNo,
+            connection.protocol.Tag.MDEntryType,
+            connection.protocol.Tag.MDEntryPx,
+            connection.protocol.Tag.MDEntrySize,
+            connection.protocol.Tag.MDEntryDate,
+            connection.protocol.Tag.MDEntryTime,
+            connection.protocol.Tag.MDUpdateAction,
+            connection.protocol.Tag.OpenCloseSettlFlag,
+            connection.protocol.Tag.NumberOfOrders,
+            connection.protocol.Tag.MDEntryPositionNo,
         ],
     )
 

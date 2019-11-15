@@ -18,10 +18,10 @@ from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
 from wtfix.conf import settings
-from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
+from wtfix.protocol.contextlib import connection, connection_manager
 
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
 from sharekiosk_backend.brokers.models import Broker
@@ -111,55 +111,60 @@ def check_oms_connection():
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_security_definition_messages(redis_queue_key):
+def process_security_definition_messages(redis_queue_key, connection_name):
     """
     Saves security information from a Security Definition messages to the database.
 
     :param redis_queue_key: The key of the Redis queue that contains the list of Security Definition FIX message
     (MsgType "d") keys in the MessageStore.
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
+
     """
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
-    try:
-        with _get_mutex(
-            redis_queue_key
-        ).acquire():  # Only permit one actor at a time to process the queue
-
-            message_key = redis_.lpop(redis_queue_key)
-            while message_key is not None:
-
-                message = decoders.from_json(redis_.get(message_key))
-                security_id = str(message.SecurityID)
-                fields = Security.get_field_defaults_from_fieldmap(message)
-
-                with transaction.atomic():
-                    Security.objects.update_or_create(id=security_id, defaults=fields)
-
-                    # Also get the historical and current market data for this security.
-                    if (
-                        _submit_historical_market_data_request(security_id) == 0
-                        or _submit_market_data_request(security_id) == 0
-                    ):
-                        raise ResultError(
-                            f"Submission of historical and current market data request for '{security_id}' failed: "
-                            f"No subscribers available."
-                        )
+    with connection_manager(connection_name):
+        try:
+            with _get_mutex(
+                redis_queue_key
+            ).acquire():  # Only permit one actor at a time to process the queue
 
                 message_key = redis_.lpop(redis_queue_key)
+                while message_key is not None:
 
-    except RateLimitExceeded as e:
-        # Another worker is already processing the queue.
-        if redis_.llen(redis_queue_key) > 0:
-            # There are more elements in the queue to be processed - re-queue worker.
+                    message = decoders.from_json(redis_.get(message_key))
+                    security_id = str(message.SecurityID)
+                    fields = Security.get_field_defaults_from_fieldmap(message)
+
+                    with transaction.atomic():
+                        Security.objects.update_or_create(
+                            id=security_id, defaults=fields
+                        )
+
+                        # Also get the historical and current market data for this security.
+                        if (
+                            _submit_historical_market_data_request(security_id) == 0
+                            or _submit_market_data_request(security_id) == 0
+                        ):
+                            raise ResultError(
+                                f"Submission of historical and current market data request for '{security_id}' failed: "
+                                f"No subscribers available."
+                            )
+
+                    message_key = redis_.lpop(redis_queue_key)
+
+        except RateLimitExceeded as e:
+            # Another worker is already processing the queue.
+            if redis_.llen(redis_queue_key) > 0:
+                # There are more elements in the queue to be processed - re-queue worker.
+                raise e
+            # Implicit: queue has already been processed in its entirety - nothing more to do.
+
+        except Exception as e:
+            # Put the message back on the queue if errors of any kind occur.
+            redis_.rpush(redis_queue_key, message_key)
+            logger.error(
+                f"Error trying to process security definition message {message}: {e}."
+            )
             raise e
-        # Implicit: queue has already been processed in its entirety - nothing more to do.
-
-    except Exception as e:
-        # Put the message back on the queue if errors of any kind occur.
-        redis_.rpush(redis_queue_key, message_key)
-        logger.error(
-            f"Error trying to process security definition message {message}: {e}."
-        )
-        raise e
 
 
 def _submit_historical_market_data_request(
@@ -167,7 +172,7 @@ def _submit_historical_market_data_request(
 ):
 
     request_msg = historical_market_data_request_message_factory(
-        security_id, from_date=from_date, to_date=to_date, connection_name="market_data"
+        security_id, from_date=from_date, to_date=to_date
     )
 
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
@@ -177,9 +182,7 @@ def _submit_historical_market_data_request(
 
 
 def _submit_market_data_request(security_id):
-    request_msg = market_data_request_message_factory(
-        security_id, connection_name="market_data"
-    )
+    request_msg = market_data_request_message_factory(security_id)
 
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
     return redis_.publish(
@@ -191,107 +194,115 @@ def _submit_market_data_request(security_id):
 # See https://docs.djangoproject.com/en/2.2/topics/db/queries/#updating-multiple-objects-at-once
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_historical_market_data_messages(redis_queue_key):
+def process_historical_market_data_messages(redis_queue_key, connection_name):
     """
     Saves historical market data for a Market Data Snapshot Full Refresh message to the database.
 
     :param redis_queue_key: The key for the Redis queue that contains the keys of the historical Market Data Snapshot
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
-    try:
-        with _get_mutex(
-            redis_queue_key
-        ).acquire():  # Only permit one actor at a time to process the queue
-
-            message_key = redis_.lpop(redis_queue_key)
-            while message_key is not None:
-                message = decoders.from_json(redis_.get(message_key))
-
-                with transaction.atomic():
-                    for fields in MarketData.get_field_defaults_from_fieldmap(message):
-                        try:
-                            MarketData.objects.update_or_create(
-                                security_id=str(message.SecurityID),
-                                date=fields["date"],
-                                defaults=fields,
-                            )
-                        except db.IntegrityError as e:
-                            price_fields = [
-                                "opening_price",
-                                "high_price",
-                                "low_price",
-                                "closing_price",
-                            ]
-
-                            if not any(fields[price] is None for price in price_fields):
-                                # We don't save 'None' trading days so that we can fill the history gaps later on
-                                # Only care about errors due to pricing information only being partially complete
-                                logger.error(
-                                    f"Could not save save market data history using fields {fields}: {e}."
-                                )
+    with connection_manager(connection_name):
+        try:
+            with _get_mutex(
+                redis_queue_key
+            ).acquire():  # Only permit one actor at a time to process the queue
 
                 message_key = redis_.lpop(redis_queue_key)
+                while message_key is not None:
+                    message = decoders.from_json(redis_.get(message_key))
 
-    except RateLimitExceeded as e:
-        # Another worker is already processing the queue.
-        if redis_.llen(redis_queue_key) > 0:
-            # There are more elements in the queue to be processed - re-queue worker.
+                    with transaction.atomic():
+                        for fields in MarketData.get_field_defaults_from_fieldmap(
+                            message
+                        ):
+                            try:
+                                MarketData.objects.update_or_create(
+                                    security_id=str(message.SecurityID),
+                                    date=fields["date"],
+                                    defaults=fields,
+                                )
+                            except db.IntegrityError as e:
+                                price_fields = [
+                                    "opening_price",
+                                    "high_price",
+                                    "low_price",
+                                    "closing_price",
+                                ]
+
+                                if not any(
+                                    fields[price] is None for price in price_fields
+                                ):
+                                    # We don't save 'None' trading days so that we can fill the history gaps later on
+                                    # Only care about errors due to pricing information only being partially complete
+                                    logger.error(
+                                        f"Could not save save market data history using fields {fields}: {e}."
+                                    )
+
+                    message_key = redis_.lpop(redis_queue_key)
+
+        except RateLimitExceeded as e:
+            # Another worker is already processing the queue.
+            if redis_.llen(redis_queue_key) > 0:
+                # There are more elements in the queue to be processed - re-queue worker.
+                raise e
+            # Implicit: queue has already been processed in its entirety - nothing more to do.
+
+        except Exception as e:
+            # Put the message back on the queue if errors of any kind occur.
+            redis_.rpush(redis_queue_key, message_key)
+            logger.error(
+                f"Error trying to save historical market data message {message}: {e}."
+            )
             raise e
-        # Implicit: queue has already been processed in its entirety - nothing more to do.
-
-    except Exception as e:
-        # Put the message back on the queue if errors of any kind occur.
-        redis_.rpush(redis_queue_key, message_key)
-        logger.error(
-            f"Error trying to save historical market data message {message}: {e}."
-        )
-        raise e
 
 
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_market_data_messages(redis_queue_key):
+def process_market_data_messages(redis_queue_key, connection_name):
     """
     Saves market data entries for Market Data Snapshot Full Refresh messages to the database.
 
     :param redis_queue_key: The name of the Redis list containing the message keys to be processed. The keys
     should already be available in the Message Store and can be for either Market Data Snapshot Full ("W") or
     Incremental ("X") refresh FIX messages
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
-    try:
-        with _get_mutex(
-            redis_queue_key
-        ).acquire():  # Only permit one actor at a time to process the queue
-
-            message_key = redis_.lpop(redis_queue_key)
-            while message_key is not None:
-                message = decoders.from_json(redis_.get(message_key))
-                _update_market_data_entries(message)
+    with connection_manager(connection_name):
+        try:
+            with _get_mutex(
+                redis_queue_key
+            ).acquire():  # Only permit one actor at a time to process the queue
 
                 message_key = redis_.lpop(redis_queue_key)
+                while message_key is not None:
+                    message = decoders.from_json(redis_.get(message_key))
+                    _update_market_data_entries(message)
 
-    except RateLimitExceeded as e:
-        # Another worker is already processing the queue.
-        if redis_.llen(redis_queue_key) > 0:
-            # There are more elements in the queue to be processed - re-queue worker.
+                    message_key = redis_.lpop(redis_queue_key)
+
+        except RateLimitExceeded as e:
+            # Another worker is already processing the queue.
+            if redis_.llen(redis_queue_key) > 0:
+                # There are more elements in the queue to be processed - re-queue worker.
+                raise e
+            # Implicit: queue has already been processed in its entirety - nothing more to do.
+
+        except Exception as e:
+            # Put the message back on the queue if errors of any kind occur.
+            redis_.rpush(redis_queue_key, message_key)
+            logger.error(f"Error trying to process market data message {message}: {e}.")
             raise e
-        # Implicit: queue has already been processed in its entirety - nothing more to do.
-
-    except Exception as e:
-        # Put the message back on the queue if errors of any kind occur.
-        redis_.rpush(redis_queue_key, message_key)
-        logger.error(f"Error trying to process market data message {message}: {e}.")
-        raise e
 
 
 def _update_market_data_entries(message):
     security_id = str(message.SecurityID)
-    md_entries = message[FIX44Protocol.Tag.NoMDEntries]
+    md_entries = message[connection.protocol.Tag.NoMDEntries]
 
     is_full_refresh = message.type == str(
-        FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh
+        connection.protocol.MsgType.MarketDataSnapshotFullRefresh
     )
     depth_cleared = False
 
@@ -402,86 +413,96 @@ def _update_market_data_entry(md_update_action, fields):
 
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_security_trading_status_messages(redis_queue_key):
+def process_security_trading_status_messages(redis_queue_key, connection_name):
 
-    try:
-        with _get_mutex(
-            redis_queue_key
-        ).acquire():  # Only permit one actor at a time to process the queue
+    with connection_manager(connection_name):
+        try:
+            with _get_mutex(
+                redis_queue_key
+            ).acquire():  # Only permit one actor at a time to process the queue
 
-            redis_ = redis.Redis.from_url(settings.REDIS_URI)
-            message_key = redis_.lpop(redis_queue_key)
-
-            while message_key is not None:
-                message = decoders.from_json(redis_.get(message_key))
-                security_id = str(message.SecurityID)
-                fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(message)
-
-                SecurityTradingStatus.objects.update_or_create(
-                    security__id=security_id, defaults=fields
-                )
-
+                redis_ = redis.Redis.from_url(settings.REDIS_URI)
                 message_key = redis_.lpop(redis_queue_key)
 
-    except RateLimitExceeded:
-        # Another process is already processing the queue.
-        # We receive security trading status updates so frequently that we can just wait until the next
-        # FIX message is received, which will trigger processing the entire queue anyway.
-        pass
+                while message_key is not None:
+                    message = decoders.from_json(redis_.get(message_key))
+                    security_id = str(message.SecurityID)
+                    fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(
+                        message
+                    )
 
-    except Exception as e:
-        # Put the message back on the queue if errors of any kind occur.
-        redis_.rpush(redis_queue_key, message_key)
-        logger.error(
-            f"Error trying to process security trading status message {message}: {e}."
-        )
-        raise e
+                    SecurityTradingStatus.objects.update_or_create(
+                        security__id=security_id, defaults=fields
+                    )
+
+                    message_key = redis_.lpop(redis_queue_key)
+
+        except RateLimitExceeded:
+            # Another process is already processing the queue.
+            # We receive security trading status updates so frequently that we can just wait until the next
+            # FIX message is received, which will trigger processing the entire queue anyway.
+            pass
+
+        except Exception as e:
+            # Put the message back on the queue if errors of any kind occur.
+            redis_.rpush(redis_queue_key, message_key)
+            logger.error(
+                f"Error trying to process security trading status message {message}: {e}."
+            )
+            raise e
 
 
 # Try up to 16 times up to 5 minutes apart for a total of 62.75 minutes. Timeout if not successful in 30 seconds
 @dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
-def distribute_exchange_news_notification_emails(message_key):
+def distribute_exchange_news_notification_emails(message_key, connection_name):
 
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
-    message = decoders.from_json(redis_.get(message_key))
+    with connection_manager(connection_name):
+        message = decoders.from_json(redis_.get(message_key))
 
-    brokers = Broker.objects.all()
+        brokers = Broker.objects.all()
 
-    for broker in brokers:
-        broker.activate()
+        for broker in brokers:
+            broker.activate()
 
-        # Email notifying team members that a news item has been published on the exchange
-        url_link = str(message.get(FIX44Protocol.Tag.URLLink, "(no link provided)"))
-        if len(url_link) == 0:
-            url_link = "(no link provided)"
+            # Email notifying team members that a news item has been published on the exchange
+            url_link = str(
+                message.get(connection.protocol.Tag.URLLink, "(no link provided)")
+            )
+            if len(url_link) == 0:
+                url_link = "(no link provided)"
 
-        ctx = {
-            "broker": broker,
-            "sending_time": str(
-                message.get(FIX44Protocol.Tag.OrigTime, "(no timestamp available")
-            ),
-            "symbol": str(
-                message.get(FIX44Protocol.Tag.Symbol, "(no symbol provided)")
-            ),
-            "headline": str(
-                message.get(FIX44Protocol.Tag.Headline, "(no headline provided)")
-            ),
-            "news_headline": str(message.get(10081, "(no headline provided)")),
-            "text": str(message.get(FIX44Protocol.Tag.Text, "(no text)")),
-            "url_link": url_link,
-        }
+            ctx = {
+                "broker": broker,
+                "sending_time": str(
+                    message.get(
+                        connection.protocol.Tag.OrigTime, "(no timestamp available"
+                    )
+                ),
+                "symbol": str(
+                    message.get(connection.protocol.Tag.Symbol, "(no symbol provided)")
+                ),
+                "headline": str(
+                    message.get(
+                        connection.protocol.Tag.Headline, "(no headline provided)"
+                    )
+                ),
+                "news_headline": str(message.get(10081, "(no headline provided)")),
+                "text": str(message.get(connection.protocol.Tag.Text, "(no text)")),
+                "url_link": url_link,
+            }
 
-        email_template = "market/email/exchange_news_team_notification"
+            email_template = "market/email/exchange_news_team_notification"
 
-        users = get_exchange_news_recipients()
-        for user in users:
-            user_name = user.get_short_name()
-            if user_name == JuristicPersonModel.DEFAULT_NAME:
-                user_name = "team member"
+            users = get_exchange_news_recipients()
+            for user in users:
+                user_name = user.get_short_name()
+                if user_name == JuristicPersonModel.DEFAULT_NAME:
+                    user_name = "team member"
 
-            ctx["user_name"] = user_name
+                ctx["user_name"] = user_name
 
-            get_adapter().send_mail(email_template, user.email, ctx)
+                get_adapter().send_mail(email_template, user.email, ctx)
 
 
 @dramatiq.actor(
@@ -495,63 +516,65 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
     :param order_id: The 'id' of the MarketOrder instance to submit to the exchange.
     :param broker_rep_registry_id: The broker representative that is submitting this message to the exchange.
-    :return:
+    :return: None
     """
 
     Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
-        instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
-            id=order_id
-        )
+        with connection_manager("order_management"):
 
-        if instruction.status not in [
-            MarketOrder.STATUS_CHOICES.pending,
-            MarketOrder.STATUS_CHOICES.failed,
-        ]:
-            # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
-            # orders that failed to submit on previous attempts.
-            return
-
-        order_msg = instruction.generate_fix_message(
-            FIX44Protocol.MsgType.NewOrderSingle
-        )
-
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        num_subscribers = redis_.publish(
-            OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
-        )
-
-        localtime = timezone.localtime()
-        if num_subscribers > 0:
-            # Success
-            instruction.status = MarketOrder.STATUS_CHOICES.submitted
-            instruction.status_text = (
-                f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+            instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+                id=order_id
             )
 
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_text"])
+            if instruction.status not in [
+                MarketOrder.STATUS_CHOICES.pending,
+                MarketOrder.STATUS_CHOICES.failed,
+            ]:
+                # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
+                # orders that failed to submit on previous attempts.
+                return
 
-            logger.info(f"Processed market order '{instruction}'.")
-
-            return  # Success: return to avoid catch-all exception below
-
-        else:
-            # Failed
-            instruction.status = MarketOrder.STATUS_CHOICES.failed
-            instruction.status_text = textwrap.shorten(
-                f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
-                width=64,
+            order_msg = instruction.generate_fix_message(
+                connection.protocol.MsgType.NewOrderSingle
             )
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_text"])
 
-    # We need the 'atomic' block to complete successfully so that status changes can be committed.
-    # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-    raise ResultError(
-        f"Submission of market order '{instruction}' failed: No subscribers available."
-    )
+            redis_ = redis.Redis.from_url(settings.REDIS_URI)
+            num_subscribers = redis_.publish(
+                OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+            )
+
+            localtime = timezone.localtime()
+            if num_subscribers > 0:
+                # Success
+                instruction.status = MarketOrder.STATUS_CHOICES.submitted
+                instruction.status_text = (
+                    f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+                )
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_text"])
+
+                logger.info(f"Processed market order '{instruction}'.")
+
+                return  # Success: return to avoid catch-all exception below
+
+            else:
+                # Failed
+                instruction.status = MarketOrder.STATUS_CHOICES.failed
+                instruction.status_text = textwrap.shorten(
+                    f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
+                    width=64,
+                )
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_text"])
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Submission of market order '{instruction}' failed: No subscribers available."
+        )
 
 
 # Retry forever, timeout after 5 minutes
@@ -572,56 +595,57 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
     Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
 
     with transaction.atomic():
-        instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
-            id=order_id
-        )
-
-        if instruction.status not in [
-            MarketOrder.STATUS_CHOICES.request_cancel,
-            MarketOrder.STATUS_CHOICES.failed,
-        ]:
-            # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
-            # cancellation requests that failed to submit on previous attempts.
-            return
-
-        order_msg = instruction.generate_fix_message(
-            FIX44Protocol.MsgType.OrderCancelRequest
-        )
-
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        num_subscribers = redis_.publish(
-            OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
-        )
-
-        localtime = timezone.localtime()
-        if num_subscribers > 0:
-            # Success
-            instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-            instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
-
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_text"])
-
-            logger.info(f"Processed cancellation instruction '{instruction}'.")
-
-            return  # Success, return to avoid catch-all exception below
-
-        else:
-            # Failed
-            instruction.status = MarketOrder.STATUS_CHOICES.failed
-            instruction.status_text = textwrap.shorten(
-                f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
-                width=64,
+        with connection_manager("order_management"):
+            instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+                id=order_id
             )
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_text"])
 
-    # We need the 'atomic' block to complete successfully so that status changes can be committed.
-    # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-    raise ResultError(
-        f"Cancellation request for market order '{instruction}' failed: "
-        f"No subscribers available."
-    )
+            if instruction.status not in [
+                MarketOrder.STATUS_CHOICES.request_cancel,
+                MarketOrder.STATUS_CHOICES.failed,
+            ]:
+                # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
+                # cancellation requests that failed to submit on previous attempts.
+                return
+
+            order_msg = instruction.generate_fix_message(
+                connection.protocol.MsgType.OrderCancelRequest
+            )
+
+            redis_ = redis.Redis.from_url(settings.REDIS_URI)
+            num_subscribers = redis_.publish(
+                OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+            )
+
+            localtime = timezone.localtime()
+            if num_subscribers > 0:
+                # Success
+                instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
+                instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_text"])
+
+                logger.info(f"Processed cancellation instruction '{instruction}'.")
+
+                return  # Success, return to avoid catch-all exception below
+
+            else:
+                # Failed
+                instruction.status = MarketOrder.STATUS_CHOICES.failed
+                instruction.status_text = textwrap.shorten(
+                    f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
+                    width=64,
+                )
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_text"])
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Cancellation request for market order '{instruction}' failed: "
+            f"No subscribers available."
+        )
 
 
 def validate_client_id_from_message(message):
@@ -640,12 +664,13 @@ def validate_client_id_from_message(message):
 
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_execution_report_messages(redis_queue_key):
+def process_execution_report_messages(redis_queue_key, connection_name):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
 
     :param redis_queue_key: The name of the Redis list that contains the keys of the Execution Report FIX messages
     (MsgType "8") from the MessageStore to be processed.
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
     try:
@@ -653,47 +678,49 @@ def process_execution_report_messages(redis_queue_key):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            message_key = redis_.lpop(redis_queue_key)
-            while message_key is not None:
-                message = decoders.from_json(redis_.get(message_key))
-                security_id = str(message.SecurityID)
-
-                try:
-                    client_id = validate_client_id_from_message(message)
-                except ValidationError as e:
-                    # Problem with client or security ID, abort processing of execution report without retrying.
-                    if os.getenv("DJANGO_SETTINGS_MODULE") == (
-                        "config.settings.production"
-                    ):
-                        raise e
-                    else:
-                        # Skip over invalid records for all environments other than production
-                        message_key = redis_.lpop(redis_queue_key)
-                        continue
-
-                msg_exec_type = str(message.ExecType)
-
-                if msg_exec_type in [
-                    ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
-                    ExecutionReport.EXEC_TYPE_CHOICES.replaced,
-                ]:
-                    # MarketOrder ID contained in OrigClOrdID field for cancellation reports
-                    order_id = str(message.OrigClOrdID)
-                else:
-                    order_id = str(message.ClOrdID)
-
-                with transaction.atomic():
-
-                    if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
-                        # Save 'cleared' execution reports and associated fees
-                        _update_execution_report(
-                            message, order_id, client_id, security_id
-                        )
-
-                    # Update market order from execution report.
-                    _update_market_order(message, order_id, client_id, security_id)
+            with connection_manager(connection_name):
 
                 message_key = redis_.lpop(redis_queue_key)
+                while message_key is not None:
+                    message = decoders.from_json(redis_.get(message_key))
+                    security_id = str(message.SecurityID)
+
+                    try:
+                        client_id = validate_client_id_from_message(message)
+                    except ValidationError as e:
+                        # Problem with client or security ID, abort processing of execution report without retrying.
+                        if os.getenv("DJANGO_SETTINGS_MODULE") == (
+                            "config.settings.production"
+                        ):
+                            raise e
+                        else:
+                            # Skip over invalid records for all environments other than production
+                            message_key = redis_.lpop(redis_queue_key)
+                            continue
+
+                    msg_exec_type = str(message.ExecType)
+
+                    if msg_exec_type in [
+                        ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
+                        ExecutionReport.EXEC_TYPE_CHOICES.replaced,
+                    ]:
+                        # MarketOrder ID contained in OrigClOrdID field for cancellation reports
+                        order_id = str(message.OrigClOrdID)
+                    else:
+                        order_id = str(message.ClOrdID)
+
+                    with transaction.atomic():
+
+                        if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+                            # Save 'cleared' execution reports and associated fees
+                            _update_execution_report(
+                                message, order_id, client_id, security_id
+                            )
+
+                        # Update market order from execution report.
+                        _update_market_order(message, order_id, client_id, security_id)
+
+                    message_key = redis_.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
         # Another worker is already processing the queue.
@@ -713,30 +740,33 @@ def process_execution_report_messages(redis_queue_key):
 
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_cancellation_rejection(message_key):
+def process_cancellation_rejection(message_key, connection_name):
     """
     Process a cancellation request rejection.
 
     :param message_key: The key that was used to persist the Order Cancel Reject FIX message (MsgType "9") in
     the MessageStore.
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
     redis_ = redis.Redis.from_url(settings.REDIS_URI)
-    message = decoders.from_json(redis_.get(message_key))
+    with connection_manager(connection_name):
 
-    client_order_id = str(message.OrigClOrdID)
+        message = decoders.from_json(redis_.get(message_key))
 
-    with transaction.atomic():
-        order = MarketOrder.objects.select_for_update(of=("self",)).get(
-            id=client_order_id
-        )
+        client_order_id = str(message.OrigClOrdID)
 
-        order.status = str(message.OrdStatus)
-        order.status_text = (
-            f"{message.Text}: {message.CxlRejReason} "
-            f"({argo.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
-        )
+        with transaction.atomic():
+            order = MarketOrder.objects.select_for_update(of=("self",)).get(
+                id=client_order_id
+            )
 
-        order.save()
+            order.status = str(message.OrdStatus)
+            order.status_text = (
+                f"{message.Text}: {message.CxlRejReason} "
+                f"({argo.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
+            )
+
+            order.save()
 
 
 def _process_market_cancellations(message, order):

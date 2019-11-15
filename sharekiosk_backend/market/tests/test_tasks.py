@@ -6,6 +6,7 @@ import redis
 from dramatiq.results import ResultError
 from wtfix.conf import settings
 from wtfix.core import encoders
+from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import (
@@ -42,7 +43,9 @@ def test_process_security_definition_messages_creates_db_instances(d_msg):
                     "dummy_queue_key", "dummy_msg_key"
                 )  # Simulate adding the message to the processing queue
 
-                tasks.process_security_definition_messages("dummy_queue_key")
+                tasks.process_security_definition_messages(
+                    "dummy_queue_key", connection.name
+                )
                 security_id = Security.objects.values_list("id", flat=True).get(
                     id=str(d_msg.SecurityID)
                 )
@@ -68,7 +71,9 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
                 "dummy_queue_key", "dummy_msg_key"
             )  # Simulate adding the message to the processing queue
 
-            tasks.process_security_definition_messages("dummy_queue_key")
+            tasks.process_security_definition_messages(
+                "dummy_queue_key", connection.name
+            )
 
             assert not Security.objects.filter(id=str(d_msg.SecurityID)).exists()
 
@@ -94,7 +99,9 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_security_trading_status_messages("dummy_queue_key")
+        tasks.process_security_trading_status_messages(
+            "dummy_queue_key", connection.name
+        )
         status = SecurityTradingStatus.objects.get(security__id=security_id)
 
         assert status.security.id == security_id
@@ -127,7 +134,9 @@ async def test_process_historical_market_data_messages_creates_db_instances(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_historical_market_data_messages("dummy_queue_key")
+        tasks.process_historical_market_data_messages(
+            "dummy_queue_key", connection.name
+        )
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
@@ -283,7 +292,7 @@ async def test_process_market_data_messages_creates_db_instances(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_market_data_messages("dummy_queue_key")
+        tasks.process_market_data_messages("dummy_queue_key", connection.name)
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
         assert data.count() == 10

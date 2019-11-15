@@ -1,6 +1,5 @@
-from wtfix.protocol.fix._44.spec import FIX44Protocol
-
 from wtfix.message.message import generic_message_factory
+from wtfix.protocol.contextlib import connection
 
 
 class FIXMessageMixin:
@@ -31,7 +30,7 @@ class FIXMessageMixin:
 
     def generate_fix_message(self, msg_type):
         fields = [
-            (FIX44Protocol.Tag.MsgType, msg_type)
+            (connection.protocol.Tag.MsgType, msg_type)
         ]  # Always include the message type
 
         for f in self._meta.concrete_fields:

@@ -1,4 +1,3 @@
-import importlib
 from collections import OrderedDict
 from contextlib import contextmanager
 from decimal import Decimal
@@ -19,9 +18,6 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
-
-from config.settings.wtfix import base
-from wtfix.conf import settings as wtfix_settings
 
 from sharekiosk_backend.brokers.tests.factories import BrokerFactory
 from sharekiosk_backend.clickatell import tasks as clickatell_tasks
@@ -67,21 +63,6 @@ from .users.models import User
 from faker import Faker
 
 fake = Faker()
-
-
-def set_test_protocol():
-    mod_name, class_name = base.CONNECTIONS["test"]["PROTOCOL"].rsplit(".", 1)
-    module = importlib.import_module(mod_name)
-    protocol_class = getattr(module, class_name)
-
-    wtfix_settings.protocol = protocol_class
-
-
-@pytest.fixture(autouse=True, params=[base.MARKET_DATA_SETTINGS])
-def connection_setup(request):
-    # Run test suite for each connection (and different protocols) individually
-    base.CONNECTIONS = {"test": request.param}
-    set_test_protocol()
 
 
 @pytest.fixture(scope="session", autouse=True)

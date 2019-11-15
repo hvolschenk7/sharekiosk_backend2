@@ -7,6 +7,7 @@ from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound, ValidationError
+from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.market import tasks
 from sharekiosk_backend.market.models import Security
@@ -14,8 +15,6 @@ from sharekiosk_backend.market.wtfix.message.data import (
     market_data_request_message_factory,
     security_definition_request_message_factory,
 )
-
-from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):
@@ -39,7 +38,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
-    @on(FIX44Protocol.MsgType.Logon)
+    @on(connection.protocol.MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh security definitions.
@@ -53,7 +52,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(FIX44Protocol.MsgType.SecurityDefinition)
+    @on(connection.protocol.MsgType.SecurityDefinition)
     async def on_security_definition(self, message):
         security_req_id = str(message.SecurityReqID)
 
@@ -66,7 +65,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        queue_key = self.get_queue_key(FIX44Protocol.MsgType.SecurityDefinition)
+        queue_key = self.get_queue_key(connection.protocol.MsgType.SecurityDefinition)
 
         if message.SecurityID == "#END":
             # All securities received - done
@@ -74,7 +73,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
             # Update security definitions in the database.
             tasks.process_security_definition_messages.send_with_options(
-                args=(queue_key,), log_failures=True
+                args=(queue_key, connection.name), log_failures=True
             )
 
         else:
@@ -84,11 +83,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         return message
 
-    @on(FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh)
+    @on(connection.protocol.MsgType.MarketDataSnapshotFullRefresh)
     async def on_market_data_snapshot_full_refresh(self, message):
         queue_key = self.get_queue_key(
-            FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh,
-            FIX44Protocol.MsgType.MarketDataIncrementalRefresh,
+            connection.protocol.MsgType.MarketDataSnapshotFullRefresh,
+            connection.protocol.MsgType.MarketDataIncrementalRefresh,
         )
         try:
             if str(message.SubscriptionRequestType) == "h":
@@ -102,7 +101,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         except TagNotFound as e:
             # Not historical data, message can be processed immediately
-            if e.tag == FIX44Protocol.Tag.SubscriptionRequestType:
+            if e.tag == connection.protocol.Tag.SubscriptionRequestType:
                 await self._handle_market_data_message(queue_key, message)
             else:
                 # Unexpected, re-raise.
@@ -123,7 +122,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
                 # Full history received - done
                 tasks.process_historical_market_data_messages.send_with_options(
-                    args=(queue_key,), log_failures=True
+                    args=(queue_key, connection.name), log_failures=True
                 )
         except TagNotFound:
             # Not the last history record, continue
@@ -140,18 +139,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         # Kick off a task to process the queue
         tasks.process_market_data_messages.send_with_options(
-            args=(queue_key,), log_failures=True
+            args=(queue_key, connection.name), log_failures=True
         )
 
-    @on(FIX44Protocol.MsgType.MarketDataIncrementalRefresh)
+    @on(connection.protocol.MsgType.MarketDataIncrementalRefresh)
     async def on_market_data_snapshot_incremental_refresh(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
         queue_key = self.get_queue_key(
-            FIX44Protocol.MsgType.MarketDataSnapshotFullRefresh,
-            FIX44Protocol.MsgType.MarketDataIncrementalRefresh,
+            connection.protocol.MsgType.MarketDataSnapshotFullRefresh,
+            connection.protocol.MsgType.MarketDataIncrementalRefresh,
         )
 
         # Add the message to the redis queue
@@ -160,23 +159,23 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         # Kick off a task to process the queue
         tasks.process_market_data_messages.send_with_options(
-            args=(queue_key,), log_failures=True
+            args=(queue_key, connection.name), log_failures=True
         )
 
         return message
 
-    @on(FIX44Protocol.MsgType.SecurityStatus)
+    @on(connection.protocol.MsgType.SecurityStatus)
     async def on_security_status(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-        queue_key = self.get_queue_key(FIX44Protocol.MsgType.SecurityStatus)
+        queue_key = self.get_queue_key(connection.protocol.MsgType.SecurityStatus)
 
         with await self.redis_pool as conn:
             await conn.execute("rpush", queue_key, message_key)
 
         tasks.process_security_trading_status_messages.send_with_options(
-            args=(queue_key,), log_failures=True
+            args=(queue_key, connection.name), log_failures=True
         )
 
         return message
@@ -191,9 +190,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         asyncio.create_task(self.send(request_msg))  # Non-blocking send
 
     async def send_market_data_request(self, security_id):
-        request_msg = market_data_request_message_factory(
-            security_id, connection_name="market_data"
-        )
+        request_msg = market_data_request_message_factory(security_id)
 
         asyncio.create_task(self.send(request_msg))  # Non-blocking send
 

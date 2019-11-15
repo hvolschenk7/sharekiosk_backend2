@@ -7,10 +7,9 @@ from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.conf import settings
-from wtfix.protocol.fix._44.spec import FIX44Protocol
-
 
 from wtfix.core.exceptions import TagNotFound
+from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.market import tasks
 from sharekiosk_backend.market.wtfix.message.orders import (
@@ -41,7 +40,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
-    @on(FIX44Protocol.MsgType.Logon)
+    @on(connection.protocol.MsgType.Logon)
     async def on_logon(self, message):
         if not self.pipeline.apps[ClientSessionApp.name].is_resumed:
             # New session - refresh all orders.
@@ -51,15 +50,15 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             await self.send_trade_capture_report_request()
         return message
 
-    @on(FIX44Protocol.MsgType.ExecutionReport)
+    @on(connection.protocol.MsgType.ExecutionReport)
     async def on_execution_report(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        queue_key = self.get_queue_key(FIX44Protocol.MsgType.ExecutionReport)
+        queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
 
-        if FIX44Protocol.Tag.MassStatusReqID in message:
+        if connection.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
             try:
                 if bool(message.LastRptRequested) is True:
@@ -67,7 +66,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     logger.debug(f"{self.name}: All status updates received!")
 
                     tasks.process_execution_report_messages.send_with_options(
-                        args=(queue_key,), log_failures=True
+                        args=(queue_key, connection.name), log_failures=True
                     )
 
                     return message
@@ -87,19 +86,19 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             with await self.redis_pool as conn:
                 await conn.execute("rpush", queue_key, message_key)
             tasks.process_execution_report_messages.send_with_options(
-                args=(queue_key,), log_failures=True
+                args=(queue_key, connection.name), log_failures=True
             )
 
         return message
 
-    @on(FIX44Protocol.MsgType.OrderCancelReject)
+    @on(connection.protocol.MsgType.OrderCancelReject)
     async def on_order_cancel_reject(self, message):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
         tasks.process_cancellation_rejection.send_with_options(
-            args=(message_key,), log_failures=True
+            args=(message_key, connection.name), log_failures=True
         )
 
         return message
