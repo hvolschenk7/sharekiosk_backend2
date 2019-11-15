@@ -6,7 +6,6 @@ from asyncio import futures
 import logging
 
 from django.core.management.base import BaseCommand
-from run_client import graceful_shutdown
 from wtfix.core.exceptions import ImproperlyConfigured
 
 from wtfix.pipeline import BasePipeline
@@ -68,7 +67,7 @@ class Command(BaseCommand):
                     loop.add_signal_handler(
                         getattr(signal, sig_name),
                         lambda: asyncio.ensure_future(
-                            graceful_shutdown(sig_name, fix_pipeline)
+                            self.graceful_shutdown(sig_name, fix_pipeline)
                         ),
                     )
 
