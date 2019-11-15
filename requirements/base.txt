@@ -64,4 +64,4 @@ coreapi==2.3.3  # https://github.com/core-api/python-client
 
 # FIX client
 # ------------------------------------------------------------------------------
-wtfix==0.13.0  # https://github.com/jcass77/WTFIX
+wtfix==0.14.0  # https://github.com/jcass77/WTFIX
