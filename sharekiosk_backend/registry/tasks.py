@@ -93,7 +93,7 @@ def _save_registry_records(records, serializer_class, max_days=None):
                 try:
                     days_ago = (now - serializer.validated_data["date"]).days
                     if days_ago > max_days:
-                        # Optimisation to reduce runtime in foreground: skip Transactions that are more than 7 days old.
+                        # Optimisation to reduce runtime: skip Transactions that are more than max_days days old.
                         continue
                 except KeyError:
                     # Not a Transaction - continue
@@ -166,7 +166,7 @@ def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
                 holdings, HoldingsSerializerV1, max_days=max_days
             )
 
-    logger.info(f"Successfully pulled {count} holdings record(s)!")
+    logger.info(f"Successfully pulled holdings for {count} client record(s)!")
     return count
 
 
@@ -232,7 +232,7 @@ def get_transactions(
                 transactions, TransactionSerializerV1, max_days=max_days
             )
 
-    logger.info(f"Successfully retrieved {count} transaction record(s)!")
+    logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
 
     recons = CashInstruction.objects.recon_cash_instructions()
     if len(recons) > 0:
@@ -383,7 +383,9 @@ def update_registry_client_record(client_id, broker_registry_id):
         "DWTOverridePerc": client.dwt_percentage,
         "IWTExemptCd": None,  # Not used at the moment.
         "IWTOverridePerc": 0,  # Not used at the moment.
-        "TaxID": client.juristic_person.tax_number,
+        "TaxID": client.juristic_person.tax_number
+        if client.juristic_person.tax_number is not None
+        else "None",
     }
 
     params = {**params, **extra}

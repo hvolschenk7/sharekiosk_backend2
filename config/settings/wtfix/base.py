@@ -8,7 +8,7 @@ from distutils.util import strtobool
 from pathlib import Path
 
 from dotenv import load_dotenv
-from wtfix.protocol.common import Tag, MsgType
+from wtfix.protocol.fix._44.spec import FIX44Protocol
 
 load_dotenv()
 
@@ -33,12 +33,10 @@ USE_TZ = True
 # ------------------------------------------------------------------------------
 REDIS_URI = os.getenv("REDIS_URI")
 
-# MESSAGE STORE
-# ------------------------------------------------------------------------------
-MESSAGE_STORE = os.getenv("MESSAGE_STORE", "wtfix.apps.store.RedisStore")
-
 # CONNECTIONS
 # ------------------------------------------------------------------------------
+
+# Get protocol Type so that we can configure repeating groups on a per-protocol basis
 
 MARKET_DATA_SETTINGS = {
     "HEARTBEAT_INT": 30,
@@ -50,6 +48,7 @@ MARKET_DATA_SETTINGS = {
     "PASSWORD": os.getenv("PASSWORD"),
     # APPS
     "PIPELINE_APPS": [
+        "wtfix.apps.utils.PipelineTerminationApp",
         "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
         "sharekiosk_backend.market.wtfix.apps.data.MarketDataServerApp",
         "sharekiosk_backend.market.wtfix.apps.data.MarketDataRedisPubSubApp",
@@ -63,37 +62,56 @@ MARKET_DATA_SETTINGS = {
         "wtfix.apps.wire.WireCommsApp",
         "wtfix.apps.sessions.ClientSessionApp",
     ],
+    # PROTOCOL
+    "PROTOCOL": "wtfix.protocol.fix._44.spec.FIXProtocol",
+    # MESSAGE STORE
+    "MESSAGE_STORE": {
+        "CLASS": "wtfix.apps.store.RedisStore",
+        "ENCODER": "wtfix.core.encoders.JSONMessageEncoder",
+        "DECODER": "wtfix.core.decoders.JSONMessageDecoder",
+    },
     # REPEATING GROUPS
     "GROUP_TEMPLATES": {
         # Security Definition (d)
-        Tag.NoSecurityAltID: {
-            "*": [Tag.SecurityAltID, Tag.SecurityAltIDSource]
-        },  # Security display name
-        Tag.DerivativeSymbolSfx: {
-            "*": [Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID]
-        },  # Derivative ID
-        Tag.NoEvents: {
-            "*": [Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty]
-        },  # Events
-        Tag.NoRelatedSym: {
-            # Historical Market Data Request (V)
-            MsgType.MarketDataRequest: [Tag.SecurityID],
-            # News (B)
-            MsgType.News: [Tag.Symbol],
-        },
-        Tag.NoMDEntryTypes: {"*": [Tag.MDEntryType]},
-        # Market Data Request (V), Market Data Snapshot (W), Market Data Incremental Refresh (X)
-        Tag.NoMDEntries: {
+        FIX44Protocol.Tag.NoSecurityAltID: {
             "*": [
-                Tag.MDEntryType,
-                Tag.MDEntryPx,
-                Tag.MDEntrySize,
-                Tag.MDEntryDate,
-                Tag.MDEntryTime,
-                Tag.MDUpdateAction,
-                Tag.OpenCloseSettlFlag,
-                Tag.NumberOfOrders,
-                Tag.MDEntryPositionNo,
+                FIX44Protocol.Tag.SecurityAltID,
+                FIX44Protocol.Tag.SecurityAltIDSource,
+            ]
+        },  # Security display name
+        FIX44Protocol.Tag.DerivativeSymbolSfx: {
+            "*": [
+                FIX44Protocol.Tag.DerivativeSecurityIDSource,
+                FIX44Protocol.Tag.DerivativeSecurityID,
+            ]
+        },  # Derivative ID
+        FIX44Protocol.Tag.NoEvents: {
+            "*": [
+                FIX44Protocol.Tag.EventType,
+                FIX44Protocol.Tag.EventDate,
+                FIX44Protocol.Tag.EventTime,
+                FIX44Protocol.Tag.UnitOfMeasureQty,
+            ]
+        },  # Events
+        FIX44Protocol.Tag.NoRelatedSym: {
+            # Historical Market Data Request (V)
+            FIX44Protocol.MsgType.MarketDataRequest: [FIX44Protocol.Tag.SecurityID],
+            # News (B)
+            FIX44Protocol.MsgType.News: [FIX44Protocol.Tag.Symbol],
+        },
+        FIX44Protocol.Tag.NoMDEntryTypes: {"*": [FIX44Protocol.Tag.MDEntryType]},
+        # Market Data Request (V), Market Data Snapshot (W), Market Data Incremental Refresh (X)
+        FIX44Protocol.Tag.NoMDEntries: {
+            "*": [
+                FIX44Protocol.Tag.MDEntryType,
+                FIX44Protocol.Tag.MDEntryPx,
+                FIX44Protocol.Tag.MDEntrySize,
+                FIX44Protocol.Tag.MDEntryDate,
+                FIX44Protocol.Tag.MDEntryTime,
+                FIX44Protocol.Tag.MDUpdateAction,
+                FIX44Protocol.Tag.OpenCloseSettlFlag,
+                FIX44Protocol.Tag.NumberOfOrders,
+                FIX44Protocol.Tag.MDEntryPositionNo,
             ]
         },  # Market data
     },
@@ -118,10 +136,13 @@ ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
 ]
 ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     # Execution Report (8)
-    Tag.NoMiscFees: {"*": [Tag.MiscFeeAmt, Tag.MiscFeeType]}  # Fees
+    FIX44Protocol.Tag.NoMiscFees: {
+        "*": [FIX44Protocol.Tag.MiscFeeAmt, FIX44Protocol.Tag.MiscFeeType]
+    }  # Fees
 }
 
 CONNECTIONS = {
+    "default": MARKET_DATA_SETTINGS,
     "market_data": MARKET_DATA_SETTINGS,
     "order_management": ORDER_MANAGEMENT_SETTINGS,
 }

@@ -9,7 +9,6 @@ import dramatiq
 import pytest
 import redis
 from django.utils import timezone
-from unsync import unsync
 from django.conf import settings
 from django.db import connection
 from pytest_django.lazy_django import skip_if_no_django
@@ -275,24 +274,6 @@ def client_group_fixtures(db):
 @pytest.fixture
 def bank_fixtures(db):
     BankFixtureFactory.create_all()
-
-
-@pytest.fixture
-def unsync_event_loop(event_loop):
-    # Force unsync to use the same event loop as pytest-asyncio
-    # See: https://github.com/pytest-dev/pytest-asyncio#event_loop
-
-    # Stop the current unsync loop
-    current_loop = unsync.loop
-    if current_loop != event_loop:
-        try:
-            current_loop.call_soon_threadsafe(current_loop.stop)
-        except RuntimeError:
-            # Loop already closed.
-            pass
-
-    # Use pytest-asyncio's event loop instead
-    unsync.loop = event_loop
 
 
 @pytest.fixture(autouse=True)

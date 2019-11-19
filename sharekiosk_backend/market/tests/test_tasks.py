@@ -4,8 +4,9 @@ from unittest import mock
 import pytest
 import redis
 from dramatiq.results import ResultError
-from wtfix.conf import settings as wtfix_settings
+from wtfix.conf import settings
 from wtfix.core import encoders
+from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import (
@@ -33,7 +34,7 @@ def test_process_security_definition_messages_creates_db_instances(d_msg):
             try:
                 Security.objects.get(id=str(d_msg.SecurityID))
             except Security.DoesNotExist:
-                redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+                redis_ = redis.Redis.from_url(settings.REDIS_URI)
                 redis_.set(
                     "dummy_msg_key", encoders.to_json(d_msg)
                 )  # Simulate message stored in MessageStore
@@ -42,7 +43,9 @@ def test_process_security_definition_messages_creates_db_instances(d_msg):
                     "dummy_queue_key", "dummy_msg_key"
                 )  # Simulate adding the message to the processing queue
 
-                tasks.process_security_definition_messages("dummy_queue_key")
+                tasks.process_security_definition_messages(
+                    "dummy_queue_key", connection.name
+                )
                 security_id = Security.objects.values_list("id", flat=True).get(
                     id=str(d_msg.SecurityID)
                 )
@@ -59,7 +62,7 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
         try:
             Security.objects.get(id=str(d_msg.SecurityID))
         except Security.DoesNotExist:
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+            redis_ = redis.Redis.from_url(settings.REDIS_URI)
             redis_.set(
                 "dummy_msg_key", encoders.to_json(d_msg)
             )  # Simulate message stored in MessageStore
@@ -68,7 +71,9 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
                 "dummy_queue_key", "dummy_msg_key"
             )  # Simulate adding the message to the processing queue
 
-            tasks.process_security_definition_messages("dummy_queue_key")
+            tasks.process_security_definition_messages(
+                "dummy_queue_key", connection.name
+            )
 
             assert not Security.objects.filter(id=str(d_msg.SecurityID)).exists()
 
@@ -85,7 +90,7 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
         redis_.set(
             "dummy_msg_key", encoders.to_json(sample_f_msg)
         )  # Simulate message stored in MessageStore
@@ -94,7 +99,9 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_security_trading_status_messages("dummy_queue_key")
+        tasks.process_security_trading_status_messages(
+            "dummy_queue_key", connection.name
+        )
         status = SecurityTradingStatus.objects.get(security__id=security_id)
 
         assert status.security.id == security_id
@@ -106,7 +113,7 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
 
 @pytest.mark.asyncio
 async def test_process_historical_market_data_messages_creates_db_instances(
-    unsync_event_loop, msg_parser_app, decoder_app, sample_w_historical_msg
+    msg_parser_app, decoder_app, sample_w_historical_msg
 ):
     await msg_parser_app.initialize()
 
@@ -118,7 +125,7 @@ async def test_process_historical_market_data_messages_creates_db_instances(
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
         redis_.set(
             "dummy_msg_key", encoders.to_json(sample_w_historical_msg)
         )  # Simulate message stored in MessageStore
@@ -127,7 +134,9 @@ async def test_process_historical_market_data_messages_creates_db_instances(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_historical_market_data_messages("dummy_queue_key")
+        tasks.process_historical_market_data_messages(
+            "dummy_queue_key", connection.name
+        )
         data = MarketData.objects.filter(security__id=security_id)
 
         assert data.count() == 46
@@ -262,7 +271,7 @@ def test_update_market_depth_change_entry(position_no):
 
 @pytest.mark.asyncio
 async def test_process_market_data_messages_creates_db_instances(
-    unsync_event_loop, msg_parser_app, decoder_app, sample_w_snapshot_msg
+    msg_parser_app, decoder_app, sample_w_snapshot_msg
 ):
     await msg_parser_app.initialize()
 
@@ -274,7 +283,7 @@ async def test_process_market_data_messages_creates_db_instances(
     try:
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
-        redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+        redis_ = redis.Redis.from_url(settings.REDIS_URI)
         redis_.set(
             "dummy_msg_key", encoders.to_json(sample_w_snapshot_msg)
         )  # Simulate message stored in MessageStore
@@ -283,7 +292,7 @@ async def test_process_market_data_messages_creates_db_instances(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
-        tasks.process_market_data_messages("dummy_queue_key")
+        tasks.process_market_data_messages("dummy_queue_key", connection.name)
         data = MarketDataEntry.objects.filter(security__id=security_id)
 
         assert data.count() == 10
@@ -294,7 +303,7 @@ async def test_process_market_data_messages_creates_db_instances(
 
 
 # @pytest.mark.asyncio
-# async def test_submit_new_single_order(unsync_event_loop):
+# async def test_submit_new_single_order():
 #     order = MarketOrderFactory.create(status=MarketOrder.STATUS_CHOICES.pending)
 #     broker_rep_id = RepresentativeIDFactory.build()
 #

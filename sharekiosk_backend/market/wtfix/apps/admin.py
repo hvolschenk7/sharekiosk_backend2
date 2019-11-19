@@ -1,4 +1,5 @@
-from unsync import unsync
+import asyncio
+
 from wtfix.apps.admin import AuthenticationApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.conf import settings
@@ -10,7 +11,6 @@ logger = settings.logger
 class ArgoAuthenticationApp(AuthenticationApp):
     """An authentication app that injects some proprietary tags required by Argo"""
 
-    @unsync
     async def logon(self):
         """
         Log on to the FIX server using the provided credentials.
@@ -33,7 +33,7 @@ class ArgoAuthenticationApp(AuthenticationApp):
 
         logger.info(f"{self.name}: Logging in with: {logon_msg:t}...")
         # Don't need to block while we send logon message
-        self.send(logon_msg)
+        asyncio.create_task(self.send(logon_msg))
 
         await self.logged_in_event.wait()
 

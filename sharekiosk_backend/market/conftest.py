@@ -3,18 +3,19 @@ from unittest.mock import MagicMock
 import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
-from wtfix.conf import SessionSettings
+from wtfix.conf import ConnectionSettings
+from wtfix.protocol.contextlib import connection
+
 from wtfix.core import utils
 from wtfix.message.collections import Group
 from wtfix.message.message import generic_message_factory
 from wtfix.pipeline import BasePipeline
-from wtfix.protocol.common import Tag, MsgType
 
 
 @pytest.fixture
 def base_pipeline():
     pipeline = MagicMock(BasePipeline)
-    pipeline.settings = SessionSettings("market_data")
+    pipeline.settings = ConnectionSettings(connection.name)
 
     return pipeline
 
@@ -42,9 +43,7 @@ def sample_raw_d_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_d_msg(
-    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_d_msg
-):
+async def sample_d_msg(decoder_app, msg_parser_app, sample_raw_d_msg):
     """
     :return: A parsed SecurityDefinition (d) FIX message, based on sample received from 4AX staging server
     """
@@ -63,22 +62,25 @@ def d_msg():
     Security Definition message (MsgType "d")
     """
     security_definition_message = generic_message_factory(
-        (Tag.MsgType, MsgType.SecurityDefinition),
-        (Tag.Currency, "ZAR"),
-        (Tag.SecurityID, "1000000001"),
-        (Tag.Quantity, 100_000_000),
-        (Tag.Symbol, "TEST"),
-        (Tag.SettlType, 3),
-        (Tag.ExDestination, "4 AXT Showcase"),
-        (Tag.Issuer, "ISSUER1"),
-        (Tag.SecurityDesc, "TEST"),
-        (Tag.SecurityType, "CS"),
-        (Tag.SecurityExchange, "4 AXT Showcase"),
+        (
+            connection.protocol.Tag.MsgType,
+            connection.protocol.MsgType.SecurityDefinition,
+        ),
+        (connection.protocol.Tag.Currency, "ZAR"),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.Quantity, 100_000_000),
+        (connection.protocol.Tag.Symbol, "TEST"),
+        (connection.protocol.Tag.SettlType, 3),
+        (connection.protocol.Tag.ExDestination, "4 AXT Showcase"),
+        (connection.protocol.Tag.Issuer, "ISSUER1"),
+        (connection.protocol.Tag.SecurityDesc, "TEST"),
+        (connection.protocol.Tag.SecurityType, "CS"),
+        (connection.protocol.Tag.SecurityExchange, "4 AXT Showcase"),
         # (Tag.IssueDate, "20160702"),
-        (Tag.MarketDepth, 5),
-        (Tag.SecurityTradingStatus, 24),  # Open
-        (Tag.MinTradeVol, 1),
-        (Tag.SettlPrice, 1000),
+        (connection.protocol.Tag.MarketDepth, 5),
+        (connection.protocol.Tag.SecurityTradingStatus, 24),  # Open
+        (connection.protocol.Tag.MinTradeVol, 1),
+        (connection.protocol.Tag.SettlPrice, 1000),
         (9901, 1),
         (9902, 100),
         (9903, 0.010_000),
@@ -106,25 +108,36 @@ def d_msg():
     )
 
     security_definition_message.NoSecurityAltID = Group(
-        (Tag.NoSecurityAltID, 1),
-        (Tag.SecurityAltID, "TEST Desc"),
-        (Tag.SecurityAltIDSource, "001"),
-        template=[Tag.SecurityAltID, Tag.SecurityAltIDSource],
+        (connection.protocol.Tag.NoSecurityAltID, 1),
+        (connection.protocol.Tag.SecurityAltID, "TEST Desc"),
+        (connection.protocol.Tag.SecurityAltIDSource, "001"),
+        template=[
+            connection.protocol.Tag.SecurityAltID,
+            connection.protocol.Tag.SecurityAltIDSource,
+        ],
     )
 
     security_definition_message.NoEvents = Group(
-        (Tag.NoEvents, 1),
-        (Tag.EventType, 5),
-        (Tag.EventDate, "20160712"),
-        (Tag.EventTime, "16:00:00"),
-        template=[Tag.EventType, Tag.EventDate, Tag.EventTime, Tag.UnitOfMeasureQty],
+        (connection.protocol.Tag.NoEvents, 1),
+        (connection.protocol.Tag.EventType, 5),
+        (connection.protocol.Tag.EventDate, "20160712"),
+        (connection.protocol.Tag.EventTime, "16:00:00"),
+        template=[
+            connection.protocol.Tag.EventType,
+            connection.protocol.Tag.EventDate,
+            connection.protocol.Tag.EventTime,
+            connection.protocol.Tag.UnitOfMeasureQty,
+        ],
     )
 
     security_definition_message.DerivativeSymbolSfx = Group(
-        (Tag.DerivativeSymbolSfx, 1),
-        (Tag.DerivativeSecurityIDSource, 4),
-        (Tag.DerivativeSecurityID, "ZAE400000"),
-        template=[Tag.DerivativeSecurityIDSource, Tag.DerivativeSecurityID],
+        (connection.protocol.Tag.DerivativeSymbolSfx, 1),
+        (connection.protocol.Tag.DerivativeSecurityIDSource, 4),
+        (connection.protocol.Tag.DerivativeSecurityID, "ZAE400000"),
+        template=[
+            connection.protocol.Tag.DerivativeSecurityIDSource,
+            connection.protocol.Tag.DerivativeSecurityID,
+        ],
     )
 
     return security_definition_message
@@ -141,7 +154,7 @@ def sample_raw_w_historical_msg():
 @pytest.fixture
 @pytest.mark.asyncio
 async def sample_w_historical_msg(
-    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_historical_msg
+    decoder_app, msg_parser_app, sample_raw_w_historical_msg
 ):
     """
     :return: A parsed MarketDataSnapshotFullRefresh (W) FIX message, based on sample received from 4AX staging server
@@ -161,60 +174,60 @@ def w_historical_msg():
     Market Data Snapshot message (MsgType "W")
     """
     market_data_snapshot_message = generic_message_factory(
-        (Tag.SecurityID, "1000000001"),
-        (Tag.MDReqID, 0),
-        (Tag.SubscriptionRequestType, "h"),
-        (Tag.NoMDEntryTypes, 1),
-        (Tag.MDEntryType, 2),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.MDReqID, 0),
+        (connection.protocol.Tag.SubscriptionRequestType, "h"),
+        (connection.protocol.Tag.NoMDEntryTypes, 1),
+        (connection.protocol.Tag.MDEntryType, 2),
         (9960, 1),
         (9961, 1),
         (10046, 100),
     )
 
     market_data_snapshot_message.NoMDEntries = Group(
-        (Tag.NoMDEntries, 14),
+        (connection.protocol.Tag.NoMDEntries, 14),
         # Dec 1st, 2018 data:
-        (Tag.MDEntryType, "4"),  # Opening price
-        (Tag.MDEntryPx, "5"),
-        (Tag.MDEntryType, "5"),  # Closing price
-        (Tag.MDEntryPx, "10"),
-        (Tag.MDEntryType, "7"),  # Trading session high price
-        (Tag.MDEntryPx, "15"),
-        (Tag.MDEntryType, "8"),  # Trading session low price
-        (Tag.MDEntryPx, "12"),
-        (Tag.MDEntryType, "B"),  # Total traded volume
-        (Tag.MDEntryPx, "100"),
-        (Tag.MDEntryType, "v"),  # Trade value
-        (Tag.MDEntryPx, "1000"),
-        (Tag.MDEntryType, "s"),  # Date?
-        (Tag.MDEntryDate, "20181201"),
-        (Tag.MDEntryTime, "00:00:00"),
+        (connection.protocol.Tag.MDEntryType, "4"),  # Opening price
+        (connection.protocol.Tag.MDEntryPx, "5"),
+        (connection.protocol.Tag.MDEntryType, "5"),  # Closing price
+        (connection.protocol.Tag.MDEntryPx, "10"),
+        (connection.protocol.Tag.MDEntryType, "7"),  # Trading session high price
+        (connection.protocol.Tag.MDEntryPx, "15"),
+        (connection.protocol.Tag.MDEntryType, "8"),  # Trading session low price
+        (connection.protocol.Tag.MDEntryPx, "12"),
+        (connection.protocol.Tag.MDEntryType, "B"),  # Total traded volume
+        (connection.protocol.Tag.MDEntryPx, "100"),
+        (connection.protocol.Tag.MDEntryType, "v"),  # Trade value
+        (connection.protocol.Tag.MDEntryPx, "1000"),
+        (connection.protocol.Tag.MDEntryType, "s"),  # Date?
+        (connection.protocol.Tag.MDEntryDate, "20181201"),
+        (connection.protocol.Tag.MDEntryTime, "00:00:00"),
         # Dec 2nd, 2018 data:
-        (Tag.MDEntryType, "4"),  # Opening price
-        (Tag.MDEntryPx, "6"),
-        (Tag.MDEntryType, "5"),  # Closing price
-        (Tag.MDEntryPx, "11"),
-        (Tag.MDEntryType, "7"),  # Trading session high price
-        (Tag.MDEntryPx, "16"),
-        (Tag.MDEntryType, "8"),  # Trading session low price
-        (Tag.MDEntryPx, "13"),
-        (Tag.MDEntryType, "B"),  # Total traded volume
-        (Tag.MDEntryPx, "101"),
-        (Tag.MDEntryType, "v"),  # Trade value
-        (Tag.MDEntryPx, "1001"),
-        (Tag.MDEntryType, "s"),  # Date?
-        (Tag.MDEntryDate, "20181202"),
-        (Tag.MDEntryTime, "00:00:00"),
+        (connection.protocol.Tag.MDEntryType, "4"),  # Opening price
+        (connection.protocol.Tag.MDEntryPx, "6"),
+        (connection.protocol.Tag.MDEntryType, "5"),  # Closing price
+        (connection.protocol.Tag.MDEntryPx, "11"),
+        (connection.protocol.Tag.MDEntryType, "7"),  # Trading session high price
+        (connection.protocol.Tag.MDEntryPx, "16"),
+        (connection.protocol.Tag.MDEntryType, "8"),  # Trading session low price
+        (connection.protocol.Tag.MDEntryPx, "13"),
+        (connection.protocol.Tag.MDEntryType, "B"),  # Total traded volume
+        (connection.protocol.Tag.MDEntryPx, "101"),
+        (connection.protocol.Tag.MDEntryType, "v"),  # Trade value
+        (connection.protocol.Tag.MDEntryPx, "1001"),
+        (connection.protocol.Tag.MDEntryType, "s"),  # Date?
+        (connection.protocol.Tag.MDEntryDate, "20181202"),
+        (connection.protocol.Tag.MDEntryTime, "00:00:00"),
         template=[
-            Tag.MDEntryType,
-            Tag.MDEntryPx,
-            Tag.MDEntrySize,
-            Tag.MDEntryDate,
-            Tag.MDEntryTime,
-            Tag.MDUpdateAction,
-            Tag.OpenCloseSettlFlag,
-            Tag.NumberOfOrders,
-            Tag.MDEntryPositionNo,
+            connection.protocol.Tag.MDEntryType,
+            connection.protocol.Tag.MDEntryPx,
+            connection.protocol.Tag.MDEntrySize,
+            connection.protocol.Tag.MDEntryDate,
+            connection.protocol.Tag.MDEntryTime,
+            connection.protocol.Tag.MDUpdateAction,
+            connection.protocol.Tag.OpenCloseSettlFlag,
+            connection.protocol.Tag.NumberOfOrders,
+            connection.protocol.Tag.MDEntryPositionNo,
         ],
     )
 
@@ -231,9 +244,7 @@ def sample_raw_w_snapshot_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_w_snapshot_msg(
-    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_w_snapshot_msg
-):
+async def sample_w_snapshot_msg(decoder_app, msg_parser_app, sample_raw_w_snapshot_msg):
     """
     :return: A parsed MarketDataSnapshotFullRefresh (W) FIX message, based on sample received from 4AX staging server
     """
@@ -252,81 +263,84 @@ def w_snapshot_msg():
     Market Data Snapshot message (MsgType "W")
     """
     market_data_snapshot_message = generic_message_factory(
-        (Tag.SecurityID, "1000000001"), (Tag.MDReqID, 0), (10046, 100), (10216, 0)
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.MDReqID, 0),
+        (10046, 100),
+        (10216, 0),
     )
 
     market_data_snapshot_message.NoMDEntries = Group(
-        (Tag.NoMDEntries, 10),
+        (connection.protocol.Tag.NoMDEntries, 10),
         # Leading bid
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryPx, "10"),  # Price
-        (Tag.MDEntrySize, "10"),  # Size
-        (Tag.NumberOfOrders, "2"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 0),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "10"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "10"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "2"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 0),  # Position
         # 2nd bid
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryPx, "8"),  # Price
-        (Tag.MDEntrySize, "100"),  # Size
-        (Tag.NumberOfOrders, "1"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 1),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "8"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "100"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "1"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 1),  # Position
         # 3rd bid
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryPx, "7"),  # Price
-        (Tag.MDEntrySize, "1000"),  # Size
-        (Tag.NumberOfOrders, "50"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 2),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, "7"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "1000"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "50"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 2),  # Position
         # 4th bid - empty
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 3),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 3),  # Position
         # 5th bid - empty
-        (Tag.MDEntryType, "0"),  # Bid
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 4),  # Position
+        (connection.protocol.Tag.MDEntryType, "0"),  # Bid
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 4),  # Position
         # Leading offer
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryPx, "11"),  # Price
-        (Tag.MDEntrySize, "1000"),  # Size
-        (Tag.NumberOfOrders, "25"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 0),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, "11"),  # Price
+        (connection.protocol.Tag.MDEntrySize, "1000"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "25"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 0),  # Position
         # 2nd offer - empty
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 1),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 1),  # Position
         # 3rd offer - empty
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 2),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 2),  # Position
         # 4th offer - empty
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 3),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 3),  # Position
         # 5th offer - empty
-        (Tag.MDEntryType, "1"),  # Offer
-        (Tag.MDEntryPx, utils.null),  # Price
-        (Tag.MDEntrySize, "0"),  # Size
-        (Tag.NumberOfOrders, "0"),  # No. of individual orders
-        (Tag.MDEntryPositionNo, 4),  # Position
+        (connection.protocol.Tag.MDEntryType, "1"),  # Offer
+        (connection.protocol.Tag.MDEntryPx, utils.null),  # Price
+        (connection.protocol.Tag.MDEntrySize, "0"),  # Size
+        (connection.protocol.Tag.NumberOfOrders, "0"),  # No. of individual orders
+        (connection.protocol.Tag.MDEntryPositionNo, 4),  # Position
         template=[
-            Tag.MDEntryType,
-            Tag.MDEntryPx,
-            Tag.MDEntrySize,
-            Tag.MDEntryDate,
-            Tag.MDEntryTime,
-            Tag.MDUpdateAction,
-            Tag.OpenCloseSettlFlag,
-            Tag.NumberOfOrders,
-            Tag.MDEntryPositionNo,
+            connection.protocol.Tag.MDEntryType,
+            connection.protocol.Tag.MDEntryPx,
+            connection.protocol.Tag.MDEntrySize,
+            connection.protocol.Tag.MDEntryDate,
+            connection.protocol.Tag.MDEntryTime,
+            connection.protocol.Tag.MDUpdateAction,
+            connection.protocol.Tag.OpenCloseSettlFlag,
+            connection.protocol.Tag.NumberOfOrders,
+            connection.protocol.Tag.MDEntryPositionNo,
         ],
     )
 
@@ -343,9 +357,7 @@ def sample_raw_f_msg():
 
 @pytest.fixture
 @pytest.mark.asyncio
-async def sample_f_msg(
-    unsync_event_loop, decoder_app, msg_parser_app, sample_raw_f_msg
-):
+async def sample_f_msg(decoder_app, msg_parser_app, sample_raw_f_msg):
     """
     :return: A parsed SecurityStatus snapshot (f) FIX message, based on sample received from 4AX staging server
     """

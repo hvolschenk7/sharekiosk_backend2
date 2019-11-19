@@ -1,27 +1,24 @@
 # General
 # ------------------------------------------------------------------------------
-pytz==2019.2  # https://github.com/stub42/pytz
-python-slugify==3.0.3  # https://github.com/un33k/python-slugify
-Pillow==6.1.0  # https://github.com/python-pillow/Pillow
+pytz==2019.3  # https://github.com/stub42/pytz
+python-slugify==3.0.6  # https://github.com/un33k/python-slugify
+Pillow==6.2.1  # https://github.com/python-pillow/Pillow
 rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
 argon2-cffi==19.1.0  # https://github.com/hynek/argon2_cffi
-redis==3.3.7  # https://github.com/andymccurdy/redis-py
+redis==3.3.11  # https://github.com/andymccurdy/redis-py
 hiredis==1.0.0  # https://github.com/redis/hiredis-py
 phonenumbers==8.10.11  # https://github.com/daviddrysdale/python-phonenumbers
-tenacity==5.0.4  # https://github.com/jd/tenacity
+tenacity==5.1.1  # https://github.com/jd/tenacity
 python-dotenv==0.10.3  # https://github.com/theskumar/python-dotenv
 shortuuid==0.5.0  # https://github.com/skorokithakis/shortuuid
 
 psycopg2==2.8.3 # https://github.com/psycopg/psycopg2
 
 # Dramatiq
-dramatiq==1.6.1  # https://github.com/Bogdanp/dramatiq
+dramatiq==1.7.0  # https://github.com/Bogdanp/dramatiq
 watchdog==0.9.0  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
 django_dramatiq==0.8.0  # https://github.com/Bogdanp/django_dramatiq
-git+git://github.com/jcass77/django_dramatiq.git@bleeding
-
-# Used to scramble data from production environment
 
 # Used by django-sql-explorer to download query results in Excel format
 xlsxwriter==1.1.8  # https://github.com/jmcnamara/XlsxWriter
@@ -31,17 +28,17 @@ weasyprint==48  # https://github.com/Kozea/WeasyPrint
 
 # Django
 # ------------------------------------------------------------------------------
-django==2.1.11  # https://www.djangoproject.com/
+django==2.1.13  # https://www.djangoproject.com/
 # TODO: Upgrade to v~=3.2 once https://github.com/jazzband/django-model-utils/issues/382 is fixed
 django-model-utils==3.1.2  # https://github.com/jazzband/django-model-utils
-django-allauth==0.39.1  # https://github.com/pennersr/django-allauth
-django-crispy-forms==1.7.2  # https://github.com/django-crispy-forms/django-crispy-forms
+django-allauth==0.40.0  # https://github.com/pennersr/django-allauth
+django-crispy-forms==1.8.0  # https://github.com/django-crispy-forms/django-crispy-forms
 django-compressor==2.3  # https://github.com/django-compressor/django-compressor
 django-redis==4.10.0  # https://github.com/niwinz/django-redis
 django-countries==5.4  # https://github.com/SmileyChris/django-countries
 django-phonenumber-field==3.0.1  # https://github.com/stefanfoulis/django-phonenumber-field
 django-extra-views==0.12.0  # https://github.com/AndrewIngram/django-extra-views
-django-tables2==2.1.0  # https://github.com/jieter/django-tables2
+django-tables2==2.1.1  # https://github.com/jieter/django-tables2
 django-yearlessdate==1.3.1  # https://github.com/seddonym/django-yearlessdate
 django-admin-honeypot==1.1.0  # https://github.com/dmpayton/django-admin-honeypot
 django-contrib-comments==1.9.1  # https://github.com/django/django-contrib-comments
@@ -49,7 +46,6 @@ django-currentuser==0.4.2  # https://github.com/PaesslerAG/django-currentuser
 django-sql-explorer==1.1.2  # https://github.com/groveco/django-sql-explorer
 django-chartjs==1.5.0  # https://github.com/peopledoc/django-chartjs
 django-apscheduler==0.3.0  # https://github.com/jarekwg/django-apscheduler
-git+git://github.com/jcass77/django-apscheduler.git@enh/delete_old_job_executions
 django-autocomplete-light==3.4.1  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.2  # https://github.com/carltongibson/django-filter
 # TODO: Revert to official branch of django-tenants once https://github.com/tomturner/django-tenants/pull/266 is merged and released.
@@ -63,10 +59,9 @@ django-mathfilters==0.4.0  # https://github.com/dbrgn/django-mathfilters
 django-sendfile2==0.4.2  # https://github.com/moggers87/django-sendfile2
 
 # Django REST Framework
-djangorestframework==3.10.2  # https://github.com/encode/django-rest-framework
+djangorestframework==3.10.3  # https://github.com/encode/django-rest-framework
 coreapi==2.3.3  # https://github.com/core-api/python-client
 
 # FIX client
 # ------------------------------------------------------------------------------
-unsync==1.2  # https://github.com/alex-sherman/unsync
-wtfix==0.12.4  # https://github.com/jcass77/WTFIX
+wtfix==0.14.0  # https://github.com/jcass77/WTFIX

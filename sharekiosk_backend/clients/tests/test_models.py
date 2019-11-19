@@ -9,7 +9,7 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-from wtfix.protocol.common import MsgType
+from wtfix.protocol.contextlib import connection, connection_manager
 
 from sharekiosk_backend.auth.factories import GroupFactory
 from sharekiosk_backend.auth.utils import REGISTRATION_ADMIN_GROUP
@@ -1417,21 +1417,24 @@ class TestMarketOrder:
         )
 
     def test_generate_fix_message_generates_correct_message(self):
-        order = MarketOrderFactory.build()
-        fix_order = order.generate_fix_message(MsgType.NewOrderSingle)
-        fix_order[999] = "abc"
+        with connection_manager("order_management"):
+            order = MarketOrderFactory.build()
+            fix_order = order.generate_fix_message(
+                connection.protocol.MsgType.NewOrderSingle
+            )
+            fix_order[999] = "abc"
 
-        assert fix_order.Account == order.client.account_id
-        assert fix_order.Symbol == order.security.symbol
-        assert fix_order.TransactTime is not None
-        assert fix_order.ExpireDate == (
-            timezone.now() + timedelta(days=1)
-        ).date().strftime(
-            "%Y%m%d"
-        )  # YYYYMMDD
-        assert fix_order.ExDestination == order.security.ex_destination
-        assert fix_order.SecurityType == order.security.security_type
-        assert fix_order[999] == "abc"
+            assert fix_order.Account == order.client.account_id
+            assert fix_order.Symbol == order.security.symbol
+            assert fix_order.TransactTime is not None
+            assert fix_order.ExpireDate == (
+                timezone.now() + timedelta(days=1)
+            ).date().strftime(
+                "%Y%m%d"
+            )  # YYYYMMDD
+            assert fix_order.ExDestination == order.security.ex_destination
+            assert fix_order.SecurityType == order.security.security_type
+            assert fix_order[999] == "abc"
 
     @pytest.mark.skip(
         "Need version 5 of the spec for Argo tag 10037 to make this work."

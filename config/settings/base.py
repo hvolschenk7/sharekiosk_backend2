@@ -47,11 +47,11 @@ LOCALE_PATHS = [Path(ROOT_DIR) / "locale"]
 # Use pgbouncer for connection pools - https://pgbouncer.github.io/usage.html
 DATABASES = {
     "default": {
-        "NAME": "sharekiosk_backend",
-        "USER": "postgres",
-        "PASSWORD": "P05tgr35",
-        "HOST": "127.0.0.1",
-        "PORT": "6432",
+        "NAME": os.getenv("DATABASE_NAME", "sharekiosk_backend"),
+        "USER": os.getenv("DATABASE_USER"),
+        "PASSWORD": os.getenv("DATABASE_PASSWORD"),
+        "HOST": os.getenv("DATABASE_HOST", "127.0.0.1"),
+        "PORT": os.getenv("DATABASE_PORT", "6432"),
     }
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
@@ -71,10 +71,6 @@ DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
 
 # SECURITY
 # ------------------------------------------------------------------------------
-# https://docs.djangoproject.com/en/dev/ref/settings/#session-cookie-httponly
-SESSION_COOKIE_HTTPONLY = True
-# https://docs.djangoproject.com/en/dev/ref/settings/#csrf-cookie-httponly
-CSRF_COOKIE_HTTPONLY = False
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-browser-xss-filter
 SECURE_BROWSER_XSS_FILTER = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
@@ -91,12 +87,20 @@ CACHALOT_UNCACHABLE_TABLES = frozenset(
     ("django_migrations", "django_apscheduler_djangojob", "django_dramatiq_task")
 )
 
+# REDIS
+# ------------------------------------------------------------------------------
+# https://github.com/andymccurdy/redis-py
+REDIS_URL = os.getenv("REDIS_URL")
+REDIS_QUEUE_URL = os.getenv("REDIS_QUEUE_URL")
+
+
 # CACHES
 # ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#caches
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": os.getenv("REDIS_URL"),
+        "LOCATION": REDIS_URL,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             # Mimicing memcache behavior.
@@ -108,12 +112,6 @@ CACHES = {
         "REVERSE_KEY_FUNCTION": "cachalot.cache.reverse_key",
     }
 }
-
-# REDIS
-# ------------------------------------------------------------------------------
-# https://github.com/andymccurdy/redis-py
-REDIS_URL = os.getenv("REDIS_URL")
-REDIS_QUEUE_URL = os.getenv("REDIS_QUEUE_URL")
 
 # URLS
 # ------------------------------------------------------------------------------
@@ -352,6 +350,8 @@ FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 EMAIL_BACKEND = os.getenv(
     "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
 )
+# https://docs.djangoproject.com/en/2.2/ref/settings/#email-timeout
+EMAIL_TIMEOUT = 5
 
 # ADMIN
 # ------------------------------------------------------------------------------
@@ -397,7 +397,6 @@ LOGGING = {
         },
         "console": {
             "filters": ["tenant_context"],
-            "level": "DEBUG",
             "class": "logging.StreamHandler",
             "formatter": "basic",
         },
@@ -409,9 +408,13 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
-        "wtfix": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
+        "wtfix": {
+            "handlers": ["console"],
+            "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
+            "propagate": False,
+        },
     },
-    "root": {"handlers": ["console"], "level": "INFO"},
+    "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
 }
 
 # django-allauth

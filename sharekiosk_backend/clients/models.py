@@ -6,12 +6,12 @@ from decimal import Decimal
 import shortuuid
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
-from django.conf import settings
+from django.conf import settings as django_settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import validators
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
-from django.db import models, transaction, connection
+from django.db import models, transaction, connection as db_connection
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -26,8 +26,9 @@ from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
-from wtfix.protocol.common import MsgType
+
 from faker import Faker
+from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
@@ -1020,7 +1021,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     )
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        django_settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         related_name="clients",
@@ -1460,11 +1461,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         password = Faker().word(ext_word_list=None)
         get_adapter().set_password(self.user, password)
 
-        broker = connection.tenant
+        broker = db_connection.tenant
 
         clickatell.tasks.send_text_message.send(
             self.id,
-            f"{connection.tenant.name} service desk: Your initial password is: {password}."
+            f"{db_connection.tenant.name} service desk: Your initial password is: {password}."
             f"\n\nPlease log on to {broker.trading_url} or dial "
             f"{broker.support_phone} for assistance.",
         )
@@ -1474,7 +1475,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         Update the registry whenever a model is saved.
         """
         broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
-            schema_name=connection.schema_name
+            schema_name=db_connection.schema_name
         )
 
         registry.tasks.update_registry_client_record.send_with_options(
@@ -1508,7 +1509,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     def _send_account_activation_email(self):
         # Email confirming that account has been activated and is ready to be traded.
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "client": self}
 
         email_template = "account/email/account_activation"
@@ -1517,7 +1518,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     def _send_team_new_account_notification(self):
         # Email notifying team members that a new account has been opened.
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "client": self}
 
         email_template = "clients/email/new_client_team_notification"
@@ -1531,7 +1532,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             ctx["user_name"] = user_name
             ctx[
                 "client_detail_url"
-            ] = f"{settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+            ] = f"{django_settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
 
             get_adapter().send_mail(email_template, user.email, ctx)
 
@@ -1870,7 +1871,7 @@ class CashInstruction(AuditedModel):
 
     def _send_instruction_receipt_email(self):
         # Email confirming that cash instruction is being received.
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "instruction": self}
 
         email_template = "clients/email/cash_instruction_receipt"
@@ -1879,7 +1880,7 @@ class CashInstruction(AuditedModel):
 
     def _send_deposit_completed_email(self):
         # Email confirming that deposit has been allocated to client's account
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "instruction": self}
 
         email_template = "clients/email/deposit_completed"
@@ -2103,7 +2104,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
                 broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                    connection.tenant.id
+                    db_connection.tenant.id
                 )
 
             from sharekiosk_backend.market import tasks as market_tasks
@@ -2179,7 +2180,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
                     broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                        connection.tenant.id
+                        db_connection.tenant.id
                     )
 
                 from sharekiosk_backend.market import tasks as market_tasks
@@ -2257,7 +2258,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self.format_price_and_quantity(fix_msg)
 
-        if fix_msg.type == MsgType.NewOrderSingle:
+        if fix_msg.type == connection.protocol.MsgType.NewOrderSingle:
             try:
                 del fix_msg.OrdStatus  # Never submit status to the market
             except TagNotFound:
@@ -2284,7 +2285,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             #     2048
             # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
-        elif fix_msg.type == MsgType.OrderCancelRequest:
+        elif fix_msg.type == connection.protocol.MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs
             fix_msg.ClOrdID = shortuuid.uuid()
             fix_msg.OrigClOrdID = self.id  # Set original client ID
@@ -2480,7 +2481,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 transaction.on_commit(
                     lambda: client_tasks.check_auto_approve.send_with_options(
                         args=(self.id,),
-                        kwargs={"broker_id": connection.tenant.id},
+                        kwargs={"broker_id": db_connection.tenant.id},
                         log_failures=True,
                     )
                 )
@@ -2488,7 +2489,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                 # transaction.on_commit(
                 #     lambda: client_tasks.check_auto_approve(
                 #         self.id,
-                #         broker_id=connection.tenant.id
+                #         broker_id=db_connection.tenant.id
                 #     )
                 # )
 
@@ -2507,13 +2508,13 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     # save the related Fee instances to the database. Reduces 'No fees exist for order...'
                     # exceptions generated by clients.tasks.send_contract_note()
                     delay=30_000,
-                    kwargs={"broker_id": connection.tenant.id},
+                    kwargs={"broker_id": db_connection.tenant.id},
                     # log_failures=True,  # We expect some failures until Fees have been persisted to the database
                 )
 
     def _send_order_receipt_email(self):
         # Email confirming that order has been received.
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "order": self}
 
         email_template = "clients/email/market_order_receipt"
@@ -2522,7 +2523,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
-        broker = connection.tenant
+        broker = db_connection.tenant
         ctx = {"broker": broker, "order": self}
 
         # TODO: Is there a better way of detecting order cancellations than using hard-coded text?
