@@ -1,13 +1,12 @@
-import logging
-
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
+from wtfix.conf import settings
 from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.market import tasks
 
-logger = logging.getLogger(__name__)
+logger = settings.logger
 
 
 class SentinelApp(MessageTypeHandlerApp):

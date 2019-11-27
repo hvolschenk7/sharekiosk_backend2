@@ -2,6 +2,15 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.1 (2019-11-27)
+
+**Fixes**
+
+- Tweak logging settings.
+- Update dependency on WTFIX to v0.14.1 to fix a bug in the `SeqNumManagerApp` app that prevented gap-fills from working
+  as expected.
+
+
 ## v1.14.0 (2019-11-19)
 
 **Fixes**

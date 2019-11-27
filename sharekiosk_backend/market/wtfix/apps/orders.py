@@ -1,5 +1,4 @@
 import asyncio
-import logging
 
 import aioredis
 from wtfix.apps.base import MessageTypeHandlerApp, on
@@ -17,7 +16,7 @@ from sharekiosk_backend.market.wtfix.message.orders import (
     trade_capture_report_request_message_factory,
 )
 
-logger = logging.getLogger(__name__)
+logger = settings.logger
 
 
 class OrderManagementServerApp(MessageTypeHandlerApp):

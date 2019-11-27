@@ -6,6 +6,8 @@ import os
 from decimal import Decimal
 from distutils.util import strtobool
 
+from wtfix.conf import settings as wtfix_settings
+
 import redis
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
@@ -408,9 +410,9 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
-        "wtfix": {
+        wtfix_settings.LOGGER: {
             "handlers": ["console"],
-            "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
+            # level will be set by WTFIX based on 'LOGGING_LEVEL' setting
             "propagate": False,
         },
     },

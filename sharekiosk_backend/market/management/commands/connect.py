@@ -6,19 +6,20 @@ from asyncio import futures
 import logging
 
 from django.core.management.base import BaseCommand
+from wtfix.conf import settings
 from wtfix.core.exceptions import ImproperlyConfigured
 
 from wtfix.pipeline import BasePipeline
 from wtfix.protocol.contextlib import connection_manager
 
-logger = logging.getLogger(__name__)
+logger = settings.logger
 
 
 class Command(BaseCommand):
     help = "Connect to a FIX server."
 
     logging.basicConfig(
-        level=logging.WARNING,
+        level=settings.LOGGING_LEVEL,
         format="%(asctime)s - %(threadName)s - %(module)s - %(levelname)s - %(message)s",
     )
 
