@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.2 (UNRELEASED)
+
+**Fixes**
+
+- Add missing dependency on 'faker' for production environment (used to generate temporary user passwords).
+
 ## v1.14.1 (2019-11-27)
 
 **Fixes**
