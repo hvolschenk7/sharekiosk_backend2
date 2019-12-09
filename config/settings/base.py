@@ -360,7 +360,7 @@ EMAIL_TIMEOUT = 5
 # Django Admin URL.
 ADMIN_URL = "django-admin/"
 # https://docs.djangoproject.com/en/dev/ref/settings/#admins
-ADMINS = [("""John Cass""", "john.cass@pallidus.co.za")]
+ADMINS = [("John Cass", "john.cass@pallidus.co.za")]
 # https://docs.djangoproject.com/en/dev/ref/settings/#managers
 MANAGERS = ADMINS
 
