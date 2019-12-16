@@ -273,7 +273,7 @@ class TestUpdateOrCreateSerializer:
         test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
         test_serializer.Meta.model = (
             Bank
-        )  # Can use any model without 'unique_together' and primary key that is not Autofield to test
+        )  # noqa E501: Can use any model without 'unique_together' and primary key that is not Autofield to test
         test_serializer.is_valid()
 
         assert "name" in test_serializer._get_effective_key()
@@ -284,7 +284,7 @@ class TestUpdateOrCreateSerializer:
             test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
             test_serializer.Meta.model = (
                 User
-            )  # Can use any model without 'unique_together' constraint and AutoField to test
+            )  # noqa E501: Can use any model without 'unique_together' constraint and AutoField to test
             test_serializer.is_valid(raise_exception=True)
 
             test_serializer._get_effective_key()

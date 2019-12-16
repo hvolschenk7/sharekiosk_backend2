@@ -1197,7 +1197,7 @@ class TestClientModel:
         assert proto_client_company.new_instruction_count == 1
 
     def test_processing_instruction_count_counts_pending_and_processed_instructions(
-        self
+        self,
     ):
         proto_client_company = CompanyClientFactory.create()
 

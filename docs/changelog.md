@@ -2,6 +2,15 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.2 (2019-12-16)
+
+**Fixes**
+
+- Add missing dependency on 'faker' for production environment (used to generate temporary user passwords).
+- Fix issue that prevents the 'next trading day' from being calculated incorrectly if the order was received after
+  hours and there are public holidays to follow (Fixes [#228](https://github.com/pallidus-fintech/sharekiosk-portal/issues/228)).
+- Capture pipeline-related exceptions to Sentry (Fixes [#226](https://github.com/pallidus-fintech/sharekiosk-portal/issues/226)).
+
 ## v1.14.1 (2019-11-27)
 
 **Fixes**

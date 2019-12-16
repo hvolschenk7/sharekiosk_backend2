@@ -2,7 +2,7 @@ import functools
 import logging
 import socket
 from contextlib import closing
-from datetime import timedelta
+from datetime import timedelta, time, datetime
 from decimal import Decimal, ROUND_DOWN
 from socket import AF_INET, SOCK_STREAM
 from collections import MutableMapping, Mapping
@@ -178,9 +178,10 @@ def is_market_open(retries_so_far, exception):
     return delay_to_market_hours() == 0
 
 
-def find_next_trading_day(date_):
+def find_earliest_trading_date(date_, closing_time):
     """
-    Find a day after or including the current day that is a trading day (ie not a weekend or a public holiday)
+    Find the earliest available trading opportunity (i.e. when market is expected to be open, accounting for
+    weekends and public holidays)
     """
 
     public_holidays = (
@@ -188,6 +189,10 @@ def find_next_trading_day(date_):
         .values_list("date", flat=True)
         .order_by("date")[:10]
     )
+
+    if date_.time() >= closing_time:
+        # Market already closed, move to next day
+        date_ += timedelta(days=1)
 
     # Iterate through days until we find a day that is neither a public holiday or weekend
     while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
@@ -218,7 +223,14 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     close_minute = int(close_minute)
 
     current_datetime = timezone.localtime()
-    market_open = find_next_trading_day(current_datetime)
+
+    closing_time = datetime.combine(
+        current_datetime.date(), time(close_hour, close_minute)
+    ) + timedelta(milliseconds=market_close_offset)
+
+    closing_time = closing_time.time()
+
+    market_open = find_earliest_trading_date(current_datetime, closing_time)
 
     # Factor in offsets.
     market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
@@ -233,20 +245,8 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
         # Intra day, don't wait
         return 0
 
-    if current_datetime < market_open:
-        # Too early, wait until market opens
-        return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
-
-    if current_datetime > market_close:
-        # Missed it, market already closed!
-        if current_datetime.isoweekday() == 5:
-            # Friday, wait until next Monday
-            market_open += timedelta(days=3)
-        else:
-            # Wait until market opens tomorrow
-            market_open += timedelta(days=1)
-
-        return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
+    # Too early, wait until market opens
+    return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
 
 
 def get_foreign_fields(instance):

@@ -151,21 +151,21 @@ def test_get_identifier_type_id_representation_driver(identifier_type_fixtures):
 
 
 def test_get_identifier_type_id_representation_driver_full_text(
-    identifier_type_fixtures
+    identifier_type_fixtures,
 ):
     id_type = IdentifierType.objects.get(type="Driver's license").type
     assert get_identifier_type_representation(id_type) == "R"
 
 
 def test_get_identifier_type_id_representation_id_document_full_text(
-    identifier_type_fixtures
+    identifier_type_fixtures,
 ):
     id_type = IdentifierType.objects.get(type="Identity document").type
     assert get_identifier_type_representation(id_type) == "I"
 
 
 def test_get_identifier_type_id_representation_passport_full_text(
-    identifier_type_fixtures
+    identifier_type_fixtures,
 ):
     id_type = IdentifierType.objects.get(type="International passport").type
     assert get_identifier_type_representation(id_type) == "P"
@@ -512,7 +512,7 @@ class TestClientSerializerMixin:
         assert serializer._get_client_form_for_client_type().__name__ == client_form
 
     def test_get_client_form_for_client_type_raises_exception_if_no_instance_or_data_available(
-        self
+        self,
     ):
         with pytest.raises(ValidationError):
             serializer = DummyClientSerializer()
