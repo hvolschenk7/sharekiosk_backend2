@@ -120,6 +120,26 @@ def test_delay_to_market_hours_public_holiday(christmas_public_holiday):
         assert wait_until == expected_end_date
 
 
+def test_delay_to_market_hours_public_holiday_regression_228(
+    long_weekend_public_holidays,
+):
+    # https://github.com/pallidus-fintech/sharekiosk_backend/issues/228
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        start_date = datetime(2019, 12, 26, 21, 0, 0, 0)
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        mock_date.localtime.return_value = start_date
+
+        wait_until = datetime.fromtimestamp(
+            start_date.timestamp() + utils.delay_to_market_hours() / 1_000
+        )
+
+        expected_end_date = datetime(2019, 12, 31, 9, 0, 0, 0)
+
+        assert wait_until == expected_end_date
+
+
 # Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_long_weekend(long_weekend_public_holidays):
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
