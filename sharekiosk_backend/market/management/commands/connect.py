@@ -48,6 +48,17 @@ class Command(BaseCommand):
             logger.error(f"Cancelled: connection terminated abnormally! ({e})")
             sys.exit(os.EX_UNAVAILABLE)
 
+    def _capture_exception(self, e):
+
+        try:
+            from sentry_sdk import capture_exception
+
+            capture_exception(e)
+
+        except ModuleNotFoundError:
+            # Sentry not available - skip
+            pass
+
     def handle(self, *args, **options):
         asyncio.run(self.run_pipeline(**options))
 
@@ -76,6 +87,8 @@ class Command(BaseCommand):
 
             except futures.TimeoutError as e:
                 logger.error(e)
+                self._capture_exception(e)
+
                 sys.exit(os.EX_UNAVAILABLE)
 
             except KeyboardInterrupt:
@@ -84,16 +97,22 @@ class Command(BaseCommand):
 
             except futures.CancelledError as e:
                 logger.error(f"Cancelled: connection terminated abnormally! ({e})")
+                self._capture_exception(e)
+
                 sys.exit(os.EX_UNAVAILABLE)
 
             except ImproperlyConfigured as e:
                 logger.error(e)
+                self._capture_exception(e)
+
                 sys.exit(
                     os.EX_OK
                 )  # User needs to fix config issue before restart is attempted
 
             except Exception as e:
                 logger.exception(e)
+                self._capture_exception(e)
+
                 sys.exit(os.EX_UNAVAILABLE)
 
             finally:
@@ -101,4 +120,6 @@ class Command(BaseCommand):
                     await fix_pipeline.stop()
                 except futures.CancelledError as e:
                     logger.error(f"Cancelled: session terminated abnormally! ({e})")
+                    self._capture_exception(e)
+
                     sys.exit(os.EX_UNAVAILABLE)
