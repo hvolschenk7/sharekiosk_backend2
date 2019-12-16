@@ -88,7 +88,7 @@ class TestExchangeFees:
         fee_2.validate_no_overlap()
 
     def test_validate_no_overlap_overlapping_limits_within_same_date_range_raises_exception(
-        self
+        self,
     ):
         with pytest.raises(ValidationError):
             today = timezone.now().date()

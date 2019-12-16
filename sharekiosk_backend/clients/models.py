@@ -554,8 +554,8 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     class Meta:
         abstract = True
         _fica_changed = (
-            False
-        )  # Whether this record as FICA'd on the previous save or not
+            False  # Whether this record as FICA'd on the previous save or not
+        )
 
 
 class IdentifierType(AuditedModel, DateFramedModel):

@@ -592,7 +592,7 @@ class RetrieveUpdateUserClientAPIViewV1(RetrieveUpdateUserClientAPIViewBase):
     serializer_class = ClientSerializerV1
     serializer_data_accessor = (
         "flat_data"
-    )  # V1 of serializer outputs flattened JSON for Zanibal backwards compatibility.
+    )  # noqa E501: V1 of serializer outputs flattened JSON for Zanibal backwards compatibility.
 
 
 user_client_view_v1 = RetrieveUpdateUserClientAPIViewV1.as_view()
