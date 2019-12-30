@@ -13,7 +13,9 @@ from dramatiq.rate_limits import backends
 
 logger = logging.getLogger(__name__)
 
-backend = backends.redis.RedisBackend()
+backend = backends.redis.RedisBackend(
+    client=redis.Redis.from_url(settings.REDIS_QUEUE_URL)
+)
 EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
     backend, "email-mutex", limit=1, window=5  # 1 email every 5 seconds
 )

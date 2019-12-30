@@ -2,6 +2,14 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.3 (UNRELEASED)
+
+**Fixes**
+
+- Use the Redis instance that has been dedicated for use by Dramatiq to maintain Dramatiq's rate limiters. This avoids
+  potential issues that could be caused if the keys were to expire as part of the other Redis instances' LRU policies.
+
+
 ## v1.14.2 (2019-12-16)
 
 **Fixes**

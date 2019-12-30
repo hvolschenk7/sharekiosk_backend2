@@ -9,6 +9,7 @@ import dramatiq
 import redis
 from allauth.account.adapter import get_adapter
 from django import db
+from django.conf import settings
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -17,7 +18,7 @@ from dramatiq import RateLimitExceeded
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 from dramatiq.results import ResultError
-from wtfix.conf import settings
+from wtfix.conf import settings as wtfix_settings
 
 from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
@@ -52,7 +53,9 @@ logger = logging.getLogger(__name__)
 FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
 EMAIL_SEND_TIMEOUT = 30_000  # 30 seconds
 
-backend = backends.redis.RedisBackend()
+backend = backends.redis.RedisBackend(
+    client=redis.Redis.from_url(settings.REDIS_QUEUE_URL)
+)
 DISTRIBUTED_MUTEXES = {}
 
 
@@ -85,8 +88,8 @@ def check_mds_connection():
     """
 
     return ConnectionStatus.update_or_create(
-        settings.MARKET_DATA_SETTINGS["HOST"],
-        int(settings.MARKET_DATA_SETTINGS["PORT"]),
+        wtfix_settings.MARKET_DATA_SETTINGS["HOST"],
+        int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"]),
     )
 
 
@@ -102,8 +105,8 @@ def check_oms_connection():
     """
 
     return ConnectionStatus.update_or_create(
-        settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
-        int(settings.ORDER_MANAGEMENT_SETTINGS["PORT"]),
+        wtfix_settings.ORDER_MANAGEMENT_SETTINGS["HOST"],
+        int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"]),
     )
 
 
@@ -120,7 +123,7 @@ def process_security_definition_messages(redis_queue_key, connection_name):
     :param connection_name: The name of the FIX connection that this task instruction originated from.
 
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
@@ -175,7 +178,7 @@ def _submit_historical_market_data_request(
         security_id, from_date=from_date, to_date=to_date
     )
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     return redis_.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
@@ -184,7 +187,7 @@ def _submit_historical_market_data_request(
 def _submit_market_data_request(security_id):
     request_msg = market_data_request_message_factory(security_id)
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     return redis_.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
@@ -202,7 +205,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
@@ -269,7 +272,7 @@ def process_market_data_messages(redis_queue_key, connection_name):
     Incremental ("X") refresh FIX messages
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
@@ -415,13 +418,13 @@ def _update_market_data_entry(md_update_action, fields):
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_security_trading_status_messages(redis_queue_key, connection_name):
 
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
 
-                redis_ = redis.Redis.from_url(settings.REDIS_URI)
                 message_key = redis_.lpop(redis_queue_key)
 
                 while message_key is not None:
@@ -456,7 +459,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
 @dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def distribute_exchange_news_notification_emails(message_key, connection_name):
 
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
         message = decoders.from_json(redis_.get(message_key))
 
@@ -540,7 +543,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                 connection.protocol.MsgType.NewOrderSingle
             )
 
-            redis_ = redis.Redis.from_url(settings.REDIS_URI)
+            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             num_subscribers = redis_.publish(
                 OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
             )
@@ -612,7 +615,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                 connection.protocol.MsgType.OrderCancelRequest
             )
 
-            redis_ = redis.Redis.from_url(settings.REDIS_URI)
+            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
             num_subscribers = redis_.publish(
                 OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
             )
@@ -672,7 +675,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
     (MsgType "8") from the MessageStore to be processed.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -748,7 +751,7 @@ def process_cancellation_rejection(message_key, connection_name):
     the MessageStore.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_ = redis.Redis.from_url(settings.REDIS_URI)
+    redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
     with connection_manager(connection_name):
 
         message = decoders.from_json(redis_.get(message_key))
