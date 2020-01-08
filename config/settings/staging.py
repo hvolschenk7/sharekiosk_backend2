@@ -118,11 +118,7 @@ sentry_sdk.init(
 )
 
 LOGGING["disable_existing_loggers"] = True
-LOGGING["loggers"]["django.db.backends"] = {
-    "level": "ERROR",
-    "handlers": ["console"],
-    "propagate": False,
-}
+LOGGING["loggers"]["django.db.backends"] = {"level": "ERROR"}
 
 LOGGING["loggers"]["django.security.DisallowedHost"] = {
     "level": "ERROR",
@@ -131,11 +127,7 @@ LOGGING["loggers"]["django.security.DisallowedHost"] = {
 }
 
 # Errors logged by the SDK itself
-LOGGING["loggers"]["sentry_sdk"] = {
-    "level": "ERROR",
-    "handlers": ["console"],
-    "propagate": False,
-}
+LOGGING["loggers"]["sentry_sdk"] = {"level": "ERROR"}
 
 # Your stuff...
 # ------------------------------------------------------------------------------
