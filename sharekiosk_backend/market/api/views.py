@@ -84,7 +84,9 @@ class MarketDataListAPIViewV1(GenericAPIView):
         market_data_list = self.list(request, *args, **kwargs)
 
         if len(market_data_list) == 0:
-            raise NotFound(_("Failed to find any market data for this security."))
+            return JsonResultResponse(
+                True, f"No market data available for this security.", None
+            )
 
         return JsonResultResponse(
             True,
