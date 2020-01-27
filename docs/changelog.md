@@ -10,6 +10,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   potential issues that could be caused if the keys were to expire as part of the other Redis instances' LRU policies.
 - Change logging config so that more of the configured loggers propagate to the root logger. This should ensure that
   errors are emitted to Sentry. See: https://docs.python.org/3.7/library/logging.html#logging.Logger.propagate
+- Show info message if no chart data is available via the 'api/v1/market_data/' API instead of raising an exception.
 
 
 ## v1.14.2 (2019-12-16)
