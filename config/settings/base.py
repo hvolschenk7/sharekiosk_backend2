@@ -405,16 +405,7 @@ LOGGING = {
     },
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO"},
-        "django.server": {
-            "handlers": ["django.server"],
-            "level": "INFO",
-            "propagate": False,
-        },
-        wtfix_settings.LOGGER: {
-            "handlers": ["console"],
-            # level will be set by WTFIX based on 'LOGGING_LEVEL' setting
-            "propagate": False,
-        },
+        "django.server": {"handlers": ["django.server"], "level": "INFO"},
     },
     "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
 }
