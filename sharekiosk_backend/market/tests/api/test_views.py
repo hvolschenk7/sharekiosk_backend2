@@ -54,19 +54,18 @@ class TestMarketDataListAPIViewV1:
         assert response.data["success"] is False
         assert response.data["data"]["detail"] == "No Security matches the given query."
 
-    def test_get_404_no_market_data(self, api_rf):
+    def test_get_200_no_market_data(self, api_rf):
         security = SecurityFactory.create()
 
         request = api_rf.get(f"/api/v1/market_data/", security_id=security.id)
 
         response = MarketDataListAPIViewV1.as_view()(request, security_id=security.id)
 
-        assert response.status_code == 404
-        assert response.data["success"] is False
-        assert (
-            response.data["data"]["detail"]
-            == "Failed to find any market data for this security."
-        )
+        assert response.status_code == 200
+
+        content = json.loads(response.content)
+        assert content["success"] is False
+        assert content["message"].startswith("No price history available for")
 
 
 class TestSecurityOverviewAPIViewV1:
