@@ -85,7 +85,7 @@ class MarketDataListAPIViewV1(GenericAPIView):
 
         if len(market_data_list) == 0:
             return JsonResultResponse(
-                False, f"No market data available for this security.", None
+                False, f"No price history available for this security.", None
             )
 
         return JsonResultResponse(
