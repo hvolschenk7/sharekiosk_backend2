@@ -2162,7 +2162,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
             if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
                 # Also need to send cancellation request to market.
-                delay = utils.delay_to_market_hours()
+                # delay = utils.delay_to_market_hours()
+                delay = 0
 
                 localtime = timezone.localtime()
                 if delay == 0:
