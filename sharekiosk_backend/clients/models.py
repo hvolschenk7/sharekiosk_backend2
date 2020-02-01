@@ -2088,7 +2088,8 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     f"Invalid state: {order.status}. Market order cannot be submitted!"
                 )
 
-            delay = utils.delay_to_market_hours()
+            # delay = utils.delay_to_market_hours()
+            delay = 0
             localtime = timezone.localtime()
             if delay == 0:
                 message = f"Submitted for immediate processing at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
