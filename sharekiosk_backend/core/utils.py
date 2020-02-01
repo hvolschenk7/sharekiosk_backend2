@@ -175,7 +175,8 @@ def is_market_open(retries_so_far, exception):
 
     :return: True if the market is scheduled to be open right now.
     """
-    return delay_to_market_hours() == 0
+    # return delay_to_market_hours() == 0
+    return True
 
 
 def find_earliest_trading_date(date_, closing_time):
