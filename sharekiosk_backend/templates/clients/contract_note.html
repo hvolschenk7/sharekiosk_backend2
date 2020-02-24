@@ -146,6 +146,10 @@
         <td>Exchange fees</td>
         <td class="text-right">R {{ fees.exchange.1|floatformat:2|intcomma }}</td>
       </tr>
+      <tr>
+        <td>Investor Protection Levy</td>
+        <td class="text-right">R {{ fees.ipl.1|floatformat:2|intcomma }}</td>
+      </tr>
       {% if order.side == "1" %}
       <tr>
         <td>Securities Transfer Tax</td>
