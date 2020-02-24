@@ -13,6 +13,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Show info message if no chart data is available via the 'api/v1/market_data/' API instead of raising an exception.
 
 
+## v1.14.3 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for showing the 'Investor Protection Levy' separately on contract notes.
+
+
 ## v1.14.2 (2019-12-16)
 
 **Fixes**
