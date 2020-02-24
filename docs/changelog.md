@@ -7,6 +7,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Add support for showing the 'Investor Protection Levy' separately on contract notes.
+- Remove full stop after username in registration confirmation emails to avoid confusion. (Fixes [#229](https://github.com/pallidus-fintech/sharekiosk-portal/issues/229)).
 
 ## v1.14.3 (2020-01-27)
 
