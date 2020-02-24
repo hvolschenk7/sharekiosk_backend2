@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v1.14.4 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for showing the 'Investor Protection Levy' separately on contract notes.
+
 ## v1.14.3 (2020-01-27)
 
 **Fixes**
@@ -11,13 +17,6 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Change logging config so that more of the configured loggers propagate to the root logger. This should ensure that
   errors are emitted to Sentry. See: https://docs.python.org/3.7/library/logging.html#logging.Logger.propagate
 - Show info message if no chart data is available via the 'api/v1/market_data/' API instead of raising an exception.
-
-
-## v1.14.3 (UNRELEASED)
-
-**Enhancements**
-
-- Add support for showing the 'Investor Protection Levy' separately on contract notes.
 
 
 ## v1.14.2 (2019-12-16)
