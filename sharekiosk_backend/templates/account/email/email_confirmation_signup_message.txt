@@ -6,7 +6,7 @@ Please click on the following link to confirm your email address: {{ activate_ur
 
 We will let you know as soon as our compliance team has completed the FICA verification process for your account.
 
-You can log on to our trading platform at any time to have a look around by navigating to {{ broker_trading_url }} and logging in with username: {{ username }}.
+You can log on to our trading platform at any time to have a look around by navigating to {{ broker_trading_url }} and logging in with username: {{ username }}
 
 If you did not choose a password when you registered your account then a random password will be sent to you via text message at {{ client_cell }}.
 
