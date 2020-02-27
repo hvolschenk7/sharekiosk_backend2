@@ -1,90 +1,145 @@
 [
-{
-    "model": "fees.exchangefee",
-    "pk": 1,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.92",
-        "lower_limit": null,
-        "upper_limit": "25000"
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.80",
+            "lower_limit": null,
+            "upper_limit": "500000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.72",
+            "lower_limit": "500001",
+            "upper_limit": "2500000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.50",
+            "lower_limit": "2500001",
+            "upper_limit": "10000000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.38",
+            "lower_limit": "10000001",
+            "upper_limit": "20000000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.29",
+            "lower_limit": "20000001",
+            "upper_limit": null
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 1,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.92",
+            "lower_limit": null,
+            "upper_limit": "25000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 2,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.82",
+            "lower_limit": "25001",
+            "upper_limit": "100000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 3,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.77",
+            "lower_limit": "100001",
+            "upper_limit": "250000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 4,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.72",
+            "lower_limit": "250001",
+            "upper_limit": "500000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 5,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.62",
+            "lower_limit": "500001",
+            "upper_limit": "750000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 6,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.52",
+            "lower_limit": "750001",
+            "upper_limit": "1000000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 7,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.47",
+            "lower_limit": "1000001",
+            "upper_limit": "2000000"
+        }
+    },
+    {
+        "model": "fees.exchangefee",
+        "pk": 8,
+        "fields": {
+            "start": null,
+            "end": "2020-03-01",
+            "rate": "0.42",
+            "lower_limit": "2000001",
+            "upper_limit": null
+        }
     }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 2,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.82",
-        "lower_limit": "25001",
-        "upper_limit": "100000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 3,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.77",
-        "lower_limit": "100001",
-        "upper_limit": "250000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 4,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.72",
-        "lower_limit": "250001",
-        "upper_limit": "500000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 5,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.62",
-        "lower_limit": "500001",
-        "upper_limit": "750000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 6,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.52",
-        "lower_limit": "750001",
-        "upper_limit": "1000000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 7,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.47",
-        "lower_limit": "1000001",
-        "upper_limit": "2000000"
-    }
-},
-{
-    "model": "fees.exchangefee",
-    "pk": 8,
-    "fields": {
-        "start": null,
-        "end": null,
-        "rate": "0.42",
-        "lower_limit": "2000001",
-        "upper_limit": null
-    }
-}
 ]
