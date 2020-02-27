@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from unittest import mock
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -1378,43 +1379,97 @@ class TestIdentifierType:
 
 
 class TestMarketOrder:
-    def test_trade_value_estimate_buy(self, fee_fixtures):
-        quantity = random.randrange(5_000_000)
-        price = Decimal(random.random() * random.randrange(1000))
-        price = utils.round_decimal(price)
+    def test_trade_value_estimate_buy_2019(self, fee_fixtures):
+        with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+            mock_date.localtime.return_value = datetime(2019, 4, 1)  # 1 April 2019
+            mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
-        order = MarketOrderFactory.build(
-            side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
-        )
+            quantity = random.randrange(5_000_000)
+            price = Decimal(random.random() * random.randrange(1000))
+            price = utils.round_decimal(price)
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.buy,
-                order.client.client_group_id,
-            )["total_trade_value"]
-        )
+            order = MarketOrderFactory.build(
+                side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
+            )
 
-    def test_trade_value_estimate_sell(self, fee_fixtures):
-        quantity = random.randrange(5_000_000)
-        price = Decimal(random.random() * random.randrange(1000))
-        price = utils.round_decimal(price)
+            assert (
+                order.trade_value_estimate
+                == fee_utils.calc_fee_estimate(
+                    quantity,
+                    price,
+                    MarketOrder.SIDE_CHOICES.buy,
+                    order.client.client_group_id,
+                )["total_trade_value"]
+            )
 
-        order = MarketOrderFactory.build(
-            side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
-        )
+    def test_trade_value_estimate_sell_2019(self, fee_fixtures):
+        with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+            mock_date.localtime.return_value = datetime(2019, 4, 1)  # 1 April 2019
+            mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.sell,
-                order.client.client_group_id,
-            )["total_trade_value"]
-        )
+            quantity = random.randrange(5_000_000)
+            price = Decimal(random.random() * random.randrange(1000))
+            price = utils.round_decimal(price)
+
+            order = MarketOrderFactory.build(
+                side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
+            )
+
+            assert (
+                order.trade_value_estimate
+                == fee_utils.calc_fee_estimate(
+                    quantity,
+                    price,
+                    MarketOrder.SIDE_CHOICES.sell,
+                    order.client.client_group_id,
+                )["total_trade_value"]
+            )
+
+    def test_trade_value_estimate_buy_2020(self, fee_fixtures):
+        with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+            mock_date.localtime.return_value = datetime(2020, 4, 1)  # 1 April 2020
+            mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+
+            quantity = random.randrange(5_000_000)
+            price = Decimal(random.random() * random.randrange(1000))
+            price = utils.round_decimal(price)
+
+            order = MarketOrderFactory.build(
+                side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
+            )
+
+            assert (
+                order.trade_value_estimate
+                == fee_utils.calc_fee_estimate(
+                    quantity,
+                    price,
+                    MarketOrder.SIDE_CHOICES.buy,
+                    order.client.client_group_id,
+                )["total_trade_value"]
+            )
+
+    def test_trade_value_estimate_sell_2020(self, fee_fixtures):
+        with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+            mock_date.localtime.return_value = datetime(2020, 4, 1)  # 1 April 2020
+            mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+
+            quantity = random.randrange(5_000_000)
+            price = Decimal(random.random() * random.randrange(1000))
+            price = utils.round_decimal(price)
+
+            order = MarketOrderFactory.build(
+                side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
+            )
+
+            assert (
+                order.trade_value_estimate
+                == fee_utils.calc_fee_estimate(
+                    quantity,
+                    price,
+                    MarketOrder.SIDE_CHOICES.sell,
+                    order.client.client_group_id,
+                )["total_trade_value"]
+            )
 
     def test_generate_fix_message_generates_correct_message(self):
         with connection_manager("order_management"):
