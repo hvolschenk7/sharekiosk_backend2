@@ -2,31 +2,31 @@
     {
         "model": "auth.group",
         "pk": 1,
-        "fields": {"name": "Authorised representatives"},
+        "fields": {"name": "Authorised representatives", "permissions": []}
     },
     {
         "model": "auth.group",
         "pk": 2,
-        "fields": {"name": "Cash administrators"},
+        "fields": {"name": "Cash administrators", "permissions": []}
     },
     {
         "model": "auth.group",
         "pk": 3,
-        "fields": {"name": "Data capturers"},
+        "fields": {"name": "Data capturers", "permissions": []}
     },
     {
         "model": "auth.group",
         "pk": 4,
-        "fields": {"name": "Registration administrators"},
+        "fields": {"name": "Registration administrators", "permissions": []}
     },
     {
         "model": "auth.group",
         "pk": 5,
-        "fields": {"name": "Traders"}
+        "fields": {"name": "Traders", "permissions": []}
     },
     {
         "model": "auth.group",
         "pk": 6,
-        "fields": {"name": "Broker administrators"},
-    },
+        "fields": {"name": "Broker administrators", "permissions": []}
+    }
 ]
