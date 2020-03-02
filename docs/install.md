@@ -16,10 +16,8 @@ These are the basic installation steps to follow for getting a development insta
 
 - Download and install pgbouncer: https://pgbouncer.github.io
 
-- Install psycopg (required by django-tenants). This step is OS-dependent - see: http://initd.org/psycopg/docs/install.html#build-prerequisites for details.
-  On a OSX system, it should be as simple as running:
-    - ``PATH=$PATH:/Library/PostgreSQL/9.6/bin/``
-    - ``pip install -U psycopg2``
+- Install psycopg (required by django-tenants). This step is OS-dependent - see: http://initd.org/psycopg/docs/install.html#build-prerequisites
+  for details. A binary should be available for most systems that can be installed with: ``pip install -U psycopg2``
 
 
 ## redis
@@ -29,21 +27,21 @@ The project relies on separate redis instances for caching (``django-cachalot``,
 
 - Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
 
-- Make copies of the standard configuration file called ``redis-queue.conf`` and ``redis-wtfix.conf``.
+- Create three Redis instances, one each for ``sharekiosk``, ``wtfix``, and ``dramatiq``: https://medium.com/@MauroMorales/running-multiple-redis-on-a-server-472518f3b603
 
-- ``redis.conf``: configure redis as a 'least recently used' (LRU) cache by setting ``maxmemeory 100mb`` and ``maxmemory-policy allkeys-lru``.
+- Follow the instructions shown at the top of ``cat /lib/systemd/system/redis-server@.service`` substituting ‘myname’
+  for ``sharekiosk``, ``wtfix``, and ``dramatiq``.
 
-- ``redis-queue.conf``: set ``port 6380``, ``pidfile /var/run/redis_queue.pid``,
+- Configure the ``sharekiosk`` and ``wtfix`` Redis instances as LRU caches: https://redis.io/topics/lru-cache
 
-- ``redis-wtfix.conf``: set ``port 6381``, ``pidfile /var/run/redis_wtfix.pid``,
-
-- Confirm that the redis server instances starts successfully by running:
+- Confirm that the redis server instances start successfully by running:
 
     ```bash
-    redis-server /usr/local/etc/redis.conf
-    redis-server /usr/local/etc/redis-queue.conf
-    redis-server /usr/local/etc/redis-wtfix.conf
+    systemctl enable redis-server@sharekiosk.service; systemctl start redis-server@sharekiosk.service;
+    systemctl enable redis-server@dramatiq.service; systemctl start redis-server@dramatiq.service;
+    systemctl enable redis-server@wtfix.service; systemctl start redis-server@wtfix.service
     ```
+-
 
 
 ## Email Server
