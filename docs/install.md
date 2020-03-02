@@ -218,3 +218,7 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     ```
 
     > **DEV ONLY**: Uncomment the line related to the tenant static file finders above.
+
+- NOTE: It is not possible to assign permissions to user groups via fixtures as the permission primary keys might
+  differ between Django deployments and versions. Once the groups have been created, the permissions need to be
+  assigned manually - see the [group permissions matrix](Group%20permissions.xslx) for details.
