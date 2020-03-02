@@ -3,7 +3,10 @@ from .staging import *  # noqa
 # GENERAL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = list(os.getenv("DJANGO_ALLOWED_HOSTS", ["backend.atrade.co.za"]))
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "backend.atrade.co.za").split(",")
+]
 
 # SECURITY
 # ------------------------------------------------------------------------------

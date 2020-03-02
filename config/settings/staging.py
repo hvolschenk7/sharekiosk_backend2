@@ -13,7 +13,12 @@ from .base import *  # noqa
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = list(os.getenv("DJANGO_ALLOWED_HOSTS", ["test.backend.atrade.co.za"]))
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "test.backend.atrade.co.za").split(
+        ","
+    )
+]
 
 # SECURITY
 # ------------------------------------------------------------------------------
