@@ -295,7 +295,7 @@ MEDIA_ROOT = str(APPS_DIR / "media")
 MEDIA_URL = "/media/"
 
 # https://github.com/moggers87/django-sendfile2
-SENDFILE_BACKEND = "sendfile.backends.development"
+SENDFILE_BACKEND = "django_sendfile.backends.development"
 
 SENDFILE_ROOT = MEDIA_ROOT
 SENDFILE_URL = "/protected_media"

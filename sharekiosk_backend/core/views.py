@@ -15,7 +15,7 @@ from django.http import JsonResponse
 from rest_framework import exceptions
 from rest_framework.response import Response
 from rest_framework.views import set_rollback
-from sendfile import sendfile
+from django_sendfile import sendfile
 
 from sharekiosk_backend.brokers.models import Broker
 from .forms import NestedModelForm

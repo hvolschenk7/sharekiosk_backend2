@@ -51,7 +51,7 @@ REWRITE_STATIC_URLS = True
 # MEDIA
 # ------------------------------------------------------------------------------
 # https://github.com/moggers87/django-sendfile2
-SENDFILE_BACKEND = "sendfile.backends.nginx"
+SENDFILE_BACKEND = "django_sendfile.backends.nginx"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------

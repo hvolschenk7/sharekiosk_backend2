@@ -1,8 +1,6 @@
 """
 With these settings, tests run faster.
 """
-from django_tenants.test.cases import TenantTestCase
-
 from .base import *  # noqa
 
 # GENERAL
