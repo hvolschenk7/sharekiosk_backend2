@@ -117,8 +117,13 @@ def mute_rate_limit_exceeded(event, hint):
         if exception["type"] == "RateLimitExceeded":
             return None
     except KeyError:
-        # Not an exception - ignore
-        pass
+        try:
+            log_record = hint["log_record"]
+            if log_record.msg.startswith("Rate limit exceeded in message"):
+                return None
+        except KeyError:
+            # Not an exception or log record - ignore
+            pass
 
     return event
 
