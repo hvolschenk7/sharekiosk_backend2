@@ -110,6 +110,19 @@ sentry_logging = LoggingIntegration(
     event_level=logging.ERROR,  # Send errors as events
 )
 
+
+def mute_rate_limit_exceeded(event, hint):
+    try:
+        (exception,) = event["exception"]["values"]
+        if exception["type"] == "RateLimitExceeded":
+            return None
+    except KeyError:
+        # Not an exception - ignore
+        pass
+
+    return event
+
+
 sentry_sdk.init(
     dsn=SENTRY_DSN,
     integrations=[
@@ -120,6 +133,7 @@ sentry_sdk.init(
     ],
     environment="staging",
     send_default_pii=True,
+    before_send=mute_rate_limit_exceeded,
 )
 
 LOGGING["disable_existing_loggers"] = True

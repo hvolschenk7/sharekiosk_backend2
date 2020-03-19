@@ -27,8 +27,6 @@ class Command(BaseCommand):
         max_age = int(options["max_age"])
         logger.info(f"Deleting all dramatiq tasks older than {max_age} seconds...")
 
-        tasks.delete_old_tasks.send_with_options(
-            kwargs={"max_task_age": max_age}, log_failures=True
-        )
+        tasks.delete_old_tasks.send_with_options(kwargs={"max_task_age": max_age})
 
         logger.info(f"Task deletion has been scheduled in the background!")

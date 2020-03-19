@@ -28,14 +28,12 @@ def check_oms_connection_job():
 
 
 def pull_holdings_job():
-    registry_tasks.pull_holdings.send_with_options(
-        kwargs={"broker_id": "A_TRADE"}, log_failures=True
-    )
+    registry_tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"})
 
 
 def get_transactions_job():
     registry_tasks.get_transactions.send_with_options(
-        kwargs={"broker_id": "A_TRADE", "max_days": 365}, log_failures=True
+        kwargs={"broker_id": "A_TRADE", "max_days": 365}
     )
 
 
@@ -44,14 +42,10 @@ def weekly_jobs():
     Maintenance jobs to be run weekly.
     """
     # Delete django_dramatiq task history older than 7 days.
-    delete_old_tasks.send_with_options(
-        kwargs={"max_task_age": 604_800}, log_failures=True
-    )
+    delete_old_tasks.send_with_options(kwargs={"max_task_age": 604_800})
 
     # Delete apscheduler job execution history older than 7 days.
-    core_tasks.delete_old_job_executions.send_with_options(
-        kwargs={"max_age": 604_800}, log_failures=True
-    )
+    core_tasks.delete_old_job_executions.send_with_options(kwargs={"max_age": 604_800})
 
 
 class Command(BaseCommand):

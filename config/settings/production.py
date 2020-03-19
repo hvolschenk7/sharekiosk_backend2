@@ -48,6 +48,7 @@ sentry_sdk.init(
     ],
     environment="production",
     send_default_pii=True,
+    before_send=mute_rate_limit_exceeded,
 )
 
 # Your stuff...

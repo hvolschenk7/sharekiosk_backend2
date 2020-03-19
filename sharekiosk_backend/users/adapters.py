@@ -113,7 +113,7 @@ class AccountAdapter(DefaultAccountAdapter):
         redis_.set(key, json.dumps(email_definition))
 
         # Queue task
-        user_tasks.send_mail.send_with_options(args=(key,), log_failures=True)
+        user_tasks.send_mail.send_with_options(args=(key,))
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
