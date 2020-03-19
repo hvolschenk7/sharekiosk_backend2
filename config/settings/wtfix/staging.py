@@ -1,13 +1,31 @@
 import sentry_sdk
 from sentry_dramatiq import DramatiqIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from .base import *  # noqa
-from ..staging import sentry_logging, mute_rate_limit_exceeded
 
 # Sentry
 # ------------------------------------------------------------------------------
 SENTRY_DSN = os.getenv("SENTRY_DSN")
+
+sentry_logging = LoggingIntegration(
+    level=logging.INFO,  # Capture info and above as breadcrumbs
+    event_level=logging.ERROR,  # Send errors as events
+)
+
+
+def mute_rate_limit_exceeded(event, hint):
+    try:
+        (exception,) = event["exception"]["values"]
+        if exception["type"] == "RateLimitExceeded":
+            return None
+    except KeyError:
+        # Not an exception - ignore
+        pass
+
+    return event
+
 
 sentry_sdk.init(
     dsn=SENTRY_DSN,
