@@ -1,4 +1,4 @@
 open -u <xneelo_username>,<xneelo_password> sftp://<xneelo_ftp_server>
 mirror -c -e -R /home/backups/database/ backups/<instance e.g. 'prod'>/database/
-mirror -c -e -R /home/backups/site/ backups/<instance e.g. 'prod'>/database/
+mirror -c -e -R /home/backups/site/ backups/<instance e.g. 'prod'>/site/
 exit
