@@ -11,7 +11,7 @@ SENTRY_DSN = os.getenv("SENTRY_DSN")
 
 sentry_logging = LoggingIntegration(
     level=logging.INFO,  # Capture info and above as breadcrumbs
-    event_level=None,  # Send no events from log messages
+    event_level=logging.ERROR,  # Send errors as events
 )
 
 sentry_sdk.init(

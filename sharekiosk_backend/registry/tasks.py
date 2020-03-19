@@ -14,8 +14,12 @@ from dramatiq.results import ResultError
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
-from sharekiosk_backend.registry.models import Transaction
-from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
+from sharekiosk_backend.registry.models import Transaction, Account, Position
+from ..registry.api.serializers import (
+    TransactionSerializerV1,
+    AccountSerializerV1,
+    PositionSerializerV1,
+)
 from ..clients.models import Client, CashInstruction
 from ..registry.api import transports
 from ..registry.api.documents import RegistryDocument
@@ -75,7 +79,7 @@ def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
         trade_id_counters[key] = counter
 
 
-def _save_registry_records(records, serializer_class, max_days=None):
+def _save_transaction_records(records, max_days=None):
     unique_clients = set()
     trade_id_counters = {}
     now = timezone.now()
@@ -86,7 +90,13 @@ def _save_registry_records(records, serializer_class, max_days=None):
             # so we try to serialize each registry record and just log any failures that occur. These will then
             # require manual intervention to resolve :(
 
-            serializer = serializer_class(data=entry)
+            serializer = TransactionSerializerV1(data=entry)
+            try:
+                serializer.instance = Transaction.objects.get(id=entry["id"])
+            except Transaction.DoesNotExist:
+                # Instance does not exists - will result in a 'create' when we call save() later on.
+                pass
+
             serializer.is_valid(raise_exception=True)
 
             if max_days is not None:
@@ -120,17 +130,13 @@ def _save_registry_records(records, serializer_class, max_days=None):
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-@transaction.non_atomic_requests
-def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
+def get_accounts(*args, broker_id=None):
     """
-    Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
-    input parameters are provided then holdings will be pulled for all existing Client objects in the database.
+    Get accounts from the 4AX registry.
 
-    This function will create or update the relevant Holdings database entries.
+    This function will create or update the relevant Account database entries.
 
     :param broker_id: The registry-assigned broker ID to retrieve holdings for.
-    :param account_ids: A list of Client.account_ids to pull holdings for.
-    :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
     synced.
     :return: None.
     """
@@ -145,47 +151,114 @@ def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
     api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
     document = RegistryDocument()
 
-    count = 0
+    logger.info(f"Getting accounts for all '{broker_id}' client(s)...")
+    accounts = api_client.action(document, ["GetAccounts"])
+
+    logger.info(f"Data received, updating database...")
+    unique_clients = set()
+
+    for entry in accounts:
+        try:
+            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
+            # so we try to serialize each registry record and just log any failures that occur. These will then
+            # require manual intervention to resolve :(
+            serializer = AccountSerializerV1(data=entry)
+            try:
+                serializer.instance = Account.objects.get(id=entry["id"])
+            except Account.DoesNotExist:
+                # Instance does not exists - will result in a 'create' when we call save() later on.
+                pass
+
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+            unique_clients.add(serializer.validated_data["id"])
+        except DRFValidationError as e:
+            logger.error(f"Error trying to save Account record: {entry} ({e}).")
+
+    count = len(unique_clients)
+    logger.info(f"Successfully retrieved accounts for {count} client record(s)!")
+
+    return count
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_positions(*args, broker_id=None, account_ids=None):
+    """
+    Get positions from the 4AX registry for the security holders that are linked to the broker.
+
+    This function will create or update the relevant Holdings database entries.
+
+    :param broker_id: The registry-assigned broker ID to retrieve holdings for.
+    :param account_ids: A list of Client.account_ids to pull holdings for.
+    :return: None.
+    """
+    if broker_id is None:
+        broker = Broker.objects.get(schema_name=get_public_schema_name())
+        broker.activate()
+        broker_id = broker.registry_id
+        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
+    else:
+        Broker.objects.get(registry_id=broker_id).activate()
+
+    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
+    document = RegistryDocument()
+
     if account_ids is None or len(account_ids) == 0:
-        logger.info(f"Pulling holdings for all '{broker_id}' client(s)...")
-        holdings = api_client.action(
-            document, ["GetHoldings"], params={"BrokerID": broker_id}
-        )
-        logger.info(f"Data received, updating database...")
-        count = _save_registry_records(
-            holdings, HoldingsSerializerV1, max_days=max_days
+        logger.info(f"Getting positions for all '{broker_id}' client(s)...")
+        positions = api_client.action(
+            document, ["GetPositions"], params={"authorized_user_id": broker_id}
         )
     else:
-        logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
-        for account_id in account_ids:
-            holdings = api_client.action(
-                document, ["GetHoldings"], params={"Account": account_id}
-            )
-            logger.info(f"Data received, updating database...")
-            count += _save_registry_records(
-                holdings, HoldingsSerializerV1, max_days=max_days
-            )
+        logger.info(f"Getting positions for {len(account_ids)} client(s)...")
+        positions = api_client.action(
+            document, ["GetPositions"], params={"accounts": account_ids}
+        )
 
-    logger.info(f"Successfully pulled holdings for {count} client record(s)!")
+    logger.info(f"Data received, updating database...")
+    unique_clients = set()
+
+    for entry in positions:
+        try:
+            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
+            # so we try to serialize each registry record and just log any failures that occur. These will then
+            # require manual intervention to resolve :(
+            serializer = PositionSerializerV1(data=entry)
+            try:
+                serializer.instance = Position.objects.get(
+                    account_id=entry["account_id"]
+                )
+            except Position.DoesNotExist:
+                # Instance does not exists - will result in a 'create' when we call save() later on.
+                pass
+
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+            unique_clients.add(serializer.validated_data["account_id"])
+        except DRFValidationError as e:
+            logger.error(f"Error trying to save Position record: {entry} ({e}).")
+
+    count = len(unique_clients)
+
+    logger.info(f"Successfully pulled positions for {count} client record(s)!")
     return count
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 @transaction.non_atomic_requests
-def get_transactions(
-    *args, broker_id=None, exchange_id=None, account_ids=None, max_days=None
-):
+def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
     """
-    Get transaction information from the 4AX registry using either the broker_id or specific list of client ids. If
-    neither of these input parameters are provided then transactions will be retrieved for all existing Client objects
-    in the database.
+    Get transaction information from the 4AX registry using either the broker_id or specific list of client Account
+    IDs. If neither of these input parameters are provided then transactions will be retrieved for all existing Client
+    objects in the database.
 
     This function will create or update the relevant Transaction database entries.
 
     :param broker_id: The registry-assigned broker ID to get transactions for.
-    :param exchange_id: The exchange-assigned broker ID to get the transactions for.
-    :param account_ids: A list of Client.account_ids to get transactions for.
+    :param account_ids: A list of client Account IDs to get transactions for.
     :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
     synced.
     :return: None.
@@ -196,26 +269,22 @@ def get_transactions(
         broker_id = broker.registry_id
         logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
     else:
-        Broker.objects.get(registry_id=broker_id).activate()
+        broker = Broker.objects.get(registry_id=broker_id).activate()
 
     api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
     document = RegistryDocument()
 
     count = 0
+
     if account_ids is None or len(account_ids) == 0:
         logger.info(f"Getting transactions for all '{broker_id}' client(s)...")
         transactions = api_client.action(
             document,
             ["GetTransactions"],
-            params={
-                "BrokerID": exchange_id,
-                "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
-            },
+            params={"authorized_user": broker.exchange_id},
         )
         logger.info(f"Data received, updating database...")
-        count = _save_registry_records(
-            transactions, TransactionSerializerV1, max_days=max_days
-        )
+        count += _save_transaction_records(transactions, max_days=max_days)
     else:
         logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
         for account_id in account_ids:
@@ -223,14 +292,12 @@ def get_transactions(
                 document,
                 ["GetTransactions"],
                 params={
-                    "Account": account_id,
+                    "account": account_id,
                     "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
                 },
             )
             logger.info(f"Data received, updating database...")
-            count += _save_registry_records(
-                transactions, TransactionSerializerV1, max_days=max_days
-            )
+            count += _save_transaction_records(transactions, max_days=max_days)
 
     logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
 

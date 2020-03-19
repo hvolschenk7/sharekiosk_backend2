@@ -8,89 +8,101 @@ class RegistryDocument(coreapi.Document):
 
     def __init__(self):
         registry_url = (
-            f"https://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}"
+            # TODO: Switch to HTTPS once 4AX applications have been migrated to new servers
+            f"http://{settings.REGISTRY_API_HOST}:{settings.REGISTRY_API_PORT}"
             f"{settings.REGISTRY_API_ENDPOINT}"
         )
         super().__init__(
             title="4AX registry API",
             url=f"{registry_url}/",
             content={
-                "GetHoldings": coreapi.Link(
-                    url=f"{registry_url}/ProvideAccountHoldings",
+                "GetAuthorization": coreapi.Link(
+                    url=f"{registry_url}/users/auth",
                     action="post",
                     fields=[
                         coreapi.Field(
-                            name="ClientID",
-                            required=False,
+                            name="login",
+                            required=True,
                             location="form",
                             schema=coreschema.String(),
-                            description="The client account ID number assigned by the registry.",
+                            description="User login.",
                         ),
                         coreapi.Field(
-                            name="Account",
-                            required=False,
+                            name="password",
+                            required=True,
                             location="form",
                             schema=coreschema.String(),
-                            description="Account identifier issued by the registry.",
-                        ),
-                        coreapi.Field(
-                            name="BrokerID",
-                            required=False,
-                            location="form",
-                            schema=coreschema.String(),
-                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
-                            "to (usually A_TRADE).",
-                        ),
-                        coreapi.Field(
-                            name="SecurityID",
-                            required=False,
-                            location="form",
-                            schema=coreschema.String(),
-                            description="Identifier of the listed instrument to retrieve holdings for.",
+                            description="User password.",
                         ),
                     ],
-                    description="Contains full details of registry client holdings, both cash and securities, by "
-                    "client / broker (Account).",
+                    description="Obtain a fresh authentication token using the credentials provided.",
                 ),
-                "GetTransactions": coreapi.Link(
-                    url=f"{registry_url}/ProvideTransactions",
-                    action="post",
+                "GetUserInfo": coreapi.Link(
+                    url=f"{registry_url}/users/self",
+                    action="get",
+                    description="Obtain user ID and role information.",
+                ),
+                "GetAccounts": coreapi.Link(
+                    url=f"{registry_url}/accounts",
+                    action="get",
+                    description="Get a list of available accounts.",
+                ),
+                "GetPositions": coreapi.Link(
+                    url=f"{registry_url}/positions",
+                    action="get",
                     fields=[
                         coreapi.Field(
-                            name="ClientID",
+                            name="accounts",
                             required=False,
                             location="form",
                             schema=coreschema.String(),
-                            description="The client account ID number assigned by the registry.",
+                            description="Limit list of positions to these accounts. Array of account ids. Will show "
+                            "positions only for listed accounts.",
                         ),
                         coreapi.Field(
-                            name="Account",
+                            name="securities",
                             required=False,
                             location="form",
                             schema=coreschema.String(),
-                            description="Account identifier issued by the registry.",
+                            description="Array of security IDs. Will show positions only for listed securities.",
                         ),
                         coreapi.Field(
-                            name="BrokerID",
+                            name="security_holder_id",
+                            required=False,
+                            location="form",
+                            schema=coreschema.String(),
+                            description="Filter by security holder ID.",
+                        ),
+                        coreapi.Field(
+                            name="authorized_user_id",
                             required=False,
                             location="form",
                             schema=coreschema.String(),
                             description="Exchange-issued identifier of the brokerage firm that the account belongs "
                             "to.",
                         ),
+                    ],
+                    description="Contains full details of registry client holdings, both cash and securities, by "
+                    "client / broker (Account).",
+                ),
+                "GetTransactions": coreapi.Link(
+                    url=f"{registry_url}/transactions",
+                    action="get",
+                    fields=[
                         coreapi.Field(
-                            name="SecurityID",
+                            name="account",
                             required=False,
                             location="form",
                             schema=coreschema.String(),
-                            description="Identifier of the listed instrument to retrieve holdings for.",
+                            description="The client account ID number assigned by the registry.",
                         ),
                         coreapi.Field(
-                            name="TransactionTypeID",
+                            name="authorized_user",
                             required=False,
                             location="form",
                             schema=coreschema.String(),
-                            description="Registry code for transaction type processed.",
+                            description="Exchange-issued identifier of the brokerage firm that the account belongs "
+                            "to.",
                         ),
                     ],
                     description="Contains full details of registry client processed transactions by "
