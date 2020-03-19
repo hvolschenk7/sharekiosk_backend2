@@ -7,6 +7,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Update dependencies to the latest available versions.
+- Add support for the new 4AX registry system.
+- Activate Sentry logging for WTFIX pipeline.
 
 ## v1.15.0 (2020-03-02)
 
