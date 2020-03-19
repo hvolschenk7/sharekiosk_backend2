@@ -1,18 +1,14 @@
 import sentry_sdk
 from sentry_dramatiq import DramatiqIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from .base import *  # noqa
+from ..staging import sentry_logging
+
 
 # Sentry
 # ------------------------------------------------------------------------------
 SENTRY_DSN = os.getenv("SENTRY_DSN")
-
-sentry_logging = LoggingIntegration(
-    level=logging.INFO,  # Capture info and above as breadcrumbs
-    event_level=logging.ERROR,  # Send errors as events
-)
 
 sentry_sdk.init(
     dsn=SENTRY_DSN,
