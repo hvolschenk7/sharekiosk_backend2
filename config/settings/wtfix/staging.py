@@ -3,8 +3,7 @@ from sentry_dramatiq import DramatiqIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from .base import *  # noqa
-from ..staging import sentry_logging
-
+from ..staging import sentry_logging, mute_rate_limit_exceeded
 
 # Sentry
 # ------------------------------------------------------------------------------
@@ -15,4 +14,5 @@ sentry_sdk.init(
     integrations=[sentry_logging, RedisIntegration(), DramatiqIntegration()],
     environment="staging",
     send_default_pii=True,
+    before_send=mute_rate_limit_exceeded,
 )
