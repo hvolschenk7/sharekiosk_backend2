@@ -7,6 +7,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Update dependencies to the latest available versions.
+- Activate Sentry logging for WTFIX pipeline.
+- Log all errors and Dramatiq message failures to Sentry.
 
 ## v1.15.0 (2020-03-02)
 

@@ -65,7 +65,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     logger.debug(f"{self.name}: All status updates received!")
 
                     tasks.process_execution_report_messages.send_with_options(
-                        args=(queue_key, connection.name), log_failures=True
+                        args=(queue_key, connection.name)
                     )
 
                     return message
@@ -85,7 +85,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             with await self.redis_pool as conn:
                 await conn.execute("rpush", queue_key, message_key)
             tasks.process_execution_report_messages.send_with_options(
-                args=(queue_key, connection.name), log_failures=True
+                args=(queue_key, connection.name)
             )
 
         return message
@@ -97,7 +97,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         )
 
         tasks.process_cancellation_rejection.send_with_options(
-            args=(message_key, connection.name), log_failures=True
+            args=(message_key, connection.name)
         )
 
         return message

@@ -426,8 +426,8 @@ ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 
 ACCOUNT_LOGIN_ON_PASSWORD_RESET = (
-    True
-)  # Convenience for giving users quick access after a password reset
+    True  # Convenience for giving users quick access after a password reset
+)
 ACCOUNT_PRESERVE_USERNAME_CASING = (
     False
 )  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
@@ -488,7 +488,7 @@ DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.redis.RedisBroker",
     "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_QUEUE_URL)},
     "MIDDLEWARE": [
-        "sharekiosk_backend.taskapp.middleware.LoggingMiddleware",
+        "sharekiosk_backend.taskapp.middleware.LogFailuresMiddleware",
         "dramatiq.middleware.AgeLimit",
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",
