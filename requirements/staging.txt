@@ -3,5 +3,5 @@
 -r ./base.txt
 
 gunicorn==20.0.4  # https://github.com/benoitc/gunicorn
-sentry-sdk==0.13.1  # https://github.com/getsentry/sentry-python
+sentry-sdk==0.14.3  # https://github.com/getsentry/sentry-python
 sentry-dramatiq==0.3.1  # https://github.com/jmagnusson/sentry-dramatiq
