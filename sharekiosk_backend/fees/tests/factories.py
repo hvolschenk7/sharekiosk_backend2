@@ -3,7 +3,7 @@ import random
 import factory
 from factory import DjangoModelFactory, Faker
 
-from sharekiosk_backend.fees.models import VAT, ExchangeFee, BrokerCommission, STT
+from sharekiosk_backend.fees.models import VAT, ExchangeFee, BrokerCommission, STT, IPL
 
 
 class BrokerCommissionFactory(DjangoModelFactory):
@@ -31,6 +31,14 @@ class STTFactory(DjangoModelFactory):
 
     class Meta:
         model = STT
+
+
+class IPLFactory(DjangoModelFactory):
+
+    rate = Faker("pydecimal", left_digits=2, right_digits=2, positive=True)
+
+    class Meta:
+        model = IPL
 
 
 class VATFactory(DjangoModelFactory):

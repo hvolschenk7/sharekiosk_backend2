@@ -7,12 +7,13 @@ from django.utils import timezone
 
 from sharekiosk_backend.clients.tests.factories import ClientGroupFixtureFactory
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.fees.models import VAT, BrokerCommission, ExchangeFee, STT
+from sharekiosk_backend.fees.models import VAT, BrokerCommission, ExchangeFee, STT, IPL
 from sharekiosk_backend.fees.tests.factories import (
     VATFactory,
     BrokerCommissionFactory,
     ExchangeFeeFactory,
     STTFactory,
+    IPLFactory
 )
 
 
@@ -146,6 +147,39 @@ class TestSTTQueryset:
         )
 
         assert STT.objects.calc_stt(100) == Decimal("15.00")
+
+
+class TestIPLQueryset:
+    def test_get_effective_rate_none_exists_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+            IPL.objects.get_effective_rate()
+
+    def test_get_effective_rate_none_exists_for_period_raises_exception(self):
+        with pytest.raises(ImproperlyConfigured):
+
+            today = timezone.now().date()
+
+            IPLFactory.create(start=None, end=today - timedelta(days=1))
+
+            IPL.objects.get_effective_rate()
+
+    def test_get_effective_rate_for_period(self):
+        today = timezone.now().date()
+
+        ipl = IPLFactory.create(
+            start=today - timedelta(days=1), end=today + timedelta(days=1)
+        )
+
+        assert IPL.objects.get_effective_rate() == ipl.rate
+
+    def test_calc_ipl(self):
+        today = timezone.now().date()
+
+        IPLFactory.create(
+            start=today - timedelta(days=1), end=today + timedelta(days=1), rate=0.01
+        )
+
+        assert IPL.objects.calc_ipl(100) == Decimal("00.01")
 
 
 class TestVATQueryset:

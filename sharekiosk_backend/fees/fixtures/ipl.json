@@ -1,0 +1,11 @@
+[
+    {
+        "model": "fees.ipl",
+        "pk": 1,
+        "fields": {
+            "start": "2020-03-02",
+            "end": null,
+            "rate": "0.01"
+        }
+    }
+]

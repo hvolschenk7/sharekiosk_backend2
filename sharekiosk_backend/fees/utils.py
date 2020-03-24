@@ -15,7 +15,7 @@ def calc_fee_estimate(
     :param max_fee_override: True if the maximum fee band should always be applied when calculating estimates.
     :return: A dictionary containing the detailed fee breakdown.
     """
-    from sharekiosk_backend.fees.models import BrokerCommission, STT, VAT, ExchangeFee
+    from sharekiosk_backend.fees.models import BrokerCommission, STT, VAT, ExchangeFee, IPL
     from sharekiosk_backend.clients.models import ClientGroup, MarketOrder
 
     side = str(side)
@@ -41,13 +41,19 @@ def calc_fee_estimate(
         else Decimal(0.00)
     )
 
+    ipl = (
+        utils.round_decimal(IPL.objects.calc_ipl(trade_value))
+        if side == FIXOrderMixin.SIDE_CHOICES.buy
+        else Decimal(0.00)
+    )
+
     total_fees = broker_commission + exchange_fees
     total_vat = utils.round_decimal(VAT.objects.calc_vat(total_fees))
 
     if side == MarketOrder.SIDE_CHOICES.buy:
-        total_trade_value = trade_value + total_fees + total_vat + stt
+        total_trade_value = trade_value + total_fees + total_vat + stt + ipl
     elif side == MarketOrder.SIDE_CHOICES.sell:
-        total_trade_value = trade_value - total_fees - total_vat + stt
+        total_trade_value = trade_value - total_fees - total_vat + stt + ipl
     else:
         raise ValueError(
             f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}."
@@ -60,6 +66,7 @@ def calc_fee_estimate(
         "broker_commission": broker_commission,
         "exchange_fees": exchange_fees,
         "stt": stt,
+        "ipl": ipl,
         "client_group_id": client_group_id,
         "client_group_name": ClientGroup.objects.values_list("name", flat=True).get(
             id=client_group_id

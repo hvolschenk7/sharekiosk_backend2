@@ -17,19 +17,18 @@ trade_quantities = [
     2_000_005,
 ]
 
-
 retail_buyer = {
     "client_group_id": 1,
     "side": MarketOrder.SIDE_CHOICES.buy,
     "expected_result": [
-        "1018.60",
-        "25_537.99",
-        "101_631.00",
-        "269_167.12",
-        "508_417.30",
-        "766_177.77",
-        "1_014_810.05",
-        "2_029_615.05",
+        "1_018.70",
+        "25_540.50",
+        "101_641.00",
+        "269_193.62",
+        "508_467.40",
+        "766_253.27",
+        "1_014_910.05",
+        "2_029_815.05",
     ],
 }
 
@@ -52,14 +51,14 @@ private_buyer = {
     "client_group_id": 2,
     "side": MarketOrder.SIDE_CHOICES.buy,
     "expected_result": [
-        "1_017.45",
-        "25_509.13",
-        "101_573.50",
-        "269_014.75",
-        "508_129.23",
-        "765_743.65",
-        "1_014_235.05",
-        "2_028_465.05",
+        "1_017.55",
+        "25_511.64",
+        "101_583.50",
+        "269_041.25",
+        "508_179.33",
+        "765_819.15",
+        "1_014_335.05",
+        "2_028_665.05",
     ],
 }
 
@@ -82,14 +81,14 @@ institutional_buyer = {
     "client_group_id": 3,
     "side": MarketOrder.SIDE_CHOICES.buy,
     "expected_result": [
-        "1_014.00",
-        "25_451.40",
-        "101_401.00",
-        "268_710.00",
-        "507_553.08",
-        "764_875.40",
-        "1_013_085.05",
-        "2_026_165.05",
+        "1_014.10",
+        "25_453.91",
+        "101_411.00",
+        "268_736.50",
+        "507_603.18",
+        "764_950.90",
+        "1_013_185.05",
+        "2_026_365.05",
     ],
 }
 
@@ -140,5 +139,5 @@ def test_calc_fee_estimate_ignores_cents(fee_fixtures):
     assert utils.calc_fee_estimate(
         757_576, 0.66, MarketOrder.SIDE_CHOICES.buy, "1", max_fee_override=False
     )["total_trade_value"] == core_utils.round_decimal(
-        Decimal(507_862.66), rounding=ROUND_HALF_UP
+        Decimal(507_912.66), rounding=ROUND_HALF_UP
     )
