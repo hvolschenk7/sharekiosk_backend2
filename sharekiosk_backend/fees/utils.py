@@ -5,6 +5,18 @@ from django.conf import settings
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import FIXOrderMixin
 
+"""
+    tv = 1000
+    bc = 6
+    ec = 8
+    stt = 2.5
+    ipl = 0.1
+    tf = 14
+    tv = 2.1
+    ttv(buy) = 1018.6
+    ttv(sell) = 1000 - 14 - 0.1  - 2.1
+"""
+
 
 def calc_fee_estimate(
     quantity, price, side, client_group_id, max_fee_override: bool = None
@@ -41,11 +53,7 @@ def calc_fee_estimate(
         else Decimal(0.00)
     )
 
-    ipl = (
-        utils.round_decimal(IPL.objects.calc_ipl(trade_value))
-        if side == FIXOrderMixin.SIDE_CHOICES.buy
-        else Decimal(0.00)
-    )
+    ipl = utils.round_decimal(IPL.objects.calc_ipl(trade_value))
 
     total_fees = broker_commission + exchange_fees
     total_vat = utils.round_decimal(VAT.objects.calc_vat(total_fees))
@@ -53,7 +61,7 @@ def calc_fee_estimate(
     if side == MarketOrder.SIDE_CHOICES.buy:
         total_trade_value = trade_value + total_fees + total_vat + stt + ipl
     elif side == MarketOrder.SIDE_CHOICES.sell:
-        total_trade_value = trade_value - total_fees - total_vat + stt + ipl
+        total_trade_value = trade_value - total_fees - ipl - total_vat + stt
     else:
         raise ValueError(
             f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}."
