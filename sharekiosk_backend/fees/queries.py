@@ -121,7 +121,7 @@ class STTQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
-                f"STT tables for calculating investor protection levies have not been configured yet."
+                f"STT tables for calculating securities transfer tax have not been configured yet."
             )
 
     def calc_stt(self, value):
@@ -159,7 +159,7 @@ class IPLQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
-                f"IPL tables for calculating securities transfer tax have not been configured yet."
+                f"IPL tables for calculating investor protection levies have not been configured yet."
             )
 
     def calc_ipl(self, value):
