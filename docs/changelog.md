@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v2.0.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for the new 4AX registry system.
+
 ## v1.16.0 (2020-03-26)
 
 **Fixes**
@@ -11,7 +17,6 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Update dependencies to the latest available versions.
-- Add support for the new 4AX registry system.
 - Activate Sentry logging for WTFIX pipeline.
 - Log all errors and Dramatiq message failures to Sentry.
 - Filter spammy RateLimitExceeded Sentry events. Message failures will still be logged once retries are exhausted.
