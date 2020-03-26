@@ -294,7 +294,7 @@ def get_latest_modified_time(instance):
                 # Instance was modified more recently - use this timestamp for future reference.
                 latest_modified = instance.modified
 
-        checked_instances.add(instance)
+        checked_instances.add(instance.pk)
 
         # Also check if any related models have a later modified time.
         foreign_fields = get_foreign_fields(instance)
@@ -321,7 +321,7 @@ def get_latest_modified_time(instance):
                 related_object
                 for related_object in related_objects
                 if related_object is not None
-                and related_object not in checked_instances
+                and related_object.pk not in checked_instances
             ]
             for check_object in objects_to_check:
                 latest_modified = _check_modified_related(check_object, latest_modified)

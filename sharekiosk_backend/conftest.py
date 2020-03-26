@@ -261,6 +261,7 @@ def fee_fixtures(db, client_group_fixtures):
     call_command("loaddata", "exchange_fee.json")
     call_command("loaddata", "vat.json")
     call_command("loaddata", "stt.json")
+    call_command("loaddata", "ipl.json")
 
 
 @pytest.fixture

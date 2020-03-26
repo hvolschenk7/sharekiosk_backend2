@@ -32,7 +32,7 @@ supervisorctl start sharekiosk_backend
 
 ## Maintenance mode
 
-Taking the webserver down for down for unscheduled maintenance or due to issues with one of the partner systems:
+Taking the webserver down for unscheduled maintenance or due to issues with one of the partner systems:
 
 1. Rename ``staticfiles/maintenance_off.html`` to ``staticfiles/maintenance_on.html``. This will cause all requests to
 be redirected to the static maintenance notification page.

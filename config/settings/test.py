@@ -1,8 +1,6 @@
 """
 With these settings, tests run faster.
 """
-from django_tenants.test.cases import TenantTestCase
-
 from .base import *  # noqa
 
 # GENERAL
@@ -71,7 +69,7 @@ DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.stub.StubBroker",
     "OPTIONS": {},
     "MIDDLEWARE": [
-        "sharekiosk_backend.taskapp.middleware.LoggingMiddleware",
+        "sharekiosk_backend.taskapp.middleware.LogFailuresMiddleware",
         "dramatiq.middleware.AgeLimit",
         "dramatiq.middleware.TimeLimit",
         "dramatiq.middleware.Retries",

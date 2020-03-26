@@ -29,8 +29,6 @@ class Command(BaseCommand):
             f"Deleting all django-apscheduler job executions older than {max_age} seconds..."
         )
 
-        tasks.delete_old_job_executions.send_with_options(
-            kwargs={"max_age": max_age}, log_failures=True
-        )
+        tasks.delete_old_job_executions.send_with_options(kwargs={"max_age": max_age})
 
         logger.info(f"Job execution deletion has been scheduled in the background!")

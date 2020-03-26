@@ -1,4 +1,4 @@
-# Basic build dependencies for Debian Jessie 9.x
+# Basic build dependencies for Debian Buster 10.x
 
 # Utils
 git-core
@@ -7,6 +7,7 @@ ufw
 supervisor
 ftp
 lftp
+fail2ban
 
 # Python build dependencies
 # See https://github.com/pyenv/pyenv/wiki/Common-build-problems#requirements

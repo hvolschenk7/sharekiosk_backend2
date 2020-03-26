@@ -344,7 +344,6 @@ class CashInstructionUpdateView(
                 self.request.user.broker_rep_id.registry_id,
             ),
             delay=delay,
-            log_failures=True,
         )
 
         # registry_tasks.submit_cash_instruction(

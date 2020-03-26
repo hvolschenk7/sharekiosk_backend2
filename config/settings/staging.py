@@ -13,7 +13,12 @@ from .base import *  # noqa
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = list(os.getenv("DJANGO_ALLOWED_HOSTS", ["test.backend.atrade.co.za"]))
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "test.backend.atrade.co.za").split(
+        ","
+    )
+]
 
 # SECURITY
 # ------------------------------------------------------------------------------
@@ -51,7 +56,7 @@ REWRITE_STATIC_URLS = True
 # MEDIA
 # ------------------------------------------------------------------------------
 # https://github.com/moggers87/django-sendfile2
-SENDFILE_BACKEND = "sendfile.backends.nginx"
+SENDFILE_BACKEND = "django_sendfile.backends.nginx"
 
 # TEMPLATES
 # ------------------------------------------------------------------------------
@@ -101,9 +106,27 @@ SENTRY_DSN = os.getenv("SENTRY_DSN")
 SENTRY_LOG_LEVEL = int(os.getenv("DJANGO_SENTRY_LOG_LEVEL", logging.INFO))
 
 sentry_logging = LoggingIntegration(
-    level=SENTRY_LOG_LEVEL,  # Capture info and above as breadcrumbs
-    event_level=None,  # Send no events from log messages
+    level=logging.INFO,  # Capture info and above as breadcrumbs
+    event_level=logging.ERROR,  # Send errors as events
 )
+
+
+def mute_rate_limit_exceeded(event, hint):
+    try:
+        (exception,) = event["exception"]["values"]
+        if exception["type"] == "RateLimitExceeded":
+            return None
+    except KeyError:
+        try:
+            log_record = hint["log_record"]
+            if log_record.msg.startswith("Rate limit exceeded in message"):
+                return None
+        except KeyError:
+            # Not an exception or log record - ignore
+            pass
+
+    return event
+
 
 sentry_sdk.init(
     dsn=SENTRY_DSN,
@@ -115,6 +138,7 @@ sentry_sdk.init(
     ],
     environment="staging",
     send_default_pii=True,
+    before_send=mute_rate_limit_exceeded,
 )
 
 LOGGING["disable_existing_loggers"] = True
