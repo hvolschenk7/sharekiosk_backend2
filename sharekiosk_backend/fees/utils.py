@@ -5,18 +5,6 @@ from django.conf import settings
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import FIXOrderMixin
 
-"""
-    tv = 1000
-    bc = 6
-    ec = 8
-    stt = 2.5
-    ipl = 0.1
-    tf = 14
-    tv = 2.1
-    ttv(buy) = 1018.6
-    ttv(sell) = 1000 - 14 - 0.1  - 2.1
-"""
-
 
 def calc_fee_estimate(
     quantity, price, side, client_group_id, max_fee_override: bool = None
@@ -27,7 +15,13 @@ def calc_fee_estimate(
     :param max_fee_override: True if the maximum fee band should always be applied when calculating estimates.
     :return: A dictionary containing the detailed fee breakdown.
     """
-    from sharekiosk_backend.fees.models import BrokerCommission, STT, VAT, ExchangeFee, IPL
+    from sharekiosk_backend.fees.models import (
+        BrokerCommission,
+        STT,
+        VAT,
+        ExchangeFee,
+        IPL,
+    )
     from sharekiosk_backend.clients.models import ClientGroup, MarketOrder
 
     side = str(side)
