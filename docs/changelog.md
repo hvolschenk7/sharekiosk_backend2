@@ -2,7 +2,7 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v1.16.0 (UNRELEASED)
+## v1.16.0 (2020-03-26)
 
 **Fixes**
 
