@@ -146,3 +146,22 @@ class VATQueryset(models.QuerySet):
     def calc_vat(self, value):
         rate = self.get_effective_rate()
         return utils.round_decimal(Decimal(value) * rate / 100) if rate else None
+
+
+class IPLQueryset(models.QuerySet):
+    def get_effective_rate(self):
+        today = timezone.now().date()
+
+        try:
+            return self.values_list("rate", flat=True).get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+            )
+        except self.model.DoesNotExist:
+            raise ImproperlyConfigured(
+                f"IPL tables for calculating investor protection levies have not been configured yet."
+            )
+
+    def calc_ipl(self, value):
+        rate = self.get_effective_rate()
+        return utils.round_decimal(Decimal(value) * rate / 100) if rate else None

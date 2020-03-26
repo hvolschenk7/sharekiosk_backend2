@@ -4,6 +4,10 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 ## v1.16.0 (UNRELEASED)
 
+**Fixes**
+
+- Fix calculations for Investor Protection Levy (IPL) when estimating fees for trades. (Fixes [#234](https://github.com/pallidus-fintech/sharekiosk-portal/issues/234)).
+
 **Enhancements**
 
 - Update dependencies to the latest available versions.
