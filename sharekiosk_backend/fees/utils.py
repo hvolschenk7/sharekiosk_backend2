@@ -55,7 +55,7 @@ def calc_fee_estimate(
     if side == MarketOrder.SIDE_CHOICES.buy:
         total_trade_value = trade_value + total_fees + total_vat + stt + ipl
     elif side == MarketOrder.SIDE_CHOICES.sell:
-        total_trade_value = trade_value - total_fees - ipl - total_vat + stt
+        total_trade_value = trade_value - total_fees - total_vat - stt - ipl
     else:
         raise ValueError(
             f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}."
