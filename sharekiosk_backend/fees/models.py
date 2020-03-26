@@ -12,6 +12,7 @@ from sharekiosk_backend.fees.queries import (
     BrokerCommissionQueryset,
     ExchangeFeeQueryset,
     STTQueryset,
+    IPLQueryset
 )
 
 
@@ -77,14 +78,14 @@ class FeeBandMixin(FeeMixin):
                         )
 
             else:
-                for collission in type(self).objects.filter(
+                for collision in type(self).objects.filter(
                     (Q(start=None) | Q(start__lte=self.end))
                     & (
                         Q(lower_limit__range=(self.lower_limit, self.upper_limit))
                         | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
                     )
                 ):
-                    if collission != self:
+                    if collision != self:
                         raise ValidationError(
                             f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.end}."
                         )
@@ -126,6 +127,15 @@ class STT(FeeMixin):
     class Meta:
         verbose_name = _("STT rate")
         verbose_name_plural = _("STT rates")
+
+
+class IPL(FeeMixin):
+    change_tracker = AuditedModelFieldTracker()
+    objects = IPLQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("IPL rate")
+        verbose_name_plural = _("IPL rates")
 
 
 class ExchangeFee(FeeBandMixin):
@@ -187,7 +197,7 @@ class BrokerCommission(FeeBandMixin):
                         )
 
             else:
-                for collission in type(self).objects.filter(
+                for collision in type(self).objects.filter(
                     (Q(start=None) | Q(start__lte=self.end))
                     & (
                         Q(lower_limit__range=(self.lower_limit, self.upper_limit))
@@ -198,7 +208,7 @@ class BrokerCommission(FeeBandMixin):
                         & Q(client_group_id=self.client_group_id)
                     )
                 ):
-                    if collission != self:
+                    if collision != self:
                         raise ValidationError(
                             f"Another {self._meta.verbose_name} with overlapping limits already exists for {self.end}."
                         )

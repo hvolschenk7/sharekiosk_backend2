@@ -41,7 +41,6 @@ The project relies on separate redis instances for caching (``django-cachalot``,
     systemctl enable redis-server@dramatiq.service; systemctl start redis-server@dramatiq.service;
     systemctl enable redis-server@wtfix.service; systemctl start redis-server@wtfix.service
     ```
--
 
 
 ## Email Server

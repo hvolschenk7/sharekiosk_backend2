@@ -8,6 +8,11 @@ class STTAdmin(admin.ModelAdmin):
     list_display = ("rate", "start", "end", "created", "modified")
 
 
+@admin.register(models.IPL)
+class IPLAdmin(admin.ModelAdmin):
+    list_display = ("rate", "start", "end", "created", "modified")
+
+
 @admin.register(models.VAT)
 class VATAdmin(admin.ModelAdmin):
     list_display = ("rate", "start", "end", "created", "modified")
