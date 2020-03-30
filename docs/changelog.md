@@ -8,6 +8,12 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Add support for the new 4AX registry system.
 
+## v1.16.1 (UNRELEASED)
+
+**Enhancements**
+
+- Add Dramatiq actor results and exceptions as extra parameters when logging errors to Sentry.
+
 ## v1.16.0 (2020-03-26)
 
 **Fixes**
