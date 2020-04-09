@@ -8,6 +8,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Add Dramatiq actor results and exceptions as extra parameters when logging errors to Sentry.
 
+**Fixes**
+- Fixed error where market order status didn't render correctly (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
+
 ## v1.16.0 (2020-03-26)
 
 **Fixes**

@@ -2354,6 +2354,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self._validate_order()
 
+    # Override get_status_display to correctly use MarketOrder.STATUS_CHOICES
+    def get_status_display(self):
+        status = self.status
+        for choice in MarketOrder.STATUS_CHOICES:
+            if status.lower() == choice[0].lower():
+                return choice[1]
+        return status
+
     def _validate_order(self):
         self._check_sell_does_not_exceed_holdings()
         self._check_buy_does_not_exceed_cash_available()
