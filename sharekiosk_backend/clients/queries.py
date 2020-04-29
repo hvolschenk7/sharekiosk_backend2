@@ -131,8 +131,11 @@ class CashInstructionQueryset(models.QuerySet):
         ):  # All unmatched transactions that have been processed by registry, most recent first
             try:
                 # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
-                # We should have guaranteed unique trade_ids from v1.12.2 onwards so can probably start
-                # doing the filter based on trade_id to avoid duplicates.
+                # We should have guaranteed unique trade_ids from v1.12.2 onwards for all cash instructions that
+                # we submit to the registry. Unfortunately the registry can assign any trade ID for transactions
+                # that originate on their side, and these are often not unique (e.g. 'Refund'). So we will probably
+                # never be able to index the 'trade_id' field for faster lookups. There is hope that we'll receive
+                # a unique transaction ID when the new Argo-based registry system becomes available.
                 earliest_recon_dt = datetime.combine(
                     instruction.created, datetime.min.time()
                 )
