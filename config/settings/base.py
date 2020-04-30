@@ -108,7 +108,6 @@ CACHES = {
             # Mimicing memcache behavior.
             # http://niwinz.github.io/django-redis/latest/#_memcached_exceptions_behavior
             "IGNORE_EXCEPTIONS": True,
-            "PARSER_CLASS": "redis.connection.HiredisParser",
         },
         # https://django-tenants.readthedocs.io/en/latest/install.html#caching
         "KEY_FUNCTION": "cachalot.cache.make_key",
