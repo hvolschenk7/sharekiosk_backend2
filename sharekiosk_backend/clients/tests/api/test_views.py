@@ -419,11 +419,15 @@ class TestsCreateClientAPIViewV1:
                 ).exists()
 
             result_data = result["data"][0]
+            # Don't compare read-only fields
             result_data.pop("uuid")
+            result_data.pop("client_id")
             result_data.pop("account_id")
 
             flat_data = serializer.flat_data
+            # Don't compare read-only fields
             flat_data.pop("uuid")
+            flat_data.pop("client_id")
             flat_data.pop("account_id")
 
             assert result_data == flat_data
