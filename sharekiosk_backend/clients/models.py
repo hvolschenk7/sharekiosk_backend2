@@ -1490,7 +1490,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             do_create = self.registry_sync_time is None
 
         # registry_tasks.sync_registry_client_record.send_with_options(
-        #     args=(self.id, broker_registry_id, force_create),
+        #     args=(self.id, broker_registry_id, do_create),
         #     delay=utils.delay_to_market_hours(),
         # )
         registry_tasks.sync_registry_client_record(

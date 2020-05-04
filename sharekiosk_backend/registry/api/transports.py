@@ -114,6 +114,6 @@ class RegistryHTTPTransport(HTTPTransport):
         if encoding is None:
             encoding = "application/x-www-form-urlencoded"
 
-        super().send(
+        return super().send(
             method, url, query_params=query_params, content=content, encoding=encoding
         )

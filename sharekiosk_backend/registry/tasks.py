@@ -16,7 +16,11 @@ from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
 from .api.client import RegistryClient
-from ..registry.api.serializers import AccountSerializerV1, PositionSerializerV1
+from ..registry.api.serializers import (
+    AccountSerializerV1,
+    PositionSerializerV1,
+    TransactionSerializerV1,
+)
 from ..clients.models import Client, CashInstruction
 from ..core.models import ConnectionStatus
 from django.utils.translation import ugettext_lazy as _
@@ -97,8 +101,10 @@ def _save_registry_records(records, serializer_class, max_days=None):
 
             serializer = serializer_class(data=entry)
             try:
-                serializer.instance = serializer_class.objects.get(id=entry["id"])
-            except serializer_class.DoesNotExist:
+                serializer.instance = serializer_class.Meta.model.objects.get(
+                    id=entry["id"]
+                )
+            except serializer_class.Meta.model.DoesNotExist:
                 # Instance does not exists - will result in a 'create' when we call save() later on.
                 pass
 
@@ -295,7 +301,7 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
         if account_ids is None or len(account_ids) == 0:
             logger.info(f"Getting transactions for all '{broker_id}' client(s)...")
             results = api_client.request(
-                "GET", "transactions", params={"authorized_user": broker.exchange_id}
+                "GET", "transactions", params={"firm_id": broker.registry_id}
             )
 
             if results["success"] is not True:
@@ -305,7 +311,9 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
                 )
 
             logger.info(f"Data received, updating database...")
-            count += _save_registry_records(results["data"], max_days=max_days)
+            count += _save_registry_records(
+                results["data"], TransactionSerializerV1, max_days=max_days
+            )
         else:
             logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
             for account_id in account_ids:
@@ -325,7 +333,9 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
                     )
 
                 logger.info(f"Data received, updating database...")
-                count += _save_registry_records(results["data"], max_days=max_days)
+                count += _save_registry_records(
+                    results["data"], TransactionSerializerV1, max_days=max_days
+                )
 
     logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
 
@@ -496,10 +506,9 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
             }
             results = api_client.request("POST", "/security_holders", content=params)
         else:
-            # results = api_client.request(
-            #     "PATCH", f"/security_holders/{client.client_id}", content=params
-            # )
-            results = api_client.request("GET", "accounts")
+            results = api_client.request(
+                "PATCH", f"/security_holders/{client.client_id}", content=params
+            )
 
     if results["success"] is True:
         # Success
