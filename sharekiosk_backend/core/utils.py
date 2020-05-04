@@ -115,7 +115,7 @@ def get_django_tables2_html(context, request, template_name=None):
     Useful for AJAX calls that only need to update the table's content.
 
     :param context: Django context. Must contain a fully initialized 'table' object (either the queryset of results to
-                    display in the table or a tables.TableBase object).
+                    display in the table or a tables.Table object).
     :param request: The request object for rendering the table.
     :param template_name: Optional - can be used to override the tables2 html template that should be used to render
                           the table.
@@ -124,7 +124,7 @@ def get_django_tables2_html(context, request, template_name=None):
     """
     table = context.get("table")
 
-    if isinstance(table, tables.TableBase):
+    if isinstance(table, tables.Table):
         pass
     elif hasattr(table, "model"):
         queryset = table
