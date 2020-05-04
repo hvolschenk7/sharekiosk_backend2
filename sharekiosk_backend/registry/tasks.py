@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime
+from typing import Dict
 
 import dramatiq
 import requests
@@ -360,40 +361,28 @@ def _sync_required(client):
     return True
 
 
-def _validate_registry_links(db_client: Client, registry_client):
-    if (
-        db_client.client_id is None
-        or len(db_client.client_id) == 0
-        or db_client.account_id is None
-        or len(db_client.account_id) == 0
-    ):
-        # Linking a new client, use registry-provided IDs
-        db_client.client_id = registry_client["ClientID"]
-        db_client.account_id = registry_client["Account"]
-        logger.info(
-            f"Creating new broker links for client {db_client}: "
-            f"ClientID {db_client.client_id}, Broker Account # {db_client.account_id}"
+def _validate_registry_links(client: Client, registry_results: Dict):
+    # TODO: Agree with registry to provide 'account_id' for validation in response as well.
+    # See: https://4africa.atlassian.net/servicedesk/customer/portal/11/RGSTR-47
+    # if (
+    #     client.client_id != registry_results["id"]
+    #     or client.account_id != registry_results["account_id"]
+    # ):
+    if client.client_id != registry_results["id"]:
+        raise ValidationError(
+            _(
+                "Registry broker link mismatch detected for client {db_client}:"
+                "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
+                "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
+            ),
+            code="invalid_registry_links",
+            params={
+                "client_db_id": client.client_id,
+                "client_registry_id": registry_results.get("id", None),
+                "broker_acc_id": client.account_id,
+                "registry_acc_id": registry_results.get("account_id", None),
+            },
         )
-    else:
-        # Updating an existing client, expect all numbers to match
-        if (
-            db_client.client_id != registry_client["ClientID"]
-            or db_client.account_id != registry_client["Account"]
-        ):
-            raise ValidationError(
-                _(
-                    "Registry broker link mismatch detected for client {db_client}:"
-                    "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
-                    "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
-                ),
-                code="invalid_registry_links",
-                params={
-                    "client_db_id": db_client.client_id,
-                    "client_registry_id": registry_client["ClientID"],
-                    "broker_acc_id": db_client.account_id,
-                    "registry_acc_id": registry_client["Account"],
-                },
-            )
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
@@ -516,10 +505,15 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
             # Obtain a fresh lock on the client.
             client = Client.objects.select_for_update().get(id=client.id)
             client.registry_sync_time = timezone.now()
-            client.client_id = results["data"]["id"]
+
+            if do_create:
+                # Use the registry-provided client_id.
+                client.client_id = results["data"]["id"]
+
+            _validate_registry_links(client, results["data"])
+
             # Save only specific fields so that we do not change 'modified' timestamp again.
             client.save(update_fields=["client_id", "registry_sync_time"])
-            logger.info(f"Updated registry sync timestamp for client '{client}'.")
 
         logger.info(
             f"Updated registry client record for security holder ID: "
