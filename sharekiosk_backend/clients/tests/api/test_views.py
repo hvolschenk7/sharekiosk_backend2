@@ -420,9 +420,11 @@ class TestsCreateClientAPIViewV1:
 
             result_data = result["data"][0]
             result_data.pop("uuid")
+            result_data.pop("account_id")
 
             flat_data = serializer.flat_data
             flat_data.pop("uuid")
+            flat_data.pop("account_id")
 
             assert result_data == flat_data
 

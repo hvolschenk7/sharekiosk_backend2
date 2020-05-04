@@ -4,10 +4,10 @@ from decimal import Decimal
 from pathlib import Path
 from shutil import copyfile, move
 
-import coreapi
 import dramatiq
 import pytest
 import redis
+from apistar.client import transports
 from django.utils import timezone
 from django.conf import settings
 from django.db import connection
@@ -163,7 +163,7 @@ def dummy_action(*args, **kwargs):
 
 
 def disable_rest_api_actions():
-    coreapi.Client.action = dummy_action
+    transports.HTTPTransport.send = dummy_action
 
 
 def disable_registry_updates():
