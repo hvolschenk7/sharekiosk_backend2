@@ -12,7 +12,7 @@ from sharekiosk_backend.fees.queries import (
     BrokerCommissionQueryset,
     ExchangeFeeQueryset,
     STTQueryset,
-    IPLQueryset
+    IPLQueryset,
 )
 
 
