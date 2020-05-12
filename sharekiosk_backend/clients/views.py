@@ -379,43 +379,43 @@ class ClientTable(tables.Table):
         verbose_name="Name",
         accessor="get_full_name",
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
         linkify=("clients:detail", [A("uuid")]),
     )
 
     identifier = columns.Column(
         verbose_name="ID",
-        accessor="juristic_person.identifier",
+        accessor="juristic_person__identifier",
         order_by=(
-            "juristic_person_individual.identifier",
-            "juristic_person_company.registration_number",
-            "juristic_person_trust.trust_number",
+            "juristic_person_individual__identifier",
+            "juristic_person_company__registration_number",
+            "juristic_person_trust__trust_number",
         ),
     )
 
     phone = columns.Column(
         verbose_name="Cell",
-        accessor="juristic_person.contact.cell_phone",
+        accessor="juristic_person__contact__cell_phone",
         order_by=(
-            "juristic_person_individual.contact.cell_phone",
-            "juristic_person_company.contact.cell_phone",
-            "juristic_person_trust.contact.cell_phone",
+            "juristic_person_individual__contact__cell_phone",
+            "juristic_person_company__contact__cell_phone",
+            "juristic_person_trust__contact__cell_phone",
         ),
     )
 
     email = columns.EmailColumn(
         verbose_name="Email",
-        accessor="juristic_person.contact.email_address",
+        accessor="juristic_person__contact__email_address",
         order_by=(
-            "juristic_person_individual.contact.email_address",
-            "juristic_person_company.contact.email_address",
-            "juristic_person_trust.contact.email_address",
+            "juristic_person_individual__contact__email_address",
+            "juristic_person_company__contact__email_address",
+            "juristic_person_trust__contact__email_address",
         ),
     )
 

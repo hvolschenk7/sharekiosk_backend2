@@ -7,12 +7,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Add support for the new 4AX registry system.
-
-## v1.16.1 (UNRELEASED)
-
-**Enhancements**
-
 - Add Dramatiq actor results and exceptions as extra parameters when logging errors to Sentry.
+- Use '__' as django-tables accessor-separator instead of the deprecated '.' - see: https://django-tables2.readthedocs.io/en/latest/pages/CHANGELOG.html#id4
 
 **Fixes**
 - Fixed error where market order status didn't render correctly (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))

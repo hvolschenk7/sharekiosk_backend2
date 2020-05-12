@@ -15,21 +15,21 @@ class CashInstructionTable(tables.Table):
         verbose_name=_("Name"),
         accessor=A("client"),
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
-        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
+        linkify=("clients:cash_instruction_client_list", [A("client__uuid")]),
     )
 
     status_message = columns.Column(
         verbose_name=_("Message"), accessor="status_message"
     )
 
-    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
+    created_by = columns.Column(linkify=("users:detail", [A("created_by__uuid")]))
 
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -126,20 +126,20 @@ class MarketOrderTable(tables.Table):
         verbose_name=_("Name"),
         accessor=A("client"),
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
-        linkify=("clients:market_order_client_list", [A("client.uuid")]),
+        linkify=("clients:market_order_client_list", [A("client__uuid")]),
     )
 
     security = columns.Column(
         verbose_name=_("Security"),
-        accessor=A("security.name"),
-        order_by=A("security.name"),
+        accessor=A("security__name"),
+        order_by=A("security__name"),
     )
 
     quantity_filled = columns.Column(verbose_name=_("Filled"))
@@ -152,7 +152,7 @@ class MarketOrderTable(tables.Table):
 
     status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 
-    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
+    created_by = columns.Column(linkify=("users:detail", [A("created_by__uuid")]))
 
     transact_time = columns.DateColumn(format="D, N j, Y, G:i")
 
