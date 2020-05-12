@@ -83,7 +83,7 @@ class CashInstructionTable(tables.Table):
 
     def render_status(self, value):
         return format_html(
-            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} '"
             f"data-toggle='tooltip'></span>{{}}</span>",
             value,
         )
@@ -217,7 +217,7 @@ class MarketOrderTable(tables.Table):
 
     def render_status(self, value):
         return format_html(
-            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} '"
             f"data-toggle='tooltip'></span>{{}}</span>",
             value,
         )

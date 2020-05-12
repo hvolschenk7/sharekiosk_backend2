@@ -34,7 +34,7 @@ from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
-from sharekiosk_backend.market.models import Security, FIXOrderMixin
+from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend import clickatell
 from sharekiosk_backend.registry.models import Holdings, Transaction
 from sharekiosk_backend.core import utils
@@ -1904,7 +1904,7 @@ class CashInstruction(AuditedModel):
         )
 
 
-class MarketOrder(FIXOrderMixin, AuditedModel):
+class MarketOrder(FIXOrderBase, AuditedModel):
     STATUS_CHOICES = (
         Choices(
             ("b", "booked", _("Booked")),
@@ -1914,7 +1914,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ("s", "submitted", _("Submitted")),
             ("f", "failed", _("Failed")),
         )
-        + FIXOrderMixin.STATUS_CHOICES
+        + FIXOrderBase.STATUS_CHOICES
     )
 
     GOOD_TILL_DATE_CHOICES = Choices(
@@ -2207,12 +2207,12 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             return message
 
     def get_good_till_date_display(self) -> str:
-        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+        if self.time_in_force == MarketOrder.TIME_IN_FORCE_CHOICES.day:
             # GOOD_TILL_DATE_CHOICES and TIME_IN_FORCE_CHOICES just happen to be equivalent for
             # orders that are only good for one day - use this coincidence to lookup the display value
             return self.GOOD_TILL_DATE_CHOICES[self.time_in_force]
 
-        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+        elif self.time_in_force == MarketOrder.TIME_IN_FORCE_CHOICES.till_date:
             # Need to determine the number of days that the order is valid for in order to determine
             # which 'good till date' option was used to create the order.
             try:
@@ -2365,6 +2365,11 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             pass
 
         self._validate_order()
+
+    # Override get_status_display to correctly use MarketOrder.STATUS_CHOICES
+    # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+    def get_status_display(self):
+        return MarketOrder.STATUS_CHOICES[self.status]
 
     def _validate_order(self):
         self._check_sell_does_not_exceed_holdings()

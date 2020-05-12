@@ -1471,6 +1471,15 @@ class TestMarketOrder:
         assert order.status == MarketOrder.STATUS_CHOICES.pending_cancel
         assert order.transact_time == transact_time
 
+    def test_status_display_django_2_2_regression_236(self):
+        # https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+        order = MarketOrderFactory.build(status=MarketOrder.STATUS_CHOICES.booked)
+
+        assert (
+            order.get_status_display()
+            == MarketOrder.STATUS_CHOICES[MarketOrder.STATUS_CHOICES.booked]
+        )
+
     def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         with pytest.raises(ValidationError):
             proto_client_company = CompanyClientFactory.create()

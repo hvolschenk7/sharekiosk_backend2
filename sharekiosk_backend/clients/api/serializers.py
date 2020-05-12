@@ -27,7 +27,6 @@ from sharekiosk_backend.clients.views import (
 from sharekiosk_backend.core.forms import NestedModelForm
 from sharekiosk_backend.core.utils import rec_merge
 from sharekiosk_backend.core.validators import isdigit
-from sharekiosk_backend.market.models import FIXOrderMixin
 from ...clients import models
 from ...clients.models import (
     JuristicPersonMixin,
@@ -1020,9 +1019,9 @@ class MarketOrderSerializerV1(
             )
             == MarketOrder.GOOD_TILL_DATE_CHOICES.day
         ):
-            ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.day
+            ret["time_in_force"] = MarketOrder.TIME_IN_FORCE_CHOICES.day
         else:
-            ret["time_in_force"] = FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date
+            ret["time_in_force"] = MarketOrder.TIME_IN_FORCE_CHOICES.till_date
 
         ret["expire_date"] = (
             timezone.now() + datetime.timedelta(days=int(ret["good_till_date"]))

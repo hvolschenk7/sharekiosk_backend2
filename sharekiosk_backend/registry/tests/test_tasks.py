@@ -77,7 +77,7 @@ def test_validate_registry_links_success(security_holders_response_success):
 
 
 def test_validate_registry_links_wrong_client_id_raises_exception(
-    security_holders_response_success
+    security_holders_response_success,
 ):
     client = IndividualClientFactory.create(client_id="456")
 
@@ -91,7 +91,7 @@ def test_validate_registry_links_wrong_client_id_raises_exception(
 # TODO: Activate test case once registry API has been enhanced
 @pytest.mark.skip("Need registry API to return 'account_id' as part of response.")
 def test_validate_registry_links_wrong_account_id_raises_exception(
-    security_holders_response_success
+    security_holders_response_success,
 ):
     client = IndividualClientFactory.create(client_id="123")
 
@@ -103,7 +103,7 @@ def test_validate_registry_links_wrong_account_id_raises_exception(
 
 
 def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
-    security_holders_response_success
+    security_holders_response_success,
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -137,7 +137,7 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
 
 
 def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
-    security_holders_response_success
+    security_holders_response_success,
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
