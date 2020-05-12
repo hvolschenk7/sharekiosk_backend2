@@ -652,7 +652,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         return f"{self.security.name} ({self.get_entry_type_display()})"
 
 
-class FIXOrderMixin(FIXMessageMixin, models.Model):
+class FIXOrderBase(FIXMessageMixin, models.Model):
     """
     Abstract base class for order-related FIX messages.
 

@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.market.models import FIXOrderMixin
+from sharekiosk_backend.market.models import FIXOrderBase
 
 
 def calc_fee_estimate(
@@ -43,7 +43,7 @@ def calc_fee_estimate(
 
     stt = (
         utils.round_decimal(STT.objects.calc_stt(trade_value))
-        if side == FIXOrderMixin.SIDE_CHOICES.buy
+        if side == FIXOrderBase.SIDE_CHOICES.buy
         else Decimal(0.00)
     )
 
