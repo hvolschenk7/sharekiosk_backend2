@@ -35,7 +35,7 @@ from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderMixin
-from sharekiosk_backend import registry, clickatell
+from sharekiosk_backend import clickatell
 from sharekiosk_backend.registry.models import Holdings, Transaction
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
@@ -520,7 +520,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
                     ),
                     code="not_authorised",
                 )
-        elif self.pk is None and self.fica_compliant:
+        elif self._state.adding and self.fica_compliant:
             # Check if FICA compliance is being set on the first save.
 
             raise ValidationError(
@@ -1028,13 +1028,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text=_("The user account that this account is linked to."),
     )
 
+    # Legacy field: a 10-digit account_id used to be assigned by the 4AX registry whenever a new client account was
+    # linked to an authorised user (i.e. broker). Since switching to the new registry system in mid 2020 brokers are
+    # expected to assign an account_id themselves. We just replicate the value of Client.uuid into Client.account_id
+    # for this purpose when the instance is created. We cannot remove this field as there are many old client records
+    # that have non-UUID account_id's.
     account_id = models.CharField(
         _("registry broker account number"),
         unique=True,
-        max_length=10,
+        max_length=32,
         blank=True,
         null=True,
-        validators=[isdigit],
         db_index=True,
         help_text=_(
             "The unique broker account identifier that was assigned by the registry."
@@ -1371,7 +1375,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     ),
                     code="not_authorised",
                 )
-        elif self.pk is None and self.registry_sync_active:
+        elif self._state.adding and self.registry_sync_active:
             # Check if attempt is being made to enable registry syncing on the first save.
             raise ValidationError(
                 _(
@@ -1416,13 +1420,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 params={"person": self},
             )
 
-        new_client_registration = self.pk is None
-        new_backend_registration = (
-            new_client_registration and self.channel != self.CHANNEL_CHOICES.W
-        )
+        is_new_client = self._state.adding is True
+        is_created_on_backend = is_new_client and self.channel != self.CHANNEL_CHOICES.W
 
-        if new_client_registration is True:
-            # Pre-save: ensure user info is up to date
+        if is_new_client is True:
+            # Pre-save: set account_id and ensure that user info is up to date
+            self.account_id = self.uuid.hex
             self._update_user_name_info()
 
         super().save(
@@ -1432,12 +1435,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             update_fields=update_fields,
         )
 
-        if new_client_registration is True:
+        if is_new_client is True:
             # Post save: send notification emails
             self._send_confirmation_email()
             self._send_team_new_account_notification()
 
-        if new_backend_registration is True:
+        if is_created_on_backend is True:
             # Post-processing for new backend client registration
             self._send_initial_password()
 
@@ -1455,7 +1458,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Account just activated!
             self._send_account_activation_email()
 
-        self._update_registry_client_record()
+        if self.registry_sync_active:
+            # Also sync the registry record, but only after a successful commit.
+            transaction.on_commit(self._update_registry_client_record)
 
     def _send_initial_password(self):
         password = Faker().word(ext_word_list=None)
@@ -1470,16 +1475,23 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             f"{broker.support_phone} for assistance.",
         )
 
-    def _update_registry_client_record(self):
+    def _update_registry_client_record(self, do_create: bool = None):
         """
         Update the registry whenever a model is saved.
         """
+        from sharekiosk_backend.registry import tasks as registry_tasks
+
         broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
             schema_name=db_connection.schema_name
         )
 
-        registry.tasks.update_registry_client_record.send_with_options(
-            args=(self.id, broker_registry_id), delay=utils.delay_to_market_hours()
+        if do_create is None:
+            # Check if this client record has been synced before.
+            do_create = self.registry_sync_time is None
+
+        registry_tasks.sync_registry_client_record.send_with_options(
+            args=(self.id, broker_registry_id, do_create),
+            delay=utils.delay_to_market_hours(),
         )
 
     def _update_user_name_info(self):
@@ -1842,7 +1854,7 @@ class CashInstruction(AuditedModel):
     ):
         self._set_amount_sign()
 
-        if self.pk is None and self.status_message in EMPTY_VALUES:
+        if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
             self.status_message = _("Instruction received")
 
@@ -1887,7 +1899,7 @@ class CashInstruction(AuditedModel):
 
     def __str__(self):
         return (
-            f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} "
+            f"{self.id}: {self.get_instruction_type_display()} {utils.render_value(self.amount)} "
             f"for {self.client.get_full_name()}."
         )
 

@@ -773,16 +773,6 @@ class TestClientModel:
             f"{proto_client_individual.juristic_person_individual.get_full_name()}"
         )
 
-    def test_string_representation_fallback(self):
-        proto_client_individual = IndividualClientFactory.create(account_id=None)
-        proto_client_individual.juristic_person_individual.contact.first_name = None
-        proto_client_individual.juristic_person_individual.contact.last_name = None
-
-        assert (
-            str(proto_client_individual)
-            == f"(Unlinked) - {JuristicPersonModel.DEFAULT_NAME}"
-        )
-
     def test_string_representation_fallback_not_saved(self):
         proto_client_individual = IndividualClientFactory.build(account_id=None)
         proto_client_individual.juristic_person_individual.contact.first_name = None
@@ -868,6 +858,11 @@ class TestClientModel:
             proto_client_company.dwt_percentage = 20
 
             proto_client_company.save()
+
+    def test_save_copies_uuid_to_account_id_field(self):
+        proto_client_individual = IndividualClientFactory.create(account_id=None)
+
+        assert proto_client_individual.account_id == proto_client_individual.uuid.hex
 
     def test_new_client_registration_updates_user_info(self):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
@@ -1074,7 +1069,7 @@ class TestClientModel:
         )
 
     def test_registry_cash_available_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.build()
+        proto_client_company = CompanyClientFactory.create()
         HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,
@@ -1085,7 +1080,7 @@ class TestClientModel:
         )
 
     def test_registry_cash_balance_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.build()
+        proto_client_company = CompanyClientFactory.create()
         HoldingsFactory.create(
             account_id=proto_client_company.account_id,
             symbol=Holdings.CASH_SYMBOL,

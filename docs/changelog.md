@@ -2,6 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v2.0.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for the new 4AX registry system.
+
 ## v1.16.1 (UNRELEASED)
 
 **Enhancements**

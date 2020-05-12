@@ -1,12 +1,66 @@
-from sharekiosk_backend.core.api.serializers import (
-    UpdateOrCreateSerializer,
-    MappedFieldsSerializerMixin,
-)
+from rest_framework import serializers
+
+from sharekiosk_backend.core.api.serializers import MappedFieldsSerializerMixin
 from sharekiosk_backend.registry.utils import get_datetime_from_registry_date_string
-from ...registry.models import Holdings, Transaction
+from sharekiosk_backend.registry.models import Holdings, Transaction, Account, Position
 
 
-class HoldingsSerializerV1(MappedFieldsSerializerMixin, UpdateOrCreateSerializer):
+class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+    """
+    Serializer for converting account information received from the 4AX registry to the internal 'Account' model
+    format.
+    """
+
+    class Meta:
+        model = Account
+        fields = (
+            "id",
+            "client_id",
+            "broker_id",
+            "last_update_time",
+            "status",
+            "balance",
+            "available_cash",
+            "locked_cash",
+        )
+
+        field_mappings = {
+            "client_id": "security_holder_id",
+            "broker_id": "firm_id",
+            "last_update_time": "update_ts",
+        }
+
+
+class PositionSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+    """
+    Serializer for converting account information received from the 4AX registry to the internal 'Position' model
+    format.
+    """
+
+    class Meta:
+        model = Position
+        fields = (
+            "account_id",
+            "symbol",
+            "security_id",
+            "last_update_time",
+            "balance",
+            "available_qty",
+            "locked_qty",
+            "value",
+            "avg_price",
+        )
+
+        field_mappings = {
+            "last_update_time": "update_ts",
+            "balance": "qty",
+            "available_qty": "available_quantity",
+            "locked_qty": "locked_quantity",
+            "avg_price": "average_price",
+        }
+
+
+class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
     Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
     format.
@@ -55,7 +109,7 @@ class HoldingsSerializerV1(MappedFieldsSerializerMixin, UpdateOrCreateSerializer
         return super()._to_internal_value_pre(ret)
 
 
-class HoldingsSerializerV2(UpdateOrCreateSerializer):
+class HoldingsSerializerV2(serializers.ModelSerializer):
     """
     Version 2 of the Holdings serializer - outputs JSON in the same format as stored internally in for the 'Holdings'
     model.
@@ -80,7 +134,7 @@ class HoldingsSerializerV2(UpdateOrCreateSerializer):
         )
 
 
-class TransactionSerializerV1(MappedFieldsSerializerMixin, UpdateOrCreateSerializer):
+class TransactionSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
     Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
     format.

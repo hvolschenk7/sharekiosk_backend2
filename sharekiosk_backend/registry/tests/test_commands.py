@@ -8,20 +8,9 @@ from django.db import connection
 from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
 
 
-class TestPullHoldings:
-    @pytest.mark.skip("Test cases do not currently include a 'public' tenant")
-    def test_pull_holdings_default_broker(self, get_holdings_sample):
-        with mock.patch(
-            "sharekiosk_backend.registry.tasks.coreapi.Client.action",
-            autospec=True,
-            return_value=get_holdings_sample,
-        ):
-            IndividualClientFactory.create(account_id="3724631")
-
-            out = StringIO()
-            call_command("pull_holdings", stdout=out)
-            assert out.getvalue() == "Registry task completed successfully!\n"
-
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
+class TestGetPositions:
     def test_pull_holdings_by_account_id(self, get_holdings_sample):
         with mock.patch(
             "sharekiosk_backend.registry.tasks.coreapi.Client.action",
@@ -69,6 +58,8 @@ class TestPullHoldings:
             assert out.getvalue() == "No records found for the inputs provided!\n"
 
 
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
 class TestGetTransactions:
     @pytest.mark.skip("Test cases do not currently include a 'public' tenant")
     def test_get_transactions_all_existing(self, get_transactions_sample):

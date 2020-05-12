@@ -501,12 +501,11 @@ class ClientAutoCompleteView(
     def get_queryset(self):
         qs = Client.objects.none()
         if self.q:
-            if self.q.isdigit():
-                # Should be an account ID number - try that first as query is a lot less expensive.
-                qs = Client.objects.filter(account_id__istartswith=self.q)
+            # Try searching by account_id first as the query is a lot less expensive.
+            qs = Client.objects.filter(account_id__istartswith=self.q)
 
-                if len(qs) > 0:
-                    return qs
+            if len(qs) > 0:
+                return qs
 
             queries = [
                 Q(juristic_person_individual__contact__first_name__istartswith=self.q),

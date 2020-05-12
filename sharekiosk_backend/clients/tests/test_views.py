@@ -752,10 +752,10 @@ class TestClientAutoCompleteView:
     def test_get_queryset_account_id(self):
         test_view = ClientAutoCompleteView()
 
-        company = CompanyClientFactory.create(account_id=12345)
+        company = CompanyClientFactory.create()
         CompanyClientFactory.create_batch(5)
 
-        test_view.q = "123"  # Test first name
+        test_view.q = company.account_id[:3]  # Test first name
         assert (
             list(test_view.get_queryset())[0]
             .get_full_name()

@@ -1,6 +1,8 @@
 from collections import OrderedDict
+from unittest import mock
 
 import pytest
+import requests
 
 
 @pytest.fixture
@@ -93,24 +95,16 @@ def get_transactions_sample():
 
 
 @pytest.fixture
-def create_update_client_success():
-    return OrderedDict(
-        [
-            (
-                "Client",
-                OrderedDict(
-                    [
-                        ("ClientID", "1143189"),
-                        ("Account", "3759143"),
-                        ("BrokerID", "A_TRADE"),
-                    ]
-                ),
-            ),
-            ("ResponseId", 8601),
-            ("Result", 1),
-            ("Reason", None),
-        ]
+def security_holders_response_success():
+    mock_response = mock.Mock(spec=requests.Response)
+    mock_response.content = '{"success":true,"data":{"country_of_domicile_code":"ZA","id":"123","investor_type":0,"corporation_type":0,"title":0,"first_name":"John","surname":"Doe","id_type":1,"email":"john.doen@nowhere.com","status":0,"corporation_name":"","date_of_birth":"1977-03-17","gender":0,"id_number":"7703175014085","tax_number":"None","tax_rate":20,"cell_phone_number":"+27831234567","residential_address":"Some street","residential_address_city":"Some city","ward":"Some province","postal_address":"Some PO Box","postal_address_city":"Some city","postal_code":"0095","nationality":"ZA","country_of_domicile":197,"communication_preference":0,"bank_name":"","branch_code":"","branch_name":"","account_name":"","account_type":"","account_number":"","wauc":0,"dwt_exempt_code":"","dwt_override_percent":20,"receive_announcements_preference":0,"fica_status":false,"created_by":"DEMO_BROKER"},"status":200,"url":"/security_holders"}'.encode(  # noqa E502
+        "UTF-8"
     )
+    mock_response.status_code = 200
+    mock_response.reason = "OK"
+    mock_response.headers = {"content-type": "application/json"}
+
+    return mock_response
 
 
 @pytest.fixture

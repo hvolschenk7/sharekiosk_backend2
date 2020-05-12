@@ -1,10 +1,8 @@
-from collections import OrderedDict
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from shutil import copyfile, move
 
-import coreapi
 import dramatiq
 import pytest
 import redis
@@ -86,9 +84,6 @@ def global_setup(request):
     # Don't try to throttle email sending
     disable_email_throttling()
 
-    # Don't perform any REST API calls
-    disable_rest_api_actions()
-
     # Don't try to update registry client records
     disable_registry_updates()
 
@@ -137,33 +132,6 @@ def disable_email_throttling():
     user_tasks.EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
         backend, "email-mutex", limit=999, window=1
     )
-
-
-def dummy_action(*args, **kwargs):
-    """
-    Just returns an empty action response stub
-    """
-    return OrderedDict(
-        [
-            (
-                "DummyAction",
-                OrderedDict(
-                    [
-                        ("DummyProperty1", "DummyValue1"),
-                        ("DummyProperty2", "DummyValue2"),
-                        ("DummyProperty3", "DummyValue3"),
-                    ]
-                ),
-            ),
-            ("ResponseId", 1),
-            ("Result", 1),
-            ("Reason", None),
-        ]
-    )
-
-
-def disable_rest_api_actions():
-    coreapi.Client.action = dummy_action
 
 
 def disable_registry_updates():

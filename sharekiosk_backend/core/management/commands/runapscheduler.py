@@ -28,13 +28,11 @@ def check_oms_connection_job():
 
 
 def pull_holdings_job():
-    registry_tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"})
+    registry_tasks.get_positions.send_with_options()
 
 
 def get_transactions_job():
-    registry_tasks.get_transactions.send_with_options(
-        kwargs={"broker_id": "A_TRADE", "max_days": 365}
-    )
+    registry_tasks.get_transactions.send_with_options(kwargs={"max_days": 365})
 
 
 def weekly_jobs():

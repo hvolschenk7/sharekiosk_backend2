@@ -13,7 +13,7 @@ from sharekiosk_backend.fees.tests.factories import (
     BrokerCommissionFactory,
     ExchangeFeeFactory,
     STTFactory,
-    IPLFactory
+    IPLFactory,
 )
 
 

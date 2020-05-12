@@ -368,14 +368,12 @@ class ClientForm(NestedModelForm):
 
         current_user = get_current_authenticated_user()
 
-        for approve_client_perm_fields in [
-            "client_id",
-            "account_id",
-            "registry_sync_active",
-        ]:
-            self.fields[approve_client_perm_fields].disabled = (
-                current_user and not current_user.has_perm("clients.approve_client")
-            )
+        # Disable system-assigned fields
+        self.fields["client_id"].disabled = True
+        self.fields["account_id"].disabled = True
+        self.fields["registry_sync_active"].disabled = (
+            current_user and not current_user.has_perm("clients.approve_client")
+        )
 
     def clean_start(self):
         instance = getattr(self, "instance", None)

@@ -81,6 +81,22 @@ class TestHoldingsListView:
             last_update_time=now - timedelta(days=2),
         )
 
+        # Match expected ordering
+        if client_x.account_id < client_y.account_id:
+            expected_rows = [
+                f"{client_y.account_id} {security_y.symbol}",
+                f"{client_y.account_id} {cash_y.symbol}",
+                f"{client_x.account_id} {security_x.symbol}",
+                f"{client_x.account_id} {cash_x.symbol}",
+            ]
+        else:
+            expected_rows = [
+                f"{client_x.account_id} {security_x.symbol}",
+                f"{client_x.account_id} {cash_x.symbol}",
+                f"{client_y.account_id} {security_y.symbol}",
+                f"{client_y.account_id} {cash_y.symbol}",
+            ]
+
         admin_browser.get(f"{live_server.url}/registry/holdings/")
         with wait_for_ajax(admin_browser, timeout=5):
             # We have at least two AJAX calls on this page (including one to check registry connection)
@@ -91,18 +107,9 @@ class TestHoldingsListView:
                 )
                 table_rows = table.find_elements_by_tag_name("tr")
 
-                assert table_rows[1].text.startswith(
-                    f"{client_y.account_id} {security_y.symbol}"
-                )
-                assert table_rows[2].text.startswith(
-                    f"{client_y.account_id} {cash_y.symbol}"
-                )
-                assert table_rows[3].text.startswith(
-                    f"{client_x.account_id} {security_x.symbol}"
-                )
-                assert table_rows[4].text.startswith(
-                    f"{client_x.account_id} {cash_x.symbol}"
-                )
+                for idx, expected_row in enumerate(expected_rows):
+                    # Skip over header
+                    assert table_rows[idx + 1].text.startswith(expected_row)
 
 
 class TestTransactionsListView:

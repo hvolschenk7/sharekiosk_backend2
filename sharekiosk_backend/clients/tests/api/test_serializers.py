@@ -821,7 +821,7 @@ class TestClientSerializerV1:
             flat_data_2 = serializer.flat_data
 
             # These fields will never match
-            exclude = ["uuid", "portalPassword"]
+            exclude = ["uuid", "client_id", "account_id", "portalPassword"]
 
             # Make sure fields are identical
             fields_to_compare = set(flat_data_1.keys()).intersection(

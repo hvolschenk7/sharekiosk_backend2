@@ -1,3 +1,4 @@
+import json
 from unittest import mock
 
 import pytest
@@ -15,6 +16,8 @@ from ...clients.tests.factories import IndividualClientFactory, CashInstructionF
 from ...registry import tasks
 
 
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
 def test_save_registry_records(get_holdings_sample):
     client_count = tasks._save_registry_records(
         get_holdings_sample, HoldingsSerializerV1
@@ -24,7 +27,9 @@ def test_save_registry_records(get_holdings_sample):
     assert Holdings.objects.all().count() == 3
 
 
-def test_pull_holdings(get_holdings_sample):
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
+def test_get_positions(get_holdings_sample):
     with mock.patch(
         "sharekiosk_backend.registry.tasks.coreapi.Client.action",
         autospec=True,
@@ -59,97 +64,113 @@ def test_sync_required_already_synced():
     assert tasks._sync_required(client) is False
 
 
-def test_validate_registry_links_new_client(create_update_client_success):
-    client = IndividualClientFactory.create(client_id=None, account_id=None)
-    registry_client = create_update_client_success["Client"]
+def test_validate_registry_links_success(security_holders_response_success):
+    client = IndividualClientFactory.create(client_id="123")
 
-    tasks._validate_registry_links(client, registry_client)
+    results = json.loads(security_holders_response_success.content)
+    results["account_id"] = client.account_id
 
-    assert client.client_id == registry_client["ClientID"]
-    assert client.account_id == registry_client["Account"]
-
-
-def test_validate_registry_links_existing_client(create_update_client_success):
-    registry_client = create_update_client_success["Client"]
-    client = IndividualClientFactory.create(
-        client_id=registry_client["ClientID"], account_id=registry_client["Account"]
-    )
-
-    tasks._validate_registry_links(client, registry_client)
-
-    assert client.client_id == registry_client["ClientID"]
-    assert client.account_id == registry_client["Account"]
+    try:
+        tasks._validate_registry_links(client, results["data"])
+    except ValidationError:
+        pytest.fail(f"_validate_registry_links raised an unexpected exception")
 
 
-def test_validate_registry_links_existing_client_mismatch(create_update_client_success):
+def test_validate_registry_links_wrong_client_id_raises_exception(
+    security_holders_response_success
+):
+    client = IndividualClientFactory.create(client_id="456")
+
+    results = json.loads(security_holders_response_success.content)
+    results["account_id"] = client.account_id
+
     with pytest.raises(ValidationError):
-        registry_client = create_update_client_success["Client"]
-        client = IndividualClientFactory.create(
-            client_id="123456", account_id=registry_client["Account"]
-        )
-
-        tasks._validate_registry_links(client, registry_client)
+        tasks._validate_registry_links(client, results["data"])
 
 
-def test_update_registry_client_record_first_sync(create_update_client_success):
+# TODO: Activate test case once registry API has been enhanced
+@pytest.mark.skip("Need registry API to return 'account_id' as part of response.")
+def test_validate_registry_links_wrong_account_id_raises_exception(
+    security_holders_response_success
+):
+    client = IndividualClientFactory.create(client_id="123")
+
+    results = json.loads(security_holders_response_success.content)
+    results["account_id"] = "456"
+
+    with pytest.raises(ValidationError):
+        tasks._validate_registry_links(client, results["data"])
+
+
+def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
+    security_holders_response_success
+):
     with mock.patch(
-        "sharekiosk_backend.registry.tasks.coreapi.Client.action",
-        autospec=True,
-        return_value=create_update_client_success,
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
     ):
-        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
-            registry_client = create_update_client_success["Client"]
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=security_holders_response_success,
+        ):
+            with mock.patch.object(
+                auth.get_user_model(), "has_perm", return_value=True
+            ):
 
-            # New client that has never been synced.
-            client = IndividualClientFactory.create(
-                client_id=None, account_id=None, registry_sync_active=True
-            )
+                # New client that has never been synced.
+                client = IndividualClientFactory.create(
+                    client_id=None, registry_sync_active=True
+                )
 
-            assert client.client_id is None
-            assert client.account_id is None
-            assert client.registry_sync_time is None
+                assert client.client_id is None
+                assert client.registry_sync_time is None
 
-            tasks.update_registry_client_record(
-                client.id, connection.tenant.registry_id
-            )
+                tasks.sync_registry_client_record(
+                    client.id, connection.tenant.registry_id, do_create=True
+                )
 
-            client.refresh_from_db()
+                client.refresh_from_db()
 
-            assert client.client_id == registry_client["ClientID"]
-            assert client.account_id == registry_client["Account"]
-            assert client.registry_sync_time is not None
-            assert client.has_been_synced is True
+                assert client.client_id == "123"
+                assert client.registry_sync_time is not None
+                assert client.has_been_synced is True
 
 
-def test_update_registry_client_record_subsequent_sync(create_update_client_success):
+def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
+    security_holders_response_success
+):
     with mock.patch(
-        "sharekiosk_backend.registry.tasks.coreapi.Client.action",
-        autospec=True,
-        return_value=create_update_client_success,
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
     ):
-        with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=security_holders_response_success,
+        ):
+            with mock.patch.object(
+                auth.get_user_model(), "has_perm", return_value=True
+            ):
 
-            registry_client = create_update_client_success["Client"]
+                sync_time = timezone.now()
 
-            sync_time = timezone.now()
+                # Existing client that needs to be synced.
+                client = IndividualClientFactory.create(
+                    client_id="123",
+                    registry_sync_active=True,
+                    registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
+                )
 
-            # Existing client that needs to be synced.
-            client = IndividualClientFactory.create(
-                client_id=registry_client["ClientID"],
-                account_id=registry_client["Account"],
-                registry_sync_active=True,
-                registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
-            )
+                tasks.sync_registry_client_record(
+                    client.id, connection.tenant.registry_id
+                )
 
-            tasks.update_registry_client_record(
-                client.id, connection.tenant.registry_id
-            )
+                client.refresh_from_db()
 
-            client.refresh_from_db()
-
-            assert client.registry_sync_time > sync_time
+                assert client.registry_sync_time > sync_time
 
 
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
 def test_submit_cash_instruction_success_sets_status_and_message(
     proto_client_individual_with_holdings, cash_instruction_withdrawal_success
 ):
@@ -176,6 +197,8 @@ def test_submit_cash_instruction_success_sets_status_and_message(
         assert "Successfully processed by registry" in instruction.status_message
 
 
+# TODO: Implement test case once sample response from server is available.
+@pytest.mark.skip("Need sample response from registry server for tests")
 def test_submit_cash_instruction_fail_sets_status_and_message(
     proto_client_individual_with_holdings, cash_instruction_withdrawal_failure
 ):
