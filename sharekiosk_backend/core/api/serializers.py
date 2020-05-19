@@ -591,7 +591,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         return field_data
 
 
-class ConnectionStatusSerializerV1(serializers.ModelSerializer):
+class ConnectionStatusSerializerV2(serializers.ModelSerializer):
     class Meta:
         model = ConnectionStatus
         fields = ("host", "port", "status", "exception", "traceback", "modified")
@@ -612,5 +612,25 @@ class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
                 self.fields.fields.get(k, None), Serializer
             ):
                 ret[k] = ""
+
+        return ret
+
+
+class DeleteNoneSerializerMixin(DataProcessingSerializerMixin):
+    """
+    Deletes all 'None' fields when converting to representation format - useful if 'None' values should be treated
+    as optional input parameters to REST API calls.
+    """
+
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
+
+        for k, v in {**ret}.items():
+            # Don't set nested fields to ''. This ensures that we don't end up with
+            # empty parent nodes where they should actually be omitted entirely.
+            if v is None and not isinstance(
+                self.fields.fields.get(k, None), Serializer
+            ):
+                del ret[k]
 
         return ret

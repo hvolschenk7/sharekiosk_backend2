@@ -3,11 +3,11 @@ from rest_framework.generics import RetrieveAPIView, get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 
-from .serializers import ConnectionStatusSerializerV1
+from .serializers import ConnectionStatusSerializerV2
 from ..models import ConnectionStatus
 
 
-class ConnectionStatusAPIViewV1(RetrieveAPIView):
+class ConnectionStatusAPIViewV2(RetrieveAPIView):
 
     host = None
     port = None
@@ -15,7 +15,7 @@ class ConnectionStatusAPIViewV1(RetrieveAPIView):
     permission_classes = (IsAuthenticated,)
 
     renderer_classes = (JSONRenderer,)
-    serializer_class = ConnectionStatusSerializerV1
+    serializer_class = ConnectionStatusSerializerV2
 
     def get_object(self):
         if self.host is None or self.port is None:
