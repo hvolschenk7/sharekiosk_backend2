@@ -161,7 +161,7 @@ def test_update_market_depth_new_creates_new_depth():
         fields["position_no"] = idx
         tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, fields)
 
-    assert MarketDataEntry.objects.all().count() == 3
+    assert MarketDataEntry.objects.count() == 3
     MarketDataEntry.objects.all().delete()
 
 
@@ -189,7 +189,7 @@ def test_update_market_depth_new_insert_entry(position_no):
 
     tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, insert_field)
 
-    assert MarketDataEntry.objects.all().count() == 4
+    assert MarketDataEntry.objects.count() == 4
     assert MarketDataEntry.objects.get(
         position_no=position_no
     ).price == utils.round_decimal(insert_field["price"])
@@ -221,7 +221,7 @@ def test_update_market_depth_delete_entry(position_no):
 
     tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.delete, del_field)
 
-    assert MarketDataEntry.objects.all().count() == 2
+    assert MarketDataEntry.objects.count() == 2
 
     offset = 1 if position_no == 2 else 0
 
@@ -258,7 +258,7 @@ def test_update_market_depth_change_entry(position_no):
         MarketDataEntry.UPDATE_ACTION_CHOICES.change, change_field
     )
 
-    assert MarketDataEntry.objects.all().count() == 3
+    assert MarketDataEntry.objects.count() == 3
     assert MarketDataEntry.objects.get(
         position_no=position_no
     ).price == utils.round_decimal(Decimal(99.99))

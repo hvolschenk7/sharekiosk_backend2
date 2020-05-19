@@ -186,7 +186,7 @@ holdings_detail_view_v2 = HoldingsDetailAPIViewV2.as_view()
 
 class TransactionsAPIViewV2(RegistryListView):
     """
-    Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
+    Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
     serializer.
     """
 

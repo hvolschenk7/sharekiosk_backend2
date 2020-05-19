@@ -4,9 +4,9 @@ from decimal import Decimal
 from faker import Faker
 
 from sharekiosk_backend.market.api.views import (
-    SecurityListAPIViewV1,
-    MarketDataListAPIViewV1,
-    SecurityOverviewAPIViewV1,
+    SecurityListAPIViewV2,
+    MarketDataListAPIViewV2,
+    SecurityOverviewAPIViewV2,
 )
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.market.tests.factories import (
@@ -15,13 +15,13 @@ from sharekiosk_backend.market.tests.factories import (
 )
 
 
-class TestSecurityListAPIViewV1:
+class TestSecurityListAPIViewV2:
     def test_get_404(self, api_rf):
         # Ensure that there are no securities left over from previous tests
         Security.objects.all().delete()
-        request = api_rf.get(f"/api/v1/securities/")
+        request = api_rf.get(f"/api/v2/securities/")
 
-        response = SecurityListAPIViewV1.as_view()(request)
+        response = SecurityListAPIViewV2.as_view()(request)
 
         assert response.status_code == 404
         assert response.data["success"] is False
@@ -32,9 +32,9 @@ class TestSecurityListAPIViewV1:
         Security.objects.all().delete()
 
         SecurityFactory.create_batch(3)
-        request = api_rf.get(f"/api/v1/securities/")
+        request = api_rf.get(f"/api/v2/securities/")
 
-        response = SecurityListAPIViewV1.as_view()(request)
+        response = SecurityListAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -43,12 +43,12 @@ class TestSecurityListAPIViewV1:
         assert len(content["data"]) == 3
 
 
-class TestMarketDataListAPIViewV1:
+class TestMarketDataListAPIViewV2:
     def test_get_404_security_not_found(self, api_rf):
         security_id = Faker().pystr(max_chars=20)
-        request = api_rf.get(f"/api/v1/market_data/{security_id}/")
+        request = api_rf.get(f"/api/v2/market_data/{security_id}/")
 
-        response = MarketDataListAPIViewV1.as_view()(request, security_id=security_id)
+        response = MarketDataListAPIViewV2.as_view()(request, security_id=security_id)
 
         assert response.status_code == 404
         assert response.data["success"] is False
@@ -57,9 +57,9 @@ class TestMarketDataListAPIViewV1:
     def test_get_200_no_market_data(self, api_rf):
         security = SecurityFactory.create()
 
-        request = api_rf.get(f"/api/v1/market_data/", security_id=security.id)
+        request = api_rf.get(f"/api/v2/market_data/", security_id=security.id)
 
-        response = MarketDataListAPIViewV1.as_view()(request, security_id=security.id)
+        response = MarketDataListAPIViewV2.as_view()(request, security_id=security.id)
 
         assert response.status_code == 200
 
@@ -68,12 +68,12 @@ class TestMarketDataListAPIViewV1:
         assert content["message"].startswith("No price history available for")
 
 
-class TestSecurityOverviewAPIViewV1:
+class TestSecurityOverviewAPIViewV2:
     def test_get_404(self, api_rf):
         security_id = Faker().pystr(max_chars=20)
-        request = api_rf.get(f"/api/v1/overview/{security_id}/")
+        request = api_rf.get(f"/api/v2/overview/{security_id}/")
 
-        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security_id)
+        response = SecurityOverviewAPIViewV2.as_view()(request, security_id=security_id)
 
         assert response.status_code == 404
         assert response.data["success"] is False
@@ -88,9 +88,9 @@ class TestSecurityOverviewAPIViewV1:
             security=security, entry_type="2", price=Decimal(7.50)
         )
 
-        request = api_rf.get(f"/api/v1/overview/{security.id}/")
+        request = api_rf.get(f"/api/v2/overview/{security.id}/")
 
-        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security.id)
+        response = SecurityOverviewAPIViewV2.as_view()(request, security_id=security.id)
 
         assert response.status_code == 200
 
@@ -105,9 +105,9 @@ class TestSecurityOverviewAPIViewV1:
             security=security, entry_type="l"
         )  # Previous close
 
-        request = api_rf.get(f"/api/v1/overview/{security.id}/")
+        request = api_rf.get(f"/api/v2/overview/{security.id}/")
 
-        response = SecurityOverviewAPIViewV1.as_view()(request, security_id=security.id)
+        response = SecurityOverviewAPIViewV2.as_view()(request, security_id=security.id)
 
         assert response.status_code == 200
 

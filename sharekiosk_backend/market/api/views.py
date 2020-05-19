@@ -10,11 +10,11 @@ from wtfix.conf import settings as wtfix_settings
 from django.conf import settings
 
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV1
+from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV2
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.market.api.serializers import (
-    SecuritySerializerV1,
-    MarketDataSerializerV1,
+    SecuritySerializerV2,
+    MarketDataSerializerV2,
 )
 from ..models import (
     Security,
@@ -24,16 +24,16 @@ from ..models import (
 )
 
 
-class SecurityListAPIViewV1(ListAPIView):
+class SecurityListAPIViewV2(ListAPIView):
     """
-    Version 1 of the API for retrieving a list of securities.
+    Version 2 of the API for retrieving a list of securities.
     """
 
     permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
 
     model = Security
-    serializer_class = SecuritySerializerV1
+    serializer_class = SecuritySerializerV2
 
     queryset = Security.objects.all()
 
@@ -54,19 +54,19 @@ class SecurityListAPIViewV1(ListAPIView):
         )
 
 
-security_list_view_v1 = SecurityListAPIViewV1.as_view()
+security_list_view_v2 = SecurityListAPIViewV2.as_view()
 
 
-class MarketDataListAPIViewV1(GenericAPIView):
+class MarketDataListAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for retrieving market data.
+    Version 2 of the API for retrieving market data.
     """
 
     permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
 
     model = Security
-    serializer_class = MarketDataSerializerV1
+    serializer_class = MarketDataSerializerV2
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -98,12 +98,12 @@ class MarketDataListAPIViewV1(GenericAPIView):
         return MarketData.objects.filter(security__id=self.security_id).order_by("date")
 
 
-market_data_list_view_v1 = MarketDataListAPIViewV1.as_view()
+market_data_list_view_v2 = MarketDataListAPIViewV2.as_view()
 
 
-class SecurityOverviewAPIViewV1(GenericAPIView):
+class SecurityOverviewAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for retrieving security overview information.
+    Version 2 of the API for retrieving security overview information.
     """
 
     permission_classes = (AllowAny,)
@@ -189,10 +189,10 @@ class SecurityOverviewAPIViewV1(GenericAPIView):
         )
 
 
-security_overview_view_v1 = SecurityOverviewAPIViewV1.as_view()
+security_overview_view_v2 = SecurityOverviewAPIViewV2.as_view()
 
 
-class MarketDataConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+class MarketDataConnectionStatusAPIViewV2(ConnectionStatusAPIViewV2):
     """
     Returns the last known 4AX market data connection status in JSON format. The host and port information is read
     directly from the Django configuration settings via 'HOST' and 'MARKET_DATA_PORT' respectively.
@@ -202,10 +202,10 @@ class MarketDataConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     port = int(wtfix_settings.MARKET_DATA_SETTINGS["PORT"])
 
 
-market_data_connection_status_view_v1 = MarketDataConnectionStatusViewV1.as_view()
+market_data_connection_status_view_v2 = MarketDataConnectionStatusAPIViewV2.as_view()
 
 
-class OrderManagementConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+class OrderManagementConnectionStatusAPIViewV2(ConnectionStatusAPIViewV2):
     """
     Returns the last known 4AX order management connection status in JSON format. The host and port information is read
     directly from the Django configuration settings via 'HOST' and 'ORDER_MANAGEMENT_PORT' respectively.
@@ -215,12 +215,12 @@ class OrderManagementConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     port = int(wtfix_settings.ORDER_MANAGEMENT_SETTINGS["PORT"])
 
 
-order_management_connection_status_view_v1 = (
-    OrderManagementConnectionStatusViewV1.as_view()
+order_management_connection_status_view_v2 = (
+    OrderManagementConnectionStatusAPIViewV2.as_view()
 )
 
 
-class MarketStatusViewV1(APIView):
+class MarketStatusAPIViewV2(APIView):
 
     permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
@@ -264,4 +264,4 @@ class MarketStatusViewV1(APIView):
             )
 
 
-market_status_view_v1 = MarketStatusViewV1.as_view()
+market_status_view_v2 = MarketStatusAPIViewV2.as_view()
