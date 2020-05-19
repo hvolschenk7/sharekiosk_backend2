@@ -6,22 +6,22 @@ from sharekiosk_backend.clients.tests.factories import (
     IndividualFactory,
     IndividualClientFactory,
 )
-from sharekiosk_backend.fees.api.views import GetFeeEstimateAPIViewV1
+from sharekiosk_backend.fees.api.views import GetFeeEstimateAPIViewV2
 from sharekiosk_backend.clients.models import MarketOrder
 
 
-class TestGetFeeEstimateAPIViewV1:
+class TestGetFeeEstimateAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/estimate/")
-        response = GetFeeEstimateAPIViewV1.as_view()(request)
+        request = api_rf.get(f"/api/v2/estimate/")
+        response = GetFeeEstimateAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/estimate/1/2.5/{MarketOrder.SIDE_CHOICES.buy}")
+        request = api_rf.get(f"/api/v2/estimate/1/2.5/{MarketOrder.SIDE_CHOICES.buy}")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = GetFeeEstimateAPIViewV1.as_view()(
+        response = GetFeeEstimateAPIViewV2.as_view()(
             request, quantity=1, price=2.5, side=MarketOrder.SIDE_CHOICES.buy
         )
 
@@ -37,10 +37,10 @@ class TestGetFeeEstimateAPIViewV1:
             user=api_user, juristic_person_individual_id=individual.id
         )
 
-        request = api_rf.get(f"/api/v1/estimate/abc/2.5/{MarketOrder.SIDE_CHOICES.buy}")
+        request = api_rf.get(f"/api/v2/estimate/abc/2.5/{MarketOrder.SIDE_CHOICES.buy}")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = GetFeeEstimateAPIViewV1.as_view()(
+        response = GetFeeEstimateAPIViewV2.as_view()(
             request, quantity="abc", price=2.5, side=MarketOrder.SIDE_CHOICES.buy
         )
 
@@ -56,10 +56,10 @@ class TestGetFeeEstimateAPIViewV1:
             user=api_user, juristic_person_individual_id=individual.id
         )
 
-        request = api_rf.get(f"/api/v1/estimate/1/2.5/3")
+        request = api_rf.get(f"/api/v2/estimate/1/2.5/3")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = GetFeeEstimateAPIViewV1.as_view()(
+        response = GetFeeEstimateAPIViewV2.as_view()(
             request, quantity="abc", price=2.5, side=3  # Unknown side
         )
 

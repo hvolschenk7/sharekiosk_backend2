@@ -9,7 +9,7 @@ from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.fees import utils
 
 
-class GetFeeEstimateAPIViewV1(APIView):
+class GetFeeEstimateAPIViewV2(APIView):
 
     authentication_classes = (TokenAuthentication,)
     permission_classes = (IsAuthenticated,)
@@ -47,4 +47,4 @@ class GetFeeEstimateAPIViewV1(APIView):
         )
 
 
-fee_estimate_view_v1 = GetFeeEstimateAPIViewV1.as_view()
+fee_estimate_view_v2 = GetFeeEstimateAPIViewV2.as_view()
