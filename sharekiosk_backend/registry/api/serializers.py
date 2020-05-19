@@ -4,7 +4,7 @@ from sharekiosk_backend.core.api.serializers import MappedFieldsSerializerMixin
 from sharekiosk_backend.registry.models import Holdings, Transaction, Account, Position
 
 
-class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+class AccountSerializerV2(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
     Serializer for converting account information received from the 4AX registry to the internal 'Account' model
     format.
@@ -30,7 +30,7 @@ class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializ
         }
 
 
-class PositionSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+class PositionSerializerV2(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
     Serializer for converting account information received from the 4AX registry to the internal 'Position' model
     format.
