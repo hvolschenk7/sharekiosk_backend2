@@ -172,6 +172,8 @@ class AddressModel(AuditedModel, DateFramedModel):
     class Meta:
         abstract = True
 
+    __hash__ = models.Model.__hash__
+
     def __eq__(self, other):
         try:
             return (

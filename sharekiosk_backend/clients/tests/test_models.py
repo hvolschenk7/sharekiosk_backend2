@@ -32,6 +32,8 @@ from .factories import (
     TrustFactory,
     CashInstructionFactory,
     MarketOrderFactory,
+    ResidentialAddressFactory,
+    PostalAddressFactory,
 )
 from ..models import (
     Bank,
@@ -146,6 +148,19 @@ class TestAddressModel:
         address2 = copy.deepcopy(address1)
         address2.city = None
         assert address1 != address2
+
+    @pytest.mark.parametrize(
+        "address_factory", [ResidentialAddressFactory, PostalAddressFactory]
+    )
+    def test_is_hashable_issue_241(self, address_factory):
+        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/241
+        address = address_factory.create()
+        try:
+            hash(address)
+        except TypeError:
+            pytest.fail(
+                f"Model '{address_factory._meta.factory._meta.model.__name__}' is not hashable!"
+            )
 
 
 class TestCashInstruction:

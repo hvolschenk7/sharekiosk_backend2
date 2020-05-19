@@ -11,7 +11,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Use '__' as django-tables accessor-separator instead of the deprecated '.' - see: https://django-tables2.readthedocs.io/en/latest/pages/CHANGELOG.html#id4
 
 **Fixes**
-- Fixed error where market order status didn't render correctly (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
+- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
+- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
 
 ## v1.16.0 (2020-03-26)
 
