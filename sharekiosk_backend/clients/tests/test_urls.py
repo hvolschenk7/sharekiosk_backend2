@@ -6,80 +6,64 @@ from django.urls import reverse, resolve
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 
 
-def test_user_client_api_v1():
-    assert reverse("clients:user_client_api_v1") == f"/clients/api/v1/user/"
-    assert resolve(f"/clients/api/v1/user/").view_name == "clients:user_client_api_v1"
-
-
 def test_user_client_api_v2():
     assert reverse("clients:user_client_api_v2") == f"/clients/api/v2/user/"
     assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
 
 
-def test_cash_instruction_create_api_v1():
+def test_cash_instruction_create_api_v2():
     assert (
-        reverse("clients:cash_instruction_create_api_v1")
-        == f"/clients/api/v1/cash/instruction/create/"
+        reverse("clients:cash_instruction_create_api_v2")
+        == f"/clients/api/v2/cash/instruction/create/"
     )
     assert (
-        resolve(f"/clients/api/v1/cash/instruction/create/").view_name
-        == "clients:cash_instruction_create_api_v1"
-    )
-
-
-def test_cash_available_to_trade_api_v1():
-    assert (
-        reverse("clients:cash_available_to_trade_api_v1")
-        == f"/clients/api/v1/cash/available_to_trade/"
-    )
-    assert (
-        resolve(f"/clients/api/v1/cash/available_to_trade/").view_name
-        == "clients:cash_available_to_trade_api_v1"
+        resolve(f"/clients/api/v2/cash/instruction/create/").view_name
+        == "clients:cash_instruction_create_api_v2"
     )
 
 
-def test_market_order_create_api_v1():
+def test_cash_available_to_trade_api_v2():
     assert (
-        reverse("clients:market_order_create_api_v1")
-        == f"/clients/api/v1/market/order/create/"
+        reverse("clients:cash_available_to_trade_api_v2")
+        == f"/clients/api/v2/cash/available_to_trade/"
     )
     assert (
-        resolve(f"/clients/api/v1/market/order/create/").view_name
-        == "clients:market_order_create_api_v1"
+        resolve(f"/clients/api/v2/cash/available_to_trade/").view_name
+        == "clients:cash_available_to_trade_api_v2"
     )
 
 
-def test_market_available_to_sell_api_v1():
+def test_market_order_create_api_v2():
+    assert (
+        reverse("clients:market_order_create_api_v2")
+        == f"/clients/api/v2/market/order/create/"
+    )
+    assert (
+        resolve(f"/clients/api/v2/market/order/create/").view_name
+        == "clients:market_order_create_api_v2"
+    )
+
+
+def test_market_available_to_sell_api_v2():
     security = SecurityFactory.build()
     assert (
         reverse(
-            "clients:market_available_to_sell_api_v1",
+            "clients:market_available_to_sell_api_v2",
             kwargs={"security_id": security.id},
         )
-        == f"/clients/api/v1/market/available_to_sell/{security.id}/"
+        == f"/clients/api/v2/market/available_to_sell/{security.id}/"
     )
     assert (
-        resolve(f"/clients/api/v1/market/available_to_sell/{security.id}/").view_name
-        == "clients:market_available_to_sell_api_v1"
-    )
-
-
-def test_client_create_api_v1():
-    assert reverse("clients:client_create_api_v1") == f"/clients/api/v1/client/create/"
-    assert (
-        resolve(f"/clients/api/v1/client/create/").view_name
-        == "clients:client_create_api_v1"
+        resolve(f"/clients/api/v2/market/available_to_sell/{security.id}/").view_name
+        == "clients:market_available_to_sell_api_v2"
     )
 
 
-def test_client_api_v1(proto_client_individual):
+def test_client_create_api_v2():
+    assert reverse("clients:client_create_api_v2") == f"/clients/api/v2/client/create/"
     assert (
-        reverse("clients:client_api_v1", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/api/v1/client/{proto_client_individual.uuid}/"
-    )
-    assert (
-        resolve(f"/clients/api/v1/client/{proto_client_individual.uuid}/").view_name
-        == "clients:client_api_v1"
+        resolve(f"/clients/api/v2/client/create/").view_name
+        == "clients:client_create_api_v2"
     )
 
 
@@ -94,102 +78,102 @@ def test_client_api_v2(proto_client_individual):
     )
 
 
-def test_client_api_client_name_v1(proto_client_individual):
+def test_client_api_client_name_v2(proto_client_individual):
     assert (
         reverse(
-            "clients:client_name_api_v1", kwargs={"uuid": proto_client_individual.uuid}
+            "clients:client_name_api_v2", kwargs={"uuid": proto_client_individual.uuid}
         )
-        == f"/clients/api/v1/client_name/{proto_client_individual.uuid}/"
+        == f"/clients/api/v2/client_name/{proto_client_individual.uuid}/"
     )
     assert (
         resolve(
-            f"/clients/api/v1/client_name/{proto_client_individual.uuid}/"
+            f"/clients/api/v2/client_name/{proto_client_individual.uuid}/"
         ).view_name
-        == "clients:client_name_api_v1"
+        == "clients:client_name_api_v2"
     )
 
 
-def test_fica_upload_api_v1():
-    assert reverse("clients:fica_upload_api_v1") == f"/clients/api/v1/fica/upload/"
+def test_fica_upload_api_v2():
+    assert reverse("clients:fica_upload_api_v2") == f"/clients/api/v2/fica/upload/"
     assert (
-        resolve(f"/clients/api/v1/fica/upload/").view_name
-        == "clients:fica_upload_api_v1"
+        resolve(f"/clients/api/v2/fica/upload/").view_name
+        == "clients:fica_upload_api_v2"
     )
 
 
-def test_client_portfolio_api_v1():
-    assert reverse("clients:portfolio_api_v1") == f"/clients/api/v1/portfolio/"
+def test_client_portfolio_api_v2():
+    assert reverse("clients:portfolio_api_v2") == f"/clients/api/v2/portfolio/"
     assert (
-        resolve(f"/clients/api/v1/portfolio/").view_name == "clients:portfolio_api_v1"
+        resolve(f"/clients/api/v2/portfolio/").view_name == "clients:portfolio_api_v2"
     )
 
 
-def test_client_portfolio_asset_allocation_api_v1():
+def test_client_portfolio_asset_allocation_api_v2():
     assert (
-        reverse("clients:portfolio_asset_allocation_api_v1")
-        == f"/clients/api/v1/portfolio/asset_allocation/"
+        reverse("clients:portfolio_asset_allocation_api_v2")
+        == f"/clients/api/v2/portfolio/asset_allocation/"
     )
     assert (
-        resolve(f"/clients/api/v1/portfolio/asset_allocation/").view_name
-        == "clients:portfolio_asset_allocation_api_v1"
+        resolve(f"/clients/api/v2/portfolio/asset_allocation/").view_name
+        == "clients:portfolio_asset_allocation_api_v2"
     )
 
 
-def test_client_orders_api_v1():
-    assert reverse("clients:orders_api_v1") == f"/clients/api/v1/orders/"
-    assert resolve(f"/clients/api/v1/orders/").view_name == "clients:orders_api_v1"
+def test_client_orders_api_v2():
+    assert reverse("clients:orders_api_v2") == f"/clients/api/v2/orders/"
+    assert resolve(f"/clients/api/v2/orders/").view_name == "clients:orders_api_v2"
 
 
-def test_client_order_detail_api_v1():
+def test_client_order_detail_api_v2():
     uuid_ = uuid.uuid4()
     assert (
-        reverse("clients:order_detail_api_v1", kwargs={"id": uuid_})
-        == f"/clients/api/v1/orders/detail/{uuid_}/"
+        reverse("clients:order_detail_api_v2", kwargs={"id": uuid_})
+        == f"/clients/api/v2/orders/detail/{uuid_}/"
     )
     assert (
-        resolve(f"/clients/api/v1/orders/detail/{uuid_}/").view_name
-        == "clients:order_detail_api_v1"
+        resolve(f"/clients/api/v2/orders/detail/{uuid_}/").view_name
+        == "clients:order_detail_api_v2"
     )
 
 
-def test_client_orders_cancel_api_v1():
+def test_client_orders_cancel_api_v2():
     uuid_ = uuid.uuid4()
     assert (
-        reverse("clients:orders_cancel_api_v1", kwargs={"id": uuid_})
-        == f"/clients/api/v1/orders/cancel/{uuid_}/"
+        reverse("clients:orders_cancel_api_v2", kwargs={"id": uuid_})
+        == f"/clients/api/v2/orders/cancel/{uuid_}/"
     )
     assert (
-        resolve(f"/clients/api/v1/orders/cancel/{uuid_}/").view_name
-        == "clients:orders_cancel_api_v1"
-    )
-
-
-def test_client_contracts_api_v1():
-    assert reverse("clients:contracts_api_v1") == f"/clients/api/v1/contracts/"
-    assert (
-        resolve(f"/clients/api/v1/contracts/").view_name == "clients:contracts_api_v1"
+        resolve(f"/clients/api/v2/orders/cancel/{uuid_}/").view_name
+        == "clients:orders_cancel_api_v2"
     )
 
 
-def test_client_contract_detail_api_v1():
+def test_client_contracts_api_v2():
+    assert reverse("clients:contracts_api_v2") == f"/clients/api/v2/contracts/"
     assert (
-        reverse("clients:contract_detail_api_v1", kwargs={"order_id": "123"})
-        == f"/clients/api/v1/contracts/detail/123/"
-    )
-    assert (
-        resolve(f"/clients/api/v1/contracts/detail/123/").view_name
-        == "clients:contract_detail_api_v1"
+        resolve(f"/clients/api/v2/contracts/").view_name == "clients:contracts_api_v2"
     )
 
 
-def test_client_orders_good_till_date_choices_api_v1():
+def test_client_contract_detail_api_v2():
     assert (
-        reverse("clients:orders_good_till_date_choices_api_v1")
-        == f"/clients/api/v1/orders/good_till_date_choices/"
+        reverse("clients:contract_detail_api_v2", kwargs={"order_id": "123"})
+        == f"/clients/api/v2/contracts/detail/123/"
     )
     assert (
-        resolve(f"/clients/api/v1/orders/good_till_date_choices/").view_name
-        == "clients:orders_good_till_date_choices_api_v1"
+        resolve(f"/clients/api/v2/contracts/detail/123/").view_name
+        == "clients:contract_detail_api_v2"
+    )
+
+
+def test_client_orders_good_till_date_choices_api_v2():
+    assert (
+        reverse("clients:orders_good_till_date_choices_api_v2")
+        == f"/clients/api/v2/orders/good_till_date_choices/"
+    )
+    assert (
+        resolve(f"/clients/api/v2/orders/good_till_date_choices/").view_name
+        == "clients:orders_good_till_date_choices_api_v2"
     )
 
 
