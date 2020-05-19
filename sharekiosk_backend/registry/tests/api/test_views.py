@@ -9,25 +9,25 @@ from sharekiosk_backend.clients.tests.factories import (
     CashInstructionFactory,
     IndividualFactory,
 )
-from sharekiosk_backend.registry.api.views import HoldingsDetailAPIViewV1
+from sharekiosk_backend.registry.api.views import HoldingsDetailAPIViewV2
 
 from ...models import Holdings, Transaction
 from ...tests.factories import HoldingsFactory, TransactionFactory
 from ...api.views import (
-    AccountHoldingsViewV1,
-    RegistryConnectionStatusViewV1,
-    TransactionsViewV1,
+    AccountHoldingsViewV2,
+    RegistryConnectionStatusAPIViewV2,
+    TransactionsAPIViewV2,
 )
 from ....core.models import ConnectionStatus
 from ....core.tests.factories import ConnectionStatusFactory
 from ....clients.tests.factories import IndividualClientFactory
 
 
-class TestAccountHoldingsViewV1:
+class TestAccountHoldingsViewV2:
     def test_get_unauthorized(self, rf, logged_in_user):
-        request = rf.get("/api/v1/registry/holdings/")
+        request = rf.get("/api/v2/registry/holdings/")
         request.user = logged_in_user
-        response = AccountHoldingsViewV1.as_view()(
+        response = AccountHoldingsViewV2.as_view()(
             request, account_id=IndividualClientFactory.create().account_id
         )
         assert response.status_code == 403
@@ -39,25 +39,25 @@ class TestAccountHoldingsViewV1:
         )
 
         holdings = HoldingsFactory.create()
-        request = rf.get(f"/api/v1/registry/holdings/")
+        request = rf.get(f"/api/v2/registry/holdings/")
         request.user = logged_in_user
-        response = AccountHoldingsViewV1.as_view()(
+        response = AccountHoldingsViewV2.as_view()(
             request, account_id=holdings.account_id
         )
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user, get_holdings_sample):
-        request = rf.get(f"/api/v1/registry/holdings/12345/")
+        request = rf.get(f"/api/v2/registry/holdings/12345/")
         request.user = admin_user
-        response = AccountHoldingsViewV1.as_view()(request, account_id="1234")
+        response = AccountHoldingsViewV2.as_view()(request, account_id="1234")
         assert response.status_code == 404
 
 
-class TestTransactionsViewV1:
+class TestTransactionsAPIViewV2:
     def test_get_unauthorized(self, rf, logged_in_user):
-        request = rf.get("/api/v1/registry/transactions/")
+        request = rf.get("/api/v2/registry/transactions/")
         request.user = logged_in_user
-        response = TransactionsViewV1.as_view()(
+        response = TransactionsAPIViewV2.as_view()(
             request, account_id=IndividualClientFactory.create().account_id
         )
         assert response.status_code == 403
@@ -71,77 +71,77 @@ class TestTransactionsViewV1:
         )
 
         transaction = TransactionFactory.create()
-        request = rf.get(f"/api/v1/registry/transactions/")
+        request = rf.get(f"/api/v2/registry/transactions/")
         request.user = logged_in_user
-        response = TransactionsViewV1.as_view()(
+        response = TransactionsAPIViewV2.as_view()(
             request, account_id=transaction.account_id
         )
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user, get_transactions_sample):
-        request = rf.get(f"/api/v1/registry/transactions/")
+        request = rf.get(f"/api/v2/registry/transactions/")
         request.user = admin_user
-        response = TransactionsViewV1.as_view()(request, account_id="1234")
+        response = TransactionsAPIViewV2.as_view()(request, account_id="1234")
         assert response.status_code == 404
 
 
-class TestRegistryConnectionStatusView:
+class TestRegistryConnectionStatusAPIViewV2:
     def test_get_404(self, rf, admin_user):
         ConnectionStatusFactory.create(status=ConnectionStatus.STATUS_CHOICES.online)
-        request = rf.get(f"/api/v1/registry/connection_status/")
+        request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusViewV1.as_view()(request)
+        response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         assert response.status_code == 404
 
     def test_get_online(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusViewV1.host,
-            port=RegistryConnectionStatusViewV1.port,
+            host=RegistryConnectionStatusAPIViewV2.host,
+            port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.online,
         )
-        request = rf.get(f"/api/v1/registry/connection_status/")
+        request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusViewV1.as_view()(request)
+        response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "online"
 
     def test_get_offline(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusViewV1.host,
-            port=RegistryConnectionStatusViewV1.port,
+            host=RegistryConnectionStatusAPIViewV2.host,
+            port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.offline,
         )
-        request = rf.get(f"/api/v1/registry/connection_status/")
+        request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusViewV1.as_view()(request)
+        response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "offline"
 
     def test_get_timeout(self, rf, admin_user):
         ConnectionStatusFactory.create(
-            host=RegistryConnectionStatusViewV1.host,
-            port=RegistryConnectionStatusViewV1.port,
+            host=RegistryConnectionStatusAPIViewV2.host,
+            port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.timeout,
         )
-        request = rf.get(f"/api/v1/registry/connection_status/")
+        request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
-        response = RegistryConnectionStatusViewV1.as_view()(request)
+        response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "timeout"
 
 
-class TestHoldingsDetailAPIViewV1:
+class TestHoldingsDetailAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/holdings_detail/")
-        response = HoldingsDetailAPIViewV1.as_view()(request)
+        request = api_rf.get(f"/api/v2/holdings_detail/")
+        response = HoldingsDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/holdings_detail/")
+        request = api_rf.get(f"/api/v2/holdings_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV1.as_view()(request)
+        response = HoldingsDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -156,10 +156,10 @@ class TestHoldingsDetailAPIViewV1:
         IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
-        request = api_rf.get(f"/api/v1/holdings_detail/")
+        request = api_rf.get(f"/api/v2/holdings_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV1.as_view()(request)
+        response = HoldingsDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -190,10 +190,10 @@ class TestHoldingsDetailAPIViewV1:
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        request = api_rf.get(f"/api/v1/holdings_detail/")
+        request = api_rf.get(f"/api/v2/holdings_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV1.as_view()(request)
+        response = HoldingsDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 

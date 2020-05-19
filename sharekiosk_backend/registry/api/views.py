@@ -13,14 +13,10 @@ from sharekiosk_backend.clients.models import CashInstruction
 from sharekiosk_backend.core import utils
 
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
-from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV1
+from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV2
 from sharekiosk_backend.core.views import JsonResultResponse
 
-from .serializers import (
-    HoldingsSerializerV1,
-    TransactionSerializerV1,
-    HoldingsSerializerV2,
-)
+from .serializers import TransactionSerializerV2, HoldingsSerializerV2
 from ..models import Holdings, Transaction
 
 
@@ -79,32 +75,20 @@ class RegistryListView(ListAPIView):
         return Response(serializer.data)
 
 
-class AccountHoldingsViewV1(RegistryListView):
-    """
-    Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
-    serializer.
-    """
-
-    model = Holdings
-    serializer_class = HoldingsSerializerV1
-
-
-holdings_view_v1 = AccountHoldingsViewV1.as_view()
-
-
-class AccountHoldingsViewV2(AccountHoldingsViewV1):
+class AccountHoldingsViewV2(RegistryListView):
     """
     Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
     serializer.
     """
 
+    model = Holdings
     serializer_class = HoldingsSerializerV2
 
 
 holdings_view_v2 = AccountHoldingsViewV2.as_view()
 
 
-class HoldingsDetailAPIViewV1(APIView):
+class HoldingsDetailAPIViewV2(APIView):
     """
     Retrieve's the client's current cash holdings (registry and broker cash available, locked, and total balance).
 
@@ -197,23 +181,23 @@ class HoldingsDetailAPIViewV1(APIView):
         )
 
 
-holdings_detail_view_v1 = HoldingsDetailAPIViewV1.as_view()
+holdings_detail_view_v2 = HoldingsDetailAPIViewV2.as_view()
 
 
-class TransactionsViewV1(RegistryListView):
+class TransactionsAPIViewV2(RegistryListView):
     """
     Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
     serializer.
     """
 
     model = Transaction
-    serializer_class = TransactionSerializerV1
+    serializer_class = TransactionSerializerV2
 
 
-transactions_view_v1 = TransactionsViewV1.as_view()
+transactions_view_v2 = TransactionsAPIViewV2.as_view()
 
 
-class RegistryConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+class RegistryConnectionStatusAPIViewV2(ConnectionStatusAPIViewV2):
     """
     Returns the last known 4AX registry connection status in JSON format. The host and port information is read
     directly from the Django configuration settings via 'REGISTRY_API_HOST' and 'REGISTRY_API_PORT' respectively.
@@ -223,4 +207,4 @@ class RegistryConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     port = int(settings.REGISTRY_API_PORT)
 
 
-connection_status_view_v1 = RegistryConnectionStatusViewV1.as_view()
+connection_status_view_v2 = RegistryConnectionStatusAPIViewV2.as_view()
