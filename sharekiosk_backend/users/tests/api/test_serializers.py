@@ -13,17 +13,17 @@ from sharekiosk_backend.users.tests.factories import (
     get_test_password,
 )
 from ....users.api.serializers import (
-    TokenSerializerV1,
-    LoginSerializerV1,
-    ChangePasswordSerializerV1,
-    ResetPasswordSerializerV1,
-    ResetPasswordFromKeySerializerV1,
+    TokenSerializerV2,
+    LoginSerializerV2,
+    ChangePasswordSerializerV2,
+    ResetPasswordSerializerV2,
+    ResetPasswordFromKeySerializerV2,
 )
 
 
-class TestLoginSerializerV1:
+class TestLoginSerializerV2:
     def test_validate(self, api_user):
-        serializer = LoginSerializerV1()
+        serializer = LoginSerializerV2()
         attrs = serializer.validate(
             {"username": api_user.username, "password": get_test_password()}
         )
@@ -32,14 +32,14 @@ class TestLoginSerializerV1:
 
     def test_validate_no_username(self):
         with pytest.raises(ValidationError) as exinfo:
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"password": "test_123"})
 
         assert exinfo.value.detail[0].code == "username_required"
 
     def test_validate_no_password(self):
         with pytest.raises(ValidationError) as exinfo:
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"username": "test_username"})
 
         assert exinfo.value.detail[0].code == "password_required"
@@ -50,14 +50,14 @@ class TestLoginSerializerV1:
             api_user.is_active = False
             api_user.save()
 
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"username": api_user.username, "password": "test_123"})
 
         assert exinfo.value.detail[0].code == "inactive_account"
 
     def test_validate_invalid_username(self):
         with pytest.raises(ValidationError) as exinfo:
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"username": "test_username", "password": "test_123"})
 
         assert exinfo.value.detail[0].code == "invalid_username"
@@ -67,7 +67,7 @@ class TestLoginSerializerV1:
             api_user.set_password("test_123")
             api_user.save()
 
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate(
                 {"username": api_user.username, "password": "wrong_password"}
             )
@@ -84,7 +84,7 @@ class TestLoginSerializerV1:
                 user
             ).delete()  # Delete email address created on save()
 
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"username": user.username, "password": "test_123"})
 
         assert exinfo.value.detail[0].code == "no_registered_email"
@@ -98,16 +98,16 @@ class TestLoginSerializerV1:
             email.verified = False
             email.save()
 
-            serializer = LoginSerializerV1()
+            serializer = LoginSerializerV2()
             serializer.validate({"username": api_user.username, "password": "test_123"})
 
         assert exinfo.value.detail[0].code == "email_not_verified"
 
 
-class TestChangePasswordSerializerV1:
+class TestChangePasswordSerializerV2:
     def test_validate(self, api_user):
 
-        serializer = ChangePasswordSerializerV1()
+        serializer = ChangePasswordSerializerV2()
         api_user.set_password("!OldPWD123")
         api_user.save()
 
@@ -127,14 +127,14 @@ class TestChangePasswordSerializerV1:
     def test_validate_missing_fields_raises_exception(self):
 
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ChangePasswordSerializerV1()
+            serializer = ChangePasswordSerializerV2()
             serializer.validate({"password2": "!TestPWD123"})
 
         assert exinfo.value.detail["oldpassword"][0].code == "invalid"
         assert exinfo.value.detail["password1"][0].code == "invalid"
 
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ChangePasswordSerializerV1()
+            serializer = ChangePasswordSerializerV2()
             serializer.validate({"password1": "!TestPWD123"})
 
         assert exinfo.value.detail["oldpassword"][0].code == "invalid"
@@ -145,7 +145,7 @@ class TestChangePasswordSerializerV1:
         api_user.save()
 
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ChangePasswordSerializerV1()
+            serializer = ChangePasswordSerializerV2()
             serializer.user = api_user
             serializer.validate(
                 {
@@ -162,7 +162,7 @@ class TestChangePasswordSerializerV1:
         api_user.save()
 
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ChangePasswordSerializerV1()
+            serializer = ChangePasswordSerializerV2()
             serializer.user = api_user
             serializer.validate(
                 {"oldpassword": "!OldPWD123", "password1": "123", "password2": "123"}
@@ -182,7 +182,7 @@ class TestChangePasswordSerializerV1:
                 is not None
             )
 
-            serializer = ChangePasswordSerializerV1()
+            serializer = ChangePasswordSerializerV2()
             serializer.user = api_user
             serializer.validate(
                 {
@@ -199,28 +199,28 @@ class TestChangePasswordSerializerV1:
             )
 
 
-class TestResetPasswordSerializerV1:
+class TestResetPasswordSerializerV2:
     def test_validate(self, api_user):
 
-        serializer = ResetPasswordSerializerV1()
+        serializer = ResetPasswordSerializerV2()
         attrs = serializer.validate({"email": api_user.email})
 
         assert attrs["email"] == api_user.email
 
     def test_validate_missing_fields_raises_exception(self):
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ResetPasswordSerializerV1()
+            serializer = ResetPasswordSerializerV2()
             serializer.validate({})
 
         assert exinfo.value.detail["email"][0].code == "invalid"
 
 
-class TestResetPasswordFromKeySerializerV1:
+class TestResetPasswordFromKeySerializerV2:
     def test_validate(self, api_user):
         uidb36 = user_pk_to_url_str(api_user)
         key = default_token_generator.make_token(api_user)
 
-        serializer = ResetPasswordFromKeySerializerV1()
+        serializer = ResetPasswordFromKeySerializerV2()
         serializer.validate(
             {
                 "uidb36": uidb36,
@@ -234,7 +234,7 @@ class TestResetPasswordFromKeySerializerV1:
 
     def test_validate_missing_fields_raises_exception(self):
         with pytest.raises(ValidationError) as exinfo:
-            serializer = ResetPasswordFromKeySerializerV1()
+            serializer = ResetPasswordFromKeySerializerV2()
             serializer.validate(
                 {"password1": "!NewPassword123", "password2": "!NewPassword123"}
             )
@@ -243,11 +243,11 @@ class TestResetPasswordFromKeySerializerV1:
         assert exinfo.value.detail["key"][0].code == "invalid"
 
 
-class TestTokenSerializerV1:
+class TestTokenSerializerV2:
     def test_to_representation(self):
 
         token = TokenFactory.build()
-        serializer = TokenSerializerV1()
+        serializer = TokenSerializerV2()
         ret = serializer.to_representation(token)
 
         assert ret["key"] == token.key

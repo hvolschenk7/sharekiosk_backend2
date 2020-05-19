@@ -10,38 +10,10 @@ from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from django.utils.translation import ugettext_lazy as _
 
-from sharekiosk_backend.core.api.serializers import (
-    MappedFieldsSerializerMixin,
-    FlatJSONSerializer,
-)
+from sharekiosk_backend.core.api.serializers import FlatJSONSerializer
 from sharekiosk_backend.users import utils
 from sharekiosk_backend.users.forms import ResetUserPasswordForm
 from ..models import User
-
-
-class UserSerializerV1(
-    FlatJSONSerializer, MappedFieldsSerializerMixin, serializers.ModelSerializer
-):
-    class Meta:
-        model = User
-
-        fields = (
-            "is_active",
-            "email",
-            "username",
-            "security_question",
-            "security_answer",
-            "force_password_reset",
-        )
-
-        field_mappings = {
-            "is_active": "active",
-            "email": "emailAddress1",
-            "username": "portalUserName",
-            "security_question": "secretQuestion",
-            "security_answer": "secretAnswer",
-            "force_password_reset": "forcePasswordReset",
-        }
 
 
 class UserSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
@@ -61,7 +33,7 @@ class UserSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
         )
 
 
-class LoginSerializerV1(serializers.Serializer):
+class LoginSerializerV2(serializers.Serializer):
     """
     Authenticate a user using the username and password provided.
     """
@@ -115,7 +87,7 @@ class LoginSerializerV1(serializers.Serializer):
         return attrs
 
 
-class ChangePasswordSerializerV1(serializers.Serializer):
+class ChangePasswordSerializerV2(serializers.Serializer):
     """
     Change the password for a user that has already been logged in / authenticated.
 
@@ -155,7 +127,7 @@ class ChangePasswordSerializerV1(serializers.Serializer):
         update_session_auth_hash(self.request, self.user)
 
 
-class ResetPasswordSerializerV1(serializers.Serializer):
+class ResetPasswordSerializerV2(serializers.Serializer):
     """
     Reset a user's password.
 
@@ -186,7 +158,7 @@ class ResetPasswordSerializerV1(serializers.Serializer):
         return self.reset_password_form.save(self.request)
 
 
-class ResetPasswordFromKeySerializerV1(serializers.Serializer):
+class ResetPasswordFromKeySerializerV2(serializers.Serializer):
     """
     Reset a user's password using the provided key.
 
@@ -246,7 +218,7 @@ class ResetPasswordFromKeySerializerV1(serializers.Serializer):
         )
 
 
-class TokenSerializerV1(serializers.ModelSerializer):
+class TokenSerializerV2(serializers.ModelSerializer):
     """
     Serializer for Token model - adds additional status information on whether the user account is active and
     whether a password reset has been requested.
