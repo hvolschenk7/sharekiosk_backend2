@@ -813,7 +813,7 @@ class TestClientModel:
     def test_save_checks_dividend_withholding_tax_individual(self):
         proto_client_individual = IndividualClientFactory.create()
         proto_client_individual.dwt_exemption_code = ""
-        proto_client_individual.dwt_percentage = 20
+        proto_client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
         proto_client_individual.save()
 
@@ -822,7 +822,7 @@ class TestClientModel:
     ):
         with pytest.raises(ValidationError):
             proto_client_individual.dwt_exemption_code = "64F(a)"
-            proto_client_individual.dwt_percentage = 20
+            proto_client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
             proto_client_individual.save()
 

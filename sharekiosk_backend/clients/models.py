@@ -1022,6 +1022,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
 
+    DEFAULT_DWT_PERCENTAGE = 20
+
     user = models.ForeignKey(
         django_settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -1087,9 +1089,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     dwt_percentage = models.IntegerField(
         _("DWT percentage"),
-        default=0,
+        blank=True,
+        null=True,
+        default=DEFAULT_DWT_PERCENTAGE,
         help_text=_(
-            "Dividend withholding tax percentage. Usually '20' for individuals and '0' for companies."
+            "Dividend withholding tax percentage. Usually '20' (default) for individuals and '0' for companies."
         ),
     )
 
@@ -1389,16 +1393,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def _validate_dwt_exemption_codes(self):
         if (
             self.dwt_exemption_code in validators.EMPTY_VALUES
-            and self.dwt_percentage != 20
+            and self.dwt_percentage != self.DEFAULT_DWT_PERCENTAGE
         ):
             raise ValidationError(
                 {
                     "dwt_exemption_code": ValidationError(
                         _(
                             "You need to provide an exemption code if a different withholding tax percentage "
-                            "should apply than the standard '20'."
+                            "should apply than the standard '%(dwt_percentage)d'."
                         ),
                         code="invalid_dwt_code",
+                        params={"dwt_percentage": self.DEFAULT_DWT_PERCENTAGE},
                     )
                 }
             )
