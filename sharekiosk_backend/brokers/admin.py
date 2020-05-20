@@ -10,6 +10,12 @@ class BrokerAdmin(admin.ModelAdmin):
     list_filter = ("created", "modified")
 
 
+@admin.register(models.Domain)
+class DomainAdmin(admin.ModelAdmin):
+    list_display = ("domain", "tenant", "is_primary")
+    search_fields = ("domain", "tenant")
+
+
 @admin.register(models.RepresentativeID)
 class RepresentativeIDAdmin(admin.ModelAdmin):
     list_display = ("registry_id", "broker", "created", "modified")
