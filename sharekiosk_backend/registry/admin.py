@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Holdings, Transaction, Account, Position
+from .models import Holdings, Transaction, Account, Holdings
 
 
 @admin.register(Account)
@@ -18,24 +18,6 @@ class AccountAdmin(admin.ModelAdmin):
     ordering = ("-last_update_time",)
 
     search_fields = ("id",)
-
-
-@admin.register(Position)
-class PositionAdmin(admin.ModelAdmin):
-    list_display = (
-        "account_id",
-        "symbol",
-        "balance",
-        "available_qty",
-        "locked_qty",
-        "last_update_time",
-        "created",
-        "modified",
-    )
-    list_filter = ("symbol", "last_update_time", "created", "modified")
-    ordering = ("-last_update_time",)
-
-    search_fields = ("account_id",)
 
 
 @admin.register(Holdings)

@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from sharekiosk_backend.core.api.serializers import MappedFieldsSerializerMixin
 from sharekiosk_backend.registry.utils import get_datetime_from_registry_date_string
-from sharekiosk_backend.registry.models import Holdings, Transaction, Account, Position
+from sharekiosk_backend.registry.models import Holdings, Transaction, Account
 
 
 class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
@@ -31,35 +31,6 @@ class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializ
         }
 
 
-class PositionSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
-    """
-    Serializer for converting account information received from the 4AX registry to the internal 'Position' model
-    format.
-    """
-
-    class Meta:
-        model = Position
-        fields = (
-            "account_id",
-            "symbol",
-            "security_id",
-            "last_update_time",
-            "balance",
-            "available_qty",
-            "locked_qty",
-            "value",
-            "avg_price",
-        )
-
-        field_mappings = {
-            "last_update_time": "update_ts",
-            "balance": "qty",
-            "available_qty": "available_quantity",
-            "locked_qty": "locked_quantity",
-            "avg_price": "average_price",
-        }
-
-
 class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
     Serializer for converting holdings information received from the 4AX registry to the internal 'Holdings' model
@@ -69,44 +40,28 @@ class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSeriali
     class Meta:
         model = Holdings
         fields = (
-            "client_id",
             "account_id",
-            "broker_id",
-            "last_update_time",
-            "status",
-            "cash_balance",
-            "available_cash",
-            "locked_cash",
-            "registry_security_id",
-            "symbol",
-            "security_balance",
             "available_security",
+            "average_price",
+            "broker_id",
+            "client_id",
+            "last_update_time",
             "locked_security",
+            "registry_security_id",
+            "security_balance",
+            "symbol",
+            "value",
         )
 
         field_mappings = {
-            "client_id": "ClientID",
-            "account_id": "Account",
-            "broker_id": "BrokerID",
-            "last_update_time": "LastUpdateTime",
-            "status": "Status",
-            "cash_balance": "CashBalance",
-            "available_cash": "AvailableCash",
-            "locked_cash": "LockedCash",
-            "registry_security_id": "SecurityID",
-            "symbol": "Symbol",
-            "security_balance": "TotalSecurityBalance",
-            "available_security": "AvailableSecuirtyBalance",  # Typo in registry API.
-            "locked_security": "LockedSecurityBalance",
+            "available_security": "available_qty",
+            "broker_id": "firm_id",
+            "client_id": "security_holder_id",
+            "last_update_time": "update_ts",
+            "locked_security": "locked_qty",
+            "registry_security_id": "security_id",
+            "security_balance": "qty",
         }
-
-    def _to_internal_value_pre(self, data):
-        ret = {**data}
-        ret["LastUpdateTime"] = get_datetime_from_registry_date_string(
-            ret["LastUpdateTime"]
-        )
-
-        return super()._to_internal_value_pre(ret)
 
 
 class HoldingsSerializerV2(serializers.ModelSerializer):

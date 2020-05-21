@@ -301,68 +301,6 @@ class Account(TimeStampedModel):
             f"{format(self.balance, '.2f')}"
         )
 
-
-class Position(TimeStampedModel):
-    account_id = models.CharField(
-        _("registry broker account ID"),
-        max_length=36,
-        primary_key=True,
-        help_text=_("The unique broker account identifier that this position is for."),
-    )
-
-    symbol = models.CharField(
-        _("symbol"), max_length=36, help_text=_("Symbol for this asset.")
-    )
-
-    security_id = models.CharField(
-        _("security ID"), max_length=36, help_text=_("Security ID for this asset.")
-    )
-
-    last_update_time = models.DateTimeField(
-        _("last update time"),
-        help_text=_("Last time the position was updated by the registry."),
-    )
-
-    balance = models.DecimalField(
-        _("total quantity"),
-        decimal_places=6,
-        max_digits=18,
-        help_text=_("Total balance."),
-    )
-
-    available_qty = models.DecimalField(
-        _("available quantity"),
-        decimal_places=6,
-        max_digits=18,
-        help_text=_("Quantity available."),
-    )
-
-    locked_qty = models.DecimalField(
-        _("locked quantity"),
-        decimal_places=6,
-        max_digits=18,
-        help_text=_("Quantity locked (unavailable)."),
-    )
-
-    value = models.DecimalField(
-        _("value"),
-        decimal_places=6,
-        max_digits=18,
-        help_text=_("Total value of this position"),
-    )
-
-    avg_price = models.DecimalField(
-        _("average price"),
-        decimal_places=6,
-        max_digits=18,
-        help_text=_("Average price paid to acquire this position"),
-    )
-
-    class Meta:
-        verbose_name = _("position")
-        verbose_name_plural = _("positions")
-
-
 class Holdings(TimeStampedModel):
     STATUS_CHOICES = Choices(
         (0, _("Disabled (inactive)")),
@@ -415,6 +353,7 @@ class Holdings(TimeStampedModel):
         _("total cash"),
         decimal_places=6,
         max_digits=18,
+        default=0.00,
         help_text=_("Total cash balance."),
     )
 
@@ -422,6 +361,7 @@ class Holdings(TimeStampedModel):
         _("available cash"),
         decimal_places=6,
         max_digits=18,
+        default=0.00,
         help_text=_("Total cash available."),
     )
 
@@ -429,13 +369,24 @@ class Holdings(TimeStampedModel):
         _("locked cash"),
         decimal_places=6,
         max_digits=18,
+        default=0.00,
         help_text=_("Total locked cash (unavailable)."),
     )
 
-    # DO NOT USE!!!
-    # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
-    # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
-    # between Holdings and Transaction instances.
+    value = models.DecimalField(
+        _("value"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total value of this position"),
+    )
+
+    average_price = models.DecimalField(
+        _("average price"),
+        decimal_places=7,
+        max_digits=18,
+        help_text=_("Average price paid to acquire this position"),
+    )
+
     registry_security_id = models.CharField(
         _("registry security ID"),
         max_length=36,
