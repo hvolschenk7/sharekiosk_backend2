@@ -747,7 +747,11 @@ class TestClientAutoCompleteView:
         TrustClientFactory.create_batch(2)
 
         test_view.q = "w3"  # Test first name
-        assert list(test_view.get_queryset())[0].get_full_name().endswith("w31rd n@m3")
+        assert (
+            list(test_view.get_queryset())[0]
+            .get_full_name()
+            .endswith("w31rd n@m3 Trust")
+        )
 
     def test_get_queryset_account_id(self):
         test_view = ClientAutoCompleteView()

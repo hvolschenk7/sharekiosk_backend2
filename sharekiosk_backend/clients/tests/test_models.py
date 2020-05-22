@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -599,13 +600,16 @@ class TestJuristicPersonModel:
 
 class TestJuristicPersonMixin:
     def test_type_individual(self, proto_client_individual):
-        assert proto_client_individual.type == Individual._meta.verbose_name.title()
+        assert (
+            proto_client_individual.type
+            == Individual._meta.verbose_name.title().lower()
+        )
 
     def test_type_company(self, proto_client_company):
-        assert proto_client_company.type == Company._meta.verbose_name.title()
+        assert proto_client_company.type == Company._meta.verbose_name.title().lower()
 
     def test_type_trust(self, proto_client_trust):
-        assert proto_client_trust.type == Trust._meta.verbose_name.title()
+        assert proto_client_trust.type == Trust._meta.verbose_name.title().lower()
 
     def test_type_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
@@ -661,7 +665,7 @@ class TestJuristicPersonMixin:
             == proto_new_person.get_full_name()
         )
 
-        assert proto_client_individual.type == "Individual"
+        assert proto_client_individual.type == "individual"
 
     def test_juristic_person_setter_company(self, proto_client_company):
         proto_client_company.juristic_person = None
@@ -673,7 +677,7 @@ class TestJuristicPersonMixin:
             == proto_new_company.get_full_name()
         )
 
-        assert proto_client_company.type == "Company"
+        assert proto_client_company.type == "company"
 
     def test_juristic_person_setter_trust(self, proto_client_trust):
         proto_client_trust.juristic_person = None
@@ -685,7 +689,7 @@ class TestJuristicPersonMixin:
             == proto_new_trust.get_full_name()
         )
 
-        assert proto_client_trust.type == "Trust"
+        assert proto_client_trust.type == "trust"
 
     def test_juristic_person_setter_invalid(self, proto_client_individual):
         with pytest.raises(ValidationError):
@@ -758,7 +762,7 @@ class TestClientModel:
 
         assert (
             proto_client_trust.get_short_name()
-            == proto_client_trust.juristic_person_trust.name
+            == f"{proto_client_trust.juristic_person_trust.name} Trust"
         )
 
     def test_get_full_name_individual(self, proto_client_individual):
@@ -879,7 +883,7 @@ class TestClientModel:
 
         assert proto_client_individual.account_id == proto_client_individual.uuid.hex
 
-    def test_new_client_registration_updates_user_info(self):
+    def test_new_client_registration_updates_user_info(self, transactional_db):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory(first_name="", last_name="")
@@ -903,7 +907,11 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+        try:
+            group = Group.objects.get(name=REGISTRATION_ADMIN_GROUP)
+        except Group.DoesNotExist:
+            group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+
         group.user_set.add(user)
 
         worker.join()
@@ -925,7 +933,11 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+        try:
+            group = Group.objects.get(name=REGISTRATION_ADMIN_GROUP)
+        except Group.DoesNotExist:
+            group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+
         IndividualClientFactory.create(channel=Client.CHANNEL_CHOICES.W)
 
         worker.join()
@@ -945,9 +957,6 @@ class TestClientModel:
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
-
-        proto_client_individual.user.is_active = True
-        proto_client_individual.user.save()
 
         proto_client_individual.juristic_person.fica_compliant = True
         proto_client_individual.juristic_person.save()
@@ -975,9 +984,6 @@ class TestClientModel:
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        proto_client_individual.user.is_active = True
-        proto_client_individual.user.save()
-
         proto_client_individual.juristic_person.fica_compliant = True
         proto_client_individual.juristic_person.save()
 
@@ -1000,9 +1006,6 @@ class TestClientModel:
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
-
-        proto_client_individual.user.is_active = True
-        proto_client_individual.user.save()
 
         proto_client_individual.juristic_person.fica_compliant = True
         proto_client_individual.juristic_person.save()
@@ -1559,3 +1562,13 @@ class TestMarketOrder:
             assert False  # Should not reach here
         except ValidationError as e:
             assert e
+
+
+class TestTrustModel:
+    def test_get_short_name_adds_suffix(self):
+        proto_trust = TrustFactory.build(name="ACME")
+        assert proto_trust.get_short_name().endswith("Trust")
+
+    def test_get_full_name_adds_suffix(self):
+        proto_trust = TrustFactory.build(name="ACME")
+        assert proto_trust.get_short_name().endswith("Trust")

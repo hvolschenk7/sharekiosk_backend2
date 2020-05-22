@@ -53,7 +53,7 @@ class DataProcessingSerializerMixin(serializers.Serializer):
     deriving missing fields, etc.). For data VALIDATION, you should still be using the standard 'validate_<field_name>'
     methods to check if the data is actually valid.
 
-    SERIALIZATION (i.e. getting data from an instance):
+    SERIALIZATION (i.e. generating data from an instance):
 
     - If you need access to the instance object itself, then the standard 'to_representation' method is the last
     point in the execution chain at which the instance can still be obtained before the data is generated.
@@ -539,7 +539,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
             # Empty terminal node - nothing to do.
             return data
 
-        ret = data
+        ret = {**data}
 
         if self._is_form_data(ret):
             # Do some initial prep on form_data
@@ -560,7 +560,6 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
-            field_value = empty
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
                 # Recursive call of pre-processors for all serializers
@@ -599,7 +598,7 @@ class ConnectionStatusSerializerV2(serializers.ModelSerializer):
 
 class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
     """
-    Converts all 'None' fields to a blank string for backwards compatibility with legacy Zanibal APIs.
+    Converts all 'None' fields to a blank string.
     """
 
     def _to_representation_post(self, data):

@@ -102,7 +102,7 @@ def get_identifier_type_id(id_type):
 
 def get_identifier_type_representation(id_type):
     """
-    Given an IdentifierType type, map it back to the relevant legacy Zanibal indentifierType character.
+    Given an IdentifierType type, map it back to the relevant registry id_type character.
 
     :param id_type: The IdentifierType object, database id, or full text description of the IdentifierType type
     linked to this client.
@@ -207,7 +207,10 @@ class BankSerializer4AX(
 
 
 class BankAccountSerializer4AX(
-    FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer
+    FlatJSONSerializer,
+    DeleteNoneSerializerMixin,
+    CountryFieldMixin,
+    serializers.ModelSerializer,
 ):
 
     bank_name = BankSerializer4AX()
@@ -599,7 +602,6 @@ class ClientSerializer4AX(
             JURISTIC_PERSON_INDIVIDUAL,
             JURISTIC_PERSON_COMPANY,
             JURISTIC_PERSON_TRUST,
-            "terms_accepted",
         )
 
         field_mappings = {
