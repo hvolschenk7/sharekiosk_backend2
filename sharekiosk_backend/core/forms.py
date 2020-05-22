@@ -14,6 +14,10 @@ class Span(forms.Widget):
 
 
 class NestedModelForm(forms.ModelForm):
+    """
+    Allows editing nested model structures in a single form.
+    """
+
     def __init__(
         self,
         data=None,

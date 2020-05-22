@@ -334,7 +334,7 @@ class IndividualClientFactory(factory.DjangoModelFactory):
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_individual = factory.SubFactory(IndividualFactory)
     dwt_exemption_code = None
-    dwt_percentage = 20
+    dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
@@ -350,6 +350,12 @@ class IndividualClientFactory(factory.DjangoModelFactory):
 
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
+
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_individual.contact.email_address
 
     class Meta:
         model = Client
@@ -378,6 +384,12 @@ class CompanyClientFactory(factory.DjangoModelFactory):
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
 
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_company.contact.email_address
+
     class Meta:
         model = Client
 
@@ -404,6 +416,12 @@ class TrustClientFactory(factory.DjangoModelFactory):
 
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
+
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_trust.contact.email_address
 
     class Meta:
         model = Client
