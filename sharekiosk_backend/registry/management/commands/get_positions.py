@@ -27,15 +27,17 @@ class Command(RegistryTaskCommand):
 
         broker_ids = []
 
-        if 'broker_id' not in params:
-            broker_ids = Broker.objects.values_list("registry_id", flat=True)
-        else:
+        try:
             broker_ids = list(params['broker_id'])
-
+        except KeyError:
+            # No Broker ID provided - use all
+            broker_ids = Broker.objects.values_list("registry_id", flat=True)
+        
         for broker_id in broker_ids:
             params['broker_id'] = broker_id
-            # Commented out for local testing purposes
-            # get_transactions.send_with_options(
-            #     args=params
-            # )
-            get_positions(**params)
+            self.task.send_with_options(
+                args=params
+            )
+            
+            # Uncomment when testing locally
+            self.task(**params)

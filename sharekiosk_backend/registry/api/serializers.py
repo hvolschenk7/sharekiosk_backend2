@@ -2,34 +2,8 @@ from rest_framework import serializers
 
 from sharekiosk_backend.core.api.serializers import MappedFieldsSerializerMixin
 from sharekiosk_backend.registry.utils import get_datetime_from_registry_date_string
-from sharekiosk_backend.registry.models import Holdings, Transaction, Account
-
-
-class AccountSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
-    """
-    Serializer for converting account information received from the 4AX registry to the internal 'Account' model
-    format.
-    """
-
-    class Meta:
-        model = Account
-        fields = (
-            "id",
-            "client_id",
-            "broker_id",
-            "last_update_time",
-            "status",
-            "balance",
-            "available_cash",
-            "locked_cash",
-        )
-
-        field_mappings = {
-            "client_id": "security_holder_id",
-            "broker_id": "firm_id",
-            "last_update_time": "update_ts",
-        }
-
+from sharekiosk_backend.registry.models import Holdings, Transaction
+from decimal import Decimal
 
 class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSerializer):
     """
@@ -41,11 +15,13 @@ class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSeriali
         model = Holdings
         fields = (
             "account_id",
+            "available_cash",
             "available_security",
             "average_price",
             "broker_id",
             "client_id",
             "last_update_time",
+            "locked_cash",
             "locked_security",
             "registry_security_id",
             "security_balance",
@@ -62,6 +38,19 @@ class HoldingsSerializerV1(MappedFieldsSerializerMixin, serializers.ModelSeriali
             "registry_security_id": "security_id",
             "security_balance": "qty",
         }
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+
+        # The values sent by the registry have far too many decimal places
+        # There may be a better place to do this?
+        decimal_keys = ["cash_balance", "available_cash", "locked_cash", "security_balance", "available_security", "locked_security", "average_price"]
+
+        for key in decimal_keys:
+            if key in ret:
+                ret[key] = Decimal(ret[key]).quantize(6)
+                
+        return super()._to_internal_value_pre(ret)
 
 
 class HoldingsSerializerV2(serializers.ModelSerializer):
