@@ -450,20 +450,29 @@ class TestClientSerializerV2:
         client = client_factory.build()
         serializer = ClientSerializerV2(client)
 
-        data = serializer.to_representation(client)
-
-        ret = serializer._to_internal_value_pre(data)
-        assert f"juristic_person_{client.type}" in ret
+        for formatted_data in [serializer.data, serializer.flat_data]:
+            ret = ClientSerializerV2()._to_internal_value_pre(formatted_data)
+            assert f"juristic_person_{client.type}" in ret
 
     def test_to_internal_value_pre_copies_user_email_from_contact_email(self):
         client = IndividualClientFactory.build()
         serializer = ClientSerializerV2(client)
 
-        data = serializer.to_representation(client)
-        data["user"].pop("email")
+        for formatted_data in [serializer.data, serializer.flat_data]:
+            try:
+                formatted_data["user"].pop("email")
+            except KeyError:
+                # Value already removed - continue
+                pass
 
-        ret = serializer._to_internal_value_pre(data)
-        assert "email" in ret["user"]
+            try:
+                formatted_data.pop("user-email")
+            except KeyError:
+                # Value already removed - continue
+                pass
+
+            ret = ClientSerializerV2()._to_internal_value_pre(formatted_data)
+            assert "email" in ret["user"]
 
     @pytest.mark.parametrize(
         "client_factory",
