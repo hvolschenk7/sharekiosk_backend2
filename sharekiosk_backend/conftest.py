@@ -467,7 +467,6 @@ def proto_client_individual_with_holdings(db):
         client_id=client.client_id,
         available_cash=Decimal(50.00),
         locked_cash=Decimal(50.00),
-        cash_balance=Decimal(100.00),
         symbol=Holdings.CASH_SYMBOL,
         last_update_time=now,
     )

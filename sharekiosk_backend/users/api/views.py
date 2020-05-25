@@ -19,15 +19,15 @@ from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.users import utils
 from sharekiosk_backend.users.api.serializers import (
-    LoginSerializerV1,
-    TokenSerializerV1,
-    ChangePasswordSerializerV1,
-    ResetPasswordSerializerV1,
-    ResetPasswordFromKeySerializerV1,
+    LoginSerializerV2,
+    TokenSerializerV2,
+    ChangePasswordSerializerV2,
+    ResetPasswordSerializerV2,
+    ResetPasswordFromKeySerializerV2,
 )
 
 
-class LoginAPIViewV1(GenericAPIView):
+class LoginAPIViewV2(GenericAPIView):
     """
     Check the credentials and return the REST Token if the credentials are valid and authenticated. Loosely based
     on django-rest-auth's 'LoginView'.
@@ -38,7 +38,7 @@ class LoginAPIViewV1(GenericAPIView):
     """
 
     permission_classes = (AllowAny,)
-    serializer_class = LoginSerializerV1
+    serializer_class = LoginSerializerV2
     token_model = Token
 
     @sensitive_post_parameters_m
@@ -55,7 +55,7 @@ class LoginAPIViewV1(GenericAPIView):
         self.token = self.user.auth_token
 
     def get_response(self):
-        serializer_class = TokenSerializerV1
+        serializer_class = TokenSerializerV2
 
         serializer = serializer_class(
             instance=self.token, context={"request": self.request}
@@ -81,10 +81,10 @@ class LoginAPIViewV1(GenericAPIView):
         )
 
 
-login_view_v1 = LoginAPIViewV1.as_view()
+login_view_v2 = LoginAPIViewV2.as_view()
 
 
-class LogoutView(APIView):
+class LogoutAPIViewV2(APIView):
     """
     Calls Django logout method and deletes the Token object assigned to the current User object. Loosely based
     on django-rest-auth's 'Logout' view.
@@ -116,10 +116,10 @@ class LogoutView(APIView):
         return JsonResultResponse(True, _("Successfully logged out."), [])
 
 
-logout_view_v1 = LogoutView.as_view()
+logout_view_v2 = LogoutAPIViewV2.as_view()
 
 
-class ChangePasswordAPIViewV1(GenericAPIView):
+class ChangePasswordAPIViewV2(GenericAPIView):
     """
     API for changing a user's password. Loosely based on django-rest-auth's 'PasswordChange' view.
 
@@ -129,7 +129,7 @@ class ChangePasswordAPIViewV1(GenericAPIView):
     """
 
     authentication_classes = (TokenAuthentication,)
-    serializer_class = ChangePasswordSerializerV1
+    serializer_class = ChangePasswordSerializerV2
     permission_classes = (IsAuthenticated,)
 
     @sensitive_post_parameters_m
@@ -157,15 +157,15 @@ class ChangePasswordAPIViewV1(GenericAPIView):
             )
 
 
-change_password_view_v1 = ChangePasswordAPIViewV1.as_view()
+change_password_view_v2 = ChangePasswordAPIViewV2.as_view()
 
 
-class ResetPasswordAPIViewV1(GenericAPIView):
+class ResetPasswordAPIViewV2(GenericAPIView):
     """
     API for initiating resetting a user's password.
     """
 
-    serializer_class = ResetPasswordSerializerV1
+    serializer_class = ResetPasswordSerializerV2
     permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
@@ -186,15 +186,15 @@ class ResetPasswordAPIViewV1(GenericAPIView):
             )
 
 
-reset_password_view_v1 = ResetPasswordAPIViewV1.as_view()
+reset_password_view_v2 = ResetPasswordAPIViewV2.as_view()
 
 
-class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
+class ResetPasswordFromKeyAPIViewV2(GenericAPIView):
     """
     API for resetting a user's password using the key that was emailed to them.
     """
 
-    serializer_class = ResetPasswordFromKeySerializerV1
+    serializer_class = ResetPasswordFromKeySerializerV2
     permission_classes = (AllowAny,)
 
     token_model = Token
@@ -223,7 +223,7 @@ class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
         token_data = None
 
         if self.token is not None:
-            serializer_class = TokenSerializerV1
+            serializer_class = TokenSerializerV2
             serializer = serializer_class(
                 instance=self.token, context={"request": self.request}
             )
@@ -263,10 +263,10 @@ class ResetPasswordFromKeyAPIViewV1(GenericAPIView):
             )
 
 
-reset_password_from_key_view_v1 = ResetPasswordFromKeyAPIViewV1.as_view()
+reset_password_from_key_view_v2 = ResetPasswordFromKeyAPIViewV2.as_view()
 
 
-class VerifyEmailFromKeyAPIViewV1(APIView):
+class VerifyEmailFromKeyAPIViewV2(APIView):
     """
     API for verifying a user's email address. Based on django-allauth's 'ConfirmEmailView'.
     """
@@ -322,10 +322,10 @@ class VerifyEmailFromKeyAPIViewV1(APIView):
         return qs
 
 
-verify_email_from_key_view_v1 = VerifyEmailFromKeyAPIViewV1.as_view()
+verify_email_from_key_view_v2 = VerifyEmailFromKeyAPIViewV2.as_view()
 
 
-class UserExistsAPIViewV1(GenericAPIView):
+class UserExistsAPIViewV2(APIView):
     """
     API for checking if a username already exists.
     """
@@ -364,4 +364,4 @@ class UserExistsAPIViewV1(GenericAPIView):
             )
 
 
-exists_view_v1 = UserExistsAPIViewV1.as_view()
+exists_view_v2 = UserExistsAPIViewV2.as_view()

@@ -15,9 +15,10 @@ class HoldingsFactory(DjangoModelFactory):
 
     symbol = Faker("pystr", min_chars=6, max_chars=6)
 
-    cash_balance = (
-        available_cash
-    ) = locked_cash = security_balance = available_security = locked_security = Decimal(
+    locked_cash = Decimal(0.00)
+    available_cash = Decimal(0.00)
+
+    security_balance = available_security = locked_security = Decimal(
         0.00
     )
 

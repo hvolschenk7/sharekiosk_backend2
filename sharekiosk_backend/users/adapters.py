@@ -93,6 +93,7 @@ class AccountAdapter(DefaultAccountAdapter):
             email_template = "account/email/email_confirmation_signup"
         else:
             email_template = "account/email/email_confirmation"
+
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
 
     def send_mail(self, template_prefix, email, context, attachments=[]):

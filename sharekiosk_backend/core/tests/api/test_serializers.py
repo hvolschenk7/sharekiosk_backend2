@@ -12,6 +12,7 @@ from ...api.serializers import (
     FlatJSONSerializer,
     get_error_details,
     NoneToBlankSerializerMixin,
+    DeleteNoneSerializerMixin,
 )
 
 
@@ -238,3 +239,21 @@ class TestNoneToBlankSerializerMixin:
         assert data["field_a"] == ""
         assert data["field_2"] == "test_123"
         assert data["field_c"] == ""
+
+
+class TestDeleteNoneSerializerMixin:
+    class DummyNoneSerializer(
+        FlatJSONSerializer, DeleteNoneSerializerMixin, serializers.ModelSerializer
+    ):
+        class Meta:
+            model = DummyModel
+            fields = ("field_a", "field_2", "field_c")
+
+    def test_to_representation_deletes_fields_that_are_none(self):
+        serializer = self.DummyNoneSerializer()
+        data = serializer.to_representation(
+            DummyModel(field_a=None, field_2="test_123", field_c="")
+        )
+
+        assert len(data) == 2
+        assert "field_a" not in data

@@ -1,3 +1,4 @@
+import abc
 import decimal
 import re
 import datetime
@@ -468,15 +469,21 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     change_tracker = AuditedModelFieldTracker()
 
+    @abc.abstractmethod
     def get_short_name(self):
         raise NotImplementedError(
             "No implementation found for abstract method 'get_short_name'."
         )
 
+    @abc.abstractmethod
     def get_full_name(self):
         raise NotImplementedError(
             "No implementation found for abstract method 'get_full_name'."
         )
+
+    @property
+    def type(self):
+        return self._meta.verbose_name.title().lower()
 
     def get_documents_by_status(self, status):
         return [
@@ -857,6 +864,9 @@ class Trust(JuristicPersonModel):
 
     def get_full_name(self):
         if self.name:
+            if not self.name.lower().endswith("trust"):
+                return f"{self.name} Trust"
+
             return self.name
         else:
             return JuristicPersonModel.DEFAULT_NAME
@@ -872,9 +882,13 @@ Trust._meta.get_field("contact").help_text = _(
 )
 
 
-JURISTIC_PERSON_INDIVIDUAL = "juristic_person_individual"
-JURISTIC_PERSON_COMPANY = "juristic_person_company"
-JURISTIC_PERSON_TRUST = "juristic_person_trust"
+JURISTIC_PERSON_INDIVIDUAL = (
+    f"juristic_person_{Individual._meta.verbose_name.title().lower()}"
+)
+JURISTIC_PERSON_COMPANY = (
+    f"juristic_person_{Company._meta.verbose_name.title().lower()}"
+)
+JURISTIC_PERSON_TRUST = f"juristic_person_{Trust._meta.verbose_name.title().lower()}"
 
 
 class JuristicPersonMixin:
@@ -901,7 +915,7 @@ class JuristicPersonMixin:
 
     @property
     def type(self):
-        return self.juristic_person._meta.verbose_name.title()
+        return self.juristic_person.type
 
     @property
     def juristic_person(self):
@@ -1022,6 +1036,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
 
+    DEFAULT_DWT_PERCENTAGE = 20
+
     user = models.ForeignKey(
         django_settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -1087,9 +1103,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     dwt_percentage = models.IntegerField(
         _("DWT percentage"),
-        default=0,
+        blank=True,
+        null=True,
+        default=DEFAULT_DWT_PERCENTAGE,
         help_text=_(
-            "Dividend withholding tax percentage. Usually '20' for individuals and '0' for companies."
+            "Dividend withholding tax percentage. Usually '20' (default) for individuals and '0' for companies."
         ),
     )
 
@@ -1389,16 +1407,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def _validate_dwt_exemption_codes(self):
         if (
             self.dwt_exemption_code in validators.EMPTY_VALUES
-            and self.dwt_percentage != 20
+            and self.dwt_percentage != self.DEFAULT_DWT_PERCENTAGE
         ):
             raise ValidationError(
                 {
                     "dwt_exemption_code": ValidationError(
                         _(
                             "You need to provide an exemption code if a different withholding tax percentage "
-                            "should apply than the standard '20'."
+                            "should apply than the standard '%(dwt_percentage)d'."
                         ),
                         code="invalid_dwt_code",
+                        params={"dwt_percentage": self.DEFAULT_DWT_PERCENTAGE},
                     )
                 }
             )
@@ -1423,7 +1442,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             )
 
         is_new_client = self._state.adding is True
-        is_created_on_backend = is_new_client and self.channel != self.CHANNEL_CHOICES.W
+        is_registered_via_portal = self.channel == self.CHANNEL_CHOICES.W
 
         if is_new_client is True:
             # Pre-save: set account_id and ensure that user info is up to date
@@ -1437,14 +1456,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             update_fields=update_fields,
         )
 
+        # Post save: send notification emails
         if is_new_client is True:
-            # Post save: send notification emails
+            # Email to confirm email address
             self._send_confirmation_email()
-            self._send_team_new_account_notification()
+            if not is_registered_via_portal:
+                # Send initial passwords to all clients that we registered on the backend
+                self._send_initial_password()
 
-        if is_created_on_backend is True:
-            # Post-processing for new backend client registration
-            self._send_initial_password()
+            # Let team know that a new client has registered via the portal
+            self._send_team_new_account_notification()
 
         is_new_activation = (
             self.user.is_active is True

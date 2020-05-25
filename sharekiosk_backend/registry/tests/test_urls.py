@@ -3,20 +3,6 @@ from django.urls import reverse, resolve
 from ...clients.tests.factories import IndividualClientFactory
 
 
-def test_holdings_api_v1():
-    test_client = IndividualClientFactory.create()
-    assert (
-        reverse(
-            "registry:holdings_api_v1", kwargs={"account_id": test_client.account_id}
-        )
-        == f"/registry/api/v1/holdings/{test_client.account_id}/"
-    )
-    assert (
-        resolve(f"/registry/api/v1/holdings/{test_client.account_id}/").view_name
-        == "registry:holdings_api_v1"
-    )
-
-
 def test_holdings_api_v2():
     test_client = IndividualClientFactory.create()
     assert (
@@ -31,40 +17,40 @@ def test_holdings_api_v2():
     )
 
 
-def test_holdings_detail_api_v1():
+def test_holdings_detail_api_v2():
     assert (
-        reverse("registry:holdings_detail_api_v1")
-        == f"/registry/api/v1/holdings_detail/"
+        reverse("registry:holdings_detail_api_v2")
+        == f"/registry/api/v2/holdings_detail/"
     )
     assert (
-        resolve(f"/registry/api/v1/holdings_detail/").view_name
-        == "registry:holdings_detail_api_v1"
+        resolve(f"/registry/api/v2/holdings_detail/").view_name
+        == "registry:holdings_detail_api_v2"
     )
 
 
-def test_transactions_api_v1():
+def test_transactions_api_v2():
     test_client = IndividualClientFactory.create()
     assert (
         reverse(
-            "registry:transactions_api_v1",
+            "registry:transactions_api_v2",
             kwargs={"account_id": test_client.account_id},
         )
-        == f"/registry/api/v1/transactions/{test_client.account_id}/"
+        == f"/registry/api/v2/transactions/{test_client.account_id}/"
     )
     assert (
-        resolve(f"/registry/api/v1/transactions/{test_client.account_id}/").view_name
-        == "registry:transactions_api_v1"
+        resolve(f"/registry/api/v2/transactions/{test_client.account_id}/").view_name
+        == "registry:transactions_api_v2"
     )
 
 
-def test_connection_status_api_v1():
+def test_connection_status_api_v2():
     assert (
-        reverse("registry:connection_status_api_v1")
-        == f"/registry/api/v1/connection_status/"
+        reverse("registry:connection_status_api_v2")
+        == f"/registry/api/v2/connection_status/"
     )
     assert (
-        resolve(f"/registry/api/v1/connection_status/").view_name
-        == "registry:connection_status_api_v1"
+        resolve(f"/registry/api/v2/connection_status/").view_name
+        == "registry:connection_status_api_v2"
     )
 
 

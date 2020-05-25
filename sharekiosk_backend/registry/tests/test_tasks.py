@@ -10,7 +10,7 @@ from dramatiq.results import ResultError
 
 from sharekiosk_backend.clients.models import Client, CashInstruction
 from sharekiosk_backend.users.tests.factories import UserFactory
-from ..api.serializers import HoldingsSerializerV1
+from ..api.serializers.core import HoldingsSerializerV2
 from ...registry.models import Holdings
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
@@ -20,11 +20,11 @@ from ...registry import tasks
 @pytest.mark.skip("Need sample response from registry server for tests")
 def test_save_registry_records(get_holdings_sample):
     client_count = tasks._save_registry_records(
-        get_holdings_sample, HoldingsSerializerV1
+        get_holdings_sample, HoldingsSerializerV2
     )
 
     assert client_count == 1
-    assert Holdings.objects.all().count() == 3
+    assert Holdings.objects.count() == 3
 
 
 # TODO: Implement test case once sample response from server is available.
@@ -68,7 +68,7 @@ def test_validate_registry_links_success(security_holders_response_success):
     client = IndividualClientFactory.create(client_id="123")
 
     results = json.loads(security_holders_response_success.content)
-    results["account_id"] = client.account_id
+    results["data"]["account_id"] = client.account_id
 
     try:
         tasks._validate_registry_links(client, results["data"])
@@ -82,7 +82,7 @@ def test_validate_registry_links_wrong_client_id_raises_exception(
     client = IndividualClientFactory.create(client_id="456")
 
     results = json.loads(security_holders_response_success.content)
-    results["account_id"] = client.account_id
+    results["data"]["account_id"] = client.account_id
 
     with pytest.raises(ValidationError):
         tasks._validate_registry_links(client, results["data"])
@@ -96,14 +96,14 @@ def test_validate_registry_links_wrong_account_id_raises_exception(
     client = IndividualClientFactory.create(client_id="123")
 
     results = json.loads(security_holders_response_success.content)
-    results["account_id"] = "456"
+    results["data"]["account_id"] = "456"
 
     with pytest.raises(ValidationError):
         tasks._validate_registry_links(client, results["data"])
 
 
 def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
-    security_holders_response_success,
+    security_holders_response_success, client_group_fixtures, identifier_type_fixtures
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -120,6 +120,13 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
                 # New client that has never been synced.
                 client = IndividualClientFactory.create(
                     client_id=None, registry_sync_active=True
+                )
+
+                # Inject the Client's 'account_id' for validation
+                content = json.loads(security_holders_response_success.content)
+                content["data"]["initial_account"] = client.account_id
+                security_holders_response_success.content = json.dumps(content).encode(
+                    "UTF-8"
                 )
 
                 assert client.client_id is None
@@ -158,6 +165,13 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
                     client_id="123",
                     registry_sync_active=True,
                     registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
+                )
+
+                # Inject the Client's 'account_id' for validation
+                content = json.loads(security_holders_response_success.content)
+                content["data"]["account_id"] = client.account_id
+                security_holders_response_success.content = json.dumps(content).encode(
+                    "UTF-8"
                 )
 
                 tasks.sync_registry_client_record(

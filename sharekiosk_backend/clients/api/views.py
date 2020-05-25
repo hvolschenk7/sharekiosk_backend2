@@ -30,7 +30,6 @@ from rest_framework.generics import (
 )
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
-from rest_framework.response import Response
 from rest_framework.views import APIView
 
 
@@ -43,21 +42,20 @@ from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, F
 from sharekiosk_backend.registry.models import Holdings, Transaction
 
 from .permissions import ClientViewPermission
-from .serializers import (
+from sharekiosk_backend.clients.api.serializers.core import (
     ClientSerializerV2,
-    ClientSerializerV1,
-    DocumentSerializerV1,
-    CashInstructionSerializerV1,
-    MarketOrderListInputSerializerV1,
-    MarketOrderSerializerV1,
-    MarketOrderListSerializerV1,
+    DocumentSerializerV2,
+    CashInstructionSerializerV2,
+    MarketOrderListInputSerializerV2,
+    MarketOrderSerializerV2,
+    MarketOrderListSerializerV2,
 )
 from ..models import Client, CashInstruction, MarketOrder
 
 
-class CancelClientOrderAPIViewV1(GenericAPIView):
+class CancelClientOrderAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for cancelling one of the logged-in clients' orders.
+    Version 2 of the API for cancelling one of the logged-in clients' orders.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -109,10 +107,10 @@ class CancelClientOrderAPIViewV1(GenericAPIView):
             )
 
 
-client_orders_cancel_view_v1 = CancelClientOrderAPIViewV1.as_view()
+client_orders_cancel_view_v2 = CancelClientOrderAPIViewV2.as_view()
 
 
-class CreateCashInstructionAPIViewV1(GenericAPIView):
+class CreateCashInstructionAPIViewV2(GenericAPIView):
     """
     Version 1 of the API for submitting a new cash instruction.
     """
@@ -123,7 +121,7 @@ class CreateCashInstructionAPIViewV1(GenericAPIView):
     renderer_classes = (JSONRenderer,)
 
     model = CashInstruction
-    serializer_class = CashInstructionSerializerV1
+    serializer_class = CashInstructionSerializerV2
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -180,10 +178,10 @@ class CreateCashInstructionAPIViewV1(GenericAPIView):
             )
 
 
-cash_instruction_create_view_v1 = CreateCashInstructionAPIViewV1.as_view()
+cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
 
 
-class CashAvailableToTradeAPIViewV1(APIView):
+class CashAvailableToTradeAPIViewV2(APIView):
     """
     Version 1 of the API for retrieving the cash that this client has available to trade.
     """
@@ -217,19 +215,19 @@ class CashAvailableToTradeAPIViewV1(APIView):
         )
 
 
-client_cash_available_to_trade_view_v1 = CashAvailableToTradeAPIViewV1.as_view()
+client_cash_available_to_trade_view_v2 = CashAvailableToTradeAPIViewV2.as_view()
 
 
-class CreateClientAPIViewV1(GenericAPIView):
+class CreateClientAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for creating clients replicates the data structure produced by the legacy Zanibal system.
+    Version 2 of the API for creating clients replicates the internal data structure.
     """
 
     permission_classes = (AllowAny,)
     renderer_classes = (JSONRenderer,)
 
     model = Client
-    serializer_class = ClientSerializerV1
+    serializer_class = ClientSerializerV2
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -253,9 +251,7 @@ class CreateClientAPIViewV1(GenericAPIView):
             # We assume that there will be no password validation errors at this point, having performed the
             # necessary checks on the front-end. It might be better to provide an API for checking passwords
             # beforehand explicitly.
-            get_adapter(request).set_password(
-                client.user, request.data["portalPassword"]
-            )
+            get_adapter(request).set_password(client.user, request.data["password"])
 
             return JsonResultResponse(
                 True,
@@ -270,12 +266,12 @@ class CreateClientAPIViewV1(GenericAPIView):
             )
 
 
-client_create_view_v1 = CreateClientAPIViewV1.as_view()
+client_create_view_v2 = CreateClientAPIViewV2.as_view()
 
 
-class CreateMarketOrderAPIViewV1(GenericAPIView):
+class CreateMarketOrderAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for submitting a new market order.
+    Version 2 of the API for submitting a new market order.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -284,7 +280,7 @@ class CreateMarketOrderAPIViewV1(GenericAPIView):
     renderer_classes = (JSONRenderer,)
 
     model = MarketOrder
-    serializer_class = MarketOrderSerializerV1
+    serializer_class = MarketOrderSerializerV2
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -341,10 +337,10 @@ class CreateMarketOrderAPIViewV1(GenericAPIView):
             )
 
 
-market_order_create_view_v1 = CreateMarketOrderAPIViewV1.as_view()
+market_order_create_view_v2 = CreateMarketOrderAPIViewV2.as_view()
 
 
-class AvailableToSellAPIViewV1(APIView):
+class AvailableToSellAPIViewV2(APIView):
     """
     Version 1 of the API for retrieving the quantity of shares that this client has available to sell.
     """
@@ -397,19 +393,19 @@ class AvailableToSellAPIViewV1(APIView):
             )
 
 
-market_available_to_sell_view_v1 = AvailableToSellAPIViewV1.as_view()
+market_available_to_sell_view_v2 = AvailableToSellAPIViewV2.as_view()
 
 
-class FicaUploadAPIViewV1(GenericAPIView):
+class FicaUploadAPIViewV2(GenericAPIView):
     """
     Upload a juristic person's FICA documents.
 
-    The legacy V1 of the API assumes that file content will be base64 encoded.
+    Version 2 of the API assumes that file content will be base64 encoded.
     """
 
     permission_classes = (AllowAny,)
 
-    serializer_class = DocumentSerializerV1
+    serializer_class = DocumentSerializerV2
 
     def create(self, request, *args, **kwargs):
 
@@ -438,33 +434,7 @@ class FicaUploadAPIViewV1(GenericAPIView):
             )
 
 
-fica_upload_doc_view_v1 = FicaUploadAPIViewV1.as_view()
-
-
-class RetrieveClientAPIViewV1(RetrieveAPIView):
-    """
-    Version 1 of the API for retrieving clients replicates the data structure produced by the legacy Zanibal system.
-    """
-
-    authentication_classes = (TokenAuthentication,)
-
-    permission_classes = (ModelPermissionsWithView,)
-    renderer_classes = (JSONRenderer,)
-
-    model = Client
-    serializer_class = ClientSerializerV1
-
-    lookup_field = lookup_url_kwarg = "uuid"
-    queryset = model.objects.all()
-
-    def retrieve(self, request, *args, **kwargs):
-        instance = self.get_object()
-        serializer = self.get_serializer(instance)
-
-        return Response(serializer.flat_data)
-
-
-client_view_v1 = RetrieveClientAPIViewV1.as_view()
+fica_upload_doc_view_v2 = FicaUploadAPIViewV2.as_view()
 
 
 class RetrieveClientAPIViewV2(RetrieveAPIView):
@@ -587,17 +557,6 @@ class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIVi
             )
 
 
-class RetrieveUpdateUserClientAPIViewV1(RetrieveUpdateUserClientAPIViewBase):
-
-    serializer_class = ClientSerializerV1
-    serializer_data_accessor = (
-        "flat_data"
-    )  # noqa E501: V1 of serializer outputs flattened JSON for Zanibal backwards compatibility.
-
-
-user_client_view_v1 = RetrieveUpdateUserClientAPIViewV1.as_view()
-
-
 class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
 
     serializer_class = ClientSerializerV2
@@ -606,7 +565,7 @@ class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
 user_client_view_v2 = RetrieveUpdateUserClientAPIViewV2.as_view()
 
 
-class RetrieveClientNameAPIViewV1(APIView):
+class RetrieveClientNameAPIViewV2(APIView):
     """
     API for retrieving basic client information: UUID, name, and account ID.
     """
@@ -625,12 +584,12 @@ class RetrieveClientNameAPIViewV1(APIView):
         )
 
 
-client_name_view_v1 = RetrieveClientNameAPIViewV1.as_view()
+client_name_view_v2 = RetrieveClientNameAPIViewV2.as_view()
 
 
-class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
+class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
     """
-    Version 1 of the API for retrieving client order details.
+    Version 2 of the API for retrieving client order details.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -639,7 +598,7 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
     renderer_classes = (JSONRenderer,)
 
     model = MarketOrder
-    serializer_class = MarketOrderSerializerV1
+    serializer_class = MarketOrderSerializerV2
 
     client = None
 
@@ -687,10 +646,10 @@ class RetrieveClientOrderDetailViewV1(RetrieveAPIView):
         )
 
 
-client_order_detail_view_v1 = RetrieveClientOrderDetailViewV1.as_view()
+client_order_detail_view_v2 = RetrieveClientOrderDetailAPIViewV2.as_view()
 
 
-class ClientPortfolioAPIViewV1(APIView):
+class ClientPortfolioAPIViewV2(APIView):
     """
     Version 1 of the API for retrieving client portfolio information.
     """
@@ -802,12 +761,12 @@ class ClientPortfolioAPIViewV1(APIView):
         )
 
 
-client_portfolio_view_v1 = ClientPortfolioAPIViewV1.as_view()
+client_portfolio_view_v2 = ClientPortfolioAPIViewV2.as_view()
 
 
-class ClientPortfolioAssetAllocationAPIViewV1(APIView):
+class ClientPortfolioAssetAllocationAPIViewV2(APIView):
     """
-    Version 1 of the API for retrieving client portfolio asset allocation information.
+    Version 2 of the API for retrieving client portfolio asset allocation information.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -876,14 +835,14 @@ class ClientPortfolioAssetAllocationAPIViewV1(APIView):
         )
 
 
-client_portfolio_asset_allocation_view_v1 = (
-    ClientPortfolioAssetAllocationAPIViewV1.as_view()
+client_portfolio_asset_allocation_view_v2 = (
+    ClientPortfolioAssetAllocationAPIViewV2.as_view()
 )
 
 
-class ListClientOrdersAPIViewV1(ListAPIView):
+class ListClientOrdersAPIViewV2(ListAPIView):
     """
-    Version 1 of the API for retrieving the order history for a client.
+    Version 2 of the API for retrieving the order history for a client.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -894,7 +853,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
     client = None
 
     model = MarketOrder
-    serializer_class = MarketOrderListSerializerV1
+    serializer_class = MarketOrderListSerializerV2
 
     http_method_names = ["post"]
 
@@ -918,7 +877,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
         return self.list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet:
-        input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
+        input_serializer = MarketOrderListInputSerializerV2(data=self.request.data)
         input_serializer.is_valid(raise_exception=True)
 
         return MarketOrder.objects.filter_client_orders_by_status_and_date(
@@ -945,7 +904,7 @@ class ListClientOrdersAPIViewV1(ListAPIView):
         )
 
 
-client_orders_view_v1 = ListClientOrdersAPIViewV1.as_view()
+client_orders_view_v2 = ListClientOrdersAPIViewV2.as_view()
 
 
 class ContractGeneratorMixin:
@@ -1017,9 +976,9 @@ class ContractGeneratorMixin:
         return contracts
 
 
-class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
+class ListClientContractsAPIViewV2(ContractGeneratorMixin, APIView):
     """
-    Version 1 of the API for retrieving contracts for all completed orders for a client.
+    Version 2 of the API for retrieving contracts for all completed orders for a client.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -1028,7 +987,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
     renderer_classes = (JSONRenderer,)
 
     client = None
-    serializer_class = MarketOrderListSerializerV1
+    serializer_class = MarketOrderListSerializerV2
 
     http_method_names = ["post"]
 
@@ -1052,7 +1011,7 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         return self.list(request, *args, **kwargs)
 
     def get_execution_reports(self) -> QuerySet:
-        input_serializer = MarketOrderListInputSerializerV1(data=self.request.data)
+        input_serializer = MarketOrderListInputSerializerV2(data=self.request.data)
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
@@ -1081,12 +1040,12 @@ class ListClientContractsAPIViewV1(ContractGeneratorMixin, APIView):
         )
 
 
-client_contracts_view_v1 = ListClientContractsAPIViewV1.as_view()
+client_contracts_view_v2 = ListClientContractsAPIViewV2.as_view()
 
 
-class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
+class ClientContractDetailAPIViewV2(ContractGeneratorMixin, APIView):
     """
-    Version 1 of the API for retrieving client contract details.
+    Version 2 of the API for retrieving client contract details.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -1152,12 +1111,12 @@ class ClientContractDetailViewV1(ContractGeneratorMixin, APIView):
         )
 
 
-client_contract_detail_view_v1 = ClientContractDetailViewV1.as_view()
+client_contract_detail_view_v2 = ClientContractDetailAPIViewV2.as_view()
 
 
-class RetrieveGoodTillDateChoicesV1(APIView):
+class RetrieveGoodTillDateChoicesAPIViewV2(APIView):
     """
-    Version 1 of the API for retrieving the 'good till date' choices that have been configured.
+    Version 2 of the API for retrieving the 'good till date' choices that have been configured.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -1176,10 +1135,12 @@ class RetrieveGoodTillDateChoicesV1(APIView):
         )
 
 
-client_orders_good_till_date_choices_view_v1 = RetrieveGoodTillDateChoicesV1.as_view()
+client_orders_good_till_date_choices_view_v2 = (
+    RetrieveGoodTillDateChoicesAPIViewV2.as_view()
+)
 
 
-class StatementViewV1(APIView, ContextMixin):
+class StatementAPIViewV2(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1407,10 +1368,10 @@ class StatementViewV1(APIView, ContextMixin):
         return response
 
 
-statement_view_v1 = StatementViewV1.as_view()
+statement_view_v2 = StatementAPIViewV2.as_view()
 
 
-class ContractNoteViewV1(APIView, ContextMixin):
+class ContractNoteAPIViewV2(APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1483,4 +1444,4 @@ class ContractNoteViewV1(APIView, ContextMixin):
         return response
 
 
-contract_note_view_v1 = ContractNoteViewV1.as_view()
+contract_note_view_v2 = ContractNoteAPIViewV2.as_view()

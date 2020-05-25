@@ -10,6 +10,7 @@ from ...clients.models import (
     Document,
     Individual,
     DocumentType,
+    Client,
 )
 from .factories import (
     IndividualClientFactory,
@@ -41,7 +42,7 @@ def individual_client_form_data(
             },
             "client_group": client_group.id,
             "dwt_exemption_code": "",
-            "dwt_percentage": "20",
+            "dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE,
             "terms_accepted": False,
             "juristic_person_individual": {
                 "contact": {

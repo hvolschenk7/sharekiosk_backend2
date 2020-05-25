@@ -53,7 +53,7 @@ class DataProcessingSerializerMixin(serializers.Serializer):
     deriving missing fields, etc.). For data VALIDATION, you should still be using the standard 'validate_<field_name>'
     methods to check if the data is actually valid.
 
-    SERIALIZATION (i.e. getting data from an instance):
+    SERIALIZATION (i.e. generating data from an instance):
 
     - If you need access to the instance object itself, then the standard 'to_representation' method is the last
     point in the execution chain at which the instance can still be obtained before the data is generated.
@@ -539,7 +539,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
             # Empty terminal node - nothing to do.
             return data
 
-        ret = data
+        ret = {**data}
 
         if self._is_form_data(ret):
             # Do some initial prep on form_data
@@ -560,7 +560,6 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
-            field_value = empty
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
                 # Recursive call of pre-processors for all serializers
@@ -591,7 +590,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         return field_data
 
 
-class ConnectionStatusSerializerV1(serializers.ModelSerializer):
+class ConnectionStatusSerializerV2(serializers.ModelSerializer):
     class Meta:
         model = ConnectionStatus
         fields = ("host", "port", "status", "exception", "traceback", "modified")
@@ -599,7 +598,7 @@ class ConnectionStatusSerializerV1(serializers.ModelSerializer):
 
 class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
     """
-    Converts all 'None' fields to a blank string for backwards compatibility with legacy Zanibal APIs.
+    Converts all 'None' fields to a blank string.
     """
 
     def _to_representation_post(self, data):
@@ -612,5 +611,25 @@ class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
                 self.fields.fields.get(k, None), Serializer
             ):
                 ret[k] = ""
+
+        return ret
+
+
+class DeleteNoneSerializerMixin(DataProcessingSerializerMixin):
+    """
+    Deletes all 'None' fields when converting to representation format - useful if 'None' values should be treated
+    as optional input parameters to REST API calls.
+    """
+
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
+
+        for k, v in {**ret}.items():
+            # Don't set nested fields to ''. This ensures that we don't end up with
+            # empty parent nodes where they should actually be omitted entirely.
+            if v is None and not isinstance(
+                self.fields.fields.get(k, None), Serializer
+            ):
+                del ret[k]
 
         return ret

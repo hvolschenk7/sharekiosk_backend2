@@ -1,5 +1,4 @@
 import logging
-from datetime import datetime
 from typing import Dict
 
 import dramatiq
@@ -17,26 +16,13 @@ from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Holdings
 from .api.client import RegistryClient
-from ..registry.api.serializers import (
-    HoldingsSerializerV1,
-    TransactionSerializerV1,
-)
 from ..clients.models import Client, CashInstruction
 from ..core.models import ConnectionStatus
+from ..registry.api.serializers.four_a_x import HoldingsSerializer4AX
+from ..registry.api.serializers.core import TransactionSerializerV2
 from django.utils.translation import ugettext_lazy as _
 
 logger = logging.getLogger(__name__)
-
-# TODO: This might break if the type names are ever changed in the database.
-IDENTIFIER_TYPE_MAPPINGS = {
-    "identity document": "1",
-    "international passport": "2",
-    "driver's license": "4",
-}
-
-# TODO: This might break if the client group names are ever changed in the database.
-CLIENT_GROUP_CODE_MAPPINGS = {"private": "0", "institutional": "1", "regular": "2"}
-
 
 # Don't retry - next scheduled check should only be 60 seconds away
 @dramatiq.actor(max_retries=0, time_limit=30_000)
@@ -173,7 +159,7 @@ def get_accounts(*args, broker_id):
                 entry["symbol"] = Holdings.CASH_SYMBOL
 
                 # We need to update the CASH_SYMBOL holding per account fetched
-                serializer = HoldingsSerializerV1(data=entry)
+                serializer = HoldingsSerializer4AX(data=entry)
                 try:
                     serializer.instance = Holdings.objects.get(account_id=entry["account_id"], symbol=Holdings.CASH_SYMBOL)
                 except Holdings.DoesNotExist:
@@ -235,7 +221,7 @@ def get_positions(*args, broker_id, account_ids=None):
                 # Best effort approach: We do not have control over the data quality / integrity in the registry system,
                 # so we try to serialize each registry record and just log any failures that occur. These will then
                 # require manual intervention to resolve :(
-                serializer = HoldingsSerializerV1(data=entry)
+                serializer = HoldingsSerializer4AX(data=entry)
                 try:
                     serializer.instance = Holdings.objects.get(account_id=entry["account_id"], symbol=entry["symbol"])
                 except Holdings.DoesNotExist:
@@ -299,7 +285,7 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
 
             logger.info(f"Data received, updating database...")
             count += _save_registry_records(
-                results["data"], TransactionSerializerV1, max_days=max_days
+                results["data"], TransactionSerializerV2, max_days=max_days
             )
         else:
             logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
@@ -321,7 +307,7 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
 
                 logger.info(f"Data received, updating database...")
                 count += _save_registry_records(
-                    results["data"], TransactionSerializerV1, max_days=max_days
+                    results["data"], TransactionSerializerV2, max_days=max_days
                 )
 
     logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
@@ -348,13 +334,11 @@ def _sync_required(client):
 
 
 def _validate_registry_links(client: Client, registry_results: Dict):
-    # TODO: Agree with registry to provide 'account_id' for validation in response as well.
-    # See: https://4africa.atlassian.net/servicedesk/customer/portal/11/RGSTR-47
-    # if (
-    #     client.client_id != registry_results["id"]
-    #     or client.account_id != registry_results["account_id"]
-    # ):
-    if client.client_id != registry_results["id"]:
+    # Either 'initial_account' or 'account_id' needs to be provided by the registry
+    account_id = (
+        registry_results.get("initial_account", None) or registry_results["account_id"]
+    )
+    if client.client_id != registry_results["id"] or client.account_id != account_id:
         raise ValidationError(
             _(
                 "Registry broker link mismatch detected for client {db_client}:"
@@ -382,6 +366,7 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
     :param do_create: True if the account is being created for the first time, False if we are syncing an
     existing account.
     """
+    from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
     Broker.objects.get(registry_id=broker_registry_id).activate()
 
@@ -390,87 +375,7 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
         # Nothing to do
         return
 
-    extra = {}
-
-    if client.is_individual:
-        extra["investor_type"] = "0"
-        extra["first_name"] = client.juristic_person_individual.get_short_name()
-
-        time = datetime.combine(
-            client.juristic_person_individual.date_of_birth,
-            datetime.min.time(),
-            tzinfo=timezone.utc,
-        )
-        extra["date_of_birth"] = int(time.timestamp()) * 1_000
-
-        extra["id_type"] = IDENTIFIER_TYPE_MAPPINGS[
-            client.juristic_person_individual.identifier_type.type.lower()
-        ]
-
-        extra["nationality"] = str(client.juristic_person_individual.nationality)
-        # extra["ResidentStatus"] = client.juristic_person_individual.resident_status
-
-    else:
-        extra["investor_type"] = "1"
-        extra["first_name"] = client.juristic_person_individual.contact.first_name
-        # Not used on backend as we always assume registration documents will be used - hard code to 'Registration'.
-        extra["id_type"] = "3"  # Corporation
-        extra["corporation_name"] = client.get_full_name()
-        # TODO: Cater for different corporation types?
-        # extra["corporation_type"] = 0
-
-    params = {
-        "surname": client.juristic_person_individual.contact.last_name,
-        "id_number": client.juristic_person.identifier,
-        "tax_number": client.juristic_person.tax_number
-        if client.juristic_person.tax_number is not None
-        else "None",
-        # TODO: Agree to remove this field?
-        "tax_rate": client.dwt_percentage,
-        "cell_phone_number": str(client.juristic_person.contact.cell_phone),
-        "fica_status": "1" if client.juristic_person.fica_compliant is True else "0",
-        "residential_address": ",".join(
-            [
-                core_utils.value_or_empty(
-                    client.juristic_person.residential_address.line_1
-                ).strip(),
-                core_utils.value_or_empty(
-                    client.juristic_person.residential_address.line_2
-                ).strip(),
-            ]
-        ),
-        "residential_address_city": client.juristic_person.residential_address.city,
-        # TODO: negotiate support for residential postal code?
-        "ward": client.juristic_person.residential_address.province,
-        # TODO: Agree to add this back in?
-        # "ResidentialPostalCode": core_utils.value_or_empty(
-        #     client.juristic_person.residential_address.post_code
-        # ),
-        "postal_address": ",".join(
-            [
-                core_utils.value_or_empty(
-                    client.juristic_person.postal_address.line_1
-                ).strip(),
-                core_utils.value_or_empty(
-                    client.juristic_person.postal_address.line_2
-                ).strip(),
-            ]
-        ),
-        "postal_address_city": client.juristic_person.postal_address.city,
-        "postal_code": core_utils.value_or_empty(
-            client.juristic_person.postal_address.post_code
-        ),
-        "nationality": str(client.juristic_person.residential_address.country),
-        "country_of_domicile": str(client.juristic_person.residential_address.country),
-        "email": client.juristic_person.contact.email_address,
-        "dwt_exempt_code": client.dwt_exemption_code,
-        "dwt_override_percent": client.dwt_percentage,
-        "client_group_code": CLIENT_GROUP_CODE_MAPPINGS[
-            client.client_group.name.lower()
-        ],
-    }
-
-    params = {**params, **extra}
+    params = ClientSerializer4AX(client).flat_data
 
     with requests.Session() as session:
         api_client = RegistryClient(session=session)

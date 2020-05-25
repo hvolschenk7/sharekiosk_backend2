@@ -7,7 +7,7 @@ from rest_framework import serializers
 from sharekiosk_backend.market import models
 
 
-class SecuritySerializerV1(serializers.ModelSerializer):
+class SecuritySerializerV2(serializers.ModelSerializer):
     class Meta:
         model = models.Security
         fields = ("id", "symbol", "security_desc")
@@ -34,7 +34,7 @@ class IntegerField(serializers.Field):
         return int(value)
 
 
-class MarketDataSerializerV1(serializers.ModelSerializer):
+class MarketDataSerializerV2(serializers.ModelSerializer):
     """
     Convert Fields to the JSON equivalents that we will need on the front-end.
 

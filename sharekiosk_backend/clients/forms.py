@@ -404,7 +404,7 @@ class IndividualClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,
@@ -443,7 +443,7 @@ class CompanyClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,
@@ -482,7 +482,7 @@ class TrustClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,

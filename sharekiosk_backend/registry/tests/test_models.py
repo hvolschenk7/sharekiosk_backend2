@@ -193,7 +193,6 @@ class TestHoldings:
             symbol=Holdings.CASH_SYMBOL,
             available_cash=50.00,
             locked_cash=25.00,
-            cash_balance=75.00,
         )
         assert str(holdings) == "Cash - 50.00 / 25.00 / 75.00"
 
