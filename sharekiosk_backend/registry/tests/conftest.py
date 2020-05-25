@@ -243,40 +243,15 @@ def get_holdings_sample():
 
 @pytest.fixture
 def get_transactions_sample():
-    return [
-        {
-            "ClientID": "1116538",
-            "Account": "3732492",
-            "BrokerID": "11339",
-            "BrokerRepID": "11339",
-            "LastUpdateTime": r"\/Date(1531744788000)\/",  # noqa
-            "SecurityID": "CASHFUND",
-            "Symbol": "Cash Fund",
-            "TransactionTypeID": 1,
-            "ReportingCode": "Investment",
-            "TransactionDescription": "Cash Deposit",
-            "TransactionDate": r"\/Date(1531692000000)\/",  # noqa
-            "TransactionQunatity": 150000.000000,
-            "TransactionPrice": 1.000000,
-            "TradeID": "0000013740",
-        },
-        {
-            "ClientID": "1116538",
-            "Account": "3732492",
-            "BrokerID": "11339",
-            "BrokerRepID": "11341",
-            "LastUpdateTime": r"\/Date(1531744788000)\/",  # noqa
-            "SecurityID": "CASHFUND",
-            "Symbol": "Cash Fund",
-            "TransactionTypeID": 1,
-            "ReportingCode": "Redemption",
-            "TransactionDescription": "Security Sale Proceeds",
-            "TransactionDate": r"\/Date(1533074400000)\/",  # noqa
-            "TransactionQunatity": 20.000000,
-            "TransactionPrice": 1.000000,
-            "TradeID": "1282",
-        },
-    ]
+    mock_response = mock.Mock(spec=requests.Response)
+    mock_response.content = '{"success":true,"data":[{"account_id":"1178402","id":"2","firm_id":"ATRADE","security_id":"1000000190","symbol":"4ADNEI","report_code":0,"description":0,"transaction_date":"2020-04-23T13:56:00.160Z","type":16,"sub_type":0,"amount":250000,"balance":0,"locked_cash":0,"net_asset_value":0,"account_transfer_id":"17","security_holder_id":"41"},{"account_id":"1188404","id":"3","firm_id":"ATRADE","report_code":0,"description":0,"transaction_date":"2020-04-23T14:00:07.347Z","type":1,"sub_type":0,"amount":600000,"balance":600000,"locked_cash":0,"net_asset_value":600000,"security_holder_id":"47"},{"account_id":"1108405","id":"8","firm_id":"ATRADE","trader_id":"DEMO_TRADER_1","security_id":"1000000186","symbol":"4ADNWI","report_code":0,"description":0,"transaction_date":"2020-04-27T18:10:37.837Z","qty":25,"price":129000,"trade_id":"157","type":5,"sub_type":8,"amount":63.85,"balance":120000,"locked_cash":79485.24,"net_asset_value":120000,"security_holder_id":"9"},{"account_id":"1108405","id":"9","firm_id":"ATRADE","trader_id":"DEMO_TRADER_1","security_id":"1000000186","symbol":"4ADNWI","report_code":0,"description":0,"transaction_date":"2020-04-27T18:10:37.840Z","qty":25,"price":129000,"trade_id":"157","type":5,"sub_type":5,"amount":80.62,"balance":120000,"locked_cash":79485.24,"net_asset_value":120000,"security_holder_id":"9"},{"account_id":"1108401","id":"10","firm_id":"ATRADE","report_code":0,"description":0,"transaction_date":"2020-05-13T07:27:44.597Z","type":19,"sub_type":0,"amount":60000,"balance":500000,"locked_cash":9638.8,"net_asset_value":719000,"security_holder_id":"1"}],"status":200,"url":"/security_holders"}'.encode(  # noqa E502
+        "UTF-8"
+    )
+    mock_response.status_code = 200
+    mock_response.reason = "OK"
+    mock_response.headers = {"content-type": "application/json"}
+
+    return mock_response
 
 
 @pytest.fixture

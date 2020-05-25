@@ -2,7 +2,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from sharekiosk_backend.core import utils
-from sharekiosk_backend.registry.models import Account, Position
+from sharekiosk_backend.registry.models import Account, Position, Transaction
 from sharekiosk_backend.core.api.serializers import (
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
@@ -97,3 +97,41 @@ class PositionSerializer4AX(
             ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
 
         return super()._to_internal_value_pre(ret)
+
+
+class TransactionSerializer4AX(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+    """
+    Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
+    format.
+    """
+
+    class Meta:
+        model = Transaction
+        fields = (
+            "account_id",
+            "amount",
+            "broker_id",
+            "client_id",
+            "broker_rep_id",
+            "date",
+            "price",
+            "quantity",
+            "registry_id",
+            "registry_security_id",
+            "symbol",
+            "trade_id",
+            "transaction_subtype",
+            "transaction_type",
+        )
+
+        field_mappings = {
+            "broker_id": "firm_id",
+            "broker_rep_id": "trader_id",
+            "client_id": "security_holder_id",
+            "date": "transaction_date",
+            "quantity": "qty",
+            "registry_id": "id",
+            "registry_security_id": "security_id",
+            "transaction_subtype": "sub_type",
+            "transaction_type": "type",
+        }

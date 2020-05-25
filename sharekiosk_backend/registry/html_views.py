@@ -206,7 +206,7 @@ class TransactionsTable(tables.Table):
     )
     trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()
-    description = columns.Column()
+    transaction_type = columns.Column(verbose_name="Type")
     quantity = columns.Column()
     price = columns.Column()
     total = columns.Column()
@@ -218,9 +218,6 @@ class TransactionsTable(tables.Table):
         template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
 
     def render_symbol(self, record, value):
-        if value == Transaction.CASH_SYMBOL:
-            return "Cash"
-
         # Must be a share
         try:
             security = Security.objects.get(security_desc=value)
@@ -229,11 +226,7 @@ class TransactionsTable(tables.Table):
             return value
 
     def render_quantity(self, record, value):
-        decimals = 0
-        if record["symbol"] == Transaction.CASH_SYMBOL:
-            decimals = 2
-
-        return render_value(value, decimals=decimals)
+        return render_value(value, decimals=0)
 
     def render_price(self, record, value):
         return render_value(value)
@@ -262,25 +255,15 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
         :return: Table data for the SingleTableView with consolidated holdings information.
         """
         data = []
-
         for transaction in self.object_list:
-            if transaction.symbol == Transaction.CASH_SYMBOL:
-                total = transaction.quantity
-            else:
-                total = transaction.quantity * transaction.price
+            total = transaction.amount
 
             data.append(
                 {
                     "account_id": transaction.account_id,
                     "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
-                    "transaction_type": Transaction.TYPE_CHOICES[
-                        transaction.transaction_type
-                    ],
-                    "reporting_code": Transaction.REPORTING_CODE_CHOICES[
-                        transaction.reporting_code
-                    ],
-                    "description": transaction.description,
+                    "transaction_type": transaction.get_full_type(),
                     "quantity": transaction.quantity,
                     "price": transaction.price,
                     "total": total,

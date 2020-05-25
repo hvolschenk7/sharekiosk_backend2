@@ -11,10 +11,37 @@ from dramatiq.results import ResultError
 from sharekiosk_backend.clients.models import Client, CashInstruction
 from sharekiosk_backend.users.tests.factories import UserFactory
 from ..api.serializers.core import TransactionSerializerV2
+from ..api.serializers.four_a_x import TransactionSerializer4AX
 from ...registry.models import Account, Transaction, Position
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
 
+
+def test_get_transactions(get_transactions_sample):
+    with mock.patch(
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
+    ):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=get_transactions_sample,
+        ):
+            assert Transaction.objects.count() == 0
+
+            IndividualClientFactory.create()
+            assert tasks.get_transactions(broker_id=connection.tenant.registry_id) == 1
+
+            assert Transaction.objects.count() == 5
+
+def test_save_registry_records_for_transactions(get_transactions_sample):
+    sample = json.loads(get_transactions_sample.content)
+
+    client_count = tasks._save_registry_records(
+        sample['data'], TransactionSerializer4AX
+    )
+
+    assert client_count == 1
+    assert Transaction.objects.count() == 5
 
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")

@@ -348,7 +348,7 @@ class CashInstructionUpdateView(
 
         # registry_tasks.submit_cash_instruction(
         #     self.instruction.id,
-        #     broker.registry_id,
+        #     broker_registry_id,
         #     self.request.user.broker_rep_id.registry_id,
         # )
 

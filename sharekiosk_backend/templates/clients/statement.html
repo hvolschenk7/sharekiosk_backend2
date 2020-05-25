@@ -109,7 +109,7 @@
             <tr>
                 <td>{{ transaction.date | date:"M d, Y" }}</td>
                 <td>{{ transaction.description }}</td>
-                <td class="right">R {{ transaction.quantity | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ transaction.amount | floatformat:2 | intcomma }}</td>
                 <td class="right">R {{ transaction.balance | floatformat:2 | intcomma }}</td>
             </tr>
             {% endfor %}
@@ -147,8 +147,8 @@
             <tr>
                 <td>{{ transaction.date | date:"M d, Y" }}</td>
                 <td>{{ transaction.description }}</td>
-                <td class="right">{{ transaction.quantity | floatformat:0 | intcomma}}</td>
-                <td class="right">R {{ transaction.price | floatformat:2 | intcomma}}</td>
+                <td class="right">{{ transaction.quantity | default_if_none:0.0| floatformat:0 | intcomma}}</td>
+                <td class="right">R {{ transaction.price | default_if_none:0.0 | floatformat:2 | intcomma}}</td>
                 <td class="right">R {{ transaction.value | floatformat:2 | intcomma}}</td>
                 <td class="right">{{ transaction.balance | floatformat:0 | intcomma }}</td>
             </tr>

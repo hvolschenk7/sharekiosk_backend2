@@ -80,6 +80,12 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
     def __str__(self):
         return f"{self.name}"
 
+    def __enter__(self):
+        # By default the TenantMixin doesn't return anything on enter,
+        # so we return the Broker so that it can be used afterwards
+        super().__enter__()
+        return self
+
 
 class Domain(DomainMixin):
     pass

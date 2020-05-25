@@ -589,7 +589,7 @@ class Holdings(TimeStampedModel):
         :return: a dictionary of Security IDs and their corresponding opening balances.
         """
         total_cash_transactions = Transaction.objects.filter(
-            account_id=account_id, symbol=Transaction.CASH_SYMBOL
+            account_id=account_id, transaction_type__in=Transaction.CASH_TYPES
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
         try:
@@ -611,8 +611,8 @@ class Holdings(TimeStampedModel):
         :return: a dictionary of Security IDs and their corresponding opening balances.
         """
         client_transactions = (
-            Transaction.objects.filter(account_id=account_id)
-            .exclude(symbol=Transaction.CASH_SYMBOL)
+            Transaction.objects
+            .filter(account_id=account_id, transaction_type=Transaction.TYPE_CHOICES.Trade)
             .values("symbol")
             .annotate(quantity=Sum("quantity"))
         )
@@ -793,61 +793,87 @@ class Holdings(TimeStampedModel):
                 f"{format(self.security_balance, '.2f')}"
             )
 
-
 class Transaction(TimeStampedModel):
+    # This should be moved to the newer Django choices as soon as we upgrade to Django 3
+    # https://docs.djangoproject.com/en/3.0/ref/models/fields/#choices
+
     TYPE_CHOICES = Choices(
-        (1, "inflow", _("Inflow")),
-        (2, "outflow", _("Outflow")),
-        (3, "switch", _("Switch")),
-        (4, "transfer", _("Transfer")),
-        (8, "off_market_transfer", _("Off-market transfer")),
+        (1, "Deposit", _("Deposit")),
+        (2, "Withdrawal", _("Withdrawal")),
+        (3, "Trade", _("Trade")),
+        (4, "ComissionPay", _("Commission Return")),
+        (5, "ComissionGet", _("Commission")),
+        (6, "MarginCall", _("Margin Call")),
+        (7, "FeePay", _("Fee Payment")),
+        (8, "EOD", _("End of Day")),
+        (9, "Affiliate", _("Affiliate")),
+        (10, "Insurance", _("Insurance")),
+        (11, "PeriodicFunding", _("Periodic Funding")),
+        (12, "LiquidationPhase", _("Liquidation Phase")),
+        (13, "ReferralIncome", _("Referral Income")),
+        (14, "CorporateAction", _("Corporate Action")),
+        (15, "CashTransfer", _("Cash Transfer")),
+        (16, "ShareTransfer", _("Share Transfer")),
+        (17, "InterestPay", _("Interest Pay")),
+        (18, "CertificateTransfer", _("Certificate Transfer")),
+        (19, "ManualPositionChange", _("Manual Position Change")),
+        (20, "ShareMaterialization", _("Share Materialization")),
+        (21, "ShareDematerialization", _("Share Dematerialization")),
     )
 
-    REPORTING_CODE_CHOICES = Choices(
-        ("Redemption", "redemption", _("Redemption")),
-        ("Investment", "investment", _("Investment")),
-        ("Interest Allocation", "interest_allocation", _("Interest Allocation")),
-        (
-            "Interest Allocation Adj",
-            "interest_allocation_adj",
-            _("Interest Allocation Adjustment"),
-        ),
-        (
-            "Broker Administration Fee",
-            "broker_admin_fee",
-            _("Broker Administration Fee"),
-        ),
-        ("Client Transfer In", "transfer_in", _("Client Transfer In")),
-        ("Client Transfer Out", "transfer_out", _("Client Transfer Out")),
-        (
-            "Off Market Transafer In",
-            "off_market_in",
-            _("Off Market Transfer In"),
-        ),  # Typo in registry API
-        (
-            "Off Market Transafer Out",
-            "off_market_out",
-            _("Off Market Transfer Out"),
-        ),  # Typo in registry API
-    )
+    CASH_TYPES = [
+        TYPE_CHOICES.Deposit,
+        TYPE_CHOICES.Withdrawal,
+        TYPE_CHOICES.Trade,
+        TYPE_CHOICES.ComissionPay,
+        TYPE_CHOICES.FeePay,
+        TYPE_CHOICES.CashTransfer,
+        TYPE_CHOICES.InterestPay,
+        TYPE_CHOICES.Insurance,
+        TYPE_CHOICES.PeriodicFunding,
+        TYPE_CHOICES.ReferralIncome,
+    ]
 
-    CASH_SYMBOL = "Cash Fund"
+    HOLDINGS_TYPES = [
+        TYPE_CHOICES.Trade,
+        TYPE_CHOICES.MarginCall,
+        TYPE_CHOICES.EOD,
+        TYPE_CHOICES.Affiliate,
+        TYPE_CHOICES.LiquidationPhase,
+        TYPE_CHOICES.CorporateAction,
+        TYPE_CHOICES.ShareTransfer,
+        TYPE_CHOICES.CertificateTransfer,
+        TYPE_CHOICES.ShareMaterialization,
+        TYPE_CHOICES.ShareDematerialization,
+    ]
+
+    SUBTYPE_CHOICES = Choices(
+        (0, "Deposit", _("Simple Comission")),
+        (2, "Withdrawal", _("Exchange Transaction Fee")),
+        (5, "Trade", _("Securities Transaction Tax")),
+        (7, "ComissionPay", _("Broker Fee")),
+        (8, "ComissionGet", _("VAT")),
+        (9, "MarginCall", _("Investor Protection Fund")),
+    )
 
     account_id = models.CharField(
         _("registry broker account ID"),
         max_length=36,
         db_index=True,
-        validators=[isdigit],
         help_text=_(
-            "The unique broker account identifier that was assigned by the registry."
+            "The unique broker account identifier."
         ),
     )
 
-    client_id = models.CharField(
-        _("registry client ID"),
+    registry_id = models.CharField(
+        _("registry ID"),
         max_length=36,
+        db_index=True,
+        unique=True,
         validators=[isdigit],
-        help_text=_("The unique client identifier that was assigned by the registry."),
+        help_text=_(
+            "The unique ID for this transaction assigned by the registry."
+        ),
     )
 
     broker_id = models.CharField(
@@ -867,11 +893,6 @@ class Transaction(TimeStampedModel):
         ),
     )
 
-    last_update_time = models.DateTimeField(
-        _("last update time"),
-        help_text=_("Last time the account was updated by the registry."),
-    )
-
     # DO NOT USE!!!
     # The registry 'security_id' refers to a registry-internal identifier that does not correspond with the ID's
     # that are assigned by the exchange. As such it is pretty much useless unless you wanted to compare security_id's
@@ -879,28 +900,15 @@ class Transaction(TimeStampedModel):
     registry_security_id = models.CharField(
         _("registry security ID"),
         max_length=36,
+        blank=True,  # Not provided for various transaction types
         help_text=_("Unique security identifier assigned by the registry."),
     )
 
-    symbol = models.CharField(_("symbol"), max_length=150, help_text=_("Asset name."))
-
-    transaction_type = models.IntegerField(
-        _("transaction type"),
-        choices=TYPE_CHOICES,
-        help_text=_("The registry code for the transaction type processed."),
-    )
-
-    reporting_code = models.CharField(
-        _("reporting code"),
-        max_length=36,
-        choices=REPORTING_CODE_CHOICES,
-        help_text=_("The registry description code for the transaction processed."),
-    )
-
-    description = models.CharField(
-        _("description"),
-        max_length=50,
-        help_text=_("The description of the transaction processed."),
+    symbol = models.CharField(
+        _("symbol"),
+        max_length=150,
+        blank=True,  # Not provided for various transaction types
+        help_text=_("Asset name.")
     )
 
     date = models.DateTimeField(_("date"), help_text=_("The date of the transaction."))
@@ -909,6 +917,8 @@ class Transaction(TimeStampedModel):
         _("quantity"),
         decimal_places=6,
         max_digits=18,
+        blank=True,  # Not provided for various transaction types
+        null=True,
         help_text=_("Indicates the transaction size."),
     )
 
@@ -916,24 +926,54 @@ class Transaction(TimeStampedModel):
         _("price"),
         decimal_places=6,
         max_digits=18,
+        blank=True,  # Not provided for various transaction types
+        null=True,
         help_text=_("Indicates the price at which the transaction was processed."),
     )
 
     trade_id = models.CharField(
         _("trade ID"),
         max_length=36,
-        blank=True,  # No trade ID provided for interest allocations, off-market trades, etc.
+        blank=True,  # Not provided for various transaction types
         help_text=_(
             "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "
             "will be provided."
         ),
     )
 
+    transaction_type = models.IntegerField(
+        _("transaction type"),
+        choices=TYPE_CHOICES,
+        help_text=_("The registry code for the transaction type processed."),
+    )
+
+    transaction_subtype = models.IntegerField(
+        _("transaction subtype"),
+        choices=SUBTYPE_CHOICES,
+        help_text=_("The registry code for the transaction subtype processed."),
+    )
+
+    # This is typically calculated by price*quantity,
+    # but for deposits and withdrawals it's the only quantitative value provided
+    amount = models.DecimalField(
+        _("amount"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("The total value of the transaction."),
+    )
+
+    client_id = models.CharField(
+        _("registry client ID"),
+        max_length=36,
+        validators=[isdigit],
+        help_text=_("The unique client identifier that was assigned by the registry."),
+    )
+
     @classmethod
     def get_cash_balance_on_date(cls, account_id, at_date):
         transactions_to_date = cls.objects.filter(
-            account_id=account_id, symbol=cls.CASH_SYMBOL, date__lte=at_date
-        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+            account_id=account_id, transaction_type__in=cls.CASH_TYPES, date__lte=at_date
+        ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         cash_balance = Holdings.get_opening_cash_balance(account_id) or Decimal(0.00)
         return cash_balance + transactions_to_date
@@ -943,15 +983,15 @@ class Transaction(TimeStampedModel):
 
         traded_to_date = (
             cls.objects.filter(account_id=account_id, date__lt=date)
-            .exclude(symbol=Transaction.CASH_SYMBOL)
             .values("symbol")
+            .exclude(symbol='')
             .annotate(quantity=Sum("quantity"))
         )
 
         # Convert keys to security IDs
         traded_to_date = {
             Security.objects.values_list("id", flat=True).get(
-                security_desc=transaction["symbol"]
+                symbol=transaction["symbol"]
             ): transaction["quantity"]
             for transaction in traded_to_date
         }
@@ -963,15 +1003,13 @@ class Transaction(TimeStampedModel):
         transactions = Transaction.objects.filter(account_id=account_id)
         return transactions.aggregate(Min("modified"))["modified__min"]
 
+    def get_full_type(self):
+        # Should this be ComissionGet or ComissionPay?
+        if self.transaction_type == self.TYPE_CHOICES.ComissionGet:
+            return f"{self.TYPE_CHOICES[self.transaction_type]}: {self.SUBTYPE_CHOICES[self.transaction_subtype]}"
+        else:
+            return self.TYPE_CHOICES[self.transaction_type]
+
     class Meta:
         verbose_name = _("transaction")
         verbose_name_plural = _("transactions")
-        unique_together = (
-            "account_id",
-            "client_id",
-            "broker_id",
-            "symbol",
-            "description",
-            "date",
-            "trade_id",
-        )

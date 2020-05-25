@@ -51,9 +51,9 @@ def _is_online(retries_so_far, exception):
 
 def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
 
-    if serialized_data["symbol"] == Transaction.CASH_SYMBOL and (
+    if serialized_data["transaction_type"] in Transaction.CASH_TYPES and (
         not trade_id
-        or serialized_data["description"].lower() in ["cash deposit", "cash_withdrawal"]
+        or serialized_data["transaction_type"] in [Transaction.TYPE_CHOICES.Deposit, Transaction.TYPE_CHOICES.Withdrawal]
     ):
         # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
         # might be multiple occurrences on the same date - check for collisions
@@ -92,10 +92,10 @@ def _save_registry_records(records, serializer_class, max_days=None):
             serializer = serializer_class(data=entry)
             try:
                 serializer.instance = serializer_class.Meta.model.objects.get(
-                    id=entry["id"]
+                    registry_id=entry["id"]
                 )
             except serializer_class.Meta.model.DoesNotExist:
-                # Instance does not exists - will result in a 'create' when we call save() later on.
+                # Instance does not exist - will result in a 'create' when we call save() later on.
                 pass
 
             serializer.is_valid(raise_exception=True)
@@ -124,7 +124,7 @@ def _save_registry_records(records, serializer_class, max_days=None):
 
             unique_clients.add(serializer.validated_data["account_id"])
         except DRFValidationError as e:
-            logger.error(f"Error trying to save registry record: {entry} ({e}).")
+            logger.error(f"Error trying to save registry record: {entry}\nError: {e}.")
 
     return len(unique_clients)
 
@@ -332,7 +332,7 @@ def get_positions(broker_ids: List[str] = None, account_ids: List[str] = None):
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 @transaction.non_atomic_requests
-def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
+def get_transactions(*args, broker_id, account_ids=None, max_days=None):
     """
     Get transaction information from the 4AX registry using either the broker_id or specific list of client Account
     IDs. If neither of these input parameters are provided then transactions will be retrieved for all existing Client
@@ -346,45 +346,16 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
     synced.
     :return: None.
     """
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        broker_id = broker.registry_id
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        broker = Broker.objects.get(registry_id=broker_id).activate()
 
-    with requests.Session() as session:
-        api_client = RegistryClient(session=session)
+    with Broker.objects.get(registry_id=broker_id) as broker:
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
 
-        count = 0
-
-        if account_ids is None or len(account_ids) == 0:
-            logger.info(f"Getting transactions for all '{broker_id}' client(s)...")
-            results = api_client.request(
-                "GET", "transactions", params={"firm_id": broker.registry_id}
-            )
-
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting accounts: "
-                    f"{results['status']} - {results['message']}."
-                )
-
-            logger.info(f"Data received, updating database...")
-            count += _save_registry_records(
-                results["data"], TransactionSerializerV2, max_days=max_days
-            )
-        else:
-            logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
-            for account_id in account_ids:
+            count = 0
+            if account_ids is None or len(account_ids) == 0:
+                logger.info(f"Getting transactions for all '{broker_id}' client(s)...")
                 results = api_client.request(
-                    "GET",
-                    "transactions",
-                    params={
-                        "account": account_id,
-                        "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
-                    },
+                    "GET", "transactions", params={"firm_id": broker.registry_id}
                 )
 
                 if results["success"] is not True:
@@ -395,16 +366,38 @@ def get_transactions(*args, broker_id=None, account_ids=None, max_days=None):
 
                 logger.info(f"Data received, updating database...")
                 count += _save_registry_records(
-                    results["data"], TransactionSerializerV2, max_days=max_days
+                    results["data"], TransactionSerializer4AX, max_days=max_days
                 )
+            else:
+                logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
+                for account_id in account_ids:
+                    results = api_client.request(
+                        "GET",
+                        "transactions",
+                        params={
+                            "account": account_id,
+                            "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
+                        },
+                    )
 
-    logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
+                    if results["success"] is not True:
+                        raise ResultError(
+                            f"Error getting accounts: "
+                            f"{results['status']} - {results['message']}."
+                        )
 
-    recons = CashInstruction.objects.recon_cash_instructions()
-    if len(recons) > 0:
-        logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
+                    logger.info(f"Data received, updating database...")
+                    count += _save_registry_records(
+                        results["data"], TransactionSerializer4AX, max_days=max_days
+                    )
 
-    return count
+        logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
+
+        recons = CashInstruction.objects.recon_cash_instructions()
+        if len(recons) > 0:
+            logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
+
+        return count
 
 
 def _sync_required(client):
@@ -517,86 +510,85 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
     :return:
     """
 
-    Broker.objects.get(registry_id=broker_registry_id).activate()
-
-    with transaction.atomic():
-        instruction = (
-            CashInstruction.objects.select_related(
-                "client",
-                "client__juristic_person_individual",
-                "client__juristic_person_individual__contact",
-                "client__juristic_person_company",
-                "client__juristic_person_company__contact",
-                "client__juristic_person_trust",
-                "client__juristic_person_trust__contact",
+    with Broker.objects.get(registry_id=broker_registry_id):
+        with transaction.atomic():
+            instruction = (
+                CashInstruction.objects.select_related(
+                    "client",
+                    "client__juristic_person_individual",
+                    "client__juristic_person_individual__contact",
+                    "client__juristic_person_company",
+                    "client__juristic_person_company__contact",
+                    "client__juristic_person_trust",
+                    "client__juristic_person_trust__contact",
+                )
+                .select_for_update(of=("self",))
+                .get(id=instruction_id)
             )
-            .select_for_update(of=("self",))
-            .get(id=instruction_id)
+            if not (
+                instruction.status == CashInstruction.STATUS_CHOICES.pending
+                or instruction.status == CashInstruction.STATUS_CHOICES.failed
+            ):
+                # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
+                # a previous attempt failed. Nothing to do.
+                return
+
+            extra = {
+                # Add a reference number for this cash instruction. This will become Transaction.trade_id when we
+                # do a get_transactions from the registry later on.
+                "DepRefNo": instruction_id
+            }
+            if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
+                extra["DepositAmt"] = str(instruction.amount)
+                extra["DepositDate"] = utils.get_registry_date_string_from_datetime(
+                    instruction.created
+                )
+            else:
+                extra["WithdrawalAmt"] = str(abs(instruction.amount))
+
+            params = {
+                "ClientID": instruction.client.client_id,
+                "Account": instruction.client.account_id,
+                "BrokerID": broker_registry_id,
+                "BrokerRepID": broker_rep_registry_id,
+                "InstructionType": instruction.instruction_type,
+            }
+
+            params = {**params, **extra}
+
+            with requests.Session() as session:
+                api_client = RegistryClient(session=session)
+                results = api_client.request("POST", "transaction/deposits", params)
+
+            localtime = timezone.localtime()
+            if results["success"] is True:
+                # Success
+                instruction.status = CashInstruction.STATUS_CHOICES.processed
+                instruction.status_message = (
+                    f"Successfully processed by registry at {localtime:%H:%M:%S} "
+                    f"on {localtime:%Y-%m-%d}. Ref #: {instruction_id}."
+                )
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_message"])
+
+                logger.info(f"Processed cash instruction '{instruction}'.")
+
+                return  # Success, return to avoid catch-all exception below
+
+            else:
+                # Failed
+                instruction.status = CashInstruction.STATUS_CHOICES.failed
+                instruction.status_message = (
+                    f"Processing failed at {localtime:%H:%M:%S}"
+                    f" on {localtime:%Y-%m-%d}: {results['message']}."
+                )
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_message"])
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Processing of cash instruction '{instruction}' failed: "
+            f"{results['message']}. Ref #: {instruction_id}."
         )
-        if not (
-            instruction.status == CashInstruction.STATUS_CHOICES.pending
-            or instruction.status == CashInstruction.STATUS_CHOICES.failed
-        ):
-            # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
-            # a previous attempt failed. Nothing to do.
-            return
-
-        extra = {
-            # Add a reference number for this cash instruction. This will become Transaction.trade_id when we
-            # do a get_transactions from the registry later on.
-            "DepRefNo": instruction_id
-        }
-        if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
-            extra["DepositAmt"] = str(instruction.amount)
-            extra["DepositDate"] = utils.get_registry_date_string_from_datetime(
-                instruction.created
-            )
-        else:
-            extra["WithdrawalAmt"] = str(abs(instruction.amount))
-
-        params = {
-            "ClientID": instruction.client.client_id,
-            "Account": instruction.client.account_id,
-            "BrokerID": broker_registry_id,
-            "BrokerRepID": broker_rep_registry_id,
-            "InstructionType": instruction.instruction_type,
-        }
-
-        params = {**params, **extra}
-
-        with requests.Session() as session:
-            api_client = RegistryClient(session=session)
-            results = api_client.request("POST", "transaction/deposits", params)
-
-        localtime = timezone.localtime()
-        if results["success"] is True:
-            # Success
-            instruction.status = CashInstruction.STATUS_CHOICES.processed
-            instruction.status_message = (
-                f"Successfully processed by registry at {localtime:%H:%M:%S} "
-                f"on {localtime:%Y-%m-%d}. Ref #: {instruction_id}."
-            )
-
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
-
-            logger.info(f"Processed cash instruction '{instruction}'.")
-
-            return  # Success, return to avoid catch-all exception below
-
-        else:
-            # Failed
-            instruction.status = CashInstruction.STATUS_CHOICES.failed
-            instruction.status_message = (
-                f"Processing failed at {localtime:%H:%M:%S}"
-                f" on {localtime:%Y-%m-%d}: {results['message']}."
-            )
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
-
-    # We need the 'atomic' block to complete successfully so that status changes can be committed.
-    # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-    raise ResultError(
-        f"Processing of cash instruction '{instruction}' failed: "
-        f"{results['message']}. Ref #: {instruction_id}."
-    )

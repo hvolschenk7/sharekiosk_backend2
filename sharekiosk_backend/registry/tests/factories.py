@@ -53,23 +53,20 @@ class HoldingsFactory(DjangoModelFactory):
 
 
 class TransactionFactory(DjangoModelFactory):
-    account_id = Faker("pyint")
-    client_id = Faker("pyint")
-    broker_id = Faker("pyint")
-    broker_rep_id = Faker("pyint")
-
-    last_update_time = date = timezone.now()
-
+    account_id = Faker("uuid4", cast_to=lambda x: x.hex)
+    registry_id = Faker("pyint")
+    broker_id = Faker('word')
+    broker_rep_id = Faker('word')
+    registry_security_id = Faker("pyint")
     symbol = Faker("pystr", min_chars=6, max_chars=6)
-
-    transaction_type = 1
-
-    reporting_code = Transaction.REPORTING_CODE_CHOICES.redemption
-    description = Faker("word")
-
-    quantity = price = 0.00
-
+    date = timezone.now()
+    quantity = Faker("pyint")
+    price = Faker("pyint")
     trade_id = Faker("pyint")
+    transaction_type = Transaction.TYPE_CHOICES.Trade
+    transaction_subtype = 0
+    amount = Faker("pyint")
+    client_id = Faker("pyint")
 
     class Meta:
         model = Transaction
