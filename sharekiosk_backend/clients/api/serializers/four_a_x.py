@@ -210,6 +210,7 @@ class BankAccountSerializer4AX(
     FlatJSONSerializer,
     DeleteNoneSerializerMixin,
     CountryFieldMixin,
+    MappedFieldsSerializerMixin,
     serializers.ModelSerializer,
 ):
 
@@ -593,7 +594,6 @@ class ClientSerializer4AX(
         model = models.Client
 
         fields = (
-            "uuid",
             "account_id",
             "client_id",
             "client_group",
