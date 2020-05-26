@@ -368,54 +368,53 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
-    Broker.objects.get(registry_id=broker_registry_id).activate()
+    with Broker.objects.get(registry_id=broker_registry_id):
 
-    client = Client.objects.select_related().get(id=client_id)
-    if not _sync_required(client):
-        # Nothing to do
-        return
+        client = Client.objects.select_related().get(id=client_id)
+        if not _sync_required(client):
+            # Nothing to do
+            return
 
-    params = ClientSerializer4AX(client).flat_data
+        params = ClientSerializer4AX(client).flat_data
+        params["firm_id"] = broker_registry_id
 
-    with requests.Session() as session:
-        api_client = RegistryClient(session=session)
-        if do_create:
-            params = {
-                **params,
-                **{"account_id": client.account_id, "firm_id": broker_registry_id},
-            }
-            results = api_client.request("POST", "/security_holders", content=params)
-        else:
-            results = api_client.request(
-                "PATCH", f"/security_holders/{client.client_id}", content=params
-            )
-
-    if results["success"] is True:
-        # Success
-        with transaction.atomic():
-            # Obtain a fresh lock on the client.
-            client = Client.objects.select_for_update().get(id=client.id)
-            client.registry_sync_time = timezone.now()
-
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
             if do_create:
-                # Use the registry-provided client_id.
-                client.client_id = results["data"]["id"]
+                results = api_client.request(
+                    "POST", "/security_holders", content=params
+                )
+            else:
+                results = api_client.request(
+                    "PATCH", f"/security_holders/{client.client_id}", content=params
+                )
 
-            _validate_registry_links(client, results["data"])
+        if results["success"] is True:
+            # Success
+            with transaction.atomic():
+                # Obtain a fresh lock on the client.
+                client = Client.objects.select_for_update().get(id=client.id)
+                client.registry_sync_time = timezone.now()
 
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            client.save(update_fields=["client_id", "registry_sync_time"])
+                if do_create:
+                    # Use the registry-provided client_id.
+                    client.client_id = results["data"]["id"]
 
-        logger.info(
-            f"Updated registry client record for security holder ID: "
-            f"{client.client_id}, Account ID: {client.account_id}, "
-            f"Firm ID: {broker_registry_id}."
-        )
-    else:
-        raise ResultError(
-            f"Error syncing registry client record for {client}: "
-            f"{results['status']} - {results['message']}."
-        )
+                _validate_registry_links(client, results["data"])
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                client.save(update_fields=["client_id", "registry_sync_time"])
+
+            logger.info(
+                f"Updated registry client record for security holder ID: "
+                f"{client.client_id}, Account ID: {client.account_id}, "
+                f"Firm ID: {broker_registry_id}."
+            )
+        else:
+            raise ResultError(
+                f"Error syncing registry client record for {client}: "
+                f"{results['status']} - {results['message']}."
+            )
 
 
 # Retry while market is open, don't wait more than 30 minutes before retry, timeout after 5 minutes
