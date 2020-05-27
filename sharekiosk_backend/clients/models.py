@@ -2130,8 +2130,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                     f"the market opens {naturalday(market_open_time)}."
                 )
 
-            # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
-            # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
                 broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
@@ -2143,11 +2141,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             market_tasks.submit_new_single_order.send_with_options(
                 args=(order_id, broker_rep_registry_id), delay=delay
             )
-
-            # market_tasks.submit_new_single_order(
-            #     order_id,
-            #     broker_rep_registry_id,
-            # )
 
             return message
 

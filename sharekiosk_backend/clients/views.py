@@ -335,8 +335,6 @@ class CashInstructionUpdateView(
             schema_name=connection.schema_name
         )
 
-        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
-        # follows
         registry_tasks.submit_cash_instruction.send_with_options(
             args=(
                 self.instruction.id,
@@ -345,12 +343,6 @@ class CashInstructionUpdateView(
             ),
             delay=delay,
         )
-
-        # registry_tasks.submit_cash_instruction(
-        #     self.instruction.id,
-        #     broker_registry_id,
-        #     self.request.user.broker_rep_id.registry_id,
-        # )
 
         return message
 
