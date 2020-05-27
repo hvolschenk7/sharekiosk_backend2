@@ -263,7 +263,7 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
                     "account_id": transaction.account_id,
                     "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
-                    "transaction_type": transaction.get_full_type(),
+                    "transaction_type": transaction.get_type_display(),
                     "quantity": transaction.quantity,
                     "price": transaction.price,
                     "total": total,

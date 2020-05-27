@@ -1209,10 +1209,19 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 account_id=account_id, date__range=(start_date, end_date)
             )
             .order_by("date")
-            .values("date", "symbol", "transaction_type", "transaction_subtype", "amount", "trade_id")
+            .values(
+                "date",
+                "symbol",
+                "transaction_type",
+                "transaction_subtype",
+                "amount",
+                "trade_id",
+            )
         )
 
-        cash_transactions = all_transactions.filter(transaction_type__in=Transaction.CASH_TYPES)
+        cash_transactions = all_transactions.filter(
+            transaction_type__in=Transaction.CASH_TYPES
+        )
 
         balance = opening_balance
 
@@ -1220,17 +1229,23 @@ class StatementAPIViewV2(APIView, ContextMixin):
             balance += cash_transaction["amount"]
             cash_transaction["balance"] = utils.round_decimal(balance)
 
-            if cash_transaction["transaction_type"] == Transaction.TYPE_CHOICES.ComissionPay:
-                description = Transaction.SUBTYPE_CHOICES[cash_transaction["transaction_subtype"]]
+            if (
+                cash_transaction["transaction_type"]
+                == Transaction.TYPE_CHOICES.commission_pay
+            ):
+                description = Transaction.SUBTYPE_CHOICES[
+                    cash_transaction["transaction_subtype"]
+                ]
             else:
-                description = Transaction.TYPE_CHOICES[cash_transaction["transaction_type"]]
+                description = Transaction.TYPE_CHOICES[
+                    cash_transaction["transaction_type"]
+                ]
 
-
-            if cash_transaction["transaction_type"] == Transaction.TYPE_CHOICES.Trade:
+            if cash_transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
                 symbol = (
                     all_transactions.values_list("symbol", flat=True)
                     .filter(trade_id=cash_transaction["trade_id"])
-                    .exclude(symbol='')
+                    .exclude(symbol="")
                     .first()
                 )
 
@@ -1246,7 +1261,9 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         security_transactions = (
             Transaction.objects.filter(
-                account_id=account_id, date__range=(start_date, end_date), transaction_type__in=Transaction.HOLDINGS_TYPES
+                account_id=account_id,
+                date__range=(start_date, end_date),
+                transaction_type__in=Transaction.POSITION_TYPES,
             )
             .order_by("symbol", "date")
             .values("date", "symbol", "transaction_type", "price", "quantity", "amount")
@@ -1276,7 +1293,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
                     account_id, security_id, start_date
                 )
 
-            if transaction["transaction_type"] == Transaction.TYPE_CHOICES.Trade:
+            if transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
                 description = "Purchase" if transaction["amount"] < 0 else "Sale"
             else:
                 description = Transaction.TYPE_CHOICES[transaction["transaction_type"]]

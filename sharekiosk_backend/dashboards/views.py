@@ -676,9 +676,9 @@ eff_commission_view = EffectiveCommissionView.as_view()
 
 class CashMovementView(SimpleTotalsView, abc.ABC):
     def _get_cash_movement_for_period(self, start_date, end_date):
-        return Transaction.objects.filter(
-            date__range=(start_date, end_date)
-        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+        return Transaction.objects.filter(date__range=(start_date, end_date)).aggregate(
+            Sum("quantity")
+        )["quantity__sum"] or Decimal(0.00)
 
     def get_data(self, **kwargs):
         # TODO: Optimize: this query will be painfully slow as it has to read each database entry sequentially.

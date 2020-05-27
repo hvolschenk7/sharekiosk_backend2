@@ -482,7 +482,9 @@ def distribute_exchange_news_notification_emails(message_key, connection_name):
                         )
                     ),
                     "symbol": str(
-                        message.get(connection.protocol.Tag.Symbol, "(no symbol provided)")
+                        message.get(
+                            connection.protocol.Tag.Symbol, "(no symbol provided)"
+                        )
                     ),
                     "headline": str(
                         message.get(
@@ -543,7 +545,8 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
 
                 redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
                 num_subscribers = redis_.publish(
-                    OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                    encoders.to_json(order_msg),
                 )
 
                 localtime = timezone.localtime()
@@ -576,6 +579,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
             raise ResultError(
                 f"Submission of market order '{instruction}' failed: No subscribers available."
             )
+
 
 # Retry forever, timeout after 5 minutes
 @dramatiq.actor(
@@ -613,7 +617,8 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
                 redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
                 num_subscribers = redis_.publish(
-                    OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
+                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                    encoders.to_json(order_msg),
                 )
 
                 localtime = timezone.localtime()
@@ -633,7 +638,8 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                     # Failed
                     instruction.status = MarketOrder.STATUS_CHOICES.failed
                     instruction.status_text = textwrap.shorten(
-                        f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
+                        f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on "
+                        f"{localtime:%Y-%m-%d}.",
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -856,7 +862,9 @@ def _update_market_order(message, order_id, client_id, security_id):
     with Broker.objects.all().first() as broker:
         try:
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
-            msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+            msg_transact_time = fix_utils.datetime_from_fix_value(
+                str(message.TransactTime)
+            )
 
             # Determine if this execution report should be used to update the order
             if order.status == MarketOrder.STATUS_CHOICES.submitted:
@@ -907,7 +915,9 @@ def _update_market_order(message, order_id, client_id, security_id):
 
             if filled_change > Decimal(0.00):
                 # Send SMS notifications as order is filled.
-                side = "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
+                side = (
+                    "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
+                )
 
                 tasks.send_text_message.send(
                     order.client.id,
@@ -962,7 +972,7 @@ def _update_execution_report(message, order_id, client_id, security_id):
 
     # TODO: Need to activate the correct broker here.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
-    with Broker.objects.all().first() as broker:
+    with Broker.objects.all().first():
         defaults = {
             "client_order_id": order_id,
             "client_id": client_id,

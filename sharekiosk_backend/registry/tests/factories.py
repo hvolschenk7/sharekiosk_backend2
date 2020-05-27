@@ -7,8 +7,8 @@ from ..models import Holdings, Transaction, Account, Position
 
 
 class AccountFactory(DjangoModelFactory):
-    account_id = Faker("pyint")
-    client_id = Faker("pyint")
+    account_id = Faker("uuid4", cast_to=lambda x: x.hex)
+    client_id = Faker("uuid4", cast_to=lambda x: x.hex)
     broker_id = "A_TRADE"
 
     last_update_time = timezone.now()
@@ -20,8 +20,8 @@ class AccountFactory(DjangoModelFactory):
 
 
 class PositionFactory(DjangoModelFactory):
-    account_id = Faker("pyint")
-    client_id = Faker("pyint")
+    account_id = Faker("uuid4", cast_to=lambda x: x.hex)
+    client_id = Faker("uuid4", cast_to=lambda x: x.hex)
     broker_id = "A_TRADE"
 
     symbol = Faker("pystr", min_chars=6, max_chars=6)
@@ -55,16 +55,21 @@ class HoldingsFactory(DjangoModelFactory):
 class TransactionFactory(DjangoModelFactory):
     account_id = Faker("uuid4", cast_to=lambda x: x.hex)
     registry_id = Faker("pyint")
-    broker_id = Faker('word')
-    broker_rep_id = Faker('word')
-    registry_security_id = Faker("pyint")
+    broker_id = Faker("word")
+    broker_rep_id = Faker("word")
+
+    security_id = Faker("pyint")
     symbol = Faker("pystr", min_chars=6, max_chars=6)
+
     date = timezone.now()
+
     quantity = Faker("pyint")
     price = Faker("pyint")
+
     trade_id = Faker("pyint")
-    transaction_type = Transaction.TYPE_CHOICES.Trade
+    transaction_type = Transaction.TYPE_CHOICES.trade
     transaction_subtype = 0
+
     amount = Faker("pyint")
     client_id = Faker("pyint")
 

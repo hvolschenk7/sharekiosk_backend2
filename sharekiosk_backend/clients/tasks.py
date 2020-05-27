@@ -68,7 +68,9 @@ def send_contract_note(order_id, broker_id=None):
 
         email_template = "clients/email/contract_note"
 
-        get_adapter().send_mail(email_template, order.client.user.email, ctx, [attachment])
+        get_adapter().send_mail(
+            email_template, order.client.user.email, ctx, [attachment]
+        )
 
 
 @dramatiq.actor(
@@ -78,18 +80,21 @@ def check_auto_approve(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
 
     order = MarketOrder.objects.get(id=order_id)
-    broker = get_broker_or_default(broker_id)
 
-    with get_broker_or_default(broker_id) as broker:
+    with get_broker_or_default(broker_id):
         if order.status != MarketOrder.STATUS_CHOICES.booked:
             # Nothing to do
             return
 
         price_ok, value_ok = False, False
-        price_threshold = utils.round_decimal(django_settings.AUTO_APPROVE_PRICE_THRESHOLD)
+        price_threshold = utils.round_decimal(
+            django_settings.AUTO_APPROVE_PRICE_THRESHOLD
+        )
         price_variance = None
 
-        value_threshold = utils.round_decimal(django_settings.AUTO_APPROVE_VALUE_THRESHOLD)
+        value_threshold = utils.round_decimal(
+            django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        )
         value_exceeded_by = None
 
         if price_threshold >= 0:
@@ -117,7 +122,9 @@ def check_auto_approve(order_id, broker_id=None):
 
         else:
             _send_team_manual_approval_required_notification(
-                order, price_variance=price_variance, value_exceeded_by=value_exceeded_by
+                order,
+                price_variance=price_variance,
+                value_exceeded_by=value_exceeded_by,
             )
 
 

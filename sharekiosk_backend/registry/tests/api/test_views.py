@@ -44,7 +44,7 @@ class TestAccountViewV2:
         response = AccountsViewV2.as_view()(request, account_id=accounts.account_id)
         assert response.status_code == 200
 
-    def test_get_404(self, rf, admin_user, get_accounts_sample):
+    def test_get_404(self, rf, admin_user):
         request = rf.get(f"/api/v2/registry/accounts/12345/")
         request.user = admin_user
         response = AccountsViewV2.as_view()(request, account_id="1234")
@@ -76,7 +76,7 @@ class TestTransactionsAPIViewV2:
         )
         assert response.status_code == 200
 
-    def test_get_404(self, rf, admin_user, get_transactions_sample):
+    def test_get_404(self, rf, admin_user):
         request = rf.get(f"/api/v2/registry/transactions/")
         request.user = admin_user
         response = TransactionsAPIViewV2.as_view()(request, account_id="1234")

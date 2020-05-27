@@ -4,6 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import BaseCommand, CommandError
 
 from sharekiosk_backend.brokers.models import Broker
+from sharekiosk_backend.clients.models import Client
 
 logger = logging.getLogger(__name__)
 
@@ -56,21 +57,20 @@ class RegistryTaskCommand(BaseCommand):
     def _get_params(self, **options):
         params = {}
         broker_ids = options["broker_id"]
+        account_ids = options["account_id"]
 
-        if broker_ids is not None and len(broker_ids) > 0:
-            params["broker_ids"] = broker_ids
-
+        if broker_ids:
             for broker_id in broker_ids:
                 if not Broker.objects.filter(registry_id=broker_id).exists():
                     raise CommandError(f"Broker '{broker_id}' does not exist!")
-        else:
-            # Use all brokers
-            params["broker_ids"] = list(
-                Broker.objects.values_list("registry_id", flat=True)
-            )
 
-        account_ids = options["account_id"]
-        if account_ids is not None and len(account_ids) > 0:
+            params["broker_ids"] = broker_ids
+
+        if account_ids:
+            for account_id in account_ids:
+                if not Client.objects.filter(account_id=account_id).exists():
+                    raise CommandError(f"Account '{account_id}' does not exist!")
+
             params["account_ids"] = account_ids
 
         max_days = options["max_days"]

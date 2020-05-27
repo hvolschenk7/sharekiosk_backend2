@@ -99,7 +99,9 @@ class PositionSerializer4AX(
         return super()._to_internal_value_pre(ret)
 
 
-class TransactionSerializer4AX(MappedFieldsSerializerMixin, serializers.ModelSerializer):
+class TransactionSerializer4AX(
+    MappedFieldsSerializerMixin, serializers.ModelSerializer
+):
     """
     Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
     format.
@@ -109,29 +111,28 @@ class TransactionSerializer4AX(MappedFieldsSerializerMixin, serializers.ModelSer
         model = Transaction
         fields = (
             "account_id",
-            "amount",
-            "broker_id",
-            "client_id",
-            "broker_rep_id",
-            "date",
-            "price",
-            "quantity",
             "registry_id",
-            "registry_security_id",
+            "broker_id",
+            "broker_rep_id",
+            "security_id",
             "symbol",
+            "date",
+            "quantity",
+            "price",
             "trade_id",
             "transaction_subtype",
             "transaction_type",
+            "amount",
+            "client_id",
         )
 
         field_mappings = {
+            "registry_id": "id",
             "broker_id": "firm_id",
             "broker_rep_id": "trader_id",
-            "client_id": "security_holder_id",
             "date": "transaction_date",
             "quantity": "qty",
-            "registry_id": "id",
-            "registry_security_id": "security_id",
             "transaction_subtype": "sub_type",
             "transaction_type": "type",
+            "client_id": "security_holder_id",
         }
