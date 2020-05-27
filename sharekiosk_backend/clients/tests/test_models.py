@@ -17,8 +17,7 @@ from sharekiosk_backend.auth.utils import REGISTRATION_ADMIN_GROUP
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.models import Holdings
-from sharekiosk_backend.registry.tests.factories import HoldingsFactory
+from sharekiosk_backend.registry.tests.factories import PositionFactory, AccountFactory
 from sharekiosk_backend.users.tests.factories import UserFactory
 from sharekiosk_backend.users import tasks as user_tasks
 from ...core.fields import AuditedModelFieldTracker
@@ -207,12 +206,12 @@ class TestCashInstruction:
             instruction._validate_state_transition()
 
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
-        self, proto_client_individual_with_holdings
+        self, individual_client_with_account_and_positions
     ):
         with pytest.raises(ValidationError):
 
             instruction = CashInstructionFactory.build(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=Decimal(-101.00),
             )
@@ -283,12 +282,16 @@ class TestCashInstruction:
         assert "New funds have been allocated to your account" in mail.outbox[0].subject
 
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self, proto_client_individual_with_holdings, transactional_db, broker, worker
+        self,
+        individual_client_with_account_and_positions,
+        transactional_db,
+        broker,
+        worker,
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.new,
             amount=Decimal(10.00),
@@ -1063,11 +1066,10 @@ class TestClientModel:
 
     def test_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        holdings = HoldingsFactory.create(
+        account = AccountFactory.create(
             account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(123.45),
-            cash_balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         deposit = CashInstructionFactory.create(
             client=proto_client_company,
@@ -1083,38 +1085,33 @@ class TestClientModel:
         )
 
         assert round(proto_client_company.cash_balance, 2) == round(
-            holdings.cash_balance + deposit.amount + withdrawal.amount, 2
+            account.balance + deposit.amount + withdrawal.amount, 2
         )
 
     def test_registry_cash_available_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(123.45),
+        AccountFactory.create(
+            account_id=proto_client_company.account_id, available=Decimal(123.45)
         )
-        assert round(proto_client_company.cash_holdings.available, 2) == round(
+        assert round(proto_client_company.account.available, 2) == round(
             Decimal(123.45), 2
         )
 
     def test_registry_cash_balance_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        HoldingsFactory.create(
-            account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            cash_balance=Decimal(123.45),
+        AccountFactory.create(
+            account_id=proto_client_company.account_id, balance=Decimal(123.45)
         )
-        assert round(proto_client_company.cash_holdings.balance, 2) == round(
+        assert round(proto_client_company.account.balance, 2) == round(
             Decimal(123.45), 2
         )
 
     def test_pending_deposits_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        HoldingsFactory.create(  # Holdings
+        AccountFactory.create(
             account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(123.45),
-            cash_balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         deposit = CashInstructionFactory.create(
             client=proto_client_company,
@@ -1128,11 +1125,10 @@ class TestClientModel:
 
     def test_pending_withdrawals_returns_correct_amount(self):
         proto_client_company = CompanyClientFactory.create()
-        HoldingsFactory.create(  # Holdings
+        AccountFactory.create(
             account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(123.45),
-            cash_balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         CashInstructionFactory.create(  # Deposit
             client=proto_client_company,
@@ -1155,11 +1151,10 @@ class TestClientModel:
         proto_client_company = CompanyClientFactory.create()
         now = timezone.now()
 
-        holdings = HoldingsFactory.create(
+        account = AccountFactory.create(
             account_id=proto_client_company.account_id,
-            symbol=Holdings.CASH_SYMBOL,
-            available_cash=Decimal(10000),
-            cash_balance=Decimal(10000),
+            available=Decimal(10000),
+            balance=Decimal(10000),
             last_update_time=now - timedelta(days=1),
         )
 
@@ -1189,7 +1184,7 @@ class TestClientModel:
         assert utils.round_decimal(
             proto_client_company.cash_available_to_trade
         ) == utils.round_decimal(
-            holdings.available_cash + withdrawal.amount - new_buy.trade_value_estimate
+            account.available + withdrawal.amount - new_buy.trade_value_estimate
         )
 
     def test_new_instruction_count_counts_only_new_instructions(self):
@@ -1237,12 +1232,12 @@ class TestClientModel:
     def test_booked_orders_count_returns_correct_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        HoldingsFactory.create(  # Holdings
+        PositionFactory.create(
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
-            security_balance=100,
-            available_security=90,
-            locked_security=10,
+            balance=100,
+            available=90,
+            locked=10,
         )
 
         MarketOrderFactory.create(
@@ -1266,12 +1261,12 @@ class TestClientModel:
     def test_processing_orders_count_returns_correct_quantity(self, fee_fixtures):
         proto_client_company = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        HoldingsFactory.create(  # Holdings
+        PositionFactory.create(
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
-            security_balance=100,
-            available_security=100,
-            locked_security=0,
+            balance=100,
+            available=100,
+            locked=0,
         )
 
         MarketOrderFactory.create(
@@ -1518,12 +1513,12 @@ class TestMarketOrder:
         security = SecurityFactory.create()
         now = timezone.now()
 
-        holdings = HoldingsFactory.create(
+        position = PositionFactory.create(
             account_id=proto_client_company.account_id,
             symbol=security.symbol,
-            security_balance=Decimal(100),
-            available_security=Decimal(100),
-            locked_security=Decimal(0),
+            balance=Decimal(100),
+            available=Decimal(100),
+            locked=Decimal(0),
             last_update_time=now - timedelta(days=2),
         )
 
@@ -1538,10 +1533,10 @@ class TestMarketOrder:
             start_date=now - timedelta(days=1),
         )
 
-        holdings.locked_security = Decimal(10)
-        holdings.available_security = Decimal(90)
-        holdings.last_update_time = now
-        holdings.save()  # Simulate 'pull_holdings'.
+        position.locked = Decimal(10)
+        position.available = Decimal(90)
+        position.last_update_time = now
+        position.save()  # Simulate 'pull_holdings'.
 
         un_synced_order = MarketOrderFactory.build(
             client=proto_client_company,

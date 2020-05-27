@@ -15,7 +15,7 @@ from selenium.webdriver.common.keys import Keys
 
 from sharekiosk_backend.brokers.tests.factories import RepresentativeIDFactory
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.tests.factories import HoldingsFactory
+from sharekiosk_backend.registry.tests.factories import PositionFactory
 from ...comments.models import WorkflowComment
 from ...conftest import wait_for_page_load, wait_for_ajax
 from ...clients import views
@@ -212,22 +212,22 @@ class TestCashInstructionClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_instructions(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self, live_server, admin_browser, individual_client_with_account_and_positions
     ):
         new_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         CashInstructionFactory.create(  # Pending instruction
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         CashInstructionFactory.create(  # Processing instruction
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
@@ -235,43 +235,46 @@ class TestCashInstructionClientListView:
         admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
         with wait_for_ajax(admin_browser, timeout=5):
+            # We have at least two AJAX calls on this page (including one to check registry connection)
 
-            # 'Cash instructions' nav link is active
-            assert "active" in admin_browser.find_element_by_id(
-                "cash_instructions"
-            ).get_attribute("class")
+            with wait_for_ajax(admin_browser, timeout=5):
 
-            # Shows the three deposit instructions
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
+                # 'Cash instructions' nav link is active
+                assert "active" in admin_browser.find_element_by_id(
+                    "cash_instructions"
+                ).get_attribute("class")
 
-            # Shows approve and cancel button for new instruction
-            admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
-            admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+                # Shows the three deposit instructions
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+                admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
 
-            # Shows 'new' and 'pending' counters with correct values
-            assert admin_browser.find_element_by_id("new-badge").text == "1"
-            assert admin_browser.find_element_by_id("pending-badge").text == "2"
+                # Shows approve and cancel button for new instruction
+                admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
+                admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+
+                # Shows 'new' and 'pending' counters with correct values
+                assert admin_browser.find_element_by_id("new-badge").text == "1"
+                assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
     def test_ui_view_lists_clicking_counters_shows_only_those_instructions(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self, live_server, admin_browser, individual_client_with_account_and_positions
     ):
         CashInstructionFactory.create(  # New instruction
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         CashInstructionFactory.create(  # Pending instruction
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         CashInstructionFactory.create(  # Processing instruction
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
@@ -380,35 +383,35 @@ class TestCashInstructionClientListView:
 
     @pytest.mark.webtest
     def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_and_pending_instructions(
-        self, live_server, admin_browser, proto_client_individual_with_holdings
+        self, live_server, admin_browser, individual_client_with_account_and_positions
     ):
         new_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         processed_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=Decimal(200.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
 
         admin_browser.get(
-            f"{live_server.url}/clients/cash_instructions/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
         )
 
-        # 'Cash' nav link is active
+        # 'Account' nav link is active
         assert "active" in admin_browser.find_element_by_xpath(
-            "//a[text()='Cash']"
+            "//div[contains(@class,'content')]//a[text()='Account']"
         ).get_attribute("class")
 
         # Shows the three instructions
@@ -453,7 +456,7 @@ class TestCashInstructionClientListView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
     ):
 
         instruction_content_type = ContentType.objects.get_for_model(CashInstruction)
@@ -469,24 +472,24 @@ class TestCashInstructionClientListView:
         )
 
         new_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending_instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/cash_instructions/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
         )
 
-        # 'Cash' nav link is active
+        # 'Account' nav link is active
         assert "active" in authenticated_browser.find_element_by_xpath(
-            "//a[text()='Cash']"
+            "//div[contains(@class,'content')]//a[text()='Account']"
         ).get_attribute("class")
 
         # Shows the two deposit instructions
@@ -1517,12 +1520,12 @@ class TestMarketOrderCreateView:
     def test_ui(self, live_server, admin_browser):
         client = CompanyClientFactory.create()
         security = SecurityFactory.create()
-        HoldingsFactory.create(  # Holdings
+        PositionFactory.create(
             account_id=client.account_id,
             symbol=security.symbol,
-            security_balance=100,
-            available_security=90,
-            locked_security=10,
+            balance=100,
+            available=90,
+            locked=10,
         )
 
         admin_browser.get(
@@ -1535,7 +1538,7 @@ class TestMarketOrderCreateView:
         )
 
     @pytest.mark.webtest
-    def test_ui_no_holdings(self, live_server, admin_browser):
+    def test_ui_no_positions(self, live_server, admin_browser):
         client = CompanyClientFactory.create()
 
         admin_browser.get(
@@ -1581,14 +1584,14 @@ class TestMarketOrderDetailView:
         live_server,
         django_user_model,
         admin_browser,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
             new_order = MarketOrderFactory.create(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
@@ -1609,7 +1612,7 @@ class TestMarketOrderDetailView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
 
@@ -1626,7 +1629,7 @@ class TestMarketOrderDetailView:
         )
 
         new_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
@@ -1684,24 +1687,24 @@ class TestMarketOrderClientListView:
         live_server,
         django_user_model,
         admin_browser,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
             new_order = MarketOrderFactory.create(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
             MarketOrderFactory.create(  # Pending order
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
             MarketOrderFactory.create(  # Processing order
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
@@ -1731,21 +1734,21 @@ class TestMarketOrderClientListView:
         self,
         live_server,
         admin_browser,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
         MarketOrderFactory.create(  # New order
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
         MarketOrderFactory.create(  # Pending order
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
         MarketOrderFactory.create(  # Processing order
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.submitted,
             quantity=Decimal(30),
         )
@@ -1855,35 +1858,35 @@ class TestMarketOrderClientListView:
         live_server,
         django_user_model,
         admin_browser,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
             new_order = MarketOrderFactory.create(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
             pending_order = MarketOrderFactory.create(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
             MarketOrderFactory.create(  # Processing order
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_account_and_positions,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
 
             admin_browser.get(
-                f"{live_server.url}/clients/market_orders/{proto_client_individual_with_holdings.uuid}/"
+                f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
             )
 
-            # 'Portfolio' nav link is active
+            # 'Positions' nav link is active
             assert "active" in admin_browser.find_element_by_xpath(
-                "//a[text()='Portfolio']"
+                "//div[contains(@class,'content')]//a[text()='Positions']"
             ).get_attribute("class")
 
             # Shows the three orders
@@ -1911,7 +1914,7 @@ class TestMarketOrderClientListView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        proto_client_individual_with_holdings,
+        individual_client_with_account_and_positions,
         fee_fixtures,
     ):
 
@@ -1928,23 +1931,23 @@ class TestMarketOrderClientListView:
         )
 
         new_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
         pending_order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
 
         authenticated_browser.get(
-            f"{live_server.url}/clients/market_orders/{proto_client_individual_with_holdings.uuid}/"
+            f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
         )
 
-        # 'Portfolio' nav link is active
+        # 'Positions' nav link is active
         assert "active" in authenticated_browser.find_element_by_xpath(
-            "//a[text()='Portfolio']"
+            "//div[contains(@class,'content')]//a[text()='Positions']"
         ).get_attribute("class")
 
         # Shows the two deposit instructions

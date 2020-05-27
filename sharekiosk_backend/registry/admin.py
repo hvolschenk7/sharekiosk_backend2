@@ -6,18 +6,19 @@ from .models import Holdings, Transaction, Account, Position
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
+        "account_id",
         "balance",
-        "available_cash",
-        "locked_cash",
+        "available",
+        "locked",
         "last_update_time",
+        "status",
         "created",
         "modified",
     )
-    list_filter = ("last_update_time", "created", "modified")
+    list_filter = ("status", "last_update_time", "created", "modified")
     ordering = ("-last_update_time",)
 
-    search_fields = ("id",)
+    search_fields = ("account_id",)
 
 
 @admin.register(Position)
@@ -26,8 +27,8 @@ class PositionAdmin(admin.ModelAdmin):
         "account_id",
         "symbol",
         "balance",
-        "available_qty",
-        "locked_qty",
+        "available",
+        "locked",
         "last_update_time",
         "created",
         "modified",

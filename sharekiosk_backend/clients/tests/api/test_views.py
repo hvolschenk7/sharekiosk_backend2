@@ -83,10 +83,10 @@ class TestCancelClientOrderAPIViewV2:
         assert result["message"] == "Could not find orders for client."
 
     def test_post_order_does_not_exist(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
         request = api_rf.post(f"/api/v2/orders/cancel/{uuid_}/", data={})
@@ -103,11 +103,15 @@ class TestCancelClientOrderAPIViewV2:
         assert result["data"][0]["detail"] == uuid_
 
     def test_post_order_does_not_belong_to_user_raises_exception(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        individual_client_with_account_and_positions,
+        fee_fixtures,
     ):
         with pytest.raises(SuspiciousOperation):
-            proto_client_individual_with_holdings.user = api_user
-            proto_client_individual_with_holdings.save()
+            individual_client_with_account_and_positions.user = api_user
+            individual_client_with_account_and_positions.save()
 
             order = MarketOrderFactory.create()
             request = api_rf.post(f"/api/v2/orders/cancel/{order.id}/", data={})
@@ -117,13 +121,17 @@ class TestCancelClientOrderAPIViewV2:
             CancelClientOrderAPIViewV2.as_view()(request, id=order.id)
 
     def test_post_cancels_order(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        individual_client_with_account_and_positions,
+        fee_fixtures,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             status=MarketOrder.STATUS_CHOICES.booked,
         )
 
@@ -204,13 +212,13 @@ class TestCreateCashInstructionAPIViewV2:
         assert result["data"]["amount"] == "123.45"
 
     def test_post_withdrawal_fails_if_amount_exceeds_cash_available(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account_id": individual_client_with_account_and_positions.account_id,
             "instruction_type": CashInstruction.TYPE_CHOICES.withdraw,
             "amount": "123.45",
         }
@@ -241,11 +249,15 @@ class TestCreateMarketOrderAPIViewV2:
         assert response.status_code == 401
 
     def test_post_creates_instance_and_returns_correct_data_structure(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        individual_client_with_account_and_positions,
     ):
         security = SecurityFactory.create()
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account_id": individual_client_with_account_and_positions.account_id,
             "security": security.id,
             "price": "1.00",
             "quantity": "1",
@@ -263,28 +275,32 @@ class TestCreateMarketOrderAPIViewV2:
         assert response.status_code == 200
 
         assert MarketOrder.objects.filter(
-            client_id=proto_client_individual_with_holdings.id
+            client_id=individual_client_with_account_and_positions.id
         ).exists()
 
         result = json.loads(response.content)
         assert result["success"] is True
 
         assert result["data"]["account_id"] == str(
-            proto_client_individual_with_holdings.account_id
+            individual_client_with_account_and_positions.account_id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
         assert result["data"]["quantity"] == "1.00"
 
     def test_post_buy_fails_if_value_exceeds_cash_available(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        individual_client_with_account_and_positions,
     ):
         security = SecurityFactory.create()
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account_id": individual_client_with_account_and_positions.account_id,
             "security": security.id,
             "price": utils.render_value(
-                proto_client_individual_with_holdings.cash_available_to_trade
+                individual_client_with_account_and_positions.cash_available_to_trade
                 + Decimal(1.00)
             ),
             "quantity": "100",
@@ -306,15 +322,15 @@ class TestCreateMarketOrderAPIViewV2:
         assert result["data"][0]["code"] == "insufficient_cash"
 
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        holdings = proto_client_individual_with_holdings.holdings[0]
+        positions = individual_client_with_account_and_positions.positions[0]
 
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
-            "security": holdings.security_id,
+            "account_id": individual_client_with_account_and_positions.account_id,
+            "security": positions.security_id,
             "price": "3.75",
-            "quantity": utils.render_value(holdings.available + Decimal(1.00)),
+            "quantity": utils.render_value(positions.available + Decimal(1.00)),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
@@ -330,14 +346,14 @@ class TestCreateMarketOrderAPIViewV2:
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "insufficient_holdings"
+        assert result["data"][0]["code"] == "insufficient_position"
 
     def test_post_sell_fails_if_security_not_held(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
         security = SecurityFactory.create()
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account_id": individual_client_with_account_and_positions.account_id,
             "security": security.id,
             "price": "3.75",
             "quantity": "100",
@@ -356,7 +372,7 @@ class TestCreateMarketOrderAPIViewV2:
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "no_holdings"
+        assert result["data"][0]["code"] == "no_position_available"
 
 
 class TestsCreateClientAPIViewV2:
@@ -587,10 +603,14 @@ class TestListClientOrdersAPIViewV2:
         assert result["message"] == "Could not find orders for client."
 
     def test_post_no_orders(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        individual_client_with_account_and_positions,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         request = api_rf.post(
             "/api/v2/orders/", data={}, content_type="application/json"
@@ -607,12 +627,18 @@ class TestListClientOrdersAPIViewV2:
         assert len(result["data"]) == 0
 
     def test_post_orders_all(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        individual_client_with_account_and_positions,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
-        MarketOrderFactory.create_batch(3, client=proto_client_individual_with_holdings)
+        MarketOrderFactory.create_batch(
+            3, client=individual_client_with_account_and_positions
+        )
 
         request = api_rf.post(
             "/api/v2/orders/", data={}, content_type="application/json"
@@ -631,10 +657,14 @@ class TestListClientOrdersAPIViewV2:
         assert len(data) == 3
 
     def test_post_orders_filter(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        individual_client_with_account_and_positions,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         now = timezone.now()
         transact_time = now + datetime.timedelta(seconds=1)
@@ -644,12 +674,12 @@ class TestListClientOrdersAPIViewV2:
         MarketOrderFactory.create_batch(
             2,
             status=MarketOrder.STATUS_CHOICES.booked,
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
         )
 
         MarketOrderFactory.create(
             status=MarketOrder.STATUS_CHOICES.new,
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             transact_time=transact_time,
         )
 
@@ -976,10 +1006,10 @@ class TestRetrieveClientOrderDetailViewV2:
         assert response.status_code == 401
 
     def test_get_order_does_not_exist(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
         request = api_rf.get(f"/api/v2/orders/detail/{uuid_}/")
@@ -994,17 +1024,21 @@ class TestRetrieveClientOrderDetailViewV2:
         assert result["message"] == "No MarketOrder matches the given query."
 
     def test_get_retrieves_order_details(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        individual_client_with_account_and_positions,
+        fee_fixtures,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
-        holdings = proto_client_individual_with_holdings.holdings[0]
+        positions = individual_client_with_account_and_positions.positions[0]
 
-        security = Security.objects.get(id=holdings.security_id)
+        security = Security.objects.get(id=positions.security_id)
 
         order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings, security=security
+            client=individual_client_with_account_and_positions, security=security
         )
 
         request = api_rf.get(f"/api/v2/orders/detail/{order.id}/")
@@ -1067,10 +1101,10 @@ class TestClientPortfolioAPIViewV2:
         assert data["total_value"] == "0.00"
 
     def test_get_portfolio_holdings(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -1119,10 +1153,10 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
         assert result["message"] == "Could not determine portfolio holdings for client."
 
     def test_get_portfolio_asset_allocation(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         request = api_rf.get("/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

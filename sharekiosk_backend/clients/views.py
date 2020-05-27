@@ -44,8 +44,8 @@ from sharekiosk_backend.clients.filters import (
 from sharekiosk_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
-from sharekiosk_backend.registry.html_views import HoldingsTable
-from sharekiosk_backend.registry.models import Holdings
+from sharekiosk_backend.registry.html_views import PositionTable
+from sharekiosk_backend.registry.models import Account
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
     Client,
@@ -178,7 +178,7 @@ class CashInstructionClientListView(
 
         context = {
             "object": self.client,
-            "last_sync": Holdings.get_last_synced(self.client.account_id),
+            "last_sync": Account.get_last_synced(self.client.account_id),
         }
         return super().get_context_data(**context)
 
@@ -237,7 +237,7 @@ class CashInstructionCreateView(
 
         context["object"] = client
         context["helper"] = helper
-        context["last_sync"] = Holdings.get_last_synced(client.account_id)
+        context["last_sync"] = Account.get_last_synced(client.account_id)
 
         return context
 
@@ -904,7 +904,7 @@ class MarketOrderListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
 market_order_list_view = MarketOrderListView.as_view()
 
 
-class HoldingsClientTable(HoldingsTable):
+class PositionClientTable(PositionTable):
     class Meta:
         template_name = "django_tables2/bootstrap4-responsive.html"
 
@@ -912,37 +912,37 @@ class HoldingsClientTable(HoldingsTable):
     modified = None
 
     @classmethod
-    def prep_client_table_data(cls, client_holdings):
+    def prep_client_table_data(cls, client_positions):
         data = []
 
-        for holdings in client_holdings:
+        for position in client_positions:
 
-            if holdings.broker_locked == Decimal(0.00):
+            if position.broker_locked == Decimal(0.00):
                 # No broker-locked shares: show registry status as is.
-                locked = utils.render_value(holdings.locked, decimals=0)
-                available = utils.render_value(holdings.available, decimals=0)
+                locked = utils.render_value(position.locked, decimals=0)
+                available = utils.render_value(position.available, decimals=0)
             else:
                 # Provide visual indication of shares that are locked on broker side.
                 locked = (
-                    f"{utils.render_value(holdings.broker_locked + holdings.locked, decimals=0)} "
-                    f"({utils.render_value(holdings.broker_locked, decimals=0)})"
+                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                    f"({utils.render_value(position.broker_locked, decimals=0)})"
                 )
 
                 available = (
-                    f"{utils.render_value(holdings.broker_available, decimals=0)} "
-                    f"({utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
+                    f"{utils.render_value(position.broker_available, decimals=0)} "
+                    f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
                 )
 
             data.append(
                 {
-                    "symbol": holdings.symbol,
-                    "balance": holdings.security_balance,
+                    "symbol": position.symbol,
+                    "balance": position.balance,
                     "locked": locked,
                     "available": available,
                 }
             )
 
-        return cls._sort_table_data(data)
+        return data
 
 
 class MarketOrderCreateView(
@@ -957,7 +957,7 @@ class MarketOrderCreateView(
 
     model = MarketOrder
     form_class = MarketOrderForm
-    table_class = HoldingsClientTable
+    table_class = PositionClientTable
 
     object = None
     object_list = None
@@ -1007,13 +1007,13 @@ class MarketOrderCreateView(
         return kwargs
 
     def get_queryset(self):
-        queryset = self.object.holdings
+        queryset = self.object.positions
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
     def get_table_data(self):
-        self.object_list = HoldingsClientTable.prep_client_table_data(
+        self.object_list = PositionClientTable.prep_client_table_data(
             self.get_queryset()
         )
 
@@ -1176,7 +1176,7 @@ class MarketOrderClientListView(
     client = None
 
     model = MarketOrder
-    tables = [HoldingsClientTable, MarketOrderClientTable]
+    tables = [PositionClientTable, MarketOrderClientTable]
     tables_data = None
     table_pagination = {"per_page": 10}
 
@@ -1187,8 +1187,8 @@ class MarketOrderClientListView(
 
         return super().get(request, *args, **kwargs)
 
-    def get_client_holdings_queryset(self):
-        queryset = self.client.holdings
+    def get_client_position_queryset(self):
+        queryset = self.client.positions
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
@@ -1203,8 +1203,8 @@ class MarketOrderClientListView(
     def get_tables_data(self):
 
         self.tables_data = [
-            HoldingsClientTable.prep_client_table_data(
-                self.get_client_holdings_queryset()
+            PositionClientTable.prep_client_table_data(
+                self.get_client_position_queryset()
             ),
             self.get_market_orders_queryset(),
         ]

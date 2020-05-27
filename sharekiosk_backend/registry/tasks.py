@@ -1,5 +1,6 @@
 import logging
-from typing import Dict
+from collections import defaultdict
+from typing import Dict, List
 
 import dramatiq
 import requests
@@ -16,13 +17,13 @@ from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
 from .api.client import RegistryClient
-from ..registry.api.serializers import (
-    AccountSerializerV2,
-    PositionSerializerV2,
-    TransactionSerializerV2,
-)
 from ..clients.models import Client, CashInstruction
 from ..core.models import ConnectionStatus
+from ..registry.api.serializers.four_a_x import (
+    AccountSerializer4AX,
+    PositionSerializer4AX,
+)
+from ..registry.api.serializers.core import TransactionSerializerV2
 from django.utils.translation import ugettext_lazy as _
 
 logger = logging.getLogger(__name__)
@@ -130,131 +131,202 @@ def _save_registry_records(records, serializer_class, max_days=None):
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-def get_accounts(*args, broker_id=None):
+def get_accounts(broker_ids: List[str] = None, account_ids: List[str] = None):
     """
-    Get accounts from the 4AX registry.
+    Get Account information from the 4AX registry.
 
     This function will create or update the relevant Account database entries.
 
-    :param broker_id: The registry-assigned broker ID to retrieve holdings for.
-    synced.
-    :return: None.
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve holdings for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Account records retrieved / processed.
     """
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        broker_id = broker.registry_id
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        Broker.objects.get(registry_id=broker_id).activate()
-
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
 
-        logger.info(f"Getting accounts for all '{broker_id}' client(s)...")
+        logger.info(f"Getting accounts...")
+        # TODO: Get exchange to add support for 'firm_id' and 'id' input parameters?
         results = api_client.request("GET", "accounts")
 
-        if results["success"] is not True:
-            raise ResultError(
-                f"Error getting accounts: "
-                f"{results['status']} - {results['message']}."
-            )
+    if results["success"] is not True:
+        raise ResultError(
+            f"Error getting accounts: " f"{results['status']} - {results['message']}."
+        )
 
-    logger.info(f"Data received, updating database...")
+    logger.info(f"Data received for {len(results['data'])} records.")
+    broker_accounts = defaultdict(list)
     unique_clients = set()
 
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
     for entry in results["data"]:
-        try:
-            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
-            # so we try to serialize each registry record and just log any failures that occur. These will then
-            # require manual intervention to resolve :(
-            serializer = AccountSerializerV2(data=entry)
-            try:
-                serializer.instance = Account.objects.get(id=entry["id"])
-            except Account.DoesNotExist:
-                # Instance does not exists - will result in a 'create' when we call save() later on.
-                pass
+        # Group selected broker and account entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and entry["firm_id"] in broker_ids
+        ):
+            broker_accounts[entry["firm_id"]].append(entry)
+            continue
 
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
+        if account_ids and entry["id"] in account_ids:
+            broker_accounts[entry["firm_id"]].append(entry)
+            continue
 
-            unique_clients.add(serializer.validated_data["id"])
-        except DRFValidationError as e:
-            logger.error(f"Error trying to save Account record: {entry} ({e}).")
+    for broker_id in broker_accounts:
+        with Broker.objects.get(registry_id=broker_id):
+
+            for entry in broker_accounts[broker_id]:
+                try:
+                    serializer = AccountSerializer4AX(data=entry)
+                    try:
+                        serializer.instance = Account.objects.get(
+                            account_id=entry["id"],
+                            client_id=entry["security_holder_id"],
+                            broker_id=entry["firm_id"],
+                        )
+                    except Account.DoesNotExist:
+                        # Instance does not exists - will result in a 'create' when we call save() later on.
+                        pass
+
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
+
+                    unique_clients.add(serializer.validated_data["client_id"])
+                except DRFValidationError as e:
+                    logger.error(f"Error trying to save Account record: {entry} ({e}).")
+
+    for client_id in unique_clients:
+        if not Client.objects.filter(client_id=client_id).exists():
+            logger.error(
+                f"'get_accounts' provided Account information for Client IDs that do not exist!",
+                extra={"client_id": client_id},
+            )
 
     count = len(unique_clients)
-    logger.info(f"Successfully retrieved accounts for {count} client record(s)!")
+    logger.info(
+        f"Successfully updated account information for {count} client record(s)!"
+    )
 
     return count
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-def get_positions(*args, broker_id=None, account_ids=None):
+def get_positions(broker_ids: List[str] = None, account_ids: List[str] = None):
     """
-    Get positions from the 4AX registry for the security holders that are linked to the broker.
+    Get Positions information from the 4AX registry.
 
-    This function will create or update the relevant Holdings database entries.
+    This function will create or update the relevant Position database entries.
 
-    :param broker_id: The registry-assigned broker ID to retrieve holdings for.
-    :param account_ids: A list of Client.account_ids to pull holdings for.
-    :return: None.
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve holdings for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Position records retrieved / processed.
     """
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        broker_id = broker.registry_id
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        Broker.objects.get(registry_id=broker_id).activate()
+
+    if broker_ids is None:
+        broker_ids = []
+
+    if account_ids is None:
+        account_ids = []
 
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
+        all_data = []
 
-        if account_ids is None or len(account_ids) == 0:
-            logger.info(f"Getting positions for all '{broker_id}' client(s)...")
+        for broker_id in broker_ids:
+            logger.info(f"Getting positions for broker '{broker_id}' clients...")
+            results = api_client.request("GET", "positions", firm_id=broker_id)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+        if account_ids:
+            logger.info(f"Getting positions for account(s) '{account_ids}'...")
             results = api_client.request(
-                "GET", "positions", params={"authorized_user_id": broker_id}
-            )
-        else:
-            logger.info(f"Getting positions for {len(account_ids)} client(s)...")
-            results = api_client.request(
-                "GET", "positions", params={"accounts": account_ids}
+                "GET", "positions", accounts=f"{','.join(account_ids)}"
             )
 
-    if results["success"] is not True:
-        raise ResultError(
-            f"Error getting positions: {results['status']} - {results['message']}."
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+        if not broker_ids and not account_ids:
+            # Default: get all positions
+            logger.info(f"Getting positions for ALL brokers...")
+            results = api_client.request("GET", "positions")
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+        logger.info(f"Data received for {len(all_data)} records, updating database...")
+        broker_positions = defaultdict(list)
+        unique_clients = set()
+
+        # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+        # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+        # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+        for entry in all_data:
+            # Group selected broker and position entries by broker ID
+            if (not broker_ids and not account_ids) or (
+                broker_ids and entry["firm_id"] in broker_ids
+            ):
+                broker_positions[entry["firm_id"]].append(entry)
+                continue
+
+            if account_ids and entry["account_id"] in account_ids:
+                broker_positions[entry["firm_id"]].append(entry)
+                continue
+
+        for broker_id in broker_positions:
+            with Broker.objects.get(registry_id=broker_id):
+
+                for entry in broker_positions[broker_id]:
+                    try:
+                        serializer = PositionSerializer4AX(data=entry)
+                        try:
+                            serializer.instance = Position.objects.get(
+                                account_id=entry["account_id"],
+                                client_id=entry["security_holder_id"],
+                                broker_id=entry["firm_id"],
+                                symbol=entry["symbol"],
+                            )
+                        except Position.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
+
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+                        unique_clients.add(serializer.validated_data["client_id"])
+                    except DRFValidationError as e:
+                        logger.error(
+                            f"Error trying to save Position record: {entry} ({e})."
+                        )
+
+        for client_id in unique_clients:
+            if not Client.objects.filter(client_id=client_id).exists():
+                logger.error(
+                    f"'get_positions' provided Position information for Client IDs that do not exist!",
+                    extra={"client_id": client_id},
+                )
+
+        count = len(unique_clients)
+        logger.info(
+            f"Successfully updated position information for {count} client record(s)!"
         )
 
-    logger.info(f"Data received, updating database...")
-    unique_clients = set()
-
-    for entry in results["data"]:
-        try:
-            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
-            # so we try to serialize each registry record and just log any failures that occur. These will then
-            # require manual intervention to resolve :(
-            serializer = PositionSerializerV2(data=entry)
-            try:
-                serializer.instance = Position.objects.get(
-                    account_id=entry["account_id"]
-                )
-            except Position.DoesNotExist:
-                # Instance does not exists - will result in a 'create' when we call save() later on.
-                pass
-
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
-
-            unique_clients.add(serializer.validated_data["account_id"])
-        except DRFValidationError as e:
-            logger.error(f"Error trying to save Position record: {entry} ({e}).")
-
-    count = len(unique_clients)
-
-    logger.info(f"Successfully pulled positions for {count} client record(s)!")
-    return count
+        return count
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes

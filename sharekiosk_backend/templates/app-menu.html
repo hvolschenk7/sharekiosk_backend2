@@ -147,7 +147,10 @@
                     <span id="registry_connection-status" class="text-secondary">&nbsp;</span>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link  {% if request.resolver_match.url_name == 'holdings' %} active {% endif %}" href="{% url 'registry:holdings' %}">Holdings</a>
+                    <a class="nav-link  {% if request.resolver_match.url_name == 'accounts' %} active {% endif %}" href="{% url 'registry:accounts' %}">Accounts</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link  {% if request.resolver_match.url_name == 'positions' %} active {% endif %}" href="{% url 'registry:positions' %}">Positions</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link  {% if request.resolver_match.url_name == 'transactions' %} active {% endif %}" href="{% url 'registry:transactions' %}">Transactions</a>

@@ -16,8 +16,8 @@ from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV2
 from sharekiosk_backend.core.views import JsonResultResponse
 
-from .serializers import TransactionSerializerV2, HoldingsSerializerV2
-from ..models import Holdings, Transaction
+from .serializers.core import TransactionSerializerV2, AccountSerializerV2
+from ..models import Transaction, Account
 
 
 class RegistryListView(ListAPIView):
@@ -37,7 +37,6 @@ class RegistryListView(ListAPIView):
     serializer_class = None
 
     lookup_field = lookup_url_kwarg = "account_id"
-    filterset_fields = ("symbol",)
 
     def __init__(self):
         super().__init__()
@@ -75,22 +74,22 @@ class RegistryListView(ListAPIView):
         return Response(serializer.data)
 
 
-class AccountHoldingsViewV2(RegistryListView):
+class AccountsViewV2(RegistryListView):
     """
-    Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
+    Returns all Account objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
     serializer.
     """
 
-    model = Holdings
-    serializer_class = HoldingsSerializerV2
+    model = Account
+    serializer_class = AccountSerializerV2
 
 
-holdings_view_v2 = AccountHoldingsViewV2.as_view()
+accounts_view_v2 = AccountsViewV2.as_view()
 
 
-class HoldingsDetailAPIViewV2(APIView):
+class AccountDetailAPIViewV2(APIView):
     """
-    Retrieve's the client's current cash holdings (registry and broker cash available, locked, and total balance).
+    Retrieve's the Client's current Account details (registry and broker cash available, locked, and total balance).
 
     Also shows any un-reconciled cash instructions that are waiting on the back-end.
     """
@@ -102,12 +101,12 @@ class HoldingsDetailAPIViewV2(APIView):
 
     def _get_registry_position(self, client):
 
-        if client.cash_holdings is None:
+        if client.account is None:
             registry_balance = registry_locked = registry_available = "0.00"
         else:
-            registry_balance = utils.round_decimal(client.cash_holdings.balance)
-            registry_locked = utils.round_decimal(client.cash_holdings.locked)
-            registry_available = utils.round_decimal(client.cash_holdings.available)
+            registry_balance = utils.round_decimal(client.account.balance)
+            registry_locked = utils.round_decimal(client.account.locked)
+            registry_available = utils.round_decimal(client.account.available)
 
         return {
             "balance": registry_balance,
@@ -117,14 +116,12 @@ class HoldingsDetailAPIViewV2(APIView):
 
     def _get_broker_position(self, client):
 
-        if client.cash_holdings is None:
+        if client.account is None:
             broker_balance = broker_locked = broker_available = "0.00"
         else:
-            broker_balance = utils.round_decimal(client.cash_holdings.broker_balance)
-            broker_locked = utils.round_decimal(client.cash_holdings.broker_locked)
-            broker_available = utils.round_decimal(
-                client.cash_holdings.broker_available
-            )
+            broker_balance = utils.round_decimal(client.account.broker_balance)
+            broker_locked = utils.round_decimal(client.account.broker_locked)
+            broker_available = utils.round_decimal(client.account.broker_available)
 
         return {
             "balance": broker_balance,
@@ -181,7 +178,7 @@ class HoldingsDetailAPIViewV2(APIView):
         )
 
 
-holdings_detail_view_v2 = HoldingsDetailAPIViewV2.as_view()
+account_detail_view_v2 = AccountDetailAPIViewV2.as_view()
 
 
 class TransactionsAPIViewV2(RegistryListView):

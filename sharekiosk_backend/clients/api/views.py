@@ -39,7 +39,7 @@ from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.market.models import MarketData, MarketDataEntry, Security
 from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
-from sharekiosk_backend.registry.models import Holdings, Transaction
+from sharekiosk_backend.registry.models import Holdings, Transaction, Position
 
 from .permissions import ClientViewPermission
 from sharekiosk_backend.clients.api.serializers.core import (
@@ -371,12 +371,12 @@ class AvailableToSellAPIViewV2(APIView):
             symbol = Security.objects.values_list("symbol", flat=True).get(
                 id=security_id
             )
-            holdings = client.holdings.get(symbol=symbol)
+            positions = client.positions.get(symbol=symbol)
 
             return JsonResultResponse(
                 True,
                 _("Successfully determined quantity of shares available for sale"),
-                utils.round_decimal(holdings.broker_available),
+                utils.round_decimal(positions.broker_available),
             )
 
         except Security.DoesNotExist:
@@ -684,32 +684,32 @@ class ClientPortfolioAPIViewV2(APIView):
         total_gain = Decimal(0.00)
         total_gain_perc = Decimal(0.00)
 
-        if client.cash_holdings is not None:
-            cash = utils.round_decimal(client.cash_holdings.balance)
+        if client.account is not None:
+            cash = utils.round_decimal(client.account.balance)
         else:
             cash = Decimal(0.00)
 
-        for holdings in client.holdings.order_by("symbol"):
+        for positions in client.positions.order_by("symbol"):
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=holdings.security_id,
+                        security_id=positions.security_id,
                         entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )
-                current_value = holdings.security_balance * previous_close
+                current_value = positions.balance * previous_close
             except MarketDataEntry.DoesNotExist:
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
             vwap = (
-                ExecutionReport.vwap(holdings.security_id, client.id) / 100
+                ExecutionReport.vwap(positions.security_id, client.id) / 100
             )  # Convert to Rands
 
-            total_quantity += holdings.security_balance
+            total_quantity += positions.balance
 
-            cost_value = holdings.balance * vwap
+            cost_value = positions.balance * vwap
 
             gain = current_value - cost_value
             total_gain += gain
@@ -719,10 +719,10 @@ class ClientPortfolioAPIViewV2(APIView):
             if cost_value > Decimal(0.00):
                 gain_perc = gain / cost_value * 100
 
-            portfolio[holdings.symbol] = {
-                "id": holdings.security_id,
-                "quantity": holdings.security_balance,
-                "available_for_sale": holdings.broker_available,
+            portfolio[positions.symbol] = {
+                "id": positions.security_id,
+                "quantity": positions.balance,
+                "available_for_sale": positions.broker_available,
                 "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
@@ -794,28 +794,28 @@ class ClientPortfolioAssetAllocationAPIViewV2(APIView):
         asset_allocation = defaultdict(Decimal)
         valuation = Decimal(0.00)
 
-        for holdings in client.holdings:
+        for positions in client.positions:
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=holdings.security_id,
+                        security_id=positions.security_id,
                         entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )
-                current_value = holdings.security_balance * previous_close
+                current_value = positions.balance * previous_close
             except MarketDataEntry.DoesNotExist:
                 current_value = Decimal(0.00)
 
             industry = Security.objects.values_list("industry_sector", flat=True).get(
-                symbol=holdings.symbol
+                symbol=positions.symbol
             )
             asset_allocation[industry] += utils.round_decimal(current_value)
 
             valuation += current_value
 
-        if client.cash_holdings is not None:
-            cash = utils.round_decimal(client.cash_holdings.balance)
+        if client.account is not None:
+            cash = utils.round_decimal(client.account.balance)
         else:
             cash = Decimal(0.00)
 
@@ -1147,7 +1147,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
     permission_classes = (IsAuthenticated,)
 
     def _get_holdings_summary(self, account_id, start_date, end_date):
-        opening_balances = Holdings.get_opening_holdings_balances(account_id)
+        opening_balances = Position.get_opening_balances(account_id)
 
         securities_summary = {}
 
@@ -1165,11 +1165,11 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
 
-            opening_quantity = Holdings.get_holdings_balance_at_date(
+            opening_quantity = Position.get_balance_at_date(
                 account_id, security_id, start_date
             )
 
-            closing_quantity = Holdings.get_holdings_balance_at_date(
+            closing_quantity = Position.get_balance_at_date(
                 account_id, security_id, end_date
             )
 
@@ -1275,7 +1275,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
                     security_desc=transaction["symbol"]
                 )
 
-                balance = Holdings.get_holdings_balance_at_date(
+                balance = Position.get_balance_at_date(
                     account_id, security_id, start_date
                 )
 

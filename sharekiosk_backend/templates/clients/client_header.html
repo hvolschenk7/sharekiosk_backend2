@@ -49,7 +49,7 @@
                     {% endif %}
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_client_list' or request.resolver_match.url_name == 'cash_instruction_create' %} active {% endif %}" href="{% url 'clients:cash_instruction_client_list' object.uuid %}">Cash</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'cash_instruction_client_list' or request.resolver_match.url_name == 'cash_instruction_create' %} active {% endif %}" href="{% url 'clients:cash_instruction_client_list' object.uuid %}">Account</a>
                     {% if object.new_instruction_count > 0 %}
                         <span id="new-instruction-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="{{ object.new_instruction_count }} new cash instructions">{{ object.new_instruction_count }}</span>
                     {% endif %}
@@ -58,7 +58,7 @@
                     {% endif %}
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if request.resolver_match.url_name == 'market_order_client_list' or request.resolver_match.url_name == 'market_order_create' %} active {% endif %}" href="{% url 'clients:market_order_client_list' object.uuid %}">Portfolio</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'market_order_client_list' or request.resolver_match.url_name == 'market_order_create' %} active {% endif %}" href="{% url 'clients:market_order_client_list' object.uuid %}">Positions</a>
                     {% if object.booked_orders_count > 0 %}
                         <span id="booked-orders-badge" class="badge badge-success ml-1" data-toggle="tooltip" title="{{ object.booked_orders_count }} booked market orders">{{ object.booked_orders_count }}</span>
                     {% endif %}

@@ -37,7 +37,7 @@ from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend import clickatell
-from sharekiosk_backend.registry.models import Holdings, Transaction
+from sharekiosk_backend.registry.models import Transaction, Account, Position
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
 from sharekiosk_backend.clients import tasks as client_tasks
@@ -1216,12 +1216,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             2.) Any pending cash instructions that have been loaded on our backend.
         """
-        if self.cash_holdings is not None:
-            holdings_balance = self.cash_holdings.balance
+        if self.account is not None:
+            cash_balance = self.account.balance
         else:
-            holdings_balance = Decimal(0.00)
+            cash_balance = Decimal(0.00)
 
-        return holdings_balance + self.pending_deposits + self.pending_withdrawals
+        return cash_balance + self.pending_deposits + self.pending_withdrawals
 
     @property
     def cash_available_to_trade(self):
@@ -1234,30 +1234,31 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
         """
-        if self.cash_holdings is not None:
+        if self.account is not None:
             return (
-                self.cash_holdings.available
+                self.account.available
                 + self.pending_withdrawals
-                - self.cash_holdings.broker_locked
+                - self.account.broker_locked
             )
         else:
             return Decimal(0.00)
 
     @cached_property
-    def holdings(self):
+    def positions(self):
         """
-        :return: A Queryset of Holdings instances that make up the 'security' component of this client's holdings.
+        :return: A Queryset of Position instances for this client.
         """
-        return Holdings.objects.get_security_holdings(self.account_id)
+        return Position.objects.filter(account_id=self.account_id)
 
     @cached_property
-    def cash_holdings(self):
+    def account(self):
         """
         :return: A single Holdings instance representing the 'cash' component of this client's holdings.
         """
         try:
-            return Holdings.objects.get_cash_holdings(self.account_id)
-        except Holdings.DoesNotExist:
+            # TODO: Add support for multiple accounts per client?
+            return Account.objects.get(account_id=self.account_id)
+        except Account.DoesNotExist:
             # No holdings available, return None instead of raising an exception.
             return None
 
@@ -1266,10 +1267,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: The available registry cash, expressed as a percentage of total cash holdings.
         """
         try:
-            return (
-                utils.round_decimal(self.cash_holdings.available / self.cash_balance)
-                * 100
-            )
+            return utils.round_decimal(self.account.available / self.cash_balance) * 100
         except (
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
@@ -1284,7 +1282,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         try:
             return abs(
-                utils.round_decimal(self.cash_holdings.locked / self.cash_balance) * 100
+                utils.round_decimal(self.account.locked / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
@@ -2395,7 +2393,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         return MarketOrder.STATUS_CHOICES[self.status]
 
     def _validate_order(self):
-        self._check_sell_does_not_exceed_holdings()
+        self._check_sell_does_not_exceed_position_available()
         self._check_buy_does_not_exceed_cash_available()
 
     def _check_buy_does_not_exceed_cash_available(self):
@@ -2423,30 +2421,30 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                     }
                 )
 
-    def _check_sell_does_not_exceed_holdings(self):
+    def _check_sell_does_not_exceed_position_available(self):
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                holdings = Holdings.objects.get_security_holdings(
-                    self.client.account_id
-                ).get(symbol=self.security.symbol)
+                positions = Position.objects.get(
+                    account_id=self.client.account_id, symbol=self.security.symbol
+                )
 
-                if holdings.broker_available == 0:
-                    raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
+                if positions.broker_available == 0:
+                    raise Position.DoesNotExist  # Make use of exception handling that we already have in this block.
 
-                if holdings.broker_available < self.quantity:
+                if positions.broker_available < self.quantity:
                     raise ValidationError(
                         {
                             "quantity": ValidationError(
                                 _(
                                     "Only %(available)s '%(id)s' shares available to sell. Requested %(qty)s."
                                 ),
-                                code="insufficient_holdings",
+                                code="insufficient_position",
                                 params={
                                     "available": intcomma(
                                         str(
                                             utils.round_decimal(
-                                                holdings.broker_available, decimals=0
+                                                positions.broker_available, decimals=0
                                             )
                                         )
                                     ),
@@ -2463,12 +2461,12 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                         }
                     )
 
-            except Holdings.DoesNotExist:
+            except Position.DoesNotExist:
                 raise ValidationError(
                     {
                         "security": ValidationError(
                             _("No '%(id)s' shares available to sell."),
-                            code="no_holdings",
+                            code="no_position_available",
                             params={"id": self.security.name},
                         )
                     }

@@ -259,6 +259,8 @@ class IndividualFactory(factory.DjangoModelFactory):
     postal_address = factory.SubFactory(PostalAddressFactory)
     contact = factory.SubFactory(ContactFactory)
 
+    fica_compliant = False
+
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
@@ -310,6 +312,8 @@ class CompanyFactory(factory.DjangoModelFactory):
     contact = factory.SubFactory(ContactFactory)
     tax_year_end = YearlessDate(28, 2)
 
+    fica_compliant = False
+
     class Meta:
         model = Company
 
@@ -323,6 +327,8 @@ class TrustFactory(factory.DjangoModelFactory):
     postal_address = factory.SubFactory(PostalAddressFactory)
     contact = factory.SubFactory(ContactFactory)
     tax_year_end = YearlessDate(28, 2)
+
+    fica_compliant = False
 
     class Meta:
         model = Trust
