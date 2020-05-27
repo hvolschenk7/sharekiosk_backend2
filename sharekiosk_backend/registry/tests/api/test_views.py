@@ -9,12 +9,12 @@ from sharekiosk_backend.clients.tests.factories import (
     CashInstructionFactory,
     IndividualFactory,
 )
-from sharekiosk_backend.registry.api.views import HoldingsDetailAPIViewV2
+from sharekiosk_backend.registry.api.views import AccountDetailAPIViewV2
 
-from ...models import Holdings, Transaction
-from ...tests.factories import HoldingsFactory, TransactionFactory
+from ...models import Transaction, Account
+from ...tests.factories import TransactionFactory, AccountFactory
 from ...api.views import (
-    AccountHoldingsViewV2,
+    AccountsViewV2,
     RegistryConnectionStatusAPIViewV2,
     TransactionsAPIViewV2,
 )
@@ -23,33 +23,31 @@ from ....core.tests.factories import ConnectionStatusFactory
 from ....clients.tests.factories import IndividualClientFactory
 
 
-class TestAccountHoldingsViewV2:
+class TestAccountViewV2:
     def test_get_unauthorized(self, rf, logged_in_user):
-        request = rf.get("/api/v2/registry/holdings/")
+        request = rf.get("/api/v2/registry/accounts/")
         request.user = logged_in_user
-        response = AccountHoldingsViewV2.as_view()(
+        response = AccountsViewV2.as_view()(
             request, account_id=IndividualClientFactory.create().account_id
         )
         assert response.status_code == 403
 
     def test_get_authorized_view(self, rf, logged_in_user):
-        content_type = ContentType.objects.get_for_model(Holdings)
+        content_type = ContentType.objects.get_for_model(Account)
         logged_in_user.user_permissions.add(
-            Permission.objects.get(codename="view_holdings", content_type=content_type)
+            Permission.objects.get(codename="view_account", content_type=content_type)
         )
 
-        holdings = HoldingsFactory.create()
-        request = rf.get(f"/api/v2/registry/holdings/")
+        accounts = AccountFactory.create()
+        request = rf.get(f"/api/v2/registry/accounts/")
         request.user = logged_in_user
-        response = AccountHoldingsViewV2.as_view()(
-            request, account_id=holdings.account_id
-        )
+        response = AccountsViewV2.as_view()(request, account_id=accounts.account_id)
         assert response.status_code == 200
 
-    def test_get_404(self, rf, admin_user, get_holdings_sample):
-        request = rf.get(f"/api/v2/registry/holdings/12345/")
+    def test_get_404(self, rf, admin_user, get_accounts_sample):
+        request = rf.get(f"/api/v2/registry/accounts/12345/")
         request.user = admin_user
-        response = AccountHoldingsViewV2.as_view()(request, account_id="1234")
+        response = AccountsViewV2.as_view()(request, account_id="1234")
         assert response.status_code == 404
 
 
@@ -130,18 +128,18 @@ class TestRegistryConnectionStatusAPIViewV2:
         assert result["status"].lower() == "timeout"
 
 
-class TestHoldingsDetailAPIViewV2:
+class TestAccountDetailAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/holdings_detail/")
-        response = HoldingsDetailAPIViewV2.as_view()(request)
+        request = api_rf.get(f"/api/v2/account_detail/")
+        response = AccountDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/holdings_detail/")
+        request = api_rf.get(f"/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV2.as_view()(request)
+        response = AccountDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -149,17 +147,17 @@ class TestHoldingsDetailAPIViewV2:
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
-    def test_no_registry_holdings_available_returns_zero_balances(
+    def test_no_registry_account_available_returns_zero_balances(
         self, api_rf, api_user
     ):
         individual = IndividualFactory.create()
         IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
-        request = api_rf.get(f"/api/v2/holdings_detail/")
+        request = api_rf.get(f"/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV2.as_view()(request)
+        response = AccountDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -170,30 +168,30 @@ class TestHoldingsDetailAPIViewV2:
         assert result["data"]["broker"]["balance"] == "0.00"
         assert result["data"]["registry"]["balance"] == "0.00"
 
-    def test_get_retrieves_registry_holdings_and_unreconciled_backend_cash(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+    def test_get_retrieves_registry_account_and_unreconciled_backend_cash(
+        self, api_rf, api_user, individual_client_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual_client_with_account_and_positions.user = api_user
+        individual_client_with_account_and_positions.save()
 
         CashInstructionFactory.create(  # Add new un-reconciled withdrawal
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
         CashInstructionFactory.create(  # Add pending un-reconciled deposit
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_account_and_positions,
             instruction_type=CashInstruction.TYPE_CHOICES.deposit,
             amount=1000.00,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        request = api_rf.get(f"/api/v2/holdings_detail/")
+        request = api_rf.get(f"/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = HoldingsDetailAPIViewV2.as_view()(request)
+        response = AccountDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 

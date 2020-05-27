@@ -27,7 +27,11 @@ from sharekiosk_backend.clients.tests.factories import (
 )
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 from sharekiosk_backend.registry.models import Holdings
-from sharekiosk_backend.registry.tests.factories import HoldingsFactory
+from sharekiosk_backend.registry.tests.factories import (
+    HoldingsFactory,
+    AccountFactory,
+    PositionFactory,
+)
 from sharekiosk_backend.users import tasks as user_tasks
 
 from .users.tests.factories import UserFactory, get_test_password
@@ -457,7 +461,38 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 
 
 @pytest.fixture
-def proto_client_individual_with_holdings(db):
+def individual_client_with_account_and_positions(db):
+    # A client with Account and Position entries assigned
+    now = timezone.now()
+    client = IndividualClientFactory.create()
+
+    AccountFactory.create(
+        account_id=client.account_id,
+        client_id=client.client_id,
+        available=Decimal(50.00),
+        locked=Decimal(50.00),
+        balance=Decimal(100.00),
+        last_update_time=now,
+    )
+
+    security = SecurityFactory.create()
+
+    PositionFactory.create(
+        account_id=client.account_id,
+        client_id=client.client_id,
+        available=Decimal(50.00),
+        locked=Decimal(50.00),
+        balance=Decimal(100.00),
+        symbol=security.symbol,
+        security_id=security.id,
+        last_update_time=now,
+    )
+
+    return client
+
+
+@pytest.fixture
+def individual_client_with_holdings(db):
     # A client with holdings assigned
     now = timezone.now()
     client = IndividualClientFactory.create(account_id="12345", client_id="54321")
@@ -467,6 +502,7 @@ def proto_client_individual_with_holdings(db):
         client_id=client.client_id,
         available_cash=Decimal(50.00),
         locked_cash=Decimal(50.00),
+        cash_balance=Decimal(100.00),
         symbol=Holdings.CASH_SYMBOL,
         last_update_time=now,
     )

@@ -10,37 +10,110 @@ from dramatiq.results import ResultError
 
 from sharekiosk_backend.clients.models import Client, CashInstruction
 from sharekiosk_backend.users.tests.factories import UserFactory
-from ..api.serializers.core import HoldingsSerializerV2
-from ...registry.models import Holdings
+from ..api.serializers.core import TransactionSerializerV2
+from ...registry.models import Account, Transaction, Position
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
 
 
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")
-def test_save_registry_records(get_holdings_sample):
+def test_save_registry_records(get_transactions_sample):
     client_count = tasks._save_registry_records(
-        get_holdings_sample, HoldingsSerializerV2
+        get_transactions_sample, TransactionSerializerV2
     )
 
     assert client_count == 1
-    assert Holdings.objects.count() == 3
+    assert Transaction.objects.count() == 3
 
 
-# TODO: Implement test case once sample response from server is available.
-@pytest.mark.skip("Need sample response from registry server for tests")
-def test_get_positions(get_holdings_sample):
+def test_get_accounts_by_broker_id(get_accounts_sample):
     with mock.patch(
-        "sharekiosk_backend.registry.tasks.coreapi.Client.action",
+        "sharekiosk_backend.registry.tasks.RegistryClient.request",
         autospec=True,
-        return_value=get_holdings_sample,
+        return_value=get_accounts_sample,
     ):
-        assert len(Holdings.objects.all()) == 0
+        broker = connection.tenant
 
-        IndividualClientFactory.create()
-        assert tasks.pull_holdings(broker_id=connection.tenant.registry_id) == 1
+        # Adapt sample data to our test broker
+        for entry in get_accounts_sample["data"]:
+            entry["firm_id"] = broker.registry_id
 
-        assert len(Holdings.objects.all()) == len(get_holdings_sample)
+        assert Account.objects.count() == 0
+        assert (
+            tasks.get_accounts(broker_ids=[broker.registry_id]) == 3
+        )  # Saved account info for 3 clients
+        assert Account.objects.count() == 3
+
+
+def test_get_accounts_by_account_id(get_accounts_sample):
+    with mock.patch(
+        "sharekiosk_backend.registry.tasks.RegistryClient.request",
+        autospec=True,
+        return_value=get_accounts_sample,
+    ):
+        broker = connection.tenant
+
+        # Adapt sample data to our test broker
+        for entry in get_accounts_sample["data"]:
+            entry["firm_id"] = broker.registry_id
+
+        assert Account.objects.count() == 0
+        assert (
+            tasks.get_accounts(account_ids=[get_accounts_sample["data"][0]["id"]]) == 1
+        )
+        assert Account.objects.count() == 1
+
+
+def test_get_positions_by_broker_id(get_positions_sample):
+    with mock.patch(
+        "sharekiosk_backend.registry.tasks.RegistryClient.request",
+        autospec=True,
+        return_value=get_positions_sample,
+    ):
+        broker = connection.tenant
+        client = IndividualClientFactory.create()
+
+        # Adapt sample data to our test broker
+        for entry in get_positions_sample["data"]:
+            entry["firm_id"] = broker.registry_id
+
+        for entry in get_positions_sample["data"][-2:]:
+            entry["account_id"] = client.account_id
+            entry["security_holder_id"] = client.client_id
+
+        assert Position.objects.count() == 0
+        assert (
+            tasks.get_positions(broker_ids=[broker.registry_id]) == 2
+        )  # Saved positions for 2 clients
+        assert Position.objects.count() == 3
+
+
+def test_get_positions_by_account_id(get_positions_sample):
+    with mock.patch(
+        "sharekiosk_backend.registry.tasks.RegistryClient.request",
+        autospec=True,
+        return_value=get_positions_sample,
+    ):
+        broker = connection.tenant
+        client = IndividualClientFactory.create()
+
+        # Adapt sample data to our test broker
+        for entry in get_positions_sample["data"]:
+            entry["firm_id"] = broker.registry_id
+
+        for entry in get_positions_sample["data"][-2:]:
+            entry["account_id"] = client.account_id
+            entry["security_holder_id"] = client.client_id
+
+        assert Position.objects.count() == 0
+        assert (
+            tasks.get_positions(
+                account_ids=[get_positions_sample["data"][1]["account_id"]]
+            )
+            == 1
+        )
+        assert Position.objects.count() == 2
 
 
 def test_sync_required_inactive():
@@ -88,8 +161,6 @@ def test_validate_registry_links_wrong_client_id_raises_exception(
         tasks._validate_registry_links(client, results["data"])
 
 
-# TODO: Activate test case once registry API has been enhanced
-@pytest.mark.skip("Need registry API to return 'account_id' as part of response.")
 def test_validate_registry_links_wrong_account_id_raises_exception(
     security_holders_response_success,
 ):
@@ -186,7 +257,7 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")
 def test_submit_cash_instruction_success_sets_status_and_message(
-    proto_client_individual_with_holdings, cash_instruction_withdrawal_success
+    individual_client_with_holdings, cash_instruction_withdrawal_success
 ):
     with mock.patch(
         "sharekiosk_backend.registry.tasks.coreapi.Client.action",
@@ -194,7 +265,7 @@ def test_submit_cash_instruction_success_sets_status_and_message(
         return_value=cash_instruction_withdrawal_success,
     ):
         instruction = CashInstructionFactory.create(
-            client=proto_client_individual_with_holdings,
+            client=individual_client_with_holdings,
             instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.pending,
@@ -214,7 +285,7 @@ def test_submit_cash_instruction_success_sets_status_and_message(
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")
 def test_submit_cash_instruction_fail_sets_status_and_message(
-    proto_client_individual_with_holdings, cash_instruction_withdrawal_failure
+    individual_client_with_holdings, cash_instruction_withdrawal_failure
 ):
     with mock.patch(
         "sharekiosk_backend.registry.tasks.coreapi.Client.action",
@@ -223,7 +294,7 @@ def test_submit_cash_instruction_fail_sets_status_and_message(
     ):
         with pytest.raises(ResultError):
             instruction = CashInstructionFactory.create(
-                client=proto_client_individual_with_holdings,
+                client=individual_client_with_holdings,
                 instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=10.00,
                 status=CashInstruction.STATUS_CHOICES.pending,

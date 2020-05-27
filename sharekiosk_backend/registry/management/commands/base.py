@@ -40,8 +40,8 @@ class RegistryTaskCommand(BaseCommand):
             help="A list of account ID's to run the task for.",
         )
         parser.add_argument(
-            "--broker",
-            dest="broker_id",
+            "--broker_id",
+            nargs="+",
             help="The registry-assigned ID for the broker to run the task for.",
         )
 
@@ -55,12 +55,19 @@ class RegistryTaskCommand(BaseCommand):
 
     def _get_params(self, **options):
         params = {}
-        broker_id = options.get("broker_id", None)
-        if broker_id is not None:
-            if Broker.objects.filter(registry_id=broker_id).exists():
-                params["broker_id"] = broker_id
-            else:
-                raise CommandError(f"Broker '{broker_id}' does not exist!")
+        broker_ids = options["broker_id"]
+
+        if broker_ids is not None and len(broker_ids) > 0:
+            params["broker_ids"] = broker_ids
+
+            for broker_id in broker_ids:
+                if not Broker.objects.filter(registry_id=broker_id).exists():
+                    raise CommandError(f"Broker '{broker_id}' does not exist!")
+        else:
+            # Use all brokers
+            params["broker_ids"] = list(
+                Broker.objects.values_list("registry_id", flat=True)
+            )
 
         account_ids = options["account_id"]
         if account_ids is not None and len(account_ids) > 0:

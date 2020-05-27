@@ -24,21 +24,21 @@
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
                         Balance
                         <span>
-                            {{ object.cash_holdings.balance|floatformat:"2"|intcomma }}
+                            {{ object.account.balance|floatformat:"2"|intcomma }}
                         </span>
                     </div>
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
                         Locked
                         <span class="list-group-progress" style="width:{{ object.cash_locked_perc }}%"></span>
                         <span>
-                            {{ object.cash_holdings.locked|floatformat:"2"|intcomma }}
+                            {{ object.account.locked|floatformat:"2"|intcomma }}
                         </span>
                     </div>
                     <div class="list-group-item justify-content-between border-0 d-flex py-1">
                         Available
                         <span class="list-group-progress" style="width:{{ object.cash_available_perc }}%"></span>
                         <span>
-                            {{ object.cash_holdings.available|floatformat:"2"|intcomma }}
+                            {{ object.account.available|floatformat:"2"|intcomma }}
                         </span>
                     </div>
                     <div class="list-group-header justify-content-between border-0 d-flex pb-1">
@@ -69,7 +69,7 @@
                         Locked for new 'Buy' orders
                         <span class="list-group-progress" style="width:{{ object.cash_pending_perc }}%"></span>
                         <span>
-                            {{ object.cash_holdings.broker_locked|floatformat:"2"|intcomma }}
+                            {{ object.account.broker_locked|floatformat:"2"|intcomma }}
                         </span>
                     </div>
                     <div class="list-group-header text-primary justify-content-between border-0 d-flex pb-1">
