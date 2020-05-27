@@ -147,8 +147,7 @@ class CashInstructionQueryset(models.QuerySet):
                         ).filter(
                             account_id=instruction.client.account_id,
                             date__gte=earliest_recon_dt,
-                            symbol=Transaction.CASH_SYMBOL,
-                            transaction_type=instruction.instruction_type,
+                            transaction_type__in=Transaction.CASH_TYPES,
                             quantity=instruction.amount,
                             matched_instruction=None,  # Not yet reconciled against other instructions
                         )

@@ -466,46 +466,47 @@ def distribute_exchange_news_notification_emails(message_key, connection_name):
         brokers = Broker.objects.all()
 
         for broker in brokers:
-            broker.activate()
+            with broker:
+                # Email notifying team members that a news item has been published on the exchange
+                url_link = str(
+                    message.get(connection.protocol.Tag.URLLink, "(no link provided)")
+                )
+                if len(url_link) == 0:
+                    url_link = "(no link provided)"
 
-            # Email notifying team members that a news item has been published on the exchange
-            url_link = str(
-                message.get(connection.protocol.Tag.URLLink, "(no link provided)")
-            )
-            if len(url_link) == 0:
-                url_link = "(no link provided)"
+                ctx = {
+                    "broker": broker,
+                    "sending_time": str(
+                        message.get(
+                            connection.protocol.Tag.OrigTime, "(no timestamp available"
+                        )
+                    ),
+                    "symbol": str(
+                        message.get(
+                            connection.protocol.Tag.Symbol, "(no symbol provided)"
+                        )
+                    ),
+                    "headline": str(
+                        message.get(
+                            connection.protocol.Tag.Headline, "(no headline provided)"
+                        )
+                    ),
+                    "news_headline": str(message.get(10081, "(no headline provided)")),
+                    "text": str(message.get(connection.protocol.Tag.Text, "(no text)")),
+                    "url_link": url_link,
+                }
 
-            ctx = {
-                "broker": broker,
-                "sending_time": str(
-                    message.get(
-                        connection.protocol.Tag.OrigTime, "(no timestamp available"
-                    )
-                ),
-                "symbol": str(
-                    message.get(connection.protocol.Tag.Symbol, "(no symbol provided)")
-                ),
-                "headline": str(
-                    message.get(
-                        connection.protocol.Tag.Headline, "(no headline provided)"
-                    )
-                ),
-                "news_headline": str(message.get(10081, "(no headline provided)")),
-                "text": str(message.get(connection.protocol.Tag.Text, "(no text)")),
-                "url_link": url_link,
-            }
+                email_template = "market/email/exchange_news_team_notification"
 
-            email_template = "market/email/exchange_news_team_notification"
+                users = get_exchange_news_recipients()
+                for user in users:
+                    user_name = user.get_short_name()
+                    if user_name == JuristicPersonModel.DEFAULT_NAME:
+                        user_name = "team member"
 
-            users = get_exchange_news_recipients()
-            for user in users:
-                user_name = user.get_short_name()
-                if user_name == JuristicPersonModel.DEFAULT_NAME:
-                    user_name = "team member"
+                    ctx["user_name"] = user_name
 
-                ctx["user_name"] = user_name
-
-                get_adapter().send_mail(email_template, user.email, ctx)
+                    get_adapter().send_mail(email_template, user.email, ctx)
 
 
 @dramatiq.actor(
@@ -522,62 +523,62 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
     :return: None
     """
 
-    Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
+    with Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]):
+        with transaction.atomic():
+            with connection_manager("order_management"):
 
-    with transaction.atomic():
-        with connection_manager("order_management"):
-
-            instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
-                id=order_id
-            )
-
-            if instruction.status not in [
-                MarketOrder.STATUS_CHOICES.pending,
-                MarketOrder.STATUS_CHOICES.failed,
-            ]:
-                # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
-                # orders that failed to submit on previous attempts.
-                return
-
-            order_msg = instruction.generate_fix_message(
-                connection.protocol.MsgType.NewOrderSingle
-            )
-
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-            num_subscribers = redis_.publish(
-                OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
-            )
-
-            localtime = timezone.localtime()
-            if num_subscribers > 0:
-                # Success
-                instruction.status = MarketOrder.STATUS_CHOICES.submitted
-                instruction.status_text = (
-                    f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+                instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+                    id=order_id
                 )
 
-                # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_text"])
+                if instruction.status not in [
+                    MarketOrder.STATUS_CHOICES.pending,
+                    MarketOrder.STATUS_CHOICES.failed,
+                ]:
+                    # IDEMPOTENCY TEST: Only process pending orders that have not been submitted to the market yet, or
+                    # orders that failed to submit on previous attempts.
+                    return
 
-                logger.info(f"Processed market order '{instruction}'.")
-
-                return  # Success: return to avoid catch-all exception below
-
-            else:
-                # Failed
-                instruction.status = MarketOrder.STATUS_CHOICES.failed
-                instruction.status_text = textwrap.shorten(
-                    f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
-                    width=64,
+                order_msg = instruction.generate_fix_message(
+                    connection.protocol.MsgType.NewOrderSingle
                 )
-                # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_text"])
 
-        # We need the 'atomic' block to complete successfully so that status changes can be committed.
-        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-        raise ResultError(
-            f"Submission of market order '{instruction}' failed: No subscribers available."
-        )
+                redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+                num_subscribers = redis_.publish(
+                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                    encoders.to_json(order_msg),
+                )
+
+                localtime = timezone.localtime()
+                if num_subscribers > 0:
+                    # Success
+                    instruction.status = MarketOrder.STATUS_CHOICES.submitted
+                    instruction.status_text = (
+                        f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+                    )
+
+                    # Save only specific fields so that we do not change 'modified' timestamp again.
+                    instruction.save(update_fields=["status", "status_text"])
+
+                    logger.info(f"Processed market order '{instruction}'.")
+
+                    return  # Success: return to avoid catch-all exception below
+
+                else:
+                    # Failed
+                    instruction.status = MarketOrder.STATUS_CHOICES.failed
+                    instruction.status_text = textwrap.shorten(
+                        f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
+                        width=64,
+                    )
+                    # Save only specific fields so that we do not change 'modified' timestamp again.
+                    instruction.save(update_fields=["status", "status_text"])
+
+            # We need the 'atomic' block to complete successfully so that status changes can be committed.
+            # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+            raise ResultError(
+                f"Submission of market order '{instruction}' failed: No subscribers available."
+            )
 
 
 # Retry forever, timeout after 5 minutes
@@ -595,60 +596,61 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
     :return:
     """
 
-    Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]).activate()
-
-    with transaction.atomic():
-        with connection_manager("order_management"):
-            instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
-                id=order_id
-            )
-
-            if instruction.status not in [
-                MarketOrder.STATUS_CHOICES.request_cancel,
-                MarketOrder.STATUS_CHOICES.failed,
-            ]:
-                # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
-                # cancellation requests that failed to submit on previous attempts.
-                return
-
-            order_msg = instruction.generate_fix_message(
-                connection.protocol.MsgType.OrderCancelRequest
-            )
-
-            redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
-            num_subscribers = redis_.publish(
-                OrderManagementRedisPubSubApp.SEND_CHANNEL, encoders.to_json(order_msg)
-            )
-
-            localtime = timezone.localtime()
-            if num_subscribers > 0:
-                # Success
-                instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-                instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
-
-                # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_text"])
-
-                logger.info(f"Processed cancellation instruction '{instruction}'.")
-
-                return  # Success, return to avoid catch-all exception below
-
-            else:
-                # Failed
-                instruction.status = MarketOrder.STATUS_CHOICES.failed
-                instruction.status_text = textwrap.shorten(
-                    f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
-                    width=64,
+    with Broker.objects.get(rep_ids__registry_id__in=[broker_rep_registry_id]):
+        with transaction.atomic():
+            with connection_manager("order_management"):
+                instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
+                    id=order_id
                 )
-                # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_text"])
 
-        # We need the 'atomic' block to complete successfully so that status changes can be committed.
-        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-        raise ResultError(
-            f"Cancellation request for market order '{instruction}' failed: "
-            f"No subscribers available."
-        )
+                if instruction.status not in [
+                    MarketOrder.STATUS_CHOICES.request_cancel,
+                    MarketOrder.STATUS_CHOICES.failed,
+                ]:
+                    # IDEMPOTENCY TEST: Only process orders for which the cancellation has not be acknowledged yet, or
+                    # cancellation requests that failed to submit on previous attempts.
+                    return
+
+                order_msg = instruction.generate_fix_message(
+                    connection.protocol.MsgType.OrderCancelRequest
+                )
+
+                redis_ = redis.Redis.from_url(wtfix_settings.REDIS_URI)
+                num_subscribers = redis_.publish(
+                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                    encoders.to_json(order_msg),
+                )
+
+                localtime = timezone.localtime()
+                if num_subscribers > 0:
+                    # Success
+                    instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
+                    instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+
+                    # Save only specific fields so that we do not change 'modified' timestamp again.
+                    instruction.save(update_fields=["status", "status_text"])
+
+                    logger.info(f"Processed cancellation instruction '{instruction}'.")
+
+                    return  # Success, return to avoid catch-all exception below
+
+                else:
+                    # Failed
+                    instruction.status = MarketOrder.STATUS_CHOICES.failed
+                    instruction.status_text = textwrap.shorten(
+                        f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on "
+                        f"{localtime:%Y-%m-%d}.",
+                        width=64,
+                    )
+                    # Save only specific fields so that we do not change 'modified' timestamp again.
+                    instruction.save(update_fields=["status", "status_text"])
+
+            # We need the 'atomic' block to complete successfully so that status changes can be committed.
+            # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+            raise ResultError(
+                f"Cancellation request for market order '{instruction}' failed: "
+                f"No subscribers available."
+            )
 
 
 def validate_client_id_from_message(message):
@@ -857,73 +859,75 @@ def _update_market_order(message, order_id, client_id, security_id):
 
     # TODO: Need to activate the correct broker here.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
-    broker = Broker.objects.filter().first()
-    broker.activate()
-
-    try:
-        order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
-        msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
-
-        # Determine if this execution report should be used to update the order
-        if order.status == MarketOrder.STATUS_CHOICES.submitted:
-            # Always update newly submitted orders from market
-            pass
-        elif order.status == MarketOrder.STATUS_CHOICES.request_cancel:
-            if str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled:
-                # Always process successful cancellations
-                pass
-            elif order.transact_time >= msg_transact_time:
-                # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
-                # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
-                # Waiting for a cancellation to be processed - ignore execution report
-                return
-        elif order.transact_time >= msg_transact_time:
-            # A more recent transaction from the market has already been used to update the order - ignore
-            return
-
-        fields = MarketOrder.get_field_defaults_from_fieldmap(message)
-
+    with Broker.objects.all().first() as broker:
         try:
-            del fields["id"]  # Never overwrite the order ID
-        except KeyError:
-            # No ID available - ignore
-            pass
-
-        # Keep copies of current status for comparison later on
-        previous_status = copy.copy(order.status)
-        previous_quantity_filled = copy.copy(order.quantity_filled)
-
-        # Update order from message
-        for field, value in fields.items():
-            if value:
-                if field == "price":
-                    value = float(value) / 100  # Convert price to Rands
-
-                setattr(order, field, value)
-
-        # Post-process order to handle edge cases :(
-        order = _preserve_pending_cancellations(message, previous_status, order)
-        order = _process_market_cancellations(message, order)
-        order = _process_trade_corrections(message, order)
-
-        order.save()
-        filled_change = Decimal(order.quantity_filled) - Decimal(
-            previous_quantity_filled
-        )
-
-        if filled_change > Decimal(0.00):
-            # Send SMS notifications as order is filled.
-            side = "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
-
-            tasks.send_text_message.send(
-                order.client.id,
-                f"{broker.name} service desk: you have {side} "
-                f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
-                f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
+            order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
+            msg_transact_time = fix_utils.datetime_from_fix_value(
+                str(message.TransactTime)
             )
 
-    except MarketOrder.DoesNotExist:
-        _create_historical_market_order(message, client_id, security_id)
+            # Determine if this execution report should be used to update the order
+            if order.status == MarketOrder.STATUS_CHOICES.submitted:
+                # Always update newly submitted orders from market
+                pass
+            elif order.status == MarketOrder.STATUS_CHOICES.request_cancel:
+                if str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled:
+                    # Always process successful cancellations
+                    pass
+                elif order.transact_time >= msg_transact_time:
+                    # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
+                    # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
+                    # Waiting for a cancellation to be processed - ignore execution report
+                    return
+            elif order.transact_time >= msg_transact_time:
+                # A more recent transaction from the market has already been used to update the order - ignore
+                return
+
+            fields = MarketOrder.get_field_defaults_from_fieldmap(message)
+
+            try:
+                del fields["id"]  # Never overwrite the order ID
+            except KeyError:
+                # No ID available - ignore
+                pass
+
+            # Keep copies of current status for comparison later on
+            previous_status = copy.copy(order.status)
+            previous_quantity_filled = copy.copy(order.quantity_filled)
+
+            # Update order from message
+            for field, value in fields.items():
+                if value:
+                    if field == "price":
+                        value = float(value) / 100  # Convert price to Rands
+
+                    setattr(order, field, value)
+
+            # Post-process order to handle edge cases :(
+            order = _preserve_pending_cancellations(message, previous_status, order)
+            order = _process_market_cancellations(message, order)
+            order = _process_trade_corrections(message, order)
+
+            order.save()
+            filled_change = Decimal(order.quantity_filled) - Decimal(
+                previous_quantity_filled
+            )
+
+            if filled_change > Decimal(0.00):
+                # Send SMS notifications as order is filled.
+                side = (
+                    "bought" if order.side == MarketOrder.SIDE_CHOICES.buy else "sold"
+                )
+
+                tasks.send_text_message.send(
+                    order.client.id,
+                    f"{broker.name} service desk: you have {side} "
+                    f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
+                    f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",
+                )
+
+        except MarketOrder.DoesNotExist:
+            _create_historical_market_order(message, client_id, security_id)
 
 
 def _create_historical_market_order(message, client_id, security_id):
@@ -968,46 +972,45 @@ def _update_execution_report(message, order_id, client_id, security_id):
 
     # TODO: Need to activate the correct broker here.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
-    Broker.objects.filter().first().activate()
-
-    defaults = {
-        "client_order_id": order_id,
-        "client_id": client_id,
-        "security_id": security_id,
-        "price": 0,  # Default to 0.
-    }
-
-    defaults.update(
-        {
-            field: value
-            for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
-                message
-            ).items()
-            if value
+    with Broker.objects.all().first():
+        defaults = {
+            "client_order_id": order_id,
+            "client_id": client_id,
+            "security_id": security_id,
+            "price": 0,  # Default to 0.
         }
-    )
 
-    report, created = ExecutionReport.objects.update_or_create(
-        client_order_id=order_id,
-        order_id=defaults.pop("order_id", None),  # Order IDs cannot change
-        trade_report_id__in=[
-            defaults.get("trade_report_id", ""),
-            "",
-        ],  # Always update trade report IDs
-        defaults=defaults,
-    )
-
-    try:
-        fees = message.NoMiscFees
-    except TagNotFound:
-        # Early return: no fees available for this execution report - skip fee creation.
-        return report, created
-
-    for fee in fees.instances:
-        Fee.objects.update_or_create(
-            execution_report_id=report.id,
-            type=str(fee.MiscFeeType),
-            defaults={"amount": float(fee.MiscFeeAmt)},
+        defaults.update(
+            {
+                field: value
+                for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
+                    message
+                ).items()
+                if value
+            }
         )
 
-    return report, created
+        report, created = ExecutionReport.objects.update_or_create(
+            client_order_id=order_id,
+            order_id=defaults.pop("order_id", None),  # Order IDs cannot change
+            trade_report_id__in=[
+                defaults.get("trade_report_id", ""),
+                "",
+            ],  # Always update trade report IDs
+            defaults=defaults,
+        )
+
+        try:
+            fees = message.NoMiscFees
+        except TagNotFound:
+            # Early return: no fees available for this execution report - skip fee creation.
+            return report, created
+
+        for fee in fees.instances:
+            Fee.objects.update_or_create(
+                execution_report_id=report.id,
+                type=str(fee.MiscFeeType),
+                defaults={"amount": float(fee.MiscFeeAmt)},
+            )
+
+        return report, created

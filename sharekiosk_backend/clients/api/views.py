@@ -1209,37 +1209,51 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 account_id=account_id, date__range=(start_date, end_date)
             )
             .order_by("date")
-            .values("date", "symbol", "description", "price", "quantity", "trade_id")
+            .values(
+                "date",
+                "symbol",
+                "transaction_type",
+                "transaction_subtype",
+                "amount",
+                "trade_id",
+            )
         )
 
-        cash_transactions = all_transactions.filter(symbol=Transaction.CASH_SYMBOL)
+        cash_transactions = all_transactions.filter(
+            transaction_type__in=Transaction.CASH_TYPES
+        )
 
         balance = opening_balance
 
         for cash_transaction in cash_transactions:
-            balance += cash_transaction["quantity"]
+            balance += cash_transaction["amount"]
             cash_transaction["balance"] = utils.round_decimal(balance)
 
-            description = cash_transaction["description"].lower()
-            if description == "vat":
-                # Fix stupid registry label while we are here
-                cash_transaction["description"] = description.upper()
-
-            elif any(
-                security_transaction in description
-                for security_transaction in ["purchase", "sale"]
+            if (
+                cash_transaction["transaction_type"]
+                == Transaction.TYPE_CHOICES.commission_pay
             ):
-                # Add name of share to purchase / sale line items
+                description = Transaction.SUBTYPE_CHOICES[
+                    cash_transaction["transaction_subtype"]
+                ]
+            else:
+                description = Transaction.TYPE_CHOICES[
+                    cash_transaction["transaction_type"]
+                ]
+
+            if cash_transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
                 symbol = (
                     all_transactions.values_list("symbol", flat=True)
                     .filter(trade_id=cash_transaction["trade_id"])
-                    .exclude(symbol=Transaction.CASH_SYMBOL)
+                    .exclude(symbol="")
                     .first()
                 )
 
-                cash_transaction[
-                    "description"
-                ] = f"{cash_transaction['description']} - {symbol}"
+                action = "Purchase" if cash_transaction["amount"] < 0 else "Sale"
+
+                description = f"{action} - {symbol}"
+
+            cash_transaction["description"] = description
 
         return cash_transactions
 
@@ -1247,11 +1261,12 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         security_transactions = (
             Transaction.objects.filter(
-                account_id=account_id, date__range=(start_date, end_date)
+                account_id=account_id,
+                date__range=(start_date, end_date),
+                transaction_type__in=Transaction.POSITION_TYPES,
             )
-            .exclude(symbol=Transaction.CASH_SYMBOL)
             .order_by("symbol", "date")
-            .values("date", "symbol", "description", "price", "quantity")
+            .values("date", "symbol", "transaction_type", "price", "quantity", "amount")
         )
 
         transactions_per_security = {}
@@ -1260,7 +1275,6 @@ class StatementAPIViewV2(APIView, ContextMixin):
         balance = Decimal(0.00)
 
         for transaction in security_transactions:
-
             if current_symbol != transaction["symbol"]:
                 # Starting processing of a new security
 
@@ -1272,16 +1286,22 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 current_symbol = transaction["symbol"]
 
                 security_id = Security.objects.values_list("id", flat=True).get(
-                    security_desc=transaction["symbol"]
+                    symbol=transaction["symbol"]
                 )
 
                 balance = Position.get_balance_at_date(
                     account_id, security_id, start_date
                 )
 
-            balance += transaction["quantity"]
+            if transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
+                description = "Purchase" if transaction["amount"] < 0 else "Sale"
+            else:
+                description = Transaction.TYPE_CHOICES[transaction["transaction_type"]]
+
+            balance += transaction["amount"]
             transaction["balance"] = balance
-            transaction["value"] = transaction["quantity"] * transaction["price"]
+            transaction["description"] = description
+            transaction["value"] = transaction["amount"]
 
             current_transactions.append(transaction)
 

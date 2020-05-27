@@ -25,7 +25,7 @@ class AccountSerializerV2(serializers.ModelSerializer):
 
 class TransactionSerializerV2(serializers.ModelSerializer):
     """
-    Version 2 of the Holdings serializer - outputs JSON in the same format as stored internally for the 'Transaction'
+    Version 2 of the transaction serializer - outputs JSON in the same format as stored internally for the 'Transaction'
     model.
     """
 
@@ -37,7 +37,7 @@ class TransactionSerializerV2(serializers.ModelSerializer):
             "broker_id",
             "broker_rep_id",
             "last_update_time",
-            "registry_security_id",
+            "security_id",
             "symbol",
             "transaction_type",
             "reporting_code",

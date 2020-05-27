@@ -16,7 +16,8 @@ from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV2
 from sharekiosk_backend.core.views import JsonResultResponse
 
-from .serializers.core import TransactionSerializerV2, AccountSerializerV2
+from .serializers.core import AccountSerializerV2
+from .serializers.four_a_x import TransactionSerializer4AX
 from ..models import Transaction, Account
 
 
@@ -188,7 +189,7 @@ class TransactionsAPIViewV2(RegistryListView):
     """
 
     model = Transaction
-    serializer_class = TransactionSerializerV2
+    serializer_class = TransactionSerializer4AX
 
 
 transactions_view_v2 = TransactionsAPIViewV2.as_view()
