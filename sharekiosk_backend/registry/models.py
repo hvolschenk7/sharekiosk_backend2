@@ -936,13 +936,13 @@ class Transaction(TimeStampedModel):
         ),
     )
 
-    transaction_type = models.IntegerField(
+    transaction_type = models.SmallIntegerField(
         _("transaction type"),
         choices=TYPE_CHOICES,
         help_text=_("The registry code for the transaction type processed."),
     )
 
-    transaction_subtype = models.IntegerField(
+    transaction_subtype = models.SmallIntegerField(
         _("transaction subtype"),
         choices=SUBTYPE_CHOICES,
         blank=True,

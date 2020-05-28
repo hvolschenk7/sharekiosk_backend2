@@ -29,7 +29,7 @@
     <div class="form-group float-right">
         <div class="">
             <a id="registry-button" class="btn btn-outline-primary" href="{% url 'registry:transactions' %}?client_uuid={{ object.uuid }}" role="button">All Transactions</a>
-            {% if perms.clients.add_cashinstruction and object.is_broker_linked %}
+            {% if perms.clients.add_cashinstruction and object.is_registry_approved %}
                 <a id="new-button" class="btn btn-primary" href="{% url 'clients:cash_instruction_create' object.uuid %}" role="button">New Instruction</a>
             {% endif %}
         </div>

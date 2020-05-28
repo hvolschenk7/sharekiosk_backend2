@@ -1036,6 +1036,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
 
+    REGISTRY_STATUS_CHOICES = Choices(
+        (0, "pending", _("Pending")),
+        (1, "approved", _("Approved")),
+        (2, "duplicate", _("Duplicate")),
+    )
+
     DEFAULT_DWT_PERCENTAGE = 20
 
     user = models.ForeignKey(
@@ -1165,6 +1171,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ),
     )
 
+    registry_status = models.SmallIntegerField(
+        _("registry approval status"),
+        choices=REGISTRY_STATUS_CHOICES,
+        default=REGISTRY_STATUS_CHOICES.pending,
+        help_text=_(
+            "Required. The current approval status of this client record at the registry."
+        ),
+    )
+
     registry_sync_time = models.DateTimeField(editable=False, null=True)
 
     change_tracker = AuditedModelFieldTracker()
@@ -1183,10 +1198,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         permissions = [("approve_client", "Can approve client")]
 
     @property
-    def is_broker_linked(self):
-        return (
-            self.client_id not in EMPTY_VALUES and self.account_id not in EMPTY_VALUES
-        )
+    def is_registry_approved(self):
+        return self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
 
     @cached_property
     def has_been_synced(self):

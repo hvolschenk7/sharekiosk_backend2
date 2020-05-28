@@ -538,9 +538,13 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
                     client.client_id = results["data"]["id"]
 
                 _validate_registry_links(client, results["data"])
+                # Update registry approval status.
+                client.registry_status = results["data"]["status"]
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
-                client.save(update_fields=["client_id", "registry_sync_time"])
+                client.save(
+                    update_fields=["client_id", "registry_sync_time", "registry_status"]
+                )
 
             logger.info(
                 f"Updated registry client record for security holder ID: "

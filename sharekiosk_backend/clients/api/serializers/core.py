@@ -866,6 +866,7 @@ class ClientSerializerV2(
             JURISTIC_PERSON_COMPANY,
             JURISTIC_PERSON_TRUST,
             "terms_accepted",
+            "registry_status",
             "created",
             "created_by",
             "modified",

@@ -345,6 +345,7 @@ class ClientForm(NestedModelForm):
             "client_id",
             "account_id",
             "registry_sync_active",
+            "registry_status",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",
@@ -374,6 +375,7 @@ class ClientForm(NestedModelForm):
         self.fields["registry_sync_active"].disabled = (
             current_user and not current_user.has_perm("clients.approve_client")
         )
+        self.fields["registry_status"].disabled = True
 
     def clean_start(self):
         instance = getattr(self, "instance", None)

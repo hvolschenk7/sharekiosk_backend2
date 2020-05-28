@@ -12,7 +12,7 @@
                 {{ object.get_full_name }}
                 {% if not object.registry_sync_active %}
                      <span class="ml-1 align-baseline icon icon-power-plug text-danger" data-toggle="tooltip" title="Registry sync deactivated"></span>
-                {% elif not object.is_broker_linked %}
+                {% elif not object.is_registry_approved %}
                     <span class="ml-1 align-baseline icon icon-power-plug text-warning" data-toggle="tooltip" title="Not linked to broker at registry"></span>
                 {% elif not object.has_been_synced %}
                     <span class="ml-1 align-baseline icon icon-power-plug text-secondary" data-toggle="tooltip" title="Registry sync pending"></span>
