@@ -1054,10 +1054,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     account_id = models.CharField(
         _("registry broker account number"),
         unique=True,
+        db_index=True,
         max_length=32,
         blank=True,
         null=True,
-        db_index=True,
         help_text=_(
             "The unique broker account identifier that was assigned by the registry."
         ),
@@ -1074,6 +1074,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     client_id = models.CharField(
         _("registry client ID"),
         unique=True,
+        db_index=True,
         max_length=10,
         blank=True,
         null=True,
