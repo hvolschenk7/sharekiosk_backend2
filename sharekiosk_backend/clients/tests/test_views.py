@@ -1845,7 +1845,7 @@ class TestMarketOrderClientListView:
     ):
         with pytest.raises(NoSuchElementException):
             proto_client = IndividualClientFactory.create(
-                registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+                registry_status=Client.REGISTRY_STATUS_CHOICES.pending
             )
             content_type = ContentType.objects.get_for_model(MarketOrder)
 
