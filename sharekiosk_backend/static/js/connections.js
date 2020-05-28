@@ -21,7 +21,7 @@
       let $statusElement = $('#registry_connection-status')
 
       let ajaxCall = $.ajax({
-        url: '/registry/api/v1/connection_status/',
+        url: '/registry/api/v2/connection_status/',
         type: 'GET'
       })
 
