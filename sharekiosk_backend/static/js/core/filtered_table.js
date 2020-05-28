@@ -65,7 +65,7 @@
       if (clientUUID !== null && clientUUID.length > 0) {
         // Filter contains client UUID - update selection.
         let ajaxCall = $.ajax({
-          url: '/clients/api/v1/client_name/' + clientUUID + '/',
+          url: '/clients/api/v2/client_name/' + clientUUID + '/',
           type: 'GET',
           headers: {'Authorization': 'Token ' + token}
         })

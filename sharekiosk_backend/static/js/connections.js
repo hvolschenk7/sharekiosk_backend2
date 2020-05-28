@@ -69,7 +69,7 @@
       let $statusElement = $('#mds_connection-status')
 
       let ajaxCall = $.ajax({
-        url: '/market/api/v1/mds_connection_status/',
+        url: '/market/api/v2/mds_connection_status/',
         type: 'GET'
       })
 
@@ -115,7 +115,7 @@
       let $statusElement = $('#oms_connection-status')
 
       let ajaxCall = $.ajax({
-        url: '/market/api/v1/oms_connection_status/',
+        url: '/market/api/v2/oms_connection_status/',
         type: 'GET'
       })
 
@@ -160,7 +160,7 @@
       let $statusElement = $('#market_status')
 
       let ajaxCall = $.ajax({
-        url: '/market/api/v1/status/',
+        url: '/market/api/v2/status/',
         type: 'GET'
       })
 
