@@ -219,7 +219,7 @@ class CashInstructionCreateView(
 
         if self.request.method.lower() in ("post", "put"):
             client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-            if not client.is_broker_linked:
+            if not client.is_registry_approved:
                 # UI only allows loading cash instructions for broker-linked clients - something suspicious here...
                 raise SuspiciousOperation(
                     f"Cannot load cash instruction: client '{client}' has not been broker linked yet."
@@ -987,7 +987,7 @@ class MarketOrderCreateView(
 
             self.object = get_object_or_404(Client, uuid=self.kwargs["uuid"])
 
-            if not self.object.is_broker_linked:
+            if not self.object.is_registry_approved:
                 # UI only allows loading market orders for broker-linked clients - something suspicious here...
                 raise SuspiciousOperation(
                     f"Cannot create market order: client '{self.object}' has not been broker linked yet."
