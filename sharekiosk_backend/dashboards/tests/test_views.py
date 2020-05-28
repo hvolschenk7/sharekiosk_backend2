@@ -14,7 +14,7 @@ from ...clients.tests.factories import (
     IndividualClientFactory,
     IdentifierTypeFixtureFactory,
 )
-from ...conftest import wait_for_ajax
+from ...conftest import wait_for_element_appears
 from ...dashboards.views import (
     OverviewView,
     SimpleChartView,
@@ -57,54 +57,33 @@ class TestOverviewView:
 
         admin_browser.get(f"{live_server.url}/dashboards/")
 
-        with wait_for_ajax(admin_browser, timeout=5):
+        check_elements = [
             # Shows 'total clients' statcard
-            admin_browser.find_element_by_xpath(
-                f"//span[contains(text(), 'Total Clients')]"
-            )
-
+            "//span[contains(text(), 'Total Clients')]",
             # Shows correct total number of clients
-            admin_browser.find_element_by_xpath(
-                f"//div[@id='client_stats']//h3[@class='statcard-number']//span[contains(text(),'4')]"
-            )
-
+            "//div[@id='client_stats']//h3[@class='statcard-number']//span[contains(text(),'4')]",
             # Shows correct total client increase percentage
-            admin_browser.find_element_by_xpath(
-                f"//div[@id='client_stats']//h3[@class='statcard-number']//small[contains(text(),'300.00%')]"
-            )
-
+            "//div[@id='client_stats']//h3[@class='statcard-number']//small[contains(text(),'300.00%')]",
             # Shows 'new clients' statcard
-            admin_browser.find_element_by_xpath(
-                f"//span[contains(text(), 'New Clients')]"
-            )
-
+            "//span[contains(text(), 'New Clients')]",
             # Shows correct number of new clients
-            admin_browser.find_element_by_xpath(
-                f"//div[@id='signup_stats']//h3[@class='statcard-number']//span[contains(text(),'3')]"
-            )
-
+            "//div[@id='signup_stats']//h3[@class='statcard-number']//span[contains(text(),'3')]",
             # Shows correct new client increase percentage
-            admin_browser.find_element_by_xpath(
-                f"//div[@id='signup_stats']//h3[@class='statcard-number']//small[contains(text(),'300.00%')]"
-            )
-
+            "//div[@id='signup_stats']//h3[@class='statcard-number']//small[contains(text(),'300.00%')]",
             # Shows 'client groups' doughnut chart
-            admin_browser.find_element_by_xpath(
-                f"//span[contains(text(),'Client groups')]"
-            )
-
+            "//span[contains(text(),'Client groups')]",
             # Shows correct labels for 'client groups' doughnut chart
-            admin_browser.find_element_by_xpath(
-                f"//h6[contains(text(),'Regular, Private')]"
-            )
-
+            "//h6[contains(text(),'Regular, Private')]",
             # Shows 'fica' doughnut chart
-            admin_browser.find_element_by_xpath(f"//span[contains(text(),'FICA')]")
-
+            "//span[contains(text(),'FICA')]",
             # Shows correct labels for 'fica' doughnut chart
-            admin_browser.find_element_by_xpath(
-                f"//h6[contains(text(),'Compliant, Non-Compliant')]"
-            )
+            "//h6[contains(text(),'Compliant, Non-Compliant')]",
+        ]
+
+        for xpath in check_elements:
+            with wait_for_element_appears(admin_browser, xpath, timeout=5):
+                # Success if no timeout occurred
+                pass
 
 
 class TestSimpleChartView:

@@ -11,7 +11,6 @@ from django.conf import settings
 from django.db import connection
 from pytest_django.lazy_django import skip_if_no_django
 from pytest_socket import socket_allow_hosts
-from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
 from dramatiq import rate_limits
@@ -257,42 +256,42 @@ def media_storage(settings, tmpdir):
 
 
 @contextmanager
-def wait_for_page_load(browser, element_ref=None, timeout=15):
+def wait_for_element_appears(browser, element_xpath, timeout=15):
     """
-    Used in Selenium tests to ensure that page load has been completed.
+    Used in Selenium tests to ensure that the element at the given xpath has been rendered.
+
+    See: https://www.selenium.dev/selenium/docs/api/py/webdriver_support/selenium.webdriver.support.wait.html#module-selenium.webdriver.support.wait  # noqa E501
 
     :param browser: The Selenium webdriver instance to use.
-    :param element_ref: Reference element to use to detect change. Defaults to the root 'html' tag.
+    :param element_xpath: Xpath to the element to use to detect change.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    if element_ref is None:
-        element_ref = browser.find_element_by_tag_name("html")
+    element = WebDriverWait(browser, timeout).until(
+        lambda x: x.find_element_by_xpath(element_xpath)
+    )
 
-    WebDriverWait(browser, timeout).until(staleness_of(element_ref))
-
-    yield
+    yield element
 
 
 @contextmanager
-def wait_for_ajax(browser, timeout=15):
+def wait_for_element_disappears(browser, element_xpath, timeout=15):
     """
-    Used in Selenium tests to ensure that all Ajax calls have been completed.
+    Used in Selenium tests to wait for an element to disappear from the screen. Useful to monitor page updates that
+    are triggered by ajax calls.
+
+    See: https://www.selenium.dev/selenium/docs/api/py/webdriver_support/selenium.webdriver.support.wait.html#module-selenium.webdriver.support.wait  # noqa E501
 
     :param browser: The Selenium webdriver instance to use.
+    :param element_xpath: Xpath to the element to use to detect change.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    wait = WebDriverWait(browser, timeout)
-    try:
-        wait.until(lambda browser: browser.execute_script("return jQuery.active") == 0)
-        wait.until(
-            lambda browser: browser.execute_script("return document.readyState")
-            == "complete"
-        )
-    except Exception:
-        pass
-    yield
+    element = WebDriverWait(browser, timeout).until_not(
+        lambda x: x.find_element_by_xpath(element_xpath).is_displayed()
+    )
+
+    yield element
 
 
 @pytest.fixture

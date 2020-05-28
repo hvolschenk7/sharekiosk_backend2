@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
 from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
-from sharekiosk_backend.conftest import wait_for_ajax
+from sharekiosk_backend.conftest import wait_for_element_appears
 from .factories import TransactionFactory, AccountFactory, PositionFactory
 from ..models import Transaction, Account, Position
 from ..views import AccountListView, TransactionsListView, PositionListView
@@ -46,13 +46,12 @@ class TestAccountListView:
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
         admin_browser.get(f"{live_server.url}/registry/accounts/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                admin_browser.find_element_by_xpath(
-                    f"//div[text()='No data to display']"
-                )
+        with wait_for_element_appears(
+            admin_browser, "//div[text()='No data to display']", timeout=5
+        ):
+            # Success if no timeout occurs
+            pass
 
     @pytest.mark.webtest
     def test_get_shows_accounts_for_all_clients(self, live_server, admin_browser):
@@ -77,18 +76,15 @@ class TestAccountListView:
         )
 
         admin_browser.get(f"{live_server.url}/registry/accounts/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ) as table:
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    f"//table[@class='table text-nowrap']"
-                )
-                table_rows = table.find_elements_by_tag_name("tr")
+            table_rows = table.find_elements_by_tag_name("tr")
 
-                for idx, expected_row in enumerate(expected_rows):
-                    # Skip over header
-                    assert table_rows[idx + 1].text.startswith(expected_row)
+            for idx, expected_row in enumerate(expected_rows):
+                # Skip over header
+                assert table_rows[idx + 1].text.startswith(expected_row)
 
 
 class TestPositionListView:
@@ -123,13 +119,11 @@ class TestPositionListView:
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
         admin_browser.get(f"{live_server.url}/registry/positions/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
-
-            with wait_for_ajax(admin_browser, timeout=5):
-                admin_browser.find_element_by_xpath(
-                    f"//div[text()='No data to display']"
-                )
+        with wait_for_element_appears(
+            admin_browser, "//div[text()='No data to display']", timeout=5
+        ):
+            # Success if no timeout occurs
+            pass
 
     @pytest.mark.webtest
     def test_get_shows_positions_for_all_clients(self, live_server, admin_browser):
@@ -158,18 +152,14 @@ class TestPositionListView:
         )
 
         admin_browser.get(f"{live_server.url}/registry/positions/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ) as table:
+            table_rows = table.find_elements_by_tag_name("tr")
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    f"//table[@class='table text-nowrap']"
-                )
-                table_rows = table.find_elements_by_tag_name("tr")
-
-                for idx, expected_row in enumerate(expected_rows):
-                    # Skip over header
-                    assert table_rows[idx + 1].text.startswith(expected_row)
+            for idx, expected_row in enumerate(expected_rows):
+                # Skip over header
+                assert table_rows[idx + 1].text.startswith(expected_row)
 
 
 class TestTransactionsListView:
@@ -206,13 +196,11 @@ class TestTransactionsListView:
     @pytest.mark.webtest
     def test_get_empty_table(self, live_server, admin_browser):
         admin_browser.get(f"{live_server.url}/registry/transactions/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
-
-            with wait_for_ajax(admin_browser, timeout=5):
-                admin_browser.find_element_by_xpath(
-                    f"//div[text()='No data to display']"
-                )
+        with wait_for_element_appears(
+            admin_browser, "//div[text()='No data to display']", timeout=5
+        ):
+            # Success if no timeout occurs
+            pass
 
     @pytest.mark.webtest
     def test_get_shows_transactions_for_all_clients(self, live_server, admin_browser):
@@ -235,24 +223,21 @@ class TestTransactionsListView:
         )
 
         admin_browser.get(f"{live_server.url}/registry/transactions/")
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ) as table:
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    f"//table[@class='table text-nowrap']"
-                )
-                table_rows = table.find_elements_by_tag_name("tr")
+            table_rows = table.find_elements_by_tag_name("tr")
 
-                assert table_rows[1].text.startswith(
-                    f"{client_y.account_id} {cash_y.trade_id} {cash_y.symbol}"
-                )
-                assert table_rows[2].text.startswith(
-                    f"{client_y.account_id} {security_y.trade_id} {security_y.symbol}"
-                )
-                assert table_rows[3].text.startswith(
-                    f"{client_x.account_id} {cash_x.trade_id} {cash_x.symbol}"
-                )
-                assert table_rows[4].text.startswith(
-                    f"{client_x.account_id} {security_x.trade_id} {security_x.symbol}"
-                )
+            assert table_rows[1].text.startswith(
+                f"{client_y.account_id} {cash_y.trade_id} {cash_y.symbol}"
+            )
+            assert table_rows[2].text.startswith(
+                f"{client_y.account_id} {security_y.trade_id} {security_y.symbol}"
+            )
+            assert table_rows[3].text.startswith(
+                f"{client_x.account_id} {cash_x.trade_id} {cash_x.symbol}"
+            )
+            assert table_rows[4].text.startswith(
+                f"{client_x.account_id} {security_x.trade_id} {security_x.symbol}"
+            )

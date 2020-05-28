@@ -17,7 +17,7 @@ from sharekiosk_backend.brokers.tests.factories import RepresentativeIDFactory
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 from sharekiosk_backend.registry.tests.factories import PositionFactory
 from ...comments.models import WorkflowComment
-from ...conftest import wait_for_page_load, wait_for_ajax
+from ...conftest import wait_for_element_appears, wait_for_element_disappears
 from ...clients import views
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -234,28 +234,27 @@ class TestCashInstructionClientListView:
         )
         admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
 
-            with wait_for_ajax(admin_browser, timeout=5):
+            # 'Cash instructions' nav link is active
+            assert "active" in admin_browser.find_element_by_id(
+                "cash_instructions"
+            ).get_attribute("class")
 
-                # 'Cash instructions' nav link is active
-                assert "active" in admin_browser.find_element_by_id(
-                    "cash_instructions"
-                ).get_attribute("class")
+            # Shows the three deposit instructions
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
 
-                # Shows the three deposit instructions
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
+            # Shows approve and cancel button for new instruction
+            admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
 
-                # Shows approve and cancel button for new instruction
-                admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
-                admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
-
-                # Shows 'new' and 'pending' counters with correct values
-                assert admin_browser.find_element_by_id("new-badge").text == "1"
-                assert admin_browser.find_element_by_id("pending-badge").text == "2"
+            # Shows 'new' and 'pending' counters with correct values
+            assert admin_browser.find_element_by_id("new-badge").text == "1"
+            assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
     def test_ui_view_lists_clicking_counters_shows_only_those_instructions(
@@ -283,24 +282,25 @@ class TestCashInstructionClientListView:
 
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
 
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ) as table:
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
-                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
+            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
 
             admin_browser.find_element_by_id(
                 "pending-badge"
             ).click()  # Pending badge click
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
-                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
+            wait_for_element_disappears(
+                admin_browser, "//table[@class='table text-nowrap']", timeout=5
+            )
+
+            with wait_for_element_appears(
+                admin_browser, "//table[@class='table text-nowrap']", timeout=5
+            ) as refreshed_table:
+
+                assert len(refreshed_table.find_elements_by_xpath(".//tbody/tr")) == 2
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
@@ -968,30 +968,29 @@ class TestClientListView:
         IndividualClientFactory.create_batch(3)  # Create 3 random clients
         admin_browser.get(f"{live_server.url}/clients/")
 
+        table_xpath = "//table[@class='table text-nowrap']"
+
         def check_column_sorting(col_name):
-            table = admin_browser.find_element_by_xpath(
-                "//table[@class='table text-nowrap']"
-            )
             link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
             link.click()  # Initial sort
 
-            with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+            # with wait_for_element_disappears(admin_browser, table_xpath, timeout=5):
+            with wait_for_element_appears(
+                admin_browser, table_xpath, timeout=5
+            ) as table:
+
                 client_ids = []
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
                 for row in table.find_elements_by_xpath(".//tbody/tr"):
                     client_ids.append(row.find_elements_by_xpath(".//td")[0].text)
 
                 assert len(client_ids) == 3
 
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
                 link = admin_browser.find_element_by_xpath(f".//a[text()='{col_name}']")
                 link.click()  # Subsequent sort to reverse order
 
-                with wait_for_page_load(admin_browser, element_ref=table, timeout=5):
+                # with wait_for_element_disappears(admin_browser, table_xpath, timeout=5):
+                with wait_for_element_appears(admin_browser, table_xpath, timeout=5):
+
                     client_ids.reverse()  # Order should be reversed.
                     idx = 0
                     for row in admin_browser.find_elements_by_css_selector("table"):
@@ -1001,16 +1000,19 @@ class TestClientListView:
                         )
                         idx += 1
 
-        for col_name in [
-            "Account ID",
-            "Name",
-            "ID",
-            "Cell",
-            "Email",
-            "User",
-            "Modified",
-        ]:
-            check_column_sorting(col_name)
+        with wait_for_element_appears(admin_browser, table_xpath, timeout=5):
+            # Initial page load
+
+            for col_name in [
+                "Account ID",
+                "Name",
+                "ID",
+                "Cell",
+                "Email",
+                "User",
+                "Modified",
+            ]:
+                check_column_sorting(col_name)
 
     @pytest.mark.webtest
     def test_search_first_name(self, live_server, admin_browser):
@@ -1018,24 +1020,26 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by first name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.contact.first_name, Keys.ENTER)
-
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by first name
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(
+                client_1.juristic_person.contact.first_name, Keys.ENTER
             )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_last_name(self, live_server, admin_browser):
@@ -1043,24 +1047,24 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.contact.last_name, Keys.ENTER)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by last name
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(client_1.juristic_person.contact.last_name, Keys.ENTER)
 
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
-            )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_cell_phone(self, live_server, admin_browser):
@@ -1068,26 +1072,25 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(
-            force_text(client_1.juristic_person.contact.cell_phone), Keys.ENTER
-        )
-
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by cell phone name
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(
+                force_text(client_1.juristic_person.contact.cell_phone), Keys.ENTER
             )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_email(self, live_server, admin_browser):
@@ -1095,24 +1098,25 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.contact.email_address, Keys.ENTER)
-
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by email address
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(
+                client_1.juristic_person.contact.email_address, Keys.ENTER
             )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_username(self, live_server, admin_browser):
@@ -1120,24 +1124,23 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.user.username, Keys.ENTER)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by username
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(client_1.user.username, Keys.ENTER)
 
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
-            )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_individual_id(self, live_server, admin_browser):
@@ -1145,24 +1148,23 @@ class TestClientListView:
         client_2 = IndividualClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by ID
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
-            )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_company_registration_number(self, live_server, admin_browser):
@@ -1170,24 +1172,23 @@ class TestClientListView:
         client_2 = CompanyClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by company registration
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
-            )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
     @pytest.mark.webtest
     def test_search_trust_number(self, live_server, admin_browser):
@@ -1195,24 +1196,23 @@ class TestClientListView:
         client_2 = TrustClientFactory.create()
         admin_browser.get(f"{live_server.url}/clients/")
 
-        # Search by last name
-        search_box = admin_browser.find_element_by_id("search-box")
-        search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ):
+            # Search by trust number
+            search_box = admin_browser.find_element_by_id("search-box")
+            search_box.send_keys(client_1.juristic_person.identifier, Keys.ENTER)
 
-        with wait_for_page_load(admin_browser, timeout=5):
-            admin_browser.find_element_by_xpath(
-                f"//a[text()='{client_1.get_full_name()}']"
-            )
-            try:
-                admin_browser.find_element_by_xpath(
-                    f"//a[text()='{client_2.get_full_name()}']"
-                )
-                raise Exception(
-                    f"'{client_2.get_full_name()}' should not be in the search results."
-                )
-            except NoSuchElementException:
-                # Good
-                assert True
+            with wait_for_element_disappears(
+                admin_browser, f"//a[text()='{client_2.get_full_name()}']", timeout=5
+            ):
+                with wait_for_element_appears(
+                    admin_browser,
+                    f"//a[text()='{client_1.get_full_name()}']",
+                    timeout=5,
+                ):
+                    # Success if no timeout occurs
+                    pass
 
 
 class TestClientCreateView:
@@ -1710,12 +1710,15 @@ class TestMarketOrderClientListView:
             )
             admin_browser.get(f"{live_server.url}/clients/market_orders/")
 
-            # 'Portfolio' nav link is active
-            assert "active" in admin_browser.find_element_by_id(
-                "market_orders"
-            ).get_attribute("class")
+            with wait_for_element_appears(
+                admin_browser, "//table[@class='table text-nowrap']", timeout=5
+            ):
 
-            with wait_for_ajax(admin_browser, timeout=5):
+                # 'Portfolio' nav link is active
+                assert "active" in admin_browser.find_element_by_id(
+                    "market_orders"
+                ).get_attribute("class")
+
                 # Shows the three market order instructions
                 admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
                 admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
@@ -1756,24 +1759,25 @@ class TestMarketOrderClientListView:
 
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
 
-        with wait_for_ajax(admin_browser, timeout=5):
-            # We have at least two AJAX calls on this page (including one to check registry connection)
+        with wait_for_element_appears(
+            admin_browser, "//table[@class='table text-nowrap']", timeout=5
+        ) as table:
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
-                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
+            assert len(table.find_elements_by_xpath(".//tbody/tr")) == 1
 
             admin_browser.find_element_by_id(
                 "pending-badge"
             ).click()  # Pending badge click
 
-            with wait_for_ajax(admin_browser, timeout=5):
-                table = admin_browser.find_element_by_xpath(
-                    "//table[@class='table text-nowrap']"
-                )
-                assert len(table.find_elements_by_xpath(".//tbody/tr")) == 2
+            wait_for_element_disappears(
+                admin_browser, "//table[@class='table text-nowrap']", timeout=5
+            )
+
+            with wait_for_element_appears(
+                admin_browser, "//table[@class='table text-nowrap']", timeout=5
+            ) as refreshed_table:
+
+                assert len(refreshed_table.find_elements_by_xpath(".//tbody/tr")) == 2
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
