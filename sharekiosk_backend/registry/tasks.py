@@ -153,17 +153,24 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
             )
             continue
 
-    for client_id in unique_clients:
+    # Create copy so that we can remove client_ids while iterating over set
+    for client_id in unique_clients.copy():
         if not Client.objects.filter(client_id=client_id).exists():
             logger.error(
                 f"'get_accounts' provided Account information for Client IDs that do not exist!",
                 extra={"client_id": client_id},
             )
+            try:
+                unique_clients.remove(client_id)
+            except KeyError:
+                # Already removed - ignore
+                pass
 
     count = len(unique_clients)
-    logger.info(
-        f"Successfully updated account information for {count} client record(s)!"
-    )
+    if count > 0:
+        logger.info(
+            f"Successfully updated account information for {count} client record(s)!"
+        )
 
     return count
 
@@ -229,70 +236,78 @@ def get_positions(
 
             all_data.extend(results["data"])
 
-        logger.info(f"Data received for {len(all_data)} records, updating database...")
-        broker_positions = defaultdict(list)
-        unique_clients = set()
+    logger.info(f"Data received for {len(all_data)} records, updating database...")
+    broker_positions = defaultdict(list)
+    unique_clients = set()
 
-        # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
-        # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
-        # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
-        for entry in all_data:
-            # Group selected broker and position entries by broker ID
-            if (not broker_ids and not account_ids) or (
-                broker_ids and entry["firm_id"] in broker_ids
-            ):
-                broker_positions[entry["firm_id"]].append(entry)
-                continue
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    for entry in all_data:
+        # Group selected broker and position entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and entry["firm_id"] in broker_ids
+        ):
+            broker_positions[entry["firm_id"]].append(entry)
+            continue
 
-            if account_ids and entry["account_id"] in account_ids:
-                broker_positions[entry["firm_id"]].append(entry)
-                continue
+        if account_ids and entry["account_id"] in account_ids:
+            broker_positions[entry["firm_id"]].append(entry)
+            continue
 
-        for broker_id in broker_positions:
-            try:
-                with Broker.objects.get(registry_id=broker_id):
+    for broker_id in broker_positions:
+        try:
+            with Broker.objects.get(registry_id=broker_id):
 
-                    for entry in broker_positions[broker_id]:
+                for entry in broker_positions[broker_id]:
+                    try:
+                        serializer = PositionSerializer4AX(data=entry)
                         try:
-                            serializer = PositionSerializer4AX(data=entry)
-                            try:
-                                serializer.instance = Position.objects.get(
-                                    account_id=entry["account_id"],
-                                    client_id=entry["security_holder_id"],
-                                    broker_id=entry["firm_id"],
-                                    symbol=entry["symbol"],
-                                )
-                            except Position.DoesNotExist:
-                                # Instance does not exists - will result in a 'create' when we call save() later on.
-                                pass
-
-                            serializer.is_valid(raise_exception=True)
-                            serializer.save()
-
-                            unique_clients.add(serializer.validated_data["client_id"])
-                        except DRFValidationError as e:
-                            logger.error(
-                                f"Error trying to save Position record: {entry} ({e})."
+                            serializer.instance = Position.objects.get(
+                                account_id=entry["account_id"],
+                                client_id=entry["security_holder_id"],
+                                broker_id=entry["firm_id"],
+                                symbol=entry["symbol"],
                             )
-            except Broker.DoesNotExist:
-                logger.error(
-                    f"Broker {broker_id} does not exist! Skipping update of position information..."
-                )
-                continue
+                        except Position.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
 
-        for client_id in unique_clients:
-            if not Client.objects.filter(client_id=client_id).exists():
-                logger.error(
-                    f"'get_positions' provided Position information for Client IDs that do not exist!",
-                    extra={"client_id": client_id},
-                )
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
 
-        count = len(unique_clients)
+                        unique_clients.add(serializer.validated_data["client_id"])
+                    except DRFValidationError as e:
+                        logger.error(
+                            f"Error trying to save Position record: {entry} ({e})."
+                        )
+        except Broker.DoesNotExist:
+            logger.error(
+                f"Broker {broker_id} does not exist! Skipping update of position information..."
+            )
+            continue
+
+    # Create copy so that we can remove client_ids while iterating over set
+    for client_id in unique_clients.copy():
+        if not Client.objects.filter(client_id=client_id).exists():
+            logger.error(
+                f"'get_positions' provided Position information for Client IDs that do not exist!",
+                extra={"client_id": client_id},
+            )
+
+            try:
+                unique_clients.remove(client_id)
+            except KeyError:
+                # Already removed - ignore
+                pass
+
+    count = len(unique_clients)
+    if count > 0:
         logger.info(
             f"Successfully updated position information for {count} client record(s)!"
         )
 
-        return count
+    return count
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
@@ -366,73 +381,79 @@ def get_transactions(
 
             all_data.extend(results["data"])
 
-        logger.info(f"Data received for {len(all_data)} records, updating database...")
-        broker_transactions = defaultdict(list)
-        unique_clients = set()
+    logger.info(f"Data received for {len(all_data)} records, updating database...")
+    broker_transactions = defaultdict(list)
+    unique_clients = set()
 
-        # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
-        # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
-        # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
-        for entry in all_data:
-            # Group selected broker and transaction entries by broker ID
-            if (not broker_ids and not account_ids) or (
-                broker_ids and entry["firm_id"] in broker_ids
-            ):
-                broker_transactions[entry["firm_id"]].append(entry)
-                continue
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    for entry in all_data:
+        # Group selected broker and transaction entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and entry["firm_id"] in broker_ids
+        ):
+            broker_transactions[entry["firm_id"]].append(entry)
+            continue
 
-            if account_ids and entry["account_id"] in account_ids:
-                broker_transactions[entry["firm_id"]].append(entry)
-                continue
+        if account_ids and entry["account_id"] in account_ids:
+            broker_transactions[entry["firm_id"]].append(entry)
+            continue
 
-        for broker_id in broker_transactions:
-            try:
-                with Broker.objects.get(registry_id=broker_id):
+    for broker_id in broker_transactions:
+        try:
+            with Broker.objects.get(registry_id=broker_id):
 
-                    for entry in broker_transactions[broker_id]:
+                for entry in broker_transactions[broker_id]:
+                    try:
+                        serializer = TransactionSerializer4AX(data=entry)
                         try:
-                            serializer = TransactionSerializer4AX(data=entry)
-                            try:
-                                serializer.instance = Transaction.objects.get(
-                                    registry_id=entry["id"]
-                                )
-                            except Transaction.DoesNotExist:
-                                # Instance does not exists - will result in a 'create' when we call save() later on.
-                                pass
-
-                            serializer.is_valid(raise_exception=True)
-                            serializer.save()
-
-                            unique_clients.add(serializer.validated_data["client_id"])
-                        except DRFValidationError as e:
-                            logger.error(
-                                f"Error trying to save Position record: {entry} ({e})."
+                            serializer.instance = Transaction.objects.get(
+                                registry_id=entry["id"]
                             )
-            except Broker.DoesNotExist:
+                        except Transaction.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
+
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+                        unique_clients.add(serializer.validated_data["client_id"])
+                    except DRFValidationError as e:
+                        logger.error(
+                            f"Error trying to save Position record: {entry} ({e})."
+                        )
+        except Broker.DoesNotExist:
+            logger.error(
+                f"Broker {broker_id} does not exist! Skipping update of transaction information..."
+            )
+            continue
+
+        # Create copy so that we can remove client_ids while iterating over set
+        for client_id in unique_clients.copy():
+            if not Client.objects.filter(client_id=client_id).exists():
                 logger.error(
-                    f"Broker {broker_id} does not exist! Skipping update of transaction information..."
-                )
-                continue
-
-            for client_id in unique_clients:
-                if not Client.objects.filter(client_id=client_id).exists():
-                    logger.error(
-                        f"'get_transactions' provided Transaction information for Client IDs that do not exist!",
-                        extra={"client_id": client_id},
-                    )
-
-            recons = CashInstruction.objects.recon_cash_instructions()
-            if len(recons) > 0:
-                logger.info(
-                    f"Successfully reconciled {len(recons)} cash instruction(s)!"
+                    f"'get_transactions' provided Transaction information for Client IDs that do not exist!",
+                    extra={"client_id": client_id},
                 )
 
-        count = len(unique_clients)
+                try:
+                    unique_clients.remove(client_id)
+                except KeyError:
+                    # Already removed - ignore
+                    pass
+
+        recons = CashInstruction.objects.recon_cash_instructions()
+        if len(recons) > 0:
+            logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
+
+    count = len(unique_clients)
+    if count > 0:
         logger.info(
             f"Successfully updated transaction information for {count} client record(s)!"
         )
 
-        return count
+    return count
 
 
 def _sync_required(client):
