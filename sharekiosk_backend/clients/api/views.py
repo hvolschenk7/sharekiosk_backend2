@@ -498,9 +498,7 @@ class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIVi
     """
 
     serializer_class = None
-    serializer_data_accessor = (
-        "data"
-    )  # Attribute to use for serializing instances: usually 'data' or 'flat_data'.
+    serializer_data_accessor = "data"  # Attribute to use for serializing instances: usually 'data' or 'flat_data'.
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
