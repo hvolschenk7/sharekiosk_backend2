@@ -35,8 +35,8 @@ def test_get_accounts_by_broker_id(accounts_response_success):
 
             assert Account.objects.count() == 0
             assert (
-                tasks.get_accounts(broker_ids=[broker.registry_id]) == 3
-            )  # Saved account info for 3 clients
+                tasks.get_accounts(broker_ids=[broker.registry_id]) == 0
+            )  # None of the clients exist
             assert Account.objects.count() == 3
 
 
@@ -59,7 +59,9 @@ def test_get_accounts_by_account_id(accounts_response_success):
         ):
 
             assert Account.objects.count() == 0
-            assert tasks.get_accounts(account_ids=[sample["data"][0]["id"]]) == 1
+            assert (
+                tasks.get_accounts(account_ids=[sample["data"][0]["id"]]) == 0
+            )  # None of the clients exist
             assert Account.objects.count() == 1
 
 
@@ -124,7 +126,8 @@ def test_get_positions_by_broker_id(positions_response_success):
 
             assert Position.objects.count() == 0
             assert (
-                tasks.get_positions(broker_ids=[broker.registry_id]) == 2
+                tasks.get_positions(broker_ids=[broker.registry_id])
+                == 1  # Only one of the clients exist
             )  # Saved positions for 2 clients
             assert Position.objects.count() == 3
 
@@ -214,7 +217,7 @@ def test_get_transactions_all_existing(transactions_response_success):
             return_value=transactions_response_success,
         ):
             assert Transaction.objects.count() == 0
-            assert tasks.get_transactions() == 4
+            assert tasks.get_transactions() == 0  # None of the clients exist
             assert Transaction.objects.count() == 5
 
 
@@ -229,6 +232,7 @@ def test_get_transactions_by_account_id(transactions_response_success):
         entry["firm_id"] = broker.registry_id
 
     # Set one position for our test user
+    sample["data"][0]["security_holder_id"] = client.client_id
     sample["data"][0]["account_id"] = client.account_id
 
     transactions_response_success.content = json.dumps(sample).encode("UTF-8")
@@ -265,7 +269,9 @@ def test_get_transactions_by_broker_id(transactions_response_success, caplog):
             return_value=transactions_response_success,
         ):
             assert Transaction.objects.count() == 0
-            assert tasks.get_transactions(broker_ids=[broker.registry_id]) == 3
+            assert (
+                tasks.get_transactions(broker_ids=[broker.registry_id]) == 0
+            )  # None of the clients exist.
             assert Transaction.objects.count() == 4
 
 

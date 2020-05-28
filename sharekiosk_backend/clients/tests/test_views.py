@@ -339,10 +339,12 @@ class TestCashInstructionClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_broker_linked(
+    def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_registry_approved(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create()
+        proto_client = IndividualClientFactory.create(
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+        )
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -359,12 +361,12 @@ class TestCashInstructionClientListView:
         authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_view_does_not_show_new_instruction_button_if_not_broker_linked(
+    def test_get_authorized_view_does_not_show_new_instruction_button_if_not_registry_approved(
         self, live_server, authenticated_browser, logged_in_user
     ):
         with pytest.raises(NoSuchElementException):
             proto_client = IndividualClientFactory.create(
-                client_id=None, account_id=None
+                registry_status=Client.REGISTRY_STATUS_CHOICES.pending
             )
             content_type = ContentType.objects.get_for_model(CashInstruction)
 
@@ -559,10 +561,12 @@ class TestCashInstructionCreateView:
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_form.html"
 
-    def test_get_authorized_add_raises_exception_if_not_broker_linked(
+    def test_get_authorized_add_raises_exception_if_not_approved(
         self, client, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create(client_id=None, account_id=None)
+        proto_client = IndividualClientFactory.create(
+            registry_status=Client.REGISTRY_STATUS_CHOICES.pending
+        )
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -1814,10 +1818,12 @@ class TestMarketOrderClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_view_shows_new_order_button_if_authorized_and_broker_linked(
+    def test_get_authorized_view_shows_new_order_button_if_authorized_and_registry_approved(
         self, live_server, authenticated_browser, logged_in_user
     ):
-        proto_client = IndividualClientFactory.create()
+        proto_client = IndividualClientFactory.create(
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+        )
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
@@ -1834,12 +1840,12 @@ class TestMarketOrderClientListView:
         authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
-    def test_get_authorized_view_does_not_show_new_order_button_if_not_broker_linked(
+    def test_get_authorized_view_does_not_show_new_order_button_if_not_registry_approved(
         self, live_server, authenticated_browser, logged_in_user
     ):
         with pytest.raises(NoSuchElementException):
             proto_client = IndividualClientFactory.create(
-                client_id=None, account_id=None
+                registry_status=Client.REGISTRY_STATUS_CHOICES.approved
             )
             content_type = ContentType.objects.get_for_model(MarketOrder)
 
