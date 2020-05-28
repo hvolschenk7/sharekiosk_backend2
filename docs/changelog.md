@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 - Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
 - Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
+- Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
 
 ## v1.16.0 (2020-03-26)
 
