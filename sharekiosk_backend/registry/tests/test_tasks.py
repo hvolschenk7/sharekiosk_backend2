@@ -431,7 +431,6 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
 
                 # Existing client that needs to be synced.
                 client = IndividualClientFactory.create(
-                    client_id=None,
                     registry_sync_active=True,
                     registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
                 )
@@ -440,6 +439,7 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
                 content = json.loads(
                     security_holders_response_success.content.decode("UTF-8")
                 )
+                content["data"]["id"] = client.client_id
                 content["data"]["account_id"] = client.account_id
                 security_holders_response_success.content = json.dumps(content).encode(
                     "UTF-8"
@@ -452,6 +452,43 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
                 client.refresh_from_db()
 
                 assert client.registry_sync_time > sync_time
+
+
+def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exception(
+    security_holders_response_success, identifier_type_fixtures, client_group_fixtures
+):
+    with mock.patch(
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
+    ):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=security_holders_response_success,
+        ):
+            with mock.patch.object(
+                auth.get_user_model(), "has_perm", return_value=True
+            ):
+
+                # Existing client that needs to be synced.
+                client = IndividualClientFactory.create(
+                    registry_sync_active=True,
+                    registry_sync_time=None,  # Simulate never synced.
+                )
+
+                # Inject the Client's 'account_id' for validation
+                content = json.loads(
+                    security_holders_response_success.content.decode("UTF-8")
+                )
+                content["data"]["id"] = client.client_id
+                content["data"]["account_id"] = client.account_id
+                security_holders_response_success.content = json.dumps(content).encode(
+                    "UTF-8"
+                )
+
+                with pytest.raises(ResultError):
+                    tasks.sync_registry_client_record(
+                        client.id, connection.tenant.registry_id, do_create=True
+                    )
 
 
 # TODO: Implement test case once sample response from server is available.
