@@ -510,6 +510,7 @@ def sync_registry_client_record(
 
     with Broker.objects.get(registry_id=broker_registry_id):
 
+        # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
         client = Client.objects.select_related().get(id=client_id)
         if not force_sync and not _sync_required(client):
             # Nothing to do
@@ -620,6 +621,8 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
 
     with Broker.objects.get(registry_id=broker_registry_id):
         with transaction.atomic():
+            # Use `select_related` as we'll want to serialize the entire CashInstruction record and related models
+            # immediately
             instruction = (
                 CashInstruction.objects.select_related(
                     "client",

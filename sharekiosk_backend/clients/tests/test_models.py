@@ -2,6 +2,7 @@ import copy
 import random
 from datetime import datetime, timedelta
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 from django.contrib.auth.models import Group
@@ -1034,7 +1035,12 @@ class TestClientModel:
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
-        individual_client.save()
+
+        # Make test independent of time at which it is run
+        with mock.patch(
+            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+        ):
+            individual_client.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
