@@ -965,7 +965,11 @@ class TestClientModel:
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
         individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
-        individual_client.save()
+        # Make test independent of time at which it is run
+        with mock.patch(
+            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+        ):
+            individual_client.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
@@ -977,21 +981,25 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        individual_client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
-        )
+        # Make test independent of time at which it is run
+        with mock.patch(
+            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+        ):
+            individual_client = IndividualClientFactory.create(
+                registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+            )
 
-        worker.join()
-        mail.outbox.clear()  # Ignore account activation emails on test initialization
+            worker.join()
+            mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        individual_client.juristic_person.fica_compliant = True
-        individual_client.juristic_person.save()
+            individual_client.juristic_person.fica_compliant = True
+            individual_client.juristic_person.save()
 
-        individual_client.save()
+            individual_client.save()
 
-        worker.join()
+            worker.join()
 
-        assert "account has been activated!" in mail.outbox[0].subject
+            assert "account has been activated!" in mail.outbox[0].subject
 
     def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
         self, transactional_db, broker, worker
@@ -1057,20 +1065,26 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        individual_client = IndividualClientFactory.create(
-            juristic_person_individual=IndividualFactory.create(fica_compliant=True),
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
-        )
+        # Make test independent of time at which it is run
+        with mock.patch(
+            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+        ):
+            individual_client = IndividualClientFactory.create(
+                juristic_person_individual=IndividualFactory.create(
+                    fica_compliant=True
+                ),
+                registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
+            )
 
-        worker.join()
-        mail.outbox.clear()  # Ignore account activation emails on test initialization
+            worker.join()
+            mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        individual_client.save()  # Simulate another save of existing account.
+            individual_client.save()  # Simulate another save of existing account.
 
-        broker.join(user_tasks.send_mail.queue_name)
-        worker.join()
+            broker.join(user_tasks.send_mail.queue_name)
+            worker.join()
 
-        assert len(mail.outbox) == 0
+            assert len(mail.outbox) == 0
 
     def test_has_been_synced_not_modified_returns_true(self):
         proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
