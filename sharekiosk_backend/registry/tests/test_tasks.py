@@ -10,6 +10,7 @@ from dramatiq.results import ResultError
 
 from sharekiosk_backend.clients.models import Client, CashInstruction
 from sharekiosk_backend.users.tests.factories import UserFactory
+from ..api.serializers.four_a_x import TransactionSerializer4AX
 from ...registry.models import Account, Transaction, Position
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
@@ -310,6 +311,41 @@ def test_get_transactions_none_found(transactions_response_success):
         ):
             assert tasks.get_transactions(broker_ids=[broker.registry_id]) == 0
             assert Transaction.objects.count() == 0
+
+
+def test_get_transactions_skips_update_if_transaction_date_unchanged(
+    transactions_response_success,
+):
+    broker = connection.tenant
+    sample = json.loads(transactions_response_success.content.decode("UTF-8"))
+
+    # Adapt sample data to our test broker
+    for entry in sample["data"]:
+        entry["firm_id"] = broker.registry_id
+
+        # Populate database with identical entries so that no updates will be required.
+        serializer = TransactionSerializer4AX(data=entry)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+    transactions_response_success.content = json.dumps(sample).encode("UTF-8")
+
+    with mock.patch(
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
+    ):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=transactions_response_success,
+        ):
+
+            with mock.patch(
+                "sharekiosk_backend.registry.tasks.TransactionSerializer4AX.save"
+            ) as save_mock:
+                assert Transaction.objects.count() == 5
+                assert save_mock.call_count == 0
+                assert tasks.get_transactions() == 0  # None of the clients exist
+                assert Transaction.objects.count() == 5
 
 
 def test_sync_required_inactive():

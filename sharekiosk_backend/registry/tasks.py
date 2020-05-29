@@ -1,7 +1,7 @@
 import datetime
 import logging
 from collections import defaultdict
-from typing import Dict, List
+from typing import Dict, List, Mapping
 
 import dramatiq
 import requests
@@ -310,25 +310,17 @@ def get_positions(
     return count
 
 
-# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-@transaction.non_atomic_requests
-def get_transactions(
+def _get_consolidated_transactions(
     *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
-) -> int:
+) -> Mapping:
     """
-    Get transaction information from the 4AX registry using either the broker_id or specific list of client Account
-    IDs. If neither of these input parameters are provided then transactions will be retrieved for all existing Client
-    objects in the database.
+    Get consolidated transaction results from the registry for the provided selection criteria.
 
-    This function will create or update the relevant Transaction database entries.
+    This might involve multiple calls to the same REST API as it does not currently support all of the input parameters
+    that we need in order to retrieve all requested transactions via a single call.
 
-    :param broker_ids: The registry-assigned broker ID(s) to retrieve Transaction information for.
-    :param account_ids: The Account ID(s) to retrieve information for.
-    :param max_days: The maximum number of days of transaction history to obtain.
-    :return: The number of Clients for which Transaction records were retrieved / processed.
+    :return: A dictionary of transaction entries retrieved from the registry system, indexed by Broker registry_id.
     """
-
     if broker_ids is None:
         broker_ids = []
 
@@ -345,7 +337,7 @@ def get_transactions(
 
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
-        all_data = []
+        all_results = []
 
         for broker_id in broker_ids:
             logger.info(f"Getting transactions for broker '{broker_id}' clients...")
@@ -356,7 +348,7 @@ def get_transactions(
                     f"Error getting transactions: {results['status']} - {results['message']}."
                 )
 
-            all_data.extend(results["data"])
+            all_results.extend(results["data"])
 
         for account_id in account_ids:
             logger.info(f"Getting transactions for account '{account_id}'...")
@@ -367,7 +359,7 @@ def get_transactions(
                     f"Error getting transactions: {results['status']} - {results['message']}."
                 )
 
-            all_data.extend(results["data"])
+            all_results.extend(results["data"])
 
         if not broker_ids and not account_ids:
             # Default: get all transactions
@@ -379,37 +371,103 @@ def get_transactions(
                     f"Error getting transactions: {results['status']} - {results['message']}."
                 )
 
-            all_data.extend(results["data"])
+            all_results.extend(results["data"])
 
-    logger.info(f"Data received for {len(all_data)} records, updating database...")
-    broker_transactions = defaultdict(list)
-    unique_clients = set()
+    result_index = defaultdict(defaultdict)
 
     # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
     # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
     # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
-    for entry in all_data:
+    for result in all_results:
         # Group selected broker and transaction entries by broker ID
         if (not broker_ids and not account_ids) or (
-            broker_ids and entry["firm_id"] in broker_ids
+            broker_ids and result["firm_id"] in broker_ids
         ):
-            broker_transactions[entry["firm_id"]].append(entry)
+            result_index[result["firm_id"]][result["id"]] = result
             continue
 
-        if account_ids and entry["account_id"] in account_ids:
-            broker_transactions[entry["firm_id"]].append(entry)
+        if account_ids and result["account_id"] in account_ids:
+            result_index[result["firm_id"]][result["id"]] = result
             continue
 
-    for broker_id in broker_transactions:
+    return result_index
+
+
+def _filter_up_to_date_transactions(broker_results: Mapping):
+    """
+    Discard transaction entries that are already in sync with the local database. This is an optimization that allows
+    us to avoid having to do individual database queries for each and every transaction.
+
+    :param broker_results: The list of results to check.
+    """
+    # Get all of the transaction timestamps from the database so that we can detect stale transactions that need to be
+    # updated.
+    db_transaction_tss = {
+        registry_id: date
+        for registry_id, date in Transaction.objects.values_list(
+            "registry_id",
+            "date"
+            # NOTE: Don't need to include firm_id as the relevant broker tenant should already be active at this point.
+        ).filter(registry_id__in=broker_results)
+    }
+
+    for registry_id, result in list(broker_results.items()):
+        result_ts = datetime.datetime.strptime(
+            f"{result['transaction_date']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+        )
+        result_ts = timezone.make_aware(result_ts, timezone.utc)
+
+        try:
+            if result_ts == db_transaction_tss[registry_id]:
+                # Transaction already exists in DB and timestamp has not changed - filter.
+                del broker_results[registry_id]
+            # Implicit: timestamps do not match! Transaction should be crated.
+        except KeyError:
+            # Transaction does not exist locally and should be created - ok.
+            continue
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+@transaction.non_atomic_requests
+def get_transactions(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
+) -> int:
+    """
+    Get transaction information from the 4AX registry using either the broker_id or the specified list of client Account
+    IDs. If neither of these input parameters are provided then transactions will be retrieved for ALL existing Client
+    objects in the database.
+
+    This function will create or update the relevant Transaction database entries.
+
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Transaction information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :param max_days: The maximum number of days of transaction history to obtain.
+    :return: The number of Clients for which Transaction records were retrieved / processed.
+    """
+    result_index = _get_consolidated_transactions(
+        broker_ids=broker_ids, account_ids=account_ids, max_days=max_days
+    )
+    total_results = sum(
+        [len(broker_results) for broker_results in result_index.values()]
+    )
+
+    logger.info(f"Data received for {total_results} records, updating database...")
+    unique_clients = set()
+
+    for broker_id, broker_results in result_index.items():
         try:
             with Broker.objects.get(registry_id=broker_id):
 
-                for entry in broker_transactions[broker_id]:
+                _filter_up_to_date_transactions(
+                    broker_results
+                )  # Ignore Transactions that have not changed.
+                for registry_id, result in broker_results.items():
                     try:
-                        serializer = TransactionSerializer4AX(data=entry)
+                        serializer = TransactionSerializer4AX(data=result)
                         try:
                             serializer.instance = Transaction.objects.get(
-                                registry_id=entry["id"]
+                                registry_id=registry_id
                             )
                         except Transaction.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
@@ -421,7 +479,7 @@ def get_transactions(
                         unique_clients.add(serializer.validated_data["client_id"])
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Position record: {entry} ({e})."
+                            f"Error trying to save Transaction record: {result} ({e})."
                         )
         except Broker.DoesNotExist:
             logger.error(
