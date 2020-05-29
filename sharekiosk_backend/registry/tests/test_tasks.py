@@ -413,7 +413,7 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
 
 
 def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
-    security_holders_response_success,
+    security_holders_response_success, identifier_type_fixtures, client_group_fixtures
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -431,7 +431,7 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
 
                 # Existing client that needs to be synced.
                 client = IndividualClientFactory.create(
-                    client_id="123",
+                    client_id=None,
                     registry_sync_active=True,
                     registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
                 )

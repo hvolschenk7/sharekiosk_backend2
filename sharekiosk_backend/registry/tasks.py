@@ -521,6 +521,10 @@ def sync_registry_client_record(
         with requests.Session() as session:
             api_client = RegistryClient(session=session)
             if do_create:
+                if "id" in params:
+                    raise ResultError(
+                        f"Creating a security holder with pre-assigned ID '{params['id']}' is not allowed!"
+                    )
                 results = api_client.request(
                     "POST", "/security_holders", content=params
                 )

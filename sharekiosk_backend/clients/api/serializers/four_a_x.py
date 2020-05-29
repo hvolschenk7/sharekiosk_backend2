@@ -605,6 +605,7 @@ class ClientSerializer4AX(
         )
 
         field_mappings = {
+            "client_id": "id",
             "client_group": "client_group_code",
             "dwt_exemption_code": "dwt_exempt_code",
             "dwt_percentage": "dwt_override_percent",
