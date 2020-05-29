@@ -23,6 +23,7 @@ from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
+from dramatiq import pipeline
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
@@ -31,7 +32,7 @@ from wtfix.core.exceptions import TagNotFound
 from faker import Faker
 from wtfix.protocol.contextlib import connection
 
-from sharekiosk_backend.brokers.models import RepresentativeID, Broker
+from sharekiosk_backend.brokers.models import RepresentativeID
 
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
@@ -563,7 +564,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     class Meta:
         abstract = True
         _fica_changed = (
-            False  # Whether this record as FICA'd on the previous save or not
+            False  # Whether this record was FICA'd on the previous save or not
         )
 
 
@@ -1481,10 +1482,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         is_new_activation = (
             self.user.is_active is True
-            and self.account_id not in EMPTY_VALUES
             and self.juristic_person.fica_compliant is True
+            and self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
             and (
-                self.change_tracker.has_changed("account_id") is True
+                self.change_tracker.has_changed("registry_status") is True
                 or self.juristic_person.fica_changed is True
             )
         )
@@ -1492,6 +1493,40 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if is_new_activation is True:
             # Account just activated!
             self._send_account_activation_email()
+
+        is_new_approval = (
+            self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
+            and self.change_tracker.has_changed("registry_status")
+        )
+
+        if is_new_approval is True:
+            # Account just approved!
+            from sharekiosk_backend.registry import tasks as registry_tasks
+
+            broker = db_connection.tenant
+            actor_kwargs = {
+                "broker_ids": [broker.registry_id],
+                "account_ids": [self.account_id],
+            }
+
+            # Chain actors together, running them in a predictable sequence.
+            pipe = pipeline(
+                [
+                    registry_tasks.get_accounts.message_with_options(
+                        pipe_ignore=True, kwargs=actor_kwargs,
+                    ),
+                    registry_tasks.get_positions.send_with_options(
+                        pipe_ignore=True, kwargs=actor_kwargs,
+                    ),
+                    registry_tasks.get_transactions.message_with_options(
+                        pipe_ignore=True, kwargs=actor_kwargs,
+                    ),
+                ]
+            )
+
+            pipe.run(delay=utils.delay_to_market_hours())
+
+            self._send_team_registry_approved_notification()
 
         if self.registry_sync_active:
             # Also sync the registry record, but only after a successful commit.
@@ -1516,16 +1551,14 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         from sharekiosk_backend.registry import tasks as registry_tasks
 
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
-            schema_name=db_connection.schema_name
-        )
+        broker = db_connection.tenant
 
         if do_create is None:
             # Check if this client record has been synced before.
             do_create = self.registry_sync_time is None
 
         registry_tasks.sync_registry_client_record.send_with_options(
-            args=(self.id, broker_registry_id, do_create),
+            args=(self.id, broker.registry_id, do_create),
             delay=utils.delay_to_market_hours(),
         )
 
@@ -1569,6 +1602,26 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         email_template = "clients/email/new_client_team_notification"
 
         users = auth_utils.get_new_client_notification_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+            ctx[
+                "client_detail_url"
+            ] = f"{django_settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+
+            get_adapter().send_mail(email_template, user.email, ctx)
+
+    def _send_team_registry_approved_notification(self):
+        # Email notifying team members that a client account has just been approved by the registry.
+        broker = db_connection.tenant
+        ctx = {"broker": broker, "client": self}
+
+        email_template = "clients/email/new_registry_approval_team_notification"
+
+        users = auth_utils.get_client_registry_approval_notification_recipients()
         for user in users:
             user_name = user.get_short_name()
             if user_name == JuristicPersonModel.DEFAULT_NAME:

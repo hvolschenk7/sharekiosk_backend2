@@ -951,24 +951,20 @@ class TestClientModel:
 
         group.delete()
 
-    def test_client_activation_via_broker_link_sends_account_activation_email(
+    def test_client_activation_via_registry_approval_sends_account_activation_email(
         self, transactional_db, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        proto_client_individual = IndividualClientFactory.create()
+        individual_client = IndividualClientFactory.create(
+            juristic_person_individual=IndividualFactory.create(fica_compliant=True)
+        )
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        proto_client_individual.juristic_person.fica_compliant = True
-        proto_client_individual.juristic_person.save()
-        proto_client_individual.juristic_person.save()  # Save second time to juristic person is no longer 'newly_ficad'
-
-        proto_client_individual.client_id = "123"
-        proto_client_individual.account_id = "123"
-
-        proto_client_individual.save()
+        individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
+        individual_client.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
@@ -980,20 +976,17 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        proto_client_individual = IndividualClientFactory.create(
-            client_id="123", account_id="123"
+        individual_client = IndividualClientFactory.create(
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
         )
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        proto_client_individual.juristic_person.fica_compliant = True
-        proto_client_individual.juristic_person.save()
+        individual_client.juristic_person.fica_compliant = True
+        individual_client.juristic_person.save()
 
-        proto_client_individual.save()
-
-        proto_client_individual.juristic_person.save()  # Simulate another update + save
-        proto_client_individual.save()
+        individual_client.save()
 
         worker.join()
 
@@ -1003,22 +996,72 @@ class TestClientModel:
         self, transactional_db, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
-        proto_client_individual = IndividualClientFactory.create(
-            client_id="123", account_id="123"
+        individual_client = IndividualClientFactory.create()
+
+        worker.join()
+        mail.outbox.clear()  # Ignore account activation emails on test initialization
+
+        individual_client.juristic_person.fica_compliant = True
+        individual_client.juristic_person.save()
+
+        individual_client.save()
+
+        individual_client.juristic_person.save()  # Simulate another update + save
+        individual_client.save()
+
+        worker.join()
+
+        assert len(mail.outbox) == 0
+
+    def test_client_registry_approval_sends_account_approval_email(
+        self, user, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
+        individual_client = IndividualClientFactory.create(
+            juristic_person_individual=IndividualFactory.create(fica_compliant=True),
+            registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
+        )
+
+        try:
+            group = Group.objects.get(name=REGISTRATION_ADMIN_GROUP)
+        except Group.DoesNotExist:
+            group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
+
+        group.user_set.add(user)
+
+        worker.join()
+        mail.outbox.clear()  # Ignore account activation emails on test initialization
+
+        individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
+        individual_client.save()
+
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+
+        assert (
+            f"New registry account approval: {individual_client.get_full_name()}"
+            in mail.outbox[1].subject
+        )
+
+        group.delete()
+
+    def test_client_registry_approval_does_not_send_account_approval_email_for_existing_accounts(
+        self, transactional_db, broker, worker
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
+        individual_client = IndividualClientFactory.create(
+            juristic_person_individual=IndividualFactory.create(fica_compliant=True),
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
         )
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        proto_client_individual.juristic_person.fica_compliant = True
-        proto_client_individual.juristic_person.save()
-        proto_client_individual.juristic_person.save()  # Save second time to juristic person is no longer 'newly_ficad'
+        individual_client.save()  # Simulate another save of existing account.
 
-        proto_client_individual.save()
-
-        proto_client_individual.juristic_person.save()  # Simulate another update + save
-        proto_client_individual.save()
-
+        broker.join(user_tasks.send_mail.queue_name)
         worker.join()
 
         assert len(mail.outbox) == 0

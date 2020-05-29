@@ -88,7 +88,7 @@ class TestConnectionStatus:
             "sharekiosk_backend.core.models.utils.can_connect",
             return_value=(True, None),
         ):
-            assert len(ConnectionStatus.objects.all()) == 0
+            assert ConnectionStatus.objects.count() == 0
 
             connection = ConnectionStatus.update_or_create("mock_ip", 80)
             assert connection.status == ConnectionStatus.STATUS_CHOICES.online
@@ -103,7 +103,7 @@ class TestConnectionStatus:
             )
             ConnectionStatus.update_or_create("mock_ip", 80)
 
-            assert len(ConnectionStatus.objects.all()) == 1
+            assert ConnectionStatus.objects.count() == 1
             connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
             assert connection.status == ConnectionStatus.STATUS_CHOICES.timeout
             assert connection.exception == "timedout"
@@ -116,7 +116,7 @@ class TestConnectionStatus:
             "mock_ip", 80, status=ConnectionStatus.STATUS_CHOICES.offline
         )
 
-        assert len(ConnectionStatus.objects.all()) == 1
+        assert ConnectionStatus.objects.count() == 1
         connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
         assert connection.status == ConnectionStatus.STATUS_CHOICES.offline
         assert connection.exception is None

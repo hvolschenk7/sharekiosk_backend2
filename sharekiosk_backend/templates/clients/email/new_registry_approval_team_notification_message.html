@@ -1,0 +1,26 @@
+{% extends "email-template.html" %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td>
+                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}<span style="font-weight: 500; color: #adb5bd">Dear {{ user_name }},</span><br />
+
+                    <p>
+                        The registry has just approved the account for {{ client_name }}.
+                    </p>
+                    <p>
+                        Please finalize the FICA approval process so that our client can start to trade their account as soon as possible.
+                    </p>
+                    <p>
+                        The account can be accessed on the {{ broker_name }} backend via this link: <a href="{{ client_detail_url }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">{{ client_uuid }}</a>
+                    </p>
+                    {% endblocktrans %}{% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}

@@ -494,13 +494,16 @@ def _validate_registry_links(client: Client, registry_results: Dict):
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
-def sync_registry_client_record(client_id, broker_registry_id, do_create: bool = False):
+def sync_registry_client_record(
+    client_id, broker_registry_id, do_create: bool = False, force_sync: bool = False
+):
     """
     Update or create a Client record at the registry.
 
     :param client_id: The 'id' of the Client instance to replicate to the registry.
     :param broker_registry_id: The submitting broker's registry ID.
     :param do_create: True if the account is being created for the first time, False if we are syncing an
+    :param force_sync: Force a re-sync of this record even if it has not changed since the previous sync.
     existing account.
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
@@ -508,7 +511,7 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
     with Broker.objects.get(registry_id=broker_registry_id):
 
         client = Client.objects.select_related().get(id=client_id)
-        if not _sync_required(client):
+        if not force_sync and not _sync_required(client):
             # Nothing to do
             return
 
@@ -556,6 +559,47 @@ def sync_registry_client_record(client_id, broker_registry_id, do_create: bool =
                 f"Error syncing registry client record for {client}: "
                 f"{results['status']} - {results['message']}."
             )
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
+def sync_pending_clients(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None
+) -> int:
+    """
+    Sync registry records that are still in a 'Pending' status in case they have since been approved.
+
+    :param broker_ids: The registry-assigned broker ID(s) to sync Clients for.
+    :param account_ids: The Account ID(s) to sync.
+    :return: The number of Clients records that have been processed.
+    """
+    broker_query_params = {}
+    client_query_params = {
+        "registry_sync_active": True,
+        "registry_status__ne": Client.REGISTRY_STATUS_CHOICES.approved,
+    }
+
+    if broker_ids:
+        broker_query_params["registry_id__in"] = broker_ids
+
+    if account_ids:
+        client_query_params["account_id__in"] = account_ids
+
+    count = 0
+
+    for broker in Broker.objects.filter(**broker_query_params):
+        with broker:
+            # Activate each broker in turn so that we perform the query on the correct DB schema
+            client_ids = Client.objects.values_list("id", flat=True).filter(
+                **client_query_params
+            )
+            for client_id in client_ids:
+                sync_registry_client_record.send_with_options(
+                    args=(client_id, broker.registry_id), kwargs={"force_sync": True}
+                )
+                count += 1
+
+    return count
 
 
 # Retry while market is open, don't wait more than 30 minutes before retry, timeout after 5 minutes
