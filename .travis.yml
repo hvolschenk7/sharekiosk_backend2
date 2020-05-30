@@ -36,9 +36,9 @@ python:
 
 env:
   global:
-      - REDIS_URL=redis://127.0.0.1:6379/0  # Cachalot cache
-      - REDIS_QUEUE_URL=redis://127.0.0.1:6380/0  # Dramatiq queue
-      - REDIS_URI=redis://127.0.0.1:6381/0  # WTFIX message store
+      - REDIS_CACHE_URI=redis://127.0.0.1:6379/0
+      - REDIS_TASK_QUEUE_URI=redis://127.0.0.1:6380/0
+      - REDIS_WTFIX_URI=redis://127.0.0.1:6381/0
       - CLICKATELL_API_ENDPOINT=https://platform.clickatell.com
       - WTFIX_SETTINGS_MODULE=config.settings.wtfix.test
       - HOST=127.0.0.1

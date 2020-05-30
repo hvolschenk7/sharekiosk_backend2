@@ -70,6 +70,4 @@ INTERNAL_IPS = ["127.0.0.1", "10.0.2.2"]
 INSTALLED_APPS += ["django_extensions"]  # noqa F405
 
 
-STATIC_URL_PREFIX = (
-    "http://dev.backend.atrade.co.za:8000"
-)  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = "http://dev.backend.atrade.co.za:8000"  # Used to generate static URLs for images in system-generated HTML emails

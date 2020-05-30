@@ -92,8 +92,10 @@ CACHALOT_UNCACHABLE_TABLES = frozenset(
 # REDIS
 # ------------------------------------------------------------------------------
 # https://github.com/andymccurdy/redis-py
-REDIS_URL = os.getenv("REDIS_URL")
-REDIS_QUEUE_URL = os.getenv("REDIS_QUEUE_URL")
+# Redis LRU application cache
+REDIS_CACHE_URI = os.getenv("REDIS_CACHE_URI")
+# Redis task processing queue (key expiration disabled)
+REDIS_TASK_QUEUE_URI = os.getenv("REDIS_TASK_QUEUE_URI")
 
 
 # CACHES
@@ -102,7 +104,7 @@ REDIS_QUEUE_URL = os.getenv("REDIS_QUEUE_URL")
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": REDIS_URL,
+        "LOCATION": REDIS_CACHE_URI,
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             # Mimicing memcache behavior.
@@ -418,9 +420,7 @@ SOCIALACCOUNT_ADAPTER = "sharekiosk_backend.users.adapters.SocialAccountAdapter"
 ACCOUNT_ALLOW_REGISTRATION = bool(
     strtobool(os.getenv("DJANGO_ACCOUNT_ALLOW_REGISTRATION", "True"))
 )
-ACCOUNT_AUTHENTICATION_METHOD = (
-    "username"
-)  # Can't use email address as well for login: can be shared by more than one client.
+ACCOUNT_AUTHENTICATION_METHOD = "username"  # Can't use email address as well for login: can be shared by more than one client.
 ACCOUNT_UNIQUE_EMAIL = False  # Clients sometime share email addresses :(
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -428,9 +428,7 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGIN_ON_PASSWORD_RESET = (
     True  # Convenience for giving users quick access after a password reset
 )
-ACCOUNT_PRESERVE_USERNAME_CASING = (
-    False
-)  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
+ACCOUNT_PRESERVE_USERNAME_CASING = False  # Usernames not case sensitve: faster than doing 'iexact' queries on database.
 ACCOUNT_USERNAME_MIN_LENGTH = 6
 
 ACCOUNT_FORMS = {
@@ -486,7 +484,7 @@ EXPLORER_TOKEN = "4f06da499af608fa22de620c54963ba1cbed245fcdb0fe72"
 # https://github.com/Bogdanp/django_dramatiq
 DRAMATIQ_BROKER = {
     "BROKER": "dramatiq.brokers.redis.RedisBroker",
-    "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_QUEUE_URL)},
+    "OPTIONS": {"connection_pool": redis.ConnectionPool.from_url(REDIS_TASK_QUEUE_URI)},
     "MIDDLEWARE": [
         "sharekiosk_backend.taskapp.middleware.LogFailuresMiddleware",
         "dramatiq.middleware.AgeLimit",

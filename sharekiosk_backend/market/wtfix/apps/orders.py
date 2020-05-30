@@ -1,11 +1,12 @@
 import asyncio
 
 import aioredis
+from django.conf import settings
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings
+from wtfix.conf import settings as wtfix_settings
 
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.contextlib import connection
@@ -16,7 +17,7 @@ from sharekiosk_backend.market.wtfix.message.orders import (
     trade_capture_report_request_message_factory,
 )
 
-logger = settings.logger
+logger = wtfix_settings.logger
 
 
 class OrderManagementServerApp(MessageTypeHandlerApp):
@@ -27,17 +28,19 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         super().__init__(name, *args, **kwargs)
 
         self._session_app = None
-        self.redis_pool = None
+        self.redis_task_queue = None
 
     async def initialize(self, *args, **kwargs):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        self.redis_pool = await aioredis.create_redis_pool(settings.REDIS_URI)
+        self.redis_task_queue = await aioredis.create_redis_pool(
+            settings.REDIS_TASK_QUEUE_URI
+        )
 
     def get_queue_key(self, *message_types: str) -> str:
-        return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
+        return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
     @on(connection.protocol.MsgType.Logon)
     async def on_logon(self, message):
@@ -74,7 +77,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                 # There must be more messages in this mass status update, continue
                 pass
 
-            with await self.redis_pool as conn:
+            with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
             logger.debug(
                 f"{self.name}: Queueing status update {message.seq_num} until all updates "
@@ -82,8 +85,9 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             )
         else:
             # Individual execution report, process immediately
-            with await self.redis_pool as conn:
+            with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
+
             tasks.process_execution_report_messages.send_with_options(
                 args=(queue_key, connection.name)
             )
@@ -114,8 +118,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
     async def stop(self, *args, **kwargs):
         await super().stop(*args, **kwargs)
 
-        self.redis_pool.close()
-        await self.redis_pool.wait_closed()  # Closing all open connections
+        self.redis_task_queue.close()
+        await self.redis_task_queue.wait_closed()  # Closing all open connections
 
 
 class OrderManagementRedisPubSubApp(RedisPubSubApp):

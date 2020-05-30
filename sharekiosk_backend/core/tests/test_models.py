@@ -83,7 +83,7 @@ class TestConnectionStatus:
             ):
                 ConnectionStatus._get_status("mock_ip", 80)
 
-    def test_update_or_create_does_not_exist(self):
+    def test_update_or_create_does_not_exist(self, request):
         with mock.patch(
             "sharekiosk_backend.core.models.utils.can_connect",
             return_value=(True, None),
@@ -91,9 +91,11 @@ class TestConnectionStatus:
             assert ConnectionStatus.objects.count() == 0
 
             connection = ConnectionStatus.update_or_create("mock_ip", 80)
+            request.addfinalizer(connection.delete)
+
             assert connection.status == ConnectionStatus.STATUS_CHOICES.online
 
-    def test_update_or_create_refresh(self):
+    def test_update_or_create_refresh(self, request):
         with mock.patch(
             "sharekiosk_backend.core.models.utils.can_connect",
             return_value=(False, socket.timeout("timedout")),
@@ -104,11 +106,14 @@ class TestConnectionStatus:
             ConnectionStatus.update_or_create("mock_ip", 80)
 
             assert ConnectionStatus.objects.count() == 1
+
             connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
+            request.addfinalizer(connection.delete)
+
             assert connection.status == ConnectionStatus.STATUS_CHOICES.timeout
             assert connection.exception == "timedout"
 
-    def test_update_or_create_status_changed(self):
+    def test_update_or_create_status_changed(self, request):
         ConnectionStatusFactory.create(
             host="mock_ip", port=80, status=ConnectionStatus.STATUS_CHOICES.online
         )
@@ -117,7 +122,10 @@ class TestConnectionStatus:
         )
 
         assert ConnectionStatus.objects.count() == 1
+
         connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
+        request.addfinalizer(connection.delete)
+
         assert connection.status == ConnectionStatus.STATUS_CHOICES.offline
         assert connection.exception is None
         assert connection.traceback is None

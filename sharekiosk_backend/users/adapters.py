@@ -100,7 +100,7 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        redis_ = redis.Redis.from_url(settings.REDIS_URL)
+        redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
 
         email_definition = self.render_mail(template_prefix, email, context)
 
@@ -110,8 +110,8 @@ class AccountAdapter(DefaultAccountAdapter):
         )
         id_ = uuid.uuid4()
         # Save to redis
-        key = f"{template_prefix}-{email}-{id_}"
-        redis_.set(key, json.dumps(email_definition))
+        key = f"sharekiosk-email:{template_prefix}:{email}:{id_}"
+        redis_task_queue.set(key, json.dumps(email_definition))
 
         # Queue task
         user_tasks.send_mail.send_with_options(args=(key,))

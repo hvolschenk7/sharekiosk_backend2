@@ -4,7 +4,8 @@ from unittest import mock
 import pytest
 import redis
 from dramatiq.results import ResultError
-from wtfix.conf import settings
+from django.conf import settings
+from wtfix.conf import settings as wtfix_settings
 from wtfix.core import encoders
 from wtfix.protocol.contextlib import connection
 
@@ -34,12 +35,14 @@ def test_process_security_definition_messages_creates_db_instances(d_msg):
             try:
                 Security.objects.get(id=str(d_msg.SecurityID))
             except Security.DoesNotExist:
-                redis_ = redis.Redis.from_url(settings.REDIS_URI)
-                redis_.set(
+                redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
+                redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
+
+                redis_wtfix.set(
                     "dummy_msg_key", encoders.to_json(d_msg)
                 )  # Simulate message stored in MessageStore
 
-                redis_.rpush(
+                redis_task_queue.rpush(
                     "dummy_queue_key", "dummy_msg_key"
                 )  # Simulate adding the message to the processing queue
 
@@ -62,12 +65,14 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
         try:
             Security.objects.get(id=str(d_msg.SecurityID))
         except Security.DoesNotExist:
-            redis_ = redis.Redis.from_url(settings.REDIS_URI)
-            redis_.set(
+            redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
+            redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
+
+            redis_wtfix.set(
                 "dummy_msg_key", encoders.to_json(d_msg)
             )  # Simulate message stored in MessageStore
 
-            redis_.rpush(
+            redis_task_queue.rpush(
                 "dummy_queue_key", "dummy_msg_key"
             )  # Simulate adding the message to the processing queue
 
@@ -77,7 +82,7 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
 
             assert not Security.objects.filter(id=str(d_msg.SecurityID)).exists()
 
-    assert redis_.lindex("dummy_queue_key", 0).decode() == "dummy_msg_key"
+    assert redis_task_queue.lindex("dummy_queue_key", 0).decode() == "dummy_msg_key"
 
 
 def test_process_security_trading_status_messages_creates_db_instances(sample_f_msg):
@@ -90,12 +95,14 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
+        redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
+
+        redis_wtfix.set(
             "dummy_msg_key", encoders.to_json(sample_f_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        redis_task_queue.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
@@ -125,12 +132,14 @@ async def test_process_historical_market_data_messages_creates_db_instances(
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
+        redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
+
+        redis_wtfix.set(
             "dummy_msg_key", encoders.to_json(sample_w_historical_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        redis_task_queue.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
@@ -283,12 +292,14 @@ async def test_process_market_data_messages_creates_db_instances(
     try:
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
+        redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
+
+        redis_wtfix.set(
             "dummy_msg_key", encoders.to_json(sample_w_snapshot_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        redis_task_queue.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
