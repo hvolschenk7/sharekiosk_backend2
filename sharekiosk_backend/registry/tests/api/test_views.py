@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.test import force_authenticate
@@ -84,43 +85,54 @@ class TestTransactionsAPIViewV2:
 
 
 class TestRegistryConnectionStatusAPIViewV2:
+    @pytest.mark.django_db(transaction=True)
     def test_get_404(self, rf, admin_user):
         ConnectionStatusFactory.create(status=ConnectionStatus.STATUS_CHOICES.online)
+
         request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         assert response.status_code == 404
 
-    def test_get_online(self, rf, admin_user):
-        ConnectionStatusFactory.create(
+    @pytest.mark.django_db(transaction=True)
+    def test_get_online(self, rf, admin_user, request):
+        connection = ConnectionStatusFactory.create(
             host=RegistryConnectionStatusAPIViewV2.host,
             port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.online,
         )
+        request.addfinalizer(connection.delete)
+
         request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "online"
 
-    def test_get_offline(self, rf, admin_user):
-        ConnectionStatusFactory.create(
+    @pytest.mark.django_db(transaction=True)
+    def test_get_offline(self, rf, admin_user, request):
+        connection = ConnectionStatusFactory.create(
             host=RegistryConnectionStatusAPIViewV2.host,
             port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.offline,
         )
+        request.addfinalizer(connection.delete)
+
         request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
         assert result["status"].lower() == "offline"
 
-    def test_get_timeout(self, rf, admin_user):
-        ConnectionStatusFactory.create(
+    @pytest.mark.django_db(transaction=True)
+    def test_get_timeout(self, rf, admin_user, request):
+        connection = ConnectionStatusFactory.create(
             host=RegistryConnectionStatusAPIViewV2.host,
             port=RegistryConnectionStatusAPIViewV2.port,
             status=ConnectionStatus.STATUS_CHOICES.timeout,
         )
+        request.addfinalizer(connection.delete)
+
         request = rf.get(f"/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)

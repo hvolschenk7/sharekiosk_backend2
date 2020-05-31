@@ -6,7 +6,6 @@ from datetime import datetime
 from decimal import Decimal
 
 import dramatiq
-import redis
 from allauth.account.adapter import get_adapter
 from django import db
 from django.conf import settings
@@ -53,9 +52,7 @@ logger = logging.getLogger(__name__)
 FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
 EMAIL_SEND_TIMEOUT = 30_000  # 30 seconds
 
-backend = backends.redis.RedisBackend(
-    client=redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-)
+backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 DISTRIBUTED_MUTEXES = {}
 
 
@@ -70,9 +67,7 @@ def _get_mutex(redis_queue_key):
     """
     return DISTRIBUTED_MUTEXES.setdefault(
         redis_queue_key,
-        rate_limits.ConcurrentRateLimiter(
-            backend, f"market_tasks_{redis_queue_key}-mutex", limit=1
-        ),
+        rate_limits.ConcurrentRateLimiter(backend, f"{redis_queue_key}:mutex", limit=1),
     )
 
 
@@ -123,18 +118,18 @@ def process_security_definition_messages(redis_queue_key, connection_name):
     :param connection_name: The name of the FIX connection that this task instruction originated from.
 
     """
-    redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
 
-                message_key = redis_task_queue.lpop(redis_queue_key)
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
 
-                    message = decoders.from_json(redis_wtfix.get(message_key))
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
                     security_id = str(message.SecurityID)
                     fields = Security.get_field_defaults_from_fieldmap(message)
 
@@ -153,18 +148,18 @@ def process_security_definition_messages(redis_queue_key, connection_name):
                                 f"No subscribers available."
                             )
 
-                    message_key = redis_task_queue.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded as e:
             # Another worker is already processing the queue.
-            if redis_task_queue.llen(redis_queue_key) > 0:
+            if settings.REDIS_TASK_QUEUE.llen(redis_queue_key) > 0:
                 # There are more elements in the queue to be processed - re-queue worker.
                 raise e
             # Implicit: queue has already been processed in its entirety - nothing more to do.
 
         except Exception as e:
             # Put the message back on the queue if errors of any kind occur.
-            redis_task_queue.rpush(redis_queue_key, message_key)
+            settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to process security definition message {message}: {e}."
             )
@@ -179,8 +174,7 @@ def _submit_historical_market_data_request(
         security_id, from_date=from_date, to_date=to_date
     )
 
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
-    return redis_wtfix.publish(
+    return wtfix_settings.REDIS_WTFIX.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
 
@@ -188,8 +182,7 @@ def _submit_historical_market_data_request(
 def _submit_market_data_request(security_id):
     request_msg = market_data_request_message_factory(security_id)
 
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
-    return redis_wtfix.publish(
+    return wtfix_settings.REDIS_WTFIX.publish(
         MarketDataRedisPubSubApp.SEND_CHANNEL, encoders.to_json(request_msg)
     )
 
@@ -206,17 +199,17 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
 
-                message_key = redis_task_queue.lpop(redis_queue_key)
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
-                    message = decoders.from_json(redis_wtfix.get(message_key))
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
 
                     with transaction.atomic():
                         for fields in MarketData.get_field_defaults_from_fieldmap(
@@ -245,18 +238,18 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                         f"Could not save save market data history using fields {fields}: {e}."
                                     )
 
-                    message_key = redis_task_queue.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded as e:
             # Another worker is already processing the queue.
-            if redis_task_queue.llen(redis_queue_key) > 0:
+            if settings.REDIS_TASK_QUEUE.llen(redis_queue_key) > 0:
                 # There are more elements in the queue to be processed - re-queue worker.
                 raise e
             # Implicit: queue has already been processed in its entirety - nothing more to do.
 
         except Exception as e:
             # Put the message back on the queue if errors of any kind occur.
-            redis_task_queue.rpush(redis_queue_key, message_key)
+            settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to save historical market data message {message}: {e}."
             )
@@ -274,31 +267,31 @@ def process_market_data_messages(redis_queue_key, connection_name):
     Incremental ("X") refresh FIX messages
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
 
-                message_key = redis_task_queue.lpop(redis_queue_key)
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
-                    message = decoders.from_json(redis_wtfix.get(message_key))
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
                     _update_market_data_entries(message)
 
-                    message_key = redis_task_queue.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded as e:
             # Another worker is already processing the queue.
-            if redis_task_queue.llen(redis_queue_key) > 0:
+            if settings.REDIS_TASK_QUEUE.llen(redis_queue_key) > 0:
                 # There are more elements in the queue to be processed - re-queue worker.
                 raise e
             # Implicit: queue has already been processed in its entirety - nothing more to do.
 
         except Exception as e:
             # Put the message back on the queue if errors of any kind occur.
-            redis_task_queue.rpush(redis_queue_key, message_key)
+            settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(f"Error trying to process market data message {message}: {e}.")
             raise e
 
@@ -421,18 +414,18 @@ def _update_market_data_entry(md_update_action, fields):
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_security_trading_status_messages(redis_queue_key, connection_name):
 
-    redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
 
-                message_key = redis_task_queue.lpop(redis_queue_key)
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
                 while message_key is not None:
-                    message = decoders.from_json(redis_wtfix.get(message_key))
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
                     security_id = str(message.SecurityID)
                     fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(
                         message
@@ -442,7 +435,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                         security__id=security_id, defaults=fields
                     )
 
-                    message_key = redis_task_queue.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded:
             # Another process is already processing the queue.
@@ -452,7 +445,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
 
         except Exception as e:
             # Put the message back on the queue if errors of any kind occur.
-            redis_task_queue.rpush(redis_queue_key, message_key)
+            settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to process security trading status message {message}: {e}."
             )
@@ -463,9 +456,8 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
 @dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def distribute_exchange_news_notification_emails(message_key, connection_name):
 
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
-        message = decoders.from_json(redis_wtfix.get(message_key))
+        message = decoders.from_json(wtfix_settings.REDIS_WTFIX.get(message_key))
 
         brokers = Broker.objects.all()
 
@@ -547,8 +539,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                     connection.protocol.MsgType.NewOrderSingle
                 )
 
-                redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
-                num_subscribers = redis_wtfix.publish(
+                num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
                     OrderManagementRedisPubSubApp.SEND_CHANNEL,
                     encoders.to_json(order_msg),
                 )
@@ -619,8 +610,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                     connection.protocol.MsgType.OrderCancelRequest
                 )
 
-                redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
-                num_subscribers = redis_wtfix.publish(
+                num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
                     OrderManagementRedisPubSubApp.SEND_CHANNEL,
                     encoders.to_json(order_msg),
                 )
@@ -681,8 +671,6 @@ def process_execution_report_messages(redis_queue_key, connection_name):
     (MsgType "8") from the MessageStore to be processed.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     try:
         with _get_mutex(
             redis_queue_key
@@ -690,9 +678,11 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
             with connection_manager(connection_name):
 
-                message_key = redis_task_queue.lpop(redis_queue_key)
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
-                    message = decoders.from_json(redis_wtfix.get(message_key))
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
                     security_id = str(message.SecurityID)
 
                     try:
@@ -705,7 +695,9 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             raise e
                         else:
                             # Skip over invalid records for all environments other than production
-                            message_key = redis_task_queue.lpop(redis_queue_key)
+                            message_key = settings.REDIS_TASK_QUEUE.lpop(
+                                redis_queue_key
+                            )
                             continue
 
                     msg_exec_type = str(message.ExecType)
@@ -730,18 +722,18 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                         # Update market order from execution report.
                         _update_market_order(message, order_id, client_id, security_id)
 
-                    message_key = redis_task_queue.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
     except RateLimitExceeded as e:
         # Another worker is already processing the queue.
-        if redis_task_queue.llen(redis_queue_key) > 0:
+        if settings.REDIS_TASK_QUEUE.llen(redis_queue_key) > 0:
             # There are more elements in the queue to be processed - re-queue worker.
             raise e
         # Implicit: queue has already been processed in its entirety - nothing more to do.
 
     except Exception as e:
         # Put the message back on the queue if errors of any kind occur.
-        redis_task_queue.rpush(redis_queue_key, message_key)
+        settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
         logger.error(
             f"Error trying to process execution report message {message}: {e}."
         )
@@ -758,10 +750,9 @@ def process_cancellation_rejection(message_key, connection_name):
     the MessageStore.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
-    redis_wtfix = redis.Redis.from_url(wtfix_settings.REDIS_WTFIX_URI)
     with connection_manager(connection_name):
 
-        message = decoders.from_json(redis_wtfix.get(message_key))
+        message = decoders.from_json(wtfix_settings.REDIS_WTFIX.get(message_key))
 
         client_order_id = str(message.OrigClOrdID)
 

@@ -7,6 +7,7 @@ import os
 from distutils.util import strtobool
 from pathlib import Path
 
+import redis
 from dotenv import load_dotenv
 from wtfix.protocol.fix._44.spec import FIX44Protocol
 
@@ -33,6 +34,8 @@ USE_TZ = True
 # ------------------------------------------------------------------------------
 # WTFIX message store (LRU cache) and Redis Pub/Sub for sending and receiving messages
 REDIS_WTFIX_URI = os.getenv("REDIS_WTFIX_URI")
+REDIS_WTFIX = redis.Redis.from_url(REDIS_WTFIX_URI)
+
 
 # CONNECTIONS
 # ------------------------------------------------------------------------------

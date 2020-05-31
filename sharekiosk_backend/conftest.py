@@ -129,9 +129,7 @@ def disable_sms_sending():
 
 
 def disable_email_throttling():
-    backend = backends.redis.RedisBackend(
-        client=redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-    )
+    backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
     user_tasks.EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
         backend, "email-mutex", limit=999, window=1
     )

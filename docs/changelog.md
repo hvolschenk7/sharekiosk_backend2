@@ -13,6 +13,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Drop support for all 'version 1' legacy REST API's that provided backwards compatibility for the Zanibal system.
 - Refactor handling of Redis data structure stores: use REDIS_TASK_QUEUE_URI for message processing to ensure that
   messages are not inadvertently expired from Redis before they can be processed.
+- Switch to using globally defined Redis connection pools.
 
 **Fixes**
 - Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))

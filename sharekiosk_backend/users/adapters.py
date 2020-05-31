@@ -1,6 +1,5 @@
 from typing import Any
 
-import redis
 import json
 import base64
 import uuid
@@ -100,8 +99,6 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        redis_task_queue = redis.Redis.from_url(settings.REDIS_TASK_QUEUE_URI)
-
         email_definition = self.render_mail(template_prefix, email, context)
 
         # Base64 encode the attachments and add it to the email definition
@@ -111,7 +108,7 @@ class AccountAdapter(DefaultAccountAdapter):
         id_ = uuid.uuid4()
         # Save to redis
         key = f"sharekiosk-email:{template_prefix}:{email}:{id_}"
-        redis_task_queue.set(key, json.dumps(email_definition))
+        settings.REDIS_TASK_QUEUE.set(key, json.dumps(email_definition))
 
         # Queue task
         user_tasks.send_mail.send_with_options(args=(key,))

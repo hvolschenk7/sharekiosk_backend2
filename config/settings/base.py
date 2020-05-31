@@ -94,8 +94,11 @@ CACHALOT_UNCACHABLE_TABLES = frozenset(
 # https://github.com/andymccurdy/redis-py
 # Redis LRU application cache
 REDIS_CACHE_URI = os.getenv("REDIS_CACHE_URI")
+REDIS_CACHE = redis.Redis.from_url(REDIS_CACHE_URI)
+
 # Redis task processing queue (key expiration disabled)
 REDIS_TASK_QUEUE_URI = os.getenv("REDIS_TASK_QUEUE_URI")
+REDIS_TASK_QUEUE = redis.Redis.from_url(REDIS_TASK_QUEUE_URI)
 
 
 # CACHES
