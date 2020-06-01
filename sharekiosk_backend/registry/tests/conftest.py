@@ -58,6 +58,19 @@ def security_holders_response_success():
 
 
 @pytest.fixture
+def security_holders_accounts_response_success():
+    mock_response = mock.Mock(spec=requests.Response)
+    mock_response.content = '{"success":true,"data":[{"id":"dc9c06cb8bdb4502801334a84c2305a6","firm_abbrev":"ATR","raw_id":"ATRdc9c06cb8bdb4502801334a84c2305a6","status_label":"Enabled","available_cash":0,"security_holder_id":"49","firm_id":"ATRADE","display_name":"dc9c06cb8bdb4502801334a84c2305a6","currency":"ZAR","status":1,"net_asset_value":0,"available_margin":0,"used_margin":0,"balance":0,"rpl":0,"upl":0,"total_position_value":0,"initial_margin":0,"maintenance_margin":0,"locked_cash":0,"client_group_code":0,"create_ts":"2020-05-29T09:24:32.653Z","update_ts":"2020-06-01T06:30:10.677Z","open_date":"2020-05-29T09:24:32.653Z","close_date":"2020-06-01T06:30:10.677Z"}],"status":200,"url":"/security_holders/49/accounts"}'.encode(  # noqa E502
+        "UTF-8"
+    )
+    mock_response.status_code = 200
+    mock_response.reason = "OK"
+    mock_response.headers = {"content-type": "application/json"}
+
+    return mock_response
+
+
+@pytest.fixture
 def cash_instruction_withdrawal_success():
     return OrderedDict(
         [
