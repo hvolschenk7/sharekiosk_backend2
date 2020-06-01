@@ -457,26 +457,27 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
 ):
     sync_time = timezone.now()
 
-    # Existing client that needs to be synced.
-    client = IndividualClientFactory.create(
-        registry_sync_active=True,
-        registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
-    )
+    with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
+        # Existing client that needs to be synced.
+        client = IndividualClientFactory.create(
+            registry_sync_active=True,
+            registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
+        )
 
-    # Inject the Client's 'account_id' for validation
-    content = json.loads(security_holders_response_success.content.decode("UTF-8"))
-    content["data"]["id"] = client.client_id
-    content["data"]["account_id"] = client.account_id
-    security_holders_response_success.content = json.dumps(content).encode("UTF-8")
+        # Inject the Client's 'account_id' for validation
+        content = json.loads(security_holders_response_success.content.decode("UTF-8"))
+        content["data"]["id"] = client.client_id
+        content["data"]["account_id"] = client.account_id
+        security_holders_response_success.content = json.dumps(content).encode("UTF-8")
 
-    # Inject the Client's 'account_id' for validation
-    content = json.loads(
-        security_holders_accounts_response_success.content.decode("UTF-8")
-    )
-    content["data"][0]["id"] = client.account_id
-    security_holders_accounts_response_success.content = json.dumps(content).encode(
-        "UTF-8"
-    )
+        # Inject the Client's 'account_id' for validation
+        content = json.loads(
+            security_holders_accounts_response_success.content.decode("UTF-8")
+        )
+        content["data"][0]["id"] = client.account_id
+        security_holders_accounts_response_success.content = json.dumps(content).encode(
+            "UTF-8"
+        )
 
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -489,17 +490,12 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
                 security_holders_accounts_response_success,
             ],
         ):
-            with mock.patch.object(
-                auth.get_user_model(), "has_perm", return_value=True
-            ):
 
-                tasks.sync_registry_client_record(
-                    client.id, connection.tenant.registry_id
-                )
+            tasks.sync_registry_client_record(client.id, connection.tenant.registry_id)
 
-                client.refresh_from_db()
+            client.refresh_from_db()
 
-                assert client.registry_sync_time > sync_time
+            assert client.registry_sync_time > sync_time
 
 
 def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exception(
