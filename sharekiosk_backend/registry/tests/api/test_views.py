@@ -87,6 +87,9 @@ class TestTransactionsAPIViewV2:
 class TestRegistryConnectionStatusAPIViewV2:
     @pytest.mark.django_db(transaction=True)
     def test_get_404(self, rf, admin_user, request):
+
+        ConnectionStatus.objects.all().delete()
+
         connection = ConnectionStatusFactory.create(
             status=ConnectionStatus.STATUS_CHOICES.online
         )
