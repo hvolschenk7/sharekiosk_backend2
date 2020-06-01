@@ -1,11 +1,11 @@
 import asyncio
 
 import aioredis
+from django.conf import settings
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound, ValidationError
 from wtfix.protocol.contextlib import connection
 
