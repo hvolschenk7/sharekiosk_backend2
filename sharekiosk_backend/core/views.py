@@ -17,7 +17,6 @@ from rest_framework.response import Response
 from rest_framework.views import set_rollback
 from django_sendfile import sendfile
 
-from sharekiosk_backend.brokers.models import Broker
 from .forms import NestedModelForm
 
 
@@ -145,13 +144,11 @@ class JsonResultResponse(JsonResponse):
         # AJAX support: Allow response to be shared with requests originating from browsers at the white-listed origins
         # See: http://www.html5rocks.com/en/tutorials/cors/
         # See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
-        broker_portal = Broker.objects.values_list("trading_url", flat=True).get(
-            schema_name=connection.schema_name
-        )
+        broker = connection.tenant
 
         self[
             "Access-Control-Allow-Origin"
-        ] = broker_portal  # Only allow access from broker's trading portal.
+        ] = broker.trading_url  # Only allow access from broker's trading portal.
         self["Access-Control-Allow-Credentials"] = True
         self["Access-Control-Allow-Methods"] = ["GET"]
         self["Access-Control-Max-Age"] = "3600"
