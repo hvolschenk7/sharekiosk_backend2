@@ -130,7 +130,7 @@ class TransactionSerializer4AX(
             "registry_id": "id",
             "broker_id": "firm_id",
             "broker_rep_id": "trader_id",
-            "date": "transaction_date",
+            "date": "updated_at",
             "quantity": "qty",
             "transaction_subtype": "sub_type",
             "transaction_type": "type",

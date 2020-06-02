@@ -1,5 +1,3 @@
-import pytest
-
 from sharekiosk_backend.registry.api.serializers.four_a_x import (
     AccountSerializer4AX,
     PositionSerializer4AX,
@@ -41,8 +39,3 @@ class TestPositionSerializer4AX:
         # Check that the quantized decimals meet the Django model requirements
         assert check_serializer.is_valid(raise_exception=True)
         assert check_serializer.data["available_qty"] == "1234567890.123456"
-
-
-@pytest.mark.skip("Waiting for new implementation pull request to be merged")
-class TestTransactionSerializer4AX:
-    pass
