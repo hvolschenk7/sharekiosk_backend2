@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Holdings, Transaction, Account, Position
+from .models import ArchivedHoldings, Transaction, Account, Position, ArchivedTransaction
 
 
 @admin.register(Account)
@@ -39,8 +39,8 @@ class PositionAdmin(admin.ModelAdmin):
     search_fields = ("account_id",)
 
 
-@admin.register(Holdings)
-class HoldingsAdmin(admin.ModelAdmin):
+@admin.register(ArchivedHoldings)
+class ArchivedHoldingsAdmin(admin.ModelAdmin):
     list_display = (
         "account_id",
         "symbol",
@@ -58,6 +58,18 @@ class HoldingsAdmin(admin.ModelAdmin):
     ordering = ("-last_update_time",)
 
     search_fields = ("account_id",)
+
+    # We don't want to be able to add new archived records
+    def has_add_permission(self, request):
+        return False
+
+    # We don't want to be able to add archived records
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    # We don't want to be able to edit archived records
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Transaction)
@@ -88,3 +100,44 @@ class TransactionAdmin(admin.ModelAdmin):
     ordering = ("-date",)
 
     search_fields = ("trade_id", "account_id")
+
+
+@admin.register(ArchivedTransaction)
+class ArchivedTransactionAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "trade_id",
+        "account_id",
+        "symbol",
+        "quantity",
+        "price",
+        "description",
+        "date",
+        "last_update_time",
+        "created",
+        "modified",
+    )
+    list_filter = (
+        "symbol",
+        "reporting_code",
+        "description",
+        "last_update_time",
+        "date",
+        "created",
+        "modified",
+    )
+    ordering = ("-date",)
+
+    search_fields = ("trade_id", "account_id")
+
+    # We don't want to be able to add new archived records
+    def has_add_permission(self, request):
+        return False
+
+    # We don't want to be able to add archived records
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    # We don't want to be able to edit archived records
+    def has_change_permission(self, request, obj=None):
+        return False

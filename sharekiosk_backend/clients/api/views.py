@@ -39,7 +39,7 @@ from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.market.models import MarketData, MarketDataEntry, Security
 from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
-from sharekiosk_backend.registry.models import Holdings, Transaction, Position
+from sharekiosk_backend.registry.models import ArchivedHoldings, Transaction, Position
 
 from .permissions import ClientViewPermission
 from sharekiosk_backend.clients.api.serializers.core import (
@@ -385,7 +385,7 @@ class AvailableToSellAPIViewV2(APIView):
                 _("No Security matches the given query."),
                 [{"code": "unknown_security_id", "detail": self.request.user.username}],
             )
-        except Holdings.DoesNotExist:
+        except ArchivedHoldings.DoesNotExist:
             return JsonResultResponse(
                 True,
                 _("No securities available to sell."),
