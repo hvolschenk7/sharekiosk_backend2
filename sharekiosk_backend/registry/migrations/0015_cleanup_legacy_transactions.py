@@ -6,6 +6,18 @@ import model_utils.fields
 import sharekiosk_backend.core.validators
 
 
+def archive_transactions(apps, schema_editor):
+    # Get models
+    Transaction = apps.get_model("registry", "Transaction")
+    ArchivedTransaction = apps.get_model("registry", "ArchivedTransaction")
+
+    # Copy transactions over
+    old_transactions = (Transaction(**transaction) for transaction in Transaction.objects.all().values())
+    ArchivedTransaction.objects.bulk_create(old_transactions)
+
+    # Delete all of the old legacy transactions
+    Transaction.objects.all().delete()
+
 def unlink_reconciled_transactions(apps, schema_editor):
     """
     Since this migration effectively switches over from the old AOS registry system to the new
@@ -21,17 +33,6 @@ def unlink_reconciled_transactions(apps, schema_editor):
         updated_instructions.append(instruction)
 
     CashInstruction.objects.bulk_update(updated_instructions, ["matched_transaction"])
-
-    # Get models
-    Transaction = apps.get_model("registry", "Transaction")
-    ArchivedTransaction = apps.get_model("registry", "ArchivedTransaction")
-
-    # Copy transactions over
-    old_transactions = [Transaction(**transaction) for transaction in Transaction.objects.all().values()]
-    ArchivedTransaction.objects.bulk_create(old_transactions)
-
-    # Delete all of the old legacy transactions
-    Transaction.objects.all().delete()
 
 
 class Migration(migrations.Migration):
@@ -66,5 +67,6 @@ class Migration(migrations.Migration):
                 'unique_together': {('account_id', 'client_id', 'broker_id', 'symbol', 'description', 'date', 'trade_id')},
             },
         ),
-        migrations.RunPython(unlink_reconciled_transactions)
+        migrations.RunPython(unlink_reconciled_transactions),
+        migrations.RunPython(archive_transactions)
     ]
