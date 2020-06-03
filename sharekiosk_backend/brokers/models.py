@@ -75,7 +75,9 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("registry_id", "exchange_id")
+        constraints = [
+            models.UniqueConstraint(fields=["registry_id", "exchange_id"], name="unique broker")
+        ]
 
     def __str__(self):
         return f"{self.name}"
@@ -111,9 +113,12 @@ class RepresentativeID(AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("registry_id", "broker")
         verbose_name = _("broker representative ID")
         verbose_name_plural = _("broker representative IDs")
+
+        constraints = [
+            models.UniqueConstraint(fields=["registry_id", "exchange_id"], name="unique representative")
+        ]
 
     @classmethod
     def get_default_broker_rep_registry_id(cls, broker_id):

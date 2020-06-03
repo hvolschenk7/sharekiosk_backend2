@@ -171,8 +171,11 @@ class ConnectionStatus(TimeStampedModel):
     class Meta:
         verbose_name = _("connection status")
         verbose_name_plural = _("connection statuses")
-        unique_together = ("host", "port")
         db_table = "connection_status"
+
+        constraints = [
+            models.UniqueConstraint(fields=["host", "port"], name="unique connection")
+        ]
 
     @classmethod
     def _get_status(cls, host, port):
