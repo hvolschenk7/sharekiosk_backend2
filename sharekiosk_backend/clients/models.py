@@ -1268,7 +1268,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     @cached_property
     def account(self):
         """
-        :return: A single Holdings instance representing the 'cash' component of this client's holdings.
+        :return: A single Account instance representing the 'cash' component of this client's holdings.
         """
         try:
             # TODO: Add support for multiple accounts per client?

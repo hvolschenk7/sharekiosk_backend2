@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.utils import timezone
 from factory import DjangoModelFactory, Faker
 
-from ..models import Holdings, Transaction, Account, Position
+from ..models import ArchivedHoldings, Transaction, Account, Position
 
 
 class AccountFactory(DjangoModelFactory):
@@ -49,7 +49,7 @@ class HoldingsFactory(DjangoModelFactory):
     security_balance = available_security = locked_security = Decimal(0.00)
 
     class Meta:
-        model = Holdings
+        model = ArchivedHoldings
 
 
 class TransactionFactory(DjangoModelFactory):

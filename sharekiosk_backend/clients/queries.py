@@ -7,7 +7,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
-from sharekiosk_backend.registry.models import Transaction, Holdings
+from sharekiosk_backend.registry.models import Transaction, ArchivedHoldings
 
 
 class ClientQueryset(models.QuerySet):
@@ -294,7 +294,7 @@ class MarketOrderQueryset(models.QuerySet):
                 expiration date yet.
 
             2.) Determine if the datetime attribute is more recent than the last registry sync, (i.e.
-            MarketOrder.<attribute> >= Holdings.last_update_time)
+            MarketOrder.<attribute> >= ArchivedHoldings.last_update_time)
 
         :param attribute: The name of the attribute to check. Must be of type 'datetime'.
         :param kwargs: Any additional keyword arguments to be passed to the filter.
@@ -313,7 +313,7 @@ class MarketOrderQueryset(models.QuerySet):
                 continue
 
             try:
-                last_update_time = Holdings.objects.values_list(
+                last_update_time = ArchivedHoldings.objects.values_list(
                     "last_update_time", flat=True
                 ).get(account_id=order.client.account_id, symbol=order.security.symbol)
 
@@ -321,7 +321,7 @@ class MarketOrderQueryset(models.QuerySet):
                     # Also include the order if the attribute does not exist
                     more_recent_orders.append(order.id)
 
-            except Holdings.DoesNotExist:
+            except ArchivedHoldings.DoesNotExist:
                 # New order that does not exist in holdings yet, or does not have a transact time yet
                 more_recent_orders.append(order.id)
 

@@ -25,7 +25,7 @@ from sharekiosk_backend.clients.tests.factories import (
     BankFixtureFactory,
 )
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.models import Holdings
+from sharekiosk_backend.registry.models import ArchivedHoldings
 from sharekiosk_backend.registry.tests.factories import (
     HoldingsFactory,
     AccountFactory,
