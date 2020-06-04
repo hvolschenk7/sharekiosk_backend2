@@ -83,7 +83,10 @@ class Account(TimeStampedModel):
     class Meta:
         verbose_name = _("accounts")
         verbose_name_plural = _("accounts")
-        unique_together = ("account_id", "client_id", "broker_id")
+
+        constraints = [
+            models.UniqueConstraint(fields=["account_id", "client_id", "broker_id"], name="unique account")
+        ]
 
     @property
     def broker_balance(self):
@@ -277,7 +280,10 @@ class Position(TimeStampedModel):
     class Meta:
         verbose_name = _("position")
         verbose_name_plural = _("positions")
-        unique_together = ("account_id", "client_id", "broker_id", "symbol")
+
+        constraints = [
+            models.UniqueConstraint(fields=["account_id", "client_id", "broker_id", "symbol"], name="unique position")
+        ]
 
     @property
     def broker_balance(self):

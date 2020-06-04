@@ -125,7 +125,9 @@ class BankAccount(AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("account_number", "bank_name")
+        constraints = [
+            models.UniqueConstraint(fields=["account_number", "bank_name"], name="unique bank account")
+        ]
 
     def __str__(self):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
