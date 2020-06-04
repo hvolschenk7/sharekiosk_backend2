@@ -6,24 +6,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('brokers', '0002_auto_20190507_1110'),
+        ("brokers", "0002_auto_20190507_1110"),
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(
-            name='broker',
-            unique_together=set(),
-        ),
-        migrations.AlterUniqueTogether(
-            name='representativeid',
-            unique_together=set(),
+        migrations.AlterUniqueTogether(name="broker", unique_together=set(),),
+        migrations.AlterUniqueTogether(name="representativeid", unique_together=set(),),
+        migrations.AddConstraint(
+            model_name="broker",
+            constraint=models.UniqueConstraint(
+                fields=("registry_id", "exchange_id"), name="unique broker"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='broker',
-            constraint=models.UniqueConstraint(fields=('registry_id', 'exchange_id'), name='unique broker'),
-        ),
-        migrations.AddConstraint(
-            model_name='representativeid',
-            constraint=models.UniqueConstraint(fields=('registry_id', 'exchange_id'), name='unique representative'),
+            model_name="representativeid",
+            constraint=models.UniqueConstraint(
+                fields=("registry_id", "broker"), name="unique representative"
+            ),
         ),
     ]

@@ -76,7 +76,9 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["registry_id", "exchange_id"], name="unique broker")
+            models.UniqueConstraint(
+                fields=["registry_id", "exchange_id"], name="unique broker"
+            )
         ]
 
     def __str__(self):
@@ -117,7 +119,9 @@ class RepresentativeID(AuditedModel, DateFramedModel):
         verbose_name_plural = _("broker representative IDs")
 
         constraints = [
-            models.UniqueConstraint(fields=["registry_id", "exchange_id"], name="unique representative")
+            models.UniqueConstraint(
+                fields=["registry_id", "broker"], name="unique representative"
+            )
         ]
 
     @classmethod
