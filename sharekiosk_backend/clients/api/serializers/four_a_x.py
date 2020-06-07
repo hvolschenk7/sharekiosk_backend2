@@ -31,6 +31,7 @@ from sharekiosk_backend.core.api.serializers import (
     MappedFieldsSerializerMixin,
     UniqueFieldsMixin,
 )
+from sharekiosk_backend.registry.api.serializers.four_a_x import BrokerSerializerMixin
 
 
 @lru_cache(maxsize=2)
@@ -665,6 +666,7 @@ class CashInstructionSerializer4AX(
 
 
 class ClientSerializer4AX(
+    BrokerSerializerMixin,
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
     DeleteNoneSerializerMixin,

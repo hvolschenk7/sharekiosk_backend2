@@ -67,28 +67,24 @@ def test_client_create_api_v2():
     )
 
 
-def test_client_api_v2(proto_client_individual):
+def test_client_api_v2(client_individual):
     assert (
-        reverse("clients:client_api_v2", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/api/v2/client/{proto_client_individual.uuid}/"
+        reverse("clients:client_api_v2", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/api/v2/client/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/api/v2/client/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/api/v2/client/{client_individual.uuid}/").view_name
         == "clients:client_api_v2"
     )
 
 
-def test_client_api_client_name_v2(proto_client_individual):
+def test_client_api_client_name_v2(client_individual):
     assert (
-        reverse(
-            "clients:client_name_api_v2", kwargs={"uuid": proto_client_individual.uuid}
-        )
-        == f"/clients/api/v2/client_name/{proto_client_individual.uuid}/"
+        reverse("clients:client_name_api_v2", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/api/v2/client_name/{client_individual.uuid}/"
     )
     assert (
-        resolve(
-            f"/clients/api/v2/client_name/{proto_client_individual.uuid}/"
-        ).view_name
+        resolve(f"/clients/api/v2/client_name/{client_individual.uuid}/").view_name
         == "clients:client_name_api_v2"
     )
 
@@ -185,32 +181,29 @@ def test_cash_instruction_list():
     )
 
 
-def test_cash_instruction_client_list(proto_client_individual):
+def test_cash_instruction_client_list(client_individual):
     assert (
         reverse(
             "clients:cash_instruction_client_list",
-            kwargs={"uuid": proto_client_individual.uuid},
+            kwargs={"uuid": client_individual.uuid},
         )
-        == f"/clients/cash_instructions/{proto_client_individual.uuid}/"
+        == f"/clients/cash_instructions/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/cash_instructions/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/cash_instructions/{client_individual.uuid}/").view_name
         == "clients:cash_instruction_client_list"
     )
 
 
-def test_cash_instruction_create(proto_client_individual):
+def test_cash_instruction_create(client_individual):
     assert (
         reverse(
-            "clients:cash_instruction_create",
-            kwargs={"uuid": proto_client_individual.uuid},
+            "clients:cash_instruction_create", kwargs={"uuid": client_individual.uuid},
         )
-        == f"/clients/cash_instruction/create/{proto_client_individual.uuid}/"
+        == f"/clients/cash_instruction/create/{client_individual.uuid}/"
     )
     assert (
-        resolve(
-            f"/clients/cash_instruction/create/{proto_client_individual.uuid}/"
-        ).view_name
+        resolve(f"/clients/cash_instruction/create/{client_individual.uuid}/").view_name
         == "clients:cash_instruction_create"
     )
 
@@ -231,43 +224,35 @@ def test_list():
     assert resolve("/clients/").view_name == "clients:list"
 
 
-def test_detail(proto_client_individual):
+def test_detail(client_individual):
     assert (
-        reverse("clients:detail", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/{proto_client_individual.uuid}/"
+        reverse("clients:detail", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/{client_individual.uuid}/"
     )
-    assert (
-        resolve(f"/clients/{proto_client_individual.uuid}/").view_name
-        == "clients:detail"
-    )
+    assert resolve(f"/clients/{client_individual.uuid}/").view_name == "clients:detail"
 
 
-def test_account_id_redirect(proto_client_individual):
+def test_account_id_redirect(client_individual):
     assert (
         reverse(
             "clients:account_id_redirect",
-            kwargs={
-                "account_id": proto_client_individual.account_id,
-                "view_name": "detail",
-            },
+            kwargs={"account_id": client_individual.account_id, "view_name": "detail"},
         )
-        == f"/clients/account_id/{proto_client_individual.account_id}/detail/"
+        == f"/clients/account_id/{client_individual.account_id}/detail/"
     )
     assert (
-        resolve(
-            f"/clients/account_id/{proto_client_individual.account_id}/detail/"
-        ).view_name
+        resolve(f"/clients/account_id/{client_individual.account_id}/detail/").view_name
         == "clients:account_id_redirect"
     )
 
 
-def test_update(proto_client_individual):
+def test_update(client_individual):
     assert (
-        reverse("clients:update", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/update/{proto_client_individual.uuid}/"
+        reverse("clients:update", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/update/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/update/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/update/{client_individual.uuid}/").view_name
         == "clients:update"
     )
 
@@ -285,28 +270,24 @@ def test_autocomplete():
     assert resolve("/clients/autocomplete/").view_name == "clients:autocomplete"
 
 
-def test_documents_detail(proto_client_individual):
+def test_documents_detail(client_individual):
     assert (
-        reverse(
-            "clients:documents_detail", kwargs={"uuid": proto_client_individual.uuid}
-        )
-        == f"/clients/documents/{proto_client_individual.uuid}/"
+        reverse("clients:documents_detail", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/documents/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/documents/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/documents/{client_individual.uuid}/").view_name
         == "clients:documents_detail"
     )
 
 
-def test_documents_update(proto_client_individual):
+def test_documents_update(client_individual):
     assert (
-        reverse(
-            "clients:documents_update", kwargs={"uuid": proto_client_individual.uuid}
-        )
-        == f"/clients/documents/update/{proto_client_individual.uuid}/"
+        reverse("clients:documents_update", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/documents/update/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/documents/update/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/documents/update/{client_individual.uuid}/").view_name
         == "clients:documents_update"
     )
 
@@ -321,16 +302,15 @@ def test_market_order_list():
     assert resolve(f"/clients/market_orders/").view_name == "clients:market_order_list"
 
 
-def test_market_order_client_list(proto_client_individual):
+def test_market_order_client_list(client_individual):
     assert (
         reverse(
-            "clients:market_order_client_list",
-            kwargs={"uuid": proto_client_individual.uuid},
+            "clients:market_order_client_list", kwargs={"uuid": client_individual.uuid},
         )
-        == f"/clients/market_orders/{proto_client_individual.uuid}/"
+        == f"/clients/market_orders/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/market_orders/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/market_orders/{client_individual.uuid}/").view_name
         == "clients:market_order_client_list"
     )
 
@@ -347,17 +327,13 @@ def test_market_order_detail():
     )
 
 
-def test_market_order_create(proto_client_individual):
+def test_market_order_create(client_individual):
     assert (
-        reverse(
-            "clients:market_order_create", kwargs={"uuid": proto_client_individual.uuid}
-        )
-        == f"/clients/market_order/create/{proto_client_individual.uuid}/"
+        reverse("clients:market_order_create", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/market_order/create/{client_individual.uuid}/"
     )
     assert (
-        resolve(
-            f"/clients/market_order/create/{proto_client_individual.uuid}/"
-        ).view_name
+        resolve(f"/clients/market_order/create/{client_individual.uuid}/").view_name
         == "clients:market_order_create"
     )
 
@@ -374,13 +350,13 @@ def test_market_order_update():
     )
 
 
-def test_workflow(proto_client_individual):
+def test_workflow(client_individual):
     assert (
-        reverse("clients:workflow", kwargs={"uuid": proto_client_individual.uuid})
-        == f"/clients/workflow/{proto_client_individual.uuid}/"
+        reverse("clients:workflow", kwargs={"uuid": client_individual.uuid})
+        == f"/clients/workflow/{client_individual.uuid}/"
     )
     assert (
-        resolve(f"/clients/workflow/{proto_client_individual.uuid}/").view_name
+        resolve(f"/clients/workflow/{client_individual.uuid}/").view_name
         == "clients:workflow"
     )
 

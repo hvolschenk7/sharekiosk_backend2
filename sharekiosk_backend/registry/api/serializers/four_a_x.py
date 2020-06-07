@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.db import connection
 from rest_framework import serializers
 
 from sharekiosk_backend.clients.models import Client
@@ -8,13 +9,100 @@ from sharekiosk_backend.registry.models import Account, Position, Transaction
 from sharekiosk_backend.core.api.serializers import (
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
+    DataProcessingSerializerMixin,
 )
 
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
 
+class BrokerSerializerMixin(DataProcessingSerializerMixin):
+    """
+    We rely on django-tenants to set the database schema dynamically depending on which Broker we are working with.
+    Since this implies that we do not need to store the Broker explicitly as a foreign key on any of the
+    broker-related models, we need to add some additional processing during serialization and de-serialization
+    in order to:
+
+        1. Validate that a Broker with the relevant registry ID exists in the database for incoming messages.
+
+        2. Ensure that external systems do not attempt to change the Broker that is assigned to existing model
+          instances. This should be done via a formal 'book over' process instead.
+
+        3. Inject the Broker registry ID in all outgoing messages.
+    """
+
+    # A 'broker' field should not be defined for any models that this mixin is used for. This variable allows us to
+    # re-use some of the field mapping functionality defined in `MappedFieldsSerializerMixin`.
+    broker_field_name = "broker"
+
+    def _get_mapped_field(self):
+        try:
+            return self.Meta.field_mappings[self.broker_field_name]
+        except (AttributeError, KeyError):
+            # No mapping defined - use broker field name as-is
+            return self.broker_field_name
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+        mapped_broker_field_name = self._get_mapped_field()
+
+        try:
+            if ret[mapped_broker_field_name] != connection.tenant.registry_id:
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker with registry ID '{ret[mapped_broker_field_name]}' does "
+                        f"not exist!"
+                    },
+                    code="broker_does_not_exist",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        else:
+            ret[self.broker_field_name] = connection.tenant.id
+
+        return super()._to_internal_value_pre(ret)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        mapped_broker_field_name = self._get_mapped_field()
+        try:
+            if (
+                self.instance
+                and connection.tenant.registry_id
+                != self.initial_data[mapped_broker_field_name]
+            ):
+                # Don't allow changing the Broker via serialization
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker registry ID '{self.initial_data[mapped_broker_field_name]}' "
+                        f"in message does not match ID '{connection.tenant.registry_id}' of the "
+                        f"active "
+                        f"database schema."
+                    },
+                    code="broker_mismatch",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        return attrs
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        # Inject the broker in the representation
+        ret[self._get_mapped_field()] = connection.tenant.registry_id
+
+        return ret
+
+
 class AccountSerializer4AX(
-    DeleteNoneSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    BrokerSerializerMixin,
+    DeleteNoneSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Serializer for converting account information received from the 4AX registry to the internal 'Account' model
@@ -34,6 +122,7 @@ class AccountSerializer4AX(
         )
 
         field_mappings = {
+            "broker": "firm_id",  # Used by BrokerSerializerMixin
             "client": "security_holder_id",
             "available": "available_cash",
             "locked": "locked_cash",
@@ -78,7 +167,7 @@ class AccountSerializer4AX(
             self.instance
             and self.instance.client.client_id != attrs["client"].client_id
         ):
-            # Don't allow changing the client that this Account is linked to
+            # Don't allow changing the Client that this Account is linked to
             raise DRFValidationError(
                 detail={
                     "client": f"client_id '{attrs['client'].client_id}' in message does not match client_id "
@@ -91,7 +180,10 @@ class AccountSerializer4AX(
 
 
 class PositionSerializer4AX(
-    DeleteNoneSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
+    BrokerSerializerMixin,
+    DeleteNoneSerializerMixin,
+    MappedFieldsSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Serializer for converting position information received from the 4AX registry to the internal 'Position' model
@@ -113,6 +205,7 @@ class PositionSerializer4AX(
         )
 
         field_mappings = {
+            "broker": "firm_id",  # Used by BrokerSerializerMixin
             "account": "account_id",
             "balance": "qty",
             "available": "available_qty",
@@ -154,7 +247,7 @@ class PositionSerializer4AX(
 
 
 class TransactionSerializer4AX(
-    MappedFieldsSerializerMixin, serializers.ModelSerializer
+    BrokerSerializerMixin, MappedFieldsSerializerMixin, serializers.ModelSerializer
 ):
     """
     Serializer for converting transaction information received from the 4AX registry to the internal 'Transaction' model
@@ -179,6 +272,7 @@ class TransactionSerializer4AX(
         )
 
         field_mappings = {
+            "broker": "firm_id",  # Used by BrokerSerializerMixin
             "account": "account_id",
             "registry_id": "id",
             "broker_rep_id": "trader_id",

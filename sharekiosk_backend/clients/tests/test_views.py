@@ -216,23 +216,23 @@ class TestCashInstructionClientListView:
         self,
         live_server,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
         new = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending = CashInstructionFactory.create(  # Pending instruction
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         processed = CashInstructionFactory.create(  # Processing instruction
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
@@ -272,23 +272,23 @@ class TestCashInstructionClientListView:
         self,
         live_server,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
         new = CashInstructionFactory.create(  # New instruction
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending = CashInstructionFactory.create(  # Pending instruction
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
         processed = CashInstructionFactory.create(  # Processing instruction
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
@@ -366,12 +366,11 @@ class TestCashInstructionClientListView:
         self, live_server, authenticated_browser, logged_in_user, request
     ):
         client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
+            juristic_person_individual__fica_compliant=True,
         )
-        account = AccountFactory.create(client=client)
-
         request.addfinalizer(client.delete)
-        request.addfinalizer(account.delete)
+        request.addfinalizer(client.account.delete)
 
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
@@ -417,24 +416,24 @@ class TestCashInstructionClientListView:
         self,
         live_server,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
         new = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         processed = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=Decimal(200.00),
             status=CashInstruction.STATUS_CHOICES.processed,
@@ -445,7 +444,7 @@ class TestCashInstructionClientListView:
         request.addfinalizer(processed.delete)
 
         admin_browser.get(
-            f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{client_individual_with_account_and_positions.uuid}/"
         )
 
         # 'Account' nav link is active
@@ -492,7 +491,7 @@ class TestCashInstructionClientListView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
 
@@ -509,13 +508,13 @@ class TestCashInstructionClientListView:
         )
 
         new = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
         pending = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
@@ -525,7 +524,7 @@ class TestCashInstructionClientListView:
         request.addfinalizer(pending.delete)
 
         authenticated_browser.get(
-            f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{client_individual_with_account_and_positions.uuid}/"
         )
 
         # 'Account' nav link is active
@@ -830,10 +829,10 @@ class TestClientView:
         test_view = ClientTest()
         assert test_view.client_type == "company"
 
-    def test_client_type_property_by_object(self, proto_client_individual):
+    def test_client_type_property_by_object(self, client_individual):
         class ClientTest(ClientView, View):
             kwargs = {}
-            object = proto_client_individual
+            object = client_individual
 
         test_view = ClientTest()
         assert test_view.client_type == "individual"
@@ -848,17 +847,15 @@ class TestClientView:
         test_view.kwargs["type"] = "individual"
         assert test_view.form_class == IndividualClientForm
 
-    def test_form_class_property_by_object(
-        self, proto_client_individual, proto_client_company
-    ):
+    def test_form_class_property_by_object(self, client_individual, client_company):
         class ClientTest(ClientView, View):
             kwargs = {}
-            object = proto_client_individual
+            object = client_individual
 
         test_view = ClientTest()
         assert test_view.form_class == IndividualClientForm
 
-        test_view.object = proto_client_company
+        test_view.object = client_company
         assert test_view.form_class == CompanyClientForm
 
     def test_get_context_data(self, rf):
@@ -1348,8 +1345,8 @@ class TestClientUpdateView:
 
 
 class TestDocumentView:
-    def test_get_doc_status_context(self, individual_client_with_docs):
-        context = DocumentView.get_doc_status_context(individual_client_with_docs)
+    def test_get_doc_status_context(self, client_individual_with_docs):
+        context = DocumentView.get_doc_status_context(client_individual_with_docs)
 
         assert context["has_docs"] is True
         assert context["outstanding_counter"] == 1
@@ -1411,10 +1408,10 @@ class TestDocumentDetailView:
         assert b"No documents uploaded yet" in response.content
 
     @pytest.mark.webtest
-    def test_ui_view(self, live_server, admin_browser, individual_client_with_docs):
+    def test_ui_view(self, live_server, admin_browser, client_individual_with_docs):
 
         admin_browser.get(
-            f"{live_server.url}/clients/documents/{individual_client_with_docs.uuid}/"
+            f"{live_server.url}/clients/documents/{client_individual_with_docs.uuid}/"
         )
 
         # Shows edit button
@@ -1640,7 +1637,7 @@ class TestMarketOrderDetailView:
         live_server,
         django_user_model,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
@@ -1648,7 +1645,7 @@ class TestMarketOrderDetailView:
             django_user_model, "is_broker_representative", return_value=True
         ):
             new_order = MarketOrderFactory.create(
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
@@ -1673,7 +1670,7 @@ class TestMarketOrderDetailView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
@@ -1690,7 +1687,7 @@ class TestMarketOrderDetailView:
         )
 
         new_order = MarketOrderFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
@@ -1756,7 +1753,7 @@ class TestMarketOrderClientListView:
         live_server,
         django_user_model,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
@@ -1764,17 +1761,17 @@ class TestMarketOrderClientListView:
             django_user_model, "is_broker_representative", return_value=True
         ):
             new = MarketOrderFactory.create(
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
             pending = MarketOrderFactory.create(  # Pending order
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
             processing = MarketOrderFactory.create(  # Processing order
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
@@ -1812,22 +1809,22 @@ class TestMarketOrderClientListView:
         self,
         live_server,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
         new = MarketOrderFactory.create(  # New order
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
         pending = MarketOrderFactory.create(  # Pending order
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
         processing = MarketOrderFactory.create(  # Processing order
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.submitted,
             quantity=Decimal(30),
         )
@@ -1907,12 +1904,11 @@ class TestMarketOrderClientListView:
         self, live_server, authenticated_browser, logged_in_user, request
     ):
         client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved
+            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
+            juristic_person_individual__fica_compliant=True,
         )
-        account = AccountFactory.create(client=client)
-
         request.addfinalizer(client.delete)
-        request.addfinalizer(account.delete)
+        request.addfinalizer(client.account.delete)
 
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
@@ -1959,7 +1955,7 @@ class TestMarketOrderClientListView:
         live_server,
         django_user_model,
         admin_browser,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
@@ -1967,17 +1963,17 @@ class TestMarketOrderClientListView:
             django_user_model, "is_broker_representative", return_value=True
         ):
             new = MarketOrderFactory.create(
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
             pending = MarketOrderFactory.create(
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
             processing = MarketOrderFactory.create(  # Processing order
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
@@ -1987,7 +1983,7 @@ class TestMarketOrderClientListView:
             request.addfinalizer(processing.delete)
 
             admin_browser.get(
-                f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
+                f"{live_server.url}/clients/market_orders/{client_individual_with_account_and_positions.uuid}/"
             )
 
             # 'Positions' nav link is active
@@ -2021,7 +2017,7 @@ class TestMarketOrderClientListView:
         live_server,
         authenticated_browser,
         logged_in_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
@@ -2039,12 +2035,12 @@ class TestMarketOrderClientListView:
         )
 
         new = MarketOrderFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
         pending = MarketOrderFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
@@ -2053,7 +2049,7 @@ class TestMarketOrderClientListView:
         request.addfinalizer(pending.delete)
 
         authenticated_browser.get(
-            f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
+            f"{live_server.url}/clients/market_orders/{client_individual_with_account_and_positions.uuid}/"
         )
 
         # 'Positions' nav link is active

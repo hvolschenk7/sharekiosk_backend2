@@ -22,12 +22,10 @@ from sharekiosk_backend.clients.tests.factories import (
     IdentifierTypeFixtureFactory,
     ClientGroupFixtureFactory,
     BankFixtureFactory,
+    IndividualClientFactory,
 )
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.tests.factories import (
-    AccountFactory,
-    PositionFactory,
-)
+from sharekiosk_backend.registry.tests.factories import PositionFactory
 from sharekiosk_backend.users import tasks as user_tasks
 
 from .users.tests.factories import UserFactory, get_test_password
@@ -455,22 +453,25 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 
 
 @pytest.fixture
-def individual_client_with_account_and_positions(db):
+def client_individual_with_account_and_positions(transactional_db):
     # A client with Account and Position entries assigned
     now = timezone.now()
 
-    account = AccountFactory.create(
-        available=Decimal(50.00),
-        locked=Decimal(50.00),
-        balance=Decimal(100.00),
-        last_update_time=now,
+    client = IndividualClientFactory.create(
+        juristic_person_individual__fica_compliant=True
     )
 
-    client = account.client
+    account = client.account
+    account.available = Decimal(50.00)
+    account.locked = Decimal(50.00)
+    account.balance = Decimal(100.00)
+    account.last_update_time = now
+    account.save()
+
     security = SecurityFactory.create()
 
     position = PositionFactory.create(
-        account=account,
+        account=client.account,
         available=Decimal(50.00),
         locked=Decimal(50.00),
         balance=Decimal(100.00),
@@ -484,4 +485,6 @@ def individual_client_with_account_and_positions(db):
     position.delete()
     security.delete()
     account.delete()
+    # TODO: Clean up individual with related model instances (e.g. address, bank details etc.)
+    # client.individual.delete()
     client.delete()

@@ -200,6 +200,8 @@ TENANT_APPS = (
     "sharekiosk_backend.comments",
     "sharekiosk_backend.registry",
     "sharekiosk_backend.fees",
+    # TODO: Make 'market' a tenant app as well?
+    # "sharekiosk_backend.market",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [

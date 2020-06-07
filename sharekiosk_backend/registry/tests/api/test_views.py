@@ -192,13 +192,13 @@ class TestAccountDetailAPIViewV2:
         assert result["data"]["registry"]["balance"] == "0.00"
 
     def test_get_retrieves_registry_account_and_unreconciled_backend_cash(
-        self, api_rf, api_user, individual_client_with_account_and_positions, request
+        self, api_rf, api_user, client_individual_with_account_and_positions, request
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         withdrawal = CashInstructionFactory.create(  # Add new un-reconciled withdrawal
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.new,
@@ -206,7 +206,7 @@ class TestAccountDetailAPIViewV2:
         request.addfinalizer(withdrawal.delete)
 
         deposit = CashInstructionFactory.create(  # Add pending un-reconciled deposit
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             amount=1000.00,
             status=CashInstruction.STATUS_CHOICES.pending,

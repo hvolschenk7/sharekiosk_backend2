@@ -85,10 +85,10 @@ class TestCancelClientOrderAPIViewV2:
 
     @pytest.mark.django_db
     def test_post_order_does_not_exist(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
         request = api_rf.post(f"/api/v2/orders/cancel/{uuid_}/", data={})
@@ -109,13 +109,13 @@ class TestCancelClientOrderAPIViewV2:
         self,
         api_rf,
         api_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
         with pytest.raises(SuspiciousOperation):
-            individual_client_with_account_and_positions.user = api_user
-            individual_client_with_account_and_positions.save()
+            client_individual_with_account_and_positions.user = api_user
+            client_individual_with_account_and_positions.save()
 
             order = MarketOrderFactory.create()
             request.addfinalizer(order.delete)
@@ -131,15 +131,15 @@ class TestCancelClientOrderAPIViewV2:
         self,
         api_rf,
         api_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         order = MarketOrderFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
         )
         request.addfinalizer(order.delete)
@@ -223,13 +223,17 @@ class TestCreateCashInstructionAPIViewV2:
 
     @pytest.mark.django_db
     def test_post_withdrawal_fails_if_amount_exceeds_cash_available(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self,
+        transactional_db,
+        api_rf,
+        api_user,
+        client_individual_with_account_and_positions,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         data = {
-            "account": individual_client_with_account_and_positions.account_id,
+            "account": client_individual_with_account_and_positions.account_id,
             "type": CashInstruction.TYPE_CHOICES.withdraw,
             "amount": "123.45",
         }
@@ -265,12 +269,12 @@ class TestCreateMarketOrderAPIViewV2:
         api_rf,
         api_user,
         fee_fixtures,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
         security = SecurityFactory.create()
         data = {
-            "account": individual_client_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account.id,
             "security": security.id,
             "price": "1.00",
             "quantity": "1",
@@ -288,7 +292,7 @@ class TestCreateMarketOrderAPIViewV2:
         assert response.status_code == 200
 
         order = MarketOrder.objects.get(
-            account_id=individual_client_with_account_and_positions.account.id
+            account_id=client_individual_with_account_and_positions.account.id
         )
         request.addfinalizer(order.delete)
 
@@ -296,7 +300,7 @@ class TestCreateMarketOrderAPIViewV2:
         assert result["success"] is True
 
         assert result["data"]["account"] == str(
-            individual_client_with_account_and_positions.account.id
+            client_individual_with_account_and_positions.account.id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
@@ -307,14 +311,14 @@ class TestCreateMarketOrderAPIViewV2:
         api_rf,
         api_user,
         fee_fixtures,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
     ):
         security = SecurityFactory.create()
         data = {
-            "account": individual_client_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account.id,
             "security": security.id,
             "price": utils.render_value(
-                individual_client_with_account_and_positions.cash_available_to_trade
+                client_individual_with_account_and_positions.cash_available_to_trade
                 + Decimal(1.00)
             ),
             "quantity": "100",
@@ -336,12 +340,12 @@ class TestCreateMarketOrderAPIViewV2:
         assert result["data"][0]["code"] == "insufficient_cash"
 
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        positions = individual_client_with_account_and_positions.positions[0]
+        positions = client_individual_with_account_and_positions.positions[0]
 
         data = {
-            "account": individual_client_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account.id,
             "security": positions.security_id,
             "price": "3.75",
             "quantity": utils.render_value(positions.available + Decimal(1.00)),
@@ -364,12 +368,12 @@ class TestCreateMarketOrderAPIViewV2:
 
     @pytest.mark.django_db
     def test_post_sell_fails_if_security_not_held(
-        self, api_rf, api_user, individual_client_with_account_and_positions, request
+        self, api_rf, api_user, client_individual_with_account_and_positions, request
     ):
         security = SecurityFactory.create()
         request.addfinalizer(security.delete)
         data = {
-            "account": individual_client_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account.id,
             "security": security.id,
             "price": "3.75",
             "quantity": "100",
@@ -624,10 +628,10 @@ class TestListClientOrdersAPIViewV2:
         api_rf,
         api_user,
         fee_fixtures,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         request = api_rf.post(
             "/api/v2/orders/", data={}, content_type="application/json"
@@ -649,14 +653,14 @@ class TestListClientOrdersAPIViewV2:
         api_rf,
         api_user,
         fee_fixtures,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         orders = MarketOrderFactory.create_batch(
-            3, account=individual_client_with_account_and_positions.account
+            3, account=client_individual_with_account_and_positions.account
         )
 
         for order in orders:
@@ -684,11 +688,11 @@ class TestListClientOrdersAPIViewV2:
         api_rf,
         api_user,
         fee_fixtures,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         request,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         now = timezone.now()
         transact_time = now + datetime.timedelta(seconds=1)
@@ -698,14 +702,14 @@ class TestListClientOrdersAPIViewV2:
         booked = MarketOrderFactory.create_batch(
             2,
             status=MarketOrder.STATUS_CHOICES.booked,
-            client=individual_client_with_account_and_positions,
+            client=client_individual_with_account_and_positions,
         )
         for instance in booked:
             request.addfinalizer(instance.delete)
 
         new = MarketOrderFactory.create(
             status=MarketOrder.STATUS_CHOICES.new,
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             transact_time=transact_time,
         )
         request.addfinalizer(new.delete)
@@ -1034,10 +1038,10 @@ class TestRetrieveClientOrderDetailViewV2:
 
     @pytest.mark.django_db
     def test_get_order_does_not_exist(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
         request = api_rf.get(f"/api/v2/orders/detail/{uuid_}/")
@@ -1056,17 +1060,17 @@ class TestRetrieveClientOrderDetailViewV2:
         self,
         api_rf,
         api_user,
-        individual_client_with_account_and_positions,
+        client_individual_with_account_and_positions,
         fee_fixtures,
         request,
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
-        positions = individual_client_with_account_and_positions.positions[0]
+        positions = client_individual_with_account_and_positions.positions[0]
         security = Security.objects.get(id=positions.security_id)
         order = MarketOrderFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             security=security,
         )
         request.addfinalizer(order.delete)
@@ -1132,10 +1136,10 @@ class TestClientPortfolioAPIViewV2:
 
     @pytest.mark.django_db
     def test_get_portfolio_holdings(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -1185,10 +1189,10 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
 
     @pytest.mark.django_db
     def test_get_portfolio_asset_allocation(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        individual_client_with_account_and_positions.user = api_user
-        individual_client_with_account_and_positions.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         request = api_rf.get("/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

@@ -210,13 +210,14 @@ class TestCashInstruction:
             instruction.status = status_choice
             instruction._validate_state_transition()
 
+    @pytest.mark.django_db
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
-        self, individual_client_with_account_and_positions
+        self, transactional_db, client_individual_with_account_and_positions
     ):
         with pytest.raises(ValidationError):
 
             instruction = CashInstructionFactory.build(
-                account=individual_client_with_account_and_positions.account,
+                account=client_individual_with_account_and_positions.account,
                 type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=Decimal(-101.00),
             )
@@ -288,17 +289,12 @@ class TestCashInstruction:
 
     @pytest.mark.django_db
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self,
-        individual_client_with_account_and_positions,
-        transactional_db,
-        broker,
-        worker,
-        request,
+        self, client_individual_with_account_and_positions, broker, worker, request,
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
-            account=individual_client_with_account_and_positions.account,
+            account=client_individual_with_account_and_positions.account,
             type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.new,
             amount=Decimal(10.00),
@@ -403,146 +399,136 @@ class TestIndividualModel:
 
     def test_clean_invalid_id(self):
         with pytest.raises(ValidationError):
-            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+            id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=proto_id_type,
-                identifier="7733175014085",
-                nationality="ZA",
+                identifier_type=id_type, identifier="7733175014085", nationality="ZA",
             )
 
             individual.clean()
 
     def test_check_identifier(self):
-        proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+        id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
         individual = Individual(
-            identifier_type=proto_id_type, identifier="7703175014085", nationality="ZA"
+            identifier_type=id_type, identifier="7703175014085", nationality="ZA"
         )
 
         individual._check_identifier()
 
     def test_check_identifier_too_short(self):
         with pytest.raises(ValidationError):
-            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+            id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=proto_id_type, identifier="123", nationality="ZA"
+                identifier_type=id_type, identifier="123", nationality="ZA"
             )
 
             individual._check_identifier()
 
     def test_check_identifier_invalid_date(self):
         with pytest.raises(ValidationError):
-            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+            id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=proto_id_type,
-                identifier="7713175014085",
-                nationality="ZA",
+                identifier_type=id_type, identifier="7713175014085", nationality="ZA",
             )
 
             individual._check_identifier()
 
     def test_check_identifier_invalid_number(self):
         with pytest.raises(ValidationError):
-            proto_id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
+            id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=proto_id_type,
-                identifier="7703175114085",
-                nationality="ZA",
+                identifier_type=id_type, identifier="7703175114085", nationality="ZA",
             )
 
             individual._check_identifier()
 
     def test_prefix_deceased(self):
-        proto_individual = IndividualFactory.build()
-        assert proto_individual.is_deceased is False
-        assert proto_individual.name_prefix == ""
+        individual = IndividualFactory.build()
+        assert individual.is_deceased is False
+        assert individual.name_prefix == ""
 
-        proto_individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
+        individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
 
-        assert proto_individual.is_deceased is True
-        assert proto_individual.name_prefix.lower().startswith("estate late")
+        assert individual.is_deceased is True
+        assert individual.name_prefix.lower().startswith("estate late")
 
     def test_prefix_insolvent(self):
-        proto_individual = IndividualFactory.build()
-        assert proto_individual.is_insolvent is False
-        assert proto_individual.name_prefix == ""
+        individual = IndividualFactory.build()
+        assert individual.is_insolvent is False
+        assert individual.name_prefix == ""
 
-        proto_individual.date_of_insolvency = datetime.strftime(
-            timezone.now(), "%Y-%m-%d"
-        )
+        individual.date_of_insolvency = datetime.strftime(timezone.now(), "%Y-%m-%d")
 
-        assert proto_individual.is_insolvent is True
-        assert proto_individual.name_prefix.lower().startswith("insolvent estate")
+        assert individual.is_insolvent is True
+        assert individual.name_prefix.lower().startswith("insolvent estate")
 
     def test_prefix_all(self):
-        proto_individual = IndividualFactory.build()
+        individual = IndividualFactory.build()
 
-        proto_individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
-        proto_individual.date_of_insolvency = datetime.strftime(
-            timezone.now(), "%Y-%m-%d"
-        )
+        individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
+        individual.date_of_insolvency = datetime.strftime(timezone.now(), "%Y-%m-%d")
 
         assert (
-            "estate late" in proto_individual.name_prefix.lower()
-            and "insolvent estate" in proto_individual.name_prefix.lower()
+            "estate late" in individual.name_prefix.lower()
+            and "insolvent estate" in individual.name_prefix.lower()
         )
 
 
 class TestJuristicPersonModel:
-    def test_get_documents_by_status(self, individual_client_with_docs):
+    def test_get_documents_by_status(self, client_individual_with_docs):
         assert (
-            len(individual_client_with_docs.juristic_person.get_documents_by_status([]))
+            len(client_individual_with_docs.juristic_person.get_documents_by_status([]))
             == 2
         )
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_documents_by_status(
+                client_individual_with_docs.juristic_person.get_documents_by_status(
                     [Document.STATUS_CHOICES.N]
                 )
             )
             == 1
         )
 
-    def test_get_outstanding_document_types_required(self, individual_client_with_docs):
+    def test_get_outstanding_document_types_required(self, client_individual_with_docs):
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 1
         )
 
     def test_get_outstanding_document_types_ignores_rejected_docs(
-        self, individual_client_with_docs
+        self, client_individual_with_docs
     ):
-        doc = individual_client_with_docs.juristic_person.documents.first()
+        doc = client_individual_with_docs.juristic_person.documents.first()
         doc.status = Document.STATUS_CHOICES.R
         doc.save()
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 2
         )
 
-    def test_get_outstanding_document_types_optional(self, individual_client_with_docs):
+    def test_get_outstanding_document_types_optional(self, client_individual_with_docs):
         bank_doc = DocumentType.objects.get(type="Bank account")
         bank_doc.required = False
         bank_doc.save()
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 0
         )
 
     def test_get_outstanding_document_types_filter_no_match(
-        self, individual_client_with_docs
+        self, client_individual_with_docs
     ):
         DocumentTypeFactory.create(
             type="Executor letter",
@@ -553,13 +539,13 @@ class TestJuristicPersonModel:
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 1
         )
 
     def test_get_outstanding_document_types_filter_not_none(
-        self, individual_client_with_docs
+        self, client_individual_with_docs
     ):
         DocumentTypeFactory.create(
             type="Executor letter",
@@ -567,20 +553,20 @@ class TestJuristicPersonModel:
             juristic_person_type="",
             filter_string="date_of_death",
         )
-        individual_client_with_docs.juristic_person_individual.date_of_death = (
+        client_individual_with_docs.juristic_person_individual.date_of_death = (
             timezone.now()
         )
-        individual_client_with_docs.juristic_person_individual.save()
+        client_individual_with_docs.juristic_person_individual.save()
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 2
         )
 
     def test_get_outstanding_document_types_filter_equals_value(
-        self, individual_client_with_docs
+        self, client_individual_with_docs
     ):
         DocumentTypeFactory.create(
             type="Foreign co. docs",
@@ -588,45 +574,42 @@ class TestJuristicPersonModel:
             juristic_person_type="",
             filter_string="resident_status=N",
         )
-        individual_client_with_docs.juristic_person_individual.save()
+        client_individual_with_docs.juristic_person_individual.save()
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 1
         )
 
-        individual_client_with_docs.juristic_person_individual.resident_status = "N"
-        individual_client_with_docs.juristic_person_individual.save()
+        client_individual_with_docs.juristic_person_individual.resident_status = "N"
+        client_individual_with_docs.juristic_person_individual.save()
 
         assert (
             len(
-                individual_client_with_docs.juristic_person.get_outstanding_document_types()
+                client_individual_with_docs.juristic_person.get_outstanding_document_types()
             )
             == 2
         )
 
 
 class TestJuristicPersonMixin:
-    def test_type_individual(self, proto_client_individual):
-        assert (
-            proto_client_individual.type
-            == Individual._meta.verbose_name.title().lower()
-        )
+    def test_type_individual(self, client_individual):
+        assert client_individual.type == Individual._meta.verbose_name.title().lower()
 
-    def test_type_company(self, proto_client_company):
-        assert proto_client_company.type == Company._meta.verbose_name.title().lower()
+    def test_type_company(self, client_company):
+        assert client_company.type == Company._meta.verbose_name.title().lower()
 
-    def test_type_trust(self, proto_client_trust):
-        assert proto_client_trust.type == Trust._meta.verbose_name.title().lower()
+    def test_type_trust(self, client_trust):
+        assert client_trust.type == Trust._meta.verbose_name.title().lower()
 
-    def test_type_invalid(self, proto_client_individual):
+    def test_type_invalid(self, client_individual):
         with pytest.raises(ValidationError):
-            proto_client_individual.juristic_person_individual = None
-            proto_client_individual.juristic_person_company = None
+            client_individual.juristic_person_individual = None
+            client_individual.juristic_person_company = None
 
-            proto_client_individual.type
+            client_individual.type
 
     def test_get_configured_person_types(self):
         configured_types = JuristicPersonMixin.get_configured_person_types()
@@ -641,83 +624,78 @@ class TestJuristicPersonMixin:
             configured_types
         )
 
-    def test_juristic_person(
-        self, proto_client_company, proto_client_individual, proto_client_trust
-    ):
+    def test_juristic_person(self, client_company, client_individual, client_trust):
         assert (
-            proto_client_company.juristic_person.get_full_name()
-            == proto_client_company.juristic_person_company.get_full_name()
+            client_company.juristic_person.get_full_name()
+            == client_company.juristic_person_company.get_full_name()
         )
 
         assert (
-            proto_client_individual.juristic_person.get_full_name()
-            == proto_client_individual.juristic_person_individual.get_full_name()
+            client_individual.juristic_person.get_full_name()
+            == client_individual.juristic_person_individual.get_full_name()
         )
 
         assert (
-            proto_client_trust.juristic_person.get_full_name()
-            == proto_client_trust.juristic_person_trust.get_full_name()
+            client_trust.juristic_person.get_full_name()
+            == client_trust.juristic_person_trust.get_full_name()
         )
 
-    def test_juristic_person_none_raises_exception(self, proto_client_individual):
+    def test_juristic_person_none_raises_exception(self, client_individual):
         with pytest.raises(ValidationError):
-            proto_client_individual.juristic_person_individual = None
+            client_individual.juristic_person_individual = None
 
-            proto_client_individual.juristic_person
+            client_individual.juristic_person
 
-    def test_juristic_person_setter_individual(self, proto_client_individual):
-        proto_client_individual.juristic_person = None
-        proto_new_person = IndividualFactory.create()
+    def test_juristic_person_setter_individual(self, client_individual):
+        client_individual.juristic_person = None
+        new_person = IndividualFactory.create()
 
-        proto_client_individual.juristic_person = proto_new_person
+        client_individual.juristic_person = new_person
         assert (
-            proto_client_individual.juristic_person.get_full_name()
-            == proto_new_person.get_full_name()
+            client_individual.juristic_person.get_full_name()
+            == new_person.get_full_name()
         )
 
-        assert proto_client_individual.type == "individual"
+        assert client_individual.type == "individual"
 
-    def test_juristic_person_setter_company(self, proto_client_company):
-        proto_client_company.juristic_person = None
-        proto_new_company = CompanyFactory.create()
+    def test_juristic_person_setter_company(self, client_company):
+        client_company.juristic_person = None
+        new_company = CompanyFactory.create()
 
-        proto_client_company.juristic_person = proto_new_company
+        client_company.juristic_person = new_company
         assert (
-            proto_client_company.juristic_person.get_full_name()
-            == proto_new_company.get_full_name()
+            client_company.juristic_person.get_full_name()
+            == new_company.get_full_name()
         )
 
-        assert proto_client_company.type == "company"
+        assert client_company.type == "company"
 
-    def test_juristic_person_setter_trust(self, proto_client_trust):
-        proto_client_trust.juristic_person = None
-        proto_new_trust = TrustFactory.create()
+    def test_juristic_person_setter_trust(self, client_trust):
+        client_trust.juristic_person = None
+        new_trust = TrustFactory.create()
 
-        proto_client_trust.juristic_person = proto_new_trust
-        assert (
-            proto_client_trust.juristic_person.get_full_name()
-            == proto_new_trust.get_full_name()
-        )
+        client_trust.juristic_person = new_trust
+        assert client_trust.juristic_person.get_full_name() == new_trust.get_full_name()
 
-        assert proto_client_trust.type == "trust"
+        assert client_trust.type == "trust"
 
-    def test_juristic_person_setter_invalid(self, proto_client_individual):
+    def test_juristic_person_setter_invalid(self, client_individual):
         with pytest.raises(ValidationError):
-            proto_client_individual.juristic_person = ""
+            client_individual.juristic_person = ""
 
-    def test_juristic_person_setter_none(self, proto_client_individual):
+    def test_juristic_person_setter_none(self, client_individual):
         with pytest.raises(ValidationError):
-            assert proto_client_individual.juristic_person is not None
-            proto_client_individual.juristic_person = None
-            proto_client_individual.juristic_person
+            assert client_individual.juristic_person is not None
+            client_individual.juristic_person = None
+            client_individual.juristic_person
 
-    def test_is_individual(self, proto_client_individual):
-        assert proto_client_individual.is_individual
-        assert not proto_client_individual.is_company
+    def test_is_individual(self, client_individual):
+        assert client_individual.is_individual
+        assert not client_individual.is_company
 
-    def test_is_company(self, proto_client_company):
-        assert not proto_client_company.is_individual
-        assert proto_client_company.is_company
+    def test_is_company(self, client_company):
+        assert not client_company.is_individual
+        assert client_company.is_company
 
 
 class TestCompanyModel:
@@ -749,51 +727,48 @@ class TestCompanyModel:
 
 
 class TestClientModel:
-    def test_client_get_absolute_url(self, proto_client_individual):
+    def test_client_get_absolute_url(self, client_individual):
         assert (
-            proto_client_individual.get_absolute_url()
-            == f"/clients/{proto_client_individual.uuid}/"
+            client_individual.get_absolute_url()
+            == f"/clients/{client_individual.uuid}/"
         )
 
-    def test_get_short_name_individual(self, proto_client_individual):
+    def test_get_short_name_individual(self, client_individual):
         assert (
-            proto_client_individual.get_short_name()
-            == proto_client_individual.juristic_person_individual.contact.first_name
+            client_individual.get_short_name()
+            == client_individual.juristic_person_individual.contact.first_name
         )
 
-    def test_get_short_name_company(self, proto_client_company):
+    def test_get_short_name_company(self, client_company):
 
         assert (
-            proto_client_company.get_short_name()
-            == proto_client_company.juristic_person_company.name
+            client_company.get_short_name()
+            == client_company.juristic_person_company.name
         )
 
-    def test_get_short_name_trust(self, proto_client_trust):
+    def test_get_short_name_trust(self, client_trust):
 
         assert (
-            proto_client_trust.get_short_name()
-            == f"{proto_client_trust.juristic_person_trust.name} Trust"
+            client_trust.get_short_name()
+            == f"{client_trust.juristic_person_trust.name} Trust"
         )
 
-    def test_get_full_name_individual(self, proto_client_individual):
+    def test_get_full_name_individual(self, client_individual):
         assert (
-            proto_client_individual.get_full_name()
-            == proto_client_individual.juristic_person_individual.get_full_name()
+            client_individual.get_full_name()
+            == client_individual.juristic_person_individual.get_full_name()
         )
 
     def test_get_full_name_company(self,):
-        proto_client_company = CompanyClientFactory.build()
+        client_company = CompanyClientFactory.build()
         assert (
-            proto_client_company.get_full_name()
-            == proto_client_company.juristic_person_company.name
+            client_company.get_full_name()
+            == client_company.juristic_person_company.name
         )
 
     def test_get_full_name_trust(self,):
-        proto_client_trust = CompanyClientFactory.build()
-        assert (
-            proto_client_trust.get_full_name()
-            == proto_client_trust.juristic_person_company.name
-        )
+        client_trust = CompanyClientFactory.build()
+        assert client_trust.get_full_name() == client_trust.juristic_person_company.name
 
     def test_string_representation(self):
         account = AccountFactory.create()
@@ -803,116 +778,116 @@ class TestClientModel:
         )
 
     def test_string_representation_fallback(self):
-        proto_client_individual = IndividualClientFactory.create()
-        proto_client_individual.juristic_person_individual.contact.first_name = None
-        proto_client_individual.juristic_person_individual.contact.last_name = None
+        client_individual = IndividualClientFactory.create()
+        client_individual.juristic_person_individual.contact.first_name = None
+        client_individual.juristic_person_individual.contact.last_name = None
 
         assert (
-            str(proto_client_individual)
+            str(client_individual)
             == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
     def test_string_representation_fallback_not_saved(self):
-        proto_client_individual = IndividualClientFactory.build()
-        proto_client_individual.juristic_person_individual.contact.first_name = None
-        proto_client_individual.juristic_person_individual.contact.last_name = None
+        client_individual = IndividualClientFactory.build()
+        client_individual.juristic_person_individual.contact.first_name = None
+        client_individual.juristic_person_individual.contact.last_name = None
 
         assert (
-            str(proto_client_individual)
+            str(client_individual)
             == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
-    def test_get_absolute_url(self, proto_client_individual):
+    def test_get_absolute_url(self, client_individual):
         assert (
-            proto_client_individual.get_absolute_url()
-            == f"/clients/{proto_client_individual.uuid}/"
+            client_individual.get_absolute_url()
+            == f"/clients/{client_individual.uuid}/"
         )
 
-    def test_save_checks_juristic_person_is_set(self, proto_client_individual):
+    def test_save_checks_juristic_person_is_set(self, client_individual):
         with pytest.raises(ValidationError):
-            proto_client_individual.juristic_person = None
+            client_individual.juristic_person = None
 
-            proto_client_individual.save()
+            client_individual.save()
 
     def test_save_checks_dividend_withholding_tax_individual(self):
-        proto_client_individual = IndividualClientFactory.create()
-        proto_client_individual.dwt_exemption_code = ""
-        proto_client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
+        client_individual = IndividualClientFactory.create()
+        client_individual.dwt_exemption_code = ""
+        client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
-        proto_client_individual.save()
+        client_individual.save()
 
     def test_save_checks_dividend_withholding_tax_individual_invalid_code(
-        self, proto_client_individual
+        self, client_individual
     ):
         with pytest.raises(ValidationError):
-            proto_client_individual.dwt_exemption_code = "64F(a)"
-            proto_client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
+            client_individual.dwt_exemption_code = "64F(a)"
+            client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
-            proto_client_individual.save()
+            client_individual.save()
 
     def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(
-        self, proto_client_individual
+        self, client_individual
     ):
         with pytest.raises(ValidationError):
-            proto_client_individual.dwt_exemption_code = ""
-            proto_client_individual.dwt_percentage = 0
+            client_individual.dwt_exemption_code = ""
+            client_individual.dwt_percentage = 0
 
-            proto_client_individual.save()
+            client_individual.save()
 
     def test_save_checks_dividend_withholding_tax_company(self):
-        proto_client_company = CompanyClientFactory.create()
-        proto_client_company.dwt_exemption_code = "64F(a)"
-        proto_client_company.dwt_percentage = 0
+        client_company = CompanyClientFactory.create()
+        client_company.dwt_exemption_code = "64F(a)"
+        client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+        client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_no_code(self):
-        proto_client_company = CompanyClientFactory.create()
-        proto_client_company.dwt_percentage = 0
+        client_company = CompanyClientFactory.create()
+        client_company.dwt_percentage = 0
 
-        proto_client_company.save()
+        client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_empty_code(self):
         with pytest.raises(ValidationError):
-            proto_client_company = CompanyClientFactory.create()
-            proto_client_company.dwt_exemption_code = ""
-            proto_client_company.dwt_percentage = 0
+            client_company = CompanyClientFactory.create()
+            client_company.dwt_exemption_code = ""
+            client_company.dwt_percentage = 0
 
-            proto_client_company.save()
+            client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_wrong_code(
-        self, proto_client_company
+        self, client_company
     ):
         with pytest.raises(ValidationError):
-            proto_client_company.dwt_exemption_code = "123"
-            proto_client_company.dwt_percentage = 0
+            client_company.dwt_exemption_code = "123"
+            client_company.dwt_percentage = 0
 
-            proto_client_company.save()
+            client_company.save()
 
     def test_save_checks_dividend_withholding_tax_company_percentage_not_0(
-        self, proto_client_company
+        self, client_company
     ):
         with pytest.raises(ValidationError):
-            proto_client_company.dwt_exemption_code = "64F(a)"
-            proto_client_company.dwt_percentage = 20
+            client_company.dwt_exemption_code = "64F(a)"
+            client_company.dwt_percentage = 20
 
-            proto_client_company.save()
+            client_company.save()
 
     def test_new_client_registration_updates_user_info(self, transactional_db):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory.create(first_name="", last_name="")
-        proto_client_individual = IndividualClientFactory.create(
+        client_individual = IndividualClientFactory.create(
             user=new_user, channel=Client.CHANNEL_CHOICES.W
         )
 
         assert (
-            proto_client_individual.user.first_name
-            == proto_client_individual.juristic_person.contact.first_name
+            client_individual.user.first_name
+            == client_individual.juristic_person.contact.first_name
         )
         assert (
-            proto_client_individual.user.last_name
-            == proto_client_individual.juristic_person.contact.last_name
+            client_individual.user.last_name
+            == client_individual.juristic_person.contact.last_name
         )
 
         group.delete()
@@ -968,66 +943,41 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        individual_client = IndividualClientFactory.create(
-            juristic_person_individual=IndividualFactory.create(fica_compliant=True)
+        client_individual = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
         )
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
+        client_individual.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
         # Make test independent of time at which it is run
         with mock.patch(
             "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
         ):
-            individual_client.save()
+            client_individual.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
 
         assert "account has been activated!" in mail.outbox[0].subject
 
-    def test_client_activation_via_fica_compliance_sends_account_activation_email(
-        self, transactional_db, broker, worker
-    ):
-        broker.join(user_tasks.send_mail.queue_name)
-
-        # Make test independent of time at which it is run
-        with mock.patch(
-            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
-        ):
-            individual_client = IndividualClientFactory.create(
-                registry_status=Client.REGISTRY_STATUS_CHOICES.approved
-            )
-
-            worker.join()
-            mail.outbox.clear()  # Ignore account activation emails on test initialization
-
-            individual_client.juristic_person.fica_compliant = True
-            individual_client.juristic_person.save()
-
-            individual_client.save()
-
-            worker.join()
-
-            assert "account has been activated!" in mail.outbox[0].subject
-
     def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
         self, transactional_db, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
-        individual_client = IndividualClientFactory.create()
+        client_individual = IndividualClientFactory.create()
 
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        individual_client.juristic_person.fica_compliant = True
-        individual_client.juristic_person.save()
+        client_individual.juristic_person.fica_compliant = True
+        client_individual.juristic_person.save()
 
-        individual_client.save()
+        client_individual.save()
 
-        individual_client.juristic_person.save()  # Simulate another update + save
-        individual_client.save()
+        client_individual.juristic_person.save()  # Simulate another update + save
+        client_individual.save()
 
         worker.join()
 
@@ -1038,8 +988,8 @@ class TestClientModel:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        individual_client = IndividualClientFactory.create(
-            juristic_person_individual=IndividualFactory.create(fica_compliant=True),
+        client_individual = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
 
@@ -1053,19 +1003,19 @@ class TestClientModel:
         worker.join()
         mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-        individual_client.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
+        client_individual.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
 
         # Make test independent of time at which it is run
         with mock.patch(
             "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
         ):
-            individual_client.save()
+            client_individual.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
 
         assert (
-            f"New registry account approval: {individual_client.get_full_name()}"
+            f"New registry account approval: {client_individual.get_full_name()}"
             in mail.outbox[1].subject
         )
 
@@ -1080,17 +1030,15 @@ class TestClientModel:
         with mock.patch(
             "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
         ):
-            individual_client = IndividualClientFactory.create(
-                juristic_person_individual=IndividualFactory.create(
-                    fica_compliant=True
-                ),
+            client_individual = IndividualClientFactory.create(
+                juristic_person_individual__fica_compliant=True,
                 registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
             )
 
             worker.join()
             mail.outbox.clear()  # Ignore account activation emails on test initialization
 
-            individual_client.save()  # Simulate another save of existing account.
+            client_individual.save()  # Simulate another save of existing account.
 
             broker.join(user_tasks.send_mail.queue_name)
             worker.join()
@@ -1098,45 +1046,45 @@ class TestClientModel:
             assert len(mail.outbox) == 0
 
     def test_has_been_synced_not_modified_returns_true(self):
-        proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
-        assert proto_client_company.registry_sync_time is None
-        assert proto_client_company.has_been_synced is False
+        client_company = CompanyClientFactory.create(registry_sync_active=True)
+        assert client_company.registry_sync_time is None
+        assert client_company.has_been_synced is False
 
         sync_timestamp = timezone.now()
-        proto_client_company.registry_sync_time = sync_timestamp
-        proto_client_company.save(update_fields=["registry_sync_time"])
+        client_company.registry_sync_time = sync_timestamp
+        client_company.save(update_fields=["registry_sync_time"])
 
         # Get fresh instance to reset cached property
-        proto_client_company = Client.objects.get(id=proto_client_company.id)
+        client_company = Client.objects.get(id=client_company.id)
 
-        assert proto_client_company.has_been_synced is True
+        assert client_company.has_been_synced is True
 
     def test_has_been_synced_self_modified_returns_false(self):
         sync_timestamp = timezone.now()
-        proto_client_company = CompanyClientFactory.create(
+        client_company = CompanyClientFactory.create(
             registry_sync_active=True, registry_sync_time=sync_timestamp
         )
 
-        proto_client_company.registration_number = "123"
-        proto_client_company.save()
-        proto_client_company.refresh_from_db()
+        client_company.registration_number = "123"
+        client_company.save()
+        client_company.refresh_from_db()
 
-        assert proto_client_company.has_been_synced is False
+        assert client_company.has_been_synced is False
 
     def test_has_been_synced_related_modified(self):
-        proto_client_company = CompanyClientFactory.create(registry_sync_active=True)
-        proto_client_company.registry_sync_time = proto_client_company.modified
-        proto_client_company.save(update_fields=["registry_sync_time"])
+        client_company = CompanyClientFactory.create(registry_sync_active=True)
+        client_company.registry_sync_time = client_company.modified
+        client_company.save(update_fields=["registry_sync_time"])
 
-        assert proto_client_company.has_been_synced is True
+        assert client_company.has_been_synced is True
 
-        contact = proto_client_company.juristic_person.contact
+        contact = client_company.juristic_person.contact
         contact.cell_phone = "+27 83 123 4566"
         contact.save()
 
         # Get fresh instance to reset cached property
-        proto_client_company = Client.objects.get(id=proto_client_company.id)
-        assert proto_client_company.has_been_synced is False
+        client_company = Client.objects.get(id=client_company.id)
+        assert client_company.has_been_synced is False
 
     @pytest.mark.django_db
     def test_cash_balance_returns_correct_amount(self):
@@ -1346,42 +1294,35 @@ class TestClientModel:
 
 class TestDocumentTypeModel:
     def test_string_representation_no_client_type(self):
-        proto_doc_type = DocumentTypeFactory.create(
-            juristic_person_type="", required=False
-        )
+        doc_type = DocumentTypeFactory.create(juristic_person_type="", required=False)
 
-        assert str(proto_doc_type) == proto_doc_type.type
+        assert str(doc_type) == doc_type.type
 
     def test_string_representation(self):
-        proto_doc_type = DocumentTypeFactory.create(required=False)
+        doc_type = DocumentTypeFactory.create(required=False)
         juristic_person_type = ContentType.objects.get_for_model(Individual)
-        proto_doc_type.juristic_person_type.set([juristic_person_type])
+        doc_type.juristic_person_type.set([juristic_person_type])
 
-        assert str(proto_doc_type) == f"{proto_doc_type.type} ({juristic_person_type})"
+        assert str(doc_type) == f"{doc_type.type} ({juristic_person_type})"
 
     def test_string_representation_with_filter(self):
-        proto_doc_type = DocumentTypeFactory.create(
+        doc_type = DocumentTypeFactory.create(
             juristic_person_type="", required=False, filter_string="date_of_death"
         )
         juristic_person_type = ContentType.objects.get_for_model(Individual)
-        proto_doc_type.juristic_person_type.set([juristic_person_type])
+        doc_type.juristic_person_type.set([juristic_person_type])
 
         assert (
-            str(proto_doc_type)
-            == f"{proto_doc_type.type} ({juristic_person_type} if date_of_death)"
+            str(doc_type)
+            == f"{doc_type.type} ({juristic_person_type} if date_of_death)"
         )
 
     def test_string_representation_required(self):
-        proto_doc_type = DocumentTypeFactory.create(
-            juristic_person_type="", required=True
-        )
+        doc_type = DocumentTypeFactory.create(juristic_person_type="", required=True)
         juristic_person_type = ContentType.objects.get_for_model(Individual)
-        proto_doc_type.juristic_person_type.set([juristic_person_type])
+        doc_type.juristic_person_type.set([juristic_person_type])
 
-        assert (
-            str(proto_doc_type)
-            == f"{proto_doc_type.type} (required) ({juristic_person_type})"
-        )
+        assert str(doc_type) == f"{doc_type.type} (required) ({juristic_person_type})"
 
 
 class TestDocumentModel:
@@ -1405,13 +1346,11 @@ class TestIdentifierType:
         assert str(id_type) == f"{id_type.type} (default)"
 
     def test_save_sets_new_default(self):
-        proto_new_default = IdentifierTypeFactory.build(
-            type="New ID type", default=True
-        )
-        proto_new_default.save()
+        new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
+        new_default.save()
 
         db_id = IdentifierType.objects.get(default=True)
-        assert db_id.id == proto_new_default.id
+        assert db_id.id == new_default.id
 
         db_id.delete()
 
@@ -1428,13 +1367,11 @@ class TestIdentifierType:
             type="Current ID type", default=False
         )
 
-        proto_new_default = IdentifierTypeFactory.build(
-            type="New ID type", default=True
-        )
-        proto_new_default.save()
+        new_default = IdentifierTypeFactory.build(type="New ID type", default=True)
+        new_default.save()
 
         db_id = IdentifierType.objects.get(default=True)
-        assert db_id.id == proto_new_default.id
+        assert db_id.id == new_default.id
 
         db_id.delete()
         current_default.default = True
@@ -1551,11 +1488,11 @@ class TestMarketOrder:
 
     def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         with pytest.raises(ValidationError):
-            proto_client_company = CompanyClientFactory.create()
+            client_company = CompanyClientFactory.create()
             security = SecurityFactory.create()
 
             order = MarketOrderFactory.create(
-                client=proto_client_company,
+                client=client_company,
                 security=security,
                 side=MarketOrder.SIDE_CHOICES.sell,
                 quantity=50,
@@ -1618,9 +1555,9 @@ class TestMarketOrder:
 
 class TestTrustModel:
     def test_get_short_name_adds_suffix(self):
-        proto_trust = TrustFactory.build(name="ACME")
-        assert proto_trust.get_short_name().endswith("Trust")
+        trust = TrustFactory.build(name="ACME")
+        assert trust.get_short_name().endswith("Trust")
 
     def test_get_full_name_adds_suffix(self):
-        proto_trust = TrustFactory.build(name="ACME")
-        assert proto_trust.get_short_name().endswith("Trust")
+        trust = TrustFactory.build(name="ACME")
+        assert trust.get_short_name().endswith("Trust")

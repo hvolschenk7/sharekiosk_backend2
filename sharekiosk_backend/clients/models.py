@@ -3,6 +3,7 @@ import decimal
 import re
 import datetime
 from decimal import Decimal
+from functools import partial
 
 import shortuuid
 from allauth.account.adapter import get_adapter
@@ -1534,68 +1535,102 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             update_fields=update_fields,
         )
 
+        post_save_activities = []
+
         # Post save: send notification emails
         if is_new_client is True:
             # Email to confirm email address
-            self._send_confirmation_email()
+            post_save_activities.append(self._send_confirmation_email)
             if not is_registered_via_portal:
                 # Send initial passwords to all clients that we registered on the backend
-                self._send_initial_password()
+                post_save_activities.append(self._send_initial_password)
 
             # Let team know that a new client has registered via the portal
-            self._send_team_new_account_notification()
+            post_save_activities.append(self._send_team_new_account_notification)
 
-        is_new_activation = (
-            self.user.is_active is True
-            and self.juristic_person.fica_compliant is True
-            and self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
-            and (
-                self.change_tracker.has_changed("registry_status") is True
-                or self.juristic_person.fica_changed is True
-            )
+        is_new_fica = (
+            self.juristic_person.fica_compliant is True
+            and self.juristic_person.fica_changed is True
         )
 
-        if is_new_activation is True:
-            # Account just activated!
-            self._send_account_activation_email()
+        if is_new_fica or self.juristic_person.fica_compliant and not self.account:
+            # Create an Account for Clients that have just been FICA'd.
+            # Also check existing Clients that are FICA'd but do not have accounts yet
+            post_save_activities.insert(0, self._initialize_account)
 
         is_new_approval = (
             self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
             and self.change_tracker.has_changed("registry_status")
         )
 
-        if is_new_approval is True:
-            # Account just approved!
-            from sharekiosk_backend.registry import tasks as registry_tasks
-
-            broker = db_connection.tenant
-            actor_kwargs = {
-                "broker_ids": [broker.registry_id],
-                "account_ids": [self.account.id],
-            }
-
-            # Chain actors together, running them in a predictable sequence.
-            pipe = pipeline(
-                [
-                    registry_tasks.get_accounts.message_with_options(
-                        pipe_ignore=True, kwargs=actor_kwargs,
-                    ),
-                    registry_tasks.get_positions.send_with_options(
-                        pipe_ignore=True, kwargs=actor_kwargs,
-                    ),
-                    registry_tasks.get_transactions.message_with_options(
-                        pipe_ignore=True, kwargs=actor_kwargs,
-                    ),
-                ]
+        is_new_activation = self.user.is_active is True and (
+            (
+                self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
+                and is_new_fica
             )
+            or (self.juristic_person.fica_compliant is True and is_new_approval)
+        )
 
-            pipe.run(delay=utils.delay_to_market_hours())
+        if is_new_activation:
+            # Account just activated!
+            post_save_activities.append(self._send_account_activation_email)
 
-            self._send_team_registry_approved_notification()
+        if is_new_approval:
+            # Account just approved!
+            post_save_activities.append(self._send_team_registry_approved_notification)
+            post_save_activities.insert(1, self._trigger_registry_sync)
 
         if self.registry_sync_active:
-            # Also sync the registry record, but only after a successful commit.
-            transaction.on_commit(self._update_registry_client_record)
+            # Update registry client record after Account has been created
+            post_save_activities.insert(1, self._update_registry_client_record)
+
+        if post_save_activities:
+            transaction.on_commit(partial(self._do_post_save, post_save_activities))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _trigger_registry_sync(self):
+        from sharekiosk_backend.registry import tasks as registry_tasks
+
+        broker = db_connection.tenant
+        actor_kwargs = {
+            "broker_ids": [broker.registry_id],
+            "account_ids": [self.account.id],
+        }
+
+        # Chain actors together, running them in a predictable sequence.
+        pipe = pipeline(
+            [
+                registry_tasks.get_accounts.message_with_options(
+                    pipe_ignore=True, kwargs=actor_kwargs,
+                ),
+                registry_tasks.get_positions.send_with_options(
+                    pipe_ignore=True, kwargs=actor_kwargs,
+                ),
+                registry_tasks.get_transactions.message_with_options(
+                    pipe_ignore=True, kwargs=actor_kwargs,
+                ),
+            ]
+        )
+
+        pipe.run(delay=utils.delay_to_market_hours())
+
+    def _initialize_account(self):
+        from ..registry.models import Account
+
+        account = Account(
+            id=shortuuid.uuid(),
+            client=self,
+            balance=Decimal(0.00),
+            available=Decimal(0.00),
+            locked=Decimal(0.00),
+            # Set to Unix epoch time so that a sync will always be triggered on the first attempt.
+            last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone.utc),
+        )
+
+        account.save()
 
     def _send_initial_password(self):
         password = Faker().word(ext_word_list=None)
