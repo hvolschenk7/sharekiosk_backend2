@@ -170,7 +170,7 @@ class CashInstructionClientListView(
     def get_queryset(self):
         self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
         self.queryset = CashInstruction.objects.filter(
-            account_id=self.client.account.id
+            account_id=self.client.account_id
         )
 
         return super().get_queryset()
@@ -228,7 +228,7 @@ class CashInstructionCreateView(
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
             kwargs["data"].update({"client": str(client.id)})
-            kwargs["data"].update({"account_id": str(client.account.id)})
+            kwargs["data"].update({"account_id": str(client.account_id)})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -351,7 +351,7 @@ class ClientTable(tables.Table):
     class Meta:
         model = Client
         fields = (
-            "account_id",
+            "account__id",
             "name",
             "identifier",
             "phone",
@@ -362,7 +362,7 @@ class ClientTable(tables.Table):
         sequence = fields
         attrs = {"class": "table text-nowrap"}
 
-    account_id = columns.Column(verbose_name="Account ID", accessor="account_id")
+    account__id = columns.Column(verbose_name="Account ID", order_by=("accounts",))
 
     name = columns.Column(
         verbose_name="Name",
@@ -427,7 +427,6 @@ class ClientListView(
         "juristic_person_company__registration_number",
         "juristic_person_trust__trust_number",
         "juristic_person_trust__name",
-        "account_id",
         "client_id",
     ]
 
@@ -444,6 +443,21 @@ class ClientListView(
         kwargs["client_types"] = _get_client_type_options()
         return super().get_context_data(**kwargs)
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        query = self.get_search_query()
+
+        if query:
+            # Also perform search on related Account IDs
+            client_ids = Account.objects.values_list("client_id", flat=True).filter(
+                id__icontains=query
+            )
+
+            if client_ids:
+                qs = qs | Client.objects.filter(id__in=client_ids).distinct()
+
+        return qs
+
 
 client_list_view = ClientListView.as_view()
 
@@ -454,7 +468,7 @@ class ClientAccountIDRedirectView(RedirectView):
     """
 
     def get_redirect_url(self, account_id, view_name, *args, **kwargs):
-        client = get_object_or_404(Client, account_id=account_id)
+        client = get_object_or_404(Account, id=account_id).client
 
         return reverse(f"clients:{view_name}", kwargs={"uuid": client.uuid})
 
@@ -480,7 +494,7 @@ class ClientAutoCompleteView(
         return [
             {
                 "id": self.get_result_value(result),
-                "account_id": result.account.id,  # Inject the account_id if available
+                "account_id": result.account_id,  # Inject the account_id if available
                 "text": self.get_result_label(result),
                 "selected_text": self.get_selected_result_label(result),
             }
@@ -1187,7 +1201,7 @@ class MarketOrderClientListView(
 
     def get_market_orders_queryset(self):
         queryset = MarketOrder.objects.filter(
-            account_id=self.client.account.id
+            account_id=self.client.account_id
         ).order_by("-transact_time", "-created")
 
         return queryset

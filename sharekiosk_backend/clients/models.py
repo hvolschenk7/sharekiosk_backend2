@@ -3,7 +3,7 @@ import decimal
 import re
 import datetime
 from decimal import Decimal
-from functools import partial
+from functools import partial, cached_property
 
 import shortuuid
 from allauth.account.adapter import get_adapter
@@ -1056,24 +1056,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text=_("The user account that this account is linked to."),
     )
 
-    # Legacy field: a 10-digit account_id used to be assigned by the 4AX registry whenever a new client account was
-    # linked to an authorised user (i.e. broker). Since switching to the new registry system in mid 2020 brokers are
-    # expected to assign an account_id themselves. We just replicate the value of Client.uuid into Client.account_id
-    # for this purpose when the instance is created. We cannot remove this field as there are many old client records
-    # that have non-UUID account_id's.
-    # TODO: Remove this field once migrations have been run
-    account_id = models.CharField(
-        _("registry broker account number"),
-        unique=True,
-        db_index=True,
-        max_length=32,
-        blank=True,
-        null=True,
-        help_text=_(
-            "The unique broker account identifier that was assigned by the registry."
-        ),
-    )
-
     channel = models.CharField(
         _("channel"),
         max_length=1,
@@ -1233,6 +1215,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         # TODO: Add support for multiple accounts per client?
         return self.accounts.first()
 
+    @cached_property  # Safe to cache as Accounts.save() will invalidate cache
+    def account_id(self):
+        # Convenience property for obtaining the related Account's ID.
+        # TODO: Add support for multiple accounts per client?
+        try:
+            return self.account.id
+        except AttributeError:
+            # No Account linked to this Client yet
+            return None
+
     @property
     def cash_balance(self):
         """
@@ -1280,7 +1272,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Shortcut: can't have any linked Positions
             return Position.objects.none()
 
-        return Position.objects.filter(account_id=self.account.id)
+        return Position.objects.filter(account_id=self.account_id)
 
     def registry_cash_available_perc(self):
         """
@@ -1319,15 +1311,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         :return: Total value of all pending cash deposit instructions.
         """
-        try:
-            return CashInstruction.objects.unreconciled_deposits(self.account.id)
-        except AttributeError as e:
-            if self.account:
-                # Something else went wrong - re-raise
-                raise e
-
+        if not self.account_id:
             # No Account linked to this Client yet
             return CashInstruction.objects.none()
+
+        return CashInstruction.objects.unreconciled_deposits(self.account_id)
 
     def pending_deposits_perc(self):
         """
@@ -1349,15 +1337,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         :return: Total value of all pending cash withdrawal instructions.
         """
-        try:
-            return CashInstruction.objects.unreconciled_withdrawals(self.account.id)
-        except AttributeError as e:
-            if self.account:
-                # Something else went wrong - re-raise
-                raise e
-
+        if not self.account_id:
             # No Account linked to this Client yet
             return CashInstruction.objects.none()
+
+        return CashInstruction.objects.unreconciled_withdrawals(self.account_id)
 
     def pending_withdrawals_perc(self):
         """
@@ -1597,7 +1581,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         broker = db_connection.tenant
         actor_kwargs = {
             "broker_ids": [broker.registry_id],
-            "account_ids": [self.account.id],
+            "account_ids": [self.account_id],
         }
 
         # Chain actors together, running them in a predictable sequence.
@@ -1744,11 +1728,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             if self.juristic_person is None
             else self.get_full_name()
         )
-        try:
-            return f"{self.account.id} - {name}"
-        except AttributeError:
+        if not self.account_id:
             # No Account linked to this Client yet
             return f"(No Account) - {name}"
+
+        return f"{self.account_id} - {name}"
 
 
 class DocumentType(AuditedModel, DateFramedModel):
@@ -1920,26 +1904,14 @@ class CashInstruction(AuditedModel):
         (6, "failed", _("Failed")),
     )
 
-    # TODO: Delete this field once migrations have been run.
-    client = models.ForeignKey(
-        Client,
-        null=True,
-        blank=True,
-        default="",
-        on_delete=models.PROTECT,
-        help_text=_("Required. The client that this instruction is for."),
-    )
-
     type = models.IntegerField(
         _("transaction type"),
         choices=TYPE_CHOICES,
         help_text=_("Required. The type of transaction to be processed."),
     )
 
-    # TODO: Make this field required once migrations have been run.
     account = models.ForeignKey(
         "registry.Account",
-        null=True,
         on_delete=models.PROTECT,
         related_name="instructions",
         help_text=_("The account that this instruction is for."),
@@ -2184,21 +2156,9 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         help_text=_("Required. Order identifier assigned by the client."),
     )
 
-    # TODO: Remove this field after migrations have been run
-    client = models.ForeignKey(
-        Client,
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        help_text=_("Required. The client that this order is for."),
-    )
-
-    # TODO: Make required after migrations have been run
     account = models.ForeignKey(
         "registry.Account",
         on_delete=models.PROTECT,
-        null=True,
-        blank=True,
         related_name="orders",
         help_text=_("The Account that this Order was placed for."),
     )
@@ -2497,7 +2457,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     def generate_fix_message(self, msg_type):
         fix_msg = super().generate_fix_message(msg_type)
 
-        fix_msg.Account = self.account.id
+        fix_msg.Account = self.account_id
         fix_msg.Symbol = self.security.symbol
         fix_msg.TransactTime = datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")
         fix_msg.ExpireDate = self.expire_date.strftime("%Y%m%d")

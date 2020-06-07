@@ -89,7 +89,7 @@ class CancelClientOrderAPIViewV2(GenericAPIView):
         try:
             if (
                 MarketOrder.objects.values_list("account_id", flat=True).get(id=id_)
-                != self.client.account.id
+                != self.client.account_id
             ):
                 raise SuspiciousOperation(
                     f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order! "
@@ -632,7 +632,7 @@ class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
                 [{"code": "order_does_not_exist", "detail": kwargs[self.lookup_field]}],
             )
 
-        if instance.account_id != self.client.account.id:
+        if instance.account_id != self.client.account_id:
             raise SuspiciousOperation(
                 f"Order with UUID {instance.id} does not belong to client {self.client}. Cannot cancel order! "
             )
@@ -879,7 +879,7 @@ class ListClientOrdersAPIViewV2(ListAPIView):
         input_serializer.is_valid(raise_exception=True)
 
         return MarketOrder.objects.filter_client_orders_by_status_and_date(
-            self.client.account.id,
+            self.client.account_id,
             input_serializer.validated_data["status"],
             input_serializer.validated_data["start"],
             input_serializer.validated_data["end"],

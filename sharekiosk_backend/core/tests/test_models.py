@@ -40,7 +40,7 @@ class TestAuditedModel:
             "sharekiosk_backend.core.fields.get_current_authenticated_user",
             get_current_authenticated_user,
         )
-        client.account_id = "1234567890"
+        client.client_id = "1234567890"
         client.save()
 
         assert client.created_by == logged_in_user

@@ -199,8 +199,7 @@ class TestCashInstruction:
     def test_validate_state_transition_raises_validation_errors_for_invalid_state_transitions(
         self, status_choice, request
     ):
-        with pytest.raises(ValidationError):
-
+        try:
             instruction = CashInstructionFactory.create(
                 type=CashInstruction.TYPE_CHOICES.deposit,
                 status=CashInstruction.STATUS_CHOICES.pending,
@@ -210,18 +209,25 @@ class TestCashInstruction:
             instruction.status = status_choice
             instruction._validate_state_transition()
 
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "status_change_not_new"
+
     @pytest.mark.django_db
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
         self, transactional_db, client_individual_with_account_and_positions
     ):
-        with pytest.raises(ValidationError):
-
+        try:
             instruction = CashInstructionFactory.build(
                 account=client_individual_with_account_and_positions.account,
                 type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=Decimal(-101.00),
             )
             instruction._validate_available_cash()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "Withdrawal request exceeds cash available" in e.messages[0]
 
     def test_new_instruction_sends_instruction_receipt_email(
         self, transactional_db, broker, worker
@@ -385,10 +391,14 @@ class TestAlternateContactModel:
         )
         assert str(nok) == "Jane Doe (Wife)"
 
-    def test_clean(self):
-        with pytest.raises(ValidationError):
+    def test_clean_no_phone_or_email_raises_validation_error(self):
+        try:
             nok = AlternateContact(name="Jane Doe", relationship="Wife", phone="")
             nok.clean()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "no_phone_or_email"
 
 
 class TestIndividualModel:
@@ -398,7 +408,7 @@ class TestIndividualModel:
         assert str(individual) == individual.contact.get_full_name()
 
     def test_clean_invalid_id(self):
-        with pytest.raises(ValidationError):
+        try:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
@@ -406,6 +416,10 @@ class TestIndividualModel:
             )
 
             individual.clean()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_id_date"
 
     def test_check_identifier(self):
         id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
@@ -417,7 +431,7 @@ class TestIndividualModel:
         individual._check_identifier()
 
     def test_check_identifier_too_short(self):
-        with pytest.raises(ValidationError):
+        try:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
@@ -426,8 +440,12 @@ class TestIndividualModel:
 
             individual._check_identifier()
 
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_id"
+
     def test_check_identifier_invalid_date(self):
-        with pytest.raises(ValidationError):
+        try:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
@@ -436,8 +454,12 @@ class TestIndividualModel:
 
             individual._check_identifier()
 
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_id_date"
+
     def test_check_identifier_invalid_number(self):
-        with pytest.raises(ValidationError):
+        try:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
@@ -445,6 +467,10 @@ class TestIndividualModel:
             )
 
             individual._check_identifier()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "luhn_check_failure"
 
     def test_prefix_deceased(self):
         individual = IndividualFactory.build()
@@ -605,11 +631,15 @@ class TestJuristicPersonMixin:
         assert client_trust.type == Trust._meta.verbose_name.title().lower()
 
     def test_type_invalid(self, client_individual):
-        with pytest.raises(ValidationError):
+        try:
             client_individual.juristic_person_individual = None
             client_individual.juristic_person_company = None
 
             client_individual.type
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_juristic_person"
 
     def test_get_configured_person_types(self):
         configured_types = JuristicPersonMixin.get_configured_person_types()
@@ -641,10 +671,14 @@ class TestJuristicPersonMixin:
         )
 
     def test_juristic_person_none_raises_exception(self, client_individual):
-        with pytest.raises(ValidationError):
+        try:
             client_individual.juristic_person_individual = None
 
             client_individual.juristic_person
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_juristic_person"
 
     def test_juristic_person_setter_individual(self, client_individual):
         client_individual.juristic_person = None
@@ -680,14 +714,22 @@ class TestJuristicPersonMixin:
         assert client_trust.type == "trust"
 
     def test_juristic_person_setter_invalid(self, client_individual):
-        with pytest.raises(ValidationError):
+        try:
             client_individual.juristic_person = ""
 
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_juristic_person"
+
     def test_juristic_person_setter_none(self, client_individual):
-        with pytest.raises(ValidationError):
+        try:
             assert client_individual.juristic_person is not None
             client_individual.juristic_person = None
             client_individual.juristic_person
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_juristic_person"
 
     def test_is_individual(self, client_individual):
         assert client_individual.is_individual
@@ -804,10 +846,13 @@ class TestClientModel:
         )
 
     def test_save_checks_juristic_person_is_set(self, client_individual):
-        with pytest.raises(ValidationError):
+        try:
             client_individual.juristic_person = None
-
             client_individual.save()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert e.code == "invalid_juristic_person"
 
     def test_save_checks_dividend_withholding_tax_individual(self):
         client_individual = IndividualClientFactory.create()
@@ -816,62 +861,17 @@ class TestClientModel:
 
         client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_individual_invalid_code(
-        self, client_individual
-    ):
-        with pytest.raises(ValidationError):
-            client_individual.dwt_exemption_code = "64F(a)"
-            client_individual.dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
-
-            client_individual.save()
-
     def test_save_checks_dividend_withholding_tax_individual_percentage_not_20(
         self, client_individual
     ):
-        with pytest.raises(ValidationError):
+        try:
             client_individual.dwt_exemption_code = ""
             client_individual.dwt_percentage = 0
-
             client_individual.save()
 
-    def test_save_checks_dividend_withholding_tax_company(self):
-        client_company = CompanyClientFactory.create()
-        client_company.dwt_exemption_code = "64F(a)"
-        client_company.dwt_percentage = 0
-
-        client_company.save()
-
-    def test_save_checks_dividend_withholding_tax_company_no_code(self):
-        client_company = CompanyClientFactory.create()
-        client_company.dwt_percentage = 0
-
-        client_company.save()
-
-    def test_save_checks_dividend_withholding_tax_company_empty_code(self):
-        with pytest.raises(ValidationError):
-            client_company = CompanyClientFactory.create()
-            client_company.dwt_exemption_code = ""
-            client_company.dwt_percentage = 0
-
-            client_company.save()
-
-    def test_save_checks_dividend_withholding_tax_company_wrong_code(
-        self, client_company
-    ):
-        with pytest.raises(ValidationError):
-            client_company.dwt_exemption_code = "123"
-            client_company.dwt_percentage = 0
-
-            client_company.save()
-
-    def test_save_checks_dividend_withholding_tax_company_percentage_not_0(
-        self, client_company
-    ):
-        with pytest.raises(ValidationError):
-            client_company.dwt_exemption_code = "64F(a)"
-            client_company.dwt_percentage = 20
-
-            client_company.save()
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "dwt_exemption_code" in e.error_dict
 
     def test_new_client_registration_updates_user_info(self, transactional_db):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
@@ -1486,13 +1486,15 @@ class TestMarketOrder:
             == MarketOrder.STATUS_CHOICES[MarketOrder.STATUS_CHOICES.booked]
         )
 
-    def test_clean_no_holdings_fails_validation(self, fee_fixtures):
-        with pytest.raises(ValidationError):
-            client_company = CompanyClientFactory.create()
+    def test_clean_no_holdings_fails_validation(self, transactional_db, fee_fixtures):
+        try:
+            client_company = CompanyClientFactory.create(
+                juristic_person_company__fica_compliant=True
+            )
             security = SecurityFactory.create()
 
             order = MarketOrderFactory.create(
-                client=client_company,
+                account=client_company.account,
                 security=security,
                 side=MarketOrder.SIDE_CHOICES.sell,
                 quantity=50,
@@ -1500,6 +1502,10 @@ class TestMarketOrder:
             )
 
             order.clean()
+
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "No 'None' shares available to sell" in e.messages[0]
 
     @pytest.mark.django_db
     def test_clean_sell_checks_available_quantity(self, fee_fixtures):
@@ -1530,7 +1536,7 @@ class TestMarketOrder:
         position.locked = Decimal(10)
         position.available = Decimal(90)
         position.last_update_time = now
-        position.save()  # Simulate 'pull_holdings'.
+        position.save()  # Simulate 'get_positions'.
 
         un_synced_order = MarketOrderFactory.build(
             account=account,

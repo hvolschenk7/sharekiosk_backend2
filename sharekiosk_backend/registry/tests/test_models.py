@@ -5,7 +5,10 @@ import pytest
 from django.utils import timezone
 
 from sharekiosk_backend.clients.models import MarketOrder
-from sharekiosk_backend.clients.tests.factories import MarketOrderFactory
+from sharekiosk_backend.clients.tests.factories import (
+    MarketOrderFactory,
+    IndividualClientFactory,
+)
 from .factories import AccountFactory, PositionFactory
 
 
@@ -49,7 +52,7 @@ class TestAccount:
         account = client_individual_with_account_and_positions.account
 
         sell = MarketOrderFactory.create(  # New sell cancelled
-            client=client_individual_with_account_and_positions,
+            account=account,
             side=MarketOrder.SIDE_CHOICES.sell,
             order_id="abc",
             quantity=25.00,
@@ -64,7 +67,7 @@ class TestAccount:
         request.addfinalizer(sell.delete)
 
         buy = MarketOrderFactory.create(  # New buy cancelled
-            client=client_individual_with_account_and_positions,
+            account=account,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
             quantity=10.00,
@@ -92,7 +95,7 @@ class TestAccount:
         account = client_individual_with_account_and_positions.account
 
         old_sell = MarketOrderFactory.create(  # Old sell
-            client=client_individual_with_account_and_positions,
+            account=account,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
             order_id="abc",
@@ -108,7 +111,7 @@ class TestAccount:
         request.addfinalizer(old_sell.delete)
 
         new_sell = MarketOrderFactory.create(  # New sell
-            client=client_individual_with_account_and_positions,
+            account=account,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
             order_id="abc",
@@ -169,6 +172,17 @@ class TestAccount:
         assert account.broker_balance == Decimal(100.00)
         assert account.broker_locked == new_buy.trade_value_estimate
         assert account.broker_available == Decimal(50.00) - new_buy.trade_value_estimate
+
+    @pytest.mark.django_db
+    def test_save_invalidates_cached_client_account_id(self, request):
+        client = IndividualClientFactory.create()
+        assert client.account_id is None
+
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(client.delete)
+        request.addfinalizer(account.delete)
+
+        assert client.account_id == account.id
 
     def test_string_representation(self):
         account = AccountFactory.build(available=50.00, locked=25.00, balance=75.00)

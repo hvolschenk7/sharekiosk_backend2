@@ -727,8 +727,11 @@ class TestClientAccountIDRedirectView:
             test_view = ClientAccountIDRedirectView()
             test_view.get_redirect_url(account_id="12345", view_name="detail")
 
-    def test_get_redirect_url(self, rf, logged_in_user):
-        client = IndividualClientFactory.create()
+    @pytest.mark.django_db
+    def test_get_redirect_url(self, transactional_db, rf, logged_in_user):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
+        )
         test_view = ClientAccountIDRedirectView()
         assert (
             test_view.get_redirect_url(account_id=client.account_id, view_name="detail")
@@ -1053,7 +1056,7 @@ class TestClientListView:
             # Initial page load
 
             for col_name in [
-                "Account ID",
+                # "Account ID",
                 "Name",
                 "ID",
                 "Cell",

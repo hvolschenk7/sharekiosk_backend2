@@ -23,9 +23,6 @@ class ClientQueryset(models.QuerySet):
             | Q(juristic_person_trust__fica_compliant=False)
         )
 
-    def get_account_id(self, id_):
-        return self.values_list("account_id", flat=True).get(id=id_)
-
 
 class CashInstructionQueryset(models.QuerySet):
     def new(self):
@@ -47,6 +44,9 @@ class CashInstructionQueryset(models.QuerySet):
         return self.filter(status=CashInstruction.STATUS_CHOICES.processed)
 
     def unreconciled_balance(self, account_id):
+        if not account_id:
+            return Decimal(0.00)
+
         return self.unreconciled_deposits(account_id) + self.unreconciled_withdrawals(
             account_id
         )
@@ -66,6 +66,9 @@ class CashInstructionQueryset(models.QuerySet):
         the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
         """
         from sharekiosk_backend.clients.models import CashInstruction
+
+        if not account_id:
+            return Decimal(0.00)
 
         deposits = self.filter(
             Q(account_id=account_id)
@@ -94,6 +97,9 @@ class CashInstructionQueryset(models.QuerySet):
         the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
         """
         from sharekiosk_backend.clients.models import CashInstruction
+
+        if not account_id:
+            return Decimal(0.00)
 
         withdrawals = self.filter(
             Q(account_id=account_id)
@@ -249,6 +255,10 @@ class MarketOrderQueryset(models.QuerySet):
 
         :return: A Queryset meeting the above criteria, sorted by date.
         """
+
+        if not account_id:
+            return self.none()
+
         queries = [Q(account_id=account_id)]
 
         if status is not None:
@@ -297,7 +307,7 @@ class MarketOrderQueryset(models.QuerySet):
 
         kwargs["expire_date__gte"] = timezone.now().date()  # Today
 
-        orders_not_expired = self.select_related("client", "security").filter(**kwargs)
+        orders_not_expired = self.select_related("account", "security").filter(**kwargs)
 
         more_recent_orders = []
         for order in orders_not_expired:
@@ -310,7 +320,7 @@ class MarketOrderQueryset(models.QuerySet):
             try:
                 last_update_time = Position.objects.values_list(
                     "last_update_time", flat=True
-                ).get(account_id=order.account.id, symbol=order.security.symbol)
+                ).get(account_id=order.account_id, symbol=order.security.symbol)
 
                 if getattr(order, attribute, last_update_time) >= last_update_time:
                     # Also include the order if the attribute does not exist

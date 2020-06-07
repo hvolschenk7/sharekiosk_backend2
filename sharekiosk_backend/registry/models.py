@@ -171,6 +171,27 @@ class Account(TimeStampedModel):
 
         return total_released
 
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+
+        is_new = self._state.adding is True
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        if is_new:
+            try:
+                # Invalidate the cached 'account_id' of any Clients that we link to
+                del self.client.account_id
+            except AttributeError:
+                # Property not set yet - ignore
+                pass
+
     def __str__(self):
         return (
             f"Cash - "

@@ -96,17 +96,17 @@ def individual_client_form_data(
 
 @pytest.fixture
 def client_individual():
-    return IndividualClientFactory.build()
+    return IndividualClientFactory.create()
 
 
 @pytest.fixture
 def client_company():
-    return CompanyClientFactory.build()
+    return CompanyClientFactory.create()
 
 
 @pytest.fixture
 def client_trust():
-    return TrustClientFactory.build()
+    return TrustClientFactory.create()
 
 
 @pytest.fixture

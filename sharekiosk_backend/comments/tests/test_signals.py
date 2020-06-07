@@ -45,7 +45,7 @@ def test_log_changes_logs_field_changes(logged_in_user):
         post_save.connect(log_changes, sender=Client)
         client = IndividualClientFactory.create()
 
-        client.account_id = "1234567890"
+        client.client_id = "1234567890"
         client.save()  # Save client to generate a new 'modified' timestamp.
 
         comments = WorkflowComment.objects.for_client(client.id)

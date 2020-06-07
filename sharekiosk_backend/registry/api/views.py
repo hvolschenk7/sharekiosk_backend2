@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404
@@ -136,23 +134,13 @@ class AccountDetailAPIViewV2(APIView):
 
     def _get_cash_movement(self, client):
 
-        try:
-            unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(
-                client.account.id
-            )
-            unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
-                client.account.id
-            )
-            unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
-        except AttributeError as e:
-            if client.account:
-                # Something else went wrong
-                raise e
-
-            # No Account linked to this Client, use zero balances
-            unreconciled_deposits = (
-                unreconciled_withdrawals
-            ) = unreconciled_balance = Decimal(0.00)
+        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(
+            client.account_id
+        )
+        unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
+            client.account_id
+        )
+        unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
 
         return {
             "unreconciled_deposits": utils.round_decimal(unreconciled_deposits),

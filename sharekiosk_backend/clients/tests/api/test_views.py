@@ -274,7 +274,7 @@ class TestCreateMarketOrderAPIViewV2:
     ):
         security = SecurityFactory.create()
         data = {
-            "account": client_individual_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": "1.00",
             "quantity": "1",
@@ -292,7 +292,7 @@ class TestCreateMarketOrderAPIViewV2:
         assert response.status_code == 200
 
         order = MarketOrder.objects.get(
-            account_id=client_individual_with_account_and_positions.account.id
+            account_id=client_individual_with_account_and_positions.account_id
         )
         request.addfinalizer(order.delete)
 
@@ -300,7 +300,7 @@ class TestCreateMarketOrderAPIViewV2:
         assert result["success"] is True
 
         assert result["data"]["account"] == str(
-            client_individual_with_account_and_positions.account.id
+            client_individual_with_account_and_positions.account_id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
@@ -315,7 +315,7 @@ class TestCreateMarketOrderAPIViewV2:
     ):
         security = SecurityFactory.create()
         data = {
-            "account": client_individual_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": utils.render_value(
                 client_individual_with_account_and_positions.cash_available_to_trade
@@ -345,7 +345,7 @@ class TestCreateMarketOrderAPIViewV2:
         positions = client_individual_with_account_and_positions.positions[0]
 
         data = {
-            "account": client_individual_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": positions.security_id,
             "price": "3.75",
             "quantity": utils.render_value(positions.available + Decimal(1.00)),
@@ -373,7 +373,7 @@ class TestCreateMarketOrderAPIViewV2:
         security = SecurityFactory.create()
         request.addfinalizer(security.delete)
         data = {
-            "account": client_individual_with_account_and_positions.account.id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": "3.75",
             "quantity": "100",
@@ -702,7 +702,7 @@ class TestListClientOrdersAPIViewV2:
         booked = MarketOrderFactory.create_batch(
             2,
             status=MarketOrder.STATUS_CHOICES.booked,
-            client=client_individual_with_account_and_positions,
+            account=client_individual_with_account_and_positions.account,
         )
         for instance in booked:
             request.addfinalizer(instance.delete)
@@ -954,12 +954,15 @@ class TestRetrieveGoodTillDateChoicesV2:
 
 
 class TestRetrieveClientNameAPIViewV2:
-    def test_get_unauthorized(self, api_rf, api_user):
+    def test_get_unauthorized(self, transactional_db, api_rf, api_user):
         request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientNameAPIViewV2.as_view()(
-            request, account_id=IndividualClientFactory.create().account_id
+            request,
+            account_id=IndividualClientFactory.create(
+                juristic_person_individual__fica_compliant=True,
+            ).account_id,
         )
 
         assert response.status_code == 403
@@ -968,7 +971,9 @@ class TestRetrieveClientNameAPIViewV2:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_authorized_view(self, api_rf, api_user, client_factories):
+    def test_get_authorized_view(
+        self, transactional_db, api_rf, api_user, client_factories
+    ):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -979,6 +984,8 @@ class TestRetrieveClientNameAPIViewV2:
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
+        client.juristic_person.fica_compliant = True
+        client.save()
 
         request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
@@ -1006,7 +1013,7 @@ class TestRetrieveClientNameAPIViewV2:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get(self, api_rf, api_user, client_factories):
+    def test_get(self, transactional_db, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -1017,6 +1024,8 @@ class TestRetrieveClientNameAPIViewV2:
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
+        client.juristic_person.fica_compliant = True
+        client.save()
 
         request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import BaseCommand, CommandError
 
 from sharekiosk_backend.brokers.models import Broker
-from sharekiosk_backend.clients.models import Client
+from sharekiosk_backend.registry.models import Account
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +68,7 @@ class RegistryTaskCommand(BaseCommand):
 
         if account_ids:
             for account_id in account_ids:
-                if not Client.objects.filter(account_id=account_id).exists():
+                if not Account.objects.filter(id=account_id).exists():
                     raise CommandError(f"Account '{account_id}' does not exist!")
 
             params["account_ids"] = account_ids

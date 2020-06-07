@@ -343,7 +343,6 @@ class ClientForm(NestedModelForm):
             "start",
             "end",
             "client_id",
-            "account_id",
             "registry_sync_active",
             "registry_status",
             "dwt_exemption_code",
@@ -371,7 +370,6 @@ class ClientForm(NestedModelForm):
 
         # Disable system-assigned fields
         self.fields["client_id"].disabled = True
-        self.fields["account_id"].disabled = True
         self.fields["registry_sync_active"].disabled = (
             current_user and not current_user.has_perm("clients.approve_client")
         )
@@ -559,7 +557,7 @@ class DocumentFormHelper(FormHelper):
 class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
-        fields = ["client", "type", "amount"]
+        fields = ["account", "type", "amount"]
 
 
 class CashInstructionFormHelper(FormHelper):

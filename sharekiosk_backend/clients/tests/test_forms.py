@@ -186,7 +186,6 @@ class TestClientForm:
         test_form.is_valid()
 
         assert test_form.fields["client_id"].disabled is True
-        assert test_form.fields["account_id"].disabled is True
 
     def test_clean_start_no_instance_uses_provided_data(
         self, individual_client_form_data

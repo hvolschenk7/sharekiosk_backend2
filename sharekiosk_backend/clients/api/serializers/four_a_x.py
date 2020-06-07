@@ -688,7 +688,6 @@ class ClientSerializer4AX(
         model = models.Client
 
         fields = (
-            "account_id",
             "client_id",
             "client_group",
             "dwt_exemption_code",

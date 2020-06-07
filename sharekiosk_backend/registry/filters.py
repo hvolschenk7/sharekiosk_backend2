@@ -14,7 +14,7 @@ from sharekiosk_backend.registry.models import Transaction
 class RegistryFilter(ClientFilter):
     def coerce_filter_value(self, name, value):
         if name == "client_uuid" and value not in EMPTY_VALUES:
-            return value.account.id
+            return value.account_id
 
         return super().coerce_filter_value(name, value)
 

@@ -851,7 +851,6 @@ class ClientSerializerV2(
             "start",
             "end",
             "user",
-            "account_id",
             "client_id",
             "channel",
             "client_group",

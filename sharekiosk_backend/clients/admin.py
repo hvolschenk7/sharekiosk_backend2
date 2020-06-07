@@ -1,5 +1,9 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
+
 from ..clients import models
+from ..registry.utils import get_cached_client_accounts
 
 
 @admin.register(models.AlternateContact)
@@ -33,15 +37,27 @@ class BankAdmin(admin.ModelAdmin):
 class CashInstructionAdmin(admin.ModelAdmin):
     list_display = (
         "id",
-        "client",
+        "link_to_account",
         "type",
         "status",
         "amount",
         "created",
         "modified",
     )
-    search_fields = ("client__account_id",)
+    search_fields = (
+        "account__id",
+        "account__client__id",
+    )
     list_filter = ("type", "status", "created", "modified")
+
+    def link_to_account(self, obj):
+        link = reverse("admin:registry_account_change", args=[obj.account_id])
+        return format_html(
+            f"<a href='{link}'>{obj.account_id} - {obj.account.client.get_full_name()}</a>"
+        )
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
 
 
 @admin.register(models.ClientGroup)
@@ -54,15 +70,27 @@ class ClientGroupAdmin(admin.ModelAdmin):
 @admin.register(models.Client)
 class ClientAdmin(admin.ModelAdmin):
     list_display = (
-        "account_id",
         "client_id",
+        "link_to_account",
         "get_full_name",
         "user",
         "created",
         "modified",
     )
-    search_fields = ("uuid", "account_id", "client_id")
+    search_fields = ("uuid", "client_id")
     list_filter = ("created", "modified")
+
+    def link_to_account(self, obj):
+        try:
+            account_id = get_cached_client_accounts()[obj.id][0]
+        except IndexError:
+            return ""
+
+        link = reverse("admin:registry_account_change", args=[account_id])
+        return format_html(f"<a href='{link}'>{account_id}</a>")
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
 
 
 @admin.register(models.Company)
@@ -132,7 +160,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "order_id",
-        "client",
+        "link_to_account",
         "status",
         "side",
         "security",
@@ -148,8 +176,17 @@ class MarketOrderAdmin(admin.ModelAdmin):
 
     ordering = ("-transact_time", "-created")
 
-    search_fields = ("id", "order_id", "client__account_id")
+    search_fields = ("id", "order_id", "account__id", "account__client__id")
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
+
+    def link_to_account(self, obj):
+        link = reverse("admin:registry_account_change", args=[obj.account_id])
+        return format_html(
+            f"<a href='{link}'>{obj.account_id} - {obj.account.client.get_full_name()}</a>"
+        )
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
 
 
 @admin.register(models.PostalAddress)
