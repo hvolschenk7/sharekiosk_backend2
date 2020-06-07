@@ -1,12 +1,16 @@
 from decimal import Decimal
+
 from rest_framework import serializers
 
+from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Account, Position, Transaction
 from sharekiosk_backend.core.api.serializers import (
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
 )
+
+from rest_framework.exceptions import ValidationError as DRFValidationError
 
 
 class AccountSerializer4AX(
@@ -20,9 +24,8 @@ class AccountSerializer4AX(
     class Meta:
         model = Account
         fields = (
-            "account_id",
-            "client_id",
-            "broker_id",
+            "id",
+            "client",
             "balance",
             "available",
             "locked",
@@ -31,9 +34,7 @@ class AccountSerializer4AX(
         )
 
         field_mappings = {
-            "account_id": "id",
-            "broker_id": "firm_id",
-            "client_id": "security_holder_id",
+            "client": "security_holder_id",
             "available": "available_cash",
             "locked": "locked_cash",
             "last_update_time": "update_ts",
@@ -43,13 +44,50 @@ class AccountSerializer4AX(
         ret = {**data}
 
         # The values sent by the registry have far too many decimal places
-        # There may be a better place to do this?
         decimal_keys = ["balance", "available_cash", "locked_cash"]
 
         for check_key in (key for key in ret.keys() if key in decimal_keys):
             ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
 
+        # Convert security_holder_id to Client.id
+        try:
+            ret["security_holder_id"] = Client.objects.values_list("id", flat=True).get(
+                client_id=ret["security_holder_id"]
+            )
+        except Client.DoesNotExist:
+            raise DRFValidationError(
+                detail={
+                    "security_holder_id": f"Client with client_id '{ret['security_holder_id']}' does not exist!"
+                },
+                code="client_does_not_exist",
+            )
+
         return super()._to_internal_value_pre(ret)
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        # Convert from Client.id to Client.client_id
+        ret["security_holder_id"] = instance.client.client_id
+
+        return ret
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if (
+            self.instance
+            and self.instance.client.client_id != attrs["client"].client_id
+        ):
+            # Don't allow changing the client that this Account is linked to
+            raise DRFValidationError(
+                detail={
+                    "client": f"client_id '{attrs['client'].client_id}' in message does not match client_id "
+                    f"'{self.instance.client_id}' that is assigned to this account in the database."
+                },
+                code="client_mismatch",
+            )
+
+        return attrs
 
 
 class PositionSerializer4AX(
@@ -63,9 +101,7 @@ class PositionSerializer4AX(
     class Meta:
         model = Position
         fields = (
-            "account_id",
-            "client_id",
-            "broker_id",
+            "account",
             "balance",
             "available",
             "locked",
@@ -77,8 +113,7 @@ class PositionSerializer4AX(
         )
 
         field_mappings = {
-            "broker_id": "firm_id",
-            "client_id": "security_holder_id",
+            "account": "account_id",
             "balance": "qty",
             "available": "available_qty",
             "locked": "locked_qty",
@@ -90,13 +125,32 @@ class PositionSerializer4AX(
         ret = {**data}
 
         # The values sent by the registry have far too many decimal places
-        # There may be a better place to do this?
         decimal_keys = ["balance", "available_qty", "locked_qty", "average_price"]
 
         for check_key in (key for key in ret.keys() if key in decimal_keys):
             ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
 
         return super()._to_internal_value_pre(ret)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if (
+            self.instance
+            and self.instance.account.client.client_id
+            != self.initial_data["security_holder_id"]
+        ):
+            # Ensure that the juristic person that this Position is for cannot be changed.
+            raise DRFValidationError(
+                detail={
+                    "client": f"client_id '{self.initial_data['security_holder_id']}' in message does not match "
+                    f"client_id '{self.instance.account.client.client_id}' that is assigned to this position in the "
+                    f"database."
+                },
+                code="client_mismatch",
+            )
+
+        return attrs
 
 
 class TransactionSerializer4AX(
@@ -110,9 +164,8 @@ class TransactionSerializer4AX(
     class Meta:
         model = Transaction
         fields = (
-            "account_id",
+            "account",
             "registry_id",
-            "broker_id",
             "broker_rep_id",
             "security_id",
             "symbol",
@@ -120,19 +173,35 @@ class TransactionSerializer4AX(
             "quantity",
             "price",
             "trade_id",
-            "transaction_subtype",
-            "transaction_type",
+            "type",
+            "subtype",
             "amount",
-            "client_id",
         )
 
         field_mappings = {
+            "account": "account_id",
             "registry_id": "id",
-            "broker_id": "firm_id",
             "broker_rep_id": "trader_id",
             "date": "updated_at",
             "quantity": "qty",
-            "transaction_subtype": "sub_type",
-            "transaction_type": "type",
-            "client_id": "security_holder_id",
         }
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if (
+            self.instance
+            and self.instance.account.client.client_id
+            != self.initial_data["security_holder_id"]
+        ):
+            # Ensure that the juristic person that this Transaction is for cannot be changed.
+            raise DRFValidationError(
+                detail={
+                    "client": f"client_id '{self.initial_data['security_holder_id']}' in message does not match "
+                    f"client_id '{self.instance.account.client.client_id}' that is assigned to this transaction in the "
+                    f"database."
+                },
+                code="client_mismatch",
+            )
+
+        return attrs

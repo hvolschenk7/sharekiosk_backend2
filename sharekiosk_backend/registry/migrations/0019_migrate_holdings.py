@@ -6,16 +6,16 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('registry', '0018_auto_20200528_1340'),
+        ("registry", "0018_auto_20200528_1340"),
     ]
 
     operations = [
-        migrations.RenameModel(
-            old_name='Holdings',
-            new_name='ArchivedHoldings',
-        ),
+        migrations.RenameModel(old_name="Holdings", new_name="ArchivedHoldings",),
         migrations.AlterModelOptions(
-            name='archivedholdings',
-            options={'verbose_name': 'archived holdings', 'verbose_name_plural': 'archived holdings'},
+            name="archivedholdings",
+            options={
+                "verbose_name": "archived holdings",
+                "verbose_name_plural": "archived holdings",
+            },
         ),
     ]

@@ -7,8 +7,6 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
-from sharekiosk_backend.registry.models import Transaction, ArchivedHoldings
-
 
 class ClientQueryset(models.QuerySet):
     def fica_compliant(self):
@@ -48,16 +46,16 @@ class CashInstructionQueryset(models.QuerySet):
 
         return self.filter(status=CashInstruction.STATUS_CHOICES.processed)
 
-    def unreconciled_balance(self, client_id):
-        return self.unreconciled_deposits(client_id) + self.unreconciled_withdrawals(
-            client_id
+    def unreconciled_balance(self, account_id):
+        return self.unreconciled_deposits(account_id) + self.unreconciled_withdrawals(
+            account_id
         )
 
-    def unreconciled_deposits(self, client_id):
+    def unreconciled_deposits(self, account_id):
         """
         Provides the total amount of un-reconciled deposits for a Client.
 
-        :param client_id: The client to calculate the total for.
+        :param account_id: The Account to calculate the total for.
         :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
         fall into this category: instructions that have either
 
@@ -70,25 +68,22 @@ class CashInstructionQueryset(models.QuerySet):
         from sharekiosk_backend.clients.models import CashInstruction
 
         deposits = self.filter(
-            Q(client=client_id)
-            & Q(instruction_type=CashInstruction.TYPE_CHOICES.deposit)
+            Q(account_id=account_id)
+            & Q(type=CashInstruction.TYPE_CHOICES.deposit)
             & (
                 Q(status=CashInstruction.STATUS_CHOICES.new)
                 | Q(status=CashInstruction.STATUS_CHOICES.pending)
                 | Q(status=CashInstruction.STATUS_CHOICES.processed)
             )
-        ).aggregate(Sum("amount"))["amount__sum"]
-
-        if deposits is None:
-            deposits = Decimal(0.00)
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         return deposits
 
-    def unreconciled_withdrawals(self, client_id):
+    def unreconciled_withdrawals(self, account_id):
         """
         Provides the total amount of un-reconciled withdrawals for a Client.
 
-        :param client_id: The client to calculate the total for.
+        :param account_id: The Account to calculate the total for.
         :return: All 'pending' cash instructions that can affect the cash balance. Only two types of instructions
         fall into this category, namely instructions that have either:
 
@@ -101,17 +96,14 @@ class CashInstructionQueryset(models.QuerySet):
         from sharekiosk_backend.clients.models import CashInstruction
 
         withdrawals = self.filter(
-            Q(client_id=client_id)
-            & Q(instruction_type=CashInstruction.TYPE_CHOICES.withdraw)
+            Q(account_id=account_id)
+            & Q(type=CashInstruction.TYPE_CHOICES.withdraw)
             & (
                 Q(status=CashInstruction.STATUS_CHOICES.new)
                 | Q(status=CashInstruction.STATUS_CHOICES.pending)
                 | Q(status=CashInstruction.STATUS_CHOICES.processed)
             )
-        ).aggregate(Sum("amount"))["amount__sum"]
-
-        if withdrawals is None:
-            withdrawals = Decimal(0.00)
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         return withdrawals
 
@@ -121,11 +113,12 @@ class CashInstructionQueryset(models.QuerySet):
 
         """
         from sharekiosk_backend.clients.models import CashInstruction
+        from sharekiosk_backend.registry.models import Transaction
 
         reconciled_instructions = []
 
         for instruction in self.filter(
-            status=CashInstruction.STATUS_CHOICES.processed, matched_transaction_id=None
+            status=CashInstruction.STATUS_CHOICES.processed, transaction_id=None
         ).order_by(
             "modified"
         ):  # All unmatched transactions that have been processed by registry, most recent first
@@ -147,7 +140,7 @@ class CashInstructionQueryset(models.QuerySet):
                         ).filter(
                             account_id=instruction.client.account_id,
                             date__gte=earliest_recon_dt,
-                            transaction_type__in=Transaction.CASH_TYPES,
+                            type__in=Transaction.CASH_TYPES,
                             quantity=instruction.amount,
                             matched_instruction=None,  # Not yet reconciled against other instructions
                         )
@@ -167,7 +160,7 @@ class CashInstructionQueryset(models.QuerySet):
 
             instruction.status = CashInstruction.STATUS_CHOICES.reconciled
             instruction.status_message = f"Reconciled with trade ID {trade_id}"
-            instruction.matched_transaction_id = id_
+            instruction.transaction_id = id_
             instruction.save()
 
             reconciled_instructions.append(instruction)
@@ -244,19 +237,19 @@ class MarketOrderQueryset(models.QuerySet):
         return self.filter(status=MarketOrder.STATUS_CHOICES.failed)
 
     def filter_client_orders_by_status_and_date(
-        self, client_id, status=None, start: datetime = None, end: datetime = None
+        self, account_id: str, status=None, start: datetime = None, end: datetime = None
     ):
         """
         Convenience method for filtering client orders.
 
-        :param client_id: The client ID to filter by (faster than using account_id, which is not indexed)
+        :param account_id: The Account ID to filter by.
         :param status: The MarketOrder.STATUS_CHOICES status to sort by.
         :param start: The start date to filter or None for from inception.
         :param end: End date for filter, or None for high date.
 
         :return: A Queryset meeting the above criteria, sorted by date.
         """
-        queries = [Q(client_id=client_id)]
+        queries = [Q(account_id=account_id)]
 
         if status is not None:
             queries.append(Q(status=status))
@@ -294,12 +287,14 @@ class MarketOrderQueryset(models.QuerySet):
                 expiration date yet.
 
             2.) Determine if the datetime attribute is more recent than the last registry sync, (i.e.
-            MarketOrder.<attribute> >= ArchivedHoldings.last_update_time)
+            MarketOrder.<attribute> >= Position.last_update_time)
 
         :param attribute: The name of the attribute to check. Must be of type 'datetime'.
         :param kwargs: Any additional keyword arguments to be passed to the filter.
         :return: A list of qualifying MarketOrders.
         """
+        from sharekiosk_backend.registry.models import Position
+
         kwargs["expire_date__gte"] = timezone.now().date()  # Today
 
         orders_not_expired = self.select_related("client", "security").filter(**kwargs)
@@ -313,15 +308,15 @@ class MarketOrderQueryset(models.QuerySet):
                 continue
 
             try:
-                last_update_time = ArchivedHoldings.objects.values_list(
+                last_update_time = Position.objects.values_list(
                     "last_update_time", flat=True
-                ).get(account_id=order.client.account_id, symbol=order.security.symbol)
+                ).get(account_id=order.account.id, symbol=order.security.symbol)
 
                 if getattr(order, attribute, last_update_time) >= last_update_time:
                     # Also include the order if the attribute does not exist
                     more_recent_orders.append(order.id)
 
-            except ArchivedHoldings.DoesNotExist:
+            except Position.DoesNotExist:
                 # New order that does not exist in holdings yet, or does not have a transact time yet
                 more_recent_orders.append(order.id)
 

@@ -23,11 +23,9 @@ from sharekiosk_backend.clients.views import (
 )
 from sharekiosk_backend.core.forms import NestedModelForm
 from sharekiosk_backend.core.utils import rec_merge
-from sharekiosk_backend.core.validators import isdigit
 from sharekiosk_backend.clients import models
 from sharekiosk_backend.clients.models import (
     JuristicPersonMixin,
-    Client,
     Individual,
     Company,
     Trust,
@@ -81,9 +79,7 @@ class BankSerializerV2(
     FlatJSONSerializer, UniqueFieldsMixin, serializers.ModelSerializer
 ):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -98,6 +94,11 @@ class BankSerializerV2(
             "modified_by",
         )
 
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
+
 
 class BankAccountSerializerV2(
     FlatJSONSerializer, CountryFieldMixin, serializers.ModelSerializer
@@ -105,9 +106,7 @@ class BankAccountSerializerV2(
 
     bank_name = BankSerializerV2()
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -125,26 +124,24 @@ class BankAccountSerializerV2(
             "modified",
             "modified_by",
         )
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
 
 class CashInstructionSerializerV2(
     DataProcessingSerializerMixin, serializers.ModelSerializer
 ):
 
-    account_id = serializers.CharField(
-        max_length=10, validators=[isdigit], read_only=True
-    )
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
         model = models.CashInstruction
         fields = (
-            "client",
-            "account_id",
-            "instruction_type",
+            "account",
+            "type",
             "amount",
             "status",
             "status_message",
@@ -154,15 +151,11 @@ class CashInstructionSerializerV2(
             "modified_by",
         )
 
-        extra_kwargs = {"status_message": {"required": False}}
-
-    def _to_internal_value_pre(self, data):
-        ret = super()._to_internal_value_pre(data)
-
-        ret["client"] = Client.objects.values_list("id", flat=True).get(
-            account_id=ret["account_id"]
-        )
-        return ret
+        extra_kwargs = {
+            "status_message": {"required": False},
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     def validate(self, attrs):
         # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform  # noqa: E501
@@ -173,10 +166,8 @@ class CashInstructionSerializerV2(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
-        ret["account_id"] = instance.client.account_id
-        del ret["client"]
-        ret["client_name"] = instance.client.get_full_name()
-        ret["instruction_type"] = instance.get_instruction_type_display()
+        ret["client_name"] = instance.account.client.get_full_name()
+        ret["type"] = instance.get_type_display()
         ret["amount"] = f"{format(float(ret['amount']), '.2f')}"
         ret["status"] = instance.get_status_display()
 
@@ -185,9 +176,7 @@ class CashInstructionSerializerV2(
 
 class ResidentialAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -207,12 +196,15 @@ class ResidentialAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerial
             "modified_by",
         )
 
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
+
 
 class PostalAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -232,12 +224,15 @@ class PostalAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer)
             "modified_by",
         )
 
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
+
 
 class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -259,7 +254,11 @@ class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializ
         # We allow blank values in the serializer as this will enable use to signal
         # that an existing alternate contact, that is linked to a main contact, needs
         # to be deleted.
-        extra_kwargs = {"name": {"allow_blank": True}}
+        extra_kwargs = {
+            "name": {"allow_blank": True},
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     def __init__(self, instance=None, data=empty, **kwargs):
         super().__init__(instance=instance, data=data, **kwargs)
@@ -277,9 +276,7 @@ class AlternateContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializ
 
 class ContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     alternate_contact = AlternateContactSerializerV2(required=False, allow_null=True)
@@ -302,6 +299,11 @@ class ContactSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     def __init__(self, instance=None, data=empty, **kwargs):
         super().__init__(instance=instance, data=data, **kwargs)
@@ -362,9 +364,7 @@ class JuristicPersonSerializerV2(
 
 class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -391,6 +391,11 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
 
 class MarketOrderListInputSerializerV2(serializers.Serializer):
@@ -452,19 +457,12 @@ class MarketOrderSerializerV2(
     DataProcessingSerializerMixin, MarketOrderListSerializerV2
 ):
 
-    account_id = serializers.CharField(
-        max_length=10, validators=[isdigit], read_only=True
-    )
-
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta(MarketOrderListSerializerV2.Meta):
         fields = MarketOrderListSerializerV2.Meta.fields + (
-            "client",
-            "account_id",
+            "account",
             "time_in_force",
             "expire_date",
             "transact_time",
@@ -474,6 +472,11 @@ class MarketOrderSerializerV2(
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     def validate(self, attrs):
         # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform  # noqa: E501
@@ -499,16 +502,10 @@ class MarketOrderSerializerV2(
             timezone.now() + datetime.timedelta(days=int(ret["good_till_date"]))
         ).date()
 
-        ret["client"] = Client.objects.values_list("id", flat=True).get(
-            account_id=ret["account_id"]
-        )
         return ret
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
-
-        ret["account_id"] = instance.client.account_id
-        del ret["client"]
 
         ret["good_till_date"] = instance.get_good_till_date_display()
 
@@ -844,9 +841,7 @@ class ClientSerializerV2(
     juristic_person_company = CompanySerializerV2(allow_null=True, required=False)
     juristic_person_trust = TrustSerializerV2(allow_null=True, required=False)
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -872,6 +867,11 @@ class ClientSerializerV2(
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     @property
     def flat_data(self):
@@ -1036,9 +1036,7 @@ class DocumentSerializerV2(DataProcessingSerializerMixin, serializers.ModelSeria
         required=False, queryset=Trust.objects, slug_field="trust_number"
     )
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -1055,6 +1053,11 @@ class DocumentSerializerV2(DataProcessingSerializerMixin, serializers.ModelSeria
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
     def _filter_person_type_fields(self, unselected_types):
         """

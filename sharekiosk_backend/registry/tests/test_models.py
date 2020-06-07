@@ -36,17 +36,19 @@ class TestAccount:
             ("broker_available", "available"),
         ],
     )
+    @pytest.mark.django_db
     def test_broker_getters_ignores_cancelled_orders(
         self,
         individual_client_with_account_and_positions,
         broker_getter,
         getter,
         fee_fixtures,
+        request,
     ):
         now = timezone.now()
         account = individual_client_with_account_and_positions.account
 
-        MarketOrderFactory.create(  # New sell cancelled
+        sell = MarketOrderFactory.create(  # New sell cancelled
             client=individual_client_with_account_and_positions,
             side=MarketOrder.SIDE_CHOICES.sell,
             order_id="abc",
@@ -59,7 +61,9 @@ class TestAccount:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        MarketOrderFactory.create(  # New buy cancelled
+        request.addfinalizer(sell.delete)
+
+        buy = MarketOrderFactory.create(  # New buy cancelled
             client=individual_client_with_account_and_positions,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
@@ -72,19 +76,22 @@ class TestAccount:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
+        request.addfinalizer(buy.delete)
+
         if broker_getter == "broker_locked":
             # Broker locked should be zero
             assert getattr(account, broker_getter) == Decimal(0.00)
         else:
             assert getattr(account, broker_getter) == getattr(account, getter)
 
+    @pytest.mark.django_db
     def test_broker_getters_new_sell_orders_does_not_change_values(
-        self, individual_client_with_account_and_positions, fee_fixtures
+        self, individual_client_with_account_and_positions, fee_fixtures, request
     ):
-        account = individual_client_with_account_and_positions.account
         now = timezone.now()
+        account = individual_client_with_account_and_positions.account
 
-        MarketOrderFactory.create(  # Old sell
+        old_sell = MarketOrderFactory.create(  # Old sell
             client=individual_client_with_account_and_positions,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -98,7 +105,9 @@ class TestAccount:
             start_date=now - timedelta(days=1),
         )
 
-        MarketOrderFactory.create(  # New sell
+        request.addfinalizer(old_sell.delete)
+
+        new_sell = MarketOrderFactory.create(  # New sell
             client=individual_client_with_account_and_positions,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -112,18 +121,21 @@ class TestAccount:
             start_date=now + timedelta(days=1),
         )
 
+        request.addfinalizer(new_sell.delete)
+
         assert account.broker_balance == Decimal(100.00)
         assert account.broker_locked == Decimal(0.00)
         assert account.broker_available == Decimal(50.00)
 
+    @pytest.mark.django_db
     def test_broker_getters_new_buy_orders_changes_values(
-        self, individual_client_with_account_and_positions, fee_fixtures
+        self, individual_client_with_account_and_positions, fee_fixtures, request
     ):
         account = individual_client_with_account_and_positions.account
         now = timezone.now()
 
-        MarketOrderFactory.create(  # Old buy
-            client=individual_client_with_account_and_positions,
+        old_buy = MarketOrderFactory.create(  # Old buy
+            account=account,
             side=MarketOrder.SIDE_CHOICES.buy,
             status=MarketOrder.STATUS_CHOICES.new,
             order_id="abc",
@@ -136,8 +148,10 @@ class TestAccount:
             start_date=now - timedelta(days=1),
         )
 
+        request.addfinalizer(old_buy.delete)
+
         new_buy = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions,
+            account=account,
             side=MarketOrder.SIDE_CHOICES.buy,
             status=MarketOrder.STATUS_CHOICES.new,
             order_id="abc",
@@ -149,6 +163,8 @@ class TestAccount:
             created=now + timedelta(days=1),
             start_date=None,
         )
+
+        request.addfinalizer(new_buy.delete)
 
         assert account.broker_balance == Decimal(100.00)
         assert account.broker_locked == new_buy.trade_value_estimate
@@ -191,18 +207,21 @@ class TestPosition:
             ("broker_available", "available"),
         ],
     )
+    @pytest.mark.django_db
     def test_broker_getters_ignores_cancelled_orders(
         self,
         individual_client_with_account_and_positions,
         broker_getter,
         getter,
         fee_fixtures,
+        request,
     ):
         now = timezone.now()
-        position = individual_client_with_account_and_positions.positions[0]
+        account = individual_client_with_account_and_positions.account
+        position = account.positions.first()
 
-        MarketOrderFactory.create(  # New sell cancelled
-            client=individual_client_with_account_and_positions,
+        cancelled_sell = MarketOrderFactory.create(  # New sell cancelled
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             order_id="abc",
@@ -215,8 +234,10 @@ class TestPosition:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
-        MarketOrderFactory.create(  # New buy cancelled
-            client=individual_client_with_account_and_positions,
+        request.addfinalizer(cancelled_sell.delete)
+
+        cancelled_buy = MarketOrderFactory.create(  # New buy cancelled
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
@@ -229,26 +250,30 @@ class TestPosition:
             status=MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
         )
 
+        request.addfinalizer(cancelled_buy.delete)
+
         if broker_getter == "broker_locked":
             # Broker locked should be zero
             assert all(
                 getattr(positions, broker_getter) == Decimal(0.00)
-                for positions in individual_client_with_account_and_positions.positions
+                for positions in account.positions.all()
             )
         else:
             assert all(
                 getattr(positions, broker_getter) == getattr(positions, getter)
-                for positions in individual_client_with_account_and_positions.positions
+                for positions in account.positions.all()
             )
 
+    @pytest.mark.django_db
     def test_broker_getters_new_sell_orders_changes_values(
-        self, individual_client_with_account_and_positions, fee_fixtures
+        self, individual_client_with_account_and_positions, fee_fixtures, request
     ):
-        position = individual_client_with_account_and_positions.positions[0]
         now = timezone.now()
+        account = individual_client_with_account_and_positions.account
+        position = account.positions.first()
 
-        MarketOrderFactory.create(  # Old sell
-            client=individual_client_with_account_and_positions,
+        old_sell = MarketOrderFactory.create(  # Old sell
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -262,8 +287,10 @@ class TestPosition:
             start_date=now - timedelta(days=1),
         )
 
-        MarketOrderFactory.create(  # New sell
-            client=individual_client_with_account_and_positions,
+        request.addfinalizer(old_sell.delete)
+
+        new_sell = MarketOrderFactory.create(  # New sell
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -277,18 +304,22 @@ class TestPosition:
             start_date=now + timedelta(days=1),
         )
 
+        request.addfinalizer(new_sell.delete)
+
         assert position.broker_balance == Decimal(100.00)
         assert position.broker_locked == Decimal(25.00)
         assert position.broker_available == Decimal(25.00)
 
+    @pytest.mark.django_db
     def test_broker_getters_new_buy_orders_does_not_change_values(
-        self, individual_client_with_account_and_positions, fee_fixtures
+        self, individual_client_with_account_and_positions, fee_fixtures, request
     ):
-        position = individual_client_with_account_and_positions.positions[0]
         now = timezone.now()
+        account = individual_client_with_account_and_positions.account
+        position = account.positions.first()
 
-        MarketOrderFactory.create(  # Old buy
-            client=individual_client_with_account_and_positions,
+        old_buy = MarketOrderFactory.create(  # Old buy
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -302,8 +333,10 @@ class TestPosition:
             start_date=now - timedelta(days=1),
         )
 
-        MarketOrderFactory.create(  # New buy
-            client=individual_client_with_account_and_positions,
+        request.addfinalizer(old_buy.delete)
+
+        new_buy = MarketOrderFactory.create(  # New buy
+            account=account,
             security_id=position.security_id,
             side=MarketOrder.SIDE_CHOICES.buy,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -316,6 +349,8 @@ class TestPosition:
             created=now + timedelta(days=1),
             start_date=None,
         )
+
+        request.addfinalizer(new_buy.delete)
 
         assert position.broker_balance == Decimal(100.00)
         assert position.broker_locked == Decimal(0.00)

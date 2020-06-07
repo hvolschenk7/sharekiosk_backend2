@@ -18,7 +18,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.encoding import force_text
-from django.utils.functional import cached_property
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
@@ -38,7 +37,6 @@ from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend import clickatell
-from sharekiosk_backend.registry.models import Transaction, Account, Position
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
 from sharekiosk_backend.clients import tasks as client_tasks
@@ -126,7 +124,9 @@ class BankAccount(AuditedModel, DateFramedModel):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["account_number", "bank_name"], name="unique bank account")
+            models.UniqueConstraint(
+                fields=["account_number", "bank_name"], name="unique bank account"
+            )
         ]
 
     def __str__(self):
@@ -1060,6 +1060,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     # expected to assign an account_id themselves. We just replicate the value of Client.uuid into Client.account_id
     # for this purpose when the instance is created. We cannot remove this field as there are many old client records
     # that have non-UUID account_id's.
+    # TODO: Remove this field once migrations have been run
     account_id = models.CharField(
         _("registry broker account number"),
         unique=True,
@@ -1204,7 +1205,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def is_registry_approved(self):
         return self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
 
-    @cached_property
+    @property
     def has_been_synced(self):
         """
         Checks whether this client has been synced to the registry.
@@ -1217,12 +1218,19 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: True if changes to this client, and all of its related
         models, have successfully been synced to the registry, False otherwise.
         """
+        # TODO: This logic is dependent on a remote server's clock, which might not be reliable
         if self.registry_sync_time is None or self.registry_sync_time < self.modified:
             # Client has changed, don't need to look any further.
             return False
 
         # Also check if any related models have changed since last sync.
         return self.registry_sync_time >= utils.get_latest_modified_time(self)
+
+    @property
+    def account(self):
+        # Convenience property for obtaining the related Account.
+        # TODO: Add support for multiple accounts per client?
+        return self.accounts.first()
 
     @property
     def cash_balance(self):
@@ -1233,7 +1241,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             2.) Any pending cash instructions that have been loaded on our backend.
         """
-        if self.account is not None:
+        if self.account:
             cash_balance = self.account.balance
         else:
             cash_balance = Decimal(0.00)
@@ -1251,7 +1259,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
         """
-        if self.account is not None:
+        if self.account:
             return (
                 self.account.available
                 + self.pending_withdrawals
@@ -1260,24 +1268,18 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         else:
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def positions(self):
         """
         :return: A Queryset of Position instances for this client.
         """
-        return Position.objects.filter(account_id=self.account_id)
+        from sharekiosk_backend.registry.models import Position
 
-    @cached_property
-    def account(self):
-        """
-        :return: A single Account instance representing the 'cash' component of this client's holdings.
-        """
-        try:
-            # TODO: Add support for multiple accounts per client?
-            return Account.objects.get(account_id=self.account_id)
-        except Account.DoesNotExist:
-            # No holdings available, return None instead of raising an exception.
-            return None
+        if not self.account:
+            # Shortcut: can't have any linked Positions
+            return Position.objects.none()
+
+        return Position.objects.filter(account_id=self.account.id)
 
     def registry_cash_available_perc(self):
         """
@@ -1290,6 +1292,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionByZero,
             decimal.InvalidOperation,
             TypeError,  # cash_holdings is None
+            AttributeError,  # self.account is None
         ):
             return Decimal(0.00)
 
@@ -1306,15 +1309,24 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             decimal.DivisionByZero,
             decimal.InvalidOperation,
             TypeError,  # cash_holdings is None
+            AttributeError,  # self.account is None
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def pending_deposits(self):
         """
         :return: Total value of all pending cash deposit instructions.
         """
-        return CashInstruction.objects.unreconciled_deposits(self.id)
+        try:
+            return CashInstruction.objects.unreconciled_deposits(self.account.id)
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
+
+            # No Account linked to this Client yet
+            return CashInstruction.objects.none()
 
     def pending_deposits_perc(self):
         """
@@ -1331,12 +1343,20 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def pending_withdrawals(self):
         """
         :return: Total value of all pending cash withdrawal instructions.
         """
-        return CashInstruction.objects.unreconciled_withdrawals(self.id)
+        try:
+            return CashInstruction.objects.unreconciled_withdrawals(self.account.id)
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
+
+            # No Account linked to this Client yet
+            return CashInstruction.objects.none()
 
     def pending_withdrawals_perc(self):
         """
@@ -1354,33 +1374,77 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def new_instruction_count(self):
-        return self.instructions.filter(
-            status=CashInstruction.STATUS_CHOICES.new
-        ).count()
+        try:
+            return self.account.instructions.filter(
+                status=CashInstruction.STATUS_CHOICES.new
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def processing_instruction_count(self):
-        return self.instructions.filter(
-            Q(status=CashInstruction.STATUS_CHOICES.pending)
-            | Q(status=CashInstruction.STATUS_CHOICES.processed)
-        ).count()
+        try:
+            return self.account.instructions.filter(
+                Q(status=CashInstruction.STATUS_CHOICES.pending)
+                | Q(status=CashInstruction.STATUS_CHOICES.processed)
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def booked_orders_count(self):
-        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.booked).count()
+        try:
+            return self.account.orders.filter(
+                status=MarketOrder.STATUS_CHOICES.booked
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def processing_orders_count(self):
-        return self.orders.filter(
-            Q(status=MarketOrder.STATUS_CHOICES.pending)
-            | Q(status=MarketOrder.STATUS_CHOICES.submitted)
-        ).count()
+        try:
+            return self.account.orders.filter(
+                Q(status=MarketOrder.STATUS_CHOICES.pending)
+                | Q(status=MarketOrder.STATUS_CHOICES.submitted)
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def failed_orders_count(self):
-        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.failed).count()
+        try:
+            return self.account.orders.filter(
+                status=MarketOrder.STATUS_CHOICES.failed
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
+
+            # No Account linked to this Client yet
+            return 0
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()
@@ -1460,8 +1524,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         is_registered_via_portal = self.channel == self.CHANNEL_CHOICES.W
 
         if is_new_client is True:
-            # Pre-save: set account_id and ensure that user info is up to date
-            self.account_id = self.uuid.hex
+            # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
 
         super().save(
@@ -1508,7 +1571,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             broker = db_connection.tenant
             actor_kwargs = {
                 "broker_ids": [broker.registry_id],
-                "account_ids": [self.account_id],
+                "account_ids": [self.account.id],
             }
 
             # Chain actors together, running them in a predictable sequence.
@@ -1559,9 +1622,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Check if this client record has been synced before.
             do_create = self.registry_sync_time is None
 
-        registry_tasks.sync_registry_client_record.send_with_options(
-            args=(self.id, broker.registry_id, do_create),
-            delay=utils.delay_to_market_hours(),
+        # registry_tasks.sync_registry_client_record.send_with_options(
+        #     args=(self.id, broker.registry_id, do_create),
+        #     delay=utils.delay_to_market_hours(),
+        # )
+
+        registry_tasks.sync_registry_client_record(
+            self.id, broker.registry_id, do_create
         )
 
     def _update_user_name_info(self):
@@ -1642,10 +1709,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             if self.juristic_person is None
             else self.get_full_name()
         )
-        if self.account_id is not None:
-            return f"{self.account_id} - {name}"
-        else:
-            return f"(Unlinked) - {name}"
+        try:
+            return f"{self.account.id} - {name}"
+        except AttributeError:
+            # No Account linked to this Client yet
+            return f"(No Account) - {name}"
 
 
 class DocumentType(AuditedModel, DateFramedModel):
@@ -1817,17 +1885,40 @@ class CashInstruction(AuditedModel):
         (6, "failed", _("Failed")),
     )
 
+    # TODO: Delete this field once migrations have been run.
     client = models.ForeignKey(
         Client,
-        related_name="instructions",
+        null=True,
+        blank=True,
+        default="",
         on_delete=models.PROTECT,
         help_text=_("Required. The client that this instruction is for."),
     )
 
-    instruction_type = models.IntegerField(
+    type = models.IntegerField(
         _("transaction type"),
         choices=TYPE_CHOICES,
         help_text=_("Required. The type of transaction to be processed."),
+    )
+
+    # TODO: Make this field required once migrations have been run.
+    account = models.ForeignKey(
+        "registry.Account",
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="instructions",
+        help_text=_("The account that this instruction is for."),
+    )
+
+    registry_id = models.CharField(
+        _("registry ID"),
+        max_length=36,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text=_(
+            "The unique ID for this instruction that was assigned by the registry."
+        ),
     )
 
     amount = models.DecimalField(
@@ -1835,6 +1926,16 @@ class CashInstruction(AuditedModel):
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The amount that this instruction is for."),
+    )
+
+    reference = models.CharField(
+        _("reference number"),
+        max_length=36,
+        blank=True,
+        default="",
+        help_text=_(
+            "The reference number assigned by the broker for this instruction."
+        ),
     )
 
     status = models.IntegerField(
@@ -1852,14 +1953,13 @@ class CashInstruction(AuditedModel):
         ),
     )
 
-    matched_transaction = models.ForeignKey(
-        Transaction,
-        related_name="matched_instruction",
-        on_delete=models.SET_NULL,
-        null=True,
+    transaction_id = models.CharField(
+        _("registry transaction ID"),
+        max_length=36,
         blank=True,
+        default="",
         help_text=_(
-            "The registry transaction that this instruction has been reconciled against."
+            "The ID of the registry transaction that this instruction resulted in."
         ),
     )
 
@@ -1904,22 +2004,33 @@ class CashInstruction(AuditedModel):
                 )
 
     def _validate_available_cash(self):
-        if (
-            self.instruction_type == self.TYPE_CHOICES.withdraw
-            and self.client.cash_available_to_trade < abs(self.amount)
-        ):
+        try:
+            if (
+                self.type == self.TYPE_CHOICES.withdraw
+                and self.account.client.cash_available_to_trade < abs(self.amount)
+            ):
+                raise ValidationError(
+                    {
+                        "amount": ValidationError(
+                            _(
+                                "Withdrawal request exceeds cash available (%(cash_available)s)."
+                            ),
+                            code="insufficient_funds",
+                            params={
+                                "cash_available": utils.round_decimal(
+                                    self.account.client.cash_available_to_trade
+                                )
+                            },
+                        )
+                    }
+                )
+        except AttributeError:
+            # No account assigned
             raise ValidationError(
                 {
                     "amount": ValidationError(
-                        _(
-                            "Withdrawal request exceeds cash available (%(cash_available)s)."
-                        ),
+                        _("No account allocated to this client record."),
                         code="insufficient_funds",
-                        params={
-                            "cash_available": utils.round_decimal(
-                                self.client.cash_available_to_trade
-                            )
-                        },
                     )
                 }
             )
@@ -1934,8 +2045,8 @@ class CashInstruction(AuditedModel):
         """
         Ensure that deposits and withdrawals are saved as positive and negative values respectively
         """
-        if (self.instruction_type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
-            self.instruction_type == self.TYPE_CHOICES.withdraw and self.amount > 0
+        if (self.type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
+            self.type == self.TYPE_CHOICES.withdraw and self.amount > 0
         ):
             self.amount = self.amount * -1
 
@@ -1943,6 +2054,10 @@ class CashInstruction(AuditedModel):
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         self._set_amount_sign()
+
+        if not self.reference:
+            # Set unique reference number by default.
+            self.reference = shortuuid.uuid()
 
         if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
@@ -1959,15 +2074,15 @@ class CashInstruction(AuditedModel):
             #  Cash instruction was just created
             if self.status == CashInstruction.STATUS_CHOICES.new:
                 # It is also a 'New' instruction - send email confirmation
-                self._send_instruction_receipt_email()
+                transaction.on_commit(self._send_instruction_receipt_email)
 
         elif (
-            self.instruction_type == CashInstruction.TYPE_CHOICES.deposit
+            self.type == CashInstruction.TYPE_CHOICES.deposit
             and self.change_tracker.saved_data["status"] != self.status
             and self.status == CashInstruction.STATUS_CHOICES.reconciled
         ):
             # Cash has just been reconciled / allocated to user's trading account
-            self._send_deposit_completed_email()
+            transaction.on_commit(self._send_deposit_completed_email)
 
     def _send_instruction_receipt_email(self):
         # Email confirming that cash instruction is being received.
@@ -1976,7 +2091,7 @@ class CashInstruction(AuditedModel):
 
         email_template = "clients/email/cash_instruction_receipt"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def _send_deposit_completed_email(self):
         # Email confirming that deposit has been allocated to client's account
@@ -1985,12 +2100,12 @@ class CashInstruction(AuditedModel):
 
         email_template = "clients/email/deposit_completed"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
         return (
-            f"{self.id}: {self.get_instruction_type_display()} {utils.render_value(self.amount)} "
-            f"for {self.client.get_full_name()}."
+            f"{self.id}: {self.get_type_display()} {utils.render_value(self.amount)} "
+            f"for {self.account.client.get_full_name()}."
         )
 
 
@@ -2034,11 +2149,23 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         help_text=_("Required. Order identifier assigned by the client."),
     )
 
+    # TODO: Remove this field after migrations have been run
     client = models.ForeignKey(
         Client,
-        related_name="orders",
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         help_text=_("Required. The client that this order is for."),
+    )
+
+    # TODO: Make required after migrations have been run
+    account = models.ForeignKey(
+        "registry.Account",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders",
+        help_text=_("The Account that this Order was placed for."),
     )
 
     average_price = fields.FIXDecimalField(
@@ -2126,14 +2253,14 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             or self.status == MarketOrder.STATUS_CHOICES.filled
         )
 
-    @cached_property
+    @property
     def fee_estimate(self):
         try:
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id
             )["total_fees"]
         except TypeError as e:
             raise ValidationError(
@@ -2142,19 +2269,19 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
         return fees
 
-    @cached_property
+    @property
     def trade_value_estimate(self):
         try:
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id
             )["total_trade_value"]
 
-        except TypeError as e:
+        except (TypeError, AttributeError) as e:
             raise ValidationError(
-                f"Error calculating order value trade_value_estimate: {e}"
+                f"Error calculating the order's 'trade_value_estimate': {e}"
             ) from e
 
         return fees
@@ -2282,11 +2409,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                     args=(order_id, broker_rep_registry_id), delay=delay
                 )
 
-                # market_tasks.submit_order_cancel_request(
-                #     order_id,
-                #     broker_rep_registry_id,
-                # )
-
             return message
 
     def get_good_till_date_display(self) -> str:
@@ -2340,7 +2462,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     def generate_fix_message(self, msg_type):
         fix_msg = super().generate_fix_message(msg_type)
 
-        fix_msg.Account = self.client.account_id
+        fix_msg.Account = self.account.id
         fix_msg.Symbol = self.security.symbol
         fix_msg.TransactTime = datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")
         fix_msg.ExpireDate = self.expire_date.strftime("%Y%m%d")
@@ -2461,7 +2583,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     def _check_buy_does_not_exceed_cash_available(self):
         if self.side == self.SIDE_CHOICES.buy:
 
-            available = self.client.cash_available_to_trade
+            available = self.account.client.cash_available_to_trade
             required_estimate = self.trade_value_estimate
 
             if available < self.trade_value_estimate:
@@ -2484,17 +2606,19 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 )
 
     def _check_sell_does_not_exceed_position_available(self):
+        from sharekiosk_backend.registry.models import Position
+
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                positions = Position.objects.get(
-                    account_id=self.client.account_id, symbol=self.security.symbol
+                position = Position.objects.get(
+                    account_id=self.account_id, symbol=self.security.symbol
                 )
 
-                if positions.broker_available == 0:
+                if position.broker_available == 0:
                     raise Position.DoesNotExist  # Make use of exception handling that we already have in this block.
 
-                if positions.broker_available < self.quantity:
+                if position.broker_available < self.quantity:
                     raise ValidationError(
                         {
                             "quantity": ValidationError(
@@ -2506,7 +2630,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                                     "available": intcomma(
                                         str(
                                             utils.round_decimal(
-                                                positions.broker_available, decimals=0
+                                                position.broker_available, decimals=0
                                             )
                                         )
                                     ),
@@ -2612,7 +2736,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
         email_template = "clients/email/market_order_receipt"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
@@ -2627,7 +2751,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             email_template = "clients/email/market_order_expired"
 
             tasks.send_text_message.send(
-                self.client.id,
+                self.account.client.id,
                 f"{broker.name} service desk: your order to {self.get_side_display().lower()} "
                 f"{intcomma(self.quantity)} {self.security.symbol} shares has just expired. "
                 f"\n\n{intcomma(self.quantity_remaining)} shares are still remaining. \n\nPlease log on to "
@@ -2637,7 +2761,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             # Order was cancelled.
             email_template = "clients/email/market_order_inactive"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"

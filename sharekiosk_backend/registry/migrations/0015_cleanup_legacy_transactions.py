@@ -12,27 +12,13 @@ def archive_transactions(apps, schema_editor):
     ArchivedTransaction = apps.get_model("registry", "ArchivedTransaction")
 
     # Copy transactions over
-    old_transactions = (Transaction(**transaction) for transaction in Transaction.objects.all().values())
+    old_transactions = (
+        Transaction(**transaction) for transaction in Transaction.objects.all().values()
+    )
     ArchivedTransaction.objects.bulk_create(old_transactions)
 
     # Delete all of the old legacy transactions
     Transaction.objects.all().delete()
-
-def unlink_reconciled_transactions(apps, schema_editor):
-    """
-    Since this migration effectively switches over from the old AOS registry system to the new
-    ARGO registry system we cannot maintain the old foreign key references :(
-    """
-    CashInstruction = apps.get_model("clients", "CashInstruction")
-
-    updated_instructions = []
-    for instruction in CashInstruction.objects.filter(
-        matched_transaction__isnull=False
-    ):
-        instruction.matched_transaction = None
-        updated_instructions.append(instruction)
-
-    CashInstruction.objects.bulk_update(updated_instructions, ["matched_transaction"])
 
 
 class Migration(migrations.Migration):
@@ -41,32 +27,183 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='ArchivedTransaction',
+            name="ArchivedTransaction",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', model_utils.fields.AutoCreatedField(default=django.utils.timezone.now, editable=False, verbose_name='created')),
-                ('modified', model_utils.fields.AutoLastModifiedField(default=django.utils.timezone.now, editable=False, verbose_name='modified')),
-                ('account_id', models.CharField(db_index=True, help_text='The unique broker account identifier that was assigned by the registry.', max_length=36, validators=[sharekiosk_backend.core.validators.isdigit], verbose_name='registry broker account ID')),
-                ('client_id', models.CharField(help_text='The unique client identifier that was assigned by the registry.', max_length=36, validators=[sharekiosk_backend.core.validators.isdigit], verbose_name='registry client ID')),
-                ('broker_id', models.CharField(help_text='The exchange-issued identifier of the brokerage firm that the account belongs to.', max_length=36, verbose_name='registry broker ID')),
-                ('broker_rep_id', models.CharField(blank=True, help_text='The exchange-issued identifier of the broker representative associated with the transaction.', max_length=36, verbose_name='registry broker representative ID')),
-                ('last_update_time', models.DateTimeField(help_text='Last time the account was updated by the registry.', verbose_name='last update time')),
-                ('registry_security_id', models.CharField(help_text='Unique security identifier assigned by the registry.', max_length=36, verbose_name='registry security ID')),
-                ('symbol', models.CharField(help_text='Asset name.', max_length=150, verbose_name='symbol')),
-                ('transaction_type', models.IntegerField(choices=[(1, 'Inflow'), (2, 'Outflow'), (3, 'Switch'), (4, 'Transfer'), (8, 'Off-market transfer')], help_text='The registry code for the transaction type processed.', verbose_name='transaction type')),
-                ('reporting_code', models.CharField(choices=[('Redemption', 'Redemption'), ('Investment', 'Investment'), ('Interest Allocation', 'Interest Allocation'), ('Interest Allocation Adj', 'Interest Allocation Adjustment'), ('Broker Administration Fee', 'Broker Administration Fee'), ('Client Transfer In', 'Client Transfer In'), ('Client Transfer Out', 'Client Transfer Out'), ('Off Market Transafer In', 'Off Market Transfer In'), ('Off Market Transafer Out', 'Off Market Transfer Out')], help_text='The registry description code for the transaction processed.', max_length=36, verbose_name='reporting code')),
-                ('description', models.CharField(help_text='The description of the transaction processed.', max_length=50, verbose_name='description')),
-                ('date', models.DateTimeField(help_text='The date of the transaction.', verbose_name='date')),
-                ('quantity', models.DecimalField(decimal_places=6, help_text='Indicates the transaction size.', max_digits=18, verbose_name='quantity')),
-                ('price', models.DecimalField(decimal_places=6, help_text='Indicates the price at which the transaction was processed.', max_digits=18, verbose_name='price')),
-                ('trade_id', models.CharField(blank=True, help_text='A unique trade identifier; where transaction is registry-initiated a registry transaction ID will be provided.', max_length=36, verbose_name='trade ID')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "account_id",
+                    models.CharField(
+                        db_index=True,
+                        help_text="The unique broker account identifier that was assigned by the registry.",
+                        max_length=36,
+                        validators=[sharekiosk_backend.core.validators.isdigit],
+                        verbose_name="registry broker account ID",
+                    ),
+                ),
+                (
+                    "client_id",
+                    models.CharField(
+                        help_text="The unique client identifier that was assigned by the registry.",
+                        max_length=36,
+                        validators=[sharekiosk_backend.core.validators.isdigit],
+                        verbose_name="registry client ID",
+                    ),
+                ),
+                (
+                    "broker_id",
+                    models.CharField(
+                        help_text="The exchange-issued identifier of the brokerage firm that the account belongs to.",
+                        max_length=36,
+                        verbose_name="registry broker ID",
+                    ),
+                ),
+                (
+                    "broker_rep_id",
+                    models.CharField(
+                        blank=True,
+                        help_text="The exchange-issued identifier of the broker representative associated with the transaction.",
+                        max_length=36,
+                        verbose_name="registry broker representative ID",
+                    ),
+                ),
+                (
+                    "last_update_time",
+                    models.DateTimeField(
+                        help_text="Last time the account was updated by the registry.",
+                        verbose_name="last update time",
+                    ),
+                ),
+                (
+                    "registry_security_id",
+                    models.CharField(
+                        help_text="Unique security identifier assigned by the registry.",
+                        max_length=36,
+                        verbose_name="registry security ID",
+                    ),
+                ),
+                (
+                    "symbol",
+                    models.CharField(
+                        help_text="Asset name.", max_length=150, verbose_name="symbol"
+                    ),
+                ),
+                (
+                    "transaction_type",
+                    models.IntegerField(
+                        choices=[
+                            (1, "Inflow"),
+                            (2, "Outflow"),
+                            (3, "Switch"),
+                            (4, "Transfer"),
+                            (8, "Off-market transfer"),
+                        ],
+                        help_text="The registry code for the transaction type processed.",
+                        verbose_name="transaction type",
+                    ),
+                ),
+                (
+                    "reporting_code",
+                    models.CharField(
+                        choices=[
+                            ("Redemption", "Redemption"),
+                            ("Investment", "Investment"),
+                            ("Interest Allocation", "Interest Allocation"),
+                            (
+                                "Interest Allocation Adj",
+                                "Interest Allocation Adjustment",
+                            ),
+                            ("Broker Administration Fee", "Broker Administration Fee"),
+                            ("Client Transfer In", "Client Transfer In"),
+                            ("Client Transfer Out", "Client Transfer Out"),
+                            ("Off Market Transafer In", "Off Market Transfer In"),
+                            ("Off Market Transafer Out", "Off Market Transfer Out"),
+                        ],
+                        help_text="The registry description code for the transaction processed.",
+                        max_length=36,
+                        verbose_name="reporting code",
+                    ),
+                ),
+                (
+                    "description",
+                    models.CharField(
+                        help_text="The description of the transaction processed.",
+                        max_length=50,
+                        verbose_name="description",
+                    ),
+                ),
+                (
+                    "date",
+                    models.DateTimeField(
+                        help_text="The date of the transaction.", verbose_name="date"
+                    ),
+                ),
+                (
+                    "quantity",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Indicates the transaction size.",
+                        max_digits=18,
+                        verbose_name="quantity",
+                    ),
+                ),
+                (
+                    "price",
+                    models.DecimalField(
+                        decimal_places=6,
+                        help_text="Indicates the price at which the transaction was processed.",
+                        max_digits=18,
+                        verbose_name="price",
+                    ),
+                ),
+                (
+                    "trade_id",
+                    models.CharField(
+                        blank=True,
+                        help_text="A unique trade identifier; where transaction is registry-initiated a registry transaction ID will be provided.",
+                        max_length=36,
+                        verbose_name="trade ID",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'archived transaction',
-                'verbose_name_plural': 'archived transactions',
-                'unique_together': {('account_id', 'client_id', 'broker_id', 'symbol', 'description', 'date', 'trade_id')},
+                "verbose_name": "archived transaction",
+                "verbose_name_plural": "archived transactions",
+                "unique_together": {
+                    (
+                        "account_id",
+                        "client_id",
+                        "broker_id",
+                        "symbol",
+                        "description",
+                        "date",
+                        "trade_id",
+                    )
+                },
             },
         ),
-        migrations.RunPython(unlink_reconciled_transactions),
-        migrations.RunPython(archive_transactions)
+        migrations.RunPython(archive_transactions),
     ]

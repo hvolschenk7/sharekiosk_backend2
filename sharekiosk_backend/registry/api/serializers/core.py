@@ -39,7 +39,7 @@ class TransactionSerializerV2(serializers.ModelSerializer):
             "last_update_time",
             "security_id",
             "symbol",
-            "transaction_type",
+            "type",
             "reporting_code",
             "description",
             "date",

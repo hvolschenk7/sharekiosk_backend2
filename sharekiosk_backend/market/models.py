@@ -415,7 +415,9 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         verbose_name_plural = verbose_name
 
         constraints = [
-            models.UniqueConstraint(fields=["security", "date"], name="unique market data")
+            models.UniqueConstraint(
+                fields=["security", "date"], name="unique market data"
+            )
         ]
 
     @classmethod
@@ -606,7 +608,10 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         verbose_name_plural = _("market data entries")
 
         constraints = [
-            models.UniqueConstraint(fields=["security", "entry_type", "position_no"], name="unique market data entry")
+            models.UniqueConstraint(
+                fields=["security", "entry_type", "position_no"],
+                name="unique market data entry",
+            )
         ]
 
     @classmethod

@@ -6,16 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('clients', '0014_initialize_registry_status'),
+        ("clients", "0014_initialize_registry_status"),
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(
-            name='bankaccount',
-            unique_together=set(),
-        ),
+        migrations.AlterUniqueTogether(name="bankaccount", unique_together=set(),),
         migrations.AddConstraint(
-            model_name='bankaccount',
-            constraint=models.UniqueConstraint(fields=('account_number', 'bank_name'), name='unique bank account'),
+            model_name="bankaccount",
+            constraint=models.UniqueConstraint(
+                fields=("account_number", "bank_name"), name="unique bank account"
+            ),
         ),
     ]

@@ -29,7 +29,7 @@ class TestAccountViewV2:
         request = rf.get("/api/v2/registry/accounts/")
         request.user = logged_in_user
         response = AccountsViewV2.as_view()(
-            request, account_id=IndividualClientFactory.create().account_id
+            request, account_id=AccountFactory.create().id
         )
         assert response.status_code == 403
 
@@ -39,10 +39,10 @@ class TestAccountViewV2:
             Permission.objects.get(codename="view_account", content_type=content_type)
         )
 
-        accounts = AccountFactory.create()
+        account = AccountFactory.create()
         request = rf.get(f"/api/v2/registry/accounts/")
         request.user = logged_in_user
-        response = AccountsViewV2.as_view()(request, account_id=accounts.account_id)
+        response = AccountsViewV2.as_view()(request, account_id=account.id)
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user):
@@ -57,7 +57,7 @@ class TestTransactionsAPIViewV2:
         request = rf.get("/api/v2/registry/transactions/")
         request.user = logged_in_user
         response = TransactionsAPIViewV2.as_view()(
-            request, account_id=IndividualClientFactory.create().account_id
+            request, account_id=AccountFactory.create().id
         )
         assert response.status_code == 403
 
@@ -165,13 +165,18 @@ class TestAccountDetailAPIViewV2:
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
+    @pytest.mark.django_db
     def test_no_registry_account_available_returns_zero_balances(
-        self, api_rf, api_user
+        self, api_rf, api_user, request
     ):
         individual = IndividualFactory.create()
-        IndividualClientFactory.create(
+        client = IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
         request = api_rf.get(f"/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
@@ -187,24 +192,26 @@ class TestAccountDetailAPIViewV2:
         assert result["data"]["registry"]["balance"] == "0.00"
 
     def test_get_retrieves_registry_account_and_unreconciled_backend_cash(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, individual_client_with_account_and_positions, request
     ):
         individual_client_with_account_and_positions.user = api_user
         individual_client_with_account_and_positions.save()
 
-        CashInstructionFactory.create(  # Add new un-reconciled withdrawal
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+        withdrawal = CashInstructionFactory.create(  # Add new un-reconciled withdrawal
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.new,
         )
+        request.addfinalizer(withdrawal.delete)
 
-        CashInstructionFactory.create(  # Add pending un-reconciled deposit
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        deposit = CashInstructionFactory.create(  # Add pending un-reconciled deposit
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=1000.00,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
+        request.addfinalizer(deposit.delete)
 
         request = api_rf.get(f"/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)

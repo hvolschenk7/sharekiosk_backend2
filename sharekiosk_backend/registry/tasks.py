@@ -13,7 +13,6 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
 from sharekiosk_backend.brokers.models import Broker
-from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
 from .api.client import RegistryClient
@@ -27,6 +26,7 @@ from ..registry.api.serializers.four_a_x import (
 from django.utils.translation import ugettext_lazy as _
 
 logger = logging.getLogger(__name__)
+
 
 # Don't retry - next scheduled check should only be 60 seconds away
 @dramatiq.actor(max_retries=0, time_limit=30_000)
@@ -51,9 +51,9 @@ def _is_online(retries_so_far, exception):
 
 def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
 
-    if serialized_data["transaction_type"] in Transaction.CASH_TYPES and (
+    if serialized_data["type"] in Transaction.CASH_TYPES and (
         not trade_id
-        or serialized_data["transaction_type"]
+        or serialized_data["type"]
         in [Transaction.TYPE_CHOICES.deposit, Transaction.TYPE_CHOICES.withdrawal]
     ):
         # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
@@ -130,11 +130,9 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                     try:
                         serializer = AccountSerializer4AX(data=entry)
                         try:
-                            serializer.instance = Account.objects.get(
-                                account_id=entry["id"],
-                                client_id=entry["security_holder_id"],
-                                broker_id=entry["firm_id"],
-                            )
+                            serializer.instance = Account.objects.select_related(
+                                "client"
+                            ).get(id=entry["id"],)
                         except Account.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
@@ -142,29 +140,20 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                         serializer.is_valid(raise_exception=True)
                         serializer.save()
 
-                        unique_clients.add(serializer.validated_data["client_id"])
+                        unique_clients.add(serializer.instance.client_id)
+
                     except DRFValidationError as e:
                         logger.error(
                             f"Error trying to save Account record: {entry} ({e})."
                         )
+
+                        continue
+
         except Broker.DoesNotExist:
             logger.error(
                 f"Broker {broker_id} does not exist! Skipping update of account information..."
             )
             continue
-
-    # Create copy so that we can remove client_ids while iterating over set
-    for client_id in unique_clients.copy():
-        if not Client.objects.filter(client_id=client_id).exists():
-            logger.error(
-                f"'get_accounts' provided Account information for Client IDs that do not exist!",
-                extra={"client_id": client_id},
-            )
-            try:
-                unique_clients.remove(client_id)
-            except KeyError:
-                # Already removed - ignore
-                pass
 
     count = len(unique_clients)
     if count > 0:
@@ -263,11 +252,11 @@ def get_positions(
                     try:
                         serializer = PositionSerializer4AX(data=entry)
                         try:
-                            serializer.instance = Position.objects.get(
+                            serializer.instance = Position.objects.select_related(
+                                "account", "account__client"
+                            ).get(
                                 account_id=entry["account_id"],
-                                client_id=entry["security_holder_id"],
-                                broker_id=entry["firm_id"],
-                                symbol=entry["symbol"],
+                                security_id=entry["security_id"],
                             )
                         except Position.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
@@ -276,30 +265,19 @@ def get_positions(
                         serializer.is_valid(raise_exception=True)
                         serializer.save()
 
-                        unique_clients.add(serializer.validated_data["client_id"])
+                        unique_clients.add(serializer.instance.account.client_id)
+
                     except DRFValidationError as e:
                         logger.error(
                             f"Error trying to save Position record: {entry} ({e})."
                         )
+                        continue
+
         except Broker.DoesNotExist:
             logger.error(
                 f"Broker {broker_id} does not exist! Skipping update of position information..."
             )
             continue
-
-    # Create copy so that we can remove client_ids while iterating over set
-    for client_id in unique_clients.copy():
-        if not Client.objects.filter(client_id=client_id).exists():
-            logger.error(
-                f"'get_positions' provided Position information for Client IDs that do not exist!",
-                extra={"client_id": client_id},
-            )
-
-            try:
-                unique_clients.remove(client_id)
-            except KeyError:
-                # Already removed - ignore
-                pass
 
     count = len(unique_clients)
     if count > 0:
@@ -429,7 +407,6 @@ def _filter_up_to_date_transactions(broker_results: Mapping):
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-@transaction.non_atomic_requests
 def get_transactions(
     *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
 ) -> int:
@@ -466,9 +443,10 @@ def get_transactions(
                     try:
                         serializer = TransactionSerializer4AX(data=result)
                         try:
-                            serializer.instance = Transaction.objects.get(
-                                registry_id=registry_id
-                            )
+                            serializer.instance = Transaction.objects.select_related(
+                                "account", "account__client"
+                            ).get(registry_id=registry_id)
+
                         except Transaction.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
@@ -476,30 +454,19 @@ def get_transactions(
                         serializer.is_valid(raise_exception=True)
                         serializer.save()
 
-                        unique_clients.add(serializer.validated_data["client_id"])
+                        unique_clients.add(serializer.instance.account.client_id)
+
                     except DRFValidationError as e:
                         logger.error(
                             f"Error trying to save Transaction record: {result} ({e})."
                         )
+                        continue
+
         except Broker.DoesNotExist:
             logger.error(
                 f"Broker {broker_id} does not exist! Skipping update of transaction information..."
             )
             continue
-
-        # Create copy so that we can remove client_ids while iterating over set
-        for client_id in unique_clients.copy():
-            if not Client.objects.filter(client_id=client_id).exists():
-                logger.error(
-                    f"'get_transactions' provided Transaction information for Client IDs that do not exist!",
-                    extra={"client_id": client_id},
-                )
-
-                try:
-                    unique_clients.remove(client_id)
-                except KeyError:
-                    # Already removed - ignore
-                    pass
 
         recons = CashInstruction.objects.recon_cash_instructions()
         if len(recons) > 0:
@@ -555,7 +522,10 @@ def _validate_registry_links(
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
 def sync_registry_client_record(
-    client_id, broker_registry_id, do_create: bool = False, force_sync: bool = False
+    client_id: int,
+    broker_registry_id: str,
+    do_create: bool = False,
+    force_sync: bool = False,
 ):
     """
     Update or create a Client record at the registry.
@@ -672,7 +642,10 @@ def sync_pending_clients(
     broker_query_params = {}
     client_query_params = {
         "registry_sync_active": True,
-        "registry_status__ne": Client.REGISTRY_STATUS_CHOICES.approved,
+        "registry_status__in": [
+            Client.REGISTRY_STATUS_CHOICES.pending,
+            Client.REGISTRY_STATUS_CHOICES.duplicate,
+        ],
     }
 
     if broker_ids:
@@ -702,77 +675,83 @@ def sync_pending_clients(
 @dramatiq.actor(
     retry_when=core_utils.is_market_open, max_backoff=1_800_000, time_limit=300_000
 )
-def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_registry_id):
+def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
     """
     Submit a new cash instruction to the registry.
 
     :param instruction_id: The 'id' of the CashInstruction instance to submit to the registry.
-    :return:
+    :param broker_registry_id: The submitting broker's registry ID.
     """
+
+    from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
 
     with Broker.objects.get(registry_id=broker_registry_id):
         with transaction.atomic():
             # Use `select_related` as we'll want to serialize the entire CashInstruction record and related models
             # immediately
-            instruction = (
-                CashInstruction.objects.select_related(
-                    "client",
-                    "client__juristic_person_individual",
-                    "client__juristic_person_individual__contact",
-                    "client__juristic_person_company",
-                    "client__juristic_person_company__contact",
-                    "client__juristic_person_trust",
-                    "client__juristic_person_trust__contact",
-                )
-                .select_for_update(of=("self",))
-                .get(id=instruction_id)
+            instruction = CashInstruction.objects.select_for_update(of=("self",)).get(
+                id=instruction_id
             )
-            if not (
-                instruction.status == CashInstruction.STATUS_CHOICES.pending
-                or instruction.status == CashInstruction.STATUS_CHOICES.failed
-            ):
+            if instruction.status not in [
+                CashInstruction.STATUS_CHOICES.pending,
+                CashInstruction.STATUS_CHOICES.failed,
+            ]:
                 # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
                 # a previous attempt failed. Nothing to do.
                 return
 
-            extra = {
-                # Add a reference number for this cash instruction. This will become Transaction.trade_id when we
-                # do a get_transactions from the registry later on.
-                "DepRefNo": instruction_id
-            }
-            if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
-                extra["DepositAmt"] = str(instruction.amount)
-                extra["DepositDate"] = utils.get_registry_date_string_from_datetime(
-                    instruction.created
-                )
+            params = CashInstructionSerializer4AX().to_representation(instruction)
+
+            if instruction.type == CashInstruction.TYPE_CHOICES.deposit:
+                url = "transactions/deposits"
             else:
-                extra["WithdrawalAmt"] = str(abs(instruction.amount))
-
-            params = {
-                "ClientID": instruction.client.client_id,
-                "Account": instruction.client.account_id,
-                "BrokerID": broker_registry_id,
-                "BrokerRepID": broker_rep_registry_id,
-                "InstructionType": instruction.instruction_type,
-            }
-
-            params = {**params, **extra}
+                url = "transactions/withdrawals"
 
             with requests.Session() as session:
                 api_client = RegistryClient(session=session)
-                results = api_client.request("POST", "transaction/deposits", params)
+                # deposits = api_client.request("GET", "transactions/deposits")
+                results = api_client.request("POST", url, params)
 
             localtime = timezone.localtime()
             if results["success"] is True:
                 # Success
+                if len(results["data"]["items"]) != 1:
+                    # Validation check: 4AX does not currently support multiple items per instruction.
+                    raise ResultError(
+                        "Having multiple items per cash instruction is not currently supported: "
+                        f"{results['data']}. Instruction ID: {instruction.id}."
+                    )
+
+                status_code = results["data"]["status"]
+                if status_code != 0:  # Must be in 'pending' status
+                    raise ResultError(
+                        f"Registry returned unexpected status code '{status_code}' while submitting a new "
+                        f"CashInstruction: {results['data']}. Instruction ID: {instruction.id}."
+                    )
+
+                try:
+                    serializer = CashInstructionSerializer4AX(
+                        instruction, data=results["data"]
+                    )
+                    serializer.is_valid(raise_exception=True)
+
+                except DRFValidationError as e:
+                    logger.error(
+                        f"Error trying to serialize cash instruction: {results['data']} ({e})."
+                    )
+                    raise e
+
+                instruction.registry_id = serializer.validated_data["registry_id"]
                 instruction.status = CashInstruction.STATUS_CHOICES.processed
                 instruction.status_message = (
                     f"Successfully processed by registry at {localtime:%H:%M:%S} "
-                    f"on {localtime:%Y-%m-%d}. Ref #: {instruction_id}."
+                    f"on {localtime:%Y-%m-%d}. Ref #: {instruction.reference}."
                 )
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_message"])
+                instruction.save(
+                    update_fields=["registry_id", "status", "status_message"]
+                )
 
                 logger.info(f"Processed cash instruction '{instruction}'.")
 
@@ -789,8 +768,8 @@ def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_regis
                 instruction.save(update_fields=["status", "status_message"])
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
-        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.
         raise ResultError(
             f"Processing of cash instruction '{instruction}' failed: "
-            f"{results['message']}. Ref #: {instruction_id}."
+            f"{results['message']}. Instruction ID #: {instruction_id}."
         )

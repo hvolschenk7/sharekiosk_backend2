@@ -6,7 +6,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
-from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
 from sharekiosk_backend.conftest import wait_for_element_appears
 from .factories import TransactionFactory, AccountFactory, PositionFactory
 from ..models import Transaction, Account, Position
@@ -54,24 +53,25 @@ class TestAccountListView:
             pass
 
     @pytest.mark.webtest
-    def test_get_shows_accounts_for_all_clients(self, live_server, admin_browser):
+    @pytest.mark.django_db
+    def test_get_shows_accounts_for_all_clients(
+        self, live_server, admin_browser, request
+    ):
         now = timezone.now()
 
-        client_x = IndividualClientFactory.create()
-        cash_x = AccountFactory(
-            account_id=client_x.account_id, last_update_time=now - timedelta(days=4)
-        )
+        account_x = AccountFactory(last_update_time=now - timedelta(days=4))
+        request.addfinalizer(account_x.client.delete)
+        request.addfinalizer(account_x.delete)
 
-        client_y = IndividualClientFactory.create()
-        cash_y = AccountFactory(
-            account_id=client_y.account_id, last_update_time=now - timedelta(days=2)
-        )
+        account_y = AccountFactory(last_update_time=now - timedelta(days=2))
+        request.addfinalizer(account_y.client.delete)
+        request.addfinalizer(account_y.delete)
 
         # Match expected ordering
         expected_rows = sorted(
             [
-                f"{client_x.account_id} {utils.round_decimal(cash_x.balance, decimals=2)}",
-                f"{client_y.account_id} {utils.round_decimal(cash_y.balance, decimals=2)}",
+                f"{account_x.id} {utils.round_decimal(account_x.balance, decimals=2)}",
+                f"{account_y.id} {utils.round_decimal(account_y.balance, decimals=2)}",
             ]
         )
 
@@ -126,28 +126,36 @@ class TestPositionListView:
             pass
 
     @pytest.mark.webtest
-    def test_get_shows_positions_for_all_clients(self, live_server, admin_browser):
+    def test_get_shows_positions_for_all_clients(
+        self, live_server, admin_browser, request
+    ):
         now = timezone.now()
 
-        client_x = IndividualClientFactory.create()
-        security_x = PositionFactory.create(
+        account_x = AccountFactory()
+        position_x = PositionFactory.create(
             symbol="XAA",
-            account_id=client_x.account_id,
+            account_id=account_x.id,
             last_update_time=now - timedelta(days=5),
         )
+        request.addfinalizer(account_x.client.delete)
+        request.addfinalizer(account_x.delete)
+        request.addfinalizer(account_x.positions.all().delete)
 
-        client_y = IndividualClientFactory.create()
-        security_y = PositionFactory.create(
+        account_y = AccountFactory()
+        position_y = PositionFactory.create(
             symbol="YAA",
-            account_id=client_y.account_id,
+            account_id=account_y.id,
             last_update_time=now - timedelta(days=3),
         )
+        request.addfinalizer(account_y.client.delete)
+        request.addfinalizer(account_y.delete)
+        request.addfinalizer(account_y.positions.all().delete)
 
         # Match expected ordering
         expected_rows = sorted(
             [
-                f"{client_x.account_id} {security_x.symbol}",
-                f"{client_y.account_id} {security_y.symbol}",
+                f"{account_x.id} {position_x.symbol}",
+                f"{account_y.id} {position_y.symbol}",
             ]
         )
 
@@ -203,24 +211,38 @@ class TestTransactionsListView:
             pass
 
     @pytest.mark.webtest
-    def test_get_shows_transactions_for_all_clients(self, live_server, admin_browser):
+    def test_get_shows_transactions_for_all_clients(
+        self, live_server, admin_browser, request
+    ):
         now = timezone.now()
 
-        client_x = IndividualClientFactory.create(account_id="123")
+        account_x = AccountFactory()
         security_x = TransactionFactory.create(
-            symbol="XAA", account_id=client_x.account_id, date=now - timedelta(days=5)
-        )
-        cash_x = TransactionFactory(
-            symbol="Cash", account_id=client_x.account_id, date=now - timedelta(days=4)
+            symbol="XAA", account_id=account_x.id, date=now - timedelta(days=5)
         )
 
-        client_y = IndividualClientFactory.create(account_id="456")
+        cash_x = TransactionFactory(
+            symbol="Cash", account_id=account_x.id, date=now - timedelta(days=4)
+        )
+
+        request.addfinalizer(account_x.client.delete)
+        request.addfinalizer(account_x.delete)
+        request.addfinalizer(account_x.transactions.all().delete)
+        request.addfinalizer(cash_x.delete)
+
+        account_y = AccountFactory()
         security_y = TransactionFactory.create(
-            symbol="YAA", account_id=client_y.account_id, date=now - timedelta(days=3)
+            symbol="YAA", account_id=account_y.id, date=now - timedelta(days=3)
         )
+
         cash_y = TransactionFactory.create(
-            symbol="Cash", account_id=client_y.account_id, date=now - timedelta(days=2)
+            symbol="Cash", account_id=account_y.id, date=now - timedelta(days=2)
         )
+
+        request.addfinalizer(account_y.client.delete)
+        request.addfinalizer(account_y.delete)
+        request.addfinalizer(account_y.transactions.all().delete)
+        request.addfinalizer(cash_y.delete)
 
         admin_browser.get(f"{live_server.url}/registry/transactions/")
         with wait_for_element_appears(
@@ -230,14 +252,14 @@ class TestTransactionsListView:
             table_rows = table.find_elements_by_tag_name("tr")
 
             assert table_rows[1].text.startswith(
-                f"{client_y.account_id} {cash_y.trade_id} {cash_y.symbol}"
+                f"{account_y.id} {cash_y.trade_id} {cash_y.symbol}"
             )
             assert table_rows[2].text.startswith(
-                f"{client_y.account_id} {security_y.trade_id} {security_y.symbol}"
+                f"{account_y.id} {security_y.trade_id} {security_y.symbol}"
             )
             assert table_rows[3].text.startswith(
-                f"{client_x.account_id} {cash_x.trade_id} {cash_x.symbol}"
+                f"{account_x.id} {cash_x.trade_id} {cash_x.symbol}"
             )
             assert table_rows[4].text.startswith(
-                f"{client_x.account_id} {security_x.trade_id} {security_x.symbol}"
+                f"{account_x.id} {security_x.trade_id} {security_x.symbol}"
             )

@@ -1,4 +1,5 @@
 from collections import Mapping
+from decimal import Decimal
 
 import pytest
 from rest_framework.exceptions import ValidationError
@@ -19,6 +20,7 @@ from sharekiosk_backend.clients.api.serializers.four_a_x import (
     TrustSerializer4AX,
     BankAccountSerializer4AX,
     AddressSerializerMixin,
+    CashInstructionSerializer4AX,
 )
 from sharekiosk_backend.clients.models import (
     IdentifierType,
@@ -39,6 +41,7 @@ from sharekiosk_backend.clients.tests.factories import (
     CompanyClientFactory,
     TrustClientFactory,
     BankAccountFactory,
+    CashInstructionFactory,
 )
 
 
@@ -455,14 +458,45 @@ class TestIndividualSerializer4AX:
         assert serializer.to_representation(individual)["date_of_birth"] == 227404800000
 
 
+class TestCashInstructionSerializer4AX:
+    def test_to_internal_value_pre_unpacks_item(self):
+        instruction = CashInstructionFactory.build()
+        serializer = CashInstructionSerializer4AX(instruction)
+
+        # TODO: replace with structure returned by `CreateDepositInstruction`
+        data = serializer.data
+        data["type"] = "0"  # Deposit
+        data["items"][0]["transaction_instruction_id"] = ""
+        data["items"][0]["id"] = "some_registry_id"
+        data["items"][0]["account_id"] = "some_account_id"
+
+        ret = serializer._to_internal_value_pre(data=data)
+
+        assert "items" not in ret
+
+    def test_to_representation_creates_item_list(self):
+        serializer = CashInstructionSerializer4AX()
+        instruction = CashInstructionFactory.build()
+
+        ret = serializer.to_representation(instruction)
+
+        assert len(ret["items"]) == 1
+        item = ret["items"][0]
+        assert item["account"] == instruction.account_id
+        assert Decimal(item["amount"]) == instruction.amount
+        assert item["broker_reference_id"] == instruction.reference
+
+
 class TestCompanySerializer4AX:
     def test_to_representation_sets_statically_mapped_field(self):
         serializer = CompanySerializer4AX()
         company = CompanyFactory.build()
 
-        assert serializer.to_representation(company)["investor_type"] == 1
-        assert serializer.to_representation(company)["id_type"] == 3
-        assert serializer.to_representation(company)["corporation_type"] == 3
+        ret = serializer.to_representation(company)
+
+        assert ret["investor_type"] == 1
+        assert ret["id_type"] == 3
+        assert ret["corporation_type"] == 3
 
 
 class TestTrustSerializer4AX:
@@ -470,9 +504,11 @@ class TestTrustSerializer4AX:
         serializer = TrustSerializer4AX()
         trust = TrustFactory.build()
 
-        assert serializer.to_representation(trust)["investor_type"] == 1
-        assert serializer.to_representation(trust)["id_type"] == 4
-        assert serializer.to_representation(trust)["corporation_type"] == 5
+        ret = serializer.to_representation(trust)
+
+        assert ret["investor_type"] == 1
+        assert ret["id_type"] == 4
+        assert ret["corporation_type"] == 5
 
 
 class TestClientSerializer4AX:

@@ -168,20 +168,22 @@ class TestCashInstruction:
     @pytest.mark.parametrize(
         "status_choice", [choice[0] for choice in CashInstruction.STATUS_CHOICES]
     )
+    @pytest.mark.django_db
     def test_validate_state_transition_valid_status_does_not_raise_validation_error(
-        self, status_choice
+        self, status_choice, request
     ):
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
+        request.addfinalizer(instruction.delete)
 
         instruction.status = status_choice
         instruction._validate_state_transition()
 
     def test_validate_state_transition_on_first_save_is_no_op(self):
         instruction = CashInstructionFactory.build(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
         instruction._validate_state_transition()
@@ -193,15 +195,17 @@ class TestCashInstruction:
             CashInstruction.STATUS_CHOICES.cancelled,
         ],
     )
+    @pytest.mark.django_db
     def test_validate_state_transition_raises_validation_errors_for_invalid_state_transitions(
-        self, status_choice
+        self, status_choice, request
     ):
         with pytest.raises(ValidationError):
 
             instruction = CashInstructionFactory.create(
-                instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+                type=CashInstruction.TYPE_CHOICES.deposit,
                 status=CashInstruction.STATUS_CHOICES.pending,
             )
+            request.addfinalizer(instruction.delete)
 
             instruction.status = status_choice
             instruction._validate_state_transition()
@@ -212,8 +216,8 @@ class TestCashInstruction:
         with pytest.raises(ValidationError):
 
             instruction = CashInstructionFactory.build(
-                client=individual_client_with_account_and_positions,
-                instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+                account=individual_client_with_account_and_positions.account,
+                type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=Decimal(-101.00),
             )
             instruction._validate_available_cash()
@@ -223,14 +227,14 @@ class TestCashInstruction:
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
-        client = IndividualClientFactory.create()
+        account = AccountFactory.create()
 
         worker.join()
         mail.outbox.clear()
 
         instruction = CashInstructionFactory.build(
-            client=client,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
@@ -247,7 +251,7 @@ class TestCashInstruction:
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
@@ -267,7 +271,7 @@ class TestCashInstruction:
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
@@ -282,21 +286,24 @@ class TestCashInstruction:
         assert len(mail.outbox) == 1
         assert "New funds have been allocated to your account" in mail.outbox[0].subject
 
+    @pytest.mark.django_db
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
         self,
         individual_client_with_account_and_positions,
         transactional_db,
         broker,
         worker,
+        request,
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.new,
             amount=Decimal(10.00),
         )
+        request.addfinalizer(instruction.delete)
 
         worker.join()
         mail.outbox.clear()
@@ -310,13 +317,12 @@ class TestCashInstruction:
 
     def test_set_amount_sign_changes_sign_to_match_instruction_type(self):
         instruction = CashInstructionFactory.build(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
-            amount=Decimal(-100.00),
+            type=CashInstruction.TYPE_CHOICES.deposit, amount=Decimal(-100.00),
         )
         instruction._set_amount_sign()
         assert instruction.amount == Decimal(100.00)
 
-        instruction.instruction_type = CashInstruction.TYPE_CHOICES.withdraw
+        instruction.type = CashInstruction.TYPE_CHOICES.withdraw
         instruction._set_amount_sign()
         assert instruction.amount == Decimal(-100.00)
 
@@ -790,20 +796,30 @@ class TestClientModel:
         )
 
     def test_string_representation(self):
-        proto_client_individual = IndividualClientFactory.create()
+        account = AccountFactory.create()
         assert (
-            str(proto_client_individual) == f"{proto_client_individual.account_id} - "
-            f"{proto_client_individual.juristic_person_individual.get_full_name()}"
+            str(account.client) == f"{account.id} - "
+            f"{account.client.juristic_person_individual.get_full_name()}"
         )
 
-    def test_string_representation_fallback_not_saved(self):
-        proto_client_individual = IndividualClientFactory.build(account_id=None)
+    def test_string_representation_fallback(self):
+        proto_client_individual = IndividualClientFactory.create()
         proto_client_individual.juristic_person_individual.contact.first_name = None
         proto_client_individual.juristic_person_individual.contact.last_name = None
 
         assert (
             str(proto_client_individual)
-            == f"(Unlinked) - {JuristicPersonModel.DEFAULT_NAME}"
+            == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
+        )
+
+    def test_string_representation_fallback_not_saved(self):
+        proto_client_individual = IndividualClientFactory.build()
+        proto_client_individual.juristic_person_individual.contact.first_name = None
+        proto_client_individual.juristic_person_individual.contact.last_name = None
+
+        assert (
+            str(proto_client_individual)
+            == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
         )
 
     def test_get_absolute_url(self, proto_client_individual):
@@ -882,15 +898,10 @@ class TestClientModel:
 
             proto_client_company.save()
 
-    def test_save_copies_uuid_to_account_id_field(self):
-        proto_client_individual = IndividualClientFactory.create(account_id=None)
-
-        assert proto_client_individual.account_id == proto_client_individual.uuid.hex
-
     def test_new_client_registration_updates_user_info(self, transactional_db):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
-        new_user = UserFactory(first_name="", last_name="")
+        new_user = UserFactory.create(first_name="", last_name="")
         proto_client_individual = IndividualClientFactory.create(
             user=new_user, channel=Client.CHANNEL_CHOICES.W
         )
@@ -1127,103 +1138,83 @@ class TestClientModel:
         proto_client_company = Client.objects.get(id=proto_client_company.id)
         assert proto_client_company.has_been_synced is False
 
+    @pytest.mark.django_db
     def test_cash_balance_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
         account = AccountFactory.create(
-            account_id=proto_client_company.account_id,
-            available=Decimal(123.45),
-            balance=Decimal(123.45),
+            available=Decimal(123.45), balance=Decimal(123.45),
         )
+
         deposit = CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account_id=account.id,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         withdrawal = CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            account_id=account.id,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.pending,
             amount=-Decimal(10.00),
         )
 
-        assert round(proto_client_company.cash_balance, 2) == round(
+        assert round(account.client.cash_balance, 2) == round(
             account.balance + deposit.amount + withdrawal.amount, 2
         )
 
+    @pytest.mark.django_db
     def test_registry_cash_available_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
-        AccountFactory.create(
-            account_id=proto_client_company.account_id, available=Decimal(123.45)
-        )
-        assert round(proto_client_company.account.available, 2) == round(
-            Decimal(123.45), 2
-        )
+        account = AccountFactory.create(available=Decimal(123.45))
+        assert round(account.available, 2) == round(Decimal(123.45), 2)
 
     def test_registry_cash_balance_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
-        AccountFactory.create(
-            account_id=proto_client_company.account_id, balance=Decimal(123.45)
-        )
-        assert round(proto_client_company.account.balance, 2) == round(
-            Decimal(123.45), 2
-        )
+        account = AccountFactory.create(balance=Decimal(123.45))
+        assert round(account.balance, 2) == round(Decimal(123.45), 2)
 
     def test_pending_deposits_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
-        AccountFactory.create(
-            account_id=proto_client_company.account_id,
-            available=Decimal(123.45),
-            balance=Decimal(123.45),
+        account = AccountFactory.create(
+            available=Decimal(123.45), balance=Decimal(123.45),
         )
         deposit = CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        assert round(proto_client_company.pending_deposits, 2) == round(
-            deposit.amount, 2
-        )
+        assert round(account.client.pending_deposits, 2) == round(deposit.amount, 2)
 
     def test_pending_withdrawals_returns_correct_amount(self):
-        proto_client_company = CompanyClientFactory.create()
-        AccountFactory.create(
-            account_id=proto_client_company.account_id,
-            available=Decimal(123.45),
-            balance=Decimal(123.45),
+        account = AccountFactory.create(
+            available=Decimal(123.45), balance=Decimal(123.45),
         )
         CashInstructionFactory.create(  # Deposit
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         withdrawal = CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.pending,
             amount=-Decimal(10.00),
         )
 
-        assert round(proto_client_company.pending_withdrawals, 2) == round(
+        assert round(account.client.pending_withdrawals, 2) == round(
             withdrawal.amount, 2
         )
 
     def test_cash_available_to_trade(self, fee_fixtures):
-        proto_client_company = CompanyClientFactory.create()
         now = timezone.now()
 
         account = AccountFactory.create(
-            account_id=proto_client_company.account_id,
             available=Decimal(10000),
             balance=Decimal(10000),
             last_update_time=now - timedelta(days=1),
         )
 
         withdrawal = CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             status=CashInstruction.STATUS_CHOICES.pending,
             amount=-Decimal(10.00),
         )
@@ -1231,7 +1222,7 @@ class TestClientModel:
         security = SecurityFactory.create()
 
         new_buy = MarketOrderFactory.create(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
             status=MarketOrder.STATUS_CHOICES.new,
@@ -1245,58 +1236,59 @@ class TestClientModel:
         )
 
         assert utils.round_decimal(
-            proto_client_company.cash_available_to_trade
+            account.client.cash_available_to_trade
         ) == utils.round_decimal(
             account.available + withdrawal.amount - new_buy.trade_value_estimate
         )
 
     def test_new_instruction_count_counts_only_new_instructions(self):
-        proto_client_company = CompanyClientFactory.create()
+        account = AccountFactory.create()
 
         CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
         CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        assert proto_client_company.new_instruction_count == 1
+        assert account.client.new_instruction_count == 1
 
     def test_processing_instruction_count_counts_pending_and_processed_instructions(
         self,
     ):
-        proto_client_company = CompanyClientFactory.create()
+        account = AccountFactory.create()
 
         CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
 
         CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         CashInstructionFactory.create(
-            client=proto_client_company,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            account=account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.processed,
         )
 
-        assert proto_client_company.processing_instruction_count == 2
+        assert account.client.processing_instruction_count == 2
 
     def test_booked_orders_count_returns_correct_quantity(self, fee_fixtures):
-        proto_client_company = CompanyClientFactory.create()
+        account = AccountFactory.create()
         security = SecurityFactory.create()
+
         PositionFactory.create(
-            account_id=proto_client_company.account_id,
+            account=account,
             symbol=security.symbol,
             balance=100,
             available=90,
@@ -1304,7 +1296,7 @@ class TestClientModel:
         )
 
         MarketOrderFactory.create(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.booked,
@@ -1312,20 +1304,21 @@ class TestClientModel:
         )
 
         MarketOrderFactory.create(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=30,
         )
 
-        assert proto_client_company.booked_orders_count == 1
+        assert account.client.booked_orders_count == 1
 
     def test_processing_orders_count_returns_correct_quantity(self, fee_fixtures):
-        proto_client_company = CompanyClientFactory.create()
+        account = AccountFactory.create()
         security = SecurityFactory.create()
+
         PositionFactory.create(
-            account_id=proto_client_company.account_id,
+            account=account,
             symbol=security.symbol,
             balance=100,
             available=100,
@@ -1333,7 +1326,7 @@ class TestClientModel:
         )
 
         MarketOrderFactory.create(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.booked,
@@ -1341,14 +1334,14 @@ class TestClientModel:
         )
 
         MarketOrderFactory.create(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=30,
         )
 
-        assert proto_client_company.processing_orders_count == 1
+        assert account.client.processing_orders_count == 1
 
 
 class TestDocumentTypeModel:
@@ -1464,7 +1457,7 @@ class TestMarketOrder:
                 quantity,
                 price,
                 MarketOrder.SIDE_CHOICES.buy,
-                order.client.client_group_id,
+                order.account.client.client_group_id,
             )["total_trade_value"]
         )
 
@@ -1483,7 +1476,7 @@ class TestMarketOrder:
                 quantity,
                 price,
                 MarketOrder.SIDE_CHOICES.sell,
-                order.client.client_group_id,
+                order.account.client.client_group_id,
             )["total_trade_value"]
         )
 
@@ -1495,7 +1488,7 @@ class TestMarketOrder:
             )
             fix_order[999] = "abc"
 
-            assert fix_order.Account == order.client.account_id
+            assert fix_order.Account == order.account_id
             assert fix_order.Symbol == order.security.symbol
             assert fix_order.TransactTime is not None
             assert fix_order.ExpireDate == (
@@ -1571,13 +1564,14 @@ class TestMarketOrder:
 
             order.clean()
 
+    @pytest.mark.django_db
     def test_clean_sell_checks_available_quantity(self, fee_fixtures):
-        proto_client_company = CompanyClientFactory.create()
-        security = SecurityFactory.create()
         now = timezone.now()
+        account = AccountFactory.create()
+        security = SecurityFactory.create()
 
         position = PositionFactory.create(
-            account_id=proto_client_company.account_id,
+            account=account,
             symbol=security.symbol,
             balance=Decimal(100),
             available=Decimal(100),
@@ -1586,7 +1580,7 @@ class TestMarketOrder:
         )
 
         MarketOrderFactory.create(  # Next synced order
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=Decimal(10),
@@ -1602,7 +1596,7 @@ class TestMarketOrder:
         position.save()  # Simulate 'pull_holdings'.
 
         un_synced_order = MarketOrderFactory.build(
-            client=proto_client_company,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             quantity=Decimal(90),

@@ -60,19 +60,17 @@ class AccountTable(tables.Table):
         :return: Table data for the SingleTableView with consolidated holdings information.
         """
         data = []
-        account_ids = set()
 
         for account in queryset:
             data.append(
                 {
-                    "account_id": account.account_id,
+                    "account_id": account.id,
                     "balance": getattr(account, "balance"),
                     "locked": getattr(account, "locked"),
                     "available": getattr(account, "available"),
                     "modified": account.modified,
                 }
             )
-            account_ids.add(account.account_id)
 
         return data
 
@@ -121,20 +119,18 @@ class PositionTable(tables.Table):
         :return: Table data for the SingleTableView with consolidated holdings information.
         """
         data = []
-        account_ids = set()
 
-        for account in queryset:
+        for position in queryset:
             data.append(
                 {
-                    "account_id": account.account_id,
-                    "symbol": account.symbol,
-                    "balance": getattr(account, "balance"),
-                    "locked": getattr(account, "locked"),
-                    "available": getattr(account, "available"),
-                    "modified": account.modified,
+                    "account_id": position.account_id,
+                    "symbol": position.symbol,
+                    "balance": getattr(position, "balance"),
+                    "locked": getattr(position, "locked"),
+                    "available": getattr(position, "available"),
+                    "modified": position.modified,
                 }
             )
-            account_ids.add(account.account_id)
 
         return data
 
@@ -165,7 +161,19 @@ class AccountHTMLTableView(RegistryHTMLTableView):
     model = Account
     filterset_class = RegistryFilter
 
-    ordering = "account_id"
+    ordering = "id"
+
+    def get_filterset(self, filterset_class):
+        """
+        Returns an instance of the filterset to be used in this view.
+        """
+        kwargs = self.get_filterset_kwargs(filterset_class)
+
+        filterset = filterset_class(**kwargs)
+        filterset.filters["client_uuid"].to_field_name = "id"
+        filterset.filters["client_uuid"].field_name = "id"
+
+        return filterset
 
     def get_table_data(self):
         self.table_data = AccountTable.prep_table_data(self.object_list)
@@ -206,7 +214,7 @@ class TransactionsTable(tables.Table):
     )
     trade_id = columns.Column(verbose_name="Trade ID")
     symbol = columns.Column()
-    transaction_type = columns.Column(verbose_name="Type")
+    type = columns.Column(verbose_name="Type")
     quantity = columns.Column()
     price = columns.Column()
     total = columns.Column()
@@ -263,7 +271,7 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
                     "account_id": transaction.account_id,
                     "trade_id": transaction.trade_id,
                     "symbol": transaction.symbol,
-                    "transaction_type": transaction.get_type_display(),
+                    "type": transaction.get_type_display(),
                     "quantity": transaction.quantity,
                     "price": transaction.price,
                     "total": total,

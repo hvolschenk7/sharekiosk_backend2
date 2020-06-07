@@ -39,7 +39,7 @@ from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.market.models import MarketData, MarketDataEntry, Security
 from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
-from sharekiosk_backend.registry.models import ArchivedHoldings, Transaction, Position
+from sharekiosk_backend.registry.models import Transaction, Position
 
 from .permissions import ClientViewPermission
 from sharekiosk_backend.clients.api.serializers.core import (
@@ -88,8 +88,8 @@ class CancelClientOrderAPIViewV2(GenericAPIView):
 
         try:
             if (
-                MarketOrder.objects.values_list("client_id", flat=True).get(id=id_)
-                != self.client.id
+                MarketOrder.objects.values_list("account_id", flat=True).get(id=id_)
+                != self.client.account.id
             ):
                 raise SuspiciousOperation(
                     f"Order with UUID {id_} does not belong to client {self.client}. Cannot cancel order! "
@@ -112,7 +112,7 @@ client_orders_cancel_view_v2 = CancelClientOrderAPIViewV2.as_view()
 
 class CreateCashInstructionAPIViewV2(GenericAPIView):
     """
-    Version 1 of the API for submitting a new cash instruction.
+    Version 2 of the API for submitting a new cash instruction.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -183,7 +183,7 @@ cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
 
 class CashAvailableToTradeAPIViewV2(APIView):
     """
-    Version 1 of the API for retrieving the cash that this client has available to trade.
+    Version 2 of the API for retrieving the cash that this client has available to trade.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -342,7 +342,7 @@ market_order_create_view_v2 = CreateMarketOrderAPIViewV2.as_view()
 
 class AvailableToSellAPIViewV2(APIView):
     """
-    Version 1 of the API for retrieving the quantity of shares that this client has available to sell.
+    Version 2 of the API for retrieving the quantity of shares that this client has available to sell.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -385,7 +385,7 @@ class AvailableToSellAPIViewV2(APIView):
                 _("No Security matches the given query."),
                 [{"code": "unknown_security_id", "detail": self.request.user.username}],
             )
-        except ArchivedHoldings.DoesNotExist:
+        except Position.DoesNotExist:
             return JsonResultResponse(
                 True,
                 _("No securities available to sell."),
@@ -632,7 +632,7 @@ class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
                 [{"code": "order_does_not_exist", "detail": kwargs[self.lookup_field]}],
             )
 
-        if instance.client_id != self.client.id:
+        if instance.account_id != self.client.account.id:
             raise SuspiciousOperation(
                 f"Order with UUID {instance.id} does not belong to client {self.client}. Cannot cancel order! "
             )
@@ -649,7 +649,7 @@ client_order_detail_view_v2 = RetrieveClientOrderDetailAPIViewV2.as_view()
 
 class ClientPortfolioAPIViewV2(APIView):
     """
-    Version 1 of the API for retrieving client portfolio information.
+    Version 2 of the API for retrieving client portfolio information.
     """
 
     authentication_classes = (TokenAuthentication,)
@@ -879,7 +879,7 @@ class ListClientOrdersAPIViewV2(ListAPIView):
         input_serializer.is_valid(raise_exception=True)
 
         return MarketOrder.objects.filter_client_orders_by_status_and_date(
-            self.client.id,
+            self.client.account.id,
             input_serializer.validated_data["status"],
             input_serializer.validated_data["start"],
             input_serializer.validated_data["end"],
@@ -1207,19 +1207,10 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 account_id=account_id, date__range=(start_date, end_date)
             )
             .order_by("date")
-            .values(
-                "date",
-                "symbol",
-                "transaction_type",
-                "transaction_subtype",
-                "amount",
-                "trade_id",
-            )
+            .values("date", "symbol", "type", "subtype", "amount", "trade_id",)
         )
 
-        cash_transactions = all_transactions.filter(
-            transaction_type__in=Transaction.CASH_TYPES
-        )
+        cash_transactions = all_transactions.filter(type__in=Transaction.CASH_TYPES)
 
         balance = opening_balance
 
@@ -1227,19 +1218,12 @@ class StatementAPIViewV2(APIView, ContextMixin):
             balance += cash_transaction["amount"]
             cash_transaction["balance"] = utils.round_decimal(balance)
 
-            if (
-                cash_transaction["transaction_type"]
-                == Transaction.TYPE_CHOICES.commission_pay
-            ):
-                description = Transaction.SUBTYPE_CHOICES[
-                    cash_transaction["transaction_subtype"]
-                ]
+            if cash_transaction["type"] == Transaction.TYPE_CHOICES.commission_pay:
+                description = Transaction.SUBTYPE_CHOICES[cash_transaction["subtype"]]
             else:
-                description = Transaction.TYPE_CHOICES[
-                    cash_transaction["transaction_type"]
-                ]
+                description = Transaction.TYPE_CHOICES[cash_transaction["type"]]
 
-            if cash_transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
+            if cash_transaction["type"] == Transaction.TYPE_CHOICES.trade:
                 symbol = (
                     all_transactions.values_list("symbol", flat=True)
                     .filter(trade_id=cash_transaction["trade_id"])
@@ -1261,10 +1245,10 @@ class StatementAPIViewV2(APIView, ContextMixin):
             Transaction.objects.filter(
                 account_id=account_id,
                 date__range=(start_date, end_date),
-                transaction_type__in=Transaction.POSITION_TYPES,
+                type__in=Transaction.POSITION_TYPES,
             )
             .order_by("symbol", "date")
-            .values("date", "symbol", "transaction_type", "price", "quantity", "amount")
+            .values("date", "symbol", "type", "price", "quantity", "amount")
         )
 
         transactions_per_security = {}
@@ -1291,10 +1275,10 @@ class StatementAPIViewV2(APIView, ContextMixin):
                     account_id, security_id, start_date
                 )
 
-            if transaction["transaction_type"] == Transaction.TYPE_CHOICES.trade:
+            if transaction["type"] == Transaction.TYPE_CHOICES.trade:
                 description = "Purchase" if transaction["amount"] < 0 else "Sale"
             else:
-                description = Transaction.TYPE_CHOICES[transaction["transaction_type"]]
+                description = Transaction.TYPE_CHOICES[transaction["type"]]
 
             balance += transaction["amount"]
             transaction["balance"] = balance

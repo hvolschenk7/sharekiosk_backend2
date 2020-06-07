@@ -15,7 +15,7 @@ from selenium.webdriver.common.keys import Keys
 
 from sharekiosk_backend.brokers.tests.factories import RepresentativeIDFactory
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.tests.factories import PositionFactory
+from sharekiosk_backend.registry.tests.factories import PositionFactory, AccountFactory
 from ...comments.models import WorkflowComment
 from ...conftest import wait_for_element_appears, wait_for_element_disappears
 from ...clients import views
@@ -195,7 +195,7 @@ class TestCashInstructionClientListView:
             CashInstructionClientListView.as_view()(request)
 
     def test_get_authorized_view(self, client, logged_in_user):
-        proto_client = IndividualClientFactory.create()
+        account = AccountFactory.create()
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -204,34 +204,44 @@ class TestCashInstructionClientListView:
             )
         )
         response = client.get(
-            f"/clients/cash_instructions/{proto_client.uuid}/", follow=False
+            f"/clients/cash_instructions/{account.client.uuid}/", follow=False
         )
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_client_list.html"
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_instructions(
-        self, live_server, admin_browser, individual_client_with_account_and_positions
+        self,
+        live_server,
+        admin_browser,
+        individual_client_with_account_and_positions,
+        request,
     ):
-        new_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        new = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        CashInstructionFactory.create(  # Pending instruction
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        pending = CashInstructionFactory.create(  # Pending instruction
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
-        CashInstructionFactory.create(  # Processing instruction
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        processed = CashInstructionFactory.create(  # Processing instruction
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
+
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
+        request.addfinalizer(processed.delete)
+
         admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
         with wait_for_element_appears(
@@ -249,35 +259,44 @@ class TestCashInstructionClientListView:
             admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
 
             # Shows approve and cancel button for new instruction
-            admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
-            admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+            admin_browser.find_element_by_id(f"submit-approve-{new.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new.id}")
 
             # Shows 'new' and 'pending' counters with correct values
             assert admin_browser.find_element_by_id("new-badge").text == "1"
             assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_clicking_counters_shows_only_those_instructions(
-        self, live_server, admin_browser, individual_client_with_account_and_positions
+        self,
+        live_server,
+        admin_browser,
+        individual_client_with_account_and_positions,
+        request,
     ):
-        CashInstructionFactory.create(  # New instruction
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        new = CashInstructionFactory.create(  # New instruction
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        CashInstructionFactory.create(  # Pending instruction
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        pending = CashInstructionFactory.create(  # Pending instruction
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
-        CashInstructionFactory.create(  # Processing instruction
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        processed = CashInstructionFactory.create(  # Processing instruction
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(10.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
+        request.addfinalizer(processed.delete)
+
         admin_browser.get(f"{live_server.url}/clients/cash_instructions/")
 
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
@@ -308,17 +327,20 @@ class TestCashInstructionClientListView:
             request.user = admin_user
             CashInstructionClientListView.as_view()(request, uuid=uuid.uuid4())
 
-    def test_get_context_data_adds_client_to_context(self, rf):
-        proto_client = IndividualClientFactory.create()
+    @pytest.mark.django_db
+    def test_get_context_data_adds_client_to_context(self, rf, request):
+        account = AccountFactory.create()
+        request.addfinalizer(account.delete)
+
         test_view = CashInstructionClientListView()
         test_view.object_list = []
-        test_view.client = proto_client
-        request = rf.get(
-            "/clients/cash_instructions/", kwargs={"uuid": proto_client.uuid}
+        test_view.client = account.client
+        api_request = rf.get(
+            "/clients/cash_instructions/", kwargs={"uuid": account.client.uuid}
         )
-        test_view.request = request
+        test_view.request = api_request
 
-        assert test_view.get_context_data()["object"] == proto_client
+        assert test_view.get_context_data()["object"] == account.client
 
     @pytest.mark.webtest
     def test_get_authorized_view_does_not_show_new_instruction_button_if_not_authorized(
@@ -339,12 +361,18 @@ class TestCashInstructionClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_registry_approved(
-        self, live_server, authenticated_browser, logged_in_user
+        self, live_server, authenticated_browser, logged_in_user, request
     ):
-        proto_client = IndividualClientFactory.create(
+        client = IndividualClientFactory.create(
             registry_status=Client.REGISTRY_STATUS_CHOICES.approved
         )
+        account = AccountFactory.create(client=client)
+
+        request.addfinalizer(client.delete)
+        request.addfinalizer(account.delete)
+
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -356,7 +384,7 @@ class TestCashInstructionClientListView:
             ),
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/cash_instructions/{proto_client.uuid}/"
+            f"{live_server.url}/clients/cash_instructions/{client.uuid}/"
         )
         authenticated_browser.find_element_by_id("new-button")
 
@@ -384,28 +412,37 @@ class TestCashInstructionClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_instructions_and_shows_approve_and_cancel_buttons_for_new_and_pending_instructions(
-        self, live_server, admin_browser, individual_client_with_account_and_positions
+        self,
+        live_server,
+        admin_browser,
+        individual_client_with_account_and_positions,
+        request,
     ):
-        new_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        new = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        pending_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        pending = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
-        processed_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+        processed = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=Decimal(200.00),
             status=CashInstruction.STATUS_CHOICES.processed,
         )
+
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
+        request.addfinalizer(processed.delete)
 
         admin_browser.get(
             f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
@@ -422,43 +459,41 @@ class TestCashInstructionClientListView:
         admin_browser.find_element_by_xpath(f"//td[contains(text(),'-200.00')]")
 
         # Shows approve and cancel button for new instruction
-        admin_browser.find_element_by_id(f"submit-approve-{new_instruction.id}")
-        admin_browser.find_element_by_id(f"submit-cancel-{new_instruction.id}")
+        admin_browser.find_element_by_id(f"submit-approve-{new.id}")
+        admin_browser.find_element_by_id(f"submit-cancel-{new.id}")
 
         # Shows only cancel button for pending instruction
         try:
             # Does not show approve button for pending instruction
-            admin_browser.find_element_by_id(f"submit-approve-{pending_instruction.id}")
+            admin_browser.find_element_by_id(f"submit-approve-{pending.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
-        admin_browser.find_element_by_id(f"submit-cancel-{pending_instruction.id}")
+        admin_browser.find_element_by_id(f"submit-cancel-{pending.id}")
 
         try:
             # Does not show approve and cancel button for processed instruction
-            admin_browser.find_element_by_id(
-                f"submit-approve-{processed_instruction.id}"
-            )
+            admin_browser.find_element_by_id(f"submit-approve-{processed.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            admin_browser.find_element_by_id(
-                f"submit-cancel-{processed_instruction.id}"
-            )
+            admin_browser.find_element_by_id(f"submit-cancel-{processed.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
         self,
         live_server,
         authenticated_browser,
         logged_in_user,
         individual_client_with_account_and_positions,
+        request,
     ):
 
         instruction_content_type = ContentType.objects.get_for_model(CashInstruction)
@@ -473,18 +508,22 @@ class TestCashInstructionClientListView:
             ),
         )
 
-        new_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        new = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(50.00),
             status=CashInstruction.STATUS_CHOICES.new,
         )
-        pending_instruction = CashInstructionFactory.create(
-            client=individual_client_with_account_and_positions,
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+        pending = CashInstructionFactory.create(
+            account=individual_client_with_account_and_positions.account,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             amount=Decimal(100.00),
             status=CashInstruction.STATUS_CHOICES.pending,
         )
+
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
+
         authenticated_browser.get(
             f"{live_server.url}/clients/cash_instructions/{individual_client_with_account_and_positions.uuid}/"
         )
@@ -500,53 +539,52 @@ class TestCashInstructionClientListView:
 
         # Does not show any approve or cancel buttons
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-approve-{new_instruction.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-approve-{new.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-cancel-{new_instruction.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-cancel-{new.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-approve-{pending_instruction.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-approve-{pending.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-cancel-{pending_instruction.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-cancel-{pending.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
 
 class TestCashInstructionCreateView:
-    def test_get_unauthorized(self, rf, logged_in_user):
+    def test_get_unauthorized(self, rf, logged_in_user, request):
         with pytest.raises(PermissionDenied):
-            client = IndividualClientFactory.create()
+            account = AccountFactory.create()
+
+            request.addfinalizer(account.client.delete)
+            request.addfinalizer(account.delete)
 
             request = rf.get(
                 f"/clients/cash_instruction/create/",
                 follow=False,
-                kwargs={"uuid": client.uuid},
+                kwargs={"uuid": account.client.uuid},
             )
             request.user = logged_in_user
             CashInstructionCreateView.as_view()(request)
 
-    def test_get_authorized_add(self, client, logged_in_user):
-        proto_client = IndividualClientFactory.create()
+    def test_get_authorized_add(self, client, logged_in_user, request):
+        account = AccountFactory.create()
+
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -555,18 +593,24 @@ class TestCashInstructionCreateView:
             )
         )
         response = client.get(
-            f"/clients/cash_instruction/create/{proto_client.uuid}/", follow=False
+            f"/clients/cash_instruction/create/{account.client.uuid}/", follow=False
         )
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_form.html"
 
+    @pytest.mark.django_db
     def test_get_authorized_add_raises_exception_if_not_approved(
-        self, client, logged_in_user
+        self, client, logged_in_user, request
     ):
         proto_client = IndividualClientFactory.create(
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending
         )
+        account = AccountFactory.create(client=proto_client)
+
+        request.addfinalizer(proto_client.delete)
+        request.addfinalizer(account.delete)
+
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
         logged_in_user.user_permissions.add(
@@ -585,7 +629,7 @@ class TestCashInstructionCreateView:
 class TestCashInstructionUpdateView:
     def test_get_unauthorized(self, rf, logged_in_user):
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
         with pytest.raises(PermissionDenied):
@@ -603,7 +647,7 @@ class TestCashInstructionUpdateView:
         self, transactional_db, broker, worker, client, logged_in_user
     ):
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
         content_type = ContentType.objects.get_for_model(CashInstruction)
@@ -632,7 +676,7 @@ class TestCashInstructionUpdateView:
         self, client, logged_in_user
     ):
         instruction = CashInstructionFactory.create(
-            instruction_type=CashInstruction.TYPE_CHOICES.deposit,
+            type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
         content_type = ContentType.objects.get_for_model(CashInstruction)
@@ -760,17 +804,21 @@ class TestClientAutoCompleteView:
             .endswith("w31rd n@m3 Trust")
         )
 
-    def test_get_queryset_account_id(self):
+    @pytest.mark.django_db
+    def test_get_queryset_account_id(self, request):
         test_view = ClientAutoCompleteView()
 
-        company = CompanyClientFactory.create()
-        CompanyClientFactory.create_batch(5)
+        account = AccountFactory.create()
+        accounts = AccountFactory.create_batch(5)
 
-        test_view.q = company.account_id[:3]  # Test first name
+        for instance in [account] + accounts:
+            request.addfinalizer(instance.delete)
+
+        test_view.q = account.id[:3]
         assert (
             list(test_view.get_queryset())[0]
             .get_full_name()
-            .endswith(company.get_full_name())
+            .endswith(account.client.get_full_name())
         )
 
 
@@ -1019,9 +1067,13 @@ class TestClientListView:
                 check_column_sorting(col_name)
 
     @pytest.mark.webtest
-    def test_search_first_name(self, live_server, admin_browser):
+    @pytest.mark.django_db
+    def test_search_first_name(self, live_server, admin_browser, request):
         client_1 = IndividualClientFactory.create()
         client_2 = IndividualClientFactory.create()
+        request.addfinalizer(client_1.delete)
+        request.addfinalizer(client_2.delete)
+
         admin_browser.get(f"{live_server.url}/clients/")
 
         with wait_for_element_appears(
@@ -1521,19 +1573,18 @@ class TestMarketOrderCreateView:
             MarketOrderCreateView.as_view()(request, uuid=uuid.uuid4())
 
     @pytest.mark.webtest
-    def test_ui(self, live_server, admin_browser):
-        client = CompanyClientFactory.create()
+    @pytest.mark.django_db
+    def test_ui(self, live_server, admin_browser, request):
         security = SecurityFactory.create()
-        PositionFactory.create(
-            account_id=client.account_id,
-            symbol=security.symbol,
-            balance=100,
-            available=90,
-            locked=10,
+        position = PositionFactory.create(
+            symbol=security.symbol, balance=100, available=90, locked=10,
         )
 
+        request.addfinalizer(position.delete)
+        request.addfinalizer(security.delete)
+
         admin_browser.get(
-            f"{live_server.url}/clients/market_order/create/{client.uuid}/"
+            f"{live_server.url}/clients/market_order/create/{position.account.client.uuid}/"
         )
 
         # Shows current holdings
@@ -1583,6 +1634,7 @@ class TestMarketOrderDetailView:
             authenticated_browser.find_element_by_id(f"submit-cancel-{order.id}")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_shows_approve_and_cancel_buttons_for_new_orders(
         self,
         live_server,
@@ -1590,15 +1642,19 @@ class TestMarketOrderDetailView:
         admin_browser,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
             new_order = MarketOrderFactory.create(
-                client=individual_client_with_account_and_positions,
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
+
+            request.addfinalizer(new_order.delete)
+
             admin_browser.get(f"{live_server.url}/clients/market_order/{new_order.id}/")
 
             # 'Market Orders' nav link is active
@@ -1611,6 +1667,7 @@ class TestMarketOrderDetailView:
             admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
         self,
         live_server,
@@ -1618,8 +1675,8 @@ class TestMarketOrderDetailView:
         logged_in_user,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
-
         instruction_content_type = ContentType.objects.get_for_model(MarketOrder)
         client_content_type = ContentType.objects.get_for_model(Client)
 
@@ -1633,10 +1690,12 @@ class TestMarketOrderDetailView:
         )
 
         new_order = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions,
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
+        request.addfinalizer(new_order.delete)
+
         authenticated_browser.get(
             f"{live_server.url}/clients/market_order/{new_order.id}/"
         )
@@ -1669,8 +1728,13 @@ class TestMarketOrderClientListView:
             request.user = logged_in_user
             MarketOrderClientListView.as_view()(request)
 
-    def test_get_authorized_view(self, client, logged_in_user):
-        proto_client = IndividualClientFactory.create()
+    @pytest.mark.django_db
+    def test_get_authorized_view(self, client, logged_in_user, request):
+        account = AccountFactory.create()
+
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
@@ -1679,13 +1743,14 @@ class TestMarketOrderClientListView:
             )
         )
         response = client.get(
-            f"/clients/market_orders/{proto_client.uuid}/", follow=False
+            f"/clients/market_orders/{account.client.uuid}/", follow=False
         )
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/market_order_client_list.html"
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_orders(
         self,
         live_server,
@@ -1693,25 +1758,30 @@ class TestMarketOrderClientListView:
         admin_browser,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
-            new_order = MarketOrderFactory.create(
-                client=individual_client_with_account_and_positions,
+            new = MarketOrderFactory.create(
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
-            MarketOrderFactory.create(  # Pending order
-                client=individual_client_with_account_and_positions,
+            pending = MarketOrderFactory.create(  # Pending order
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
-            MarketOrderFactory.create(  # Processing order
-                client=individual_client_with_account_and_positions,
+            processing = MarketOrderFactory.create(  # Processing order
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
+            request.addfinalizer(new.delete)
+            request.addfinalizer(pending.delete)
+            request.addfinalizer(processing.delete)
+
             admin_browser.get(f"{live_server.url}/clients/market_orders/")
 
             with wait_for_element_appears(
@@ -1729,36 +1799,43 @@ class TestMarketOrderClientListView:
                 admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
 
                 # Shows approve and cancel button for new order
-                admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
-                admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+                admin_browser.find_element_by_id(f"submit-approve-{new.id}")
+                admin_browser.find_element_by_id(f"submit-cancel-{new.id}")
 
                 # Shows 'new' and 'pending' counters with correct values
                 assert admin_browser.find_element_by_id("new-badge").text == "1"
                 assert admin_browser.find_element_by_id("pending-badge").text == "2"
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_clicking_counters_shows_only_those_orders(
         self,
         live_server,
         admin_browser,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
-        MarketOrderFactory.create(  # New order
-            client=individual_client_with_account_and_positions,
+        new = MarketOrderFactory.create(  # New order
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
-        MarketOrderFactory.create(  # Pending order
-            client=individual_client_with_account_and_positions,
+        pending = MarketOrderFactory.create(  # Pending order
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
-        MarketOrderFactory.create(  # Processing order
-            client=individual_client_with_account_and_positions,
+        processing = MarketOrderFactory.create(  # Processing order
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.submitted,
             quantity=Decimal(30),
         )
+
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
+        request.addfinalizer(processing.delete)
+
         admin_browser.get(f"{live_server.url}/clients/market_orders/")
 
         admin_browser.find_element_by_id("new-badge").click()  # New badge click
@@ -1789,15 +1866,22 @@ class TestMarketOrderClientListView:
             request.user = admin_user
             MarketOrderClientListView.as_view()(request, uuid=uuid.uuid4())
 
-    def test_get_context_data_adds_client_to_context(self, rf):
-        proto_client = IndividualClientFactory.create()
+    @pytest.mark.django_db
+    def test_get_context_data_adds_client_to_context(self, rf, request):
+        account = AccountFactory.create()
+
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
         test_view = MarketOrderClientListView()
         test_view.object_list = []
-        test_view.client = proto_client
-        request = rf.get("/clients/market_orders/", kwargs={"uuid": proto_client.uuid})
-        test_view.request = request
+        test_view.client = account.client
+        api_request = rf.get(
+            "/clients/market_orders/", kwargs={"uuid": account.client.uuid}
+        )
+        test_view.request = api_request
 
-        assert test_view.get_context_data()["object"] == proto_client
+        assert test_view.get_context_data()["object"] == account.client
 
     @pytest.mark.webtest
     def test_get_authorized_view_does_not_show_new_order_button_if_not_authorized(
@@ -1818,12 +1902,18 @@ class TestMarketOrderClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_get_authorized_view_shows_new_order_button_if_authorized_and_registry_approved(
-        self, live_server, authenticated_browser, logged_in_user
+        self, live_server, authenticated_browser, logged_in_user, request
     ):
-        proto_client = IndividualClientFactory.create(
+        client = IndividualClientFactory.create(
             registry_status=Client.REGISTRY_STATUS_CHOICES.approved
         )
+        account = AccountFactory.create(client=client)
+
+        request.addfinalizer(client.delete)
+        request.addfinalizer(account.delete)
+
         content_type = ContentType.objects.get_for_model(MarketOrder)
 
         logged_in_user.user_permissions.add(
@@ -1835,7 +1925,7 @@ class TestMarketOrderClientListView:
             ),
         )
         authenticated_browser.get(
-            f"{live_server.url}/clients/market_orders/{proto_client.uuid}/"
+            f"{live_server.url}/clients/market_orders/{client.uuid}/"
         )
         authenticated_browser.find_element_by_id("new-button")
 
@@ -1863,6 +1953,7 @@ class TestMarketOrderClientListView:
             authenticated_browser.find_element_by_id("new-button")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_lists_orders_and_shows_approve_and_cancel_buttons_for_new_orders(
         self,
         live_server,
@@ -1870,25 +1961,30 @@ class TestMarketOrderClientListView:
         admin_browser,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         with mock.patch.object(
             django_user_model, "is_broker_representative", return_value=True
         ):
-            new_order = MarketOrderFactory.create(
-                client=individual_client_with_account_and_positions,
+            new = MarketOrderFactory.create(
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.booked,
                 quantity=Decimal(10),
             )
-            pending_order = MarketOrderFactory.create(
-                client=individual_client_with_account_and_positions,
+            pending = MarketOrderFactory.create(
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.pending,
                 quantity=Decimal(20),
             )
-            MarketOrderFactory.create(  # Processing order
-                client=individual_client_with_account_and_positions,
+            processing = MarketOrderFactory.create(  # Processing order
+                account=individual_client_with_account_and_positions.account,
                 status=MarketOrder.STATUS_CHOICES.submitted,
                 quantity=Decimal(30),
             )
+
+            request.addfinalizer(new.delete)
+            request.addfinalizer(pending.delete)
+            request.addfinalizer(processing.delete)
 
             admin_browser.get(
                 f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
@@ -1905,20 +2001,21 @@ class TestMarketOrderClientListView:
             admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
 
             # Shows approve and cancel button for new orders
-            admin_browser.find_element_by_id(f"submit-approve-{new_order.id}")
-            admin_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+            admin_browser.find_element_by_id(f"submit-approve-{new.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{new.id}")
 
             try:
                 # Does not show approve button for pending order
-                admin_browser.find_element_by_id(f"submit-approve-{pending_order.id}")
+                admin_browser.find_element_by_id(f"submit-approve-{pending.id}")
                 assert False  # Should not reach here
             except NoSuchElementException:
                 pass
 
             # Shows cancel button for pending order.
-            admin_browser.find_element_by_id(f"submit-cancel-{pending_order.id}")
+            admin_browser.find_element_by_id(f"submit-cancel-{pending.id}")
 
     @pytest.mark.webtest
+    @pytest.mark.django_db
     def test_ui_view_does_not_show_approve_and_cancel_buttons_if_not_authorized(
         self,
         live_server,
@@ -1926,6 +2023,7 @@ class TestMarketOrderClientListView:
         logged_in_user,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
 
         instruction_content_type = ContentType.objects.get_for_model(MarketOrder)
@@ -1940,16 +2038,19 @@ class TestMarketOrderClientListView:
             ),
         )
 
-        new_order = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions,
+        new = MarketOrderFactory.create(
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
             quantity=Decimal(10),
         )
-        pending_order = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions,
+        pending = MarketOrderFactory.create(
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.pending,
             quantity=Decimal(20),
         )
+
+        request.addfinalizer(new.delete)
+        request.addfinalizer(pending.delete)
 
         authenticated_browser.get(
             f"{live_server.url}/clients/market_orders/{individual_client_with_account_and_positions.uuid}/"
@@ -1966,29 +2067,25 @@ class TestMarketOrderClientListView:
 
         # Does not show any approve or cancel buttons
         try:
-            authenticated_browser.find_element_by_id(f"submit-approve-{new_order.id}")
+            authenticated_browser.find_element_by_id(f"submit-approve-{new.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(f"submit-cancel-{new_order.id}")
+            authenticated_browser.find_element_by_id(f"submit-cancel-{new.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-approve-{pending_order.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-approve-{pending.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass
 
         try:
-            authenticated_browser.find_element_by_id(
-                f"submit-cancel-{pending_order.id}"
-            )
+            authenticated_browser.find_element_by_id(f"submit-cancel-{pending.id}")
             assert False  # Should not reach here
         except NoSuchElementException:
             pass

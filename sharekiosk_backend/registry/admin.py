@@ -1,12 +1,18 @@
 from django.contrib import admin
 
-from .models import ArchivedHoldings, Transaction, Account, Position, ArchivedTransaction
+from .models import (
+    ArchivedHoldings,
+    Transaction,
+    Account,
+    Position,
+    ArchivedTransaction,
+)
 
 
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
     list_display = (
-        "account_id",
+        "id",
         "balance",
         "available",
         "locked",
@@ -18,13 +24,13 @@ class AccountAdmin(admin.ModelAdmin):
     list_filter = ("status", "last_update_time", "created", "modified")
     ordering = ("-last_update_time",)
 
-    search_fields = ("account_id",)
+    search_fields = ("id",)
 
 
 @admin.register(Position)
 class PositionAdmin(admin.ModelAdmin):
     list_display = (
-        "account_id",
+        "account",
         "symbol",
         "balance",
         "available",
@@ -36,7 +42,7 @@ class PositionAdmin(admin.ModelAdmin):
     list_filter = ("symbol", "last_update_time", "created", "modified")
     ordering = ("-last_update_time",)
 
-    search_fields = ("account_id",)
+    search_fields = ("account",)
 
 
 @admin.register(ArchivedHoldings)
@@ -75,13 +81,11 @@ class ArchivedHoldingsAdmin(admin.ModelAdmin):
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
-        "trade_id",
-        "account_id",
         "registry_id",
-        "broker_id",
-        "transaction_type",
-        "transaction_subtype",
+        "trade_id",
+        "account",
+        "type",
+        "subtype",
         "symbol",
         "quantity",
         "price",
@@ -92,14 +96,14 @@ class TransactionAdmin(admin.ModelAdmin):
     )
     list_filter = (
         "symbol",
-        "transaction_type",
+        "type",
         "date",
         "created",
         "modified",
     )
     ordering = ("-date",)
 
-    search_fields = ("trade_id", "account_id")
+    search_fields = ("registry_id", "trade_id", "account")
 
 
 @admin.register(ArchivedTransaction)

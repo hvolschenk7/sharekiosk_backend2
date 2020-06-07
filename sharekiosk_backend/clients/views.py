@@ -34,7 +34,6 @@ from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
-from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
@@ -170,7 +169,9 @@ class CashInstructionClientListView(
 
     def get_queryset(self):
         self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-        self.queryset = CashInstruction.objects.filter(client=self.client)
+        self.queryset = CashInstruction.objects.filter(
+            account_id=self.client.account.id
+        )
 
         return super().get_queryset()
 
@@ -178,7 +179,7 @@ class CashInstructionClientListView(
 
         context = {
             "object": self.client,
-            "last_sync": Account.get_last_synced(self.client.account_id),
+            "last_sync": self.client.account.modified,
         }
         return super().get_context_data(**context)
 
@@ -227,6 +228,7 @@ class CashInstructionCreateView(
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
             kwargs["data"].update({"client": str(client.id)})
+            kwargs["data"].update({"account_id": str(client.account.id)})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -237,7 +239,7 @@ class CashInstructionCreateView(
 
         context["object"] = client
         context["helper"] = helper
-        context["last_sync"] = Account.get_last_synced(client.account_id)
+        context["last_sync"] = client.account.modified
 
         return context
 
@@ -331,18 +333,13 @@ class CashInstructionUpdateView(
         self.instruction.status_message = message
         self.instruction.save()
 
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
-            schema_name=connection.schema_name
-        )
+        broker = connection.tenant
 
-        registry_tasks.submit_cash_instruction.send_with_options(
-            args=(
-                self.instruction.id,
-                broker_registry_id,
-                self.request.user.broker_rep_id.registry_id,
-            ),
-            delay=delay,
-        )
+        # registry_tasks.submit_cash_instruction.send_with_options(
+        #     args=(self.instruction.id, broker.registry_id,), delay=delay,
+        # )
+
+        registry_tasks.submit_cash_instruction(self.instruction.id, broker.registry_id)
 
         return message
 
@@ -483,7 +480,7 @@ class ClientAutoCompleteView(
         return [
             {
                 "id": self.get_result_value(result),
-                "account_id": result.account_id,  # Inject the account_id if available
+                "account_id": result.account.id,  # Inject the account_id if available
                 "text": self.get_result_label(result),
                 "selected_text": self.get_selected_result_label(result),
             }
@@ -494,7 +491,10 @@ class ClientAutoCompleteView(
         qs = Client.objects.none()
         if self.q:
             # Try searching by account_id first as the query is a lot less expensive.
-            qs = Client.objects.filter(account_id__istartswith=self.q)
+            client_ids = Account.objects.values_list("client_id", flat=True).filter(
+                id__istartswith=self.q
+            )
+            qs = Client.objects.filter(id__in=client_ids)
 
             if len(qs) > 0:
                 return qs
@@ -1186,9 +1186,9 @@ class MarketOrderClientListView(
         return queryset
 
     def get_market_orders_queryset(self):
-        queryset = MarketOrder.objects.filter(client=self.client).order_by(
-            "-transact_time", "-created"
-        )
+        queryset = MarketOrder.objects.filter(
+            account_id=self.client.account.id
+        ).order_by("-transact_time", "-created")
 
         return queryset
 

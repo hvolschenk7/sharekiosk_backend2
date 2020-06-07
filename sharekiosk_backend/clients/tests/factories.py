@@ -87,13 +87,16 @@ class BankAccountFactory(factory.DjangoModelFactory):
 
 
 class CashInstructionFactory(factory.DjangoModelFactory):
-    client = factory.SubFactory(
-        "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
+    account = factory.SubFactory(
+        "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
-    instruction_type = factory.fuzzy.FuzzyChoice(
+
+    type = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in CashInstruction.TYPE_CHOICES]
     )
     amount = factory.Faker("pydecimal", left_digits=5, right_digits=2, positive=False)
+    reference = factory.Faker("pystr", max_chars=36)
+
     status = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in CashInstruction.STATUS_CHOICES]
     )
@@ -151,8 +154,8 @@ class ResidentialAddressFactory(factory.DjangoModelFactory):
 
 
 class MarketOrderFactory(factory.DjangoModelFactory):
-    client = factory.SubFactory(
-        "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
+    account = factory.SubFactory(
+        "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
 
     security = factory.SubFactory(SecurityFactory)
@@ -335,7 +338,6 @@ class TrustFactory(factory.DjangoModelFactory):
 
 
 class IndividualClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_individual = factory.SubFactory(IndividualFactory)
@@ -368,7 +370,6 @@ class IndividualClientFactory(factory.DjangoModelFactory):
 
 
 class CompanyClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_company = factory.SubFactory(CompanyFactory)
@@ -401,7 +402,6 @@ class CompanyClientFactory(factory.DjangoModelFactory):
 
 
 class TrustClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_trust = factory.SubFactory(TrustFactory)

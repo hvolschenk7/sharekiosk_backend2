@@ -559,7 +559,7 @@ class DocumentFormHelper(FormHelper):
 class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
-        fields = ["client", "instruction_type", "amount"]
+        fields = ["client", "type", "amount"]
 
 
 class CashInstructionFormHelper(FormHelper):
@@ -569,9 +569,7 @@ class CashInstructionFormHelper(FormHelper):
         self.form_class = "form-inline"
 
         self.layout = Layout(
-            Field(
-                "instruction_type", css_class="custom-select", wrapper_class="col-md-3"
-            ),
+            Field("type", css_class="custom-select", wrapper_class="col-md-3"),
             Div("amount", css_class="col-md-9"),
         )
 
@@ -585,7 +583,7 @@ class MarketOrderForm(ModelForm):
 
     class Meta:
         model = MarketOrder
-        fields = ["client", "security", "side", "quantity", "price"]
+        fields = ["account", "security", "side", "quantity", "price"]
 
     security = ModelChoiceField(
         queryset=Security.objects.all(),

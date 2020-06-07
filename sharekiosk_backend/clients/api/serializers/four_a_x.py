@@ -334,8 +334,6 @@ class PostalAddressSerializer4AX(
     Serializer for syncing postal address information with the 4AX registry system.
     """
 
-    city = serializers.CharField(required=False)
-
     class Meta:
         model = models.PostalAddress
         fields = ("line_1", "line_2", "city", "post_code")
@@ -344,6 +342,10 @@ class PostalAddressSerializer4AX(
             "line_1": "postal_address",
             "city": "postal_address_city",
             "post_code": "postal_code",
+        }
+
+        extra_kwargs = {
+            "city": {"required": False},
         }
 
 
@@ -568,6 +570,96 @@ class TrustSerializer4AX(JuristicPersonSerializer4AX, serializers.ModelSerialize
         ret["investor_type"] = 1  # Corporation
         ret["id_type"] = 4  # Other (trust number)
         ret["corporation_type"] = 5  # Trust
+
+        return ret
+
+
+class CashInstructionSerializer4AX(
+    FlatJSONSerializer,
+    MappedFieldsSerializerMixin,
+    DeleteNoneSerializerMixin,
+    serializers.ModelSerializer,
+):
+    TRANSACTION_TYPE_MAPPINGS = {
+        models.CashInstruction.TYPE_CHOICES.deposit: 0,
+        models.CashInstruction.TYPE_CHOICES.withdraw: 1,
+    }
+
+    class Meta:
+        model = models.CashInstruction
+        fields = (
+            "account_id",
+            "reference",
+            "registry_id",
+            "amount",
+            "type",
+        )
+
+        field_mappings = {
+            "registry_id": "id",
+            "reference": "reference_id",
+        }
+
+        extra_kwargs = {
+            "id": {"write_only": True},
+            "type": {"read_only": True},
+            "status_message": {"required": False},
+            "transaction_instruction_id": {"write_only": True},
+        }
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+
+        if len(ret["items"]) != 1:
+            # Validation check: 4AX does not currently support multiple items per instruction.
+            raise ValidationError(
+                _(
+                    "Having multiple items per cash instruction is not currently supported."
+                ),
+                code="invalid_cash_instruction",
+            )
+
+        for key, value in self.TRANSACTION_TYPE_MAPPINGS.items():
+            if ret["type"] == str(value):
+                ret["type"] = key
+                break
+        else:
+            raise ValidationError(
+                _("Could not determine the mapping for this cash instruction type."),
+                code="invalid_instruction_type",
+            )
+
+        # Unpack embedded 'items' values
+        item = ret["items"][0]
+        ret["transaction_instruction_id"] = item.pop("transaction_instruction_id")
+        ret["account_id"] = item.pop("account_id")
+        ret["broker_reference_id"] = item.pop("broker_reference_id")
+
+        ret = super()._to_internal_value_pre(ret)
+
+        return ret
+
+    def validate(self, attrs):
+        # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform  # noqa: E501
+        instance = self.Meta.model(**attrs)
+        instance.clean()
+        return attrs
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        ret["type"] = self.TRANSACTION_TYPE_MAPPINGS[
+            ret["type"]
+        ]  # Apply transaction type mapping
+
+        # Create embedded 'items'
+        ret["items"] = [
+            {
+                "account": ret.pop("account_id"),
+                "amount": ret["amount"],
+                "broker_reference_id": ret["reference_id"],
+            }
+        ]
 
         return ret
 

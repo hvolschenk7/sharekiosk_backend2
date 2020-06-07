@@ -20,6 +20,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.market.tests.factories import SecurityFactory
+from sharekiosk_backend.registry.tests.factories import AccountFactory
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
@@ -82,6 +83,7 @@ class TestCancelClientOrderAPIViewV2:
         assert result["success"] is False
         assert result["message"] == "Could not find orders for client."
 
+    @pytest.mark.django_db
     def test_post_order_does_not_exist(
         self, api_rf, api_user, individual_client_with_account_and_positions
     ):
@@ -102,38 +104,45 @@ class TestCancelClientOrderAPIViewV2:
         assert result["message"] == "No MarketOrder matches the given query."
         assert result["data"][0]["detail"] == uuid_
 
+    @pytest.mark.django_db
     def test_post_order_does_not_belong_to_user_raises_exception(
         self,
         api_rf,
         api_user,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         with pytest.raises(SuspiciousOperation):
             individual_client_with_account_and_positions.user = api_user
             individual_client_with_account_and_positions.save()
 
             order = MarketOrderFactory.create()
+            request.addfinalizer(order.delete)
+
             request = api_rf.post(f"/api/v2/orders/cancel/{order.id}/", data={})
 
             force_authenticate(request, user=api_user, token=api_user.auth_token)
 
             CancelClientOrderAPIViewV2.as_view()(request, id=order.id)
 
+    @pytest.mark.django_db
     def test_post_cancels_order(
         self,
         api_rf,
         api_user,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         individual_client_with_account_and_positions.user = api_user
         individual_client_with_account_and_positions.save()
 
         order = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions,
+            account=individual_client_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
         )
+        request.addfinalizer(order.delete)
 
         request = api_rf.post(f"/api/v2/orders/cancel/{order.id}/", data={})
 
@@ -162,8 +171,8 @@ class TestCreateCashInstructionAPIViewV2:
 
     def test_post_invalid_account_id_results_in_failure(self, api_rf, api_user):
         data = {
-            "account_id": "1234567890",
-            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "account": "1234567890",
+            "type": CashInstruction.TYPE_CHOICES.deposit,
             "amount": "123.45",
         }
 
@@ -179,16 +188,17 @@ class TestCreateCashInstructionAPIViewV2:
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "invalid_account_id"
+        assert result["data"][0]["code"] == "does_not_exist"
 
     def test_post_deposit_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user
     ):
         client = CompanyClientFactory.create(user=api_user)
+        account = AccountFactory.create(client=client)
 
         data = {
-            "account_id": client.account_id,
-            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "account": account.id,
+            "type": CashInstruction.TYPE_CHOICES.deposit,
             "amount": "123.45",
         }
 
@@ -202,15 +212,16 @@ class TestCreateCashInstructionAPIViewV2:
         response = CreateCashInstructionAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
-        assert CashInstruction.objects.filter(client=client).exists()
+        assert CashInstruction.objects.filter(account_id=account.id).exists()
 
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account_id"] == str(client.account_id)
-        assert result["data"]["instruction_type"] == CashInstruction.TYPE_CHOICES[1]
+        assert result["data"]["account"] == str(account.id)
+        assert result["data"]["type"] == CashInstruction.TYPE_CHOICES[1]
         assert result["data"]["amount"] == "123.45"
 
+    @pytest.mark.django_db
     def test_post_withdrawal_fails_if_amount_exceeds_cash_available(
         self, api_rf, api_user, individual_client_with_account_and_positions
     ):
@@ -218,8 +229,8 @@ class TestCreateCashInstructionAPIViewV2:
         individual_client_with_account_and_positions.save()
 
         data = {
-            "account_id": individual_client_with_account_and_positions.account_id,
-            "instruction_type": CashInstruction.TYPE_CHOICES.withdraw,
+            "account": individual_client_with_account_and_positions.account_id,
+            "type": CashInstruction.TYPE_CHOICES.withdraw,
             "amount": "123.45",
         }
 
@@ -248,41 +259,44 @@ class TestCreateMarketOrderAPIViewV2:
 
         assert response.status_code == 401
 
+    @pytest.mark.django_db
     def test_post_creates_instance_and_returns_correct_data_structure(
         self,
         api_rf,
         api_user,
         fee_fixtures,
         individual_client_with_account_and_positions,
+        request,
     ):
         security = SecurityFactory.create()
         data = {
-            "account_id": individual_client_with_account_and_positions.account_id,
+            "account": individual_client_with_account_and_positions.account.id,
             "security": security.id,
             "price": "1.00",
             "quantity": "1",
             "side": MarketOrder.SIDE_CHOICES.buy,
         }
 
-        request = api_rf.post(
+        api_request = api_rf.post(
             f"/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
+        force_authenticate(api_request, user=api_user, token=api_user.auth_token)
 
-        response = CreateMarketOrderAPIViewV2.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(api_request)
         assert response.status_code == 200
 
-        assert MarketOrder.objects.filter(
-            client_id=individual_client_with_account_and_positions.id
-        ).exists()
+        order = MarketOrder.objects.get(
+            account_id=individual_client_with_account_and_positions.account.id
+        )
+        request.addfinalizer(order.delete)
 
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account_id"] == str(
-            individual_client_with_account_and_positions.account_id
+        assert result["data"]["account"] == str(
+            individual_client_with_account_and_positions.account.id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
@@ -297,7 +311,7 @@ class TestCreateMarketOrderAPIViewV2:
     ):
         security = SecurityFactory.create()
         data = {
-            "account_id": individual_client_with_account_and_positions.account_id,
+            "account": individual_client_with_account_and_positions.account.id,
             "security": security.id,
             "price": utils.render_value(
                 individual_client_with_account_and_positions.cash_available_to_trade
@@ -327,7 +341,7 @@ class TestCreateMarketOrderAPIViewV2:
         positions = individual_client_with_account_and_positions.positions[0]
 
         data = {
-            "account_id": individual_client_with_account_and_positions.account_id,
+            "account": individual_client_with_account_and_positions.account.id,
             "security": positions.security_id,
             "price": "3.75",
             "quantity": utils.render_value(positions.available + Decimal(1.00)),
@@ -348,12 +362,14 @@ class TestCreateMarketOrderAPIViewV2:
         assert result["success"] is False
         assert result["data"][0]["code"] == "insufficient_position"
 
+    @pytest.mark.django_db
     def test_post_sell_fails_if_security_not_held(
-        self, api_rf, api_user, individual_client_with_account_and_positions
+        self, api_rf, api_user, individual_client_with_account_and_positions, request
     ):
         security = SecurityFactory.create()
+        request.addfinalizer(security.delete)
         data = {
-            "account_id": individual_client_with_account_and_positions.account_id,
+            "account": individual_client_with_account_and_positions.account.id,
             "security": security.id,
             "price": "3.75",
             "quantity": "100",
@@ -602,6 +618,7 @@ class TestListClientOrdersAPIViewV2:
         assert result["success"] is False
         assert result["message"] == "Could not find orders for client."
 
+    @pytest.mark.django_db
     def test_post_no_orders(
         self,
         api_rf,
@@ -626,19 +643,24 @@ class TestListClientOrdersAPIViewV2:
         assert result["message"] == "Successfully retrieved orders for client."
         assert len(result["data"]) == 0
 
+    @pytest.mark.django_db
     def test_post_orders_all(
         self,
         api_rf,
         api_user,
         fee_fixtures,
         individual_client_with_account_and_positions,
+        request,
     ):
         individual_client_with_account_and_positions.user = api_user
         individual_client_with_account_and_positions.save()
 
-        MarketOrderFactory.create_batch(
-            3, client=individual_client_with_account_and_positions
+        orders = MarketOrderFactory.create_batch(
+            3, account=individual_client_with_account_and_positions.account
         )
+
+        for order in orders:
+            request.addfinalizer(order.delete)
 
         request = api_rf.post(
             "/api/v2/orders/", data={}, content_type="application/json"
@@ -656,12 +678,14 @@ class TestListClientOrdersAPIViewV2:
 
         assert len(data) == 3
 
+    @pytest.mark.django_db
     def test_post_orders_filter(
         self,
         api_rf,
         api_user,
         fee_fixtures,
         individual_client_with_account_and_positions,
+        request,
     ):
         individual_client_with_account_and_positions.user = api_user
         individual_client_with_account_and_positions.save()
@@ -671,17 +695,20 @@ class TestListClientOrdersAPIViewV2:
 
         start_date = now.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
 
-        MarketOrderFactory.create_batch(
+        booked = MarketOrderFactory.create_batch(
             2,
             status=MarketOrder.STATUS_CHOICES.booked,
             client=individual_client_with_account_and_positions,
         )
+        for instance in booked:
+            request.addfinalizer(instance.delete)
 
-        MarketOrderFactory.create(
+        new = MarketOrderFactory.create(
             status=MarketOrder.STATUS_CHOICES.new,
-            client=individual_client_with_account_and_positions,
+            account=individual_client_with_account_and_positions.account,
             transact_time=transact_time,
         )
+        request.addfinalizer(new.delete)
 
         request = api_rf.post(
             "/api/v2/orders/",
@@ -1005,6 +1032,7 @@ class TestRetrieveClientOrderDetailViewV2:
 
         assert response.status_code == 401
 
+    @pytest.mark.django_db
     def test_get_order_does_not_exist(
         self, api_rf, api_user, individual_client_with_account_and_positions
     ):
@@ -1023,23 +1051,25 @@ class TestRetrieveClientOrderDetailViewV2:
         assert result["success"] is False
         assert result["message"] == "No MarketOrder matches the given query."
 
+    @pytest.mark.django_db
     def test_get_retrieves_order_details(
         self,
         api_rf,
         api_user,
         individual_client_with_account_and_positions,
         fee_fixtures,
+        request,
     ):
         individual_client_with_account_and_positions.user = api_user
         individual_client_with_account_and_positions.save()
 
         positions = individual_client_with_account_and_positions.positions[0]
-
         security = Security.objects.get(id=positions.security_id)
-
         order = MarketOrderFactory.create(
-            client=individual_client_with_account_and_positions, security=security
+            account=individual_client_with_account_and_positions.account,
+            security=security,
         )
+        request.addfinalizer(order.delete)
 
         request = api_rf.get(f"/api/v2/orders/detail/{order.id}/")
 
@@ -1100,6 +1130,7 @@ class TestClientPortfolioAPIViewV2:
         assert data["cash"] == "0.00"
         assert data["total_value"] == "0.00"
 
+    @pytest.mark.django_db
     def test_get_portfolio_holdings(
         self, api_rf, api_user, individual_client_with_account_and_positions
     ):
@@ -1152,6 +1183,7 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
         assert result["success"] is False
         assert result["message"] == "Could not determine portfolio holdings for client."
 
+    @pytest.mark.django_db
     def test_get_portfolio_asset_allocation(
         self, api_rf, api_user, individual_client_with_account_and_positions
     ):

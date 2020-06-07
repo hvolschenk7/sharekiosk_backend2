@@ -34,14 +34,14 @@ class CashInstructionAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "client",
-        "instruction_type",
+        "type",
         "status",
         "amount",
         "created",
         "modified",
     )
     search_fields = ("client__account_id",)
-    list_filter = ("instruction_type", "status", "created", "modified")
+    list_filter = ("type", "status", "created", "modified")
 
 
 @admin.register(models.ClientGroup)

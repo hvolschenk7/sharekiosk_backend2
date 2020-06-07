@@ -6,16 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0001_initial'),
+        ("core", "0001_initial"),
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(
-            name='connectionstatus',
-            unique_together=set(),
-        ),
+        migrations.AlterUniqueTogether(name="connectionstatus", unique_together=set(),),
         migrations.AddConstraint(
-            model_name='connectionstatus',
-            constraint=models.UniqueConstraint(fields=('host', 'port'), name='unique connection'),
+            model_name="connectionstatus",
+            constraint=models.UniqueConstraint(
+                fields=("host", "port"), name="unique connection"
+            ),
         ),
     ]

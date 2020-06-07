@@ -9,20 +9,26 @@ from django.utils import timezone
 from dramatiq.results import ResultError
 
 from sharekiosk_backend.clients.models import Client, CashInstruction
-from sharekiosk_backend.users.tests.factories import UserFactory
+from .factories import AccountFactory
 from ..api.serializers.four_a_x import TransactionSerializer4AX
 from ...registry.models import Account, Transaction, Position
 from ...clients.tests.factories import IndividualClientFactory, CashInstructionFactory
 from ...registry import tasks
 
 
-def test_get_accounts_by_broker_id(accounts_response_success):
+@pytest.mark.django_db
+def test_get_accounts_by_broker_id(accounts_response_success, request):
     broker = connection.tenant
     sample = json.loads(accounts_response_success.content.decode("UTF-8"))
 
     # Adapt sample data to our test client and broker
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
+
+        client = IndividualClientFactory.create()
+        request.addfinalizer(client.delete)
+
+        entry["security_holder_id"] = client.client_id
 
     accounts_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -35,19 +41,26 @@ def test_get_accounts_by_broker_id(accounts_response_success):
         ):
 
             assert Account.objects.count() == 0
-            assert (
-                tasks.get_accounts(broker_ids=[broker.registry_id]) == 0
-            )  # None of the clients exist
+            assert tasks.get_accounts(broker_ids=[broker.registry_id]) == 3
             assert Account.objects.count() == 3
 
+    Account.objects.all().delete()
 
-def test_get_accounts_by_account_id(accounts_response_success):
+
+@pytest.mark.django_db
+def test_get_accounts_by_account_id(accounts_response_success, request):
     broker = connection.tenant
     sample = json.loads(accounts_response_success.content.decode("UTF-8"))
 
     # Adapt sample data to our test client and broker
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
+
+    # Create a single client
+    client = IndividualClientFactory.create()
+    request.addfinalizer(client.delete)
+
+    entry["security_holder_id"] = client.client_id
 
     accounts_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -60,12 +73,13 @@ def test_get_accounts_by_account_id(accounts_response_success):
         ):
 
             assert Account.objects.count() == 0
-            assert (
-                tasks.get_accounts(account_ids=[sample["data"][0]["id"]]) == 0
-            )  # None of the clients exist
+            assert tasks.get_accounts(account_ids=[sample["data"][-1]["id"]]) == 1
             assert Account.objects.count() == 1
 
+    Account.objects.all().delete()
 
+
+@pytest.mark.django_db
 def test_get_accounts_invalid_broker(accounts_response_success):
     broker = connection.tenant
     sample = json.loads(accounts_response_success.content.decode("UTF-8"))
@@ -87,6 +101,7 @@ def test_get_accounts_invalid_broker(accounts_response_success):
             assert Account.objects.count() == 0
 
 
+@pytest.mark.django_db
 def test_get_accounts_none_found(accounts_response_success):
     broker = connection.tenant
 
@@ -101,9 +116,9 @@ def test_get_accounts_none_found(accounts_response_success):
             assert Account.objects.count() == 0
 
 
-def test_get_positions_by_broker_id(positions_response_success):
+@pytest.mark.django_db
+def test_get_positions_by_broker_id(positions_response_success, request):
     broker = connection.tenant
-    client = IndividualClientFactory.create()
 
     sample = json.loads(positions_response_success.content.decode("UTF-8"))
 
@@ -111,9 +126,8 @@ def test_get_positions_by_broker_id(positions_response_success):
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
 
-    for entry in sample["data"][-2:]:
-        entry["account_id"] = client.account_id
-        entry["security_holder_id"] = client.client_id
+    account = AccountFactory.create(id=entry["account_id"])
+    entry["security_holder_id"] = account.client.client_id
 
     positions_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -129,13 +143,16 @@ def test_get_positions_by_broker_id(positions_response_success):
             assert (
                 tasks.get_positions(broker_ids=[broker.registry_id])
                 == 1  # Only one of the clients exist
-            )  # Saved positions for 2 clients
-            assert Position.objects.count() == 3
+            )
+            assert Position.objects.count() == 2  # Saved  2 positions for this client
+
+    Position.objects.all().delete()
+    Account.objects.all().delete()
 
 
+@pytest.mark.django_db
 def test_get_positions_by_account_id(positions_response_success):
     broker = connection.tenant
-    client = IndividualClientFactory.create()
 
     sample = json.loads(positions_response_success.content.decode("UTF-8"))
 
@@ -143,9 +160,9 @@ def test_get_positions_by_account_id(positions_response_success):
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
 
-    for entry in sample["data"][-2:]:
-        entry["account_id"] = client.account_id
-        entry["security_holder_id"] = client.client_id
+    for entry in sample["data"][:1]:
+        account = AccountFactory.create(id=entry["account_id"])
+        entry["security_holder_id"] = account.client.client_id
 
     positions_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -159,11 +176,15 @@ def test_get_positions_by_account_id(positions_response_success):
 
             assert Position.objects.count() == 0
             assert (
-                tasks.get_positions(account_ids=[sample["data"][1]["account_id"]]) == 1
+                tasks.get_positions(account_ids=[sample["data"][0]["account_id"]]) == 1
             )
-            assert Position.objects.count() == 2
+            assert Position.objects.count() == 1
+
+    Position.objects.all().delete()
+    Account.objects.all().delete()
 
 
+@pytest.mark.django_db
 def test_get_positions_invalid_broker(positions_response_success):
     broker = connection.tenant
     sample = json.loads(positions_response_success.content.decode("UTF-8"))
@@ -185,6 +206,7 @@ def test_get_positions_invalid_broker(positions_response_success):
             assert Position.objects.count() == 0
 
 
+@pytest.mark.django_db
 def test_get_positions_none_found(positions_response_success):
     broker = connection.tenant
 
@@ -199,6 +221,7 @@ def test_get_positions_none_found(positions_response_success):
             assert Position.objects.count() == 0
 
 
+@pytest.mark.django_db
 def test_get_transactions_all_existing(transactions_response_success):
     broker = connection.tenant
     sample = json.loads(transactions_response_success.content.decode("UTF-8"))
@@ -207,6 +230,10 @@ def test_get_transactions_all_existing(transactions_response_success):
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
 
+        # Create accounts
+        if not Account.objects.filter(id=entry["account_id"]).exists():
+            AccountFactory.create(id=entry["account_id"])
+
     transactions_response_success.content = json.dumps(sample).encode("UTF-8")
 
     with mock.patch(
@@ -218,23 +245,26 @@ def test_get_transactions_all_existing(transactions_response_success):
             return_value=transactions_response_success,
         ):
             assert Transaction.objects.count() == 0
-            assert tasks.get_transactions() == 0  # None of the clients exist
-            assert Transaction.objects.count() == 5
+            assert tasks.get_transactions() == 4  # Unique client accounts processed
+            assert Transaction.objects.count() == 5  # Transactions created
+
+    Transaction.objects.all().delete()
+    Account.objects.all().delete()
 
 
+@pytest.mark.django_db
 def test_get_transactions_by_account_id(transactions_response_success):
     broker = connection.tenant
     sample = json.loads(transactions_response_success.content.decode("UTF-8"))
-
-    client = IndividualClientFactory.create()
 
     # Adapt sample data to our test broker
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
 
     # Set one position for our test user
-    sample["data"][0]["security_holder_id"] = client.client_id
-    sample["data"][0]["account_id"] = client.account_id
+    account = AccountFactory.create()
+    sample["data"][0]["account_id"] = account.id
+    sample["data"][0]["security_holder_id"] = account.client.client_id
 
     transactions_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -247,17 +277,25 @@ def test_get_transactions_by_account_id(transactions_response_success):
             return_value=transactions_response_success,
         ):
             assert Transaction.objects.count() == 0
-            assert tasks.get_transactions(account_ids=[client.account_id]) == 1
+            assert tasks.get_transactions(account_ids=[account.id]) == 1
             assert Transaction.objects.count() == 1
 
+    Transaction.objects.all().delete()
+    Account.objects.all().delete()
 
+
+@pytest.mark.django_db
 def test_get_transactions_by_broker_id(transactions_response_success, caplog):
     broker = connection.tenant
     sample = json.loads(transactions_response_success.content.decode("UTF-8"))
 
-    # Adapt sample data to our test broker
     for entry in sample["data"][:-1]:
+        # Set broker for all but last Transaction
         entry["firm_id"] = broker.registry_id
+
+        # Create accounts
+        if not Account.objects.filter(id=entry["account_id"]).exists():
+            AccountFactory.create(id=entry["account_id"])
 
     transactions_response_success.content = json.dumps(sample).encode("UTF-8")
 
@@ -271,11 +309,18 @@ def test_get_transactions_by_broker_id(transactions_response_success, caplog):
         ):
             assert Transaction.objects.count() == 0
             assert (
-                tasks.get_transactions(broker_ids=[broker.registry_id]) == 0
-            )  # None of the clients exist.
-            assert Transaction.objects.count() == 4
+                tasks.get_transactions(broker_ids=[broker.registry_id])
+                == 3  # Unique client accounts processed
+            )
+            assert (
+                Transaction.objects.count() == 4
+            )  # Transactions created for this broker
+
+    Transaction.objects.all().delete()
+    Account.objects.all().delete()
 
 
+@pytest.mark.django_db
 def test_get_transactions_invalid_broker(transactions_response_success):
     broker = connection.tenant
     sample = json.loads(transactions_response_success.content.decode("UTF-8"))
@@ -298,6 +343,7 @@ def test_get_transactions_invalid_broker(transactions_response_success):
             assert Transaction.objects.count() == 0
 
 
+@pytest.mark.django_db
 def test_get_transactions_none_found(transactions_response_success):
     broker = connection.tenant
 
@@ -313,6 +359,7 @@ def test_get_transactions_none_found(transactions_response_success):
             assert Transaction.objects.count() == 0
 
 
+@pytest.mark.django_db
 def test_get_transactions_skips_update_if_transaction_date_unchanged(
     transactions_response_success,
 ):
@@ -322,6 +369,10 @@ def test_get_transactions_skips_update_if_transaction_date_unchanged(
     # Adapt sample data to our test broker
     for entry in sample["data"]:
         entry["firm_id"] = broker.registry_id
+
+        # Create accounts
+        if not Account.objects.filter(id=entry["account_id"]).exists():
+            AccountFactory.create(id=entry["account_id"])
 
         # Populate database with identical entries so that no updates will be required.
         serializer = TransactionSerializer4AX(data=entry)
@@ -347,6 +398,9 @@ def test_get_transactions_skips_update_if_transaction_date_unchanged(
                 assert tasks.get_transactions() == 0  # None of the clients exist
                 assert Transaction.objects.count() == 5
 
+    Transaction.objects.all().delete()
+    Account.objects.all().delete()
+
 
 def test_sync_required_inactive():
     client = IndividualClientFactory.build()
@@ -355,6 +409,7 @@ def test_sync_required_inactive():
     assert tasks._sync_required(client) is False
 
 
+@pytest.mark.django_db
 def test_sync_required_already_synced():
     client = IndividualClientFactory.create()
     sync_timestamp = timezone.now()
@@ -369,6 +424,7 @@ def test_sync_required_already_synced():
     assert tasks._sync_required(client) is False
 
 
+@pytest.mark.django_db
 def test_validate_registry_links_success(security_holders_response_success):
     client = IndividualClientFactory.create(client_id="123")
 
@@ -381,6 +437,7 @@ def test_validate_registry_links_success(security_holders_response_success):
         pytest.fail(f"_validate_registry_links raised an unexpected exception")
 
 
+@pytest.mark.django_db
 def test_validate_registry_links_wrong_client_id_raises_exception(
     security_holders_response_success,
 ):
@@ -393,6 +450,7 @@ def test_validate_registry_links_wrong_client_id_raises_exception(
         tasks._validate_registry_links(client, results["data"])
 
 
+@pytest.mark.django_db
 def test_validate_registry_links_wrong_account_id_raises_exception(
     security_holders_response_success,
 ):
@@ -406,6 +464,7 @@ def test_validate_registry_links_wrong_account_id_raises_exception(
         )
 
 
+@pytest.mark.django_db
 def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
     security_holders_response_success, client_group_fixtures, identifier_type_fixtures
 ):
@@ -449,6 +508,7 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
                 assert client.has_been_synced is True
 
 
+@pytest.mark.django_db
 def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
     security_holders_response_success,
     security_holders_accounts_response_success,
@@ -498,6 +558,7 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
             assert client.registry_sync_time > sync_time
 
 
+@pytest.mark.django_db
 def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exception(
     security_holders_response_success, identifier_type_fixtures, client_group_fixtures
 ):
@@ -537,6 +598,7 @@ def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exceptio
 
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")
+@pytest.mark.django_db
 def test_submit_cash_instruction_success_sets_status_and_message(
     individual_client_with_holdings, cash_instruction_withdrawal_success
 ):
@@ -546,17 +608,14 @@ def test_submit_cash_instruction_success_sets_status_and_message(
         return_value=cash_instruction_withdrawal_success,
     ):
         instruction = CashInstructionFactory.create(
-            client=individual_client_with_holdings,
-            instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+            account=individual_client_with_holdings.account,
+            type=CashInstruction.TYPE_CHOICES.withdraw,
             amount=10.00,
             status=CashInstruction.STATUS_CHOICES.pending,
         )
 
         broker = connection.tenant
-        user = UserFactory.create()
-        tasks.submit_cash_instruction(
-            instruction.id, broker.registry_id, user.broker_rep_id
-        )
+        tasks.submit_cash_instruction(instruction.id, broker.registry_id)
 
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.processed
@@ -565,6 +624,7 @@ def test_submit_cash_instruction_success_sets_status_and_message(
 
 # TODO: Implement test case once sample response from server is available.
 @pytest.mark.skip("Need sample response from registry server for tests")
+@pytest.mark.django_db
 def test_submit_cash_instruction_fail_sets_status_and_message(
     individual_client_with_holdings, cash_instruction_withdrawal_failure
 ):
@@ -575,17 +635,14 @@ def test_submit_cash_instruction_fail_sets_status_and_message(
     ):
         with pytest.raises(ResultError):
             instruction = CashInstructionFactory.create(
-                client=individual_client_with_holdings,
-                instruction_type=CashInstruction.TYPE_CHOICES.withdraw,
+                account=individual_client_with_holdings.account,
+                type=CashInstruction.TYPE_CHOICES.withdraw,
                 amount=10.00,
                 status=CashInstruction.STATUS_CHOICES.pending,
             )
 
             broker = connection.tenant
-            user = UserFactory.create()
-            tasks.submit_cash_instruction(
-                instruction.id, broker.registry_id, user.broker_rep_id
-            )
+            tasks.submit_cash_instruction(instruction.id, broker.registry_id)
 
         instruction.refresh_from_db()
         assert instruction.status == CashInstruction.STATUS_CHOICES.failed

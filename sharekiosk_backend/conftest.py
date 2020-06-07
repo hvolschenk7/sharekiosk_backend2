@@ -19,15 +19,12 @@ from dramatiq.rate_limits import backends
 from sharekiosk_backend.brokers.tests.factories import BrokerFactory
 from sharekiosk_backend.clickatell import tasks as clickatell_tasks
 from sharekiosk_backend.clients.tests.factories import (
-    IndividualClientFactory,
     IdentifierTypeFixtureFactory,
     ClientGroupFixtureFactory,
     BankFixtureFactory,
 )
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.models import ArchivedHoldings
 from sharekiosk_backend.registry.tests.factories import (
-    HoldingsFactory,
     AccountFactory,
     PositionFactory,
 )
@@ -461,22 +458,19 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 def individual_client_with_account_and_positions(db):
     # A client with Account and Position entries assigned
     now = timezone.now()
-    client = IndividualClientFactory.create()
 
-    AccountFactory.create(
-        account_id=client.account_id,
-        client_id=client.client_id,
+    account = AccountFactory.create(
         available=Decimal(50.00),
         locked=Decimal(50.00),
         balance=Decimal(100.00),
         last_update_time=now,
     )
 
+    client = account.client
     security = SecurityFactory.create()
 
-    PositionFactory.create(
-        account_id=client.account_id,
-        client_id=client.client_id,
+    position = PositionFactory.create(
+        account=account,
         available=Decimal(50.00),
         locked=Decimal(50.00),
         balance=Decimal(100.00),
@@ -485,35 +479,9 @@ def individual_client_with_account_and_positions(db):
         last_update_time=now,
     )
 
-    return client
+    yield client
 
-
-@pytest.fixture
-def individual_client_with_holdings(db):
-    # A client with holdings assigned
-    now = timezone.now()
-    client = IndividualClientFactory.create(account_id="12345", client_id="54321")
-
-    HoldingsFactory.create(  # Cash holdings
-        account_id=client.account_id,
-        client_id=client.client_id,
-        available_cash=Decimal(50.00),
-        locked_cash=Decimal(50.00),
-        cash_balance=Decimal(100.00),
-        symbol=Holdings.CASH_SYMBOL,
-        last_update_time=now,
-    )
-
-    security = SecurityFactory.create()
-
-    HoldingsFactory.create(  # Security holdings
-        account_id=client.account_id,
-        client_id=client.client_id,
-        available_security=Decimal(50.00),
-        locked_security=Decimal(50.00),
-        security_balance=Decimal(100.00),
-        symbol=security.symbol,
-        last_update_time=now,
-    )
-
-    return client
+    position.delete()
+    security.delete()
+    account.delete()
+    client.delete()

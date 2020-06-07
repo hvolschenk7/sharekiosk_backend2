@@ -4,7 +4,6 @@ import pytest
 from django.utils import timezone
 
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.tests.factories import HoldingsFactory
 from ...clients.models import Client, DocumentType, MarketOrder
 from ...clients.tests.factories import (
     IndividualClientFactory,
@@ -14,6 +13,7 @@ from ...clients.tests.factories import (
     IndividualFactory,
     MarketOrderFactory,
 )
+from ...registry.tests.factories import PositionFactory, AccountFactory
 
 
 class TestClientQueryset:
@@ -126,21 +126,22 @@ class TestMarketOrderQueryset:
 
         assert len(MarketOrder.objects.in_processing()) == 5
 
-    def test_touched_orders(self, fee_fixtures):
+    @pytest.mark.django_db
+    def test_touched_orders(self, fee_fixtures, request):
 
-        security = SecurityFactory.create()
-        client = CompanyClientFactory.create()
         now = timezone.now()
+        security = SecurityFactory.create()
+        account = AccountFactory.create()
 
         # Simulate holdings having been pulled a short while ago
-        HoldingsFactory.create(
-            account_id=client.account_id,
+        position = PositionFactory.create(
+            account=account,
             symbol=security.symbol,
             last_update_time=now - timedelta(minutes=5),
         )
 
-        MarketOrderFactory.create(  # Old buy
-            client=client,
+        old_buy = MarketOrderFactory.create(  # Old buy
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="123",
@@ -151,7 +152,7 @@ class TestMarketOrderQueryset:
         )
 
         open_buy = MarketOrderFactory.create(
-            client=client,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.buy,
             order_id="abc",
@@ -162,7 +163,7 @@ class TestMarketOrderQueryset:
         )
 
         open_sell = MarketOrderFactory.create(
-            client=client,
+            account=account,
             security=security,
             side=MarketOrder.SIDE_CHOICES.sell,
             order_id="abc",
@@ -173,16 +174,18 @@ class TestMarketOrderQueryset:
         )
 
         open_buys = MarketOrder.objects.touched_since_previous_sync(
-            client_id=client.id, side=MarketOrder.SIDE_CHOICES.buy
+            account_id=account.id, side=MarketOrder.SIDE_CHOICES.buy
         )
 
         assert len(open_buys) == 1
-
         assert open_buys[0] == open_buy
 
         open_sells = MarketOrder.objects.touched_since_previous_sync(
-            client_id=client.id, side=MarketOrder.SIDE_CHOICES.sell
+            account_id=account.id, side=MarketOrder.SIDE_CHOICES.sell
         )
-        assert len(open_sells) == 1
 
+        assert len(open_sells) == 1
         assert open_sells[0] == open_sell
+
+        for instance in [old_buy, open_buy, open_sell, position]:
+            request.addfinalizer(instance.delete)
