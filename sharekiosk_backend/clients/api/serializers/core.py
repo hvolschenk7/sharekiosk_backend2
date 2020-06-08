@@ -852,6 +852,7 @@ class ClientSerializerV2(
             "end",
             "user",
             "client_id",
+            "accounts",
             "channel",
             "client_group",
             "dwt_exemption_code",
@@ -868,6 +869,7 @@ class ClientSerializerV2(
         )
 
         extra_kwargs = {
+            "accounts": {"read_only": True},
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }
@@ -961,6 +963,29 @@ class ClientSerializerV2(
 
         return ret
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        try:
+            if (
+                self.instance
+                and self.instance.account_id != self.initial_data["account_id"]
+            ):
+                # Don't allow changing the linked Account via serialization
+                raise ValidationError(
+                    detail={
+                        "account_id": f"Account registry ID '{self.initial_data['account_id']}' "
+                        f"in message does not match ID '{self.instance.account_id}' that is currently linked "
+                        f"to this Client."
+                    },
+                    code="account_id_mismatch",
+                )
+        except KeyError:
+            # 'account_id' not provided - ignore
+            pass
+
+        return attrs
+
     def _form_data_to_internal_value_pre(self, form_data):
         # Remove blank / empty date fields
         for date_field in [
@@ -1006,6 +1031,15 @@ class ClientSerializerV2(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
         ret["juristic_person"] = ret.pop(instance.juristic_person_field_name)
+
+        try:
+            # Only cater for a single account
+            ret["account"] = ret["accounts"][0]
+        except IndexError:
+            # No account available
+            ret["account"] = None
+
+        del ret["accounts"]
 
         return ret
 

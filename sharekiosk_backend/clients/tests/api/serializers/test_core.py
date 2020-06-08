@@ -474,6 +474,29 @@ class TestClientSerializerV2:
             ret = ClientSerializerV2()._to_internal_value_pre(formatted_data)
             assert "email" in ret["user"]
 
+    @pytest.mark.django_db
+    def test_account_id_does_not_match_db_raises_exception(
+        self, transactional_db, client_group_fixtures, identifier_type_fixtures, request
+    ):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
+        )
+        request.addfinalizer(client.delete)
+        request.addfinalizer(client.account.delete)
+
+        serializer = ClientSerializerV2(client)
+
+        for formatted_data in [serializer.data, serializer.flat_data]:
+            formatted_data["account_id"] = "some_id"
+            check_serializer = ClientSerializerV2(client, data=formatted_data)
+
+            try:
+                check_serializer.is_valid(raise_exception=True)
+                pytest.fail("Did not raise exception!")
+
+            except ValidationError as e:
+                assert "account_id_mismatch" in str(e.detail)
+
     @pytest.mark.parametrize(
         "client_factory",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
@@ -485,6 +508,30 @@ class TestClientSerializerV2:
         data = serializer.to_representation(client)
         assert "juristic_person" in data
         assert data["juristic_person"]["type"] == client.type
+
+    @pytest.mark.django_db
+    def test_to_representation_sets_account_id(self, transactional_db, request):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
+        )
+        request.addfinalizer(client.delete)
+        request.addfinalizer(client.account.delete)
+
+        serializer = ClientSerializerV2(client)
+        data = serializer.to_representation(client)
+
+        assert "accounts" not in data
+        assert data["account"] == client.account_id
+
+    def test_to_representation_sets_account_to_none_if_no_accounts_linked_to_client(
+        self,
+    ):
+        client = IndividualClientFactory.build()
+        serializer = ClientSerializerV2(client)
+        data = serializer.to_representation(client)
+
+        assert "accounts" not in data
+        assert data["account"] is None
 
     def test_idempotency_of_serialization_and_deserialization(self):
         # Build a new client record.

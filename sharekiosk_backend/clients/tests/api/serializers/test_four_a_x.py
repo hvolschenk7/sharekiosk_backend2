@@ -649,6 +649,29 @@ class TestClientSerializer4AX:
 
             assert ret["client_group"] == client.client_group_id
 
+    @pytest.mark.django_db
+    def test_account_id_does_not_match_db_raises_exception(
+        self, transactional_db, client_group_fixtures, identifier_type_fixtures, request
+    ):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
+        )
+        request.addfinalizer(client.delete)
+        request.addfinalizer(client.account.delete)
+
+        serializer = ClientSerializer4AX(client)
+
+        for formatted_data in [serializer.data, serializer.flat_data]:
+            formatted_data["account_id"] = "some_id"
+            check_serializer = ClientSerializer4AX(client, data=formatted_data)
+
+            try:
+                check_serializer.is_valid(raise_exception=True)
+                pytest.fail("Did not raise exception!")
+
+            except ValidationError as e:
+                assert "account_id_mismatch" in str(e.detail)
+
     def test_to_representation_maps_client_group_code(
         self, client_group_fixtures, identifier_type_fixtures
     ):
@@ -659,6 +682,32 @@ class TestClientSerializer4AX:
         assert serializer.to_representation(client)[
             "client_group_code"
         ] == get_client_group_representation(client.client_group)
+
+    @pytest.mark.django_db
+    def test_to_representation_sets_account_id(
+        self, transactional_db, client_group_fixtures, identifier_type_fixtures, request
+    ):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True
+        )
+        request.addfinalizer(client.delete)
+        request.addfinalizer(client.account.delete)
+
+        serializer = ClientSerializer4AX(client)
+        data = serializer.to_representation(client)
+
+        assert "accounts" not in data
+        assert data["account"] == client.account_id
+
+    def test_to_representation_sets_account_to_none_if_no_accounts_linked_to_client(
+        self, client_group_fixtures, identifier_type_fixtures
+    ):
+        client = IndividualClientFactory.build()
+        serializer = ClientSerializer4AX(client)
+        data = serializer.to_representation(client)
+
+        assert "accounts" not in data
+        assert data["account"] is None
 
     def test_de_serialize_from_internal_data(
         self, client_group_fixtures, identifier_type_fixtures

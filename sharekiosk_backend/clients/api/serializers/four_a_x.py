@@ -689,6 +689,7 @@ class ClientSerializer4AX(
 
         fields = (
             "client_id",
+            "accounts",
             "client_group",
             "dwt_exemption_code",
             "dwt_percentage",
@@ -703,6 +704,8 @@ class ClientSerializer4AX(
             "dwt_exemption_code": "dwt_exempt_code",
             "dwt_percentage": "dwt_override_percent",
         }
+
+        extra_kwargs = {"accounts": {"read_only": True}}
 
     @property
     def flat_data(self):
@@ -831,6 +834,29 @@ class ClientSerializer4AX(
 
         return ret
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        try:
+            if (
+                self.instance
+                and self.instance.account_id != self.initial_data["account_id"]
+            ):
+                # Don't allow changing the linked Account via serialization
+                raise ValidationError(
+                    detail={
+                        "account_id": f"Account registry ID '{self.initial_data['account_id']}' "
+                        f"in message does not match ID '{self.instance.account_id}' that is currently linked "
+                        f"to this Client."
+                    },
+                    code="account_id_mismatch",
+                )
+        except KeyError:
+            # 'account_id' not provided - ignore
+            pass
+
+        return attrs
+
     def _form_data_to_internal_value_pre(self, form_data):
         # Remove blank / empty date fields
         for date_field in [
@@ -879,5 +905,14 @@ class ClientSerializer4AX(
         ret["client_group_code"] = get_client_group_representation(
             instance.client_group.name
         )
+
+        try:
+            # Only cater for a single account
+            ret["account"] = ret["accounts"][0]
+        except IndexError:
+            # No account available
+            ret["account"] = None
+
+        del ret["accounts"]
 
         return ret
