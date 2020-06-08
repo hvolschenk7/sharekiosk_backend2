@@ -1,15 +1,12 @@
 from rest_framework import serializers
-from sharekiosk_backend.core.api.serializers import (
-    BrokerValidationSerializerMixin,
-    ClientValidationSerializerMixin,
-)
+from rest_framework.exceptions import ValidationError
+
+from sharekiosk_backend.core.api.serializers import BrokerValidationSerializerMixin
 from sharekiosk_backend.registry.models import Transaction, Account
 
 
 class AccountSerializerV2(
-    ClientValidationSerializerMixin,
-    BrokerValidationSerializerMixin,
-    serializers.ModelSerializer,
+    BrokerValidationSerializerMixin, serializers.ModelSerializer,
 ):
     """
     Version 2 of the account serializer - outputs JSON in the same format as stored internally for the 'Account'
@@ -28,6 +25,29 @@ class AccountSerializerV2(
             "last_update_time",
             "status",
         )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if self.instance:
+            client_id = self.instance.client_id
+
+            try:
+                if client_id != self.initial_data["client"]:
+                    # Don't allow changing the Client via serialization
+                    raise ValidationError(
+                        detail={
+                            "client": f"Client with ID '{self.initial_data['client']}' "
+                            f"in message does not match ID '{client_id}' of the Client that is currently linked "
+                            f"to this record in the database."
+                        },
+                        code="client_mismatch",
+                    )
+            except KeyError:
+                # 'broker' not provided - ignore
+                pass
+
+        return attrs
 
 
 class TransactionSerializerV2(

@@ -9,14 +9,12 @@ from sharekiosk_backend.core.api.serializers import (
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
     BrokerValidationSerializerMixin,
-    ClientValidationSerializerMixin,
 )
 
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
 
 class AccountSerializer4AX(
-    ClientValidationSerializerMixin,
     BrokerValidationSerializerMixin,
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
@@ -70,6 +68,29 @@ class AccountSerializer4AX(
             )
 
         return super()._to_internal_value_pre(ret)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if self.instance:
+            client_id = self.instance.client.client_id
+
+            try:
+                if client_id != self.initial_data["security_holder_id"]:
+                    # Don't allow changing the Client via serialization
+                    raise DRFValidationError(
+                        detail={
+                            "security_holder_id": f"Client with ID '{self.initial_data['security_holder_id']}' "
+                            f"in message does not match ID '{client_id}' of the Client that is currently linked "
+                            f"to this record in the database."
+                        },
+                        code="client_mismatch",
+                    )
+            except KeyError:
+                # 'broker' not provided - ignore
+                pass
+
+        return attrs
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)

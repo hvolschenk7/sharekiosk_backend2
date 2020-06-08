@@ -95,7 +95,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
         api_client = RegistryClient(session=session)
 
         logger.info(f"Getting accounts...")
-        # TODO: Get exchange to add support for 'firm_id' and 'id' input parameters?
+        # Get all accounts so that we can filter by Broker registry IDs and Account IDs ourselves
         results = api_client.request("GET", "accounts")
 
     if results["success"] is not True:
