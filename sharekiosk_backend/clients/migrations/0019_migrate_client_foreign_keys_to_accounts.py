@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("clients", "0018_auto_20200605_0935"),
-        ("registry", "0023_initialize_accounts"),
+        ("registry", "0024_initialize_accounts"),
     ]
 
     operations = [

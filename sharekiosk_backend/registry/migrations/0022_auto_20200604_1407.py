@@ -4,29 +4,13 @@ from django.db import migrations, models
 import django.db.models.deletion
 
 
-def reset_registry_tables(apps, schema_editor):
-    """
-    Clear the new registry tables so that we can accept a fresh set of data from the 4AX registry.
-    """
-    Transaction = apps.get_model("registry", "Transaction")
-    Transaction.objects.all().delete()
-
-    Position = apps.get_model("registry", "Position")
-    Position.objects.all().delete()
-
-    Account = apps.get_model("registry", "Account")
-    Account.objects.all().delete()
-
-
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("clients", "0016_auto_20200604_1407"),
-        ("registry", "0020_unique_constraints"),
+        ("registry", "0021_reset_registry_tables"),
     ]
 
     operations = [
-        migrations.RunPython(reset_registry_tables),
         migrations.RemoveConstraint(model_name="account", name="unique account",),
         migrations.RemoveConstraint(model_name="position", name="unique position",),
         migrations.RemoveField(model_name="account", name="account_id",),

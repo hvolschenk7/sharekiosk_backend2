@@ -12,7 +12,7 @@ def initialize_registry_status(apps, schema_editor):
     ClientModel = apps.get_model("clients", "Client")
 
     updated_clients = []
-    for client in ClientModel.objects.prefetch_related("accounts").all():
+    for client in ClientModel.objects.all():
         if (
             client.client_id not in EMPTY_VALUES
             and client.account_id not in EMPTY_VALUES

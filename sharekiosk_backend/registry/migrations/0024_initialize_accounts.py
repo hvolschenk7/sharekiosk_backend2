@@ -44,7 +44,7 @@ def initialize_missing_accounts(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("registry", "0022_auto_20200605_0824"),
+        ("registry", "0023_auto_20200605_0824"),
     ]
 
     operations = [migrations.RunPython(initialize_missing_accounts)]

@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("registry", "0021_auto_20200604_1407"),
+        ("registry", "0022_auto_20200604_1407"),
     ]
 
     operations = [
