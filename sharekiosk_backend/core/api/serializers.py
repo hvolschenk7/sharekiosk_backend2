@@ -1,7 +1,11 @@
 from collections import Mapping
 
+from django.db import connection
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import (
+    ValidationError,
+    ValidationError as DRFValidationError,
+)
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 from rest_framework.validators import UniqueValidator
@@ -631,5 +635,143 @@ class DeleteNoneSerializerMixin(DataProcessingSerializerMixin):
                 self.fields.fields.get(k, None), Serializer
             ):
                 del ret[k]
+
+        return ret
+
+
+class BrokerValidationSerializerMixin(DataProcessingSerializerMixin):
+    """
+    We rely on django-tenants to set the database schema dynamically depending on which Broker we are working with.
+    Since this implies that we do not need to store the Broker explicitly as a foreign key on any of the
+    broker-related models, we need to add some additional processing during serialization and de-serialization
+    in order to:
+
+        1. Validate that a Broker with the relevant registry ID exists in the database for incoming messages.
+
+        2. Ensure that external systems do not attempt to change the Broker that is assigned to existing model
+          instances. This should be done via a formal 'book over' process instead.
+
+        3. Inject the Broker registry ID in all outgoing messages.
+    """
+
+    # A 'broker' field should not be defined for any models that this mixin is used for. This variable allows us to
+    # re-use some of the field mapping functionality defined in `MappedFieldsSerializerMixin`.
+    broker_field_name = "broker"
+
+    def _get_mapped_broker_field(self):
+        try:
+            return self.Meta.field_mappings[self.broker_field_name]
+        except (AttributeError, KeyError):
+            # No mapping defined - use broker field name as-is
+            return self.broker_field_name
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+        mapped_broker_field_name = self._get_mapped_broker_field()
+
+        try:
+            if ret[mapped_broker_field_name] != connection.tenant.registry_id:
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker with registry ID '{ret[mapped_broker_field_name]}' does "
+                        f"not exist!"
+                    },
+                    code="broker_does_not_exist",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        else:
+            ret[self.broker_field_name] = connection.tenant.id
+
+        return super()._to_internal_value_pre(ret)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        mapped_broker_field_name = self._get_mapped_broker_field()
+        try:
+            if (
+                self.instance
+                and connection.tenant.registry_id
+                != self.initial_data[mapped_broker_field_name]
+            ):
+                # Don't allow changing the Broker via serialization
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker registry ID '{self.initial_data[mapped_broker_field_name]}' "
+                        f"in message does not match ID '{connection.tenant.registry_id}' of the active database "
+                        f"schema."
+                    },
+                    code="broker_mismatch",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        return attrs
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        # Inject the broker in the representation
+        ret[self._get_mapped_broker_field()] = connection.tenant.registry_id
+
+        return ret
+
+
+class ClientValidationSerializerMixin(DataProcessingSerializerMixin):
+    """
+    Validation mixin to ensure that the Client that is linked to various model instances cannot be changed. For
+    incoming messages this also checks that the incoming Client matches the value that is currently stored in the
+    database.
+    """
+
+    client_field_name = "client"
+
+    def _get_mapped_client_field(self):
+        try:
+            return self.Meta.field_mappings[self.client_field_name]
+        except (AttributeError, KeyError):
+            # No mapping defined - use client field name as-is
+            return self.client_field_name
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        mapped_field_name = self._get_mapped_client_field()
+
+        if self.instance:
+            client_id = getattr(self.instance, self.client_field_name).id
+
+            try:
+                if client_id != self.initial_data[mapped_field_name]:
+                    # Don't allow changing the Client via serialization
+                    raise DRFValidationError(
+                        detail={
+                            mapped_field_name: f"Client with ID '{self.initial_data[mapped_field_name]}' "
+                            f"in message does not match ID '{client_id}' of the Client that is currently linked "
+                            f"to this record in the database."
+                        },
+                        code="client_mismatch",
+                    )
+            except KeyError:
+                # 'broker' not provided - ignore
+                pass
+
+        return attrs
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        try:
+            # Inject the client in the representation
+            ret[self._get_mapped_client_field()] = getattr(
+                self.instance, self.client_field_name
+            ).id
+        except AttributeError:
+            # No Client linked to this record yet - ignore
+            pass
 
         return ret

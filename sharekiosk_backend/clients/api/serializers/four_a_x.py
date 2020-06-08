@@ -30,8 +30,8 @@ from sharekiosk_backend.core.api.serializers import (
     DeleteNoneSerializerMixin,
     MappedFieldsSerializerMixin,
     UniqueFieldsMixin,
+    BrokerValidationSerializerMixin,
 )
-from sharekiosk_backend.registry.api.serializers.four_a_x import BrokerSerializerMixin
 
 
 @lru_cache(maxsize=2)
@@ -666,7 +666,7 @@ class CashInstructionSerializer4AX(
 
 
 class ClientSerializer4AX(
-    BrokerSerializerMixin,
+    BrokerValidationSerializerMixin,
     FlatJSONSerializer,
     MappedFieldsSerializerMixin,
     DeleteNoneSerializerMixin,
@@ -700,6 +700,7 @@ class ClientSerializer4AX(
 
         field_mappings = {
             "client_id": "id",
+            "broker": "firm_id",  # Used by BrokerValidationSerializerMixin
             "client_group": "client_group_code",
             "dwt_exemption_code": "dwt_exempt_code",
             "dwt_percentage": "dwt_override_percent",

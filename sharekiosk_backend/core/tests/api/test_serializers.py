@@ -1,18 +1,23 @@
+from unittest import mock
+
 import pytest
+from django.db import connection
 from rest_framework import serializers
-from rest_framework.exceptions import ErrorDetail
+from rest_framework.exceptions import ErrorDetail, ValidationError
 
 from sharekiosk_backend.core.tests.api.factories import (
     DummyModel,
     DummyNestingModel,
     DummyNestingModelFactory,
     DummyRelatedModel,
+    DummyModelFactory,
 )
 from ...api.serializers import (
     FlatJSONSerializer,
     get_error_details,
     NoneToBlankSerializerMixin,
     DeleteNoneSerializerMixin,
+    BrokerValidationSerializerMixin,
 )
 
 
@@ -257,3 +262,65 @@ class TestDeleteNoneSerializerMixin:
 
         assert len(data) == 2
         assert "field_a" not in data
+
+
+class DummyBrokerSerializer(
+    BrokerValidationSerializerMixin, serializers.ModelSerializer
+):
+    class Meta:
+        model = DummyModel
+        fields = ("field_a", "field_2", "field_c")
+
+        field_mappings = {"broker": "firm_id"}
+
+
+class TestBrokerValidationSerializerMixin:
+    def test_to_internal_value_validates_broker_rep_id_exists(self):
+
+        serializer = DummyBrokerSerializer()
+        data = {"firm_id": connection.tenant.registry_id, "field_a": "some_value"}
+
+        ret = serializer._to_internal_value_pre(data)
+        assert ret["broker"] == connection.tenant.id
+
+    def test_to_internal_value_broker_rep_id_does_not_match_raises_exception(self):
+
+        serializer = DummyBrokerSerializer()
+        data = {"firm_id": "some_registry_id", "field_a": "some_value"}
+
+        try:
+            serializer._to_internal_value_pre(data)
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "broker_does_not_exist" in str(e.detail)
+
+    def test_validate_broker_rep_id_does_not_match_db_raises_exception(self):
+        instance = DummyModelFactory.build()
+        data = {
+            "firm_id": "some_other_broker",
+            "field_a": "some_a",
+            "field_2": "some_2",
+            "field_c": "some_c",
+        }
+
+        serializer = DummyBrokerSerializer(instance, data=data)
+        with mock.patch(
+            "sharekiosk_backend.core.api.serializers.BrokerValidationSerializerMixin._to_internal_value_pre"
+        ) as mock_to_internal:
+
+            # We cannot create multiple tenants during testing, so we mock out '_to_internal_value_pre'
+            # so that we can avoid an earlier exception that is raised on the tenant existence check.
+            mock_to_internal.side_effect = lambda x: x
+            try:
+                serializer.is_valid(raise_exception=True)
+                pytest.fail("Did not raise exception!")
+
+            except ValidationError as e:
+                assert "broker_mismatch" in str(e.detail)
+
+    def test_to_representation_injects_broker_rep_id(self):
+        instance = DummyModelFactory.build()
+        serializer = DummyBrokerSerializer()
+
+        ret = serializer.to_representation(instance)
+        assert ret["firm_id"] == connection.tenant.registry_id

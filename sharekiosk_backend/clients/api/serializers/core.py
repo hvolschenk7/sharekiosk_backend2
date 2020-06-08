@@ -41,6 +41,7 @@ from sharekiosk_backend.core.api.serializers import (
     FlatJSONSerializer,
     UniqueFieldsMixin,
     DataProcessingSerializerMixin,
+    BrokerValidationSerializerMixin,
 )
 from sharekiosk_backend.users.api.serializers import UserSerializerV2
 
@@ -829,7 +830,10 @@ class ClientSerializerMixin:
 
 
 class ClientSerializerV2(
-    FlatJSONSerializer, ClientSerializerMixin, serializers.ModelSerializer
+    BrokerValidationSerializerMixin,
+    FlatJSONSerializer,
+    ClientSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Version 2 of the Client serializer - outputs JSON in the same format as stored internally for the 'Client'

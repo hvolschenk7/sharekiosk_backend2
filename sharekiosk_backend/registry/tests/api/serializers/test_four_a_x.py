@@ -1,89 +1,19 @@
 from decimal import Decimal
-from unittest import mock
 
 import pytest
-from django.db import connection
-from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from sharekiosk_backend.clients.tests.factories import IndividualClientFactory
-from sharekiosk_backend.core.tests.api.factories import DummyModel, DummyModelFactory
 from sharekiosk_backend.registry.api.serializers.four_a_x import (
     AccountSerializer4AX,
     PositionSerializer4AX,
     TransactionSerializer4AX,
-    BrokerSerializerMixin,
 )
 from sharekiosk_backend.registry.tests.factories import (
     AccountFactory,
     PositionFactory,
     TransactionFactory,
 )
-
-
-class DummySerializer(BrokerSerializerMixin, serializers.ModelSerializer):
-    class Meta:
-        model = DummyModel
-
-        fields = (
-            "field_a",
-            "field_2",
-            "field_c",
-        )
-
-        field_mappings = {"broker": "firm_id"}
-
-
-class TestBrokerSerializerMixin:
-    def test_to_internal_value_validates_broker_rep_id_exists(self):
-
-        serializer = DummySerializer()
-        data = {"firm_id": connection.tenant.registry_id, "field_a": "some_value"}
-
-        ret = serializer._to_internal_value_pre(data)
-        assert ret["broker"] == connection.tenant.id
-
-    def test_to_internal_value_broker_rep_id_does_not_match_raises_exception(self):
-
-        serializer = DummySerializer()
-        data = {"firm_id": "some_registry_id", "field_a": "some_value"}
-
-        try:
-            serializer._to_internal_value_pre(data)
-            pytest.fail("Did not raise exception!")
-        except ValidationError as e:
-            assert "broker_does_not_exist" in str(e.detail)
-
-    def test_validate_broker_rep_id_does_not_match_db_raises_exception(self):
-        instance = DummyModelFactory.build()
-        data = {
-            "firm_id": "some_other_broker",
-            "field_a": "some_a",
-            "field_2": "some_2",
-            "field_c": "some_c",
-        }
-
-        serializer = DummySerializer(instance, data=data)
-        with mock.patch(
-            "sharekiosk_backend.registry.api.serializers.four_a_x.BrokerSerializerMixin._to_internal_value_pre"
-        ) as mock_to_internal:
-
-            # We cannot create multiple tenants during testing, so we mock out '_to_internal_value_pre'
-            # so that we can avoid an earlier exception that is raised on the tenant existence check.
-            mock_to_internal.side_effect = lambda x: x
-            try:
-                serializer.is_valid(raise_exception=True)
-                pytest.fail("Did not raise exception!")
-
-            except ValidationError as e:
-                assert "broker_mismatch" in str(e.detail)
-
-    def test_to_representation_injects_broker_rep_id(self):
-        instance = DummyModelFactory.build()
-        serializer = DummySerializer()
-
-        ret = serializer.to_representation(instance)
-        assert ret["firm_id"] == connection.tenant.registry_id
 
 
 class TestAccountSerializer4AX:
