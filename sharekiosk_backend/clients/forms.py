@@ -5,7 +5,7 @@ from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
-from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
+from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField, CharField
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -334,8 +334,11 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
 
 
 class ClientForm(NestedModelForm):
+    account_id = CharField(max_length=36, label="Account ID", required=False)
+
     class Meta:
         model = Client
+
         fields = [
             # "user",
             "client_group",
@@ -343,6 +346,7 @@ class ClientForm(NestedModelForm):
             "start",
             "end",
             "client_id",
+            "account_id",
             "registry_sync_active",
             "registry_status",
             "dwt_exemption_code",
@@ -370,6 +374,9 @@ class ClientForm(NestedModelForm):
 
         # Disable system-assigned fields
         self.fields["client_id"].disabled = True
+        self.fields["account_id"].disabled = True
+        self.initial["account_id"] = self.instance.account_id
+
         self.fields["registry_sync_active"].disabled = (
             current_user and not current_user.has_perm("clients.approve_client")
         )
