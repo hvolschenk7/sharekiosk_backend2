@@ -909,10 +909,10 @@ class ClientSerializer4AX(
 
         try:
             # Only cater for a single account
-            ret["account"] = ret["accounts"][0]
+            ret["account_id"] = ret["accounts"][0]
         except IndexError:
             # No account available
-            ret["account"] = None
+            ret["account_id"] = None
 
         del ret["accounts"]
 

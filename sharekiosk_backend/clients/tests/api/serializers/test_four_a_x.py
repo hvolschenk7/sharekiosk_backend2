@@ -697,7 +697,7 @@ class TestClientSerializer4AX:
         data = serializer.to_representation(client)
 
         assert "accounts" not in data
-        assert data["account"] == client.account_id
+        assert data["account_id"] == client.account_id
 
     def test_to_representation_sets_account_to_none_if_no_accounts_linked_to_client(
         self, client_group_fixtures, identifier_type_fixtures
@@ -707,7 +707,7 @@ class TestClientSerializer4AX:
         data = serializer.to_representation(client)
 
         assert "accounts" not in data
-        assert data["account"] is None
+        assert data["account_id"] is None
 
     def test_de_serialize_from_internal_data(
         self, client_group_fixtures, identifier_type_fixtures
