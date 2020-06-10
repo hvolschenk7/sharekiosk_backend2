@@ -398,6 +398,17 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "modified": {"read_only": True},
         }
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        try:
+            attrs['date_of_death'] = self.instance.date_of_death
+            attrs['date_of_insolvency'] = self.instance.date_of_insolvency
+        except AttributeError:
+            pass
+
+        return attrs
+
 
 class MarketOrderListInputSerializerV2(serializers.Serializer):
 

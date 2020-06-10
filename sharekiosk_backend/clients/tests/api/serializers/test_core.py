@@ -615,22 +615,22 @@ class TestClientSerializerV2:
 
         assert client.juristic_person.date_of_death is not None
 
+        serializer = ClientSerializerV2(client, partial=False);
+
+        data = serializer.data
+        data['juristic_person']["date_of_death"] = None;
+
         client_serializer = ClientSerializerV2(
             client,
-            data={
-                "juristic_person": {
-                    "type": client.type,
-                    "contact": {"first_name": "Dummy name"},
-                }
-            },
-            partial=True,
+            data=data,
+            partial=False,
         )
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
 
-        client.juristic_person.refresh_from_db()
-
+        client.juristic_person.refresh_from_db(fields=["date_of_death"])
+        
         assert client.juristic_person.date_of_death is not None
 
     @pytest.mark.django_db
@@ -645,21 +645,21 @@ class TestClientSerializerV2:
 
         assert client.juristic_person.date_of_insolvency is not None
 
+        serializer = ClientSerializerV2(client, partial=False)
+
+        data = serializer.data
+        data['juristic_person']["date_of_insolvency"] = None
+
         client_serializer = ClientSerializerV2(
             client,
-            data={
-                "juristic_person": {
-                    "type": client.type,
-                    "contact": {"first_name": "Dummy name"},
-                }
-            },
-            partial=True,
+            data=data,
+            partial=False,
         )
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
 
-        client.juristic_person.refresh_from_db()
+        client.juristic_person.refresh_from_db(fields=["date_of_insolvency"])
 
         assert client.juristic_person.date_of_insolvency is not None
 
