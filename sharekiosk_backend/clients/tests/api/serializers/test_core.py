@@ -604,7 +604,9 @@ class TestClientSerializerV2:
         assert serializer.is_valid(raise_exception=True)
 
     @pytest.mark.django_db
-    def test_date_of_death_read_only(self, request):
+    def test_date_of_death_read_only(
+        self, request, identifier_type_fixtures, client_group_fixtures
+    ):
         client = IndividualClientFactory.create(
             juristic_person_individual__identifier="7703175014085",
             juristic_person_individual__date_of_death=date(2019, 12, 25),
@@ -632,7 +634,9 @@ class TestClientSerializerV2:
         assert client.juristic_person.date_of_death is not None
 
     @pytest.mark.django_db
-    def test_date_of_insolvency_read_only(self, request):
+    def test_date_of_insolvency_read_only(
+        self, request, identifier_type_fixtures, client_group_fixtures
+    ):
         client = IndividualClientFactory.create(
             juristic_person_individual__identifier="7703175014085",
             juristic_person_individual__date_of_insolvency=date(2019, 12, 25),
