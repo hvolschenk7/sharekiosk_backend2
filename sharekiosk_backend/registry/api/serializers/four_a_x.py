@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.core.validators import EMPTY_VALUES
 from rest_framework import serializers
 
 from sharekiosk_backend.clients.models import Client
@@ -202,6 +203,19 @@ class TransactionSerializer4AX(
             "date": "updated_at",
             "quantity": "qty",
         }
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+
+        if ret.get("trade_id", None) in EMPTY_VALUES:
+            # Fall back to using a CashInstruction ID
+            try:
+                ret["trade_id"] = ret.pop("account_transfer_id")
+            except KeyError:
+                # Many transaction types provide neither of these two fields - ok.
+                pass
+
+        return super()._to_internal_value_pre(ret)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

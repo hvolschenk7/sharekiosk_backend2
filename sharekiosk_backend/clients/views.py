@@ -140,6 +140,7 @@ class CashInstructionClientTable(CashInstructionTable):
             "status",
             "amount",
             "status_message",
+            "reference",
             "created_by",
             "modified",
             "approve",
@@ -228,7 +229,7 @@ class CashInstructionCreateView(
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
             kwargs["data"].update({"client": str(client.id)})
-            kwargs["data"].update({"account_id": str(client.account_id)})
+            kwargs["data"].update({"account": str(client.account_id)})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -335,11 +336,9 @@ class CashInstructionUpdateView(
 
         broker = connection.tenant
 
-        # registry_tasks.submit_cash_instruction.send_with_options(
-        #     args=(self.instruction.id, broker.registry_id,), delay=delay,
-        # )
-
-        registry_tasks.submit_cash_instruction(self.instruction.id, broker.registry_id)
+        registry_tasks.submit_cash_instruction.send_with_options(
+            args=(self.instruction.id, broker.registry_id,), delay=delay,
+        )
 
         return message
 
@@ -351,8 +350,9 @@ class ClientTable(tables.Table):
     class Meta:
         model = Client
         fields = (
-            "account__id",
             "name",
+            "client_id",
+            "account__id",
             "identifier",
             "phone",
             "email",
@@ -361,8 +361,6 @@ class ClientTable(tables.Table):
         )
         sequence = fields
         attrs = {"class": "table text-nowrap"}
-
-    account__id = columns.Column(verbose_name="Account ID", order_by=("accounts",))
 
     name = columns.Column(
         verbose_name="Name",
@@ -376,6 +374,13 @@ class ClientTable(tables.Table):
             "juristic_person_trust__contact__last_name",
         ),
         linkify=("clients:detail", [A("uuid")]),
+    )
+
+    client_id = columns.Column(verbose_name="Client", order_by=("client_id",))
+    account__id = columns.Column(
+        verbose_name="Account",
+        order_by=("accounts",),
+        linkify=("clients:cash_instruction_client_list", [A("uuid")]),
     )
 
     identifier = columns.Column(

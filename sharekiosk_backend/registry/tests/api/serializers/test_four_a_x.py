@@ -158,6 +158,23 @@ class TestPositionSerializer4AX:
 
 class TestTransactionSerializer4AX:
     @pytest.mark.django_db
+    def test_to_internal_value_pre_checks_trade_id_and_account_transfer_id(
+        self, request
+    ):
+        transaction = TransactionFactory.create()
+        request.addfinalizer(transaction.account.delete)
+        request.addfinalizer(transaction.delete)
+
+        serializer = TransactionSerializer4AX(transaction)
+        data = serializer.data
+
+        data.pop("trade_id")
+        data["account_transfer_id"] = "123"
+
+        ret = serializer.to_internal_value(data)
+        assert ret["trade_id"] == "123"
+
+    @pytest.mark.django_db
     def test_validate_client_id_does_not_match_db_raises_exception(self, request):
         transaction = TransactionFactory.create()
         request.addfinalizer(transaction.account.delete)

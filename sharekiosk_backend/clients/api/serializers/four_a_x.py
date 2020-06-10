@@ -1,4 +1,5 @@
 import datetime
+import copy
 from functools import lru_cache
 from typing import Sequence, Tuple, Mapping
 
@@ -581,35 +582,52 @@ class CashInstructionSerializer4AX(
     DeleteNoneSerializerMixin,
     serializers.ModelSerializer,
 ):
-    TRANSACTION_TYPE_MAPPINGS = {
-        models.CashInstruction.TYPE_CHOICES.deposit: 0,
-        models.CashInstruction.TYPE_CHOICES.withdraw: 1,
+    TYPE_MAPPINGS = {
+        0: models.CashInstruction.TYPE_CHOICES.deposit,
+        1: models.CashInstruction.TYPE_CHOICES.withdraw,
+    }
+
+    STATUS_MAPPINGS = {
+        0: models.CashInstruction.STATUS_CHOICES.processed,
+        3: models.CashInstruction.STATUS_CHOICES.rejected,
+    }
+
+    REJECTION_REASONS = {
+        0: "None",
+        1: "No funds",
+        2: "Not FICA compliant",
+        3: "Invalid client ID",
+        4: "Invalid account ID",
+        5: "Invalid broker ID",
+        6: "Invalid broker rep ID",
+        7: "Type mismatch",
     }
 
     class Meta:
         model = models.CashInstruction
         fields = (
-            "account_id",
-            "reference",
+            "type",
+            "account",
             "registry_id",
             "amount",
-            "type",
+            "reference",
+            "status",
         )
 
         field_mappings = {
+            "account": "account_id",
             "registry_id": "id",
-            "reference": "reference_id",
+            "reference": "broker_reference_id",
         }
 
         extra_kwargs = {
-            "id": {"write_only": True},
-            "type": {"read_only": True},
-            "status_message": {"required": False},
-            "transaction_instruction_id": {"write_only": True},
+            "registry_id": {"write_only": True},
+            "type": {"write_only": True},
+            "status": {"write_only": True},
         }
 
     def _to_internal_value_pre(self, data):
-        ret = {**data}
+        ret = copy.deepcopy(data)  # Need to make a deep copy due to nested structure
 
         if len(ret["items"]) != 1:
             # Validation check: 4AX does not currently support multiple items per instruction.
@@ -617,28 +635,33 @@ class CashInstructionSerializer4AX(
                 _(
                     "Having multiple items per cash instruction is not currently supported."
                 ),
-                code="invalid_cash_instruction",
+                code="too_many_instructions",
             )
 
-        for key, value in self.TRANSACTION_TYPE_MAPPINGS.items():
-            if ret["type"] == str(value):
-                ret["type"] = key
-                break
-        else:
+        # Although the registry API endpoint supports multiple instructions per message, they have only
+        # enabled support for sending / receiving a single instruction at a time. We elevate the instruction
+        # details to the root node so that the serializer can parse it as a single message.
+        ret.update(**ret["items"].pop(0))
+        del ret["items"]
+
+        try:
+            ret["type"] = self.TYPE_MAPPINGS[ret["type"]]
+        except KeyError:
             raise ValidationError(
-                _("Could not determine the mapping for this cash instruction type."),
+                _("Could not determine the type mapping for this cash instruction."),
                 code="invalid_instruction_type",
             )
 
-        # Unpack embedded 'items' values
-        item = ret["items"][0]
-        ret["transaction_instruction_id"] = item.pop("transaction_instruction_id")
-        ret["account_id"] = item.pop("account_id")
-        ret["broker_reference_id"] = item.pop("broker_reference_id")
+        try:
+            ret["status"] = self.STATUS_MAPPINGS[ret["status"]]
+        except KeyError:
+            raise ValidationError(
+                _("Could not determine the status mapping for this cash instruction."),
+                code="invalid_status_code",
+            )
 
-        ret = super()._to_internal_value_pre(ret)
-
-        return ret
+        # TODO: Add handling of rejection status and reason text
+        return super()._to_internal_value_pre(ret)
 
     def validate(self, attrs):
         # See https://www.django-rest-framework.org/community/3.0-announcement/#differences-between-modelserializer-validation-and-modelform  # noqa: E501
@@ -649,11 +672,8 @@ class CashInstructionSerializer4AX(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
-        ret["type"] = self.TRANSACTION_TYPE_MAPPINGS[
-            ret["type"]
-        ]  # Apply transaction type mapping
-
         # Create embedded 'items'
+        ret["reference_id"] = ret.pop("broker_reference_id")
         ret["items"] = [
             {
                 "account": ret.pop("account_id"),

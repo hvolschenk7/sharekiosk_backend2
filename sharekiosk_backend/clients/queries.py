@@ -113,66 +113,6 @@ class CashInstructionQueryset(models.QuerySet):
 
         return withdrawals
 
-    def recon_cash_instructions(self):
-        """
-        Try to reconcile cash instructions that have already been processed against the registry transaction log.
-
-        """
-        from sharekiosk_backend.clients.models import CashInstruction
-        from sharekiosk_backend.registry.models import Transaction
-
-        reconciled_instructions = []
-
-        for instruction in self.filter(
-            status=CashInstruction.STATUS_CHOICES.processed, transaction_id=None
-        ).order_by(
-            "modified"
-        ):  # All unmatched transactions that have been processed by registry, most recent first
-            try:
-                # TODO: It is possible that multiple transactions, for the same amount, could be matched below.
-                # We should have guaranteed unique trade_ids from v1.12.2 onwards for all cash instructions that
-                # we submit to the registry. Unfortunately the registry can assign any trade ID for transactions
-                # that originate on their side, and these are often not unique (e.g. 'Refund'). So we will probably
-                # never be able to index the 'trade_id' field for faster lookups. There is hope that we'll receive
-                # a unique transaction ID when the new Argo-based registry system becomes available.
-                earliest_recon_dt = datetime.combine(
-                    instruction.created, datetime.min.time()
-                )
-
-                id_, trade_id, description = (
-                    (
-                        Transaction.objects.values_list(
-                            "id", "trade_id", "description"
-                        ).filter(
-                            account_id=instruction.client.account_id,
-                            date__gte=earliest_recon_dt,
-                            type__in=Transaction.CASH_TYPES,
-                            quantity=instruction.amount,
-                            matched_instruction=None,  # Not yet reconciled against other instructions
-                        )
-                    )
-                    .order_by("date")
-                    .first()  # All matching transactions that have not been reconciled yet, most recent first
-                )
-            except (TypeError, ValueError):
-                # No match found, continue
-                continue
-
-            if not any(
-                text in description.lower() for text in ["deposit", "withdrawal"]
-            ):
-                # Avoid cash in- and outflows that just happen to match (e.g. fees, and taxes).
-                continue
-
-            instruction.status = CashInstruction.STATUS_CHOICES.reconciled
-            instruction.status_message = f"Reconciled with trade ID {trade_id}"
-            instruction.transaction_id = id_
-            instruction.save()
-
-            reconciled_instructions.append(instruction)
-
-        return reconciled_instructions
-
 
 class DocumentTypeQueryset(models.QuerySet):
     def _apply_filter_string(self, doc_types, juristic_person):

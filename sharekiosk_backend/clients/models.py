@@ -1724,11 +1724,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             if self.juristic_person is None
             else self.get_full_name()
         )
-        if not self.account_id:
-            # No Account linked to this Client yet
-            return f"(No Account) - {name}"
-
-        return f"{self.account_id} - {name}"
+        return name
 
 
 class DocumentType(AuditedModel, DateFramedModel):
@@ -1898,6 +1894,7 @@ class CashInstruction(AuditedModel):
         (4, "reconciled", _("Reconciled")),
         (5, "cancelled", _("Cancelled")),
         (6, "failed", _("Failed")),
+        (7, "rejected", _("Rejected")),
     )
 
     type = models.IntegerField(
@@ -2694,13 +2691,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                         args=(self.id,), kwargs={"broker_id": db_connection.tenant.id}
                     )
                 )
-                # UNCOMMENT this for tests in clients.tests.test_tasks to work :(
-                # transaction.on_commit(
-                #     lambda: client_tasks.check_auto_approve(
-                #         self.id,
-                #         broker_id=db_connection.tenant.id
-                #     )
-                # )
 
         elif self.change_tracker.saved_data["status"] != self.status:
 

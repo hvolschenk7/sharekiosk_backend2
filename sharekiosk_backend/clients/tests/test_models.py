@@ -815,28 +815,8 @@ class TestClientModel:
     def test_string_representation(self):
         account = AccountFactory.create()
         assert (
-            str(account.client) == f"{account.id} - "
-            f"{account.client.juristic_person_individual.get_full_name()}"
-        )
-
-    def test_string_representation_fallback(self):
-        client_individual = IndividualClientFactory.create()
-        client_individual.juristic_person_individual.contact.first_name = None
-        client_individual.juristic_person_individual.contact.last_name = None
-
-        assert (
-            str(client_individual)
-            == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
-        )
-
-    def test_string_representation_fallback_not_saved(self):
-        client_individual = IndividualClientFactory.build()
-        client_individual.juristic_person_individual.contact.first_name = None
-        client_individual.juristic_person_individual.contact.last_name = None
-
-        assert (
-            str(client_individual)
-            == f"(No Account) - {JuristicPersonModel.DEFAULT_NAME}"
+            str(account.client)
+            == f"{account.client.juristic_person_individual.get_full_name()}"
         )
 
     def test_get_absolute_url(self, client_individual):

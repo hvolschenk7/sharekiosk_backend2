@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import (
     ArchivedHoldings,
@@ -83,7 +85,7 @@ class TransactionAdmin(admin.ModelAdmin):
     list_display = (
         "registry_id",
         "trade_id",
-        "account",
+        "link_to_account",
         "type",
         "subtype",
         "symbol",
@@ -104,6 +106,15 @@ class TransactionAdmin(admin.ModelAdmin):
     ordering = ("-date",)
 
     search_fields = ("registry_id", "trade_id", "account")
+
+    def link_to_account(self, obj):
+        link = reverse("admin:registry_account_change", args=[obj.account_id])
+        return format_html(
+            f"<a href='{link}'>{obj.account_id} - {obj.account.client.get_full_name()}</a>"
+        )
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
 
 
 @admin.register(ArchivedTransaction)

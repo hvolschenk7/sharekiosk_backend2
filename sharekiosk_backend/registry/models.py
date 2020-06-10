@@ -490,6 +490,7 @@ class Transaction(TimeStampedModel):
     trade_id = models.CharField(
         _("trade ID"),
         max_length=36,
+        db_index=True,
         blank=True,  # Not provided for various transaction types
         help_text=_(
             "A unique trade identifier; where transaction is registry-initiated a registry transaction ID "

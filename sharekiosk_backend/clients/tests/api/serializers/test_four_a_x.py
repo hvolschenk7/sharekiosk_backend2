@@ -459,20 +459,81 @@ class TestIndividualSerializer4AX:
 
 
 class TestCashInstructionSerializer4AX:
+    def test_to_internal_value_pre_multiple_items_raises_exception(self):
+        serializer = CashInstructionSerializer4AX()
+
+        data = {
+            "items": [{}, {}],
+        }
+
+        try:
+            serializer._to_internal_value_pre(data=data)
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "too_many_instructions" in str(e.detail)
+
     def test_to_internal_value_pre_unpacks_item(self):
-        instruction = CashInstructionFactory.build()
-        serializer = CashInstructionSerializer4AX(instruction)
+        serializer = CashInstructionSerializer4AX()
 
-        # TODO: replace with structure returned by `CreateDepositInstruction`
-        data = serializer.data
-        data["type"] = "0"  # Deposit
-        data["items"][0]["transaction_instruction_id"] = ""
-        data["items"][0]["id"] = "some_registry_id"
-        data["items"][0]["account_id"] = "some_account_id"
+        data = {
+            "reject_text": "",
+            "id": "59",
+            "reference_id": "DZNBYCEvWrZR2YJnEqieZU",
+            "amount": 120,
+            "type": 0,
+            "status": 0,
+            "is_removed": False,
+            "reject_reason": 0,
+            "items": [
+                {
+                    "account_id": "dc9c06cb8bdb4502801334a84c2305a6",
+                    "id": "60",
+                    "transaction_instruction_id": "59",
+                    "amount": 120,
+                    "broker_reference_id": "DZNBYCEvWrZR2YJnEqieZU",
+                }
+            ],
+        }
 
-        ret = serializer._to_internal_value_pre(data=data)
+        ret = serializer._to_internal_value_pre(data)
 
-        assert "items" not in ret
+        transaction_item = data["items"][0]
+        assert ret["account"] == transaction_item["account_id"]
+        assert ret["registry_id"] == transaction_item["id"]
+        assert ret["reference"] == transaction_item["broker_reference_id"]
+
+    def test_to_internal_value_pre_no_type_mapping_raises_exception(self):
+        serializer = CashInstructionSerializer4AX()
+
+        data = {
+            "items": [{"type": "invalid_type"}],
+        }
+
+        try:
+            serializer._to_internal_value_pre(data=data)
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "invalid_instruction_type" in str(e.detail)
+
+    def test_to_internal_value_pre_no_status_mapping_raises_exception(self):
+        serializer = CashInstructionSerializer4AX()
+
+        data = {
+            "items": [{"type": 1, "status": "invalid_status"}],
+        }
+
+        try:
+            serializer._to_internal_value_pre(data=data)
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "invalid_status_code" in str(e.detail)
+
+    # TODO: Need sample results for this test
+    @pytest.mark.skip(
+        "Get registry to reject instruction to obtain API response for testing"
+    )
+    def test_to_internal_value_pre_sets_rejection_reason(self):
+        pass
 
     def test_to_representation_creates_item_list(self):
         serializer = CashInstructionSerializer4AX()
@@ -481,9 +542,14 @@ class TestCashInstructionSerializer4AX:
         ret = serializer.to_representation(instruction)
 
         assert len(ret["items"]) == 1
+
         item = ret["items"][0]
+
         assert item["account"] == instruction.account_id
         assert Decimal(item["amount"]) == instruction.amount
+
+        # Rename reference and copy it down to items
+        assert "broker_reference_id" not in ret
         assert item["broker_reference_id"] == instruction.reference
 
 

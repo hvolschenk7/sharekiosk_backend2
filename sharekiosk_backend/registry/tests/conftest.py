@@ -1,4 +1,3 @@
-from collections import OrderedDict
 from unittest import mock
 
 import pytest
@@ -71,36 +70,26 @@ def security_holders_accounts_response_success():
 
 
 @pytest.fixture
-def cash_instruction_withdrawal_success():
-    return OrderedDict(
-        [
-            (
-                "CashInstruction",
-                OrderedDict(
-                    [
-                        ("ClientID", "1143189"),
-                        ("Account", "3759143"),
-                        ("BrokerID", "A_TRADE"),
-                        ("BrokerRepID", "TEST_REM"),
-                        ("InstructionType", 2),
-                        ("DepositDate", ""),
-                        ("DepRefNo", ""),
-                        ("DepositAmt", 0.00),
-                        ("WithdrawalAmt", 100.00),
-                    ]
-                ),
-            ),
-            ("ResponseId", 8601),
-            ("Result", 1),
-            ("Reason", None),
-        ]
+def submit_cash_instruction_response_success():
+    mock_response = mock.Mock(spec=requests.Response)
+    mock_response.content = '{"success":true,"data":{"reject_text":"","id":"59","reference_id":"DZNBYCEvWrZR2YJnEqieZU","amount":120,"user_id":"DEMO_BROKER","type":0,"status":0,"create_ts":"2020-06-09T10:39:48.000Z","update_ts":"2020-06-09T10:39:48.000Z","modified_by":"REST_ADMIN","is_removed":false,"reject_reason":0,"items":[{"account_id":"dc9c06cb8bdb4502801334a84c2305a6","id":"60","transaction_instruction_id":"59","amount":120,"broker_reference_id":"DZNBYCEvWrZR2YJnEqieZU"}]},"status":200,"url":"/transactions/deposits"}'.encode(  # noqa E502
+        "UTF-8"
     )
+    mock_response.status_code = 200
+    mock_response.reason = "OK"
+    mock_response.headers = {"content-type": "application/json"}
+
+    return mock_response
 
 
 @pytest.fixture
-def cash_instruction_withdrawal_failure(cash_instruction_withdrawal_success):
-    failed_withdrawal = cash_instruction_withdrawal_success.copy()
-    failed_withdrawal["Result"] = 0
-    failed_withdrawal["Reason"] = "Some registry stated reason."
+def submit_cash_instruction_response_error():
+    mock_response = mock.Mock(spec=requests.Response)
+    mock_response.content = '{"success":false,"message":"Account with ID: invalid_id and FIRM_ID: ATRADE not found.","status":404,"url":"/transactions/deposits"}'.encode(  # noqa E502
+        "UTF-8"
+    )
+    mock_response.status_code = 200
+    mock_response.reason = "OK"
+    mock_response.headers = {"content-type": "application/json"}
 
-    return failed_withdrawal
+    return mock_response

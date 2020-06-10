@@ -8,6 +8,7 @@ import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
@@ -49,36 +50,6 @@ def _is_online(retries_so_far, exception):
     return connection.status == ConnectionStatus.STATUS_CHOICES.online
 
 
-def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
-
-    if serialized_data["type"] in Transaction.CASH_TYPES and (
-        not trade_id
-        or serialized_data["type"]
-        in [Transaction.TYPE_CHOICES.deposit, Transaction.TYPE_CHOICES.withdrawal]
-    ):
-        # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
-        # might be multiple occurrences on the same date - check for collisions
-        key = (
-            f"{serialized_data['account_id']}:{trade_id}:"
-            f"{serialized_data['date'].date()}"
-        )
-
-        counter = trade_id_counters.get(key, 0) + 1
-
-        if not trade_id:
-            # No trade_id exists: create a sequential one
-            serialized_data["trade_id"] = str(counter)
-            logger.debug(f"Generating trade_id {counter} for {serialized_data}")
-        elif counter > 1:
-            # Collision detected for this trade_id: append a counter
-            serialized_data["trade_id"] = f"{trade_id}_{counter}"
-            logger.info(
-                f"Resolving trade_id collision {trade_id}_{counter} for {serialized_data}"
-            )
-
-        trade_id_counters[key] = counter
-
-
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None) -> int:
@@ -100,7 +71,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
 
     if results["success"] is not True:
         raise ResultError(
-            f"Error getting accounts: " f"{results['status']} - {results['message']}."
+            f"Error getting accounts: {results['status']} - {results['message']}."
         )
 
     logger.info(f"Data received for {len(results['data'])} records.")
@@ -144,7 +115,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Account record: {entry} ({e})."
+                            f"Error trying to save Account record: {e} - {entry}."
                         )
 
                         continue
@@ -269,7 +240,7 @@ def get_positions(
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Position record: {entry} ({e})."
+                            f"Error trying to save Position record: {e} - {entry}."
                         )
                         continue
 
@@ -407,6 +378,131 @@ def _filter_up_to_date_transactions(broker_results: Mapping):
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def _do_recons(broker_id):
+    """
+    Try to reconcile CashInstructions that have already been processed against the registry Transaction log.
+    """
+    from sharekiosk_backend.registry.models import Transaction
+
+    num_reconciled = 0
+
+    with Broker.objects.get(registry_id=broker_id):
+
+        # Find all unmatched CashInstructions that have been processed by registry
+        unreconciled_ids = set(
+            CashInstruction.objects.values_list("registry_id", flat=True).filter(
+                Q(status=CashInstruction.STATUS_CHOICES.processed)
+                & (Q(transaction_id=None) | Q(transaction_id=""))
+            )
+        )
+
+        # Find the corresponding Transaction entry for each unreconciled CashInstruction
+        unreconciled_trans_info = {
+            trade_id: id_
+            for id_, trade_id in Transaction.objects.values_list(
+                "id", "trade_id"
+            ).filter(trade_id__in=unreconciled_ids)
+        }
+
+        # Update CashInstructions
+        for trade_id, id_ in unreconciled_trans_info.items():
+            # Acquire lock for update
+            with transaction.atomic():
+                unreconciled = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(registry_id=trade_id)
+
+                unreconciled.status = CashInstruction.STATUS_CHOICES.reconciled
+                unreconciled.status_message = f"Reconciled with Transaction ID {id_}"
+                unreconciled.transaction_id = id_
+
+                # Avoid updating the 'modified' field on reconciliation
+                unreconciled.save(
+                    update_fields=["status", "status_message", "transaction_id"]
+                )
+
+                num_reconciled += 1
+                unreconciled_ids.remove(trade_id)
+
+        if num_reconciled:
+            logger.info(
+                f"Reconciled {num_reconciled} cash instructions against the transaction log."
+            )
+
+        if unreconciled_ids:
+            # Whatever un-reconciled CashInstructions remain are either still waiting to be processed by the registry,
+            # or have been rejected.
+            _check_rejections(unreconciled_ids)
+
+
+def _check_rejections(registry_ids):
+    from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
+
+    logger.info(
+        f"Checking for registry rejections for {len(registry_ids)} cash instructions..."
+    )
+
+    # OPTIMIZATION: We look up the 'rejected' status mapping from the serializer so that we can filter
+    # the results quickly without having to serialize each record retrieved from the registry first, which will
+    # be unnecessary for all but the handful of rejected cash instructions.
+    status_mappings = {
+        value: key
+        for key, value in CashInstructionSerializer4AX.STATUS_MAPPINGS.items()
+    }
+    rejected_status = status_mappings[CashInstruction.STATUS_CHOICES.rejected]
+    rejected = {}
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+
+        for type_ in ["deposits", "withdrawals"]:
+
+            logger.info(f"Getting list of {type_[:-1]} instructions...")
+            # TODO: Limit results retrieved if the registry ever supports more input parameters to this API endpoint.
+            results = api_client.request("GET", f"transactions/{type_}")
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting cash instructions: {results['status']} - {results['message']}."
+                )
+
+            # Filter to retain only the 'rejected' cash instruction results
+            for entry in [
+                result
+                for result in results["data"]
+                if result["status"] == rejected_status
+            ]:
+                rejected[entry["items"][0]["id"]] = entry
+
+    num_rejected = 0
+    # Process all rejections that have been found
+    for unreconciled_id in [id_ for id_ in registry_ids if id_ in rejected.keys()]:
+        reject_ts = datetime.datetime.strptime(
+            f"{rejected[unreconciled_id]['update_ts']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+        )
+
+        with transaction.atomic():
+            instruction = CashInstruction.objects.select_for_update(of=("self",)).get(
+                registry_id=unreconciled_id
+            )
+
+            instruction.status = CashInstruction.STATUS_CHOICES.rejected
+            instruction.status_message = (
+                f"Rejected by registry at {reject_ts:%H:%M:%S} "
+                f"on {reject_ts:%Y-%m-%d} - {rejected[unreconciled_id]['reject_reason']}."
+            )
+
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["registry_id", "status", "status_message"])
+
+            num_rejected += 1
+
+    if num_rejected:
+        logger.info(f"{num_rejected} cash instructions have been rejected!")
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
 def get_transactions(
     *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
 ) -> int:
@@ -458,19 +554,17 @@ def get_transactions(
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Transaction record: {result} ({e})."
+                            f"Error trying to save Transaction record: {e} - {result}."
                         )
                         continue
+
+                _do_recons.send_with_options(broker_id)
 
         except Broker.DoesNotExist:
             logger.error(
                 f"Broker {broker_id} does not exist! Skipping update of transaction information..."
             )
             continue
-
-        recons = CashInstruction.objects.recon_cash_instructions()
-        if len(recons) > 0:
-            logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
 
     count = len(unique_clients)
     if count > 0:
@@ -505,7 +599,7 @@ def _validate_registry_links(
     ):
         raise ValidationError(
             _(
-                "Registry broker link mismatch detected for client {db_client}:"
+                "Registry broker link mismatch detected for client:"
                 "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
                 "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
             ),
@@ -601,6 +695,9 @@ def sync_registry_client_record(
 
                 linked_account = linked_account_results["data"][0]["id"]
 
+        # We cannot use the serializer to update the Client record as we need to prevent the 'modified' field
+        # from being updated as wll (which would otherwise make this Client eligible to be synced again immediately).
+        # See Client.has_been_synced for details.
         with transaction.atomic():
             # Obtain a fresh lock on the client.
             client = Client.objects.select_for_update().get(id=client.id)
@@ -686,66 +783,66 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
     from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
 
     with Broker.objects.get(registry_id=broker_registry_id):
-        with transaction.atomic():
-            # Use `select_related` as we'll want to serialize the entire CashInstruction record and related models
-            # immediately
-            instruction = CashInstruction.objects.select_for_update(of=("self",)).get(
-                id=instruction_id
-            )
-            if instruction.status not in [
-                CashInstruction.STATUS_CHOICES.pending,
-                CashInstruction.STATUS_CHOICES.failed,
-            ]:
-                # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
-                # a previous attempt failed. Nothing to do.
-                return
+
+        instruction = CashInstruction.objects.get(id=instruction_id)
+        if instruction.status not in [
+            CashInstruction.STATUS_CHOICES.pending,
+            CashInstruction.STATUS_CHOICES.failed,
+        ]:
+            # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
+            # a previous attempt failed. Nothing to do.
+            return
+
+        if instruction.type == CashInstruction.TYPE_CHOICES.deposit:
+            url = "transactions/deposits"
+        else:
+            url = "transactions/withdrawals"
+
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
 
             params = CashInstructionSerializer4AX().to_representation(instruction)
+            results = api_client.request("POST", url, params)
 
-            if instruction.type == CashInstruction.TYPE_CHOICES.deposit:
-                url = "transactions/deposits"
-            else:
-                url = "transactions/withdrawals"
+        localtime = timezone.localtime()
+        if results["success"] is True:
+            # Success
+            if len(results["data"]["items"]) != 1:
+                # Validation check: 4AX does not currently support multiple items per instruction.
+                raise ResultError(
+                    "Having multiple items per cash instruction is not currently supported: "
+                    f"{results['data']}. Instruction ID: {instruction.id}."
+                )
 
-            with requests.Session() as session:
-                api_client = RegistryClient(session=session)
-                # deposits = api_client.request("GET", "transactions/deposits")
-                results = api_client.request("POST", url, params)
+            status_code = results["data"]["status"]
+            if status_code != 0:  # Must be in 'pending' status
+                raise ResultError(
+                    f"Registry returned unexpected status code '{status_code}' while submitting a new "
+                    f"CashInstruction: {results['data']}. Instruction ID: {instruction.id}."
+                )
 
-            localtime = timezone.localtime()
-            if results["success"] is True:
-                # Success
-                if len(results["data"]["items"]) != 1:
-                    # Validation check: 4AX does not currently support multiple items per instruction.
-                    raise ResultError(
-                        "Having multiple items per cash instruction is not currently supported: "
-                        f"{results['data']}. Instruction ID: {instruction.id}."
-                    )
+            try:
+                serializer = CashInstructionSerializer4AX(
+                    instruction, data=results["data"]
+                )
+                serializer.is_valid(raise_exception=True)
 
-                status_code = results["data"]["status"]
-                if status_code != 0:  # Must be in 'pending' status
-                    raise ResultError(
-                        f"Registry returned unexpected status code '{status_code}' while submitting a new "
-                        f"CashInstruction: {results['data']}. Instruction ID: {instruction.id}."
-                    )
+            except DRFValidationError as e:
+                logger.error(
+                    f"Error trying to serialize cash instruction: {e} - {results['data']}."
+                )
+                raise e
 
-                try:
-                    serializer = CashInstructionSerializer4AX(
-                        instruction, data=results["data"]
-                    )
-                    serializer.is_valid(raise_exception=True)
-
-                except DRFValidationError as e:
-                    logger.error(
-                        f"Error trying to serialize cash instruction: {results['data']} ({e})."
-                    )
-                    raise e
-
+            with transaction.atomic():
+                # Acquire lock for update
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
                 instruction.registry_id = serializer.validated_data["registry_id"]
                 instruction.status = CashInstruction.STATUS_CHOICES.processed
                 instruction.status_message = (
                     f"Successfully processed by registry at {localtime:%H:%M:%S} "
-                    f"on {localtime:%Y-%m-%d}. Ref #: {instruction.reference}."
+                    f"on {localtime:%Y-%m-%d}."
                 )
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
@@ -757,8 +854,13 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
                 return  # Success, return to avoid catch-all exception below
 
-            else:
-                # Failed
+        else:
+            # Failed
+            with transaction.atomic():
+                # Acquire lock for update
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
                 instruction.status = CashInstruction.STATUS_CHOICES.failed
                 instruction.status_message = (
                     f"Processing failed at {localtime:%H:%M:%S}"
