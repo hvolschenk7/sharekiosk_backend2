@@ -558,7 +558,7 @@ def get_transactions(
                         )
                         continue
 
-                _do_recons.send_with_options(broker_id)
+                _do_recons.send_with_options(args=(broker_id,))
 
         except Broker.DoesNotExist:
             logger.error(
@@ -829,7 +829,7 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
             except DRFValidationError as e:
                 logger.error(
-                    f"Error trying to serialize cash instruction: {e} - {results['data']}."
+                    f"Error trying to serialize CashInstruction: {e} - {results['data']}."
                 )
                 raise e
 
