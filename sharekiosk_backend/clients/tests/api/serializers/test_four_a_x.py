@@ -236,52 +236,6 @@ class TestContactSerializer4AX:
             assert serializer.validate_cell_phone(phone_number[0]) == phone_number[1]
 
 
-class TestJuristicPersonSerializer4AX:
-    @pytest.mark.parametrize(
-        "juristic_person_factory, juristic_person_serializer",
-        [
-            (IndividualFactory, IndividualSerializer4AX),
-            (CompanyFactory, CompanySerializer4AX),
-            (TrustFactory, TrustSerializer4AX),
-        ],
-    )
-    def test_to_internal_value_pre_converts_fica_compliant_to_boolean(
-        self,
-        juristic_person_factory,
-        juristic_person_serializer,
-        identifier_type_fixtures,
-    ):
-        person = juristic_person_factory.build()
-        serializer = juristic_person_serializer(person)
-
-        for formatted_data in [serializer.data, serializer.flat_data]:
-            ret = juristic_person_serializer()._to_internal_value_pre(
-                data=formatted_data
-            )
-
-            assert ret["fica_compliant"] == (True if person.fica_compliant else False)
-
-    @pytest.mark.parametrize(
-        "juristic_person_factory, juristic_person_serializer",
-        [
-            (IndividualFactory, IndividualSerializer4AX),
-            (CompanyFactory, CompanySerializer4AX),
-            (TrustFactory, TrustSerializer4AX),
-        ],
-    )
-    def test_to_representation_post_converts_fica_status_to_integer(
-        self,
-        juristic_person_factory,
-        juristic_person_serializer,
-        identifier_type_fixtures,
-    ):
-        person = juristic_person_factory.build()
-        serializer = juristic_person_serializer()
-        ret = serializer.to_representation(person)
-
-        assert ret["fica_status"] == (1 if person.fica_compliant else 0)
-
-
 class TestAddressSerializerMixin:
     def test_split_line_cleans_and_splits_address_lines(self):
 
