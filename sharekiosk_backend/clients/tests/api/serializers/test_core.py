@@ -4,6 +4,7 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from datetime import date
 
 from sharekiosk_backend.clients.models import (
     Client,
@@ -602,6 +603,67 @@ class TestClientSerializerV2:
 
         assert serializer.is_valid(raise_exception=True)
 
+    @pytest.mark.django_db
+    def test_date_of_death_read_only(self):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__identifier="7703175014085",
+            juristic_person_individual__date_of_death=date(2019, 12, 25)
+        )
+
+        assert client.juristic_person.date_of_death is not None
+
+        client_serializer = ClientSerializerV2(
+            client,
+            data={
+                "juristic_person": {
+                    "type": client.type,
+                    "contact": {
+                        "first_name": "Dummy name"
+                    },
+                }
+            },
+            partial=True,
+        )
+
+        client_serializer.is_valid(raise_exception=True)
+        client_serializer.save()
+
+        db_client = Client.objects.get(
+            juristic_person_individual__identifier=client.juristic_person.identifier
+        )
+
+        assert db_client.juristic_person.date_of_death is not None
+
+    @pytest.mark.django_db
+    def test_date_of_insolvency_read_only(self):
+        client = IndividualClientFactory.create(
+            juristic_person_individual__identifier="7703175014085",
+            juristic_person_individual__date_of_insolvency=date(2019, 12, 25)
+        )
+
+        assert client.juristic_person.date_of_insolvency is not None
+
+        client_serializer = ClientSerializerV2(
+            client,
+            data={
+                "juristic_person": {
+                    "type": client.type,
+                    "contact": {
+                        "first_name": "Dummy name"
+                    },
+                }
+            },
+            partial=True,
+        )
+
+        client_serializer.is_valid(raise_exception=True)
+        client_serializer.save()
+
+        db_client = Client.objects.get(
+            juristic_person_individual__identifier=client.juristic_person.identifier
+        )
+
+        assert db_client.juristic_person.date_of_insolvency is not None
 
 class TestDocumentSerializerV1:
     @pytest.mark.parametrize(

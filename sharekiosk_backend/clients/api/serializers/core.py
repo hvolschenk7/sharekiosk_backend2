@@ -399,6 +399,21 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
         }
 
 
+    def validate_date_of_death(self, value):
+        # Date of death is read-only, but None is a valid value for the field
+        # Thus, we set the date of death to the individuals current date of death - most likely None
+        if self.instance is not None:
+            return self.instance.date_of_death
+        return None
+    
+    def validate_date_of_insolvency(self, value):
+        # Date of insolvency is read-only, but None is a valid value for the field
+        # Thus, we set the date of insolvency to the individuals current date of insolvency - most likely None
+        if self.instance is not None:
+            return self.instance.date_of_insolvency
+        return None
+
+
 class MarketOrderListInputSerializerV2(serializers.Serializer):
 
     status = serializers.CharField(required=False, allow_null=True, default=None)
