@@ -36,7 +36,7 @@ class BankAdmin(admin.ModelAdmin):
 @admin.register(models.CashInstruction)
 class CashInstructionAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
+        "registry_id",
         "link_to_account",
         "type",
         "status",

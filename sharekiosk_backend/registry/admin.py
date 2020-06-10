@@ -83,7 +83,7 @@ class ArchivedHoldingsAdmin(admin.ModelAdmin):
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = (
-        "registry_id",
+        "id",
         "trade_id",
         "link_to_account",
         "type",

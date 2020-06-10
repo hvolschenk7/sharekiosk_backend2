@@ -420,26 +420,6 @@ class JuristicPersonSerializer4AX(
 
         field_mappings = {"fica_compliant": "fica_status"}
 
-    def _to_internal_value_pre(self, data):
-        ret = {**data}
-        try:
-            ret["fica_status"] = True if ret["fica_status"] == 1 else False
-        except KeyError:
-            # Already converted - continue
-            pass
-
-        ret = super()._to_internal_value_pre(data)
-        return ret
-
-    def _to_representation_post(self, data):
-        """
-        FICA status is saved using 1/0 fields on the registry system, instead of True/False.
-        """
-        ret = super()._to_representation_post(data)
-        ret["fica_status"] = 1 if ret["fica_status"] is True else 0
-
-        return ret
-
 
 class IndividualSerializer4AX(JuristicPersonSerializer4AX, serializers.ModelSerializer):
     class Meta:
