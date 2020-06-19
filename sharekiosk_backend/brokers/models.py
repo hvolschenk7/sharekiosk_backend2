@@ -85,6 +85,7 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
         return f"{self.name}"
 
     def __enter__(self):
+        # TODO: Remove once https://github.com/django-tenants/django-tenants/pull/441 is merged and released upstream.
         # By default the TenantMixin doesn't return anything on enter,
         # so we return the Broker so that it can be used afterwards
         super().__enter__()
