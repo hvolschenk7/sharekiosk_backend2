@@ -115,7 +115,8 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Account record: {e} - {entry}."
+                            f"Error trying to save Account record: {e}.",
+                            extra={"record": entry},
                         )
 
                         continue
@@ -240,7 +241,8 @@ def get_positions(
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Position record: {e} - {entry}."
+                            f"Error trying to save Position record: {e}.",
+                            extra={"record": entry},
                         )
                         continue
 
@@ -554,7 +556,8 @@ def get_transactions(
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Transaction record: {e} - {result}."
+                            f"Error trying to save Transaction record: {e}.",
+                            extra={"record": result},
                         )
                         continue
 
@@ -829,7 +832,8 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
             except DRFValidationError as e:
                 logger.error(
-                    f"Error trying to serialize CashInstruction: {e} - {results['data']}."
+                    f"Error trying to serialize CashInstruction: {e}.",
+                    extra={"instruction": results["data"]},
                 )
                 raise e
 
