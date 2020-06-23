@@ -17,5 +17,5 @@ class LogFailuresMiddleware(dramatiq.Middleware):
             logger.error(
                 f"Dramatiq task '{message}' failed after {message._message.options.get('retries', 0)} retries - "
                 f"giving up!",
-                extra={"result": str(result), "exception": str(exception)},
+                extra={"result": result, "exception": exception},
             )

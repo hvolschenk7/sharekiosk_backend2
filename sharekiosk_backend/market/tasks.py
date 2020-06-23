@@ -162,7 +162,7 @@ def process_security_definition_messages(redis_queue_key, connection_name):
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to process security definition message: {e}.",
-                extra={"message": message},
+                extra={"message_content": message},
             )
             raise e
 
@@ -254,7 +254,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to save historical market data message: {e}.",
-                extra={"message": message},
+                extra={"message_content": message},
             )
             raise e
 
@@ -297,7 +297,7 @@ def process_market_data_messages(redis_queue_key, connection_name):
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to process market data message: {e}.",
-                extra={"message": message},
+                extra={"message_content": message},
             )
             raise e
 
@@ -454,7 +454,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
                 f"Error trying to process security trading status message: {e}.",
-                extra={"message": message},
+                extra={"message_content": message},
             )
             raise e
 
@@ -743,7 +743,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
         settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
         logger.error(
             f"Error trying to process execution report message: {e} .",
-            extra={"message": message},
+            extra={"message_content": message},
         )
         raise e
 
