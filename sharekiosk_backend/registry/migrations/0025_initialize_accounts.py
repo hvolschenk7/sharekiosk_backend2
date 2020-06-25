@@ -9,7 +9,8 @@ from django.utils import timezone
 
 def initialize_missing_accounts(apps, schema_editor):
     """
-    Ensure that each Client that is fica compliant is linked to an Account.
+    Ensure that a new Account is created for each Client that had an account allocated to them in the old
+    registry system.
     """
     ClientModel = apps.get_model("clients", "Client")
     AccountModel = apps.get_model("registry", "Account")
@@ -17,10 +18,8 @@ def initialize_missing_accounts(apps, schema_editor):
     current_accounts = AccountModel.objects.values_list("id").all()
     new_accounts = []
 
-    for client in ClientModel.objects.filter(
-        Q(juristic_person_individual__fica_compliant=True)
-        | Q(juristic_person_company__fica_compliant=True)
-        | Q(juristic_person_trust__fica_compliant=True)
+    for client in ClientModel.objects.filter(account_id__isnull=False).exclude(
+        account_id__exact=""
     ):
 
         if client.account_id and client.account_id not in current_accounts:
@@ -44,7 +43,7 @@ def initialize_missing_accounts(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("registry", "0023_auto_20200605_0824"),
+        ("registry", "0024_convert_id_to_autofield"),
     ]
 
     operations = [migrations.RunPython(initialize_missing_accounts)]
