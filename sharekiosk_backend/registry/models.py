@@ -24,13 +24,6 @@ class Account(TimeStampedModel):
         (-2147483648, _("Removed")),
     )
 
-    id = models.CharField(
-        _("registry account ID"),
-        max_length=36,
-        primary_key=True,
-        help_text=_("The unique account identifier that was assigned by the registry."),
-    )
-
     client = models.ForeignKey(
         "clients.Client",
         on_delete=models.PROTECT,
