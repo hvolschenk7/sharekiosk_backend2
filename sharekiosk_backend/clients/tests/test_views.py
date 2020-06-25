@@ -816,7 +816,7 @@ class TestClientAutoCompleteView:
         for instance in [account] + accounts:
             request.addfinalizer(instance.delete)
 
-        test_view.q = account.id[:3]
+        test_view.q = str(account.id)[:3]
         assert (
             list(test_view.get_queryset())[0]
             .get_full_name()

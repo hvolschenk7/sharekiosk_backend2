@@ -501,7 +501,7 @@ class TestCashInstructionSerializer4AX:
         item = ret["items"][0]
 
         assert item["account"] == instruction.account_id
-        assert Decimal(item["amount"]) == instruction.amount
+        assert Decimal(item["amount"]) == abs(instruction.amount)
 
         # Rename reference and copy it down to items
         assert "broker_reference_id" not in ret

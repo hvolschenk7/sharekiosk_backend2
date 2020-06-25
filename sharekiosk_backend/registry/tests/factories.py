@@ -8,7 +8,7 @@ from ..models import Transaction, Account, Position
 
 
 class AccountFactory(DjangoModelFactory):
-    id = Faker("pystr", max_chars=36)
+    id = Faker("pyint")
     client = factory.SubFactory(
         "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
     )

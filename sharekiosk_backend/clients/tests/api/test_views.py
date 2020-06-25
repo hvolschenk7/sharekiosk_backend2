@@ -217,7 +217,7 @@ class TestCreateCashInstructionAPIViewV2:
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account"] == str(account.id)
+        assert result["data"]["account"] == account.id
         assert result["data"]["type"] == CashInstruction.TYPE_CHOICES[1]
         assert result["data"]["amount"] == "123.45"
 
@@ -299,8 +299,9 @@ class TestCreateMarketOrderAPIViewV2:
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account"] == str(
-            client_individual_with_account_and_positions.account_id
+        assert (
+            result["data"]["account"]
+            == client_individual_with_account_and_positions.account_id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
