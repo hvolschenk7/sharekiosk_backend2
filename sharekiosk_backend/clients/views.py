@@ -228,8 +228,7 @@ class CashInstructionCreateView(
                 )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({"client": str(client.id)})
-            kwargs["data"].update({"account": str(client.account_id)})
+            kwargs["data"].update({"account": client.account_id})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -1013,7 +1012,7 @@ class MarketOrderCreateView(
                 )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({"client": str(self.object.id)})
+            kwargs["data"].update({"account": self.object.account_id})
 
         return kwargs
 
