@@ -469,12 +469,17 @@ def _check_rejections(registry_ids):
                 )
 
             # Filter to retain only the 'rejected' cash instruction results
-            for entry in [
-                result
-                for result in results["data"]
-                if result["status"] == rejected_status
-            ]:
-                rejected[entry["items"][0]["id"]] = entry
+            for result in results["data"]:
+                if result["status"] == rejected_status:
+                    rejected[result["items"][0]["id"]] = result
+                elif result["is_removed"]:
+                    # The 4AX registry also has the ability to manually remove an instruction without it being rejected.
+                    # We treat this as a rejection as well and add some helpful text to provide additional context.
+                    if not result["reject_text"]:
+                        result[
+                            "reject_text"
+                        ] = "The registry remove this instruction manually."
+                    rejected[result["items"][0]["id"]] = result
 
     num_rejected = 0
     # Process all rejections that have been found
@@ -491,7 +496,8 @@ def _check_rejections(registry_ids):
             instruction.status = CashInstruction.STATUS_CHOICES.rejected
             instruction.status_message = (
                 f"Rejected by registry at {reject_ts:%H:%M:%S} "
-                f"on {reject_ts:%Y-%m-%d} - {rejected[unreconciled_id]['reject_reason']}."
+                f"on {reject_ts:%Y-%m-%d} - ({rejected[unreconciled_id]['reject_reason']}) "
+                f"{rejected[unreconciled_id]['reject_text']}"
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
