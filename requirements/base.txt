@@ -52,7 +52,7 @@ django-autocomplete-light==3.5.1  # https://github.com/yourlabs/django-autocompl
 django-filter==2.2  # https://github.com/carltongibson/django-filter
 django-tenants==3.1.0  # https://github.com/tomturner/django-tenants
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
-# django-cachalot==2.1.0  # https://github.com/noripyt/django-cachalot
+# django-cachalot==2.2.2  # https://github.com/noripyt/django-cachalot
 git+git://github.com/jcass77/django-cachalot.git@enh/django_tenants
 django-sundial==1.0.6  # https://github.com/charettes/django-sundial
 django-mathfilters==1.0.0  # https://github.com/dbrgn/django-mathfilters
