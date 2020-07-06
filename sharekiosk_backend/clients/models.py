@@ -1605,7 +1605,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         from ..registry.models import Account
 
         account = Account(
-            id=shortuuid.uuid(),
             client=self,
             balance=Decimal(0.00),
             available=Decimal(0.00),

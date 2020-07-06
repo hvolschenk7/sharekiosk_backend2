@@ -933,7 +933,8 @@ class TestClientModel:
         client_individual.registry_status = Client.REGISTRY_STATUS_CHOICES.approved
         # Make test independent of time at which it is run
         with mock.patch(
-            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+            "sharekiosk_backend.clients.models.Client._trigger_registry_sync",
+            return_value=None,
         ):
             client_individual.save()
 
@@ -987,7 +988,8 @@ class TestClientModel:
 
         # Make test independent of time at which it is run
         with mock.patch(
-            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+            "sharekiosk_backend.clients.models.Client._trigger_registry_sync",
+            return_value=None,
         ):
             client_individual.save()
 
@@ -1008,7 +1010,8 @@ class TestClientModel:
 
         # Make test independent of time at which it is run
         with mock.patch(
-            "sharekiosk_backend.core.utils.delay_to_market_hours", return_value=0
+            "sharekiosk_backend.clients.models.Client._trigger_registry_sync",
+            return_value=None,
         ):
             client_individual = IndividualClientFactory.create(
                 juristic_person_individual__fica_compliant=True,

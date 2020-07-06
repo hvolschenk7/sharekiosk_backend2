@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("registry", "0024_initialize_accounts"),
+        ("registry", "0025_initialize_accounts"),
     ]
 
     operations = [

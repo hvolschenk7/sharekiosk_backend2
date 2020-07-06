@@ -122,15 +122,13 @@ class TestPositionSerializer4AX:
         serializer = PositionSerializer4AX(position)
 
         data = serializer.data
-        data["account_id"] = "some_account_id"
+        data["account_id"] = -1
 
         try:
             check_serializer = PositionSerializer4AX(data=data)
             check_serializer.is_valid(raise_exception=True)
         except ValidationError as e:
-            assert all(
-                msg in str(e.detail) for msg in ["some_account_id", "does_not_exist"]
-            )
+            assert all(msg in str(e.detail) for msg in ["-1", "does_not_exist"])
 
     @pytest.mark.django_db
     def test_validate_client_id_does_not_match_db_raises_exception(self, request):

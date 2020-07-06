@@ -586,16 +586,16 @@ class MarketOrderForm(ModelForm):
         help_text="Required. How long this order will be valid for.",
     )
 
-    class Meta:
-        model = MarketOrder
-        fields = ["account", "security", "side", "quantity", "price"]
-
     security = ModelChoiceField(
         queryset=Security.objects.all(),
         widget=autocomplete.ModelSelect2(
             attrs={"data-placeholder": _("Security name or symbol")}
         ),
     )
+
+    class Meta:
+        model = MarketOrder
+        fields = ["account", "security", "side", "quantity", "price"]
 
     def __init__(self, *args, **kwargs):
         """

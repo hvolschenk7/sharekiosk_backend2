@@ -26,7 +26,6 @@ from wtfix.protocol.contextlib import connection, connection_manager
 from sharekiosk_backend.auth.utils import get_exchange_news_recipients
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clickatell import tasks
-from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.wtfix import utils as fix_utils
@@ -45,6 +44,7 @@ from sharekiosk_backend.market.wtfix.message.data import (
     market_data_request_message_factory,
 )
 from sharekiosk_backend.market.wtfix.protocol import argo
+from sharekiosk_backend.registry.models import Account
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +161,8 @@ def process_security_definition_messages(redis_queue_key, connection_name):
             # Put the message back on the queue if errors of any kind occur.
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
-                f"Error trying to process security definition message: {e} - {message}."
+                f"Error trying to process security definition message: {e}.",
+                extra={"message_content": message},
             )
             raise e
 
@@ -235,7 +236,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     # We don't save 'None' trading days so that we can fill the history gaps later on
                                     # Only care about errors due to pricing information only being partially complete
                                     logger.error(
-                                        f"Could not save save market data history: {e} - {fields}."
+                                        f"Could not save save market data history: {e}.",
+                                        extra={"fields": fields},
                                     )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
@@ -251,7 +253,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
             # Put the message back on the queue if errors of any kind occur.
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
-                f"Error trying to save historical market data message: {e} - {message}."
+                f"Error trying to save historical market data message: {e}.",
+                extra={"message_content": message},
             )
             raise e
 
@@ -293,7 +296,8 @@ def process_market_data_messages(redis_queue_key, connection_name):
             # Put the message back on the queue if errors of any kind occur.
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
-                f"Error trying to process market data message: {e} - {message}."
+                f"Error trying to process market data message: {e}.",
+                extra={"message_content": message},
             )
             raise e
 
@@ -449,7 +453,8 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
             # Put the message back on the queue if errors of any kind occur.
             settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
             logger.error(
-                f"Error trying to process security trading status message: {e} -  {message}."
+                f"Error trying to process security trading status message: {e}.",
+                extra={"message_content": message},
             )
             raise e
 
@@ -652,10 +657,10 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 def validate_client_id_from_message(message):
     account_id = str(message.Account)
     try:
-        client_id = Client.objects.values_list("id", flat=True).get(
-            account_id=account_id
+        client_id = Account.objects.values_list("client_id", flat=True).get(
+            id=account_id
         )
-    except Client.DoesNotExist:
+    except Account.DoesNotExist:
         raise ValidationError(
             f"No client record found for broker account ID '{account_id}'."
         )
@@ -737,7 +742,8 @@ def process_execution_report_messages(redis_queue_key, connection_name):
         # Put the message back on the queue if errors of any kind occur.
         settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
         logger.error(
-            f"Error trying to process execution report message: {e} -  {message}."
+            f"Error trying to process execution report message: {e} .",
+            extra={"message_content": message},
         )
         raise e
 

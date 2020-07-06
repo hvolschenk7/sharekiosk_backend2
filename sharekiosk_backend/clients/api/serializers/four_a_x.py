@@ -1,5 +1,6 @@
 import datetime
 import copy
+from decimal import Decimal
 from functools import lru_cache
 from typing import Sequence, Tuple, Mapping
 
@@ -652,6 +653,8 @@ class CashInstructionSerializer4AX(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
+        # 4AX expects the amount to always be positive
+        ret["amount"] = str(abs(Decimal(ret["amount"])))
         # Create embedded 'items'
         ret["reference_id"] = ret.pop("broker_reference_id")
         ret["items"] = [

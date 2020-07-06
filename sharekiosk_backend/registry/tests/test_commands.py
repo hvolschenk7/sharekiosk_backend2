@@ -19,7 +19,7 @@ class TestRegistryTaskCommand:
         command = self.DummyRegistryCommand()
 
         with pytest.raises(CommandError):
-            command._get_params(broker_id=None, account_id=["INVALID"], max_days=None)
+            command._get_params(broker_id=None, account_id=[-1], max_days=None)
 
     def test_get_params_defaults_to_empty_params(self):
         command = self.DummyRegistryCommand()

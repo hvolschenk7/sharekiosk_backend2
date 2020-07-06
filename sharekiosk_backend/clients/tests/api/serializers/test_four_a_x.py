@@ -28,6 +28,7 @@ from sharekiosk_backend.clients.models import (
     JURISTIC_PERSON_INDIVIDUAL,
     JURISTIC_PERSON_COMPANY,
     JURISTIC_PERSON_TRUST,
+    CashInstruction,
 )
 from sharekiosk_backend.clients.tests.factories import (
     IdentifierTypeFactory,
@@ -500,11 +501,21 @@ class TestCashInstructionSerializer4AX:
         item = ret["items"][0]
 
         assert item["account"] == instruction.account_id
-        assert Decimal(item["amount"]) == instruction.amount
+        assert Decimal(item["amount"]) == abs(instruction.amount)
 
         # Rename reference and copy it down to items
         assert "broker_reference_id" not in ret
         assert item["broker_reference_id"] == instruction.reference
+
+    def test_to_representation_converts_amount_to_positive_number(self):
+        serializer = CashInstructionSerializer4AX()
+        instruction = CashInstructionFactory.build(
+            type=CashInstruction.TYPE_CHOICES.withdraw, amount=Decimal("-123.45")
+        )
+
+        ret = serializer.to_representation(instruction)
+
+        assert ret["items"][0]["amount"] == "123.45"
 
 
 class TestCompanySerializer4AX:
