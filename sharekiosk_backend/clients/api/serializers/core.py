@@ -407,6 +407,11 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
         # added to the form again so that existing values are retained and not blanked out.
         try:
             attrs["date_of_death"] = self.instance.date_of_death
+        except AttributeError:
+            # Instance not available - ok
+            pass
+
+        try:
             attrs["date_of_insolvency"] = self.instance.date_of_insolvency
         except AttributeError:
             # Instance not available - ok
