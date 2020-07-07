@@ -928,7 +928,7 @@ class ContractGeneratorMixin:
             contract = MarketOrder.objects.values(
                 "id",
                 "order_id",
-                "client_id",
+                "account__client_id",
                 "transact_time",
                 "security__id",
                 "security__symbol",
@@ -1099,7 +1099,7 @@ class ClientContractDetailAPIViewV2(ContractGeneratorMixin, APIView):
                 [{"code": "error_generating_contract", "detail": order_id}],
             )
 
-        if contract["client_id"] != self.client.id:
+        if contract["account__client_id"] != self.client.id:
             raise SuspiciousOperation(
                 f"Order with UUID {order_id} does not belong to client {self.client}. Cannot view details! "
             )
