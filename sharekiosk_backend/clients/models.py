@@ -130,6 +130,46 @@ class BankAccount(AuditedModel, DateFramedModel):
             )
         ]
 
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        changed = self.change_tracker.changed()
+        if changed:
+            broker = db_connection.tenant
+
+            client = Client.objects.get(
+                Q(juristic_person_individual__bank_account_id=self.id) |
+                Q(juristic_person_company__bank_account_id=self.id) |
+                Q(juristic_person_trust__bank_account_id=self.id)
+            )
+
+            email_template = "clients/email/bank_account_change_notification"
+            
+            clickatell.tasks.send_text_message.send(
+                client.id,
+                f"{broker.name} service desk: your bank details were changed:\n"
+                f"Acc # {self.account_number}\n"
+                f"{self.bank_name}\n"
+                f"Branch {self.branch}\n"
+                f"Branch code {self.branch_code}.\n"
+                f"Not you? Dial {broker.support_phone} for assistance.",
+            )
+
+            ctx = {
+                'broker': broker,
+                'client': client,
+                'account': self
+            }
+
+            get_adapter().send_mail(email_template, client.user.email, ctx)
+
     def __str__(self):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
 
