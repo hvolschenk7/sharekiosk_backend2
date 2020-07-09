@@ -133,14 +133,7 @@ class BankAccount(AuditedModel, DateFramedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        super().save(
-            force_insert=force_insert,
-            force_update=force_update,
-            using=using,
-            update_fields=update_fields,
-        )
-
-        changed = self.change_tracker.changed()
+        changed = self.change_tracker.changed() and not self._state.adding
         if changed:
             broker = db_connection.tenant
 
@@ -169,6 +162,13 @@ class BankAccount(AuditedModel, DateFramedModel):
             }
 
             get_adapter().send_mail(email_template, client.user.email, ctx)
+
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def __str__(self):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
