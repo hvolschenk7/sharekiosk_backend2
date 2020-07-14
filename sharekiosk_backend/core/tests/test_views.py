@@ -1,6 +1,7 @@
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
+from django.core.files.storage import default_storage
 from django.db import connection
 from django.http import Http404
 from django_tenants.utils import get_public_schema_name
@@ -50,7 +51,9 @@ class TestMediaView:
 
             MediaView.as_view()(request, file_path="/public/dummy.txt")
 
-    def test_get_returns_file(self, rf, logged_in_user, media_file):
+    def test_get_returns_file(self, rf, settings, logged_in_user, media_file):
+        settings.SENDFILE_ROOT = default_storage.location
+
         logged_in_user.is_staff = True
         request = rf.get("/media")
         request.user = logged_in_user
