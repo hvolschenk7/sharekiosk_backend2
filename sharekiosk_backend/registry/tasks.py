@@ -74,9 +74,10 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
             f"Error getting accounts: {results['status']} - {results['message']}."
         )
 
-    logger.info(f"Data received for {len(results['data'])} records.")
+    logger.info(
+        f"Received {len(results['data'])} Account records. Updating database..."
+    )
     broker_accounts = defaultdict(list)
-    unique_clients = set()
 
     # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
     # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
@@ -93,9 +94,14 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
             broker_accounts[entry["firm_id"]].append(entry)
             continue
 
+    total_synced_count = 0
+
     for broker_id in broker_accounts:
         try:
             with Broker.objects.get(registry_id=broker_id):
+
+                synced_client_ids = set()
+                unknown_account_records = set()  # (client_id, account_id) tuple
 
                 for entry in broker_accounts[broker_id]:
                     try:
@@ -111,16 +117,63 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                         serializer.is_valid(raise_exception=True)
                         serializer.save()
 
-                        unique_clients.add(serializer.instance.client_id)
+                        synced_client_ids.add(entry["security_holder_id"])
 
                     except DRFValidationError as e:
-                        logger.error(
-                            f"Error trying to save Account '{entry['id']}' for Client ID "
-                            f"'{entry['security_holder_id']}': {e}.",
-                            extra={"record": entry},
-                        )
+                        if "does not exist" in e.detail.get("security_holder_id", ""):
+                            # Error looking up the security holder ID
+                            unknown_account_records.add(
+                                (entry["security_holder_id"], entry["id"])
+                            )
+                        else:
+                            logger.error(
+                                f"Error trying to save Account '{entry['id']}' for Client ID "
+                                f"'{entry['security_holder_id']}': {e}.",
+                                extra={"account_record": entry},
+                            )
 
                         continue
+
+                if unknown_account_records:
+                    logger.error(
+                        f"The Registry provided Account information for {len(unknown_account_records)} "
+                        f"unknown Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"unknown_account_records": unknown_account_records},
+                    )
+
+                expected_client_ids = set(
+                    Client.objects.values_list("client_id", flat=True)
+                    .fica_compliant()
+                    .exclude(registry_sync_active=False)
+                )
+                missing_client_ids = expected_client_ids - synced_client_ids
+
+                if missing_client_ids:
+                    missing_account_records = (
+                        (
+                            client.client_id,
+                            client.account_id,
+                            client.juristic_person.identifier,
+                            client.juristic_person.get_full_name(),
+                        )
+                        for client in Client.objects.filter(
+                            client_id__in=missing_client_ids
+                        )
+                    )
+
+                    logger.error(
+                        f"The Registry did not provide Account information for {len(missing_client_ids)} "
+                        f"Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"missing_account_records": missing_account_records},
+                    )
+
+                broker_synced_count = len(synced_client_ids)
+                if broker_synced_count:
+                    logger.info(
+                        f"Successfully updated Account information for {broker_synced_count} Account record(s) for "
+                        f"broker '{broker_id}'!"
+                    )
+                total_synced_count += broker_synced_count
 
         except Broker.DoesNotExist:
             logger.error(
@@ -128,13 +181,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
             )
             continue
 
-    count = len(unique_clients)
-    if count > 0:
-        logger.info(
-            f"Successfully updated account information for {count} client record(s)!"
-        )
-
-    return count
+    return total_synced_count
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
@@ -198,9 +245,12 @@ def get_positions(
 
             all_data.extend(results["data"])
 
-    logger.info(f"Data received for {len(all_data)} records, updating database...")
+    unique_accounts = {entry["account_id"] for entry in all_data}
+    logger.info(
+        f"Received {len(all_data)} Position records for {len(unique_accounts)} Accounts. Updating database..."
+    )
+
     broker_positions = defaultdict(list)
-    unique_clients = set()
 
     # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
     # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
@@ -217,9 +267,14 @@ def get_positions(
             broker_positions[entry["firm_id"]].append(entry)
             continue
 
+    total_synced_count = 0
+
     for broker_id in broker_positions:
         try:
             with Broker.objects.get(registry_id=broker_id):
+
+                synced_client_ids = set()
+                unknown_position_records = set()  # (client_id, account_id) tuple
 
                 for entry in broker_positions[broker_id]:
                     try:
@@ -238,14 +293,63 @@ def get_positions(
                         serializer.is_valid(raise_exception=True)
                         serializer.save()
 
-                        unique_clients.add(serializer.instance.account.client_id)
+                        synced_client_ids.add(entry["security_holder_id"])
 
                     except DRFValidationError as e:
-                        logger.error(
-                            f"Error trying to save Position record: {e}.",
-                            extra={"record": entry},
-                        )
+                        if "object does not exist" in e.detail.get("account", [""])[0]:
+                            # Error looking up the security holder ID
+                            unknown_position_records.add(
+                                (entry["security_holder_id"], entry["account_id"])
+                            )
+                        else:
+                            logger.error(
+                                f"Error trying to save Position for Account '{entry['account_id']}' for Client ID "
+                                f"'{entry['security_holder_id']}': {e}.",
+                                extra={"position_record": entry},
+                            )
+
                         continue
+
+                if unknown_position_records:
+                    logger.error(
+                        f"The Registry provided Position information for the following {len(unknown_position_records)} "
+                        f"unknown Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"unknown_position_records": unknown_position_records},
+                    )
+
+                expected_client_ids = set(
+                    Client.objects.values_list("client_id", flat=True)
+                    .fica_compliant()
+                    .exclude(registry_sync_active=False)
+                )
+                missing_client_ids = expected_client_ids - synced_client_ids
+
+                if missing_client_ids:
+                    missing_position_records = (
+                        (
+                            client.client_id,
+                            client.account_id,
+                            client.juristic_person.identifier,
+                            client.juristic_person.get_full_name(),
+                        )
+                        for client in Client.objects.filter(
+                            client_id__in=missing_client_ids
+                        )
+                    )
+
+                    logger.error(
+                        f"The Registry did not provide Position information for the following "
+                        f"{len(missing_client_ids)} Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"missing_position_records": missing_position_records},
+                    )
+
+                broker_synced_count = len(synced_client_ids)
+                if broker_synced_count:
+                    logger.info(
+                        f"Successfully updated Position information for {broker_synced_count} Client record(s) for "
+                        f"broker '{broker_id}'!"
+                    )
+                total_synced_count += broker_synced_count
 
         except Broker.DoesNotExist:
             logger.error(
@@ -253,13 +357,7 @@ def get_positions(
             )
             continue
 
-    count = len(unique_clients)
-    if count > 0:
-        logger.info(
-            f"Successfully updated position information for {count} client record(s)!"
-        )
-
-    return count
+    return total_synced_count
 
 
 def _get_consolidated_transactions(
