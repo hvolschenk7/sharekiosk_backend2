@@ -394,9 +394,30 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
         )
 
         extra_kwargs = {
+            "date_of_death": {"read_only": True},
+            "date_of_insolvency": {"read_only": True},
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        # We use a form to save Client instances, so need to ensure that read-only fields are
+        # added to the form again so that existing values are retained and not blanked out.
+        try:
+            attrs["date_of_death"] = self.instance.date_of_death
+        except AttributeError:
+            # Instance not available - ok
+            pass
+
+        try:
+            attrs["date_of_insolvency"] = self.instance.date_of_insolvency
+        except AttributeError:
+            # Instance not available - ok
+            pass
+
+        return attrs
 
 
 class MarketOrderListInputSerializerV2(serializers.Serializer):
@@ -539,9 +560,7 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
 
 class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer):
 
-    created = serializers.DateTimeField(read_only=True)
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-    modified = serializers.DateTimeField(read_only=True)
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
     class Meta:
@@ -566,6 +585,11 @@ class TrustSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerializer)
             "modified",
             "modified_by",
         )
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
 
 
 class ClientSerializerMixin:
