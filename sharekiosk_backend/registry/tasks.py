@@ -115,7 +115,8 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
 
                     except DRFValidationError as e:
                         logger.error(
-                            f"Error trying to save Account record: {e}.",
+                            f"Error trying to save Account '{entry['id']}' for Client ID "
+                            f"'{entry['security_holder_id']}': {e}.",
                             extra={"record": entry},
                         )
 
