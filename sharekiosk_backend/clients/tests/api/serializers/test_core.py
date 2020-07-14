@@ -27,9 +27,7 @@ from sharekiosk_backend.clients.tests.factories import (
     DocumentTypeFactory,
     DocumentFactory,
 )
-from sharekiosk_backend.registry.tests.factories import (
-    AccountFactory
-)
+from sharekiosk_backend.registry.tests.factories import AccountFactory
 from sharekiosk_backend.clients.api.serializers.core import (
     validate_phone_number,
     ClientSerializerMixin,
@@ -607,7 +605,7 @@ class TestClientSerializerV2:
         assert serializer.is_valid(raise_exception=True)
 
     @pytest.mark.django_db
-    def test_date_of_death_read_only(
+    def test_date_of_death_retained_between_saves(
         self, request, identifier_type_fixtures, client_group_fixtures
     ):
         client = IndividualClientFactory.create(
@@ -618,26 +616,22 @@ class TestClientSerializerV2:
 
         assert client.juristic_person.date_of_death is not None
 
-        serializer = ClientSerializerV2(client, partial=False);
+        serializer = ClientSerializerV2(client, partial=False)
 
         data = serializer.data
-        data['juristic_person']["date_of_death"] = None;
+        data["juristic_person"]["date_of_death"] = None
 
-        client_serializer = ClientSerializerV2(
-            client,
-            data=data,
-            partial=False,
-        )
+        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
 
         client.juristic_person.refresh_from_db(fields=["date_of_death"])
-        
+
         assert client.juristic_person.date_of_death is not None
 
     @pytest.mark.django_db
-    def test_date_of_insolvency_read_only(
+    def test_date_of_insolvency_retained_between_saves(
         self, request, identifier_type_fixtures, client_group_fixtures
     ):
         client = IndividualClientFactory.create(
@@ -651,13 +645,9 @@ class TestClientSerializerV2:
         serializer = ClientSerializerV2(client, partial=False)
 
         data = serializer.data
-        data['juristic_person']["date_of_insolvency"] = None
+        data["juristic_person"]["date_of_insolvency"] = None
 
-        client_serializer = ClientSerializerV2(
-            client,
-            data=data,
-            partial=False,
-        )
+        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
@@ -665,7 +655,7 @@ class TestClientSerializerV2:
         client.juristic_person.refresh_from_db(fields=["date_of_insolvency"])
 
         assert client.juristic_person.date_of_insolvency is not None
-    
+
     @pytest.mark.django_db
     def test_account_read_only(
         self, request, identifier_type_fixtures, client_group_fixtures
@@ -684,13 +674,9 @@ class TestClientSerializerV2:
         serializer = ClientSerializerV2(client, partial=False)
 
         data = serializer.data
-        data['account_id'] = None
+        data["account_id"] = None
 
-        client_serializer = ClientSerializerV2(
-            client,
-            data=data,
-            partial=False,
-        )
+        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
 
         # The account of a client cannot be edited - an exception should be raised
         with pytest.raises(ValidationError):

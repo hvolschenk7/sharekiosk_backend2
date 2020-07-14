@@ -7,23 +7,24 @@ from sharekiosk_backend.comments.models import WorkflowComment
 
 logger = logging.getLogger(__name__)
 
+
+# TODO: Remove this command after deployment of v2 of ShareKiosk backend
 class Command(BaseCommand):
     """
-    Management command for fetching estate late clients that accidentally had their date of deaths set to 'None'. 
+    Management command for fetching estate late clients that accidentally had their date of deaths set to 'None'.
     Explained further in https://github.com/pallidus-fintech/sharekiosk-portal/issues/324.
-    
-    Note: This function doesn't check the permissions of the user that did the edit. This is because at the time of implementation,
-    all the records returned were changed by non-admin users.
+
+    Note: This function doesn't check the permissions of the user that did the edit. This is because at the time of
+    implementation, all the records returned were changed by non-admin users.
     """
 
     help = "Fetch estate late clients that accidentally had their date of deaths unset"
 
     def handle(self, *args, **options):
-        pattern = "\'Date_of_death\' from \'([\d-]+)\' to 'None'"
+        pattern = r"'Date_of_death' from '([\d-]+)' to 'None'"
 
         comments = WorkflowComment.objects.filter(
-            content_type_id=39,
-            comment__iregex=pattern
+            content_type_id=39, comment__iregex=pattern
         )
 
         logger.info(f"Found {comments.count()} affected records")
