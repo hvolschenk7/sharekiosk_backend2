@@ -69,6 +69,7 @@ class TransactionSerializerV2(
             "security_id",
             "symbol",
             "type",
+            "subtype",
             "reporting_code",
             "description",
             "date",

@@ -9,6 +9,7 @@ from sharekiosk_backend.registry.api.serializers.four_a_x import (
     PositionSerializer4AX,
     TransactionSerializer4AX,
 )
+from sharekiosk_backend.registry.models import Transaction
 from sharekiosk_backend.registry.tests.factories import (
     AccountFactory,
     PositionFactory,
@@ -171,6 +172,24 @@ class TestTransactionSerializer4AX:
 
         ret = serializer.to_internal_value(data)
         assert ret["trade_id"] == "123"
+
+    @pytest.mark.django_db
+    def test_to_internal_value_pre_calculates_amount_for_share_transfers(self, request):
+        transaction = TransactionFactory.create(
+            type=Transaction.TYPE_CHOICES.share_transfer
+        )
+        request.addfinalizer(transaction.account.delete)
+        request.addfinalizer(transaction.delete)
+
+        serializer = TransactionSerializer4AX(transaction)
+        data = serializer.data
+
+        data["qty"] = 123
+        data["price"] = 4.56
+        del data["amount"]
+
+        ret = serializer.to_internal_value(data)
+        assert ret["amount"] == Decimal("560.87")
 
     @pytest.mark.django_db
     def test_validate_client_id_does_not_match_db_raises_exception(self, request):

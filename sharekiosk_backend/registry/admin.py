@@ -105,7 +105,7 @@ class TransactionAdmin(admin.ModelAdmin):
     )
     ordering = ("-date",)
 
-    search_fields = ("registry_id", "trade_id", "account")
+    search_fields = ("registry_id", "trade_id", "account__id")
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.account_id])

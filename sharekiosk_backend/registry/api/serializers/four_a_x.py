@@ -202,6 +202,7 @@ class TransactionSerializer4AX(
             "broker_rep_id": "trader_id",
             "date": "updated_at",
             "quantity": "qty",
+            "subtype": "sub_type",
         }
 
     def _to_internal_value_pre(self, data):
@@ -214,6 +215,12 @@ class TransactionSerializer4AX(
             except KeyError:
                 # Many transaction types provide neither of these two fields - ok.
                 pass
+
+        if ret["type"] == Transaction.TYPE_CHOICES.share_transfer and not ret.get(
+            "amount", None
+        ):
+            # The registry does not provide the calculated `amount` value for share transfers
+            ret["amount"] = utils.round_decimal(Decimal(ret["qty"] * ret["price"]))
 
         return super()._to_internal_value_pre(ret)
 
