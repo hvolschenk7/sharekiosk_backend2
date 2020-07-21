@@ -365,10 +365,15 @@ class TestCashInstructionClientListView:
     def test_get_authorized_view_shows_new_instruction_button_if_authorized_and_registry_approved(
         self, live_server, authenticated_browser, logged_in_user, request
     ):
-        client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
-            juristic_person_individual__fica_compliant=True,
-        )
+        with mock.patch(
+            "django_currentuser.middleware.get_current_user", return_value=None
+        ):
+            client = IndividualClientFactory.create(
+                registry_sync_active=True,
+                registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
+                juristic_person_individual__fica_compliant=True,
+            )
+
         request.addfinalizer(client.delete)
         request.addfinalizer(client.account.delete)
 
@@ -392,9 +397,14 @@ class TestCashInstructionClientListView:
         self, live_server, authenticated_browser, logged_in_user
     ):
         with pytest.raises(NoSuchElementException):
-            proto_client = IndividualClientFactory.create(
-                registry_status=Client.REGISTRY_STATUS_CHOICES.pending
-            )
+            with mock.patch(
+                "django_currentuser.middleware.get_current_user", return_value=None
+            ):
+                proto_client = IndividualClientFactory.create(
+                    registry_sync_active=True,
+                    registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
+                )
+
             content_type = ContentType.objects.get_for_model(CashInstruction)
 
             logged_in_user.user_permissions.add(
@@ -602,9 +612,14 @@ class TestCashInstructionCreateView:
     def test_get_authorized_add_raises_exception_if_not_approved(
         self, client, logged_in_user, request
     ):
-        proto_client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.pending
-        )
+        with mock.patch(
+            "django_currentuser.middleware.get_current_user", return_value=None
+        ):
+            proto_client = IndividualClientFactory.create(
+                registry_sync_active=True,
+                registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
+            )
+
         account = AccountFactory.create(client=proto_client)
 
         request.addfinalizer(proto_client.delete)
@@ -729,9 +744,11 @@ class TestClientAccountIDRedirectView:
 
     @pytest.mark.django_db
     def test_get_redirect_url(self, transactional_db, rf, logged_in_user):
-        client = IndividualClientFactory.create(
-            juristic_person_individual__fica_compliant=True
-        )
+        with mock.patch(
+            "django_currentuser.middleware.get_current_user", return_value=None
+        ):
+            client = IndividualClientFactory.create(registry_sync_active=True)
+
         test_view = ClientAccountIDRedirectView()
         assert (
             test_view.get_redirect_url(account_id=client.account_id, view_name="detail")
@@ -1906,10 +1923,15 @@ class TestMarketOrderClientListView:
     def test_get_authorized_view_shows_new_order_button_if_authorized_and_registry_approved(
         self, live_server, authenticated_browser, logged_in_user, request
     ):
-        client = IndividualClientFactory.create(
-            registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
-            juristic_person_individual__fica_compliant=True,
-        )
+        with mock.patch(
+            "django_currentuser.middleware.get_current_user", return_value=None
+        ):
+            client = IndividualClientFactory.create(
+                registry_sync_active=True,
+                registry_status=Client.REGISTRY_STATUS_CHOICES.approved,
+                juristic_person_individual__fica_compliant=True,
+            )
+
         request.addfinalizer(client.delete)
         request.addfinalizer(client.account.delete)
 
@@ -1933,9 +1955,14 @@ class TestMarketOrderClientListView:
         self, live_server, authenticated_browser, logged_in_user
     ):
         with pytest.raises(NoSuchElementException):
-            proto_client = IndividualClientFactory.create(
-                registry_status=Client.REGISTRY_STATUS_CHOICES.pending
-            )
+            with mock.patch(
+                "django_currentuser.middleware.get_current_user", return_value=None
+            ):
+                proto_client = IndividualClientFactory.create(
+                    registry_sync_active=True,
+                    registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
+                )
+
             content_type = ContentType.objects.get_for_model(MarketOrder)
 
             logged_in_user.user_permissions.add(

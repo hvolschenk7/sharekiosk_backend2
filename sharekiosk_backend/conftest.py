@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from shutil import copyfile, move
+from unittest import mock
 
 import dramatiq
 import pytest
@@ -457,9 +458,12 @@ def client_individual_with_account_and_positions(transactional_db):
     # A client with Account and Position entries assigned
     now = timezone.now()
 
-    client = IndividualClientFactory.create(
-        juristic_person_individual__fica_compliant=True
-    )
+    with mock.patch(
+        "django_currentuser.middleware.get_current_user", return_value=None
+    ):
+        client = IndividualClientFactory.create(
+            registry_sync_active=True,  # Activate registry sync to ensure account is auto-generated
+        )
 
     account = client.account
     account.available = Decimal(50.00)

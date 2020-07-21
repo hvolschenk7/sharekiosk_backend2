@@ -1537,11 +1537,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             and self.juristic_person.fica_changed is True
         )
 
-        if is_new_fica or self.juristic_person.fica_compliant and not self.account:
-            # Create an Account for Clients that have just been FICA'd.
-            # Also check existing Clients that are FICA'd but do not have accounts yet
-            post_save_activities.insert(0, self._initialize_account)
-
         is_new_approval = (
             self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
             and self.change_tracker.has_changed("registry_status")
@@ -1559,14 +1554,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Account just activated!
             post_save_activities.append(self._send_account_activation_email)
 
+        if self.registry_sync_active:
+            # Update registry client record
+            post_save_activities.insert(0, self._update_registry_client_record)
+            if not self.account:
+                # Create an Account for Client if it does not have one already.
+                post_save_activities.insert(0, self._initialize_account)
+
         if is_new_approval:
             # Account just approved!
             post_save_activities.append(self._send_team_registry_approved_notification)
             post_save_activities.insert(1, self._trigger_registry_sync)
-
-        if self.registry_sync_active:
-            # Update registry client record after Account has been created
-            post_save_activities.insert(1, self._update_registry_client_record)
 
         if post_save_activities:
             transaction.on_commit(partial(self._do_post_save, post_save_activities))

@@ -480,9 +480,7 @@ class TestClientSerializerV2:
     def test_account_id_does_not_match_db_raises_exception(
         self, transactional_db, client_group_fixtures, identifier_type_fixtures, request
     ):
-        client = IndividualClientFactory.create(
-            juristic_person_individual__fica_compliant=True
-        )
+        client = IndividualClientFactory.create(registry_sync_active=True)
         request.addfinalizer(client.delete)
         request.addfinalizer(client.account.delete)
 
@@ -513,9 +511,7 @@ class TestClientSerializerV2:
 
     @pytest.mark.django_db
     def test_to_representation_sets_account_id(self, transactional_db, request):
-        client = IndividualClientFactory.create(
-            juristic_person_individual__fica_compliant=True
-        )
+        client = IndividualClientFactory.create(registry_sync_active=True)
         request.addfinalizer(client.delete)
         request.addfinalizer(client.account.delete)
 

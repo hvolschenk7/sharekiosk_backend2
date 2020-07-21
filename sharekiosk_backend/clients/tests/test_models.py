@@ -1471,9 +1471,7 @@ class TestMarketOrder:
 
     def test_clean_no_holdings_fails_validation(self, transactional_db, fee_fixtures):
         try:
-            client_company = CompanyClientFactory.create(
-                juristic_person_company__fica_compliant=True
-            )
+            client_company = CompanyClientFactory.create(registry_sync_active=True)
             security = SecurityFactory.create()
 
             order = MarketOrderFactory.create(
