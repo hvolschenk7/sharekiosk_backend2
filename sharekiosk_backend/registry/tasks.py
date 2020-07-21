@@ -846,7 +846,7 @@ def sync_pending_clients(
     """
     broker_query_params = {}
     client_query_params = {
-        "account_id__isnull": False,
+        "accounts__isnull": False,
         "registry_sync_active": True,
         "registry_status__in": [
             Client.REGISTRY_STATUS_CHOICES.pending,
