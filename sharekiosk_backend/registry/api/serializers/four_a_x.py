@@ -216,11 +216,22 @@ class TransactionSerializer4AX(
                 # Many transaction types provide neither of these two fields - ok.
                 pass
 
+        try:
+            ret["price"] = utils.round_decimal(Decimal(ret["price"]))
+        except KeyError:
+            # Price not provided - ignore
+            pass
+
         if ret["type"] == Transaction.TYPE_CHOICES.share_transfer and not ret.get(
             "amount", None
         ):
             # The registry does not provide the calculated `amount` value for share transfers
-            ret["amount"] = utils.round_decimal(Decimal(ret["qty"] * ret["price"]))
+            try:
+                ret["amount"] = utils.round_decimal(Decimal(ret["qty"] * ret["price"]))
+            except KeyError:
+                # TODO: Make Transaction.amount an optional field?
+                # Not enough detail provided to calculate amount
+                ret["amount"] = 0
 
         return super()._to_internal_value_pre(ret)
 

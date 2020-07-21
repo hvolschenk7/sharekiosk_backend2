@@ -192,6 +192,40 @@ class TestTransactionSerializer4AX:
         assert ret["amount"] == Decimal("560.87")
 
     @pytest.mark.django_db
+    def test_to_internal_value_pre_sets_amount_to_zero_if_not_enough_data_available(
+        self, request
+    ):
+        transaction = TransactionFactory.create(
+            type=Transaction.TYPE_CHOICES.share_transfer
+        )
+        request.addfinalizer(transaction.account.delete)
+        request.addfinalizer(transaction.delete)
+
+        serializer = TransactionSerializer4AX(transaction)
+        data = serializer.data
+
+        data["qty"] = 123
+        del data["price"]
+        del data["amount"]
+
+        ret = serializer.to_internal_value(data)
+        assert ret["amount"] == 0
+
+    @pytest.mark.django_db
+    def test_to_internal_value_pre_limits_price_to_2_decimals(self, request):
+        transaction = TransactionFactory.create()
+        request.addfinalizer(transaction.account.delete)
+        request.addfinalizer(transaction.delete)
+
+        serializer = TransactionSerializer4AX(transaction)
+        data = serializer.data
+
+        data["price"] = "123.4567890"
+
+        ret = serializer.to_internal_value(data)
+        assert ret["price"] == Decimal("123.45")
+
+    @pytest.mark.django_db
     def test_validate_client_id_does_not_match_db_raises_exception(self, request):
         transaction = TransactionFactory.create()
         request.addfinalizer(transaction.account.delete)

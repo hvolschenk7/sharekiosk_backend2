@@ -635,6 +635,9 @@ def get_transactions(
     logger.info(f"Data received for {total_results} records, updating database...")
     unique_clients = set()
 
+    # TODO: Remove logging of the 'missing accounts' once live on new system and historical records cleaned up.
+    missing_accounts = set()
+
     for broker_id, broker_results in result_index.items():
         try:
             with Broker.objects.get(registry_id=broker_id):
@@ -660,8 +663,15 @@ def get_transactions(
                         unique_clients.add(serializer.instance.account.client_id)
 
                     except DRFValidationError as e:
+                        try:
+                            if e.detail["account"][0].code == "does_not_exist":
+                                missing_accounts.add(result["account_id"])
+                        except LookupError:
+                            # Not a missing account error - carry on.
+                            pass
+
                         logger.error(
-                            f"Error trying to save Transaction record: {e}.",
+                            f"Error trying to save Transaction record for account '{result['account_id']}': {e}.",
                             extra={"record": result},
                         )
                         continue
@@ -673,6 +683,12 @@ def get_transactions(
                 f"Broker {broker_id} does not exist! Skipping update of transaction information..."
             )
             continue
+
+    if missing_accounts:
+        logger.warning(
+            f"The following list of account numbers do not exist on the system; no transactions could be "
+            f"imported for them: {missing_accounts}"
+        )
 
     count = len(unique_clients)
     if count > 0:
@@ -938,7 +954,7 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
             except DRFValidationError as e:
                 logger.error(
-                    f"Error trying to serialize CashInstruction: {e}.",
+                    f"Error trying to serialize CashInstruction for account '{results['data']['account_id']}': {e}.",
                     extra={"instruction": results["data"]},
                 )
                 raise e
