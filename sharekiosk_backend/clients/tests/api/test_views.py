@@ -42,12 +42,14 @@ from ...api.views import (
     RetrieveUpdateUserClientAPIViewV2,
     FicaUploadAPIViewV2,
     CreateCashInstructionAPIViewV2,
+    CashAvailableToTradeAPIViewV2,
     ClientPortfolioAPIViewV2,
     ListClientOrdersAPIViewV2,
     CancelClientOrderAPIViewV2,
     RetrieveClientOrderDetailAPIViewV2,
     RetrieveGoodTillDateChoicesAPIViewV2,
     CreateMarketOrderAPIViewV2,
+    AvailableToSellAPIViewV2,
     ClientPortfolioAssetAllocationAPIViewV2,
     CreateClientAPIViewV2,
     RetrieveClientAPIViewV2,
@@ -254,6 +256,30 @@ class TestCreateCashInstructionAPIViewV2:
         assert result["data"][0]["code"] == "insufficient_funds"
 
 
+class TestCashAvailableToTradeAPIViewV2:
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/cash/available_to_trade/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CashAvailableToTradeAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
+
 class TestCreateMarketOrderAPIViewV2:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
@@ -394,6 +420,34 @@ class TestCreateMarketOrderAPIViewV2:
         result = json.loads(response.content)
         assert result["success"] is False
         assert result["data"][0]["code"] == "no_position_available"
+
+
+class TestAvailableToSellAPIViewV2:
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        security = SecurityFactory.create()
+        request.addfinalizer(security.delete)
+
+        request = api_rf.get(f"/api/v2/market/available_to_sell/{security.id}")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = AvailableToSellAPIViewV2.as_view()(request, security_id=security.id)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
 
 
 class TestsCreateClientAPIViewV2:
@@ -1123,6 +1177,29 @@ class TestClientPortfolioAPIViewV2:
         assert result["success"] is False
         assert result["message"] == "Could not determine portfolio holdings for client."
 
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/portfolio/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
+
     @pytest.mark.skip("Weird client object creation inconsistency causes test to flake")
     def test_get_no_portfolio_holdings(self, api_rf, api_user):
         CompanyClientFactory.create(user=api_user)
@@ -1196,6 +1273,29 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
         assert response.status_code == 200
         assert result["success"] is False
         assert result["message"] == "Could not determine portfolio holdings for client."
+
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/portfolio/asset_allocation/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
 
     @pytest.mark.django_db
     def test_get_portfolio_asset_allocation(
