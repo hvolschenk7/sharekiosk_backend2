@@ -208,6 +208,18 @@ class CashAvailableToTradeAPIViewV2(APIView):
                 ],
             )
 
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve cash available to trade."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
         return JsonResultResponse(
             True,
             _("Successfully calculated the cash available to trade"),
@@ -362,6 +374,18 @@ class AvailableToSellAPIViewV2(APIView):
                 [
                     {
                         "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve share holdings for client."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
                         "detail": self.request.user.username,
                     }
                 ],
@@ -674,6 +698,18 @@ class ClientPortfolioAPIViewV2(APIView):
                 ],
             )
 
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve portfolio holdings for client."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
         portfolio = {}
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
@@ -784,6 +820,18 @@ class ClientPortfolioAssetAllocationAPIViewV2(APIView):
                 [
                     {
                         "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve portoflio holdings for client."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
                         "detail": self.request.user.username,
                     }
                 ],

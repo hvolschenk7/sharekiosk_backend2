@@ -16,6 +16,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Switch to using globally defined Redis connection pools.
 - Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
 - Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252))
+- Added FICA compliance checks to various client-facing API paths
 
 **Fixes**
 - Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
