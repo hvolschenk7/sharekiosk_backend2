@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   messages are not inadvertently expired from Redis before they can be processed.
 - Switch to using globally defined Redis connection pools.
 - Changed to the new UniqueConstraints in Django 2.2 (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
+- Added FICA compliancy checks to various client-facing API paths
 
 **Fixes**
 - Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
