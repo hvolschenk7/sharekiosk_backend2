@@ -280,6 +280,7 @@ class TestCashAvailableToTradeAPIViewV2:
         assert result["success"] is False
         assert result["data"][0]["code"] == "client_not_fica_compliant"
 
+
 class TestCreateMarketOrderAPIViewV2:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(

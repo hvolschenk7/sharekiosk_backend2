@@ -226,6 +226,28 @@ class TestTransactionSerializer4AX:
         assert ret["price"] == Decimal("123.45")
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "trans_type", [choice[0] for choice in Transaction.TYPE_CHOICES]
+    )
+    def test_to_internal_value_pre_removes_unused_subtypes(self, request, trans_type):
+        transaction = TransactionFactory.create(type=trans_type)
+        request.addfinalizer(transaction.account.delete)
+        request.addfinalizer(transaction.delete)
+
+        serializer = TransactionSerializer4AX(transaction)
+        data = serializer.data
+
+        ret = serializer.to_internal_value(data)
+
+        if trans_type in [
+            Transaction.TYPE_CHOICES.commission_pay,
+            Transaction.TYPE_CHOICES.commission_get,
+        ]:
+            assert "subtype" in ret
+        else:
+            assert "subtype" not in ret
+
+    @pytest.mark.django_db
     def test_validate_client_id_does_not_match_db_raises_exception(self, request):
         transaction = TransactionFactory.create()
         request.addfinalizer(transaction.account.delete)

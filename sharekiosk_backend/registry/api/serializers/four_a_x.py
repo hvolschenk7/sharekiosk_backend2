@@ -235,6 +235,13 @@ class TransactionSerializer4AX(
                 # Not enough detail provided to calculate amount
                 ret["amount"] = 0
 
+        if ret["type"] not in [
+            Transaction.TYPE_CHOICES.commission_pay,
+            Transaction.TYPE_CHOICES.commission_get,
+        ]:
+            # 4AX uses subtype '0' as a placeholder, even if the type does not have any subtypes configured :(
+            del ret["sub_type"]
+
         return super()._to_internal_value_pre(ret)
 
     def validate(self, attrs):
