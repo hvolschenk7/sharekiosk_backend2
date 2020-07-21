@@ -463,6 +463,7 @@ def client_individual_with_account_and_positions(transactional_db):
     ):
         client = IndividualClientFactory.create(
             registry_sync_active=True,  # Activate registry sync to ensure account is auto-generated
+            juristic_person_individual__fica_compliant=True,
         )
 
     account = client.account
