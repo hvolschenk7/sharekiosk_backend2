@@ -858,7 +858,7 @@ def sync_pending_clients(
         broker_query_params["registry_id__in"] = broker_ids
 
     if account_ids:
-        client_query_params["account_id__in"] = account_ids
+        client_query_params["accounts__id__in"] = account_ids
 
     count = 0
 
