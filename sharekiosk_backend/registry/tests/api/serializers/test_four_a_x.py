@@ -189,7 +189,7 @@ class TestTransactionSerializer4AX:
         del data["amount"]
 
         ret = serializer.to_internal_value(data)
-        assert ret["amount"] == Decimal("560.87")
+        assert ret["amount"] == Decimal("560.88")
 
     @pytest.mark.django_db
     def test_to_internal_value_pre_sets_amount_to_zero_if_not_enough_data_available(

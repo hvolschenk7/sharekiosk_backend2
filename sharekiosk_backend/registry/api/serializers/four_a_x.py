@@ -217,7 +217,7 @@ class TransactionSerializer4AX(
                 pass
 
         try:
-            ret["price"] = utils.round_decimal(Decimal(ret["price"]))
+            ret["price"] = utils.round_decimal(Decimal(str(ret["price"])))
         except KeyError:
             # Price not provided - ignore
             pass
@@ -227,7 +227,9 @@ class TransactionSerializer4AX(
         ):
             # The registry does not provide the calculated `amount` value for share transfers
             try:
-                ret["amount"] = utils.round_decimal(Decimal(ret["qty"] * ret["price"]))
+                ret["amount"] = utils.round_decimal(
+                    Decimal(str(ret["qty"])) * Decimal(str(ret["price"]))
+                )
             except KeyError:
                 # TODO: Make Transaction.amount an optional field?
                 # Not enough detail provided to calculate amount
