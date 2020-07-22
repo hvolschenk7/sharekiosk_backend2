@@ -156,4 +156,4 @@ LOGGING["loggers"]["sentry_sdk"] = {"level": "ERROR"}
 # Your stuff...
 # ------------------------------------------------------------------------------
 
-STATIC_URL_PREFIX = "http://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = "http://new.test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
