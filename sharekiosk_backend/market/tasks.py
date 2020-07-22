@@ -928,7 +928,7 @@ def _update_market_order(message, order_id, client_id, security_id):
                 )
 
                 tasks.send_text_message.send(
-                    order.client.id,
+                    order.account.client.id,
                     f"{broker.name} service desk: you have {side} "
                     f"{intcomma(utils.round_decimal(filled_change, decimals=0))} {order.security.symbol} "
                     f"@ R {utils.round_decimal(Decimal(str(message.LastPx)) / 100)}",

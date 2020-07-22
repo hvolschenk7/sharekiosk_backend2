@@ -7,7 +7,7 @@
         <tbody>
             <tr>
                 <td>
-                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma status_display=order.get_status_display %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
+                    {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.account.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma status_display=order.get_status_display %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
 
                     <p>
                         The status of the below order on your {{ broker_name }} account has changed to <span style="font-weight: 800; color: #4f81be;">{{ status_display }}</span>:

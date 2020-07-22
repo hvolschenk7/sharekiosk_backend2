@@ -10,7 +10,7 @@
                     {% load i18n %}{% autoescape off %}
                     Dear {{ user_name }},</span><br />
                     <p>
-                        {% blocktrans with client_name=order.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma %}
+                        {% blocktrans with client_name=order.account.client.get_full_name side=order.get_side_display|lower symbol=order.security.symbol quantity=order.quantity|floatformat|intcomma %}
                             {{ client_name }} has just loaded a new order to {{ side }} {{ quantity }} shares of {{ symbol }}.
                         {% endblocktrans %}
                     </p>
