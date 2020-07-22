@@ -24,6 +24,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
 - Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324))
 - Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256))
+- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
 
 ## v1.16.0 (2020-03-26)
 

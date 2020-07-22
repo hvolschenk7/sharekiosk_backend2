@@ -1,7 +1,7 @@
 import datetime
 import logging
 from collections import defaultdict
-from typing import Dict, List, Mapping
+from typing import Dict, List, Mapping, Union
 
 import dramatiq
 import requests
@@ -50,18 +50,9 @@ def _is_online(retries_so_far, exception):
     return connection.status == ConnectionStatus.STATUS_CHOICES.online
 
 
-# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None) -> int:
-    """
-    Get Account information from the 4AX registry.
-
-    This function will create or update the relevant Account database entries.
-
-    :param broker_ids: The registry-assigned broker ID(s) to retrieve Account information for.
-    :param account_ids: The Account ID(s) to retrieve information for.
-    :return: The number of Clients for which Account records were retrieved / processed.
-    """
+def _get_accounts_by_broker(
+    broker_ids: List[str] = None, account_ids: List[str] = None
+):
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
 
@@ -74,25 +65,42 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
             f"Error getting accounts: {results['status']} - {results['message']}."
         )
 
-    logger.info(
-        f"Received {len(results['data'])} Account records. Updating database..."
-    )
-    broker_accounts = defaultdict(list)
+    logger.info(f"Received {len(results['data'])} Account records...")
+    broker_accounts = defaultdict(dict)
 
-    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
-    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
-    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
     for entry in results["data"]:
         # Group selected broker and account entries by broker ID
         if (not broker_ids and not account_ids) or (
             broker_ids and entry["firm_id"] in broker_ids
         ):
-            broker_accounts[entry["firm_id"]].append(entry)
+            broker_accounts[entry["firm_id"]][entry["id"]] = entry
             continue
 
         if account_ids and entry["id"] in account_ids:
-            broker_accounts[entry["firm_id"]].append(entry)
+            broker_accounts[entry["firm_id"]][entry["id"]] = entry
             continue
+
+    return broker_accounts
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None) -> int:
+    """
+    Get Account information from the 4AX registry.
+
+    This function will create or update the relevant Account database entries.
+
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Account information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Clients for which Account records were retrieved / processed.
+    """
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    broker_accounts = _get_accounts_by_broker(
+        broker_ids=broker_ids, account_ids=account_ids
+    )
 
     total_synced_count = 0
 
@@ -103,7 +111,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                 synced_client_ids = set()
                 unknown_account_records = set()  # (client_id, account_id) tuple
 
-                for entry in broker_accounts[broker_id]:
+                for entry in broker_accounts[broker_id].values():
                     try:
                         serializer = AccountSerializer4AX(data=entry)
                         try:
@@ -312,7 +320,7 @@ def get_positions(
 
                 if unknown_position_records:
                     logger.error(
-                        f"The Registry provided Position information for the following {len(unknown_position_records)} "
+                        f"The Registry provided Position information for {len(unknown_position_records)} "
                         f"unknown Client ID / Account ID pairs for broker '{broker_id}'!",
                         extra={"unknown_position_records": unknown_position_records},
                     )
@@ -338,7 +346,7 @@ def get_positions(
                     )
 
                     logger.error(
-                        f"The Registry did not provide Position information for the following "
+                        f"The Registry did not provide Position information for "
                         f"{len(missing_client_ids)} Client ID / Account ID pairs for broker '{broker_id}'!",
                         extra={"missing_position_records": missing_position_records},
                     )
@@ -718,8 +726,8 @@ def _validate_registry_links(
 ):
     # 'initial_account' is echo'd by the registry on registration and linked_account should be provided
     # for existing Client accounts.
-    if client.client_id != registry_results["id"] or (
-        linked_account and linked_account != client.account_id
+    if str(client.client_id) != registry_results["id"] or (
+        linked_account and linked_account != str(client.account_id)
     ):
         raise ValidationError(
             _(
@@ -737,21 +745,35 @@ def _validate_registry_links(
         )
 
 
+def _get_pending_client_id(
+    broker_registry_id: str, account_id: int
+) -> Union[str, None]:
+
+    broker_accounts = _get_accounts_by_broker(broker_ids=[broker_registry_id])[
+        broker_registry_id
+    ]
+
+    return broker_accounts[str(account_id)]["security_holder_id"]
+
+
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
 def sync_registry_client_record(
-    client_id: int,
+    id_: int,
     broker_registry_id: str,
     do_create: bool = False,
     force_sync: bool = False,
+    new_client_id: str = None,
 ):
     """
     Update or create a Client record at the registry.
 
-    :param client_id: The 'id' of the Client instance to replicate to the registry.
+    :param id_: The 'id' of the Client instance to replicate to the registry.
     :param broker_registry_id: The submitting broker's registry ID.
     :param do_create: True if the account is being created for the first time, False if we are syncing an
     :param force_sync: Force a re-sync of this record even if it has not changed since the previous sync.
+    :param new_client_id: The client_id to assign to this client record. Note that this is an optional optimization to
+                          prevent another lookup during batch syncs of new client records.
     existing account.
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
@@ -759,7 +781,7 @@ def sync_registry_client_record(
     with Broker.objects.get(registry_id=broker_registry_id):
 
         # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
-        client = Client.objects.select_related().get(id=client_id)
+        client = Client.objects.select_related().get(id=id_)
         if not force_sync and not _sync_required(client):
             # Nothing to do
             return
@@ -785,13 +807,26 @@ def sync_registry_client_record(
                         f"{update_create_results['status']} - {update_create_results['message']}."
                     )
             else:
-                if not client.client_id:
-                    raise ResultError(
-                        f"Error syncing registry client record for {client}: No `client_id` assigned."
+                security_holder_id = client.client_id or new_client_id
+                if not security_holder_id:
+                    logger.warning(
+                        f"Trying to find security holder ID linked to account ID '{client.account_id}'. "
+                        f"This could be really slow if syncing multiple records in batch - consider providing the "
+                        f"'new_client_id' parameter instead."
                     )
+                    try:
+                        security_holder_id = _get_pending_client_id(
+                            broker_registry_id, client.account_id
+                        )
+                    except KeyError:
+                        logger.warning(
+                            f"No client ID allocated to account number '{client.account_id}' yet. "
+                            f"Nothing to sync at this time.",
+                        )
+                        return
 
                 update_create_results = api_client.request(
-                    "PATCH", f"/security_holders/{client.client_id}", content=params
+                    "PATCH", f"/security_holders/{security_holder_id}", content=params
                 )
 
                 if update_create_results["success"] is not True:
@@ -801,7 +836,7 @@ def sync_registry_client_record(
                     )
 
                 linked_account_results = api_client.request(
-                    "GET", f"/security_holders/{client.client_id}/accounts"
+                    "GET", f"/security_holders/{security_holder_id}/accounts"
                 )
 
                 if linked_account_results["success"] is not True:
@@ -830,6 +865,9 @@ def sync_registry_client_record(
             if do_create:
                 # Use the registry-provided client_id.
                 client.client_id = update_create_results["data"]["id"]
+            elif not client.client_id and security_holder_id:
+                # Newly approved client!
+                client.client_id = security_holder_id
 
             _validate_registry_links(
                 client, update_create_results["data"], linked_account=linked_account
@@ -861,34 +899,50 @@ def sync_pending_clients(
     :return: The number of Clients records that have been processed.
     """
     broker_query_params = {}
-    client_query_params = {
-        "accounts__isnull": False,
-        "registry_sync_active": True,
-        "registry_status__in": [
-            Client.REGISTRY_STATUS_CHOICES.pending,
-            Client.REGISTRY_STATUS_CHOICES.duplicate,
-        ],
-    }
+    client_query_params = (Q(registry_sync_active=True) & Q(accounts__isnull=False)) & (
+        Q(
+            registry_status__in=[
+                Client.REGISTRY_STATUS_CHOICES.pending,
+                Client.REGISTRY_STATUS_CHOICES.duplicate,
+            ]
+        )
+        | Q(client_id__isnull=True)
+    )
 
     if broker_ids:
         broker_query_params["registry_id__in"] = broker_ids
 
     if account_ids:
-        client_query_params["accounts__id__in"] = account_ids
+        client_query_params = client_query_params & Q(accounts__id__in=account_ids)
+
+    broker_accounts = _get_accounts_by_broker(
+        broker_ids=broker_ids, account_ids=account_ids
+    )
 
     count = 0
 
     for broker in Broker.objects.filter(**broker_query_params):
         with broker:
             # Activate each broker in turn so that we perform the query on the correct DB schema
-            client_ids = Client.objects.values_list("id", flat=True).filter(
-                **client_query_params
-            )
-            for client_id in client_ids:
-                sync_registry_client_record.send_with_options(
-                    args=(client_id, broker.registry_id), kwargs={"force_sync": True}
-                )
-                count += 1
+            pending_clients = Client.objects.filter(client_query_params)
+            for client in pending_clients:
+                try:
+                    sync_registry_client_record.send_with_options(
+                        args=(client.id, broker.registry_id,),
+                        kwargs={
+                            "force_sync": True,
+                            "new_client_id": broker_accounts[broker.registry_id][
+                                str(client.account_id)["security_holder_id"]
+                            ],
+                        },
+                    )
+                    count += 1
+                except KeyError:
+                    # Security holder ID not assigned yet - skip
+                    logger.info(
+                        f"No security holder ID for account {client.account_id} yet - skipping sync...."
+                    )
+                    pass
 
     return count
 

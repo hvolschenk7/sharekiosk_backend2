@@ -239,10 +239,7 @@ class TestTransactionSerializer4AX:
 
         ret = serializer.to_internal_value(data)
 
-        if trans_type in [
-            Transaction.TYPE_CHOICES.commission_pay,
-            Transaction.TYPE_CHOICES.commission_get,
-        ]:
+        if trans_type in Transaction.SUBTYPE_COICES:
             assert "subtype" in ret
         else:
             assert "subtype" not in ret

@@ -439,11 +439,27 @@ class Transaction(TimeStampedModel):
         (1, "dematerialized", _("Dematerialized")),
     )
 
+    CORPORATE_ACTION_SUBTYPE_CHOICES = Choices(
+        (0, "security_dividend", _("Security Dividend")),
+        (1, "cash_dividend", _("Cash Dividend")),
+        (2, "capital_repayment", _("Capital Repayment")),
+        (3, "capitalisation_issue", _("Capitalisation Issue")),
+        (4, "minority_offer", _("Minority Offer")),
+        (5, "share_buy_back", _("Share Buy Back")),
+        (6, "odd_lot_offer", _("Odd Lot Offer")),
+        (7, "shares_for_cash", _("Specific Issue of Shares for Cash")),
+        (8, "rights_offer", _("Rights Offer")),
+        (9, "claw_back_offer", _("Claw Back Offer")),
+        (10, "dividend_reinvestment_plan", _("Dividend ReInvestment Plan")),
+        (11, "dividend_option", _("Dividend Option")),
+    )
+
     SUBTYPE_COICES = {
         TYPE_CHOICES.commission_pay: COMMISSION_SUBTYPE_CHOICES,
         TYPE_CHOICES.commission_get: COMMISSION_SUBTYPE_CHOICES,
         TYPE_CHOICES.interest_pay: INTEREST_SUBTYPE_CHOICES,
         TYPE_CHOICES.deposit_share: SHARE_SUBTYPE_CHOICES,
+        TYPE_CHOICES.corporate_action: CORPORATE_ACTION_SUBTYPE_CHOICES,
         TYPE_CHOICES.withdrawal_share: SHARE_SUBTYPE_CHOICES,
     }
 
@@ -547,6 +563,7 @@ class Transaction(TimeStampedModel):
         if type_ in [
             cls.TYPE_CHOICES.commission_pay,
             cls.TYPE_CHOICES.commission_get,
+            cls.TYPE_CHOICES.corporate_action,
         ]:
             # Only need to show subtype details
             return cls.SUBTYPE_COICES[type_][subtype]

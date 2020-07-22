@@ -77,7 +77,7 @@ class ClientAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
-    search_fields = ("uuid", "client_id")
+    search_fields = ("uuid", "client_id", "accounts__id")
     list_filter = ("created", "modified")
 
     def link_to_account(self, obj):
