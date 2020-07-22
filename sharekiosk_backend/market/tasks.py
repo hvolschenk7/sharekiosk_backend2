@@ -690,11 +690,11 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                     message = decoders.from_json(
                         wtfix_settings.REDIS_WTFIX.get(message_key)
                     )
-                    security_id = str(message.SecurityID)
 
                     try:
+                        security_id = str(message.SecurityID)
                         client_id = validate_client_id_from_message(message)
-                    except ValidationError as e:
+                    except (TagNotFound, ValidationError) as e:
                         # Problem with client or security ID, abort processing of execution report without retrying.
                         if os.getenv("DJANGO_SETTINGS_MODULE") == (
                             "config.settings.production"
@@ -704,6 +704,10 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             # Skip over invalid records for all environments other than production
                             message_key = settings.REDIS_TASK_QUEUE.lpop(
                                 redis_queue_key
+                            )
+                            logger.warning(
+                                f"Skipping invalid execution report received in pre-production ({e}): "
+                                f"{message}."
                             )
                             continue
 
@@ -742,7 +746,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
         # Put the message back on the queue if errors of any kind occur.
         settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
         logger.error(
-            f"Error trying to process execution report message: {e} .",
+            f"Error trying to process execution report message: {e}.",
             extra={"message_content": message},
         )
         raise e
