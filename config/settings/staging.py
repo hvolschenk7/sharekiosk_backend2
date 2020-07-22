@@ -156,4 +156,5 @@ LOGGING["loggers"]["sentry_sdk"] = {"level": "ERROR"}
 # Your stuff...
 # ------------------------------------------------------------------------------
 
+# TODO: rever to official URL after go-live (without 'new' prefix).
 STATIC_URL_PREFIX = "http://new.test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
