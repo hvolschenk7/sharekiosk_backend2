@@ -87,7 +87,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "trade_id",
         "link_to_account",
         "type",
-        "subtype",
+        "subtype_text",
         "symbol",
         "quantity",
         "price",
@@ -112,6 +112,13 @@ class TransactionAdmin(admin.ModelAdmin):
         return format_html(
             f"<a href='{link}'>{obj.account_id} - {obj.account.client.get_full_name()}</a>"
         )
+
+    def subtype_text(self, obj):
+        try:
+            return Transaction.SUBTYPE_COICES[obj.type][obj.subtype]
+        except KeyError:
+            # No subtype defined - ignore
+            return ""
 
     link_to_account.allow_tags = True
     link_to_account.short_description = "Account"

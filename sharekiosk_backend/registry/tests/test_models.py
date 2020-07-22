@@ -9,7 +9,8 @@ from sharekiosk_backend.clients.tests.factories import (
     MarketOrderFactory,
     IndividualClientFactory,
 )
-from .factories import AccountFactory, PositionFactory
+from .factories import AccountFactory, PositionFactory, TransactionFactory
+from ..models import Transaction
 
 
 class TestAccount:
@@ -375,3 +376,17 @@ class TestPosition:
             symbol="4AXYZ", available=10.00, locked=90.00, balance=100.00
         )
         assert str(positions) == "4AXYZ - 10.00 / 90.00 / 100.00"
+
+
+class TestTransaction:
+    @pytest.mark.parametrize(
+        "subtype", [subtype[0] for subtype in Transaction.COMMISSION_SUBTYPE_CHOICES]
+    )
+    def test_get_description_only_returns_subtype_text_for_trade_types(self, subtype):
+        t = TransactionFactory.build(
+            type=Transaction.TYPE_CHOICES.commission_pay, subtype=subtype
+        )
+
+        assert t.get_description(t.type, t.subtype) == str(
+            Transaction.COMMISSION_SUBTYPE_CHOICES[subtype]
+        )

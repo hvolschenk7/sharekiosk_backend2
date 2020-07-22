@@ -1266,11 +1266,6 @@ class StatementAPIViewV2(APIView, ContextMixin):
             balance += cash_transaction["amount"]
             cash_transaction["balance"] = utils.round_decimal(balance)
 
-            if cash_transaction["type"] == Transaction.TYPE_CHOICES.commission_pay:
-                description = Transaction.SUBTYPE_CHOICES[cash_transaction["subtype"]]
-            else:
-                description = Transaction.TYPE_CHOICES[cash_transaction["type"]]
-
             if cash_transaction["type"] == Transaction.TYPE_CHOICES.trade:
                 symbol = (
                     all_transactions.values_list("symbol", flat=True)
@@ -1280,8 +1275,12 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 )
 
                 action = "Purchase" if cash_transaction["amount"] < 0 else "Sale"
-
                 description = f"{action} - {symbol}"
+
+            else:
+                description = Transaction.get_description(
+                    cash_transaction["type"], cash_transaction["subtype"]
+                )
 
             cash_transaction["description"] = description
 
