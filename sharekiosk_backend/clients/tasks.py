@@ -69,7 +69,7 @@ def send_contract_note(order_id, broker_id=None):
         email_template = "clients/email/contract_note"
 
         get_adapter().send_mail(
-            email_template, order.client.user.email, ctx, [attachment]
+            email_template, order.account.client.user.email, ctx, [attachment]
         )
 
 
