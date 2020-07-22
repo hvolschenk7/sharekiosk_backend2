@@ -928,6 +928,8 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         result = json.loads(response.content)
         assert result["success"] is True
+        assert result["data"]["juristic_person"]["contact"][first_name_label] == "SomeUnusualFirstName"
+        
         if client.is_individual:
             db_client = Client.objects.get(
                 juristic_person_individual__identifier=client.juristic_person.identifier

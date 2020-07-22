@@ -632,6 +632,13 @@ class ClientSerializerMixin:
         # Doing update - pull the current instance field values into form as well. This simulates
         # HTML form submission behaviour, where the entire form will always be filled in.
         validated_data = rec_merge(self.to_internal_value(self.data), validated_data)
+
+        # Forcibly clear stale _data from the serializer
+        try:
+            del self._data
+        except AttributeError:
+            pass
+
         return self._submit_form(validated_data, instance=instance)
 
     def _prune_juristic_person_type_fields(self, unselected_types):
