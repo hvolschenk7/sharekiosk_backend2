@@ -932,8 +932,8 @@ def sync_pending_clients(
                         kwargs={
                             "force_sync": True,
                             "new_client_id": broker_accounts[broker.registry_id][
-                                str(client.account_id)["security_holder_id"]
-                            ],
+                                str(client.account_id)
+                            ]["security_holder_id"],
                         },
                     )
                     count += 1
