@@ -14,13 +14,17 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Refactor handling of Redis data structure stores: use REDIS_TASK_QUEUE_URI for message processing to ensure that
   messages are not inadvertently expired from Redis before they can be processed.
 - Switch to using globally defined Redis connection pools.
-- Changed to the new UniqueConstraints in Django 2.2 (Fixes [#83](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
-- Added client notifications when bank details are changed  (Fixes [#238](https://github.com/pallidus-fintech/sharekiosk_backend/issues/238))
+- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
+- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252))
+- Added FICA compliance checks to various client-facing API paths
 
 **Fixes**
 - Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
 - Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
 - Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
+- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324))
+- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256))
+- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
 
 ## v1.16.0 (2020-03-26)
 

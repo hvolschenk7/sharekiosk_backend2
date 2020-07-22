@@ -202,6 +202,7 @@ class TransactionSerializer4AX(
             "broker_rep_id": "trader_id",
             "date": "updated_at",
             "quantity": "qty",
+            "subtype": "sub_type",
         }
 
     def _to_internal_value_pre(self, data):
@@ -214,6 +215,29 @@ class TransactionSerializer4AX(
             except KeyError:
                 # Many transaction types provide neither of these two fields - ok.
                 pass
+
+        try:
+            ret["price"] = utils.round_decimal(Decimal(str(ret["price"])))
+        except KeyError:
+            # Price not provided - ignore
+            pass
+
+        if ret["type"] == Transaction.TYPE_CHOICES.share_transfer and not ret.get(
+            "amount", None
+        ):
+            # The registry does not provide the calculated `amount` value for share transfers
+            try:
+                ret["amount"] = utils.round_decimal(
+                    Decimal(str(ret["qty"])) * Decimal(str(ret["price"]))
+                )
+            except KeyError:
+                # TODO: Make Transaction.amount an optional field?
+                # Not enough detail provided to calculate amount
+                ret["amount"] = 0
+
+        if ret["type"] not in Transaction.SUBTYPE_COICES:
+            # 4AX uses subtype '0' as a placeholder, even if the type does not have any subtypes configured :(
+            del ret["sub_type"]
 
         return super()._to_internal_value_pre(ret)
 

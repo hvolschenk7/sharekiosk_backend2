@@ -59,11 +59,11 @@ class TestAccountListView:
     ):
         now = timezone.now()
 
-        account_x = AccountFactory(last_update_time=now - timedelta(days=4))
+        account_x = AccountFactory.create(last_update_time=now - timedelta(days=4))
         request.addfinalizer(account_x.client.delete)
         request.addfinalizer(account_x.delete)
 
-        account_y = AccountFactory(last_update_time=now - timedelta(days=2))
+        account_y = AccountFactory.create(last_update_time=now - timedelta(days=2))
         request.addfinalizer(account_y.client.delete)
         request.addfinalizer(account_y.delete)
 
@@ -131,7 +131,7 @@ class TestPositionListView:
     ):
         now = timezone.now()
 
-        account_x = AccountFactory()
+        account_x = AccountFactory.create()
         position_x = PositionFactory.create(
             symbol="XAA",
             account_id=account_x.id,
@@ -141,7 +141,7 @@ class TestPositionListView:
         request.addfinalizer(account_x.delete)
         request.addfinalizer(account_x.positions.all().delete)
 
-        account_y = AccountFactory()
+        account_y = AccountFactory.create()
         position_y = PositionFactory.create(
             symbol="YAA",
             account_id=account_y.id,
@@ -216,7 +216,7 @@ class TestTransactionsListView:
     ):
         now = timezone.now()
 
-        account_x = AccountFactory()
+        account_x = AccountFactory.create()
         security_x = TransactionFactory.create(
             symbol="XAA", account_id=account_x.id, date=now - timedelta(days=5)
         )
@@ -230,7 +230,7 @@ class TestTransactionsListView:
         request.addfinalizer(account_x.transactions.all().delete)
         request.addfinalizer(cash_x.delete)
 
-        account_y = AccountFactory()
+        account_y = AccountFactory.create()
         security_y = TransactionFactory.create(
             symbol="YAA", account_id=account_y.id, date=now - timedelta(days=3)
         )

@@ -165,6 +165,18 @@ class AccountDetailAPIViewV2(APIView):
                 ],
             )
 
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve account details for client."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
         return JsonResultResponse(
             True,
             _("Successfully determined cash holdings position for client."),

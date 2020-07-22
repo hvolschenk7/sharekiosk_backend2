@@ -166,10 +166,33 @@ class TestAccountDetailAPIViewV2:
         assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
     @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/account_detail/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = AccountDetailAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
+
+    @pytest.mark.django_db
     def test_no_registry_account_available_returns_zero_balances(
         self, api_rf, api_user, request
     ):
-        individual = IndividualFactory.create()
+        individual = IndividualFactory.create(fica_compliant=True)
         client = IndividualClientFactory.create(
             user=api_user, juristic_person_individual_id=individual.id
         )

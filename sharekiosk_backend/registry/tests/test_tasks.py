@@ -127,7 +127,8 @@ def test_get_positions_by_broker_id(positions_response_success, request):
         entry["firm_id"] = broker.registry_id
 
     account = AccountFactory.create(id=entry["account_id"])
-    entry["security_holder_id"] = account.client.client_id
+    for entry in sample["data"][:-2]:  # Last two entries belong to same client
+        entry["security_holder_id"] = account.client.client_id
 
     positions_response_success.content = json.dumps(sample).encode("UTF-8")
 

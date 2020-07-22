@@ -383,6 +383,12 @@ class Transaction(TimeStampedModel):
         (19, "manual_position_change", _("Manual Position Change")),
         (20, "share_materialization", _("Share Materialization")),
         (21, "share_de_materialization", _("Share De-materialization")),
+        (22, "corporate_action_dwt", _("DWT from Corporate Action")),
+        (23, "initial_cash", _("Initial Cash")),
+        (24, "initial_share", _("Initial Share")),
+        (25, "deposit_share", _("Deposit Share")),
+        (26, "withdrawal_share", _("Withdrawal Share")),
+        (27, "fee_adjustment", _("Fee Adjustment")),
     )
 
     CASH_TYPES = [
@@ -412,7 +418,7 @@ class Transaction(TimeStampedModel):
     ]
 
     # Only applicable for TYPE_CHOICES.commission_pay and TYPE_CHOICES.commission_get
-    SUBTYPE_CHOICES = Choices(
+    COMMISSION_SUBTYPE_CHOICES = Choices(
         (0, "simple_commission", _("Simple Commission")),
         (2, "exchange_fee", _("Exchange Transaction Fee")),
         (5, "stt", _("Securities Transfer Tax")),
@@ -420,6 +426,42 @@ class Transaction(TimeStampedModel):
         (8, "vat", _("VAT")),
         (9, "ipl", _("Investor Protection Levy")),
     )
+
+    # Only applicable for TYPE_CHOICES.interest_pay
+    INTEREST_SUBTYPE_CHOICES = Choices(
+        # Implicit: Subtype 0 is for a regular interest payment - no need for subtype qualifier
+        (1, "interest_adj", _("Adjustment")),
+    )
+
+    # Only applicable for TYPE_CHOICES.deposit_share and TYPE_CHOICES.withdrawal_share
+    SHARE_SUBTYPE_CHOICES = Choices(
+        (0, "certificate", _("Certificate")),
+        (1, "dematerialized", _("Dematerialized")),
+    )
+
+    CORPORATE_ACTION_SUBTYPE_CHOICES = Choices(
+        (0, "security_dividend", _("Security Dividend")),
+        (1, "cash_dividend", _("Cash Dividend")),
+        (2, "capital_repayment", _("Capital Repayment")),
+        (3, "capitalisation_issue", _("Capitalisation Issue")),
+        (4, "minority_offer", _("Minority Offer")),
+        (5, "share_buy_back", _("Share Buy Back")),
+        (6, "odd_lot_offer", _("Odd Lot Offer")),
+        (7, "shares_for_cash", _("Specific Issue of Shares for Cash")),
+        (8, "rights_offer", _("Rights Offer")),
+        (9, "claw_back_offer", _("Claw Back Offer")),
+        (10, "dividend_reinvestment_plan", _("Dividend ReInvestment Plan")),
+        (11, "dividend_option", _("Dividend Option")),
+    )
+
+    SUBTYPE_COICES = {
+        TYPE_CHOICES.commission_pay: COMMISSION_SUBTYPE_CHOICES,
+        TYPE_CHOICES.commission_get: COMMISSION_SUBTYPE_CHOICES,
+        TYPE_CHOICES.interest_pay: INTEREST_SUBTYPE_CHOICES,
+        TYPE_CHOICES.deposit_share: SHARE_SUBTYPE_CHOICES,
+        TYPE_CHOICES.corporate_action: CORPORATE_ACTION_SUBTYPE_CHOICES,
+        TYPE_CHOICES.withdrawal_share: SHARE_SUBTYPE_CHOICES,
+    }
 
     account = models.ForeignKey(
         Account,
@@ -499,7 +541,6 @@ class Transaction(TimeStampedModel):
 
     subtype = models.SmallIntegerField(
         _("transaction subtype"),
-        choices=SUBTYPE_CHOICES,
         blank=True,
         null=True,
         help_text=_("The registry code for the transaction subtype processed."),
@@ -514,14 +555,28 @@ class Transaction(TimeStampedModel):
         help_text=_("The total value of the transaction."),
     )
 
-    def get_type_display(self):
-        if self.type in [
-            self.TYPE_CHOICES.commission_get,
-            self.TYPE_CHOICES.commission_pay,
+    def get_type_display(self) -> str:
+        return self.get_description(self.type, self.subtype)
+
+    @classmethod
+    def get_description(cls, type_: int, subtype: int) -> str:
+        if type_ in [
+            cls.TYPE_CHOICES.commission_pay,
+            cls.TYPE_CHOICES.commission_get,
+            cls.TYPE_CHOICES.corporate_action,
         ]:
-            return self.SUBTYPE_CHOICES[self.subtype]
-        else:
-            return self.TYPE_CHOICES[self.type]
+            # Only need to show subtype details
+            return cls.SUBTYPE_COICES[type_][subtype]
+
+        # Show type + subtype details (if available)
+        description = cls.TYPE_CHOICES[type_]
+        try:
+            description += f" ({cls.SUBTYPE_COICES[type_][subtype]})"
+        except KeyError:
+            # No subtype defined - ignore
+            pass
+
+        return description
 
     @classmethod
     def get_cash_balance_on_date(cls, account_id, at_date):

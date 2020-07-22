@@ -1,4 +1,4 @@
-{% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name side=order.get_side_display|lower symbol=order.security.symbol description=order.security.security_desc price=order.price|floatformat:"2"|intcomma quantity=order.quantity|floatformat|intcomma quantity_filled=order.quantity_filled|floatformat|intcomma %}Dear {{ client_name }},
+{% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.account.client.get_short_name side=order.get_side_display|lower symbol=order.security.symbol description=order.security.security_desc price=order.price|floatformat:"2"|intcomma quantity=order.quantity|floatformat|intcomma quantity_filled=order.quantity_filled|floatformat|intcomma %}Dear {{ client_name }},
 
 Your order to {{ side }} {{ quantity }} {{ symbol }} ({{ description }}) @ R {{ price }} has been completed.
 
