@@ -1054,14 +1054,14 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
     permission_classes = (IsAuthenticated,)
 
-    def _get_holdings_summary(self, account_id, start_date, end_date):
-        opening_balances = Position.get_opening_balances(account_id)
-
+    def _get_positions_summary(self, positions, start_date, end_date):
         securities_summary = {}
 
-        for security_id, opening_balance in opening_balances.items():
+        for position in positions:
             prices = (
-                MarketData.objects.filter(security_id=security_id, date__lte=end_date)
+                MarketData.objects.filter(
+                    security_id=position.security_id, date__lte=end_date
+                )
                 .order_by("-date")
                 .values_list("closing_price", flat=True)
             )
@@ -1073,13 +1073,8 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
 
-            opening_quantity = Position.get_balance_at_date(
-                account_id, security_id, start_date
-            )
-
-            closing_quantity = Position.get_balance_at_date(
-                account_id, security_id, end_date
-            )
+            opening_quantity = position.get_balance_at_date(start_date)
+            closing_quantity = position.get_balance_at_date(end_date)
 
             if opening_quantity == closing_quantity == Decimal(0.00):
                 # Don't show securities that have zero opening and closing balances in the summary.
@@ -1088,10 +1083,10 @@ class StatementAPIViewV2(APIView, ContextMixin):
             opening_price = utils.round_decimal(opening_price / 100)
             closing_price = utils.round_decimal(closing_price / 100)
 
-            securities_summary[security_id] = {
+            securities_summary[position.security_id] = {
                 "description": Security.objects.values_list(
                     "security_desc", flat=True
-                ).get(id=security_id),
+                ).get(id=position.security_id),
                 "opening_quantity": opening_quantity,
                 "opening_price": opening_price,
                 "opening_market_value": utils.round_decimal(
@@ -1120,7 +1115,9 @@ class StatementAPIViewV2(APIView, ContextMixin):
             .values("date", "symbol", "type", "subtype", "amount", "trade_id",)
         )
 
-        cash_transactions = all_transactions.filter(type__in=Transaction.CASH_TYPES)
+        cash_transactions = all_transactions.all().exclude(
+            type=Transaction.TYPE_CHOICES.trade
+        )
 
         balance = opening_balance
 
@@ -1148,16 +1145,22 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         return cash_transactions
 
-    def _get_security_transactions(self, account_id, start_date, end_date):
+    def _get_security_transactions(self, positions, start_date, end_date):
 
-        security_transactions = (
+        security_id_mappings = {
+            position.security_id: position for position in positions
+        }
+
+        positions_per_security = (
             Transaction.objects.filter(
-                account_id=account_id,
+                account_id=positions.first().account_id,
                 date__range=(start_date, end_date),
-                type__in=Transaction.POSITION_TYPES,
+                type=Transaction.TYPE_CHOICES.trade,
             )
             .order_by("symbol", "date")
-            .values("date", "symbol", "type", "price", "quantity", "amount")
+            .values(
+                "date", "security_id", "symbol", "type", "price", "quantity", "amount"
+            )
         )
 
         transactions_per_security = {}
@@ -1165,7 +1168,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
         current_transactions = []
         balance = Decimal(0.00)
 
-        for transaction in security_transactions:
+        for transaction in positions_per_security:
             if current_symbol != transaction["symbol"]:
                 # Starting processing of a new security
 
@@ -1176,23 +1179,16 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
                 current_symbol = transaction["symbol"]
 
-                security_id = Security.objects.values_list("id", flat=True).get(
-                    symbol=transaction["symbol"]
-                )
+                balance = security_id_mappings[
+                    transaction["security_id"]
+                ].get_balance_at_date(start_date)
 
-                balance = Position.get_balance_at_date(
-                    account_id, security_id, start_date
-                )
+            description = "Purchase" if transaction["amount"] < 0 else "Sale"
 
-            if transaction["type"] == Transaction.TYPE_CHOICES.trade:
-                description = "Purchase" if transaction["amount"] < 0 else "Sale"
-            else:
-                description = Transaction.TYPE_CHOICES[transaction["type"]]
-
-            balance += transaction["amount"]
+            balance += transaction["quantity"]
             transaction["balance"] = balance
             transaction["description"] = description
-            transaction["value"] = transaction["amount"]
+            transaction["value"] = abs(transaction["amount"])
 
             current_transactions.append(transaction)
 
@@ -1216,23 +1212,19 @@ class StatementAPIViewV2(APIView, ContextMixin):
         else:
             client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_cash_balance_on_date(
-            client.account_id, start_date
-        ) or Decimal(0.00)
+        opening_balance = client.account.get_balance_at_date(start_date)
+        closing_balance = client.account.get_balance_at_date(end_date)
 
-        closing_balance = Transaction.get_cash_balance_on_date(
-            client.account_id, end_date
-        ) or Decimal(0.00)
+        positions = Position.objects.filter(account_id=client.account_id)
 
-        holdings_summary = self._get_holdings_summary(
-            client.account_id, start_date, end_date
-        )
+        holdings_summary = self._get_positions_summary(positions, start_date, end_date)
+
         cash_transactions = self._get_cash_transactions(
             client.account_id, start_date, end_date, opening_balance=opening_balance
         )
 
         security_transactions = self._get_security_transactions(
-            client.account_id, start_date, end_date
+            positions, start_date, end_date
         )
 
         self.extra_context = {
