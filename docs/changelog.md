@@ -27,6 +27,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
 - Also invoke new `get_accounts` task when refreshing a Client's account or portfolio details via the backend (Fixes [#255](https://github.com/pallidus-fintech/sharekiosk_backend/issues/255))
 - Implement workaround for flaky Dramatiq pipeline execution (Fixes [#260](https://github.com/pallidus-fintech/sharekiosk_backend/issues/260))
+- Fix generation of client statements based on new data models. (Fixes [#262](https://github.com/pallidus-fintech/sharekiosk_backend/issues/262))
 
 ## v1.16.0 (2020-03-26)
 

@@ -9,7 +9,6 @@ from model_utils.models import TimeStampedModel
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.validators import isdigit
-from sharekiosk_backend.market.models import Security
 
 
 class Account(TimeStampedModel):
@@ -86,18 +85,16 @@ class Account(TimeStampedModel):
             - self._get_recently_inactive_buys_quantity_cash()
         )
 
-    @property
-    def opening_balance(self):
-        """
-        WORKAROUND: Use the Account and current Transaction log to calculate the opening cash balances for this account
+    def get_balance_at_date(self, date):
+        transactions_for_period = Transaction.objects.filter(
+            account_id=self.id, date__gte=date
+        ).exclude(type=Transaction.TYPE_CHOICES.trade).aggregate(models.Sum("amount"))[
+            "amount__sum"
+        ] or Decimal(
+            0.00
+        )
 
-        :return: a dictionary of Security IDs and their corresponding opening balances.
-        """
-        total_cash_transactions = Transaction.objects.filter(
-            account_id=self.id, type__in=Transaction.CASH_TYPES
-        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
-
-        return abs(self.balance - total_cash_transactions)
+        return abs(self.balance - transactions_for_period)
 
     def _get_locked_cash_unsynced_buys(self):
         """
@@ -276,29 +273,17 @@ class Position(TimeStampedModel):
             - self._get_recently_inactive_sells_quantity_shares()
         )
 
-    @property
-    def opening_balance(self):
-        """
-        WORKAROUND: Use current Positions and Transaction log to calculate the opening balance.
+    def get_balance_at_date(self, date):
+        transactions_for_period = Transaction.objects.filter(
+            account_id=self.account_id,
+            security_id=self.security_id,
+            date__gte=date,
+            type=Transaction.TYPE_CHOICES.trade,
+        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
-        :return: The opening balance for this position.
-        """
-        total_traded = (
-            Transaction.objects.filter(
-                account_id=self.account_id, security_id=self.security_id
-            )
-            .exclude(type__in=Transaction.CASH_TYPES)
-            .aggregate(quantity=Sum("quantity"))["quantity__sum"]
-        ) or Decimal(0.00)
-
-        return abs(self.balance - total_traded)
-
-    def get_balance_at_date(self, security_id, date):
-        traded_to_date = Transaction.get_trade_quantities_to_date(
-            self.account_id, date
-        ).get(security_id, Decimal(0.00))
-
-        return utils.round_decimal(self.opening_balance + traded_to_date, decimals=0)
+        return utils.round_decimal(
+            abs(self.balance - transactions_for_period), decimals=0
+        )
 
     def _get_locked_shares_unsynced_sells(self):
         """
@@ -390,32 +375,6 @@ class Transaction(TimeStampedModel):
         (26, "withdrawal_share", _("Withdrawal Share")),
         (27, "fee_adjustment", _("Fee Adjustment")),
     )
-
-    CASH_TYPES = [
-        TYPE_CHOICES.deposit,
-        TYPE_CHOICES.withdrawal,
-        TYPE_CHOICES.trade,
-        TYPE_CHOICES.commission_pay,
-        TYPE_CHOICES.fee_pay,
-        TYPE_CHOICES.cash_transfer,
-        TYPE_CHOICES.interest_pay,
-        TYPE_CHOICES.insurance,
-        TYPE_CHOICES.periodic_funding,
-        TYPE_CHOICES.referral_income,
-    ]
-
-    POSITION_TYPES = [
-        TYPE_CHOICES.trade,
-        TYPE_CHOICES.margin_call,
-        TYPE_CHOICES.eod,
-        TYPE_CHOICES.affiliate,
-        TYPE_CHOICES.liquidation_phase,
-        TYPE_CHOICES.corporate_action,
-        TYPE_CHOICES.share_transfer,
-        TYPE_CHOICES.certificate_transfer,
-        TYPE_CHOICES.share_materialization,
-        TYPE_CHOICES.share_de_materialization,
-    ]
 
     # Only applicable for TYPE_CHOICES.commission_pay and TYPE_CHOICES.commission_get
     COMMISSION_SUBTYPE_CHOICES = Choices(
@@ -577,36 +536,6 @@ class Transaction(TimeStampedModel):
             pass
 
         return description
-
-    @classmethod
-    def get_cash_balance_on_date(cls, account_id, at_date):
-        account = Account.objects.get(account_id)
-
-        transactions_to_date = cls.objects.filter(
-            account_id=account_id, type__in=cls.CASH_TYPES, date__lte=at_date,
-        ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal(0.00)
-
-        return account.opening_balance + transactions_to_date
-
-    @classmethod
-    def get_trade_quantities_to_date(cls, account_id, date):
-
-        traded_to_date = (
-            cls.objects.filter(account_id=account_id, date__lt=date)
-            .values("symbol")
-            .exclude(symbol="")
-            .annotate(quantity=Sum("quantity"))
-        )
-
-        # Convert keys to security IDs
-        traded_to_date = {
-            Security.objects.values_list("id", flat=True).get(
-                symbol=transaction["symbol"]
-            ): transaction["quantity"]
-            for transaction in traded_to_date
-        }
-
-        return traded_to_date
 
     class Meta:
         verbose_name = _("transaction")
