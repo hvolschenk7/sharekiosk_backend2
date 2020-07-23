@@ -632,6 +632,17 @@ class ClientSerializerMixin:
         # Doing update - pull the current instance field values into form as well. This simulates
         # HTML form submission behaviour, where the entire form will always be filled in.
         validated_data = rec_merge(self.to_internal_value(self.data), validated_data)
+
+        # WORKAROUND: Django memoizes `self.data` (via `self._data`) when it is first called. Since we are doing an
+        # update, and we want users to be able to get access to and work with the UPDATED data, we forcibly clear the
+        # memoized attribute so that it will be re-calculated on the next access.
+        #
+        # See: https://github.com/pallidus-fintech/sharekiosk_backend/pull/258 for details.
+        try:
+            del self._data
+        except AttributeError:
+            pass
+
         return self._submit_form(validated_data, instance=instance)
 
     def _prune_juristic_person_type_fields(self, unselected_types):
