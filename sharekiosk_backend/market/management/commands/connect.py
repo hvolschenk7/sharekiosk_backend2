@@ -52,15 +52,15 @@ class Command(BaseCommand):
         await pipeline.stop()
 
     def _capture_exception(self, e):
-
-        try:
-            from sentry_sdk import capture_exception
-
-            capture_exception(e)
-
-        except ModuleNotFoundError:
-            # Sentry not available - skip
-            pass
+        return
+        # try:
+        #     from sentry_sdk import capture_exception
+        #
+        #     capture_exception(e)
+        #
+        # except ModuleNotFoundError:
+        #     # Sentry not available - skip
+        #     pass
 
     def handle(self, *args, **options):
         asyncio.run(self.run_pipeline(**options))
