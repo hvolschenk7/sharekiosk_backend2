@@ -23,7 +23,6 @@ from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
-from dramatiq import pipeline
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
@@ -1577,27 +1576,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         from sharekiosk_backend.registry import tasks as registry_tasks
 
         broker = db_connection.tenant
-        actor_kwargs = {
-            "broker_ids": [broker.registry_id],
-            "account_ids": [self.account_id],
-        }
 
-        # Chain actors together, running them in a predictable sequence.
-        pipe = pipeline(
-            [
-                registry_tasks.get_accounts.message_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-                registry_tasks.get_positions.send_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-                registry_tasks.get_transactions.message_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-            ]
+        registry_tasks.get_registry_records.send_with_options(
+            kwargs={
+                "broker_ids": [broker.registry_id],
+                "account_ids": [self.account_id],
+            }
         )
-
-        pipe.run(delay=utils.delay_to_market_hours())
 
     def _initialize_account(self):
         from ..registry.models import Account

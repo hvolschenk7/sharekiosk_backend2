@@ -1055,3 +1055,28 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
             f"Processing of cash instruction '{instruction}' failed: "
             f"{results['message']}. Instruction ID #: {instruction_id}."
         )
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_registry_records(*args, **kwargs):
+    # WORKAROUND: For some reason Dramatiq's pipeline features do not seem to work if the pipeline is run from
+    # (a) another actor or (b) an APScheduler job.
+    #
+    # This actor is just a wrapper that runs the other actors sequentially instead :(
+    # See: https://dramatiq.io/cookbook.html#pipelines
+    #
+    # Chain actors together, running them in a predictable sequence.
+    # pipe = pipeline(
+    #     [
+    #         registry_tasks.get_accounts.message_with_options(pipe_ignore=True),
+    #         registry_tasks.get_positions.message_with_options(pipe_ignore=True),
+    #         registry_tasks.get_transactions.message_with_options(pipe_ignore=True),
+    #     ]
+    # )
+    #
+    # pipe.run()
+
+    get_accounts(*args, **kwargs)
+    get_positions(*args, **kwargs)
+    get_transactions(*args, **kwargs)
