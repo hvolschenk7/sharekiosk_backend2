@@ -1320,8 +1320,7 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
                 # Staff user is not authorised
                 self.permission_denied(request)
 
-            if self.order.client_id != self.client.id:
-
+            if self.order.account.client.id != self.client.id:
                 raise SuspiciousOperation(
                     f"{self.client} is requesting a broker note for order ID {self.order.id} "
                     f"without the proper authorization!"
