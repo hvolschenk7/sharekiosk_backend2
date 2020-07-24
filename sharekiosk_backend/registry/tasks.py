@@ -498,32 +498,52 @@ def _do_recons(broker_id):
     with Broker.objects.get(registry_id=broker_id):
 
         # Find all unmatched CashInstructions that have been processed by registry
-        unreconciled_ids = set(
-            CashInstruction.objects.values_list("registry_id", flat=True).filter(
+        unreconciled_instructions = {
+            instruction.pop("id"): instruction
+            for instruction in CashInstruction.objects.values(
+                "id", "account_id", "registry_id", "type", "reference"
+            ).filter(
                 Q(status=CashInstruction.STATUS_CHOICES.processed)
                 & (Q(transaction_id=None) | Q(transaction_id=""))
             )
-        )
-
-        # Find the corresponding Transaction entry for each unreconciled CashInstruction
-        unreconciled_trans_info = {
-            trade_id: id_
-            for id_, trade_id in Transaction.objects.values_list(
-                "id", "trade_id"
-            ).filter(trade_id__in=unreconciled_ids)
         }
 
+        account_ids = {
+            instruction["account_id"]
+            for instruction in unreconciled_instructions.values()
+        }
+        # All deposit / withdrawal Transactions for the affected accounts
+        transactions = Transaction.objects.filter(
+            account_id__in=account_ids,
+            type__in=[
+                CashInstruction.TYPE_CHOICES.deposit,
+                CashInstruction.TYPE_CHOICES.withdraw,
+            ],
+        )
+
         # Update CashInstructions
-        for trade_id, id_ in unreconciled_trans_info.items():
-            # Acquire lock for update
+        for id_, instruction in {**unreconciled_instructions}.items():
+            try:
+                transaction = transactions.get(
+                    account_id=instruction["account_id"],
+                    trade_id=instruction["registry_id"],
+                    type=instruction["type"],
+                )
+            except Transaction.DoesNotExist:
+                # No transaction for this cash instruction - skipp
+                continue
+
             with transaction.atomic():
+                # Acquire lock for update
                 unreconciled = CashInstruction.objects.select_for_update(
                     of=("self",)
-                ).get(registry_id=trade_id)
+                ).get(id=id_)
 
                 unreconciled.status = CashInstruction.STATUS_CHOICES.reconciled
-                unreconciled.status_message = f"Reconciled with Transaction ID {id_}"
-                unreconciled.transaction_id = id_
+                unreconciled.status_message = (
+                    f"Reconciled with Transaction ID {transaction.id}"
+                )
+                unreconciled.transaction_id = transaction.id
 
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
@@ -531,24 +551,24 @@ def _do_recons(broker_id):
                 )
 
                 num_reconciled += 1
-                unreconciled_ids.remove(trade_id)
+                del unreconciled_instructions[id_]
 
         if num_reconciled:
             logger.info(
                 f"Reconciled {num_reconciled} cash instructions against the transaction log."
             )
 
-        if unreconciled_ids:
+        if unreconciled_instructions:
             # Whatever un-reconciled CashInstructions remain are either still waiting to be processed by the registry,
             # or have been rejected.
-            _check_rejections(unreconciled_ids)
+            _check_rejections(unreconciled_instructions)
 
 
-def _check_rejections(registry_ids):
+def _check_rejections(unreconciled: Mapping):
     from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
 
     logger.info(
-        f"Checking for registry rejections for {len(registry_ids)} cash instructions..."
+        f"Checking for registry rejections for {len(unreconciled)} cash instructions..."
     )
 
     # OPTIMIZATION: We look up the 'rejected' status mapping from the serializer so that we can filter
@@ -577,8 +597,10 @@ def _check_rejections(registry_ids):
 
             # Filter to retain only the 'rejected' cash instruction results
             for result in results["data"]:
+
                 if result["status"] == rejected_status:
-                    rejected[result["items"][0]["id"]] = result
+                    rejected[result["items"][0]["broker_reference_id"]] = result
+
                 elif result["is_removed"]:
                     # The 4AX registry also has the ability to manually remove an instruction without it being rejected.
                     # We treat this as a rejection as well and add some helpful text to provide additional context.
@@ -586,34 +608,41 @@ def _check_rejections(registry_ids):
                         result[
                             "reject_text"
                         ] = "The registry remove this instruction manually."
-                    rejected[result["items"][0]["id"]] = result
+
+                    rejected[result["items"][0]["broker_reference_id"]] = result
 
     num_rejected = 0
     # Process all rejections that have been found
-    for unreconciled_id in [id_ for id_ in registry_ids if id_ in rejected.keys()]:
+    for id_, instruction in unreconciled.items():
+
+        try:
+            rejected_instruction = rejected[instruction["reference"]]
+        except KeyError:
+            # Not a rejected instruction - ignore
+            continue
+
         reject_ts = datetime.datetime.strptime(
-            f"{rejected[unreconciled_id]['update_ts']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+            f"{rejected_instruction['update_ts']}", "%Y-%m-%dT%H:%M:%S.%fZ"
         )
 
         with transaction.atomic():
             instruction = CashInstruction.objects.select_for_update(of=("self",)).get(
-                registry_id=unreconciled_id
+                id=id_
             )
 
             instruction.status = CashInstruction.STATUS_CHOICES.rejected
             instruction.status_message = (
                 f"Rejected by registry at {reject_ts:%H:%M:%S} "
-                f"on {reject_ts:%Y-%m-%d} - ({rejected[unreconciled_id]['reject_reason']}) "
-                f"{rejected[unreconciled_id]['reject_text']}"
+                f"on {reject_ts:%Y-%m-%d} - ({rejected_instruction['reject_reason']}) "
+                f"{rejected_instruction['reject_text']}"
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["registry_id", "status", "status_message"])
-
+            instruction.save(update_fields=["status", "status_message"])
             num_rejected += 1
 
     if num_rejected:
-        logger.info(f"{num_rejected} cash instructions have been rejected!")
+        logger.info(f"{num_rejected} cashinstructions have been rejected!")
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes

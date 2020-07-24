@@ -534,8 +534,13 @@ class TestsCreateClientAPIViewV2:
 
             # Comparing the entire object is much trickier due to the nested nature of it
             # So I've just compared several key fields
-            assert result_data["user"]["username"] == serializer_data["user"]["username"]
-            assert result_data["juristic_person"]["type"] == serializer_data["juristic_person"]["type"]
+            assert (
+                result_data["user"]["username"] == serializer_data["user"]["username"]
+            )
+            assert (
+                result_data["juristic_person"]["type"]
+                == serializer_data["juristic_person"]["type"]
+            )
             assert result_data["broker"] == serializer_data["broker"]
 
 

@@ -47,6 +47,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
     search_fields = (
         "account__id",
         "account__client__id",
+        "reference",
     )
     list_filter = ("type", "status", "created", "modified")
 
