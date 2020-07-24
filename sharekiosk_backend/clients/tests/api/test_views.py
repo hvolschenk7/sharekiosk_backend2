@@ -27,6 +27,8 @@ from ...models import (
     Individual,
     CashInstruction,
     MarketOrder,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
 )
 from ..factories import (
     IndividualClientFactory,
@@ -1009,6 +1011,14 @@ class TestRetrieveUpdateUserClientAPIViews:
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            factory_params[
+                "juristic_person_company__registration_number"
+            ] = "123/456/78/9"
+
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            factory_params["juristic_person_trust__trust_number"] = "987/654/32/1"
+
         client = client_factories.create(**factory_params)
 
         request = api_rf.get(f"/api/v2/user/")
@@ -1018,10 +1028,23 @@ class TestRetrieveUpdateUserClientAPIViews:
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert (
-            result["data"]["juristic_person"]["identifier"]
-            == client.juristic_person.identifier
-        )
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            assert (
+                result["data"]["juristic_person"]["identifier"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            assert (
+                result["data"]["juristic_person"]["registration_number"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            assert (
+                result["data"]["juristic_person"]["trust_number"]
+                == client.juristic_person.identifier
+            )
 
 
 class TestRetrieveGoodTillDateChoicesV2:
