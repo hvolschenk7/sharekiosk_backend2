@@ -2506,7 +2506,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         data = super().get_field_defaults_from_fieldmap(fieldmap)
 
         # Convert 'account' to 'account_id'
-        data["account_id"] = data.pop("account")
+        data["account_id"] = fieldmap.Account
 
         return data
 
