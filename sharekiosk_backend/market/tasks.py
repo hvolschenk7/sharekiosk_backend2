@@ -44,6 +44,7 @@ from sharekiosk_backend.market.wtfix.message.data import (
     market_data_request_message_factory,
 )
 from sharekiosk_backend.market.wtfix.protocol import argo
+from sharekiosk_backend.registry.models import Account
 
 logger = logging.getLogger(__name__)
 
@@ -653,6 +654,20 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
             )
 
 
+def validate_client_id_from_message(message):
+    account_id = str(message.Account)
+    try:
+        client_id = Account.objects.values_list("client_id", flat=True).get(
+            id=account_id
+        )
+    except Account.DoesNotExist:
+        raise ValidationError(
+            f"No client record found for broker account ID '{account_id}'."
+        )
+
+    return client_id
+
+
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_execution_report_messages(redis_queue_key, connection_name):
@@ -678,6 +693,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                     try:
                         security_id = str(message.SecurityID)
+                        client_id = validate_client_id_from_message(message)
                     except (TagNotFound, ValidationError) as e:
                         # Problem with client or security ID, abort processing of execution report without retrying.
                         if os.getenv("DJANGO_SETTINGS_MODULE") == (
@@ -710,7 +726,9 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                         if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
                             # Save 'cleared' execution reports and associated fees
-                            _update_execution_report(message, order_id, security_id)
+                            _update_execution_report(
+                                message, order_id, client_id, security_id
+                            )
 
                         # Update market order from execution report.
                         _update_market_order(message, order_id, security_id)
@@ -945,12 +963,13 @@ def _create_historical_market_order(message, security_id):
     return MarketOrder.objects.create(**order_details)
 
 
-def _update_execution_report(message, order_id, security_id):
+def _update_execution_report(message, order_id, client_id, security_id):
     """
     Update the execution report information.
 
     :param message: An Execution Report (MsgType=8) FIX message
     :param order_id: The MarketOrder that this report relates to.
+    :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
@@ -961,6 +980,7 @@ def _update_execution_report(message, order_id, security_id):
     with Broker.objects.all().first():
         defaults = {
             "client_order_id": order_id,
+            "client_id": client_id,
             "security_id": security_id,
             "price": 0,  # Default to 0.
         }
