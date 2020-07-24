@@ -2495,6 +2495,21 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
         return fix_msg
 
+    @classmethod
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
+        """
+        Extract custom fields and repeating groups.
+
+        :param fieldmap: An Execution Report (MsgType=8) message.
+        :return: A dictionary of fields for this market order with values set from message.
+        """
+        data = super().get_field_defaults_from_fieldmap(fieldmap)
+
+        # Convert 'account' to 'account_id'
+        data["account_id"] = data.pop("account")
+
+        return data
+
     # TODO: Remove this method if we fail to obtain version 5 of the Argo spec for tag 10037.
     def update_from_history(self, serialized_history):
 
