@@ -284,7 +284,7 @@ class CreateClientAPIViewV2(GenericAPIView):
             return JsonResultResponse(
                 True,
                 _("New client account registered successfully!"),
-                [self.serializer.flat_data],
+                [self.serializer.data],
             )
         except ValidationError as e:
             return JsonResultResponse(
