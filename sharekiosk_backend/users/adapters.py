@@ -1,6 +1,7 @@
+import logging
+import os
 from typing import Any
 
-import redis
 import json
 import base64
 import uuid
@@ -16,6 +17,9 @@ from django.template.loader import render_to_string
 
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.users import tasks as user_tasks
+
+
+logger = logging.getLogger(__name__)
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -93,13 +97,26 @@ class AccountAdapter(DefaultAccountAdapter):
             email_template = "account/email/email_confirmation_signup"
         else:
             email_template = "account/email/email_confirmation"
+
         self.send_mail(email_template, emailconfirmation.email_address.email, ctx)
 
     def send_mail(self, template_prefix, email, context, attachments=[]):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        redis_ = redis.Redis.from_url(settings.REDIS_URL)
+        # TODO: Remove this pre go-live filter
+        allowed_emails = [
+            "general@atrade.co.za",  # System admin
+            "john.cass77@gmail.com",  # John
+            "kyle@atrade.co.za",  # Kyle
+            "vanessa@atrade.co.za",  # Vanessa
+            "jason@verbatic.io‬",  # Jason
+        ]
+
+        is_test = os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.test"
+        if not is_test and email not in allowed_emails:
+            logger.warning(f"Pre go-live: ignoring email message to {email}.")
+            return
 
         email_definition = self.render_mail(template_prefix, email, context)
 
@@ -109,8 +126,8 @@ class AccountAdapter(DefaultAccountAdapter):
         )
         id_ = uuid.uuid4()
         # Save to redis
-        key = f"{template_prefix}-{email}-{id_}"
-        redis_.set(key, json.dumps(email_definition))
+        key = f"sharekiosk-email:{template_prefix}:{email}:{id_}"
+        settings.REDIS_TASK_QUEUE.set(key, json.dumps(email_definition))
 
         # Queue task
         user_tasks.send_mail.send_with_options(args=(key,))

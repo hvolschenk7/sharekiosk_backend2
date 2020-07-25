@@ -16,7 +16,7 @@ class TestBalanceAPIViewV1:
 
     def test_get_authorized_view(self, rf, admin_user, balance_sample):
         with mock.patch(
-            "sharekiosk_backend.clickatell.api.views.coreapi.Client.action",
+            "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             autospec=True,
             return_value=balance_sample,
         ):
@@ -28,7 +28,7 @@ class TestBalanceAPIViewV1:
 
     def test_get(self, rf, logged_in_user, balance_sample):
         with mock.patch(
-            "sharekiosk_backend.clickatell.api.views.coreapi.Client.action",
+            "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             autospec=True,
             return_value=balance_sample,
         ):
@@ -38,7 +38,7 @@ class TestBalanceAPIViewV1:
             response = BalanceAPIViewV1.as_view()(request)
             assert (
                 b"83.67873" in response.content
-            )  # Confirm account balance forms part of reponse.
+            )  # Confirm account balance forms part of response.
 
 
 class TestOTPAPIViewV1:
@@ -51,7 +51,7 @@ class TestOTPAPIViewV1:
 
     def test_get_authorized_view(self, rf, logged_in_user, messages_sample):
         with mock.patch(
-            "sharekiosk_backend.clickatell.api.views.coreapi.Client.action",
+            "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             autospec=True,
             return_value=messages_sample,
         ):
@@ -65,7 +65,7 @@ class TestOTPAPIViewV1:
 
     def test_get_404(self, rf, admin_user, messages_sample):
         with mock.patch(
-            "sharekiosk_backend.clickatell.api.views.coreapi.Client.action",
+            "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             return_value=messages_sample,
         ):
             request = rf.get(f"/clickatell/api/v1/otp/")
@@ -76,7 +76,7 @@ class TestOTPAPIViewV1:
 
     def test_get(self, rf, admin_user, messages_sample):
         with mock.patch(
-            "sharekiosk_backend.clickatell.api.views.coreapi.Client.action",
+            "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             autospec=True,
             return_value=messages_sample,
         ):

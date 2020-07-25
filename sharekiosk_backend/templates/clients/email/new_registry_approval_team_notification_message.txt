@@ -1,0 +1,12 @@
+{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ user_name }},
+
+The registry has just approved the account for {{ client_name }}.
+
+Please finalize the FICA approval process so that our client can start to trade their account as soon as possible.
+
+The account can be accessed on the {{ broker_name }} backend via this link: <a href="{{ client_detail_url }}">{{ client_uuid }}</a>
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

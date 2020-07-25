@@ -1,4 +1,4 @@
-{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma %}Dear {{ client_name }},
+{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.account.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma %}Dear {{ client_name }},
 
 This email serves to confirm that we have received the following order for your {{ broker_name }} account:
 

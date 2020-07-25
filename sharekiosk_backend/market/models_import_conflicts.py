@@ -11,11 +11,11 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
 from sharekiosk_backend.core.models import AuditedModel
 from sharekiosk_backend.core.wtfix import fields
-from sharekiosk_backend.market.models import Security, FIXOrderMixin
+from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend.market.queries import ExecutionReportQueryset
 
 
-class ExecutionReport(FIXOrderMixin, AuditedModel):
+class ExecutionReport(FIXOrderBase, AuditedModel):
 
     EXEC_TYPE_CHOICES = Choices(
         ("0", "new", _("New")),

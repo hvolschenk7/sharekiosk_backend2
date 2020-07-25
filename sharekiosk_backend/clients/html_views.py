@@ -12,24 +12,26 @@ from sharekiosk_backend.core.html_views import HTMLTableView
 
 class CashInstructionTable(tables.Table):
     name = columns.Column(
-        verbose_name=_("Name"),
-        accessor=A("client"),
+        verbose_name=_("Client"),
+        accessor=A("account__client"),
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
-        linkify=("clients:cash_instruction_client_list", [A("client.uuid")]),
+        linkify=("clients:cash_instruction_client_list", [A("account__client__uuid")]),
     )
+
+    reference = columns.Column(verbose_name=_("Ref #"), accessor="reference")
 
     status_message = columns.Column(
         verbose_name=_("Message"), accessor="status_message"
     )
 
-    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
+    created_by = columns.Column(linkify=("users:detail", [A("created_by__uuid")]))
 
     modified = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -54,6 +56,7 @@ class CashInstructionTable(tables.Table):
             "status",
             "amount",
             "status_message",
+            "reference",
             "created_by",
             "modified",
             "approve",
@@ -83,7 +86,7 @@ class CashInstructionTable(tables.Table):
 
     def render_status(self, value):
         return format_html(
-            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} '"
             f"data-toggle='tooltip'></span>{{}}</span>",
             value,
         )
@@ -111,8 +114,8 @@ class CashInstructionHTMLTableView(HTMLTableView):
         kwargs = self.get_filterset_kwargs(filterset_class)
 
         filterset = filterset_class(**kwargs)
-        filterset.filters["client_uuid"].to_field_name = "id"
-        filterset.filters["client_uuid"].field_name = "client_id"
+        filterset.filters["client_uuid"].to_field_name = "account__client_id"
+        filterset.filters["client_uuid"].field_name = "account__client_id"
 
         return filterset
 
@@ -126,20 +129,20 @@ class MarketOrderTable(tables.Table):
         verbose_name=_("Name"),
         accessor=A("client"),
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
-        linkify=("clients:market_order_client_list", [A("client.uuid")]),
+        linkify=("clients:market_order_client_list", [A("client__uuid")]),
     )
 
     security = columns.Column(
         verbose_name=_("Security"),
-        accessor=A("security.name"),
-        order_by=A("security.name"),
+        accessor=A("security__name"),
+        order_by=A("security__name"),
     )
 
     quantity_filled = columns.Column(verbose_name=_("Filled"))
@@ -152,7 +155,7 @@ class MarketOrderTable(tables.Table):
 
     status_text = columns.Column(verbose_name=_("Message"), accessor="status_text")
 
-    created_by = columns.Column(linkify=("users:detail", [A("created_by.uuid")]))
+    created_by = columns.Column(linkify=("users:detail", [A("created_by__uuid")]))
 
     transact_time = columns.DateColumn(format="D, N j, Y, G:i")
 
@@ -217,7 +220,7 @@ class MarketOrderTable(tables.Table):
 
     def render_status(self, value):
         return format_html(
-            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} "
+            f"<span class='text-nowrap'><span class='mr-1 align-baseline icon {self._get_status_css_mapping(value)} '"
             f"data-toggle='tooltip'></span>{{}}</span>",
             value,
         )

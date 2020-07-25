@@ -35,7 +35,7 @@ def mute_rate_limit_exceeded(event, hint):
 sentry_sdk.init(
     dsn=SENTRY_DSN,
     integrations=[sentry_logging, RedisIntegration(), DramatiqIntegration()],
-    environment="staging",
+    environment="new-staging",
     send_default_pii=True,
     before_send=mute_rate_limit_exceeded,
 )

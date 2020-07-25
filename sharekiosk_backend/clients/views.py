@@ -34,7 +34,6 @@ from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
 from django.utils.translation import ugettext_lazy as _
 
-from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
@@ -44,8 +43,8 @@ from sharekiosk_backend.clients.filters import (
 from sharekiosk_backend.clients.html_views import CashInstructionTable, MarketOrderTable
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
-from sharekiosk_backend.registry.html_views import HoldingsTable
-from sharekiosk_backend.registry.models import Holdings
+from sharekiosk_backend.registry.html_views import PositionTable
+from sharekiosk_backend.registry.models import Account
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
     Client,
@@ -141,6 +140,7 @@ class CashInstructionClientTable(CashInstructionTable):
             "status",
             "amount",
             "status_message",
+            "reference",
             "created_by",
             "modified",
             "approve",
@@ -170,7 +170,9 @@ class CashInstructionClientListView(
 
     def get_queryset(self):
         self.client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-        self.queryset = CashInstruction.objects.filter(client=self.client)
+        self.queryset = CashInstruction.objects.filter(
+            account_id=self.client.account_id
+        )
 
         return super().get_queryset()
 
@@ -178,7 +180,7 @@ class CashInstructionClientListView(
 
         context = {
             "object": self.client,
-            "last_sync": Holdings.get_last_synced(self.client.account_id),
+            "last_sync": self.client.account.modified,
         }
         return super().get_context_data(**context)
 
@@ -219,14 +221,14 @@ class CashInstructionCreateView(
 
         if self.request.method.lower() in ("post", "put"):
             client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
-            if not client.is_broker_linked:
+            if not client.is_registry_approved:
                 # UI only allows loading cash instructions for broker-linked clients - something suspicious here...
                 raise SuspiciousOperation(
                     f"Cannot load cash instruction: client '{client}' has not been broker linked yet."
                 )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({"client": str(client.id)})
+            kwargs["data"].update({"account": client.account_id})
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -237,7 +239,7 @@ class CashInstructionCreateView(
 
         context["object"] = client
         context["helper"] = helper
-        context["last_sync"] = Holdings.get_last_synced(client.account_id)
+        context["last_sync"] = client.account.modified
 
         return context
 
@@ -331,26 +333,11 @@ class CashInstructionUpdateView(
         self.instruction.status_message = message
         self.instruction.save()
 
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
-            schema_name=connection.schema_name
-        )
+        broker = connection.tenant
 
-        # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_cash_instruction that
-        # follows
         registry_tasks.submit_cash_instruction.send_with_options(
-            args=(
-                self.instruction.id,
-                broker_registry_id,
-                self.request.user.broker_rep_id.registry_id,
-            ),
-            delay=delay,
+            args=(self.instruction.id, broker.registry_id,), delay=delay,
         )
-
-        # registry_tasks.submit_cash_instruction(
-        #     self.instruction.id,
-        #     broker.registry_id,
-        #     self.request.user.broker_rep_id.registry_id,
-        # )
 
         return message
 
@@ -362,8 +349,9 @@ class ClientTable(tables.Table):
     class Meta:
         model = Client
         fields = (
-            "account_id",
             "name",
+            "client_id",
+            "account__id",
             "identifier",
             "phone",
             "email",
@@ -373,49 +361,54 @@ class ClientTable(tables.Table):
         sequence = fields
         attrs = {"class": "table text-nowrap"}
 
-    account_id = columns.Column(verbose_name="Account ID", accessor="account_id")
-
     name = columns.Column(
         verbose_name="Name",
         accessor="get_full_name",
         order_by=(
-            "juristic_person_individual.contact.first_name",
-            "juristic_person_individual.contact.last_name",
-            "juristic_person_company.contact.first_name",
-            "juristic_person_company.contact.last_name",
-            "juristic_person_trust.contact.first_name",
-            "juristic_person_trust.contact.last_name",
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
         ),
         linkify=("clients:detail", [A("uuid")]),
     )
 
+    client_id = columns.Column(verbose_name="Client", order_by=("client_id",))
+    account__id = columns.Column(
+        verbose_name="Account",
+        order_by=("accounts",),
+        linkify=("clients:cash_instruction_client_list", [A("uuid")]),
+    )
+
     identifier = columns.Column(
         verbose_name="ID",
-        accessor="juristic_person.identifier",
+        accessor="juristic_person__identifier",
         order_by=(
-            "juristic_person_individual.identifier",
-            "juristic_person_company.registration_number",
-            "juristic_person_trust.trust_number",
+            "juristic_person_individual__identifier",
+            "juristic_person_company__registration_number",
+            "juristic_person_trust__trust_number",
         ),
     )
 
     phone = columns.Column(
         verbose_name="Cell",
-        accessor="juristic_person.contact.cell_phone",
+        accessor="juristic_person__contact__cell_phone",
         order_by=(
-            "juristic_person_individual.contact.cell_phone",
-            "juristic_person_company.contact.cell_phone",
-            "juristic_person_trust.contact.cell_phone",
+            "juristic_person_individual__contact__cell_phone",
+            "juristic_person_company__contact__cell_phone",
+            "juristic_person_trust__contact__cell_phone",
         ),
     )
 
     email = columns.EmailColumn(
         verbose_name="Email",
-        accessor="juristic_person.contact.email_address",
+        accessor="juristic_person__contact__email_address",
         order_by=(
-            "juristic_person_individual.contact.email_address",
-            "juristic_person_company.contact.email_address",
-            "juristic_person_trust.contact.email_address",
+            "juristic_person_individual__contact__email_address",
+            "juristic_person_company__contact__email_address",
+            "juristic_person_trust__contact__email_address",
         ),
     )
 
@@ -438,7 +431,6 @@ class ClientListView(
         "juristic_person_company__registration_number",
         "juristic_person_trust__trust_number",
         "juristic_person_trust__name",
-        "account_id",
         "client_id",
     ]
 
@@ -455,6 +447,21 @@ class ClientListView(
         kwargs["client_types"] = _get_client_type_options()
         return super().get_context_data(**kwargs)
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        query = self.get_search_query()
+
+        if query:
+            # Also perform search on related Account IDs
+            client_ids = Account.objects.values_list("client_id", flat=True).filter(
+                id__icontains=query
+            )
+
+            if client_ids:
+                qs = qs | Client.objects.filter(id__in=client_ids).distinct()
+
+        return qs
+
 
 client_list_view = ClientListView.as_view()
 
@@ -465,7 +472,7 @@ class ClientAccountIDRedirectView(RedirectView):
     """
 
     def get_redirect_url(self, account_id, view_name, *args, **kwargs):
-        client = get_object_or_404(Client, account_id=account_id)
+        client = get_object_or_404(Account, id=account_id).client
 
         return reverse(f"clients:{view_name}", kwargs={"uuid": client.uuid})
 
@@ -501,12 +508,14 @@ class ClientAutoCompleteView(
     def get_queryset(self):
         qs = Client.objects.none()
         if self.q:
-            if self.q.isdigit():
-                # Should be an account ID number - try that first as query is a lot less expensive.
-                qs = Client.objects.filter(account_id__istartswith=self.q)
+            # Try searching by account_id first as the query is a lot less expensive.
+            client_ids = Account.objects.values_list("client_id", flat=True).filter(
+                id__istartswith=self.q
+            )
+            qs = Client.objects.filter(id__in=client_ids)
 
-                if len(qs) > 0:
-                    return qs
+            if len(qs) > 0:
+                return qs
 
             queries = [
                 Q(juristic_person_individual__contact__first_name__istartswith=self.q),
@@ -905,7 +914,7 @@ class MarketOrderListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateV
 market_order_list_view = MarketOrderListView.as_view()
 
 
-class HoldingsClientTable(HoldingsTable):
+class PositionClientTable(PositionTable):
     class Meta:
         template_name = "django_tables2/bootstrap4-responsive.html"
 
@@ -913,37 +922,37 @@ class HoldingsClientTable(HoldingsTable):
     modified = None
 
     @classmethod
-    def prep_client_table_data(cls, client_holdings):
+    def prep_client_table_data(cls, client_positions):
         data = []
 
-        for holdings in client_holdings:
+        for position in client_positions:
 
-            if holdings.broker_locked == Decimal(0.00):
+            if position.broker_locked == Decimal(0.00):
                 # No broker-locked shares: show registry status as is.
-                locked = utils.render_value(holdings.locked, decimals=0)
-                available = utils.render_value(holdings.available, decimals=0)
+                locked = utils.render_value(position.locked, decimals=0)
+                available = utils.render_value(position.available, decimals=0)
             else:
                 # Provide visual indication of shares that are locked on broker side.
                 locked = (
-                    f"{utils.render_value(holdings.broker_locked + holdings.locked, decimals=0)} "
-                    f"({utils.render_value(holdings.broker_locked, decimals=0)})"
+                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                    f"({utils.render_value(position.broker_locked, decimals=0)})"
                 )
 
                 available = (
-                    f"{utils.render_value(holdings.broker_available, decimals=0)} "
-                    f"({utils.render_value(holdings.broker_available - holdings.available, decimals=0)})"
+                    f"{utils.render_value(position.broker_available, decimals=0)} "
+                    f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
                 )
 
             data.append(
                 {
-                    "symbol": holdings.symbol,
-                    "balance": holdings.security_balance,
+                    "symbol": position.symbol,
+                    "balance": position.balance,
                     "locked": locked,
                     "available": available,
                 }
             )
 
-        return cls._sort_table_data(data)
+        return data
 
 
 class MarketOrderCreateView(
@@ -958,7 +967,7 @@ class MarketOrderCreateView(
 
     model = MarketOrder
     form_class = MarketOrderForm
-    table_class = HoldingsClientTable
+    table_class = PositionClientTable
 
     object = None
     object_list = None
@@ -996,25 +1005,25 @@ class MarketOrderCreateView(
 
             self.object = get_object_or_404(Client, uuid=self.kwargs["uuid"])
 
-            if not self.object.is_broker_linked:
+            if not self.object.is_registry_approved:
                 # UI only allows loading market orders for broker-linked clients - something suspicious here...
                 raise SuspiciousOperation(
                     f"Cannot create market order: client '{self.object}' has not been broker linked yet."
                 )
 
             kwargs["data"] = kwargs["data"].copy()  # Get mutable copy of data
-            kwargs["data"].update({"client": str(self.object.id)})
+            kwargs["data"].update({"account": self.object.account_id})
 
         return kwargs
 
     def get_queryset(self):
-        queryset = self.object.holdings
+        queryset = self.object.positions
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
     def get_table_data(self):
-        self.object_list = HoldingsClientTable.prep_client_table_data(
+        self.object_list = PositionClientTable.prep_client_table_data(
             self.get_queryset()
         )
 
@@ -1177,7 +1186,7 @@ class MarketOrderClientListView(
     client = None
 
     model = MarketOrder
-    tables = [HoldingsClientTable, MarketOrderClientTable]
+    tables = [PositionClientTable, MarketOrderClientTable]
     tables_data = None
     table_pagination = {"per_page": 10}
 
@@ -1188,24 +1197,24 @@ class MarketOrderClientListView(
 
         return super().get(request, *args, **kwargs)
 
-    def get_client_holdings_queryset(self):
-        queryset = self.client.holdings
+    def get_client_position_queryset(self):
+        queryset = self.client.positions
         self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
     def get_market_orders_queryset(self):
-        queryset = MarketOrder.objects.filter(client=self.client).order_by(
-            "-transact_time", "-created"
-        )
+        queryset = MarketOrder.objects.filter(
+            account_id=self.client.account_id
+        ).order_by("-transact_time", "-created")
 
         return queryset
 
     def get_tables_data(self):
 
         self.tables_data = [
-            HoldingsClientTable.prep_client_table_data(
-                self.get_client_holdings_queryset()
+            PositionClientTable.prep_client_table_data(
+                self.get_client_position_queryset()
             ),
             self.get_market_orders_queryset(),
         ]

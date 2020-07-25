@@ -40,7 +40,7 @@ class TestAuditedModel:
             "sharekiosk_backend.core.fields.get_current_authenticated_user",
             get_current_authenticated_user,
         )
-        client.account_id = "1234567890"
+        client.client_id = "1234567890"
         client.save()
 
         assert client.created_by == logged_in_user
@@ -83,41 +83,53 @@ class TestConnectionStatus:
             ):
                 ConnectionStatus._get_status("mock_ip", 80)
 
-    def test_update_or_create_does_not_exist(self):
+    def test_update_or_create_does_not_exist(self, request):
         with mock.patch(
             "sharekiosk_backend.core.models.utils.can_connect",
             return_value=(True, None),
         ):
-            assert len(ConnectionStatus.objects.all()) == 0
+            assert ConnectionStatus.objects.filter(host="mock_ip").exists() is False
 
             connection = ConnectionStatus.update_or_create("mock_ip", 80)
+            request.addfinalizer(connection.delete)
+
             assert connection.status == ConnectionStatus.STATUS_CHOICES.online
 
-    def test_update_or_create_refresh(self):
+    def test_update_or_create_refresh(self, request):
         with mock.patch(
             "sharekiosk_backend.core.models.utils.can_connect",
             return_value=(False, socket.timeout("timedout")),
         ):
-            ConnectionStatusFactory.create(
+            assert ConnectionStatus.objects.filter(host="mock_ip").exists() is False
+
+            connection = ConnectionStatusFactory.create(
                 host="mock_ip", port=80, status=ConnectionStatus.STATUS_CHOICES.online
             )
             ConnectionStatus.update_or_create("mock_ip", 80)
 
-            assert len(ConnectionStatus.objects.all()) == 1
+            assert ConnectionStatus.objects.filter(host="mock_ip").count() == 1
+            request.addfinalizer(connection.delete)
+
             connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
+
             assert connection.status == ConnectionStatus.STATUS_CHOICES.timeout
             assert connection.exception == "timedout"
 
-    def test_update_or_create_status_changed(self):
-        ConnectionStatusFactory.create(
+    def test_update_or_create_status_changed(self, request):
+        assert ConnectionStatus.objects.filter(host="mock_ip").exists() is False
+
+        connection = ConnectionStatusFactory.create(
             host="mock_ip", port=80, status=ConnectionStatus.STATUS_CHOICES.online
         )
         ConnectionStatus.update_or_create(
             "mock_ip", 80, status=ConnectionStatus.STATUS_CHOICES.offline
         )
 
-        assert len(ConnectionStatus.objects.all()) == 1
+        assert ConnectionStatus.objects.filter(host="mock_ip").count() == 1
+        request.addfinalizer(connection.delete)
+
         connection = ConnectionStatus.objects.get(host="mock_ip", port=80)
+
         assert connection.status == ConnectionStatus.STATUS_CHOICES.offline
         assert connection.exception is None
         assert connection.traceback is None

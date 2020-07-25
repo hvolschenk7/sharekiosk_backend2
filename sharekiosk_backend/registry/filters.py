@@ -11,7 +11,7 @@ from sharekiosk_backend.clients.filters import ClientFilter, ClientFilterHelper
 from sharekiosk_backend.registry.models import Transaction
 
 
-class HoldingsFilter(ClientFilter):
+class RegistryFilter(ClientFilter):
     def coerce_filter_value(self, name, value):
         if name == "client_uuid" and value not in EMPTY_VALUES:
             return value.account_id

@@ -99,8 +99,8 @@ Now that everything is installed, the application can be configured as described
     ```bash
     # Base
     # ------------------------------------------------------------------------------
-    REDIS_URL=redis://localhost:6379/0
-    REDIS_QUEUE_URL=redis://localhost:6380/0
+    REDIS_CACHE_URI=redis://localhost:6379/0
+    REDIS_TASK_QUEUE_URI=redis://localhost:6380/0
 
     SENTRY_DSN=https://4f9aa313141445ef973a2a8e0eaec8f1@sentry.io/1260781
 
@@ -134,6 +134,7 @@ Now that everything is installed, the application can be configured as described
 
     # WTFIX
     WTFIX_SETTINGS_MODULE = config.settings.wtfix.local
+    REDIS_WTFIX_URI=redis://localhost:6381/0
 
     HOST=
     PORT=

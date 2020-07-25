@@ -23,7 +23,7 @@ class BrokerFactory(DjangoModelFactory):
     def _create(cls, model_class, *args, **kwargs):
         # See sharekiosk_backend.conftest.django_db_setup for example of how a broker (i.e. tenant) can be configured
         raise NotImplementedError(
-            "Creating brokers on the fly that have been initialised properly with a complete"
+            "Creating brokers on the fly that have been initialised properly with a complete "
             "schema is tricky. As a result, this method has not been implemented yet. Use"
             "'build' instead or retrieve the default test broker tenant using "
             "'connection.tenant'."

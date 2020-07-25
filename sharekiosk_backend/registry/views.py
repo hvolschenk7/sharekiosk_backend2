@@ -47,19 +47,34 @@ class RegistryListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
         return context
 
 
-class HoldingsListView(RegistryListView):
-    permission_required = "registry.view_holdings"
-    template_name = "registry/holdings_list.html"
+class AccountListView(RegistryListView):
+    permission_required = "registry.view_account"
+    template_name = "registry/registry_list.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["table_type"] = "Holdings"
-        context["html_table_view_url"] = reverse("registry:holdings_html_table")
+        context["table_type"] = "Accounts"
+        context["html_table_view_url"] = reverse("registry:account_html_table")
 
         return context
 
 
-holdings_list_view = HoldingsListView.as_view()
+account_list_view = AccountListView.as_view()
+
+
+class PositionListView(RegistryListView):
+    permission_required = "registry.view_position"
+    template_name = "registry/registry_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["table_type"] = "Positions"
+        context["html_table_view_url"] = reverse("registry:position_html_table")
+
+        return context
+
+
+position_list_view = PositionListView.as_view()
 
 
 class TransactionsListView(RegistryListView):
@@ -91,7 +106,8 @@ class RegistryRefreshRedirectView(RedirectView):
 
         # Pull Holdings and get Transactions in foreground so that balances will be updated on redirect
         try:
-            tasks.pull_holdings(account_ids=[client.account_id], max_days=7)
+            tasks.get_accounts(account_ids=[client.account_id])
+            tasks.get_positions(account_ids=[client.account_id])
             tasks.get_transactions(account_ids=[client.account_id], max_days=7)
 
             messages.success(

@@ -4,7 +4,7 @@
            data-toggle="modal" data-target="#confirmation-modal"
            data-record-id="{{ record.id }}"
            data-record-client-name="{{ record.client.get_full_name }}"
-           data-record-type="{{ record.get_instruction_type_display|lower }}"
+           data-record-type="{{ record.get_type_display|lower }}"
            data-record-amount="{{ record.amount|abs|floatformat:"2"|intcomma }}"
            data-record-action-type="cash"
            data-record-action-url="{% url 'clients:cash_instruction_update' record.id record.STATUS_CHOICES.pending %}"

@@ -1,4 +1,4 @@
-{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_domain=broker.trading_url|friendly_domain broker_email=broker.support_email broker_phone=broker.support_phone client_name=instruction.client.get_short_name instruction_type=instruction.get_instruction_type_display amount=instruction.amount|floatformat:"2"|intcomma %}Dear {{ client_name }},
+{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_domain=broker.trading_url|friendly_domain broker_email=broker.support_email broker_phone=broker.support_phone client_name=instruction.account.client.get_short_name instruction_type=instruction.get_instruction_type_display amount=instruction.amount|floatformat:"2"|intcomma %}Dear {{ client_name }},
 
 Your cash deposit instruction has been completed and R {{ amount }} has just been allocated to your {{ broker_name }} account.
 

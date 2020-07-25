@@ -1,6 +1,6 @@
 from random import randint
 
-import coreapi
+import requests
 from django.db import connection
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
@@ -10,8 +10,7 @@ from django.utils.translation import ugettext_lazy as _
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clickatell.exceptions import MessageSendException
 from sharekiosk_backend.core.views import JsonResultResponse
-from ..api.documents import ClickatellDocument
-from ..api import transports
+from .client import ClickatellClient
 from ...clients.models import Client
 
 
@@ -19,11 +18,13 @@ class BalanceAPIViewV1(APIView):
     permission_classes = (IsAdminUser,)
 
     def get(self, request, *args, **kwargs):
-        api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
-        data = api_client.action(ClickatellDocument(), ["balance"])
-        return JsonResultResponse(
-            True, _("Successfully retrieved account balance."), data
-        )
+        with requests.Session() as session:
+            api_client = ClickatellClient(session=session)
+
+            data = api_client.request("GET", "public-client/balance")
+            return JsonResultResponse(
+                True, _("Successfully retrieved account balance."), data
+            )
 
 
 balance_view_v1 = BalanceAPIViewV1.as_view()

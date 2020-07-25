@@ -24,51 +24,51 @@ def test_redirect():
     assert resolve("/users/~redirect/").view_name == "users:redirect"
 
 
-def test_login_view_v1():
-    assert reverse("users:login_view_v1") == "/users/api/v1/login/"
-    assert resolve("/users/api/v1/login/").view_name == "users:login_view_v1"
+def test_login_view_v2():
+    assert reverse("users:login_view_v2") == "/users/api/v2/login/"
+    assert resolve("/users/api/v2/login/").view_name == "users:login_view_v2"
 
 
-def test_logout_view_v1():
-    assert reverse("users:logout_view_v1") == "/users/api/v1/logout/"
-    assert resolve("/users/api/v1/logout/").view_name == "users:logout_view_v1"
+def test_logout_view_v2():
+    assert reverse("users:logout_view_v2") == "/users/api/v2/logout/"
+    assert resolve("/users/api/v2/logout/").view_name == "users:logout_view_v2"
 
 
-def test_change_password_view_v1():
-    assert reverse("users:change_password_view_v1") == "/users/api/v1/change_password/"
+def test_change_password_view_v2():
+    assert reverse("users:change_password_view_v2") == "/users/api/v2/change_password/"
     assert (
-        resolve("/users/api/v1/change_password/").view_name
-        == "users:change_password_view_v1"
+        resolve("/users/api/v2/change_password/").view_name
+        == "users:change_password_view_v2"
     )
 
 
-def test_reset_password_view_v1():
-    assert reverse("users:reset_password_view_v1") == "/users/api/v1/reset_password/"
+def test_reset_password_view_v2():
+    assert reverse("users:reset_password_view_v2") == "/users/api/v2/reset_password/"
     assert (
-        resolve("/users/api/v1/reset_password/").view_name
-        == "users:reset_password_view_v1"
+        resolve("/users/api/v2/reset_password/").view_name
+        == "users:reset_password_view_v2"
     )
 
 
-def test_reset_password_from_key_view_v1():
+def test_reset_password_from_key_view_v2():
     assert (
-        reverse("users:reset_password_from_key_view_v1")
-        == "/users/api/v1/reset_password_from_key/"
+        reverse("users:reset_password_from_key_view_v2")
+        == "/users/api/v2/reset_password_from_key/"
     )
     assert (
-        resolve("/users/api/v1/reset_password_from_key/").view_name
-        == "users:reset_password_from_key_view_v1"
+        resolve("/users/api/v2/reset_password_from_key/").view_name
+        == "users:reset_password_from_key_view_v2"
     )
 
 
-def test_verify_email_from_key_view_v1():
+def test_verify_email_from_key_view_v2():
     assert (
-        reverse("users:verify_email_from_key_view_v1")
-        == "/users/api/v1/verify_email_from_key/"
+        reverse("users:verify_email_from_key_view_v2")
+        == "/users/api/v2/verify_email_from_key/"
     )
     assert (
-        resolve("/users/api/v1/verify_email_from_key/").view_name
-        == "users:verify_email_from_key_view_v1"
+        resolve("/users/api/v2/verify_email_from_key/").view_name
+        == "users:verify_email_from_key_view_v2"
     )
 
 
@@ -81,5 +81,5 @@ def test_user_email_view(user):
 
 
 def test_user_exists_view(user):
-    assert reverse("users:exists_view_v1") == f"/users/api/v1/exists/"
-    assert resolve(f"/users/api/v1/exists/").view_name == "users:exists_view_v1"
+    assert reverse("users:exists_view_v2") == f"/users/api/v2/exists/"
+    assert resolve(f"/users/api/v2/exists/").view_name == "users:exists_view_v2"

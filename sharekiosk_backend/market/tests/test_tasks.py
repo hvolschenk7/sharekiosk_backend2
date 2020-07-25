@@ -2,9 +2,9 @@ from decimal import Decimal
 from unittest import mock
 
 import pytest
-import redis
 from dramatiq.results import ResultError
-from wtfix.conf import settings
+from django.conf import settings
+from wtfix.conf import settings as wtfix_settings
 from wtfix.core import encoders
 from wtfix.protocol.contextlib import connection
 
@@ -34,12 +34,12 @@ def test_process_security_definition_messages_creates_db_instances(d_msg):
             try:
                 Security.objects.get(id=str(d_msg.SecurityID))
             except Security.DoesNotExist:
-                redis_ = redis.Redis.from_url(settings.REDIS_URI)
-                redis_.set(
+
+                wtfix_settings.REDIS_WTFIX.set(
                     "dummy_msg_key", encoders.to_json(d_msg)
                 )  # Simulate message stored in MessageStore
 
-                redis_.rpush(
+                settings.REDIS_TASK_QUEUE.rpush(
                     "dummy_queue_key", "dummy_msg_key"
                 )  # Simulate adding the message to the processing queue
 
@@ -62,12 +62,11 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
         try:
             Security.objects.get(id=str(d_msg.SecurityID))
         except Security.DoesNotExist:
-            redis_ = redis.Redis.from_url(settings.REDIS_URI)
-            redis_.set(
+            wtfix_settings.REDIS_WTFIX.set(
                 "dummy_msg_key", encoders.to_json(d_msg)
             )  # Simulate message stored in MessageStore
 
-            redis_.rpush(
+            settings.REDIS_TASK_QUEUE.rpush(
                 "dummy_queue_key", "dummy_msg_key"
             )  # Simulate adding the message to the processing queue
 
@@ -77,7 +76,10 @@ def test_process_security_definition_messages_failure_rolls_back_queue(d_msg):
 
             assert not Security.objects.filter(id=str(d_msg.SecurityID)).exists()
 
-    assert redis_.lindex("dummy_queue_key", 0).decode() == "dummy_msg_key"
+    assert (
+        settings.REDIS_TASK_QUEUE.lindex("dummy_queue_key", 0).decode()
+        == "dummy_msg_key"
+    )
 
 
 def test_process_security_trading_status_messages_creates_db_instances(sample_f_msg):
@@ -90,12 +92,11 @@ def test_process_security_trading_status_messages_creates_db_instances(sample_f_
     try:
         SecurityTradingStatus.objects.get(security__id=security_id)
     except SecurityTradingStatus.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        wtfix_settings.REDIS_WTFIX.set(
             "dummy_msg_key", encoders.to_json(sample_f_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        settings.REDIS_TASK_QUEUE.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
@@ -125,12 +126,11 @@ async def test_process_historical_market_data_messages_creates_db_instances(
     try:
         MarketData.objects.get(security__id=security_id)
     except MarketData.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        wtfix_settings.REDIS_WTFIX.set(
             "dummy_msg_key", encoders.to_json(sample_w_historical_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        settings.REDIS_TASK_QUEUE.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 
@@ -161,7 +161,7 @@ def test_update_market_depth_new_creates_new_depth():
         fields["position_no"] = idx
         tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, fields)
 
-    assert MarketDataEntry.objects.all().count() == 3
+    assert MarketDataEntry.objects.count() == 3
     MarketDataEntry.objects.all().delete()
 
 
@@ -189,7 +189,7 @@ def test_update_market_depth_new_insert_entry(position_no):
 
     tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.new, insert_field)
 
-    assert MarketDataEntry.objects.all().count() == 4
+    assert MarketDataEntry.objects.count() == 4
     assert MarketDataEntry.objects.get(
         position_no=position_no
     ).price == utils.round_decimal(insert_field["price"])
@@ -221,7 +221,7 @@ def test_update_market_depth_delete_entry(position_no):
 
     tasks._update_market_depth(MarketDataEntry.UPDATE_ACTION_CHOICES.delete, del_field)
 
-    assert MarketDataEntry.objects.all().count() == 2
+    assert MarketDataEntry.objects.count() == 2
 
     offset = 1 if position_no == 2 else 0
 
@@ -258,7 +258,7 @@ def test_update_market_depth_change_entry(position_no):
         MarketDataEntry.UPDATE_ACTION_CHOICES.change, change_field
     )
 
-    assert MarketDataEntry.objects.all().count() == 3
+    assert MarketDataEntry.objects.count() == 3
     assert MarketDataEntry.objects.get(
         position_no=position_no
     ).price == utils.round_decimal(Decimal(99.99))
@@ -283,12 +283,11 @@ async def test_process_market_data_messages_creates_db_instances(
     try:
         MarketDataEntry.objects.get(security__id=security_id)
     except MarketDataEntry.DoesNotExist:
-        redis_ = redis.Redis.from_url(settings.REDIS_URI)
-        redis_.set(
+        wtfix_settings.REDIS_WTFIX.set(
             "dummy_msg_key", encoders.to_json(sample_w_snapshot_msg)
         )  # Simulate message stored in MessageStore
 
-        redis_.rpush(
+        settings.REDIS_TASK_QUEUE.rpush(
             "dummy_queue_key", "dummy_msg_key"
         )  # Simulate adding the message to the processing queue
 

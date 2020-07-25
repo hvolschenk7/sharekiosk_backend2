@@ -413,7 +413,12 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
     class Meta:
         verbose_name = _("market data")
         verbose_name_plural = verbose_name
-        unique_together = ("security", "date")
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["security", "date"], name="unique market data"
+            )
+        ]
 
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
@@ -601,7 +606,13 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
     class Meta:
         verbose_name = _("market data entry")
         verbose_name_plural = _("market data entries")
-        unique_together = ("security", "entry_type", "position_no")
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["security", "entry_type", "position_no"],
+                name="unique market data entry",
+            )
+        ]
 
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
@@ -652,7 +663,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
         return f"{self.security.name} ({self.get_entry_type_display()})"
 
 
-class FIXOrderMixin(FIXMessageMixin, models.Model):
+class FIXOrderBase(FIXMessageMixin, models.Model):
     """
     Abstract base class for order-related FIX messages.
 

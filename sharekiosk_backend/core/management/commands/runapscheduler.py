@@ -5,7 +5,7 @@ from django_dramatiq.tasks import delete_old_tasks
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
-from django_apscheduler.jobstores import DjangoJobStore, register_events
+from django_apscheduler.jobstores import DjangoJobStore
 
 from sharekiosk_backend.core import tasks as core_tasks
 from sharekiosk_backend.registry import tasks as registry_tasks
@@ -27,14 +27,12 @@ def check_oms_connection_job():
     market_tasks.check_oms_connection.send()
 
 
-def pull_holdings_job():
-    registry_tasks.pull_holdings.send_with_options(kwargs={"broker_id": "A_TRADE"})
+def get_registry_records_job():
+    registry_tasks.get_registry_records.send()
 
 
-def get_transactions_job():
-    registry_tasks.get_transactions.send_with_options(
-        kwargs={"broker_id": "A_TRADE", "max_days": 365}
-    )
+def sync_pending_clients_job():
+    registry_tasks.sync_pending_clients.send_with_options()
 
 
 def weekly_jobs():
@@ -89,26 +87,15 @@ class Command(BaseCommand):
         logger.info("Added job 'check_oms_connection'.")
 
         scheduler.add_job(
-            pull_holdings_job,
+            get_registry_records_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="19", minute="40"
             ),  # 19:40 on weekdays
-            id="pull_holdings",
+            id="get_registry_records",
             max_instances=1,
             replace_existing=True,
         )
-        logger.info("Added job 'pull_holdings'.")
-
-        scheduler.add_job(
-            get_transactions_job,
-            trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="42"
-            ),  # 19:42 on weekdays
-            id="get_transactions",
-            max_instances=1,
-            replace_existing=True,
-        )
-        logger.info("Added job 'get_transactions'.")
+        logger.info("Added job 'get_registry_records'.")
 
         scheduler.add_job(
             weekly_jobs,
@@ -121,7 +108,16 @@ class Command(BaseCommand):
         )
         logger.info("Added weekly jobs: 'delete_old_tasks'.")
 
-        register_events(scheduler)
+        scheduler.add_job(
+            sync_pending_clients_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="6-17", minute="*/30"
+            ),  # Every 30 minutes on weekdays between 6am and 5:59 pm
+            id="sync_pending_clients_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'sync_pending_clients_job'.")
 
         try:
 

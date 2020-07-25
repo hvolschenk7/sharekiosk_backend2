@@ -5,13 +5,11 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('fees', '0003_ipl'),
-    ]
+    dependencies = [("fees", "0003_ipl")]
 
     operations = [
         migrations.AlterModelOptions(
-            name='ipl',
-            options={'verbose_name': 'IPL rate', 'verbose_name_plural': 'IPL rates'},
-        ),
+            name="ipl",
+            options={"verbose_name": "IPL rate", "verbose_name_plural": "IPL rates"},
+        )
     ]

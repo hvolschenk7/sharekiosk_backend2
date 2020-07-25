@@ -89,7 +89,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "order_id",
         "execution_id",
         "trade_report_id",
-        "client__account_id",
+        "client__accounts__id",
     )
     list_filter = (
         "status",
@@ -112,7 +112,7 @@ class FeeAdmin(admin.ModelAdmin):
         "execution_report__id",
         "execution_report__client_order__id",
         "execution_report__order_id",
-        "execution_report__client__account_id",
+        "execution_report__client__accounts__id",
     )
     list_filter = ("type", "created", "modified")
 

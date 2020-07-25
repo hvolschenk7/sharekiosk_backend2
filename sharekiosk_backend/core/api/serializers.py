@@ -1,7 +1,11 @@
 from collections import Mapping
 
+from django.db import connection
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import (
+    ValidationError,
+    ValidationError as DRFValidationError,
+)
 from rest_framework.fields import empty
 from rest_framework.serializers import Serializer
 from rest_framework.validators import UniqueValidator
@@ -53,7 +57,7 @@ class DataProcessingSerializerMixin(serializers.Serializer):
     deriving missing fields, etc.). For data VALIDATION, you should still be using the standard 'validate_<field_name>'
     methods to check if the data is actually valid.
 
-    SERIALIZATION (i.e. getting data from an instance):
+    SERIALIZATION (i.e. generating data from an instance):
 
     - If you need access to the instance object itself, then the standard 'to_representation' method is the last
     point in the execution chain at which the instance can still be obtained before the data is generated.
@@ -539,7 +543,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
             # Empty terminal node - nothing to do.
             return data
 
-        ret = data
+        ret = {**data}
 
         if self._is_form_data(ret):
             # Do some initial prep on form_data
@@ -560,7 +564,6 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
 
         field_data = {}
         for name, field in self.fields.items():
-            field_value = empty
             # Check if there is any data available for the nested Serializer
             if isinstance(field, Serializer):
                 # Recursive call of pre-processors for all serializers
@@ -591,82 +594,7 @@ class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):
         return field_data
 
 
-class UpdateOrCreateSerializer(serializers.ModelSerializer):
-    """
-    A ModelSerializer that tries to update matching existing instances in the database if they exist, or
-    create new instances otherwise.
-    """
-
-    def get_validators(self):
-        """
-        Overrides serializers.ModelSerializer.get_validators to disable 'unique_together' validation.
-
-        No need to enforce the uniqueness constraint as the serializer handles updating existing models
-        as part of the 'save' implementation.
-        """
-        # If the validators have been declared explicitly then use that.
-        validators = getattr(getattr(self, "Meta", None), "validators", None)
-        if validators is not None:
-            return validators[:]
-
-        # Otherwise use the default set of validators.
-        return self.get_unique_for_date_validators()
-
-    def _get_effective_key(self):
-        """
-        Tries to come up with an effective primary key using the model's 'unique_together' constraint.
-
-        Falls back to using the primary key.
-        :return: A dictionary of keys that can be used to select the unique model instance from the database.
-        """
-        if self.Meta.model._meta.unique_together:
-            keys = {}
-            for constraint in self.Meta.model._meta.unique_together:
-                keys.update({key: self.validated_data.get(key) for key in constraint})
-            return keys
-        else:
-            primary_key = self._get_primary().name
-            value = self.validated_data.get(primary_key)
-            if value is None:
-                raise ValueError(
-                    f"Serialized data does not contain a value for key '{primary_key}'."
-                )
-            return {primary_key: value}
-
-    def _get_primary(self):
-        """
-        Returns the primary key field for the model.
-        :return: The model field for which primary_key == True
-        """
-        for field in self.Meta.model._meta.fields:
-            if field.primary_key:
-                return field
-
-    def _get_instance(self, effective_key=None):
-        """
-        Returns the model object instance matching the serializer's validated data from the database.
-        :param effective_key: The key to use for selecting the model object instance from the database.
-        :return: The model object, or 'None' if no object matching effective_key could be found.
-        """
-        if effective_key is None:
-            effective_key = self._get_effective_key()
-        try:
-            return self.Meta.model.objects.get(**effective_key)
-        except self.Meta.model.DoesNotExist:
-            return None
-
-    def save(self):
-        """
-        Overrides serializers.ModelSerializer.save to first check if a matching instance can be found in the database
-        to update.
-        :return: The saved instance.
-        """
-        if self.instance is None:
-            self.instance = self._get_instance()
-        return super().save()
-
-
-class ConnectionStatusSerializerV1(serializers.ModelSerializer):
+class ConnectionStatusSerializerV2(serializers.ModelSerializer):
     class Meta:
         model = ConnectionStatus
         fields = ("host", "port", "status", "exception", "traceback", "modified")
@@ -674,7 +602,7 @@ class ConnectionStatusSerializerV1(serializers.ModelSerializer):
 
 class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
     """
-    Converts all 'None' fields to a blank string for backwards compatibility with legacy Zanibal APIs.
+    Converts all 'None' fields to a blank string.
     """
 
     def _to_representation_post(self, data):
@@ -687,5 +615,107 @@ class NoneToBlankSerializerMixin(DataProcessingSerializerMixin):
                 self.fields.fields.get(k, None), Serializer
             ):
                 ret[k] = ""
+
+        return ret
+
+
+class DeleteNoneSerializerMixin(DataProcessingSerializerMixin):
+    """
+    Deletes all 'None' fields when converting to representation format - useful if 'None' values should be treated
+    as optional input parameters to REST API calls.
+    """
+
+    def _to_representation_post(self, data):
+        ret = super()._to_representation_post(data)
+
+        for k, v in {**ret}.items():
+            # Don't set nested fields to ''. This ensures that we don't end up with
+            # empty parent nodes where they should actually be omitted entirely.
+            if v is None and not isinstance(
+                self.fields.fields.get(k, None), Serializer
+            ):
+                del ret[k]
+
+        return ret
+
+
+class BrokerValidationSerializerMixin(DataProcessingSerializerMixin):
+    """
+    We rely on django-tenants to set the database schema dynamically depending on which Broker we are working with.
+    Since this implies that we do not need to store the Broker explicitly as a foreign key on any of the
+    broker-related models, we need to add some additional processing during serialization and de-serialization
+    in order to:
+
+        1. Validate that a Broker with the relevant registry ID exists in the database for incoming messages.
+
+        2. Ensure that external systems do not attempt to change the Broker that is assigned to existing model
+          instances. This should be done via a formal 'book over' process instead.
+
+        3. Inject the Broker registry ID in all outgoing messages.
+    """
+
+    # A 'broker' field should not be defined for any models that this mixin is used for. This variable allows us to
+    # re-use some of the field mapping functionality defined in `MappedFieldsSerializerMixin`.
+    broker_field_name = "broker"
+
+    def _get_mapped_broker_field(self):
+        try:
+            return self.Meta.field_mappings[self.broker_field_name]
+        except (AttributeError, KeyError):
+            # No mapping defined - use broker field name as-is
+            return self.broker_field_name
+
+    def _to_internal_value_pre(self, data):
+        ret = {**data}
+        mapped_broker_field_name = self._get_mapped_broker_field()
+
+        try:
+            if ret[mapped_broker_field_name] != connection.tenant.registry_id:
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker with registry ID '{ret[mapped_broker_field_name]}' does "
+                        f"not exist!"
+                    },
+                    code="broker_does_not_exist",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        else:
+            ret[self.broker_field_name] = connection.tenant.id
+
+        return super()._to_internal_value_pre(ret)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        mapped_broker_field_name = self._get_mapped_broker_field()
+        try:
+            if (
+                self.instance
+                and connection.tenant.registry_id
+                != self.initial_data[mapped_broker_field_name]
+            ):
+                # Don't allow changing the Broker via serialization
+                raise DRFValidationError(
+                    detail={
+                        mapped_broker_field_name: f"Broker registry ID '{self.initial_data[mapped_broker_field_name]}' "
+                        f"in message does not match ID '{connection.tenant.registry_id}' of the active database "
+                        f"schema."
+                    },
+                    code="broker_mismatch",
+                )
+        except KeyError:
+            # 'broker' not provided - ignore
+            pass
+
+        return attrs
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+
+        # Inject the broker in the representation
+        ret[self._get_mapped_broker_field()] = connection.tenant.registry_id
 
         return ret

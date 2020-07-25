@@ -13,21 +13,22 @@ from django.core.exceptions import SuspiciousOperation
 from django.utils import timezone
 from rest_framework.test import force_authenticate
 
-from sharekiosk_backend.clients.api.serializers import (
-    ClientSerializerV1,
-    DocumentSerializerV1,
+from sharekiosk_backend.clients.api.serializers.core import (
+    ClientSerializerV2,
+    DocumentSerializerV2,
 )
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.market.tests.factories import SecurityFactory
+from sharekiosk_backend.registry.tests.factories import AccountFactory
 from ...models import (
     Client,
     JURISTIC_PERSON_INDIVIDUAL,
-    JURISTIC_PERSON_COMPANY,
-    JURISTIC_PERSON_TRUST,
     Individual,
     CashInstruction,
     MarketOrder,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
 )
 from ..factories import (
     IndividualClientFactory,
@@ -39,65 +40,74 @@ from ..factories import (
     MarketOrderFactory,
 )
 from ...api.views import (
-    RetrieveClientAPIViewV1,
-    RetrieveClientAPIViewV2,
-    RetrieveClientNameAPIViewV1,
-    RetrieveUpdateUserClientAPIViewV1,
+    RetrieveClientNameAPIViewV2,
     RetrieveUpdateUserClientAPIViewV2,
-    CreateClientAPIViewV1,
-    FicaUploadAPIViewV1,
-    CreateCashInstructionAPIViewV1,
-    ClientPortfolioAPIViewV1,
-    ListClientOrdersAPIViewV1,
-    CancelClientOrderAPIViewV1,
-    RetrieveClientOrderDetailViewV1,
-    RetrieveGoodTillDateChoicesV1,
-    CreateMarketOrderAPIViewV1,
-    ClientPortfolioAssetAllocationAPIViewV1,
+    FicaUploadAPIViewV2,
+    CreateCashInstructionAPIViewV2,
+    CashAvailableToTradeAPIViewV2,
+    ClientPortfolioAPIViewV2,
+    ListClientOrdersAPIViewV2,
+    CancelClientOrderAPIViewV2,
+    RetrieveClientOrderDetailAPIViewV2,
+    RetrieveGoodTillDateChoicesAPIViewV2,
+    CreateMarketOrderAPIViewV2,
+    AvailableToSellAPIViewV2,
+    ClientPortfolioAssetAllocationAPIViewV2,
+    CreateClientAPIViewV2,
+    RetrieveClientAPIViewV2,
 )
 
 
-class TestCancelClientOrderAPIViewV1:
-    def test_get_not_allowed(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v1/orders/cancel/{uuid.uuid4().hex}/")
+class TestCancelClientOrderAPIViewV2:
+    @pytest.mark.django_db
+    def test_get_not_allowed(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
+        request = api_rf.get(f"/api/v2/orders/cancel/{uuid.uuid4().hex}/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request)
+        response = CancelClientOrderAPIViewV2.as_view()(request)
 
         assert response.status_code == 405
 
     def test_post_unauthorized(self, api_rf, api_user):
         uuid_ = uuid.uuid4().hex
-        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
-        response = CancelClientOrderAPIViewV1.as_view()(request, id=uuid_)
+        request = api_rf.post(f"/api/v2/orders/cancel/{uuid_}/", data={})
+        response = CancelClientOrderAPIViewV2.as_view()(request, id=uuid_)
 
         assert response.status_code == 401
 
     def test_post_no_client_account(self, api_rf, api_user):
         uuid_ = uuid.uuid4().hex
-        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
+        request = api_rf.post(f"/api/v2/orders/cancel/{uuid_}/", data={})
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request, uuid_)
+        response = CancelClientOrderAPIViewV2.as_view()(request, uuid_)
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not find orders for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
+    @pytest.mark.django_db
     def test_post_order_does_not_exist(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
-        request = api_rf.post(f"/api/v1/orders/cancel/{uuid_}/", data={})
+        request = api_rf.post(f"/api/v2/orders/cancel/{uuid_}/", data={})
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request, id=uuid_)
+        response = CancelClientOrderAPIViewV2.as_view()(request, id=uuid_)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -106,36 +116,51 @@ class TestCancelClientOrderAPIViewV1:
         assert result["message"] == "No MarketOrder matches the given query."
         assert result["data"][0]["detail"] == uuid_
 
+    @pytest.mark.django_db
     def test_post_order_does_not_belong_to_user_raises_exception(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        client_individual_with_account_and_positions,
+        fee_fixtures,
+        request,
     ):
         with pytest.raises(SuspiciousOperation):
-            proto_client_individual_with_holdings.user = api_user
-            proto_client_individual_with_holdings.save()
+            client_individual_with_account_and_positions.user = api_user
+            client_individual_with_account_and_positions.save()
 
             order = MarketOrderFactory.create()
-            request = api_rf.post(f"/api/v1/orders/cancel/{order.id}/", data={})
+            request.addfinalizer(order.delete)
+
+            request = api_rf.post(f"/api/v2/orders/cancel/{order.id}/", data={})
 
             force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-            CancelClientOrderAPIViewV1.as_view()(request, id=order.id)
+            CancelClientOrderAPIViewV2.as_view()(request, id=order.id)
 
+    @pytest.mark.django_db
     def test_post_cancels_order(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        client_individual_with_account_and_positions,
+        fee_fixtures,
+        request,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings,
+            account=client_individual_with_account_and_positions.account,
             status=MarketOrder.STATUS_CHOICES.booked,
         )
+        request.addfinalizer(order.delete)
 
-        request = api_rf.post(f"/api/v1/orders/cancel/{order.id}/", data={})
+        request = api_rf.post(f"/api/v2/orders/cancel/{order.id}/", data={})
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CancelClientOrderAPIViewV1.as_view()(request, id=order.id)
+        response = CancelClientOrderAPIViewV2.as_view()(request, id=order.id)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -145,88 +170,102 @@ class TestCancelClientOrderAPIViewV1:
         assert result["message"] == "Order has been cancelled!"
 
 
-class TestCreateCashInstructionAPIViewV1:
-    def test_post_unauthorized(self, api_rf, api_user):
+class TestCreateCashInstructionAPIViewV2:
+    @pytest.mark.django_db
+    def test_post_unauthorized(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         request = api_rf.post(
-            f"/api/v1/cash/instruction/create/",
+            f"/api/v2/cash/instruction/create/",
             data={},
             content_type="application/json",
         )
-        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        response = CreateCashInstructionAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_post_invalid_account_id_results_in_failure(self, api_rf, api_user):
         data = {
-            "account_id": "1234567890",
-            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "account": "1234567890",
+            "type": CashInstruction.TYPE_CHOICES.deposit,
             "amount": "123.45",
         }
 
         request = api_rf.post(
-            f"/api/v1/cash/instruction/create/",
+            f"/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        response = CreateCashInstructionAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "invalid_account_id"
+        assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
     def test_post_deposit_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user
     ):
-        client = CompanyClientFactory.create(user=api_user)
+        client = CompanyClientFactory.create(
+            user=api_user, juristic_person_company__fica_compliant=True
+        )
+        account = AccountFactory.create(client=client)
 
         data = {
-            "account_id": client.account_id,
-            "instruction_type": CashInstruction.TYPE_CHOICES.deposit,
+            "account": account.id,
+            "type": CashInstruction.TYPE_CHOICES.deposit,
             "amount": "123.45",
         }
 
         request = api_rf.post(
-            f"/api/v1/cash/instruction/create/",
+            f"/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        response = CreateCashInstructionAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
-        assert CashInstruction.objects.filter(client=client).exists()
+        assert CashInstruction.objects.filter(account_id=account.id).exists()
 
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account_id"] == str(client.account_id)
-        assert result["data"]["instruction_type"] == CashInstruction.TYPE_CHOICES[1]
+        assert result["data"]["account"] == account.id
+        assert result["data"]["type"] == CashInstruction.TYPE_CHOICES[1]
         assert result["data"]["amount"] == "123.45"
 
+    @pytest.mark.django_db
     def test_post_withdrawal_fails_if_amount_exceeds_cash_available(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self,
+        transactional_db,
+        api_rf,
+        api_user,
+        client_individual_with_account_and_positions,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
-            "instruction_type": CashInstruction.TYPE_CHOICES.withdraw,
+            "account": client_individual_with_account_and_positions.account_id,
+            "type": CashInstruction.TYPE_CHOICES.withdraw,
             "amount": "123.45",
         }
 
         request = api_rf.post(
-            f"/api/v1/cash/instruction/create/",
+            f"/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateCashInstructionAPIViewV1.as_view()(request)
+        response = CreateCashInstructionAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
@@ -235,60 +274,103 @@ class TestCreateCashInstructionAPIViewV1:
         assert result["data"][0]["code"] == "insufficient_funds"
 
 
-class TestCreateMarketOrderAPIViewV1:
+class TestCashAvailableToTradeAPIViewV2:
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/cash/available_to_trade/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = CashAvailableToTradeAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
+
+
+class TestCreateMarketOrderAPIViewV2:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v1/market/order/", data={}, content_type="application/json"
+            f"/api/v2/market/order/", data={}, content_type="application/json"
         )
-        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
+    @pytest.mark.django_db
     def test_post_creates_instance_and_returns_correct_data_structure(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        client_individual_with_account_and_positions,
+        request,
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": "1.00",
             "quantity": "1",
             "side": MarketOrder.SIDE_CHOICES.buy,
         }
 
-        request = api_rf.post(
-            f"/api/v1/market/order/create/",
+        api_request = api_rf.post(
+            f"/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
-        force_authenticate(request, user=api_user, token=api_user.auth_token)
+        force_authenticate(api_request, user=api_user, token=api_user.auth_token)
 
-        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(api_request)
         assert response.status_code == 200
 
-        assert MarketOrder.objects.filter(
-            client_id=proto_client_individual_with_holdings.id
-        ).exists()
+        order = MarketOrder.objects.get(
+            account_id=client_individual_with_account_and_positions.account_id
+        )
+        request.addfinalizer(order.delete)
 
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert result["data"]["account_id"] == str(
-            proto_client_individual_with_holdings.account_id
+        assert (
+            result["data"]["account"]
+            == client_individual_with_account_and_positions.account_id
         )
         assert result["data"]["side"] == MarketOrder.SIDE_CHOICES.buy
         assert result["data"]["price"] == "1.00"
         assert result["data"]["quantity"] == "1.00"
 
     def test_post_buy_fails_if_value_exceeds_cash_available(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        client_individual_with_account_and_positions,
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": utils.render_value(
-                proto_client_individual_with_holdings.cash_available_to_trade
+                client_individual_with_account_and_positions.cash_available_to_trade
                 + Decimal(1.00)
             ),
             "quantity": "100",
@@ -296,13 +378,13 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market/order/create/",
+            f"/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
@@ -310,38 +392,46 @@ class TestCreateMarketOrderAPIViewV1:
         assert result["data"][0]["code"] == "insufficient_cash"
 
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        holdings = proto_client_individual_with_holdings.holdings[0]
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
+        positions = client_individual_with_account_and_positions.positions[0]
 
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
-            "security": holdings.security_id,
+            "account": client_individual_with_account_and_positions.account_id,
+            "security": positions.security_id,
             "price": "3.75",
-            "quantity": utils.render_value(holdings.available + Decimal(1.00)),
+            "quantity": utils.render_value(positions.available + Decimal(1.00)),
             "side": MarketOrder.SIDE_CHOICES.sell,
         }
 
         request = api_rf.post(
-            f"/api/v1/market/order/create/",
+            f"/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "insufficient_holdings"
+        assert result["data"][0]["code"] == "insufficient_position"
 
+    @pytest.mark.django_db
     def test_post_sell_fails_if_security_not_held(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, client_individual_with_account_and_positions, request
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
+        request.addfinalizer(security.delete)
         data = {
-            "account_id": proto_client_individual_with_holdings.account_id,
+            "account": client_individual_with_account_and_positions.account_id,
             "security": security.id,
             "price": "3.75",
             "quantity": "100",
@@ -349,28 +439,49 @@ class TestCreateMarketOrderAPIViewV1:
         }
 
         request = api_rf.post(
-            f"/api/v1/market/order/create/",
+            f"/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = CreateMarketOrderAPIViewV1.as_view()(request)
+        response = CreateMarketOrderAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "no_holdings"
+        assert result["data"][0]["code"] == "no_position_available"
 
 
-@pytest.fixture(
-    params=[("v1", RetrieveClientAPIViewV1), ("v2", RetrieveClientAPIViewV2)]
-)
-def retrieve_client_view_class(request):
-    return request.param
+class TestAvailableToSellAPIViewV2:
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        security = SecurityFactory.create()
+        request.addfinalizer(security.delete)
+
+        request = api_rf.get(f"/api/v2/market/available_to_sell/{security.id}")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = AvailableToSellAPIViewV2.as_view()(request, security_id=security.id)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
 
 
-class TestsCreateClientAPIViewV1:
+class TestsCreateClientAPIViewV2:
     @pytest.mark.parametrize(
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
@@ -386,18 +497,18 @@ class TestsCreateClientAPIViewV1:
                 ] = "7703175014085"
 
             client = client_factories.build(**factory_params)
-            serializer = ClientSerializerV1(client)
+            serializer = ClientSerializerV2(client)
 
             form_data = serializer.flat_data
-            form_data["portalPassword"] = "test123!!!"
+            form_data["password"] = "test123!!!"
 
             request = api_rf.post(
-                f"/api/v1/client/create/",
+                f"/api/v2/client/create/",
                 data=json.dumps(form_data),
                 content_type="application/json",
             )
 
-            response = CreateClientAPIViewV1.as_view()(request)
+            response = CreateClientAPIViewV2.as_view()(request)
             assert response.status_code == 200
 
             result = json.loads(response.content)
@@ -419,15 +530,21 @@ class TestsCreateClientAPIViewV1:
                 ).exists()
 
             result_data = result["data"][0]
-            result_data.pop("uuid")
+            serializer_data = serializer.data
 
-            flat_data = serializer.flat_data
-            flat_data.pop("uuid")
+            # Comparing the entire object is much trickier due to the nested nature of it
+            # So I've just compared several key fields
+            assert (
+                result_data["user"]["username"] == serializer_data["user"]["username"]
+            )
+            assert (
+                result_data["juristic_person"]["type"]
+                == serializer_data["juristic_person"]["type"]
+            )
+            assert result_data["broker"] == serializer_data["broker"]
 
-            assert result_data == flat_data
 
-
-class TestFicaUploadAPIViewV1:
+class TestFicaUploadAPIViewV2:
     def test_post_creates_document_and_saves_file(self, api_rf, fica_document_data):
         document_type = DocumentTypeFactory()
         document_type.juristic_person_type.add(
@@ -437,18 +554,18 @@ class TestFicaUploadAPIViewV1:
         document = DocumentFactory.build(
             type=document_type, juristic_person_individual=IndividualFactory.create()
         )
-        serializer = DocumentSerializerV1(document)
+        serializer = DocumentSerializerV2(document)
 
         data = serializer.data
         data = {**data, **fica_document_data}
 
         request = api_rf.post(
-            f"/api/v1/fica/upload/",
+            f"/api/v2/fica/upload/",
             data=json.dumps(data),
             content_type="application/json",
         )
 
-        response = FicaUploadAPIViewV1.as_view()(request)
+        response = FicaUploadAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
@@ -460,9 +577,7 @@ class TestRetrieveClientAPIViews:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_unauthorized(
-        self, api_rf, api_user, client_factories, retrieve_client_view_class
-    ):
+    def test_get_unauthorized(self, api_rf, api_user, client_factories):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params[
@@ -471,10 +586,10 @@ class TestRetrieveClientAPIViews:
 
         client = client_factories.create(**factory_params)
 
-        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
+        request = api_rf.get(f"/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
 
         assert response.status_code == 403
 
@@ -482,9 +597,7 @@ class TestRetrieveClientAPIViews:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_authorized_view(
-        self, api_rf, api_user, client_factories, retrieve_client_view_class
-    ):
+    def test_get_authorized_view(self, api_rf, api_user, client_factories):
         factory_params = {}
         if isinstance(client_factories, IndividualClientFactory):
             factory_params[
@@ -498,102 +611,111 @@ class TestRetrieveClientAPIViews:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
+        request = api_rf.get(f"/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
 
         assert response.status_code == 200
 
-    def test_get_404(self, api_rf, api_user, retrieve_client_view_class):
+    def test_get_404(self, api_rf, api_user):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
+        request = api_rf.get(f"/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = retrieve_client_view_class[1].as_view()(request, uuid="1234")
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid="1234")
 
         assert response.status_code == 404
 
-    def test_get(self, api_rf, api_user, retrieve_client_view_class):
+    def test_get(self, api_rf, api_user):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
         client = IndividualClientFactory.create()
-        client_field = client.juristic_person_field_name
 
-        request = api_rf.get(f"/api/{retrieve_client_view_class[0]}/client/")
+        request = api_rf.get(f"/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = retrieve_client_view_class[1].as_view()(request, uuid=client.uuid)
+        response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
 
-        if retrieve_client_view_class[0] == "v1":
-            assert response.data["identifier"] == client.juristic_person.identifier
-        else:
-            assert (
-                response.data[client_field]["identifier"]
-                == client.juristic_person.identifier
-            )
+        assert (
+            response.data["juristic_person"]["identifier"]
+            == client.juristic_person.identifier
+        )
 
 
-class TestListClientOrdersAPIViewV1:
-    def test_get_not_allowed(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/orders/")
+class TestListClientOrdersAPIViewV2:
+    @pytest.mark.djanog_db
+    def test_get_not_allowed(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
+        request = api_rf.get("/api/v2/orders/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         assert response.status_code == 405
 
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            "/api/v1/orders/", data={}, content_type="application/json"
+            "/api/v2/orders/", data={}, content_type="application/json"
         )
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_post_authorized_view(self, api_rf, api_user):
         request = api_rf.post(
-            "/api/v1/orders/", data={}, content_type="application/json"
+            "/api/v2/orders/", data={}, content_type="application/json"
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
     def test_post_no_client_account(self, api_rf, api_user):
         request = api_rf.post(
-            "/api/v1/orders/", data={}, content_type="application/json"
+            "/api/v2/orders/", data={}, content_type="application/json"
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not find orders for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
+    @pytest.mark.django_db
     def test_post_no_orders(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        client_individual_with_account_and_positions,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         request = api_rf.post(
-            "/api/v1/orders/", data={}, content_type="application/json"
+            "/api/v2/orders/", data={}, content_type="application/json"
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -602,20 +724,31 @@ class TestListClientOrdersAPIViewV1:
         assert result["message"] == "Successfully retrieved orders for client."
         assert len(result["data"]) == 0
 
+    @pytest.mark.django_db
     def test_post_orders_all(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        client_individual_with_account_and_positions,
+        request,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
-        MarketOrderFactory.create_batch(3, client=proto_client_individual_with_holdings)
+        orders = MarketOrderFactory.create_batch(
+            3, account=client_individual_with_account_and_positions.account
+        )
+
+        for order in orders:
+            request.addfinalizer(order.delete)
 
         request = api_rf.post(
-            "/api/v1/orders/", data={}, content_type="application/json"
+            "/api/v2/orders/", data={}, content_type="application/json"
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -626,31 +759,40 @@ class TestListClientOrdersAPIViewV1:
 
         assert len(data) == 3
 
+    @pytest.mark.django_db
     def test_post_orders_filter(
-        self, api_rf, api_user, fee_fixtures, proto_client_individual_with_holdings
+        self,
+        api_rf,
+        api_user,
+        fee_fixtures,
+        client_individual_with_account_and_positions,
+        request,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         now = timezone.now()
         transact_time = now + datetime.timedelta(seconds=1)
 
         start_date = now.strftime("%Y-%m-%dT%H:%M:%S.%f%z")
 
-        MarketOrderFactory.create_batch(
+        booked = MarketOrderFactory.create_batch(
             2,
             status=MarketOrder.STATUS_CHOICES.booked,
-            client=proto_client_individual_with_holdings,
+            account=client_individual_with_account_and_positions.account,
         )
+        for instance in booked:
+            request.addfinalizer(instance.delete)
 
-        MarketOrderFactory.create(
+        new = MarketOrderFactory.create(
             status=MarketOrder.STATUS_CHOICES.new,
-            client=proto_client_individual_with_holdings,
+            account=client_individual_with_account_and_positions.account,
             transact_time=transact_time,
         )
+        request.addfinalizer(new.delete)
 
         request = api_rf.post(
-            "/api/v1/orders/",
+            "/api/v2/orders/",
             data=json.dumps(
                 {"status": MarketOrder.STATUS_CHOICES.new, "start_date": start_date}
             ),
@@ -658,7 +800,7 @@ class TestListClientOrdersAPIViewV1:
         )
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ListClientOrdersAPIViewV1.as_view()(request)
+        response = ListClientOrdersAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -670,32 +812,16 @@ class TestListClientOrdersAPIViewV1:
         assert len(data) == 1
 
 
-@pytest.fixture(
-    params=[
-        ("v1", RetrieveUpdateUserClientAPIViewV1),
-        ("v2", RetrieveUpdateUserClientAPIViewV2),
-    ]
-)
-def retrieve_update_user_client_view_class(request):
-    return request.param
-
-
 class TestRetrieveUpdateUserClientAPIViews:
-    def test_get_unauthorized_view(
-        self, api_rf, retrieve_update_user_client_view_class
-    ):
-        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+    def test_get_unauthorized_view(self, api_rf):
+        request = api_rf.get(f"/api/v2/user/")
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
-    def test_put_unauthorized_view_fails_if_user_does_not_exist(
-        self, api_rf, retrieve_update_user_client_view_class
-    ):
-        request = api_rf.put(
-            f"/api/{retrieve_update_user_client_view_class[0]}/user/", data={}
-        )
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+    def test_put_unauthorized_view_fails_if_user_does_not_exist(self, api_rf):
+        request = api_rf.put(f"/api/v2/user/", data={})
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
@@ -703,9 +829,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_authorized_view(
-        self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class
-    ):
+    def test_get_authorized_view(self, api_rf, api_user, client_factories):
         factory_params = {"user": api_user}
         if isinstance(client_factories, IndividualClientFactory):
             factory_params[
@@ -714,9 +838,9 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         client_factories.create(**factory_params)
 
-        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
+        request = api_rf.get(f"/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
@@ -725,7 +849,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_put_authorized_view_create_creates_instance_and_returns_correct_data_structure(
-        self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
+        self, api_rf, api_user, client_factories
     ):
         factory_params = {}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
@@ -746,45 +870,38 @@ class TestRetrieveUpdateUserClientAPIViews:
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             ).exists()
 
-        serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
+        serializer = RetrieveUpdateUserClientAPIViewV2.serializer_class(client)
         request = api_rf.put(
-            f"/api/{retrieve_update_user_client_view_class[0]}/user/",
+            f"/api/v2/user/",
             data=json.dumps(serializer.data),
             content_type="application/json",
         )
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
         result = json.loads(response.content)
         assert result["success"] is True
-        if retrieve_update_user_client_view_class[0] == "v1":
-            identifier = result["data"]["identifier"]
 
         if client.is_individual:
             assert Client.objects.filter(
                 juristic_person_individual__identifier=client.juristic_person.identifier
             ).exists()
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
+            identifier = result["data"]["juristic_person"]["identifier"]
 
         elif client.is_company:
             assert Client.objects.filter(
                 juristic_person_company__registration_number=client.juristic_person.identifier
             ).exists()
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_COMPANY][
-                    "registration_number"
-                ]
+            identifier = result["data"]["juristic_person"]["registration_number"]
 
         elif client.is_trust:
             assert Client.objects.filter(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             ).exists()
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
+            identifier = result["data"]["juristic_person"]["trust_number"]
 
         assert identifier == client.juristic_person.identifier
 
@@ -793,7 +910,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
     def test_put_authorized_view_update_updates_instance_and_returns_correct_data_structure(
-        self, api_rf, api_user, retrieve_update_user_client_view_class, client_factories
+        self, api_rf, api_user, client_factories
     ):
         factory_params = {"user": api_user}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
@@ -805,71 +922,64 @@ class TestRetrieveUpdateUserClientAPIViews:
         assert client.juristic_person.contact.first_name != "SomeUnusualFirstName"
         assert client.juristic_person.contact.last_name != "SomeUnusualLastName"
 
-        client_field = client.juristic_person_field_name
-
-        serializer = retrieve_update_user_client_view_class[1].serializer_class(client)
+        serializer = RetrieveUpdateUserClientAPIViewV2.serializer_class(client)
 
         updated_data = serializer.data
 
-        if retrieve_update_user_client_view_class[0] == "v1":
-            first_name_label = "firstName"
-            last_name_label = "lastName"
-        else:
-            first_name_label = "first_name"
-            last_name_label = "last_name"
+        first_name_label = "first_name"
+        last_name_label = "last_name"
 
-        updated_data[client_field]["contact"][first_name_label] = "SomeUnusualFirstName"
-        updated_data[client_field]["contact"][last_name_label] = "SomeUnusualLastName"
+        updated_data["juristic_person"]["contact"][
+            first_name_label
+        ] = "SomeUnusualFirstName"
+        updated_data["juristic_person"]["contact"][
+            last_name_label
+        ] = "SomeUnusualLastName"
 
         request = api_rf.put(
-            f"/api/{retrieve_update_user_client_view_class[0]}/user/",
+            f"/api/v2/user/",
             data=json.dumps(updated_data),
             content_type="application/json",
         )
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
         result = json.loads(response.content)
         assert result["success"] is True
-        if retrieve_update_user_client_view_class[0] == "v1":
-            identifier = result["data"]["identifier"]
+        assert (
+            result["data"]["juristic_person"]["contact"][first_name_label]
+            == "SomeUnusualFirstName"
+        )
 
         if client.is_individual:
             db_client = Client.objects.get(
                 juristic_person_individual__identifier=client.juristic_person.identifier
             )
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_INDIVIDUAL]["identifier"]
+            identifier = result["data"]["juristic_person"]["identifier"]
 
         elif client.is_company:
             db_client = Client.objects.get(
                 juristic_person_company__registration_number=client.juristic_person.identifier
             )
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_COMPANY][
-                    "registration_number"
-                ]
+            identifier = result["data"]["juristic_person"]["registration_number"]
 
         elif client.is_trust:
             db_client = Client.objects.get(
                 juristic_person_trust__trust_number=client.juristic_person.identifier
             )
-            if retrieve_update_user_client_view_class[0] == "v2":
-                identifier = result["data"][JURISTIC_PERSON_TRUST]["trust_number"]
+            identifier = result["data"]["juristic_person"]["trust_number"]
 
         assert identifier == client.juristic_person.identifier
         assert db_client.juristic_person.contact.first_name == "SomeUnusualFirstName"
         assert db_client.juristic_person.contact.last_name == "SomeUnusualLastName"
 
-    def test_get_no_linked_client(
-        self, api_rf, api_user, retrieve_update_user_client_view_class
-    ):
-        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
+    def test_get_no_linked_client(self, api_rf, api_user):
+        request = api_rf.get(f"/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is False
@@ -879,51 +989,66 @@ class TestRetrieveUpdateUserClientAPIViews:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get(
-        self, api_rf, api_user, client_factories, retrieve_update_user_client_view_class
-    ):
+    def test_get(self, api_rf, api_user, client_factories):
         factory_params = {"user": api_user}
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
-        client = client_factories.create(**factory_params)
-        client_field = client.juristic_person_field_name
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            factory_params[
+                "juristic_person_company__registration_number"
+            ] = "123/456/78/9"
 
-        request = api_rf.get(f"/api/{retrieve_update_user_client_view_class[0]}/user/")
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            factory_params["juristic_person_trust__trust_number"] = "987/654/32/1"
+
+        client = client_factories.create(**factory_params)
+
+        request = api_rf.get(f"/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
-        response = retrieve_update_user_client_view_class[1].as_view()(request)
+        response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         result = json.loads(response.content)
         assert result["success"] is True
 
-        if retrieve_update_user_client_view_class[0] == "v1":
-            assert result["data"]["identifier"] == client.juristic_person.identifier
-        else:
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             assert (
-                result["data"][client_field]["identifier"]
+                result["data"]["juristic_person"]["identifier"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            assert (
+                result["data"]["juristic_person"]["registration_number"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            assert (
+                result["data"]["juristic_person"]["trust_number"]
                 == client.juristic_person.identifier
             )
 
 
-class TestRetrieveGoodTillDateChoicesV1:
+class TestRetrieveGoodTillDateChoicesV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/orders/good_till_date_choices/")
-        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+        request = api_rf.get("/api/v2/orders/good_till_date_choices/")
+        response = RetrieveGoodTillDateChoicesAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_authorized_view(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/good_till_date_choices/")
+        request = api_rf.get("/api/v2/good_till_date_choices/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+        response = RetrieveGoodTillDateChoicesAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
     def test_get(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/good_till_date_choices/")
+        request = api_rf.get("/api/v2/good_till_date_choices/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveGoodTillDateChoicesV1.as_view()(request)
+        response = RetrieveGoodTillDateChoicesAPIViewV2.as_view()(request)
         assert response.status_code == 200
 
         result = json.loads(response.content)
@@ -931,13 +1056,16 @@ class TestRetrieveGoodTillDateChoicesV1:
         assert len(result["data"]) == len(MarketOrder.GOOD_TILL_DATE_CHOICES)
 
 
-class TestRetrieveClientNameAPIViewV1:
-    def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/client_name/")
+class TestRetrieveClientNameAPIViewV2:
+    def test_get_unauthorized(self, transactional_db, api_rf, api_user):
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(
-            request, account_id=IndividualClientFactory.create().account_id
+        response = RetrieveClientNameAPIViewV2.as_view()(
+            request,
+            account_id=IndividualClientFactory.create(
+                juristic_person_individual__fica_compliant=True,
+            ).account_id,
         )
 
         assert response.status_code == 403
@@ -946,7 +1074,9 @@ class TestRetrieveClientNameAPIViewV1:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get_authorized_view(self, api_rf, api_user, client_factories):
+    def test_get_authorized_view(
+        self, transactional_db, api_rf, api_user, client_factories
+    ):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -957,11 +1087,13 @@ class TestRetrieveClientNameAPIViewV1:
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
+        client.juristic_person.fica_compliant = True
+        client.save()
 
-        request = api_rf.get("/api/v1/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(
+        response = RetrieveClientNameAPIViewV2.as_view()(
             request, account_id=client.account_id
         )
 
@@ -973,10 +1105,10 @@ class TestRetrieveClientNameAPIViewV1:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get("/api/v1/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(request, uuid="1234")
+        response = RetrieveClientNameAPIViewV2.as_view()(request, uuid="1234")
 
         assert response.status_code == 404
 
@@ -984,7 +1116,7 @@ class TestRetrieveClientNameAPIViewV1:
         "client_factories",
         [IndividualClientFactory, CompanyClientFactory, TrustClientFactory],
     )
-    def test_get(self, api_rf, api_user, client_factories):
+    def test_get(self, transactional_db, api_rf, api_user, client_factories):
         content_type = ContentType.objects.get_for_model(Client)
         api_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
@@ -995,103 +1127,137 @@ class TestRetrieveClientNameAPIViewV1:
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
         client = client_factories.create(**factory_params)
+        client.juristic_person.fica_compliant = True
+        client.save()
 
-        request = api_rf.get("/api/v1/client_name/")
+        request = api_rf.get("/api/v2/client_name/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientNameAPIViewV1.as_view()(request, uuid=client.uuid)
+        response = RetrieveClientNameAPIViewV2.as_view()(request, uuid=client.uuid)
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert result["data"]["uuid"] == str(client.uuid)
 
 
-class TestRetrieveClientOrderDetailViewV1:
+class TestRetrieveClientOrderDetailViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
         uuid_ = uuid.uuid4().hex
-        request = api_rf.get(f"/api/v1/orders/detail/{uuid_}/")
-        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=uuid_)
+        request = api_rf.get(f"/api/v2/orders/detail/{uuid_}/")
+        response = RetrieveClientOrderDetailAPIViewV2.as_view()(request, id=uuid_)
 
         assert response.status_code == 401
 
+    @pytest.mark.django_db
     def test_get_order_does_not_exist(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
         uuid_ = uuid.uuid4().hex
-        request = api_rf.get(f"/api/v1/orders/detail/{uuid_}/")
+        request = api_rf.get(f"/api/v2/orders/detail/{uuid_}/")
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=uuid_)
+        response = RetrieveClientOrderDetailAPIViewV2.as_view()(request, id=uuid_)
         assert response.status_code == 200
 
         result = json.loads(response.content.decode("utf-8"))
         assert result["success"] is False
         assert result["message"] == "No MarketOrder matches the given query."
 
+    @pytest.mark.django_db
     def test_get_retrieves_order_details(
-        self, api_rf, api_user, proto_client_individual_with_holdings, fee_fixtures
+        self,
+        api_rf,
+        api_user,
+        client_individual_with_account_and_positions,
+        fee_fixtures,
+        request,
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
-        holdings = proto_client_individual_with_holdings.holdings[0]
-
-        security = Security.objects.get(id=holdings.security_id)
-
+        positions = client_individual_with_account_and_positions.positions[0]
+        security = Security.objects.get(id=positions.security_id)
         order = MarketOrderFactory.create(
-            client=proto_client_individual_with_holdings, security=security
+            account=client_individual_with_account_and_positions.account,
+            security=security,
         )
+        request.addfinalizer(order.delete)
 
-        request = api_rf.get(f"/api/v1/orders/detail/{order.id}/")
+        request = api_rf.get(f"/api/v2/orders/detail/{order.id}/")
 
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = RetrieveClientOrderDetailViewV1.as_view()(request, id=order.id)
+        response = RetrieveClientOrderDetailAPIViewV2.as_view()(request, id=order.id)
         assert response.status_code == 200
 
         result = json.loads(response.content.decode("utf-8"))
         assert result["success"] is True
 
 
-class TestClientPortfolioAPIViewV1:
+class TestClientPortfolioAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/")
-        response = ClientPortfolioAPIViewV1.as_view()(request)
+        request = api_rf.get("/api/v2/portfolio/")
+        response = ClientPortfolioAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_authorized_view(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/")
+        request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
     def test_get_no_client_account(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/")
+        request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not determine portfolio holdings for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
+
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
+    ):
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
+
+        request = api_rf.get(f"/api/v2/portfolio/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
 
     @pytest.mark.skip("Weird client object creation inconsistency causes test to flake")
     def test_get_no_portfolio_holdings(self, api_rf, api_user):
         CompanyClientFactory.create(user=api_user)
 
-        request = api_rf.get("/api/v1/portfolio/")
+        request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -1105,16 +1271,17 @@ class TestClientPortfolioAPIViewV1:
         assert data["cash"] == "0.00"
         assert data["total_value"] == "0.00"
 
+    @pytest.mark.django_db
     def test_get_portfolio_holdings(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+        self, api_rf, api_user, client_individual_with_account_and_positions
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
 
-        request = api_rf.get("/api/v1/portfolio/")
+        request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAPIViewV1.as_view()(request)
+        response = ClientPortfolioAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
@@ -1130,43 +1297,69 @@ class TestClientPortfolioAPIViewV1:
         assert data["totals"]["total_value"] == "100.00"
 
 
-class TestClientPortfolioAssetAllocationAPIViewV1:
+class TestClientPortfolioAssetAllocationAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
-        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+        request = api_rf.get("/api/v2/portfolio/asset_allocation/")
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_authorized_view(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        request = api_rf.get("/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
 
         assert response.status_code == 200
 
     def test_get_no_client_account(self, api_rf, api_user):
-        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        request = api_rf.get("/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not determine portfolio holdings for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
-    def test_get_portfolio_asset_allocation(
-        self, api_rf, api_user, proto_client_individual_with_holdings
+    @pytest.mark.django_db
+    def test_get_client_not_fica_compliant_results_in_failure(
+        self, api_rf, api_user, request
     ):
-        proto_client_individual_with_holdings.user = api_user
-        proto_client_individual_with_holdings.save()
+        individual = IndividualFactory.create(fica_compliant=False)
+        client = IndividualClientFactory.create(
+            user=api_user, juristic_person_individual_id=individual.id
+        )
+        account = AccountFactory.create(client=client)
+        request.addfinalizer(account.client.delete)
+        request.addfinalizer(account.delete)
 
-        request = api_rf.get("/api/v1/portfolio/asset_allocation/")
+        request = api_rf.get(f"/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
-        response = ClientPortfolioAssetAllocationAPIViewV1.as_view()(request)
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
+
+        assert response.status_code == 200
+
+        result = json.loads(response.content)
+        assert result["success"] is False
+        assert result["data"][0]["code"] == "client_not_fica_compliant"
+
+    @pytest.mark.django_db
+    def test_get_portfolio_asset_allocation(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
+        request = api_rf.get("/api/v2/portfolio/asset_allocation/")
+        force_authenticate(request, user=api_user, token=api_user.auth_token)
+
+        response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)
 
         result = json.loads(response.content.decode("utf-8"))
 

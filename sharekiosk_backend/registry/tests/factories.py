@@ -1,48 +1,59 @@
 from decimal import Decimal
 
+import factory
 from django.utils import timezone
 from factory import DjangoModelFactory, Faker
 
-from ..models import Holdings, Transaction
+from ..models import Transaction, Account, Position
 
 
-class HoldingsFactory(DjangoModelFactory):
-    account_id = Faker("pyint")
-    client_id = Faker("pyint")
-    broker_id = "A_TRADE"
+class AccountFactory(DjangoModelFactory):
+    id = Faker("pyint")
+    client = factory.SubFactory(
+        "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
+    )
 
     last_update_time = timezone.now()
 
-    symbol = Faker("pystr", min_chars=6, max_chars=6)
-
-    cash_balance = (
-        available_cash
-    ) = locked_cash = security_balance = available_security = locked_security = Decimal(
-        0.00
-    )
+    balance = available = locked = Decimal(0.00)
 
     class Meta:
-        model = Holdings
+        model = Account
+
+
+class PositionFactory(DjangoModelFactory):
+    account = factory.SubFactory(AccountFactory)
+
+    symbol = Faker("pystr", min_chars=6, max_chars=6)
+    security_id = Faker("pystr", min_chars=10, max_chars=10)
+
+    last_update_time = timezone.now()
+
+    balance = available = locked = value = avg_price = Decimal(0.00)
+
+    class Meta:
+        model = Position
 
 
 class TransactionFactory(DjangoModelFactory):
-    account_id = Faker("pyint")
-    client_id = Faker("pyint")
-    broker_id = Faker("pyint")
-    broker_rep_id = Faker("pyint")
+    account = factory.SubFactory(AccountFactory)
 
-    last_update_time = date = timezone.now()
+    registry_id = Faker("pyint")
+    broker_rep_id = Faker("word")
 
+    security_id = Faker("pyint")
     symbol = Faker("pystr", min_chars=6, max_chars=6)
 
-    transaction_type = 1
+    date = timezone.now()
 
-    reporting_code = Transaction.REPORTING_CODE_CHOICES.redemption
-    description = Faker("word")
-
-    quantity = price = 0.00
+    quantity = Faker("pyint")
+    price = Faker("pyint")
 
     trade_id = Faker("pyint")
+    type = Transaction.TYPE_CHOICES.trade
+    subtype = 0
+
+    amount = Faker("pyint")
 
     class Meta:
         model = Transaction

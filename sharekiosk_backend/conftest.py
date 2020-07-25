@@ -1,10 +1,9 @@
-from collections import OrderedDict
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from shutil import copyfile, move
+from unittest import mock
 
-import coreapi
 import dramatiq
 import pytest
 import redis
@@ -13,7 +12,6 @@ from django.conf import settings
 from django.db import connection
 from pytest_django.lazy_django import skip_if_no_django
 from pytest_socket import socket_allow_hosts
-from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.wait import WebDriverWait
 
 from dramatiq import rate_limits
@@ -22,14 +20,13 @@ from dramatiq.rate_limits import backends
 from sharekiosk_backend.brokers.tests.factories import BrokerFactory
 from sharekiosk_backend.clickatell import tasks as clickatell_tasks
 from sharekiosk_backend.clients.tests.factories import (
-    IndividualClientFactory,
     IdentifierTypeFixtureFactory,
     ClientGroupFixtureFactory,
     BankFixtureFactory,
+    IndividualClientFactory,
 )
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from sharekiosk_backend.registry.models import Holdings
-from sharekiosk_backend.registry.tests.factories import HoldingsFactory
+from sharekiosk_backend.registry.tests.factories import PositionFactory
 from sharekiosk_backend.users import tasks as user_tasks
 
 from .users.tests.factories import UserFactory, get_test_password
@@ -86,9 +83,6 @@ def global_setup(request):
     # Don't try to throttle email sending
     disable_email_throttling()
 
-    # Don't perform any REST API calls
-    disable_rest_api_actions()
-
     # Don't try to update registry client records
     disable_registry_updates()
 
@@ -131,39 +125,10 @@ def disable_sms_sending():
 
 
 def disable_email_throttling():
-    backend = backends.redis.RedisBackend(
-        client=redis.Redis.from_url(settings.REDIS_QUEUE_URL)
-    )
+    backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
     user_tasks.EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
         backend, "email-mutex", limit=999, window=1
     )
-
-
-def dummy_action(*args, **kwargs):
-    """
-    Just returns an empty action response stub
-    """
-    return OrderedDict(
-        [
-            (
-                "DummyAction",
-                OrderedDict(
-                    [
-                        ("DummyProperty1", "DummyValue1"),
-                        ("DummyProperty2", "DummyValue2"),
-                        ("DummyProperty3", "DummyValue3"),
-                    ]
-                ),
-            ),
-            ("ResponseId", 1),
-            ("Result", 1),
-            ("Reason", None),
-        ]
-    )
-
-
-def disable_rest_api_actions():
-    coreapi.Client.action = dummy_action
 
 
 def disable_registry_updates():
@@ -285,42 +250,42 @@ def media_storage(settings, tmpdir):
 
 
 @contextmanager
-def wait_for_page_load(browser, element_ref=None, timeout=15):
+def wait_for_element_appears(browser, element_xpath, timeout=15):
     """
-    Used in Selenium tests to ensure that page load has been completed.
+    Used in Selenium tests to ensure that the element at the given xpath has been rendered.
+
+    See: https://www.selenium.dev/selenium/docs/api/py/webdriver_support/selenium.webdriver.support.wait.html#module-selenium.webdriver.support.wait  # noqa E501
 
     :param browser: The Selenium webdriver instance to use.
-    :param element_ref: Reference element to use to detect change. Defaults to the root 'html' tag.
+    :param element_xpath: Xpath to the element to use to detect change.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    if element_ref is None:
-        element_ref = browser.find_element_by_tag_name("html")
+    element = WebDriverWait(browser, timeout).until(
+        lambda x: x.find_element_by_xpath(element_xpath)
+    )
 
-    WebDriverWait(browser, timeout).until(staleness_of(element_ref))
-
-    yield
+    yield element
 
 
 @contextmanager
-def wait_for_ajax(browser, timeout=15):
+def wait_for_element_disappears(browser, element_xpath, timeout=15):
     """
-    Used in Selenium tests to ensure that all Ajax calls have been completed.
+    Used in Selenium tests to wait for an element to disappear from the screen. Useful to monitor page updates that
+    are triggered by ajax calls.
+
+    See: https://www.selenium.dev/selenium/docs/api/py/webdriver_support/selenium.webdriver.support.wait.html#module-selenium.webdriver.support.wait  # noqa E501
 
     :param browser: The Selenium webdriver instance to use.
+    :param element_xpath: Xpath to the element to use to detect change.
     :param timeout: Maximum wait time before exception is raised.
     :return:
     """
-    wait = WebDriverWait(browser, timeout)
-    try:
-        wait.until(lambda browser: browser.execute_script("return jQuery.active") == 0)
-        wait.until(
-            lambda browser: browser.execute_script("return document.readyState")
-            == "complete"
-        )
-    except Exception:
-        pass
-    yield
+    element = WebDriverWait(browser, timeout).until_not(
+        lambda x: x.find_element_by_xpath(element_xpath).is_displayed()
+    )
+
+    yield element
 
 
 @pytest.fixture
@@ -489,31 +454,42 @@ def patch_get_current_authenticated_user(monkeypatch, logged_in_user):
 
 
 @pytest.fixture
-def proto_client_individual_with_holdings(db):
-    # A client with holdings assigned
+def client_individual_with_account_and_positions(transactional_db):
+    # A client with Account and Position entries assigned
     now = timezone.now()
-    client = IndividualClientFactory.create(account_id="12345", client_id="54321")
 
-    HoldingsFactory.create(  # Cash holdings
-        account_id=client.account_id,
-        client_id=client.client_id,
-        available_cash=Decimal(50.00),
-        locked_cash=Decimal(50.00),
-        cash_balance=Decimal(100.00),
-        symbol=Holdings.CASH_SYMBOL,
-        last_update_time=now,
-    )
+    with mock.patch(
+        "django_currentuser.middleware.get_current_user", return_value=None
+    ):
+        client = IndividualClientFactory.create(
+            registry_sync_active=True,  # Activate registry sync to ensure account is auto-generated
+            juristic_person_individual__fica_compliant=True,
+        )
+
+    account = client.account
+    account.available = Decimal(50.00)
+    account.locked = Decimal(50.00)
+    account.balance = Decimal(100.00)
+    account.last_update_time = now
+    account.save()
 
     security = SecurityFactory.create()
 
-    HoldingsFactory.create(  # Security holdings
-        account_id=client.account_id,
-        client_id=client.client_id,
-        available_security=Decimal(50.00),
-        locked_security=Decimal(50.00),
-        security_balance=Decimal(100.00),
+    position = PositionFactory.create(
+        account=client.account,
+        available=Decimal(50.00),
+        locked=Decimal(50.00),
+        balance=Decimal(100.00),
         symbol=security.symbol,
+        security_id=security.id,
         last_update_time=now,
     )
 
-    return client
+    yield client
+
+    position.delete()
+    security.delete()
+    account.delete()
+    # TODO: Clean up individual with related model instances (e.g. address, bank details etc.)
+    # client.individual.delete()
+    client.delete()

@@ -1,11 +1,11 @@
 import logging
+import os
 
-import coreapi
 import dramatiq
+import requests
 from django.conf import settings
 
-from sharekiosk_backend.clickatell.api import transports
-from sharekiosk_backend.clickatell.api.documents import ClickatellDocument
+from sharekiosk_backend.clickatell.api.client import ClickatellClient
 from sharekiosk_backend.clickatell.exceptions import MessageSendException
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.comments.models import WorkflowComment
@@ -28,13 +28,31 @@ def send_text_message(client_id, message):
 
     client = Client.objects.select_related().get(id=client_id)
     number = client.juristic_person.contact.cell_phone.as_international
-    api_client = coreapi.Client(transports=[transports.ClickatellHTTPTransport()])
 
-    data = api_client.action(
-        ClickatellDocument(),
-        ["messages"],
-        params={"content": message, "to": [f"{number}"]},
-    )
+    # TODO: Remove this pre go-live filter
+    allowed_numbers = [
+        "+27 83 447 7899",  # John
+        "+27 76 106 2205",  # Kyle
+        "+27 82 579 1209",  # Vanessa
+        "+‭27 73 478 2345‬",  # Jason
+    ]
+
+    is_test = os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.test"
+    if not is_test and number not in allowed_numbers:
+        logger.warning(f"Pre go-live: ignoring text message to {number}.")
+        return {
+            "messages": [],
+            "errorCode": None,
+            "error": None,
+            "errorDescription": None,
+        }
+
+    with requests.Session() as session:
+        api_client = ClickatellClient(session=session)
+
+        data = api_client.request(
+            "POST", "messages", content={"content": message, "to": [f"{number}"]}
+        )
 
     try:
         message_errors = data["messages"][0]

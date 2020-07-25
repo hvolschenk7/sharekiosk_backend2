@@ -87,13 +87,16 @@ class BankAccountFactory(factory.DjangoModelFactory):
 
 
 class CashInstructionFactory(factory.DjangoModelFactory):
-    client = factory.SubFactory(
-        "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
+    account = factory.SubFactory(
+        "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
-    instruction_type = factory.fuzzy.FuzzyChoice(
+
+    type = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in CashInstruction.TYPE_CHOICES]
     )
     amount = factory.Faker("pydecimal", left_digits=5, right_digits=2, positive=False)
+    reference = factory.Faker("pystr", max_chars=36)
+
     status = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in CashInstruction.STATUS_CHOICES]
     )
@@ -151,8 +154,8 @@ class ResidentialAddressFactory(factory.DjangoModelFactory):
 
 
 class MarketOrderFactory(factory.DjangoModelFactory):
-    client = factory.SubFactory(
-        "sharekiosk_backend.clients.tests.factories.IndividualClientFactory"
+    account = factory.SubFactory(
+        "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
 
     security = factory.SubFactory(SecurityFactory)
@@ -259,6 +262,8 @@ class IndividualFactory(factory.DjangoModelFactory):
     postal_address = factory.SubFactory(PostalAddressFactory)
     contact = factory.SubFactory(ContactFactory)
 
+    fica_compliant = False
+
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         manager = cls._get_manager(model_class)
@@ -310,6 +315,8 @@ class CompanyFactory(factory.DjangoModelFactory):
     contact = factory.SubFactory(ContactFactory)
     tax_year_end = YearlessDate(28, 2)
 
+    fica_compliant = False
+
     class Meta:
         model = Company
 
@@ -324,18 +331,18 @@ class TrustFactory(factory.DjangoModelFactory):
     contact = factory.SubFactory(ContactFactory)
     tax_year_end = YearlessDate(28, 2)
 
+    fica_compliant = False
+
     class Meta:
         model = Trust
 
 
 class IndividualClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
-    account_id = factory.Faker("pyint", max_value=999999)
     juristic_person_individual = factory.SubFactory(IndividualFactory)
     dwt_exemption_code = None
-    dwt_percentage = 20
+    dwt_percentage = Client.DEFAULT_DWT_PERCENTAGE
 
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
@@ -352,15 +359,19 @@ class IndividualClientFactory(factory.DjangoModelFactory):
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
 
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_individual.contact.email_address
+
     class Meta:
         model = Client
 
 
 class CompanyClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
-    account_id = factory.Faker("pyint", max_value=999999)
     juristic_person_company = factory.SubFactory(CompanyFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
@@ -380,15 +391,19 @@ class CompanyClientFactory(factory.DjangoModelFactory):
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
 
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_company.contact.email_address
+
     class Meta:
         model = Client
 
 
 class TrustClientFactory(factory.DjangoModelFactory):
-
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
-    account_id = factory.Faker("pyint", max_value=999999)
     juristic_person_trust = factory.SubFactory(TrustFactory)
     dwt_exemption_code = "64F(a)"
     dwt_percentage = 0
@@ -407,6 +422,12 @@ class TrustClientFactory(factory.DjangoModelFactory):
 
         elif create is False and getattr(self, "client_group", None) is None:
             self.client_group = ClientGroupFixtureFactory.create()
+
+    @factory.post_generation
+    def email_address(self, create, extracted, **kwargs):
+        # Ensure that User always has the same email address as the underlying JuristicPerson
+        if extracted is None:
+            self.user.email = self.juristic_person_trust.contact.email_address
 
     class Meta:
         model = Client

@@ -75,10 +75,21 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("registry_id", "exchange_id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registry_id", "exchange_id"], name="unique broker"
+            )
+        ]
 
     def __str__(self):
         return f"{self.name}"
+
+    def __enter__(self):
+        # TODO: Remove once https://github.com/django-tenants/django-tenants/pull/441 is merged and released upstream.
+        # By default the TenantMixin doesn't return anything on enter,
+        # so we return the Broker so that it can be used afterwards
+        super().__enter__()
+        return self
 
 
 class Domain(DomainMixin):
@@ -105,9 +116,14 @@ class RepresentativeID(AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("registry_id", "broker")
         verbose_name = _("broker representative ID")
         verbose_name_plural = _("broker representative IDs")
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registry_id", "broker"], name="unique representative"
+            )
+        ]
 
     @classmethod
     def get_default_broker_rep_registry_id(cls, broker_id):

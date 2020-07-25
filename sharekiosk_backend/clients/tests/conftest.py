@@ -10,6 +10,7 @@ from ...clients.models import (
     Document,
     Individual,
     DocumentType,
+    Client,
 )
 from .factories import (
     IndividualClientFactory,
@@ -41,7 +42,7 @@ def individual_client_form_data(
             },
             "client_group": client_group.id,
             "dwt_exemption_code": "",
-            "dwt_percentage": "20",
+            "dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE,
             "terms_accepted": False,
             "juristic_person_individual": {
                 "contact": {
@@ -94,18 +95,18 @@ def individual_client_form_data(
 
 
 @pytest.fixture
-def proto_client_individual():
-    return IndividualClientFactory.build()
+def client_individual():
+    return IndividualClientFactory.create()
 
 
 @pytest.fixture
-def proto_client_company():
-    return CompanyClientFactory.build()
+def client_company():
+    return CompanyClientFactory.create()
 
 
 @pytest.fixture
-def proto_client_trust():
-    return TrustClientFactory.build()
+def client_trust():
+    return TrustClientFactory.create()
 
 
 @pytest.fixture
@@ -119,7 +120,7 @@ def valid_phone_numbers():
 
 
 @pytest.fixture
-def individual_client_with_docs():
+def client_individual_with_docs():
     proto_client_individual = IndividualClientFactory.create()
     # Create three new doc types for 'individual' type models
     doc_types = {

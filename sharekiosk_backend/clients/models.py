@@ -1,7 +1,9 @@
+import abc
 import decimal
 import re
 import datetime
 from decimal import Decimal
+from functools import partial, cached_property
 
 import shortuuid
 from allauth.account.adapter import get_adapter
@@ -17,7 +19,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.encoding import force_text
-from django.utils.functional import cached_property
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
@@ -30,13 +31,12 @@ from wtfix.core.exceptions import TagNotFound
 from faker import Faker
 from wtfix.protocol.contextlib import connection
 
-from sharekiosk_backend.brokers.models import RepresentativeID, Broker
+from sharekiosk_backend.brokers.models import RepresentativeID
 
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
-from sharekiosk_backend.market.models import Security, FIXOrderMixin
-from sharekiosk_backend import registry, clickatell
-from sharekiosk_backend.registry.models import Holdings, Transaction
+from sharekiosk_backend.market.models import Security, FIXOrderBase
+from sharekiosk_backend import clickatell
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
 from sharekiosk_backend.clients import tasks as client_tasks
@@ -123,7 +123,11 @@ class BankAccount(AuditedModel, DateFramedModel):
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
-        unique_together = ("account_number", "bank_name")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account_number", "bank_name"], name="unique bank account"
+            )
+        ]
 
     def __str__(self):
         return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
@@ -171,6 +175,8 @@ class AddressModel(AuditedModel, DateFramedModel):
 
     class Meta:
         abstract = True
+
+    __hash__ = models.Model.__hash__
 
     def __eq__(self, other):
         try:
@@ -466,15 +472,21 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
     change_tracker = AuditedModelFieldTracker()
 
+    @abc.abstractmethod
     def get_short_name(self):
         raise NotImplementedError(
             "No implementation found for abstract method 'get_short_name'."
         )
 
+    @abc.abstractmethod
     def get_full_name(self):
         raise NotImplementedError(
             "No implementation found for abstract method 'get_full_name'."
         )
+
+    @property
+    def type(self):
+        return self._meta.verbose_name.title().lower()
 
     def get_documents_by_status(self, status):
         return [
@@ -520,7 +532,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
                     ),
                     code="not_authorised",
                 )
-        elif self.pk is None and self.fica_compliant:
+        elif self._state.adding and self.fica_compliant:
             # Check if FICA compliance is being set on the first save.
 
             raise ValidationError(
@@ -554,7 +566,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
     class Meta:
         abstract = True
         _fica_changed = (
-            False  # Whether this record as FICA'd on the previous save or not
+            False  # Whether this record was FICA'd on the previous save or not
         )
 
 
@@ -855,6 +867,9 @@ class Trust(JuristicPersonModel):
 
     def get_full_name(self):
         if self.name:
+            if not self.name.lower().endswith("trust"):
+                return f"{self.name} Trust"
+
             return self.name
         else:
             return JuristicPersonModel.DEFAULT_NAME
@@ -870,9 +885,13 @@ Trust._meta.get_field("contact").help_text = _(
 )
 
 
-JURISTIC_PERSON_INDIVIDUAL = "juristic_person_individual"
-JURISTIC_PERSON_COMPANY = "juristic_person_company"
-JURISTIC_PERSON_TRUST = "juristic_person_trust"
+JURISTIC_PERSON_INDIVIDUAL = (
+    f"juristic_person_{Individual._meta.verbose_name.title().lower()}"
+)
+JURISTIC_PERSON_COMPANY = (
+    f"juristic_person_{Company._meta.verbose_name.title().lower()}"
+)
+JURISTIC_PERSON_TRUST = f"juristic_person_{Trust._meta.verbose_name.title().lower()}"
 
 
 class JuristicPersonMixin:
@@ -899,7 +918,7 @@ class JuristicPersonMixin:
 
     @property
     def type(self):
-        return self.juristic_person._meta.verbose_name.title()
+        return self.juristic_person.type
 
     @property
     def juristic_person(self):
@@ -1020,25 +1039,20 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
 
+    REGISTRY_STATUS_CHOICES = Choices(
+        (0, "pending", _("Pending")),
+        (1, "approved", _("Approved")),
+        (2, "duplicate", _("Duplicate")),
+    )
+
+    DEFAULT_DWT_PERCENTAGE = 20
+
     user = models.ForeignKey(
         django_settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         related_name="clients",
         help_text=_("The user account that this account is linked to."),
-    )
-
-    account_id = models.CharField(
-        _("registry broker account number"),
-        unique=True,
-        max_length=10,
-        blank=True,
-        null=True,
-        validators=[isdigit],
-        db_index=True,
-        help_text=_(
-            "The unique broker account identifier that was assigned by the registry."
-        ),
     )
 
     channel = models.CharField(
@@ -1052,6 +1066,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     client_id = models.CharField(
         _("registry client ID"),
         unique=True,
+        db_index=True,
         max_length=10,
         blank=True,
         null=True,
@@ -1081,9 +1096,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     dwt_percentage = models.IntegerField(
         _("DWT percentage"),
-        default=0,
+        blank=True,
+        null=True,
+        default=DEFAULT_DWT_PERCENTAGE,
         help_text=_(
-            "Dividend withholding tax percentage. Usually '20' for individuals and '0' for companies."
+            "Dividend withholding tax percentage. Usually '20' (default) for individuals and '0' for companies."
         ),
     )
 
@@ -1140,6 +1157,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ),
     )
 
+    registry_status = models.SmallIntegerField(
+        _("registry approval status"),
+        choices=REGISTRY_STATUS_CHOICES,
+        default=REGISTRY_STATUS_CHOICES.pending,
+        help_text=_(
+            "Required. The current approval status of this client record at the registry."
+        ),
+    )
+
     registry_sync_time = models.DateTimeField(editable=False, null=True)
 
     change_tracker = AuditedModelFieldTracker()
@@ -1158,12 +1184,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         permissions = [("approve_client", "Can approve client")]
 
     @property
-    def is_broker_linked(self):
-        return (
-            self.client_id not in EMPTY_VALUES and self.account_id not in EMPTY_VALUES
-        )
+    def is_registry_approved(self):
+        return self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
 
-    @cached_property
+    @property
     def has_been_synced(self):
         """
         Checks whether this client has been synced to the registry.
@@ -1176,12 +1200,29 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         :return: True if changes to this client, and all of its related
         models, have successfully been synced to the registry, False otherwise.
         """
+        # TODO: This logic is dependent on a remote server's clock, which might not be reliable
         if self.registry_sync_time is None or self.registry_sync_time < self.modified:
             # Client has changed, don't need to look any further.
             return False
 
         # Also check if any related models have changed since last sync.
         return self.registry_sync_time >= utils.get_latest_modified_time(self)
+
+    @property
+    def account(self):
+        # Convenience property for obtaining the related Account.
+        # TODO: Add support for multiple accounts per client?
+        return self.accounts.first()
+
+    @cached_property  # Safe to cache as Accounts.save() will invalidate cache
+    def account_id(self):
+        # Convenience property for obtaining the related Account's ID.
+        # TODO: Add support for multiple accounts per client?
+        try:
+            return self.account.id
+        except AttributeError:
+            # No Account linked to this Client yet
+            return None
 
     @property
     def cash_balance(self):
@@ -1192,12 +1233,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             2.) Any pending cash instructions that have been loaded on our backend.
         """
-        if self.cash_holdings is not None:
-            holdings_balance = self.cash_holdings.balance
+        if self.account:
+            cash_balance = self.account.balance
         else:
-            holdings_balance = Decimal(0.00)
+            cash_balance = Decimal(0.00)
 
-        return holdings_balance + self.pending_deposits + self.pending_withdrawals
+        return cash_balance + self.pending_deposits + self.pending_withdrawals
 
     @property
     def cash_available_to_trade(self):
@@ -1210,47 +1251,40 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
         """
-        if self.cash_holdings is not None:
+        if self.account:
             return (
-                self.cash_holdings.available
+                self.account.available
                 + self.pending_withdrawals
-                - self.cash_holdings.broker_locked
+                - self.account.broker_locked
             )
         else:
             return Decimal(0.00)
 
-    @cached_property
-    def holdings(self):
+    @property
+    def positions(self):
         """
-        :return: A Queryset of Holdings instances that make up the 'security' component of this client's holdings.
+        :return: A Queryset of Position instances for this client.
         """
-        return Holdings.objects.get_security_holdings(self.account_id)
+        from sharekiosk_backend.registry.models import Position
 
-    @cached_property
-    def cash_holdings(self):
-        """
-        :return: A single Holdings instance representing the 'cash' component of this client's holdings.
-        """
-        try:
-            return Holdings.objects.get_cash_holdings(self.account_id)
-        except Holdings.DoesNotExist:
-            # No holdings available, return None instead of raising an exception.
-            return None
+        if not self.account:
+            # Shortcut: can't have any linked Positions
+            return Position.objects.none()
+
+        return Position.objects.filter(account_id=self.account_id)
 
     def registry_cash_available_perc(self):
         """
         :return: The available registry cash, expressed as a percentage of total cash holdings.
         """
         try:
-            return (
-                utils.round_decimal(self.cash_holdings.available / self.cash_balance)
-                * 100
-            )
+            return utils.round_decimal(self.account.available / self.cash_balance) * 100
         except (
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
             TypeError,  # cash_holdings is None
+            AttributeError,  # self.account is None
         ):
             return Decimal(0.00)
 
@@ -1260,22 +1294,27 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         """
         try:
             return abs(
-                utils.round_decimal(self.cash_holdings.locked / self.cash_balance) * 100
+                utils.round_decimal(self.account.locked / self.cash_balance) * 100
             )
         except (
             decimal.DivisionUndefined,
             decimal.DivisionByZero,
             decimal.InvalidOperation,
             TypeError,  # cash_holdings is None
+            AttributeError,  # self.account is None
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def pending_deposits(self):
         """
         :return: Total value of all pending cash deposit instructions.
         """
-        return CashInstruction.objects.unreconciled_deposits(self.id)
+        if not self.account_id:
+            # No Account linked to this Client yet
+            return CashInstruction.objects.none()
+
+        return CashInstruction.objects.unreconciled_deposits(self.account_id)
 
     def pending_deposits_perc(self):
         """
@@ -1292,12 +1331,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def pending_withdrawals(self):
         """
         :return: Total value of all pending cash withdrawal instructions.
         """
-        return CashInstruction.objects.unreconciled_withdrawals(self.id)
+        if not self.account_id:
+            # No Account linked to this Client yet
+            return CashInstruction.objects.none()
+
+        return CashInstruction.objects.unreconciled_withdrawals(self.account_id)
 
     def pending_withdrawals_perc(self):
         """
@@ -1315,33 +1358,77 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ):
             return Decimal(0.00)
 
-    @cached_property
+    @property
     def new_instruction_count(self):
-        return self.instructions.filter(
-            status=CashInstruction.STATUS_CHOICES.new
-        ).count()
+        try:
+            return self.account.instructions.filter(
+                status=CashInstruction.STATUS_CHOICES.new
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def processing_instruction_count(self):
-        return self.instructions.filter(
-            Q(status=CashInstruction.STATUS_CHOICES.pending)
-            | Q(status=CashInstruction.STATUS_CHOICES.processed)
-        ).count()
+        try:
+            return self.account.instructions.filter(
+                Q(status=CashInstruction.STATUS_CHOICES.pending)
+                | Q(status=CashInstruction.STATUS_CHOICES.processed)
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def booked_orders_count(self):
-        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.booked).count()
+        try:
+            return self.account.orders.filter(
+                status=MarketOrder.STATUS_CHOICES.booked
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def processing_orders_count(self):
-        return self.orders.filter(
-            Q(status=MarketOrder.STATUS_CHOICES.pending)
-            | Q(status=MarketOrder.STATUS_CHOICES.submitted)
-        ).count()
+        try:
+            return self.account.orders.filter(
+                Q(status=MarketOrder.STATUS_CHOICES.pending)
+                | Q(status=MarketOrder.STATUS_CHOICES.submitted)
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
 
-    @cached_property
+            # No Account linked to this Client yet
+            return 0
+
+    @property
     def failed_orders_count(self):
-        return self.orders.filter(status=MarketOrder.STATUS_CHOICES.failed).count()
+        try:
+            return self.account.orders.filter(
+                status=MarketOrder.STATUS_CHOICES.failed
+            ).count()
+        except AttributeError as e:
+            if self.account:
+                # Something else went wrong - re-raise
+                raise e
+
+            # No Account linked to this Client yet
+            return 0
 
     def get_short_name(self):
         return self.juristic_person.get_short_name()
@@ -1371,7 +1458,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                     ),
                     code="not_authorised",
                 )
-        elif self.pk is None and self.registry_sync_active:
+        elif self._state.adding and self.registry_sync_active:
             # Check if attempt is being made to enable registry syncing on the first save.
             raise ValidationError(
                 _(
@@ -1383,16 +1470,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def _validate_dwt_exemption_codes(self):
         if (
             self.dwt_exemption_code in validators.EMPTY_VALUES
-            and self.dwt_percentage != 20
+            and self.dwt_percentage != self.DEFAULT_DWT_PERCENTAGE
         ):
             raise ValidationError(
                 {
                     "dwt_exemption_code": ValidationError(
                         _(
                             "You need to provide an exemption code if a different withholding tax percentage "
-                            "should apply than the standard '20'."
+                            "should apply than the standard '%(dwt_percentage)d'."
                         ),
                         code="invalid_dwt_code",
+                        params={"dwt_percentage": self.DEFAULT_DWT_PERCENTAGE},
                     )
                 }
             )
@@ -1416,13 +1504,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 params={"person": self},
             )
 
-        new_client_registration = self.pk is None
-        new_backend_registration = (
-            new_client_registration and self.channel != self.CHANNEL_CHOICES.W
-        )
+        is_new_client = self._state.adding is True
+        is_registered_via_portal = self.channel == self.CHANNEL_CHOICES.W
 
-        if new_client_registration is True:
-            # Pre-save: ensure user info is up to date
+        if is_new_client is True:
+            # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
 
         super().save(
@@ -1432,30 +1518,85 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             update_fields=update_fields,
         )
 
-        if new_client_registration is True:
-            # Post save: send notification emails
-            self._send_confirmation_email()
-            self._send_team_new_account_notification()
+        post_save_activities = []
 
-        if new_backend_registration is True:
-            # Post-processing for new backend client registration
-            self._send_initial_password()
+        # Post save: send notification emails
+        if is_new_client is True:
+            # Email to confirm email address
+            post_save_activities.append(self._send_confirmation_email)
+            if not is_registered_via_portal:
+                # Send initial passwords to all clients that we registered on the backend
+                post_save_activities.append(self._send_initial_password)
 
-        is_new_activation = (
-            self.user.is_active is True
-            and self.account_id not in EMPTY_VALUES
-            and self.juristic_person.fica_compliant is True
-            and (
-                self.change_tracker.has_changed("account_id") is True
-                or self.juristic_person.fica_changed is True
-            )
+            # Let team know that a new client has registered via the portal
+            post_save_activities.append(self._send_team_new_account_notification)
+
+        is_new_fica = (
+            self.juristic_person.fica_compliant is True
+            and self.juristic_person.fica_changed is True
         )
 
-        if is_new_activation is True:
-            # Account just activated!
-            self._send_account_activation_email()
+        is_new_approval = (
+            self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
+            and self.change_tracker.has_changed("registry_status")
+        )
 
-        self._update_registry_client_record()
+        is_new_activation = self.user.is_active is True and (
+            (
+                self.registry_status == self.REGISTRY_STATUS_CHOICES.approved
+                and is_new_fica
+            )
+            or (self.juristic_person.fica_compliant is True and is_new_approval)
+        )
+
+        if is_new_activation:
+            # Account just activated!
+            post_save_activities.append(self._send_account_activation_email)
+
+        if self.registry_sync_active:
+            # Update registry client record
+            post_save_activities.insert(0, self._update_registry_client_record)
+            if not self.account:
+                # Create an Account for Client if it does not have one already.
+                post_save_activities.insert(0, self._initialize_account)
+
+        if is_new_approval:
+            # Account just approved!
+            post_save_activities.append(self._send_team_registry_approved_notification)
+            post_save_activities.insert(1, self._trigger_registry_sync)
+
+        if post_save_activities:
+            transaction.on_commit(partial(self._do_post_save, post_save_activities))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _trigger_registry_sync(self):
+        from sharekiosk_backend.registry import tasks as registry_tasks
+
+        broker = db_connection.tenant
+
+        registry_tasks.get_registry_records.send_with_options(
+            kwargs={
+                "broker_ids": [broker.registry_id],
+                "account_ids": [self.account_id],
+            }
+        )
+
+    def _initialize_account(self):
+        from ..registry.models import Account
+
+        account = Account(
+            client=self,
+            balance=Decimal(0.00),
+            available=Decimal(0.00),
+            locked=Decimal(0.00),
+            # Set to Unix epoch time so that a sync will always be triggered on the first attempt.
+            last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone.utc),
+        )
+
+        account.save()
 
     def _send_initial_password(self):
         password = Faker().word(ext_word_list=None)
@@ -1470,16 +1611,21 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             f"{broker.support_phone} for assistance.",
         )
 
-    def _update_registry_client_record(self):
+    def _update_registry_client_record(self, do_create: bool = None):
         """
         Update the registry whenever a model is saved.
         """
-        broker_registry_id = Broker.objects.values_list("registry_id", flat=True).get(
-            schema_name=db_connection.schema_name
-        )
+        from sharekiosk_backend.registry import tasks as registry_tasks
 
-        registry.tasks.update_registry_client_record.send_with_options(
-            args=(self.id, broker_registry_id), delay=utils.delay_to_market_hours()
+        broker = db_connection.tenant
+
+        if do_create is None:
+            # Check if this client record has been synced before.
+            do_create = self.registry_sync_time is None
+
+        registry_tasks.sync_registry_client_record.send_with_options(
+            args=(self.id, broker.registry_id, do_create),
+            delay=utils.delay_to_market_hours(),
         )
 
     def _update_user_name_info(self):
@@ -1534,16 +1680,33 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             get_adapter().send_mail(email_template, user.email, ctx)
 
+    def _send_team_registry_approved_notification(self):
+        # Email notifying team members that a client account has just been approved by the registry.
+        broker = db_connection.tenant
+        ctx = {"broker": broker, "client": self}
+
+        email_template = "clients/email/new_registry_approval_team_notification"
+
+        users = auth_utils.get_client_registry_approval_notification_recipients()
+        for user in users:
+            user_name = user.get_short_name()
+            if user_name == JuristicPersonModel.DEFAULT_NAME:
+                user_name = "team member"
+
+            ctx["user_name"] = user_name
+            ctx[
+                "client_detail_url"
+            ] = f"{django_settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
+
+            get_adapter().send_mail(email_template, user.email, ctx)
+
     def __str__(self):
         name = (
             JuristicPersonModel.DEFAULT_NAME
             if self.juristic_person is None
             else self.get_full_name()
         )
-        if self.account_id is not None:
-            return f"{self.account_id} - {name}"
-        else:
-            return f"(Unlinked) - {name}"
+        return name
 
 
 class DocumentType(AuditedModel, DateFramedModel):
@@ -1713,19 +1876,31 @@ class CashInstruction(AuditedModel):
         (4, "reconciled", _("Reconciled")),
         (5, "cancelled", _("Cancelled")),
         (6, "failed", _("Failed")),
+        (7, "rejected", _("Rejected")),
     )
 
-    client = models.ForeignKey(
-        Client,
-        related_name="instructions",
-        on_delete=models.PROTECT,
-        help_text=_("Required. The client that this instruction is for."),
-    )
-
-    instruction_type = models.IntegerField(
+    type = models.IntegerField(
         _("transaction type"),
         choices=TYPE_CHOICES,
         help_text=_("Required. The type of transaction to be processed."),
+    )
+
+    account = models.ForeignKey(
+        "registry.Account",
+        on_delete=models.PROTECT,
+        related_name="instructions",
+        help_text=_("The account that this instruction is for."),
+    )
+
+    registry_id = models.CharField(
+        _("registry ID"),
+        max_length=36,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text=_(
+            "The unique ID for this instruction that was assigned by the registry."
+        ),
     )
 
     amount = models.DecimalField(
@@ -1733,6 +1908,16 @@ class CashInstruction(AuditedModel):
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The amount that this instruction is for."),
+    )
+
+    reference = models.CharField(
+        _("reference number"),
+        max_length=36,
+        blank=True,
+        default="",
+        help_text=_(
+            "The reference number assigned by the broker for this instruction."
+        ),
     )
 
     status = models.IntegerField(
@@ -1750,14 +1935,13 @@ class CashInstruction(AuditedModel):
         ),
     )
 
-    matched_transaction = models.ForeignKey(
-        Transaction,
-        related_name="matched_instruction",
-        on_delete=models.SET_NULL,
-        null=True,
+    transaction_id = models.CharField(
+        _("registry transaction ID"),
+        max_length=36,
         blank=True,
+        default="",
         help_text=_(
-            "The registry transaction that this instruction has been reconciled against."
+            "The ID of the registry transaction that this instruction resulted in."
         ),
     )
 
@@ -1802,22 +1986,33 @@ class CashInstruction(AuditedModel):
                 )
 
     def _validate_available_cash(self):
-        if (
-            self.instruction_type == self.TYPE_CHOICES.withdraw
-            and self.client.cash_available_to_trade < abs(self.amount)
-        ):
+        try:
+            if (
+                self.type == self.TYPE_CHOICES.withdraw
+                and self.account.client.cash_available_to_trade < abs(self.amount)
+            ):
+                raise ValidationError(
+                    {
+                        "amount": ValidationError(
+                            _(
+                                "Withdrawal request exceeds cash available (%(cash_available)s)."
+                            ),
+                            code="insufficient_funds",
+                            params={
+                                "cash_available": utils.round_decimal(
+                                    self.account.client.cash_available_to_trade
+                                )
+                            },
+                        )
+                    }
+                )
+        except AttributeError:
+            # No account assigned
             raise ValidationError(
                 {
                     "amount": ValidationError(
-                        _(
-                            "Withdrawal request exceeds cash available (%(cash_available)s)."
-                        ),
+                        _("No account allocated to this client record."),
                         code="insufficient_funds",
-                        params={
-                            "cash_available": utils.round_decimal(
-                                self.client.cash_available_to_trade
-                            )
-                        },
                     )
                 }
             )
@@ -1832,8 +2027,8 @@ class CashInstruction(AuditedModel):
         """
         Ensure that deposits and withdrawals are saved as positive and negative values respectively
         """
-        if (self.instruction_type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
-            self.instruction_type == self.TYPE_CHOICES.withdraw and self.amount > 0
+        if (self.type == self.TYPE_CHOICES.deposit and self.amount < 0) or (
+            self.type == self.TYPE_CHOICES.withdraw and self.amount > 0
         ):
             self.amount = self.amount * -1
 
@@ -1842,7 +2037,11 @@ class CashInstruction(AuditedModel):
     ):
         self._set_amount_sign()
 
-        if self.pk is None and self.status_message in EMPTY_VALUES:
+        if not self.reference:
+            # Set unique reference number by default.
+            self.reference = shortuuid.uuid()
+
+        if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
             self.status_message = _("Instruction received")
 
@@ -1857,15 +2056,15 @@ class CashInstruction(AuditedModel):
             #  Cash instruction was just created
             if self.status == CashInstruction.STATUS_CHOICES.new:
                 # It is also a 'New' instruction - send email confirmation
-                self._send_instruction_receipt_email()
+                transaction.on_commit(self._send_instruction_receipt_email)
 
         elif (
-            self.instruction_type == CashInstruction.TYPE_CHOICES.deposit
+            self.type == CashInstruction.TYPE_CHOICES.deposit
             and self.change_tracker.saved_data["status"] != self.status
             and self.status == CashInstruction.STATUS_CHOICES.reconciled
         ):
             # Cash has just been reconciled / allocated to user's trading account
-            self._send_deposit_completed_email()
+            transaction.on_commit(self._send_deposit_completed_email)
 
     def _send_instruction_receipt_email(self):
         # Email confirming that cash instruction is being received.
@@ -1874,7 +2073,7 @@ class CashInstruction(AuditedModel):
 
         email_template = "clients/email/cash_instruction_receipt"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def _send_deposit_completed_email(self):
         # Email confirming that deposit has been allocated to client's account
@@ -1883,16 +2082,16 @@ class CashInstruction(AuditedModel):
 
         email_template = "clients/email/deposit_completed"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
         return (
-            f"{self.get_instruction_type_display()} {utils.render_value(self.amount)} "
-            f"for {self.client.get_full_name()}."
+            f"{self.id}: {self.get_type_display()} {utils.render_value(self.amount)} "
+            f"for {self.account.client.get_full_name()}."
         )
 
 
-class MarketOrder(FIXOrderMixin, AuditedModel):
+class MarketOrder(FIXOrderBase, AuditedModel):
     STATUS_CHOICES = (
         Choices(
             ("b", "booked", _("Booked")),
@@ -1902,7 +2101,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             ("s", "submitted", _("Submitted")),
             ("f", "failed", _("Failed")),
         )
-        + FIXOrderMixin.STATUS_CHOICES
+        + FIXOrderBase.STATUS_CHOICES
     )
 
     GOOD_TILL_DATE_CHOICES = Choices(
@@ -1932,11 +2131,11 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
         help_text=_("Required. Order identifier assigned by the client."),
     )
 
-    client = models.ForeignKey(
-        Client,
-        related_name="orders",
+    account = models.ForeignKey(
+        "registry.Account",
         on_delete=models.PROTECT,
-        help_text=_("Required. The client that this order is for."),
+        related_name="orders",
+        help_text=_("The Account that this Order was placed for."),
     )
 
     average_price = fields.FIXDecimalField(
@@ -2024,14 +2223,14 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             or self.status == MarketOrder.STATUS_CHOICES.filled
         )
 
-    @cached_property
+    @property
     def fee_estimate(self):
         try:
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id
             )["total_fees"]
         except TypeError as e:
             raise ValidationError(
@@ -2040,19 +2239,19 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         return fees
 
-    @cached_property
+    @property
     def trade_value_estimate(self):
         try:
             quantity = Decimal(self.quantity)
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id
             )["total_trade_value"]
 
-        except TypeError as e:
+        except (TypeError, AttributeError) as e:
             raise ValidationError(
-                f"Error calculating order value trade_value_estimate: {e}"
+                f"Error calculating the order's 'trade_value_estimate': {e}"
             ) from e
 
         return fees
@@ -2097,8 +2296,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     f"the market opens {naturalday(market_open_time)}."
                 )
 
-            # TO TEST THIS VIEW: comment out the .send() call below and uncomment the task.submit_new_single_order that
-            # follows
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
                 broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
@@ -2110,11 +2307,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             market_tasks.submit_new_single_order.send_with_options(
                 args=(order_id, broker_rep_registry_id), delay=delay
             )
-
-            # market_tasks.submit_new_single_order(
-            #     order_id,
-            #     broker_rep_registry_id,
-            # )
 
             return message
 
@@ -2187,20 +2379,15 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     args=(order_id, broker_rep_registry_id), delay=delay
                 )
 
-                # market_tasks.submit_order_cancel_request(
-                #     order_id,
-                #     broker_rep_registry_id,
-                # )
-
             return message
 
     def get_good_till_date_display(self) -> str:
-        if self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.day:
+        if self.time_in_force == MarketOrder.TIME_IN_FORCE_CHOICES.day:
             # GOOD_TILL_DATE_CHOICES and TIME_IN_FORCE_CHOICES just happen to be equivalent for
             # orders that are only good for one day - use this coincidence to lookup the display value
             return self.GOOD_TILL_DATE_CHOICES[self.time_in_force]
 
-        elif self.time_in_force == FIXOrderMixin.TIME_IN_FORCE_CHOICES.till_date:
+        elif self.time_in_force == MarketOrder.TIME_IN_FORCE_CHOICES.till_date:
             # Need to determine the number of days that the order is valid for in order to determine
             # which 'good till date' option was used to create the order.
             try:
@@ -2245,7 +2432,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
     def generate_fix_message(self, msg_type):
         fix_msg = super().generate_fix_message(msg_type)
 
-        fix_msg.Account = self.client.account_id
+        fix_msg.Account = self.account_id
         fix_msg.Symbol = self.security.symbol
         fix_msg.TransactTime = datetime.datetime.utcnow().strftime("%Y%m%d-%H:%M:%S")
         fix_msg.ExpireDate = self.expire_date.strftime("%Y%m%d")
@@ -2308,6 +2495,21 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         return fix_msg
 
+    @classmethod
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
+        """
+        Extract custom fields and repeating groups.
+
+        :param fieldmap: An Execution Report (MsgType=8) message.
+        :return: A dictionary of fields for this market order with values set from message.
+        """
+        data = super().get_field_defaults_from_fieldmap(fieldmap)
+
+        # Convert 'account' to 'account_id'
+        data["account_id"] = fieldmap.Account
+
+        return data
+
     # TODO: Remove this method if we fail to obtain version 5 of the Argo spec for tag 10037.
     def update_from_history(self, serialized_history):
 
@@ -2354,14 +2556,19 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         self._validate_order()
 
+    # Override get_status_display to correctly use MarketOrder.STATUS_CHOICES
+    # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+    def get_status_display(self):
+        return MarketOrder.STATUS_CHOICES[self.status]
+
     def _validate_order(self):
-        self._check_sell_does_not_exceed_holdings()
+        self._check_sell_does_not_exceed_position_available()
         self._check_buy_does_not_exceed_cash_available()
 
     def _check_buy_does_not_exceed_cash_available(self):
         if self.side == self.SIDE_CHOICES.buy:
 
-            available = self.client.cash_available_to_trade
+            available = self.account.client.cash_available_to_trade
             required_estimate = self.trade_value_estimate
 
             if available < self.trade_value_estimate:
@@ -2383,30 +2590,32 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                     }
                 )
 
-    def _check_sell_does_not_exceed_holdings(self):
+    def _check_sell_does_not_exceed_position_available(self):
+        from sharekiosk_backend.registry.models import Position
+
         if self.side == self.SIDE_CHOICES.sell:
             # Check that client owns enough shares to sell
             try:
-                holdings = Holdings.objects.get_security_holdings(
-                    self.client.account_id
-                ).get(symbol=self.security.symbol)
+                position = Position.objects.get(
+                    account_id=self.account_id, symbol=self.security.symbol
+                )
 
-                if holdings.broker_available == 0:
-                    raise Holdings.DoesNotExist  # Make use of exception handling that we already have in this block.
+                if position.broker_available == 0:
+                    raise Position.DoesNotExist  # Make use of exception handling that we already have in this block.
 
-                if holdings.broker_available < self.quantity:
+                if position.broker_available < self.quantity:
                     raise ValidationError(
                         {
                             "quantity": ValidationError(
                                 _(
                                     "Only %(available)s '%(id)s' shares available to sell. Requested %(qty)s."
                                 ),
-                                code="insufficient_holdings",
+                                code="insufficient_position",
                                 params={
                                     "available": intcomma(
                                         str(
                                             utils.round_decimal(
-                                                holdings.broker_available, decimals=0
+                                                position.broker_available, decimals=0
                                             )
                                         )
                                     ),
@@ -2423,12 +2632,12 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         }
                     )
 
-            except Holdings.DoesNotExist:
+            except Position.DoesNotExist:
                 raise ValidationError(
                     {
                         "security": ValidationError(
                             _("No '%(id)s' shares available to sell."),
-                            code="no_holdings",
+                            code="no_position_available",
                             params={"id": self.security.name},
                         )
                     }
@@ -2479,13 +2688,6 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
                         args=(self.id,), kwargs={"broker_id": db_connection.tenant.id}
                     )
                 )
-                # UNCOMMENT this for tests in clients.tests.test_tasks to work :(
-                # transaction.on_commit(
-                #     lambda: client_tasks.check_auto_approve(
-                #         self.id,
-                #         broker_id=db_connection.tenant.id
-                #     )
-                # )
 
         elif self.change_tracker.saved_data["status"] != self.status:
 
@@ -2512,7 +2714,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
 
         email_template = "clients/email/market_order_receipt"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def _send_order_inactive_email(self):
         # Notification that the order is no longer active
@@ -2527,7 +2729,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             email_template = "clients/email/market_order_expired"
 
             tasks.send_text_message.send(
-                self.client.id,
+                self.account.client.id,
                 f"{broker.name} service desk: your order to {self.get_side_display().lower()} "
                 f"{intcomma(self.quantity)} {self.security.symbol} shares has just expired. "
                 f"\n\n{intcomma(self.quantity_remaining)} shares are still remaining. \n\nPlease log on to "
@@ -2537,7 +2739,7 @@ class MarketOrder(FIXOrderMixin, AuditedModel):
             # Order was cancelled.
             email_template = "clients/email/market_order_inactive"
 
-        get_adapter().send_mail(email_template, self.client.user.email, ctx)
+        get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
         return f"{self.get_side_display()}: {self.quantity} {self.security}"

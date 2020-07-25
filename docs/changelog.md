@@ -2,6 +2,33 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v2.0.0 (2020-07-25)
+
+**Enhancements**
+
+- Add support for the new 4AX registry system.
+- Add Dramatiq actor results and exceptions as extra parameters when logging errors to Sentry.
+- Use '__' as django-tables accessor-separator instead of the deprecated '.' - see: https://django-tables2.readthedocs.io/en/latest/pages/CHANGELOG.html#id4
+- Make dividends withholding tax field optional, with a safe default of '20'.
+- Drop support for all 'version 1' legacy REST API's that provided backwards compatibility for the Zanibal system.
+- Refactor handling of Redis data structure stores: use REDIS_TASK_QUEUE_URI for message processing to ensure that
+  messages are not inadvertently expired from Redis before they can be processed.
+- Switch to using globally defined Redis connection pools.
+- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
+- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252))
+- Added FICA compliance checks to various client-facing API paths.
+
+**Fixes**
+- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
+- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
+- Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
+- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324))
+- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256))
+- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
+- Also invoke new `get_accounts` task when refreshing a Client's account or portfolio details via the backend (Fixes [#255](https://github.com/pallidus-fintech/sharekiosk_backend/issues/255))
+- Implement workaround for flaky Dramatiq pipeline execution (Fixes [#260](https://github.com/pallidus-fintech/sharekiosk_backend/issues/260))
+- Fix generation of client statements based on new data models. (Fixes [#262](https://github.com/pallidus-fintech/sharekiosk_backend/issues/262))
+
 ## v1.16.0 (2020-03-26)
 
 **Fixes**

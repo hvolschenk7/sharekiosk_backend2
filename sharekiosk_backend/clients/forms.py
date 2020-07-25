@@ -5,7 +5,7 @@ from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
-from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField
+from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField, CharField
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -334,8 +334,11 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
 
 
 class ClientForm(NestedModelForm):
+    account_id = CharField(max_length=36, label="Account ID", required=False)
+
     class Meta:
         model = Client
+
         fields = [
             # "user",
             "client_group",
@@ -345,6 +348,7 @@ class ClientForm(NestedModelForm):
             "client_id",
             "account_id",
             "registry_sync_active",
+            "registry_status",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",
@@ -368,14 +372,15 @@ class ClientForm(NestedModelForm):
 
         current_user = get_current_authenticated_user()
 
-        for approve_client_perm_fields in [
-            "client_id",
-            "account_id",
-            "registry_sync_active",
-        ]:
-            self.fields[approve_client_perm_fields].disabled = (
-                current_user and not current_user.has_perm("clients.approve_client")
-            )
+        # Disable system-assigned fields
+        self.fields["client_id"].disabled = True
+        self.fields["account_id"].disabled = True
+        self.initial["account_id"] = self.instance.account_id
+
+        self.fields["registry_sync_active"].disabled = (
+            current_user and not current_user.has_perm("clients.approve_client")
+        )
+        self.fields["registry_status"].disabled = True
 
     def clean_start(self):
         instance = getattr(self, "instance", None)
@@ -406,7 +411,7 @@ class IndividualClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,
@@ -445,7 +450,7 @@ class CompanyClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,
@@ -484,7 +489,7 @@ class TrustClientForm(ClientForm):
     ):
 
         if instance is None and initial in EMPTY_VALUES:
-            initial = {"dwt_percentage": 20}
+            initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
         super().__init__(
             data=data,
@@ -559,7 +564,7 @@ class DocumentFormHelper(FormHelper):
 class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
-        fields = ["client", "instruction_type", "amount"]
+        fields = ["account", "type", "amount"]
 
 
 class CashInstructionFormHelper(FormHelper):
@@ -569,9 +574,7 @@ class CashInstructionFormHelper(FormHelper):
         self.form_class = "form-inline"
 
         self.layout = Layout(
-            Field(
-                "instruction_type", css_class="custom-select", wrapper_class="col-md-3"
-            ),
+            Field("type", css_class="custom-select", wrapper_class="col-md-3"),
             Div("amount", css_class="col-md-9"),
         )
 
@@ -583,16 +586,16 @@ class MarketOrderForm(ModelForm):
         help_text="Required. How long this order will be valid for.",
     )
 
-    class Meta:
-        model = MarketOrder
-        fields = ["client", "security", "side", "quantity", "price"]
-
     security = ModelChoiceField(
         queryset=Security.objects.all(),
         widget=autocomplete.ModelSelect2(
             attrs={"data-placeholder": _("Security name or symbol")}
         ),
     )
+
+    class Meta:
+        model = MarketOrder
+        fields = ["account", "security", "side", "quantity", "price"]
 
     def __init__(self, *args, **kwargs):
         """

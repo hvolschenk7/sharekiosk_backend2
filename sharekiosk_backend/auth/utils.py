@@ -27,6 +27,13 @@ def get_new_client_notification_recipients():
     return get_group_members(REGISTRATION_ADMIN_GROUP)
 
 
+def get_client_registry_approval_notification_recipients():
+    """
+    :return: Users that should be notified when a client record has been approved by the registry.
+    """
+    return get_group_members(REGISTRATION_ADMIN_GROUP)
+
+
 def get_manual_order_approval_required_notification_recipients():
     """
     :return: Users that should be notified when an order requires manual approval.

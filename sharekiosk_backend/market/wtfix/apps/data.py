@@ -1,11 +1,11 @@
 import asyncio
 
 import aioredis
+from django.conf import settings
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
-from wtfix.conf import settings
 from wtfix.core.exceptions import TagNotFound, ValidationError
 from wtfix.protocol.contextlib import connection
 
@@ -26,17 +26,19 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         self._security_req_id = None
         self._session_app = None
-        self.redis_pool = None
+        self.redis_task_queue = None
 
     async def initialize(self, *args, **kwargs):
         self._session_app = self.pipeline.apps[
             ClientSessionApp.name
         ]  # Micro-optimization: store local reference
 
-        self.redis_pool = await aioredis.create_redis_pool(settings.REDIS_URI)
+        self.redis_task_queue = await aioredis.create_redis_pool(
+            settings.REDIS_TASK_QUEUE_URI
+        )
 
     def get_queue_key(self, *message_types: str) -> str:
-        return f"wtfix-queue({self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
+        return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
     @on(connection.protocol.MsgType.Logon)
     async def on_logon(self, message):
@@ -78,7 +80,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         else:
             # Queue security definition until all have been received
-            with await self.redis_pool as conn:
+            with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
 
         return message
@@ -114,7 +116,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        with await self.redis_pool as conn:
+        with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
         try:
@@ -134,7 +136,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         # Add the message to the redis queue
-        with await self.redis_pool as conn:
+        with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
@@ -154,7 +156,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
 
         # Add the message to the redis queue
-        with await self.redis_pool as conn:
+        with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
@@ -171,7 +173,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         )
         queue_key = self.get_queue_key(connection.protocol.MsgType.SecurityStatus)
 
-        with await self.redis_pool as conn:
+        with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
         tasks.process_security_trading_status_messages.send_with_options(
@@ -197,8 +199,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
     async def stop(self, *args, **kwargs):
         await super().stop(*args, **kwargs)
 
-        self.redis_pool.close()
-        await self.redis_pool.wait_closed()  # Closing all open connections
+        self.redis_task_queue.close()
+        await self.redis_task_queue.wait_closed()  # Closing all open connections
 
 
 class MarketDataRedisPubSubApp(RedisPubSubApp):

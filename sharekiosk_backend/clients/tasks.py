@@ -26,50 +26,51 @@ def send_contract_note(order_id, broker_id=None):
     from sharekiosk_backend.market.models_import_conflicts import Fee
 
     order = MarketOrder.objects.get(id=order_id)
-    broker = get_broker_or_default(broker_id)
-    broker.activate()
 
-    report_ids = order.execution_reports.values("id", "client_order_id")
-    fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
+    with get_broker_or_default(broker_id) as broker:
+        report_ids = order.execution_reports.values("id", "client_order_id")
+        fee_breakdown = Fee.get_aggregate_fees(report_ids)[order.id]
 
-    # If the fee breakdown is empty we should re-queue this task: it might just be that the ExecutionReport FIX
-    # message containing the fees for the order has not arrived / been processed yet.
-    if fee_breakdown is None or len(fee_breakdown) == 0:
-        # Raise exception to cancel the task and requeue it
-        raise Exception(f"No fees exist for order {order_id}")
+        # If the fee breakdown is empty we should re-queue this task: it might just be that the ExecutionReport FIX
+        # message containing the fees for the order has not arrived / been processed yet.
+        if fee_breakdown is None or len(fee_breakdown) == 0:
+            # Raise exception to cancel the task and requeue it
+            raise Exception(f"No fees exist for order {order_id}")
 
-    trade_value = Decimal(order.quantity_filled) * Decimal(order.average_price)
+        trade_value = Decimal(order.quantity_filled) * Decimal(order.average_price)
 
-    if order.side == MarketOrder.SIDE_CHOICES.sell:
-        total_value = trade_value - Decimal(fee_breakdown["total"][1])
-    else:
-        total_value = trade_value + Decimal(fee_breakdown["total"][1])
+        if order.side == MarketOrder.SIDE_CHOICES.sell:
+            total_value = trade_value - Decimal(fee_breakdown["total"][1])
+        else:
+            total_value = trade_value + Decimal(fee_breakdown["total"][1])
 
-    # Determine the last fill / partial fill that took place for this order
-    last_trade_date = (
-        order.execution_reports.order_by("transact_time")
-        .values_list("transact_time", flat=True)
-        .last()
-    )
+        # Determine the last fill / partial fill that took place for this order
+        last_trade_date = (
+            order.execution_reports.order_by("transact_time")
+            .values_list("transact_time", flat=True)
+            .last()
+        )
 
-    ctx = {
-        "broker": broker,
-        "order": order,
-        "last_trade_date": last_trade_date,
-        "fees": fee_breakdown,
-        "trade_value": trade_value,
-        "total_value": total_value,
-    }
+        ctx = {
+            "broker": broker,
+            "order": order,
+            "last_trade_date": last_trade_date,
+            "fees": fee_breakdown,
+            "trade_value": trade_value,
+            "total_value": total_value,
+        }
 
-    # Generate contract note PDF
-    html_string = render_to_string("clients/contract_note.html", ctx)
+        # Generate contract note PDF
+        html_string = render_to_string("clients/contract_note.html", ctx)
 
-    html = HTML(string=html_string, base_url=settings.STATIC_URL_PREFIX)
-    attachment = html.write_pdf()
+        html = HTML(string=html_string, base_url=settings.STATIC_URL_PREFIX)
+        attachment = html.write_pdf()
 
-    email_template = "clients/email/contract_note"
+        email_template = "clients/email/contract_note"
 
-    get_adapter().send_mail(email_template, order.client.user.email, ctx, [attachment])
+        get_adapter().send_mail(
+            email_template, order.account.client.user.email, ctx, [attachment]
+        )
 
 
 @dramatiq.actor(
@@ -79,47 +80,52 @@ def check_auto_approve(order_id, broker_id=None):
     from sharekiosk_backend.clients.models import MarketOrder
 
     order = MarketOrder.objects.get(id=order_id)
-    broker = get_broker_or_default(broker_id)
-    broker.activate()
 
-    if order.status != MarketOrder.STATUS_CHOICES.booked:
-        # Nothing to do
-        return
+    with get_broker_or_default(broker_id):
+        if order.status != MarketOrder.STATUS_CHOICES.booked:
+            # Nothing to do
+            return
 
-    price_ok, value_ok = False, False
-    price_threshold = utils.round_decimal(django_settings.AUTO_APPROVE_PRICE_THRESHOLD)
-    price_variance = None
+        price_ok, value_ok = False, False
+        price_threshold = utils.round_decimal(
+            django_settings.AUTO_APPROVE_PRICE_THRESHOLD
+        )
+        price_variance = None
 
-    value_threshold = utils.round_decimal(django_settings.AUTO_APPROVE_VALUE_THRESHOLD)
-    value_exceeded_by = None
+        value_threshold = utils.round_decimal(
+            django_settings.AUTO_APPROVE_VALUE_THRESHOLD
+        )
+        value_exceeded_by = None
 
-    if price_threshold >= 0:
+        if price_threshold >= 0:
 
-        ref_price = order.security.last_traded_price
-        if ref_price not in EMPTY_VALUES:
-            price_variance = utils.round_decimal(
-                abs(1 - (order.price / ref_price)), decimals=2
+            ref_price = order.security.last_traded_price
+            if ref_price not in EMPTY_VALUES:
+                price_variance = utils.round_decimal(
+                    abs(1 - (order.price / ref_price)), decimals=2
+                )
+                price_ok = price_variance <= price_threshold
+        else:
+            price_ok = True
+
+        if value_threshold >= 0:
+            value_exceeded_by = order.trade_value_estimate - value_threshold
+            value_ok = value_exceeded_by <= 0
+        else:
+            value_ok = True
+
+        if price_ok and value_ok:
+
+            MarketOrder.submit(
+                order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
             )
-            price_ok = price_variance <= price_threshold
-    else:
-        price_ok = True
 
-    if value_threshold >= 0:
-        value_exceeded_by = order.trade_value_estimate - value_threshold
-        value_ok = value_exceeded_by <= 0
-    else:
-        value_ok = True
-
-    if price_ok and value_ok:
-
-        MarketOrder.submit(
-            order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
-        )
-
-    else:
-        _send_team_manual_approval_required_notification(
-            order, price_variance=price_variance, value_exceeded_by=value_exceeded_by
-        )
+        else:
+            _send_team_manual_approval_required_notification(
+                order,
+                price_variance=price_variance,
+                value_exceeded_by=value_exceeded_by,
+            )
 
 
 # Utility function used for check_auto_approve()

@@ -13,15 +13,12 @@ from sharekiosk_backend.clients.models import CashInstruction
 from sharekiosk_backend.core import utils
 
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
-from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV1
+from sharekiosk_backend.core.api.views import ConnectionStatusAPIViewV2
 from sharekiosk_backend.core.views import JsonResultResponse
 
-from .serializers import (
-    HoldingsSerializerV1,
-    TransactionSerializerV1,
-    HoldingsSerializerV2,
-)
-from ..models import Holdings, Transaction
+from .serializers.core import AccountSerializerV2
+from .serializers.four_a_x import TransactionSerializer4AX
+from ..models import Transaction, Account
 
 
 class RegistryListView(ListAPIView):
@@ -41,7 +38,6 @@ class RegistryListView(ListAPIView):
     serializer_class = None
 
     lookup_field = lookup_url_kwarg = "account_id"
-    filterset_fields = ("symbol",)
 
     def __init__(self):
         super().__init__()
@@ -79,34 +75,24 @@ class RegistryListView(ListAPIView):
         return Response(serializer.data)
 
 
-class AccountHoldingsViewV1(RegistryListView):
+class AccountsViewV2(RegistryListView):
     """
-    Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
+    Returns all Account objects for the Client with the provided 'id' in JSON format. Uses version 2 of the
     serializer.
     """
 
-    model = Holdings
-    serializer_class = HoldingsSerializerV1
+    lookup_field = "id"
+
+    model = Account
+    serializer_class = AccountSerializerV2
 
 
-holdings_view_v1 = AccountHoldingsViewV1.as_view()
+accounts_view_v2 = AccountsViewV2.as_view()
 
 
-class AccountHoldingsViewV2(AccountHoldingsViewV1):
+class AccountDetailAPIViewV2(APIView):
     """
-    Returns all holdings objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
-    serializer.
-    """
-
-    serializer_class = HoldingsSerializerV2
-
-
-holdings_view_v2 = AccountHoldingsViewV2.as_view()
-
-
-class HoldingsDetailAPIViewV1(APIView):
-    """
-    Retrieve's the client's current cash holdings (registry and broker cash available, locked, and total balance).
+    Retrieve's the Client's current Account details (registry and broker cash available, locked, and total balance).
 
     Also shows any un-reconciled cash instructions that are waiting on the back-end.
     """
@@ -118,12 +104,12 @@ class HoldingsDetailAPIViewV1(APIView):
 
     def _get_registry_position(self, client):
 
-        if client.cash_holdings is None:
+        if client.account is None:
             registry_balance = registry_locked = registry_available = "0.00"
         else:
-            registry_balance = utils.round_decimal(client.cash_holdings.balance)
-            registry_locked = utils.round_decimal(client.cash_holdings.locked)
-            registry_available = utils.round_decimal(client.cash_holdings.available)
+            registry_balance = utils.round_decimal(client.account.balance)
+            registry_locked = utils.round_decimal(client.account.locked)
+            registry_available = utils.round_decimal(client.account.available)
 
         return {
             "balance": registry_balance,
@@ -133,14 +119,12 @@ class HoldingsDetailAPIViewV1(APIView):
 
     def _get_broker_position(self, client):
 
-        if client.cash_holdings is None:
+        if client.account is None:
             broker_balance = broker_locked = broker_available = "0.00"
         else:
-            broker_balance = utils.round_decimal(client.cash_holdings.broker_balance)
-            broker_locked = utils.round_decimal(client.cash_holdings.broker_locked)
-            broker_available = utils.round_decimal(
-                client.cash_holdings.broker_available
-            )
+            broker_balance = utils.round_decimal(client.account.broker_balance)
+            broker_locked = utils.round_decimal(client.account.broker_locked)
+            broker_available = utils.round_decimal(client.account.broker_available)
 
         return {
             "balance": broker_balance,
@@ -150,9 +134,11 @@ class HoldingsDetailAPIViewV1(APIView):
 
     def _get_cash_movement(self, client):
 
-        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(client.id)
+        unreconciled_deposits = CashInstruction.objects.unreconciled_deposits(
+            client.account_id
+        )
         unreconciled_withdrawals = CashInstruction.objects.unreconciled_withdrawals(
-            client.id
+            client.account_id
         )
         unreconciled_balance = unreconciled_deposits + unreconciled_withdrawals
 
@@ -179,6 +165,18 @@ class HoldingsDetailAPIViewV1(APIView):
                 ],
             )
 
+        if not client.juristic_person.fica_compliant:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve account details for client."),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
         return JsonResultResponse(
             True,
             _("Successfully determined cash holdings position for client."),
@@ -197,23 +195,23 @@ class HoldingsDetailAPIViewV1(APIView):
         )
 
 
-holdings_detail_view_v1 = HoldingsDetailAPIViewV1.as_view()
+account_detail_view_v2 = AccountDetailAPIViewV2.as_view()
 
 
-class TransactionsViewV1(RegistryListView):
+class TransactionsAPIViewV2(RegistryListView):
     """
-    Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 1 of the
+    Returns all transaction objects for the Client with the provided 'account_id' in JSON format. Uses version 2 of the
     serializer.
     """
 
     model = Transaction
-    serializer_class = TransactionSerializerV1
+    serializer_class = TransactionSerializer4AX
 
 
-transactions_view_v1 = TransactionsViewV1.as_view()
+transactions_view_v2 = TransactionsAPIViewV2.as_view()
 
 
-class RegistryConnectionStatusViewV1(ConnectionStatusAPIViewV1):
+class RegistryConnectionStatusAPIViewV2(ConnectionStatusAPIViewV2):
     """
     Returns the last known 4AX registry connection status in JSON format. The host and port information is read
     directly from the Django configuration settings via 'REGISTRY_API_HOST' and 'REGISTRY_API_PORT' respectively.
@@ -223,4 +221,4 @@ class RegistryConnectionStatusViewV1(ConnectionStatusAPIViewV1):
     port = int(settings.REGISTRY_API_PORT)
 
 
-connection_status_view_v1 = RegistryConnectionStatusViewV1.as_view()
+connection_status_view_v2 = RegistryConnectionStatusAPIViewV2.as_view()

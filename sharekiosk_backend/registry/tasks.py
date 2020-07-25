@@ -1,25 +1,29 @@
+import datetime
 import logging
-from datetime import datetime
+from collections import defaultdict
+from typing import Dict, List, Mapping, Union
 
-import coreapi
 import dramatiq
+import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
-from django_tenants.utils import get_public_schema_name
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
 from sharekiosk_backend.brokers.models import Broker
-from sharekiosk_backend.registry import utils
 from sharekiosk_backend.core import utils as core_utils
-from sharekiosk_backend.registry.models import Transaction
-from ..registry.api.serializers import HoldingsSerializerV1, TransactionSerializerV1
+from sharekiosk_backend.registry.models import Transaction, Account, Position
+from .api.client import RegistryClient
 from ..clients.models import Client, CashInstruction
-from ..registry.api import transports
-from ..registry.api.documents import RegistryDocument
 from ..core.models import ConnectionStatus
+from ..registry.api.serializers.four_a_x import (
+    AccountSerializer4AX,
+    PositionSerializer4AX,
+    TransactionSerializer4AX,
+)
 from django.utils.translation import ugettext_lazy as _
 
 logger = logging.getLogger(__name__)
@@ -46,197 +50,688 @@ def _is_online(retries_so_far, exception):
     return connection.status == ConnectionStatus.STATUS_CHOICES.online
 
 
-def _pre_process_cash_transaction(trade_id, trade_id_counters, serialized_data):
-
-    if serialized_data["symbol"] == Transaction.CASH_SYMBOL and (
-        not trade_id
-        or serialized_data["description"].lower() in ["cash deposit", "cash_withdrawal"]
-    ):
-        # This is a cash instruction without a trade_id assigned, or a deposit / withdrawal of which there
-        # might be multiple occurrences on the same date - check for collisions
-        key = (
-            f"{serialized_data['account_id']}:{trade_id}:"
-            f"{serialized_data['date'].date()}"
-        )
-
-        counter = trade_id_counters.get(key, 0) + 1
-
-        if not trade_id:
-            # No trade_id exists: create a sequential one
-            serialized_data["trade_id"] = str(counter)
-            logger.debug(f"Generating trade_id {counter} for {serialized_data}")
-        elif counter > 1:
-            # Collision detected for this trade_id: append a counter
-            serialized_data["trade_id"] = f"{trade_id}_{counter}"
-            logger.info(
-                f"Resolving trade_id collision {trade_id}_{counter} for {serialized_data}"
-            )
-
-        trade_id_counters[key] = counter
-
-
-def _save_registry_records(records, serializer_class, max_days=None):
-    unique_clients = set()
-    trade_id_counters = {}
-    now = timezone.now()
-
-    for entry in records:
-        try:
-            # Best effort approach: We do not have control over the data quality / integrity in the registry system,
-            # so we try to serialize each registry record and just log any failures that occur. These will then
-            # require manual intervention to resolve :(
-
-            serializer = serializer_class(data=entry)
-            serializer.is_valid(raise_exception=True)
-
-            if max_days is not None:
-                try:
-                    days_ago = (now - serializer.validated_data["date"]).days
-                    if days_ago > max_days:
-                        # Optimisation to reduce runtime: skip Transactions that are more than max_days days old.
-                        continue
-                except KeyError:
-                    # Not a Transaction - continue
-                    pass
-
-            try:
-                trade_id = serializer.validated_data["trade_id"]
-                # This is a Transaction type entry - do pre-processing
-                _pre_process_cash_transaction(
-                    trade_id, trade_id_counters, serializer.validated_data
-                )
-            except KeyError:
-                # This is a Holdings type entry, no pre-processing required
-                pass
-
-            serializer.save()
-
-            unique_clients.add(serializer.validated_data["account_id"])
-        except DRFValidationError as e:
-            logger.error(f"Error trying to save registry record: {entry} ({e}).")
-
-    return len(unique_clients)
-
-
-# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-@transaction.non_atomic_requests
-def pull_holdings(*args, broker_id=None, account_ids=None, max_days=None):
-    """
-    Pull holdings from the 4AX registry using either the broker_id or specific list of client ids. If neither of these
-    input parameters are provided then holdings will be pulled for all existing Client objects in the database.
-
-    This function will create or update the relevant Holdings database entries.
-
-    :param broker_id: The registry-assigned broker ID to retrieve holdings for.
-    :param account_ids: A list of Client.account_ids to pull holdings for.
-    :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
-    synced.
-    :return: None.
-    """
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        broker_id = broker.registry_id
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        Broker.objects.get(registry_id=broker_id).activate()
-
-    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-    document = RegistryDocument()
-
-    count = 0
-    if account_ids is None or len(account_ids) == 0:
-        logger.info(f"Pulling holdings for all '{broker_id}' client(s)...")
-        holdings = api_client.action(
-            document, ["GetHoldings"], params={"BrokerID": broker_id}
-        )
-        logger.info(f"Data received, updating database...")
-        count = _save_registry_records(
-            holdings, HoldingsSerializerV1, max_days=max_days
-        )
-    else:
-        logger.info(f"Pulling holdings for {len(account_ids)} client(s)...")
-        for account_id in account_ids:
-            holdings = api_client.action(
-                document, ["GetHoldings"], params={"Account": account_id}
-            )
-            logger.info(f"Data received, updating database...")
-            count += _save_registry_records(
-                holdings, HoldingsSerializerV1, max_days=max_days
-            )
-
-    logger.info(f"Successfully pulled holdings for {count} client record(s)!")
-    return count
-
-
-# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
-@transaction.non_atomic_requests
-def get_transactions(
-    *args, broker_id=None, exchange_id=None, account_ids=None, max_days=None
+def _get_accounts_by_broker(
+    broker_ids: List[str] = None, account_ids: List[str] = None
 ):
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+
+        logger.info(f"Getting accounts...")
+        # Get all accounts so that we can filter by Broker registry IDs and Account IDs ourselves
+        results = api_client.request("GET", "accounts")
+
+    if results["success"] is not True:
+        raise ResultError(
+            f"Error getting accounts: {results['status']} - {results['message']}."
+        )
+
+    logger.info(f"Received {len(results['data'])} Account records...")
+    broker_accounts = defaultdict(dict)
+
+    for entry in results["data"]:
+        # Group selected broker and account entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and entry["firm_id"] in broker_ids
+        ):
+            broker_accounts[entry["firm_id"]][entry["id"]] = entry
+            continue
+
+        if account_ids and entry["id"] in account_ids:
+            broker_accounts[entry["firm_id"]][entry["id"]] = entry
+            continue
+
+    return broker_accounts
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None) -> int:
     """
-    Get transaction information from the 4AX registry using either the broker_id or specific list of client ids. If
-    neither of these input parameters are provided then transactions will be retrieved for all existing Client objects
-    in the database.
+    Get Account information from the 4AX registry.
+
+    This function will create or update the relevant Account database entries.
+
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Account information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Clients for which Account records were retrieved / processed.
+    """
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    broker_accounts = _get_accounts_by_broker(
+        broker_ids=broker_ids, account_ids=account_ids
+    )
+
+    total_synced_count = 0
+
+    for broker_id in broker_accounts:
+        try:
+            with Broker.objects.get(registry_id=broker_id):
+
+                synced_client_ids = set()
+                unknown_account_records = set()  # (client_id, account_id) tuple
+
+                for entry in broker_accounts[broker_id].values():
+                    try:
+                        serializer = AccountSerializer4AX(data=entry)
+                        try:
+                            serializer.instance = Account.objects.select_related(
+                                "client"
+                            ).get(id=entry["id"],)
+                        except Account.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
+
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+                        synced_client_ids.add(entry["security_holder_id"])
+
+                    except DRFValidationError as e:
+                        if "does not exist" in e.detail.get("security_holder_id", ""):
+                            # Error looking up the security holder ID
+                            unknown_account_records.add(
+                                (entry["security_holder_id"], entry["id"])
+                            )
+                        else:
+                            logger.error(
+                                f"Error trying to save Account '{entry['id']}' for Client ID "
+                                f"'{entry['security_holder_id']}': {e}.",
+                                extra={"account_record": entry},
+                            )
+
+                        continue
+
+                if unknown_account_records:
+                    logger.error(
+                        f"The Registry provided Account information for {len(unknown_account_records)} "
+                        f"unknown Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"unknown_account_records": unknown_account_records},
+                    )
+
+                expected_client_ids = set(
+                    Client.objects.values_list("client_id", flat=True)
+                    .fica_compliant()
+                    .exclude(registry_sync_active=False)
+                )
+                missing_client_ids = expected_client_ids - synced_client_ids
+
+                if missing_client_ids:
+                    missing_account_records = (
+                        (
+                            client.client_id,
+                            client.account_id,
+                            client.juristic_person.identifier,
+                            client.juristic_person.get_full_name(),
+                        )
+                        for client in Client.objects.filter(
+                            client_id__in=missing_client_ids
+                        )
+                    )
+
+                    logger.error(
+                        f"The Registry did not provide Account information for {len(missing_client_ids)} "
+                        f"Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"missing_account_records": missing_account_records},
+                    )
+
+                broker_synced_count = len(synced_client_ids)
+                if broker_synced_count:
+                    logger.info(
+                        f"Successfully updated Account information for {broker_synced_count} Account record(s) for "
+                        f"broker '{broker_id}'!"
+                    )
+                total_synced_count += broker_synced_count
+
+        except Broker.DoesNotExist:
+            logger.error(
+                f"Broker {broker_id} does not exist! Skipping update of account information..."
+            )
+            continue
+
+    return total_synced_count
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_positions(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None
+) -> int:
+    """
+    Get Positions information from the 4AX registry.
+
+    This function will create or update the relevant Position database entries.
+
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Position information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Clients for which Position records were retrieved / processed.
+    """
+    if broker_ids is None:
+        broker_ids = []
+
+    if account_ids is None:
+        account_ids = []
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+        all_data = []
+
+        for broker_id in broker_ids:
+            logger.info(f"Getting positions for broker '{broker_id}' clients...")
+            results = api_client.request("GET", "positions", firm_id=broker_id)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+        for account_id in account_ids:
+            # TODO: Add support for retrieving multiple accounts at once
+            # The registry requires us to repeat the 'account' parameter if we want to retrieve a list of
+            # accounts. Not sure that parameter format is supported in APIStar.
+            logger.info(f"Getting positions for account '{account_id}'...")
+            results = api_client.request("GET", "positions", account=account_id)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+        if not broker_ids and not account_ids:
+            # Default: get all positions
+            logger.info(f"Getting positions for ALL brokers...")
+            results = api_client.request("GET", "positions")
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting positions: {results['status']} - {results['message']}."
+                )
+
+            all_data.extend(results["data"])
+
+    unique_accounts = {entry["account_id"] for entry in all_data}
+    logger.info(
+        f"Received {len(all_data)} Position records for {len(unique_accounts)} Accounts. Updating database..."
+    )
+
+    broker_positions = defaultdict(list)
+
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    for entry in all_data:
+        # Group selected broker and position entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and entry["firm_id"] in broker_ids
+        ):
+            broker_positions[entry["firm_id"]].append(entry)
+            continue
+
+        if account_ids and entry["account_id"] in account_ids:
+            broker_positions[entry["firm_id"]].append(entry)
+            continue
+
+    total_synced_count = 0
+
+    for broker_id in broker_positions:
+        try:
+            with Broker.objects.get(registry_id=broker_id):
+
+                synced_client_ids = set()
+                unknown_position_records = set()  # (client_id, account_id) tuple
+
+                for entry in broker_positions[broker_id]:
+                    try:
+                        serializer = PositionSerializer4AX(data=entry)
+                        try:
+                            serializer.instance = Position.objects.select_related(
+                                "account", "account__client"
+                            ).get(
+                                account_id=entry["account_id"],
+                                security_id=entry["security_id"],
+                            )
+                        except Position.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
+
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+                        synced_client_ids.add(entry["security_holder_id"])
+
+                    except DRFValidationError as e:
+                        if "object does not exist" in e.detail.get("account", [""])[0]:
+                            # Error looking up the security holder ID
+                            unknown_position_records.add(
+                                (entry["security_holder_id"], entry["account_id"])
+                            )
+                        else:
+                            logger.error(
+                                f"Error trying to save Position for Account '{entry['account_id']}' for Client ID "
+                                f"'{entry['security_holder_id']}': {e}.",
+                                extra={"position_record": entry},
+                            )
+
+                        continue
+
+                if unknown_position_records:
+                    logger.error(
+                        f"The Registry provided Position information for {len(unknown_position_records)} "
+                        f"unknown Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"unknown_position_records": unknown_position_records},
+                    )
+
+                expected_client_ids = set(
+                    Client.objects.values_list("client_id", flat=True)
+                    .fica_compliant()
+                    .exclude(registry_sync_active=False)
+                )
+                missing_client_ids = expected_client_ids - synced_client_ids
+
+                if missing_client_ids:
+                    missing_position_records = (
+                        (
+                            client.client_id,
+                            client.account_id,
+                            client.juristic_person.identifier,
+                            client.juristic_person.get_full_name(),
+                        )
+                        for client in Client.objects.filter(
+                            client_id__in=missing_client_ids
+                        )
+                    )
+
+                    logger.error(
+                        f"The Registry did not provide Position information for "
+                        f"{len(missing_client_ids)} Client ID / Account ID pairs for broker '{broker_id}'!",
+                        extra={"missing_position_records": missing_position_records},
+                    )
+
+                broker_synced_count = len(synced_client_ids)
+                if broker_synced_count:
+                    logger.info(
+                        f"Successfully updated Position information for {broker_synced_count} Client record(s) for "
+                        f"broker '{broker_id}'!"
+                    )
+                total_synced_count += broker_synced_count
+
+        except Broker.DoesNotExist:
+            logger.error(
+                f"Broker {broker_id} does not exist! Skipping update of position information..."
+            )
+            continue
+
+    return total_synced_count
+
+
+def _get_consolidated_transactions(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
+) -> Mapping:
+    """
+    Get consolidated transaction results from the registry for the provided selection criteria.
+
+    This might involve multiple calls to the same REST API as it does not currently support all of the input parameters
+    that we need in order to retrieve all requested transactions via a single call.
+
+    :return: A dictionary of transaction entries retrieved from the registry system, indexed by Broker registry_id.
+    """
+    if broker_ids is None:
+        broker_ids = []
+
+    if account_ids is None:
+        account_ids = []
+
+    url = "transactions"
+    if max_days is not None:
+        # WORKAROUND: Since 'from' is a reserved Python keyword we cannot pass it as a parameter to RegistryClient
+        # Add it to the URL instead
+        from_ts = timezone.now() - datetime.timedelta(days=max_days)
+        from_ts = int(from_ts.timestamp())
+        url = f"transactions?from={from_ts}"
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+        all_results = []
+
+        for broker_id in broker_ids:
+            logger.info(f"Getting transactions for broker '{broker_id}' clients...")
+            results = api_client.request("GET", url, firm_id=broker_id)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting transactions: {results['status']} - {results['message']}."
+                )
+
+            all_results.extend(results["data"])
+
+        for account_id in account_ids:
+            logger.info(f"Getting transactions for account '{account_id}'...")
+            results = api_client.request("GET", url, account_id=account_id)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting transactions: {results['status']} - {results['message']}."
+                )
+
+            all_results.extend(results["data"])
+
+        if not broker_ids and not account_ids:
+            # Default: get all transactions
+            logger.info(f"Getting transactions for ALL brokers...")
+            results = api_client.request("GET", url)
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting transactions: {results['status']} - {results['message']}."
+                )
+
+            all_results.extend(results["data"])
+
+    result_index = defaultdict(defaultdict)
+
+    # NOTE: The registry API's seem to be quite permissive in terms of the input parameters that they will accept,
+    # and they appear to just return the entire database if an error occurs. We filter the results ourselves so that
+    # we do not rely on the registry providing the correct entries for the selection criteria that we provided.
+    for result in all_results:
+        # Group selected broker and transaction entries by broker ID
+        if (not broker_ids and not account_ids) or (
+            broker_ids and result["firm_id"] in broker_ids
+        ):
+            result_index[result["firm_id"]][result["id"]] = result
+            continue
+
+        if account_ids and result["account_id"] in account_ids:
+            result_index[result["firm_id"]][result["id"]] = result
+            continue
+
+    return result_index
+
+
+def _filter_up_to_date_transactions(broker_results: Mapping):
+    """
+    Discard transaction entries that are already in sync with the local database. This is an optimization that allows
+    us to avoid having to do individual database queries for each and every transaction.
+
+    :param broker_results: The list of results to check.
+    """
+    # Get all of the transaction timestamps from the database so that we can detect stale transactions that need to be
+    # updated.
+    db_transaction_tss = {
+        registry_id: date
+        for registry_id, date in Transaction.objects.values_list(
+            "registry_id",
+            "date"
+            # NOTE: Don't need to include firm_id as the relevant broker tenant should already be active at this point.
+        ).filter(registry_id__in=broker_results)
+    }
+
+    for registry_id, result in list(broker_results.items()):
+        result_ts = datetime.datetime.strptime(
+            f"{result['transaction_date']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+        )
+        result_ts = timezone.make_aware(result_ts, timezone.utc)
+
+        try:
+            if result_ts == db_transaction_tss[registry_id]:
+                # Transaction already exists in DB and timestamp has not changed - filter.
+                del broker_results[registry_id]
+            # Implicit: timestamps do not match! Transaction should be crated.
+        except KeyError:
+            # Transaction does not exist locally and should be created - ok.
+            continue
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def _do_recons(broker_id):
+    """
+    Try to reconcile CashInstructions that have already been processed against the registry Transaction log.
+    """
+    from sharekiosk_backend.registry.models import Transaction
+
+    num_reconciled = 0
+
+    with Broker.objects.get(registry_id=broker_id):
+
+        # Find all unmatched CashInstructions that have been processed by registry
+        unreconciled_instructions = {
+            instruction.pop("id"): instruction
+            for instruction in CashInstruction.objects.values(
+                "id", "account_id", "registry_id", "type", "reference"
+            ).filter(
+                Q(status=CashInstruction.STATUS_CHOICES.processed)
+                & (Q(transaction_id=None) | Q(transaction_id=""))
+            )
+        }
+
+        account_ids = {
+            instruction["account_id"]
+            for instruction in unreconciled_instructions.values()
+        }
+        # All deposit / withdrawal Transactions for the affected accounts
+        transactions = Transaction.objects.filter(
+            account_id__in=account_ids,
+            type__in=[
+                CashInstruction.TYPE_CHOICES.deposit,
+                CashInstruction.TYPE_CHOICES.withdraw,
+            ],
+        )
+
+        # Update CashInstructions
+        for id_, instruction in {**unreconciled_instructions}.items():
+            try:
+                matched_transaction = transactions.get(
+                    account_id=instruction["account_id"],
+                    trade_id=instruction["registry_id"],
+                    type=instruction["type"],
+                )
+            except Transaction.DoesNotExist:
+                # No transaction for this cash instruction - skipp
+                continue
+
+            with transaction.atomic():
+                # Acquire lock for update
+                unreconciled = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=id_)
+
+                unreconciled.status = CashInstruction.STATUS_CHOICES.reconciled
+                unreconciled.status_message = (
+                    f"Reconciled with Transaction ID {matched_transaction.id}"
+                )
+                unreconciled.transaction_id = matched_transaction.id
+
+                # Avoid updating the 'modified' field on reconciliation
+                unreconciled.save(
+                    update_fields=["status", "status_message", "transaction_id"]
+                )
+
+                num_reconciled += 1
+                del unreconciled_instructions[id_]
+
+        if num_reconciled:
+            logger.info(
+                f"Reconciled {num_reconciled} cash instructions against the transaction log."
+            )
+
+        if unreconciled_instructions:
+            # Whatever un-reconciled CashInstructions remain are either still waiting to be processed by the registry,
+            # or have been rejected.
+            _check_rejections(unreconciled_instructions)
+
+
+def _check_rejections(unreconciled: Mapping):
+    from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
+
+    logger.info(
+        f"Checking for registry rejections for {len(unreconciled)} cash instructions..."
+    )
+
+    # OPTIMIZATION: We look up the 'rejected' status mapping from the serializer so that we can filter
+    # the results quickly without having to serialize each record retrieved from the registry first, which will
+    # be unnecessary for all but the handful of rejected cash instructions.
+    status_mappings = {
+        value: key
+        for key, value in CashInstructionSerializer4AX.STATUS_MAPPINGS.items()
+    }
+    rejected_status = status_mappings[CashInstruction.STATUS_CHOICES.rejected]
+    rejected = {}
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+
+        for type_ in ["deposits", "withdrawals"]:
+
+            logger.info(f"Getting list of {type_[:-1]} instructions...")
+            # TODO: Limit results retrieved if the registry ever supports more input parameters to this API endpoint.
+            results = api_client.request("GET", f"transactions/{type_}")
+
+            if results["success"] is not True:
+                raise ResultError(
+                    f"Error getting cash instructions: {results['status']} - {results['message']}."
+                )
+
+            # Filter to retain only the 'rejected' cash instruction results
+            for result in results["data"]:
+
+                if result["status"] == rejected_status:
+                    rejected[result["items"][0]["broker_reference_id"]] = result
+
+                elif result["is_removed"]:
+                    # The 4AX registry also has the ability to manually remove an instruction without it being rejected.
+                    # We treat this as a rejection as well and add some helpful text to provide additional context.
+                    if not result["reject_text"]:
+                        result[
+                            "reject_text"
+                        ] = "The registry remove this instruction manually."
+
+                    rejected[result["items"][0]["broker_reference_id"]] = result
+
+    num_rejected = 0
+    # Process all rejections that have been found
+    for id_, instruction in unreconciled.items():
+
+        try:
+            rejected_instruction = rejected[instruction["reference"]]
+        except KeyError:
+            # Not a rejected instruction - ignore
+            continue
+
+        reject_ts = datetime.datetime.strptime(
+            f"{rejected_instruction['update_ts']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+        )
+
+        with transaction.atomic():
+            instruction = CashInstruction.objects.select_for_update(of=("self",)).get(
+                id=id_
+            )
+
+            instruction.status = CashInstruction.STATUS_CHOICES.rejected
+            instruction.status_message = (
+                f"Rejected by registry at {reject_ts:%H:%M:%S} "
+                f"on {reject_ts:%Y-%m-%d} - ({rejected_instruction['reject_reason']}) "
+                f"{rejected_instruction['reject_text']}"
+            )
+
+            # Save only specific fields so that we do not change 'modified' timestamp again.
+            instruction.save(update_fields=["status", "status_message"])
+            num_rejected += 1
+
+    if num_rejected:
+        logger.info(f"{num_rejected} cashinstructions have been rejected!")
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_transactions(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None, max_days: int = None
+) -> int:
+    """
+    Get transaction information from the 4AX registry using either the broker_id or the specified list of client Account
+    IDs. If neither of these input parameters are provided then transactions will be retrieved for ALL existing Client
+    objects in the database.
 
     This function will create or update the relevant Transaction database entries.
 
-    :param broker_id: The registry-assigned broker ID to get transactions for.
-    :param exchange_id: The exchange-assigned broker ID to get the transactions for.
-    :param account_ids: A list of Client.account_ids to get transactions for.
-    :param max_days: The maximum number of days' worth of history to retrieve. Records older than this will not be
-    synced.
-    :return: None.
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Transaction information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :param max_days: The maximum number of days of transaction history to obtain.
+    :return: The number of Clients for which Transaction records were retrieved / processed.
     """
-    if broker_id is None:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
-        broker.activate()
-        broker_id = broker.registry_id
-        logger.info(f"No broker ID provided, defaulting to '{broker_id}'...")
-    else:
-        Broker.objects.get(registry_id=broker_id).activate()
+    result_index = _get_consolidated_transactions(
+        broker_ids=broker_ids, account_ids=account_ids, max_days=max_days
+    )
+    total_results = sum(
+        [len(broker_results) for broker_results in result_index.values()]
+    )
 
-    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-    document = RegistryDocument()
+    logger.info(f"Data received for {total_results} records, updating database...")
+    unique_clients = set()
 
-    count = 0
-    if account_ids is None or len(account_ids) == 0:
-        logger.info(f"Getting transactions for all '{broker_id}' client(s)...")
-        transactions = api_client.action(
-            document,
-            ["GetTransactions"],
-            params={
-                "BrokerID": exchange_id,
-                "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
-            },
-        )
-        logger.info(f"Data received, updating database...")
-        count = _save_registry_records(
-            transactions, TransactionSerializerV1, max_days=max_days
-        )
-    else:
-        logger.info(f"Getting transactions for {len(account_ids)} client(s)...")
-        for account_id in account_ids:
-            transactions = api_client.action(
-                document,
-                ["GetTransactions"],
-                params={
-                    "Account": account_id,
-                    "TransactionTypeID": Transaction.TYPE_CHOICES.inflow,
-                },
+    # TODO: Remove logging of the 'missing accounts' once live on new system and historical records cleaned up.
+    missing_accounts = set()
+
+    for broker_id, broker_results in result_index.items():
+        try:
+            with Broker.objects.get(registry_id=broker_id):
+
+                _filter_up_to_date_transactions(
+                    broker_results
+                )  # Ignore Transactions that have not changed.
+                for registry_id, result in broker_results.items():
+                    try:
+                        serializer = TransactionSerializer4AX(data=result)
+                        try:
+                            serializer.instance = Transaction.objects.select_related(
+                                "account", "account__client"
+                            ).get(registry_id=registry_id)
+
+                        except Transaction.DoesNotExist:
+                            # Instance does not exists - will result in a 'create' when we call save() later on.
+                            pass
+
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+                        unique_clients.add(serializer.instance.account.client_id)
+
+                    except DRFValidationError as e:
+                        try:
+                            if e.detail["account"][0].code == "does_not_exist":
+                                missing_accounts.add(result["account_id"])
+                        except LookupError:
+                            # Not a missing account error - carry on.
+                            pass
+
+                        logger.error(
+                            f"Error trying to save Transaction record for account '{result['account_id']}': {e}.",
+                            extra={"record": result},
+                        )
+                        continue
+
+                _do_recons.send_with_options(args=(broker_id,))
+
+        except Broker.DoesNotExist:
+            logger.error(
+                f"Broker {broker_id} does not exist! Skipping update of transaction information..."
             )
-            logger.info(f"Data received, updating database...")
-            count += _save_registry_records(
-                transactions, TransactionSerializerV1, max_days=max_days
-            )
+            continue
 
-    logger.info(f"Successfully retrieved transactions for {count} client record(s)!")
+    if missing_accounts:
+        logger.warning(
+            f"The following list of account numbers do not exist on the system; no transactions could be "
+            f"imported for them: {missing_accounts}"
+        )
 
-    recons = CashInstruction.objects.recon_cash_instructions()
-    if len(recons) > 0:
-        logger.info(f"Successfully reconciled {len(recons)} cash instruction(s)!")
+    count = len(unique_clients)
+    if count > 0:
+        logger.info(
+            f"Successfully updated transaction information for {count} client record(s)!"
+        )
 
     return count
 
@@ -255,263 +750,362 @@ def _sync_required(client):
     return True
 
 
-def _validate_registry_links(db_client: Client, registry_client):
-    if (
-        db_client.client_id is None
-        or len(db_client.client_id) == 0
-        or db_client.account_id is None
-        or len(db_client.account_id) == 0
+def _validate_registry_links(
+    client: Client, registry_results: Dict, linked_account: str = None
+):
+    # 'initial_account' is echo'd by the registry on registration and linked_account should be provided
+    # for existing Client accounts.
+    if str(client.client_id) != registry_results["id"] or (
+        linked_account and linked_account != str(client.account_id)
     ):
-        # Linking a new client, use registry-provided IDs
-        db_client.client_id = registry_client["ClientID"]
-        db_client.account_id = registry_client["Account"]
-        logger.info(
-            f"Creating new broker links for client {db_client}: "
-            f"ClientID {db_client.client_id}, Broker Account # {db_client.account_id}"
+        raise ValidationError(
+            _(
+                "Registry broker link mismatch detected for client:"
+                "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
+                "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
+            ),
+            code="invalid_registry_links",
+            params={
+                "client_db_id": client.client_id,
+                "client_registry_id": registry_results.get("id", None),
+                "broker_acc_id": client.account_id,
+                "registry_acc_id": linked_account,
+            },
         )
-    else:
-        # Updating an existing client, expect all numbers to match
-        if (
-            db_client.client_id != registry_client["ClientID"]
-            or db_client.account_id != registry_client["Account"]
-        ):
-            raise ValidationError(
-                _(
-                    "Registry broker link mismatch detected for client {db_client}:"
-                    "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
-                    "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
-                ),
-                code="invalid_registry_links",
-                params={
-                    "client_db_id": db_client.client_id,
-                    "client_registry_id": registry_client["ClientID"],
-                    "broker_acc_id": db_client.account_id,
-                    "registry_acc_id": registry_client["Account"],
-                },
-            )
+
+
+def _get_pending_client_id(
+    broker_registry_id: str, account_id: int
+) -> Union[str, None]:
+
+    broker_accounts = _get_accounts_by_broker(broker_ids=[broker_registry_id])[
+        broker_registry_id
+    ]
+
+    return broker_accounts[str(account_id)]["security_holder_id"]
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
 @dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
-def update_registry_client_record(client_id, broker_registry_id):
+def sync_registry_client_record(
+    id_: int,
+    broker_registry_id: str,
+    do_create: bool = False,
+    force_sync: bool = False,
+    new_client_id: str = None,
+):
     """
     Update or create a Client record at the registry.
 
-    :param client_id: The 'id' of the Client instance to replicate to the registry.
+    :param id_: The 'id' of the Client instance to replicate to the registry.
     :param broker_registry_id: The submitting broker's registry ID.
+    :param do_create: True if the account is being created for the first time, False if we are syncing an
+    :param force_sync: Force a re-sync of this record even if it has not changed since the previous sync.
+    :param new_client_id: The client_id to assign to this client record. Note that this is an optional optimization to
+                          prevent another lookup during batch syncs of new client records.
+    existing account.
     """
+    from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
-    Broker.objects.get(registry_id=broker_registry_id).activate()
+    with Broker.objects.get(registry_id=broker_registry_id):
 
-    client = Client.objects.select_related().get(id=client_id)
-    if not _sync_required(client):
-        # Nothing to do
-        return
+        # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
+        client = Client.objects.select_related().get(id=id_)
+        if not force_sync and not _sync_required(client):
+            # Nothing to do
+            return
 
-    extra = {}
+        params = ClientSerializer4AX(client).flat_data
+        params["firm_id"] = broker_registry_id
+        linked_account = None
 
-    if client.is_individual:
-        surname = client.juristic_person_individual.contact.last_name
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
+            if do_create:
+                if "id" in params:
+                    raise ResultError(
+                        f"Creating a security holder with pre-assigned ID '{params['id']}' is not allowed!"
+                    )
+                update_create_results = api_client.request(
+                    "POST", "/security_holders", content=params
+                )
 
-        extra["FirstName"] = client.juristic_person_individual.get_short_name()
+                if update_create_results["success"] is not True:
+                    raise ResultError(
+                        f"Error creating registry client record for {client}: "
+                        f"{update_create_results['status']} - {update_create_results['message']}."
+                    )
+            else:
+                security_holder_id = client.client_id or new_client_id
+                if not security_holder_id:
+                    logger.warning(
+                        f"Trying to find security holder ID linked to account ID '{client.account_id}'. "
+                        f"This could be really slow if syncing multiple records in batch - consider providing the "
+                        f"'new_client_id' parameter instead."
+                    )
+                    try:
+                        security_holder_id = _get_pending_client_id(
+                            broker_registry_id, client.account_id
+                        )
+                    except KeyError:
+                        logger.warning(
+                            f"No client ID allocated to account number '{client.account_id}' yet. "
+                            f"Nothing to sync at this time.",
+                        )
+                        return
 
-        time = datetime.combine(
-            client.juristic_person_individual.date_of_birth,
-            datetime.min.time(),
-            tzinfo=timezone.utc,
-        )
-        extra["DateOfBirth"] = utils.get_registry_date_string_from_datetime(time)
+                update_create_results = api_client.request(
+                    "PATCH", f"/security_holders/{security_holder_id}", content=params
+                )
 
-        # TODO: This might break if the type names are ever changed in the database.
-        identifier_type_mappings = {
-            "identity document": "I",
-            "international passport": "P",
-            "driver's license": "R",
-        }
+                if update_create_results["success"] is not True:
+                    raise ResultError(
+                        f"Error syncing registry client record for {client}: "
+                        f"{update_create_results['status']} - {update_create_results['message']}."
+                    )
 
-        extra["IdentificationType"] = identifier_type_mappings[
-            client.juristic_person_individual.identifier_type.type.lower()
-        ]
+                linked_account_results = api_client.request(
+                    "GET", f"/security_holders/{security_holder_id}/accounts"
+                )
 
-        extra["Nationality"] = str(client.juristic_person_individual.nationality)
-        extra["ResidentStatus"] = client.juristic_person_individual.resident_status
+                if linked_account_results["success"] is not True:
+                    raise ResultError(
+                        f"Error getting linked accounts for {client}: "
+                        f"{linked_account_results['status']} - {linked_account_results['message']}."
+                    )
 
-    else:
-        # Not used on backend as we always assume registration documents will be used - hard code to 'Registration'.
-        extra["IdentificationType"] = "R"
+                # TODO: Add support for linking multiple Accounts to a Client record?
+                if len(linked_account_results["data"]) > 1:
+                    raise ResultError(
+                        f"Linking more than one Account to a Client record is not yet supported. Cannot sync "
+                        f"{client}."
+                    )
 
-        surname = client.get_full_name()
+                linked_account = linked_account_results["data"][0]["id"]
 
-    params = {
-        "ClientID": client.client_id,
-        "Account": client.account_id,
-        "BrokerID": broker_registry_id,
-        "ClientType": "I" if client.is_individual else "C",
-        # TODO: Only works for currently configured client groups: Institutional, Private, Regular.
-        "ClientGroupCode": client.client_group.name[0].upper(),
-        "ContactPerson": client.juristic_person.contact.get_full_name(),
-        "Surname": surname,
-        "IdentitificationNumber": client.juristic_person.identifier,
-        "ResidentialAddressLine1": core_utils.value_or_empty(
-            client.juristic_person.residential_address.line_1
-        ),
-        "ResidentialAddressLine2": core_utils.value_or_empty(
-            client.juristic_person.residential_address.line_2
-        ),
-        "ResidentialAddressLine3": "",  # Not used at the moment.
-        "ResidentialCity": client.juristic_person.residential_address.city,
-        "ResidentialPostalCode": core_utils.value_or_empty(
-            client.juristic_person.residential_address.post_code
-        ),
-        "PostalAddressLine1": core_utils.value_or_empty(
-            client.juristic_person.postal_address.line_1
-        ),
-        "PostalAddressLine2": core_utils.value_or_empty(
-            client.juristic_person.postal_address.line_2
-        ),
-        "PostalAddressLine3": "",  # Not used at the moment.
-        "PostalCity": client.juristic_person.postal_address.city,
-        "PostalCode": core_utils.value_or_empty(
-            client.juristic_person.postal_address.post_code
-        ),
-        "CountryOfDomicile": str(client.juristic_person.residential_address.country),
-        "Nationality": str(client.juristic_person.residential_address.country),
-        "Email": client.juristic_person.contact.email_address,
-        "Cell": str(client.juristic_person.contact.cell_phone),
-        "FICACompliant": "Y" if client.juristic_person.fica_compliant is True else "N",
-        "DWTExcemptCd": client.dwt_exemption_code,
-        "DWTOverridePerc": client.dwt_percentage,
-        "IWTExemptCd": None,  # Not used at the moment.
-        "IWTOverridePerc": 0,  # Not used at the moment.
-        "TaxID": client.juristic_person.tax_number
-        if client.juristic_person.tax_number is not None
-        else "None",
-    }
-
-    params = {**params, **extra}
-
-    api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-    response = api_client.action(RegistryDocument(), ["CreateUpdateClient"], params)
-
-    if response["Result"] == 1:
-        # Success
-        registry_client = response["Client"]
-
+        # We cannot use the serializer to update the Client record as we need to prevent the 'modified' field
+        # from being updated as wll (which would otherwise make this Client eligible to be synced again immediately).
+        # See Client.has_been_synced for details.
         with transaction.atomic():
             # Obtain a fresh lock on the client.
             client = Client.objects.select_for_update().get(id=client.id)
-            _validate_registry_links(client, registry_client)
-
             client.registry_sync_time = timezone.now()
+
+            if do_create:
+                # Use the registry-provided client_id.
+                client.client_id = update_create_results["data"]["id"]
+            elif not client.client_id and security_holder_id:
+                # Newly approved client!
+                client.client_id = security_holder_id
+
+            _validate_registry_links(
+                client, update_create_results["data"], linked_account=linked_account
+            )
+            # Update registry approval status.
+            client.registry_status = update_create_results["data"]["status"]
+
             # Save only specific fields so that we do not change 'modified' timestamp again.
-            client.save(update_fields=["registry_sync_time", "client_id", "account_id"])
-            logger.info(f"Updated registry sync timestamp for client '{client}'.")
+            client.save(
+                update_fields=["client_id", "registry_sync_time", "registry_status"]
+            )
 
         logger.info(
-            f"Updated registry client record for ClientID: "
-            f"{registry_client['ClientID']}, Account: {registry_client['Account']}, "
-            f"BrokerID: {registry_client['BrokerID']}."
+            f"Updated registry client record for security holder ID: "
+            f"{client.client_id}, account ID: {client.account_id}, and firm ID: {broker_registry_id}."
         )
-    else:
-        raise ResultError(
-            f"Error updating registry client record for {client}: "
-            f"{response['ResponseId']} - {response['Reason']}."
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
+def sync_pending_clients(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None
+) -> int:
+    """
+    Sync registry records that are still in a 'Pending' status in case they have since been approved.
+
+    :param broker_ids: The registry-assigned broker ID(s) to sync Clients for.
+    :param account_ids: The Account ID(s) to sync.
+    :return: The number of Clients records that have been processed.
+    """
+    broker_query_params = {}
+    client_query_params = (Q(registry_sync_active=True) & Q(accounts__isnull=False)) & (
+        Q(
+            registry_status__in=[
+                Client.REGISTRY_STATUS_CHOICES.pending,
+                Client.REGISTRY_STATUS_CHOICES.duplicate,
+            ]
         )
+        | Q(client_id__isnull=True)
+    )
+
+    if broker_ids:
+        broker_query_params["registry_id__in"] = broker_ids
+
+    if account_ids:
+        client_query_params = client_query_params & Q(accounts__id__in=account_ids)
+
+    broker_accounts = _get_accounts_by_broker(
+        broker_ids=broker_ids, account_ids=account_ids
+    )
+
+    count = 0
+
+    for broker in Broker.objects.filter(**broker_query_params):
+        with broker:
+            # Activate each broker in turn so that we perform the query on the correct DB schema
+            pending_clients = Client.objects.filter(client_query_params)
+            for client in pending_clients:
+                try:
+                    sync_registry_client_record.send_with_options(
+                        args=(client.id, broker.registry_id,),
+                        kwargs={
+                            "force_sync": True,
+                            "new_client_id": broker_accounts[broker.registry_id][
+                                str(client.account_id)
+                            ]["security_holder_id"],
+                        },
+                    )
+                    count += 1
+                except KeyError:
+                    # Security holder ID not assigned yet - skip
+                    logger.info(
+                        f"No security holder ID for account {client.account_id} yet - skipping sync...."
+                    )
+                    pass
+
+    return count
 
 
 # Retry while market is open, don't wait more than 30 minutes before retry, timeout after 5 minutes
 @dramatiq.actor(
     retry_when=core_utils.is_market_open, max_backoff=1_800_000, time_limit=300_000
 )
-def submit_cash_instruction(instruction_id, broker_registry_id, broker_rep_registry_id):
+def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
     """
     Submit a new cash instruction to the registry.
 
     :param instruction_id: The 'id' of the CashInstruction instance to submit to the registry.
-    :return:
+    :param broker_registry_id: The submitting broker's registry ID.
     """
 
-    Broker.objects.get(registry_id=broker_registry_id).activate()
+    from ..clients.api.serializers.four_a_x import CashInstructionSerializer4AX
 
-    with transaction.atomic():
-        instruction = (
-            CashInstruction.objects.select_related(
-                "client",
-                "client__juristic_person_individual",
-                "client__juristic_person_individual__contact",
-                "client__juristic_person_company",
-                "client__juristic_person_company__contact",
-                "client__juristic_person_trust",
-                "client__juristic_person_trust__contact",
-            )
-            .select_for_update(of=("self",))
-            .get(id=instruction_id)
-        )
-        if not (
-            instruction.status == CashInstruction.STATUS_CHOICES.pending
-            or instruction.status == CashInstruction.STATUS_CHOICES.failed
-        ):
+    with Broker.objects.get(registry_id=broker_registry_id):
+
+        instruction = CashInstruction.objects.get(id=instruction_id)
+        if instruction.status not in [
+            CashInstruction.STATUS_CHOICES.pending,
+            CashInstruction.STATUS_CHOICES.failed,
+        ]:
             # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
             # a previous attempt failed. Nothing to do.
             return
 
-        extra = {
-            # Add a reference number for this cash instruction. This will become Transaction.trade_id when we
-            # do a get_transactions from the registry later on.
-            "DepRefNo": instruction_id
-        }
-        if instruction.instruction_type == CashInstruction.TYPE_CHOICES.deposit:
-            extra["DepositAmt"] = str(instruction.amount)
-            extra["DepositDate"] = utils.get_registry_date_string_from_datetime(
-                instruction.created
-            )
+        if instruction.type == CashInstruction.TYPE_CHOICES.deposit:
+            url = "transactions/deposits"
         else:
-            extra["WithdrawalAmt"] = str(abs(instruction.amount))
+            url = "transactions/withdrawals"
 
-        params = {
-            "ClientID": instruction.client.client_id,
-            "Account": instruction.client.account_id,
-            "BrokerID": broker_registry_id,
-            "BrokerRepID": broker_rep_registry_id,
-            "InstructionType": instruction.instruction_type,
-        }
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
 
-        params = {**params, **extra}
-
-        api_client = coreapi.Client(transports=[transports.RegistryHTTPTransport()])
-        response = api_client.action(
-            RegistryDocument(), ["CashInstructionSave"], params
-        )
+            params = CashInstructionSerializer4AX().to_representation(instruction)
+            results = api_client.request("POST", url, params)
 
         localtime = timezone.localtime()
-        if response["Result"] == 1:
+        if results["success"] is True:
             # Success
-            instruction.status = CashInstruction.STATUS_CHOICES.processed
-            instruction.status_message = (
-                f"Successfully processed by registry at {localtime:%H:%M:%S} "
-                f"on {localtime:%Y-%m-%d}."
-            )
+            if len(results["data"]["items"]) != 1:
+                # Validation check: 4AX does not currently support multiple items per instruction.
+                raise ResultError(
+                    "Having multiple items per cash instruction is not currently supported: "
+                    f"{results['data']}. Instruction ID: {instruction.id}."
+                )
 
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
+            status_code = results["data"]["status"]
+            if status_code != 0:  # Must be in 'pending' status
+                raise ResultError(
+                    f"Registry returned unexpected status code '{status_code}' while submitting a new "
+                    f"CashInstruction: {results['data']}. Instruction ID: {instruction.id}."
+                )
 
-            logger.info(f"Processed cash instruction '{instruction}'.")
+            try:
+                serializer = CashInstructionSerializer4AX(
+                    instruction, data=results["data"]
+                )
+                serializer.is_valid(raise_exception=True)
 
-            return  # Success, return to avoid catch-all exception below
+            except DRFValidationError as e:
+                logger.error(
+                    f"Error trying to serialize CashInstruction for account '{results['data']['account_id']}': {e}.",
+                    extra={"instruction": results["data"]},
+                )
+                raise e
+
+            with transaction.atomic():
+                # Acquire lock for update
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
+                instruction.registry_id = serializer.validated_data["registry_id"]
+                instruction.status = CashInstruction.STATUS_CHOICES.processed
+                instruction.status_message = (
+                    f"Successfully processed by registry at {localtime:%H:%M:%S} "
+                    f"on {localtime:%Y-%m-%d}."
+                )
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(
+                    update_fields=["registry_id", "status", "status_message"]
+                )
+
+                logger.info(f"Processed cash instruction '{instruction}'.")
+
+                return  # Success, return to avoid catch-all exception below
 
         else:
             # Failed
-            instruction.status = CashInstruction.STATUS_CHOICES.failed
-            instruction.status_message = (
-                f"Processing failed at {localtime:%H:%M:%S}"
-                f" on {localtime:%Y-%m-%d}: {response['Reason']}."
-            )
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
+            with transaction.atomic():
+                # Acquire lock for update
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
+                instruction.status = CashInstruction.STATUS_CHOICES.failed
+                instruction.status_message = (
+                    f"Processing failed at {localtime:%H:%M:%S}"
+                    f" on {localtime:%Y-%m-%d}: {results['message']}."
+                )
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_message"])
 
-    # We need the 'atomic' block to complete successfully so that status changes can be committed.
-    # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-    raise ResultError(
-        f"Processing of cash instruction '{instruction}' failed: "
-        f"{response['Reason']}."
-    )
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Processing of cash instruction '{instruction}' failed: "
+            f"{results['message']}. Instruction ID #: {instruction_id}."
+        )
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_registry_records(*args, **kwargs):
+    # WORKAROUND: For some reason Dramatiq's pipeline features do not seem to work if the pipeline is run from
+    # (a) another actor or (b) an APScheduler job.
+    #
+    # This actor is just a wrapper that runs the other actors sequentially instead :(
+    # See: https://dramatiq.io/cookbook.html#pipelines
+    #
+    # Chain actors together, running them in a predictable sequence.
+    # pipe = pipeline(
+    #     [
+    #         registry_tasks.get_accounts.message_with_options(pipe_ignore=True),
+    #         registry_tasks.get_positions.message_with_options(pipe_ignore=True),
+    #         registry_tasks.get_transactions.message_with_options(pipe_ignore=True),
+    #     ]
+    # )
+    #
+    # pipe.run()
+
+    get_accounts(*args, **kwargs)
+    get_positions(*args, **kwargs)
+    get_transactions(*args, **kwargs)

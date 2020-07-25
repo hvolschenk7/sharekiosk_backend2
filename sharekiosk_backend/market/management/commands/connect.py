@@ -2,7 +2,6 @@ import asyncio
 import os
 import signal
 import sys
-from asyncio import futures
 import logging
 
 from django.core.management.base import BaseCommand
@@ -23,6 +22,8 @@ class Command(BaseCommand):
         format="%(asctime)s - %(threadName)s - %(module)s - %(levelname)s - %(message)s",
     )
 
+    _shutting_down = asyncio.Event()
+
     def add_arguments(self, parser):
         parser.add_argument(
             "--connection",
@@ -36,20 +37,21 @@ class Command(BaseCommand):
             help=f"reset sequence numbers and start a new session",
         )
 
-    async def graceful_shutdown(self, sig_name_, pipeline):
-        logger.info(f"Received signal {sig_name_}! Initiating shutdown...")
+    async def graceful_shutdown(self, pipeline, sig_name=None):
+        if self._shutting_down.is_set():
+            # Only try to shut down once
+            return
 
-        try:
-            task = pipeline.stop()
-            await task
-            task.cancel()  # Terminate the task once we're done
+        self._shutting_down.set()
 
-        except futures.CancelledError as e:
-            logger.error(f"Cancelled: connection terminated abnormally! ({e})")
-            sys.exit(os.EX_UNAVAILABLE)
+        if sig_name is not None:
+            logger.info(f"Received signal {sig_name}! Initiating graceful shutdown...")
+        else:
+            logger.info(f"Initiating graceful shutdown...")
+
+        await pipeline.stop()
 
     def _capture_exception(self, e):
-
         try:
             from sentry_sdk import capture_exception
 
@@ -79,47 +81,38 @@ class Command(BaseCommand):
                     loop.add_signal_handler(
                         getattr(signal, sig_name),
                         lambda: asyncio.ensure_future(
-                            self.graceful_shutdown(sig_name, fix_pipeline)
+                            self.graceful_shutdown(fix_pipeline, sig_name=sig_name)
                         ),
                     )
 
                 await fix_pipeline.start()
 
-            except futures.TimeoutError as e:
+            except ImproperlyConfigured as e:
                 logger.error(e)
                 self._capture_exception(e)
 
-                sys.exit(os.EX_UNAVAILABLE)
+                # User needs to fix config issue before restart is attempted. Set os.EX_OK so that system process
+                # monitors like Supervisor do not attempt a restart immediately.
+                sys.exit(os.EX_OK)
 
             except KeyboardInterrupt:
                 logger.info("Received keyboard interrupt!")
                 sys.exit(os.EX_OK)
 
-            except futures.CancelledError as e:
-                logger.error(f"Cancelled: connection terminated abnormally! ({e})")
-                self._capture_exception(e)
-
-                sys.exit(os.EX_UNAVAILABLE)
-
-            except ImproperlyConfigured as e:
+            except asyncio.exceptions.TimeoutError as e:
                 logger.error(e)
                 self._capture_exception(e)
+                sys.exit(os.EX_UNAVAILABLE)
 
-                sys.exit(
-                    os.EX_OK
-                )  # User needs to fix config issue before restart is attempted
+            except asyncio.exceptions.CancelledError as e:
+                logger.error(f"Cancelled: connection terminated abnormally! ({e})")
+                self._capture_exception(e)
+                sys.exit(os.EX_UNAVAILABLE)
 
             except Exception as e:
                 logger.exception(e)
                 self._capture_exception(e)
-
                 sys.exit(os.EX_UNAVAILABLE)
 
             finally:
-                try:
-                    await fix_pipeline.stop()
-                except futures.CancelledError as e:
-                    logger.error(f"Cancelled: session terminated abnormally! ({e})")
-                    self._capture_exception(e)
-
-                    sys.exit(os.EX_UNAVAILABLE)
+                await self.graceful_shutdown(fix_pipeline)

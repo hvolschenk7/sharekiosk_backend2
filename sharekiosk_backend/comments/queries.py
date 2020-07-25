@@ -79,14 +79,18 @@ class WorkflowCommentQueryset(models.QuerySet):
                     for document in client.juristic_person.documents.all()
                 ],
             ),
-            Q(
-                content_type=ContentType.objects.get_for_model(CashInstruction),
-                object_pk__in=[
-                    smart_text(instruction.pk)
-                    for instruction in client.instructions.all()
-                ],
-            ),
         ]
+
+        if client.account:
+            queries.append(
+                Q(
+                    content_type=ContentType.objects.get_for_model(CashInstruction),
+                    object_pk__in=[
+                        smart_text(instruction.pk)
+                        for instruction in client.account.instructions.all()
+                    ],
+                ),
+            )
 
         if client.juristic_person.contact.alternate_contact is not None:
             queries.append(

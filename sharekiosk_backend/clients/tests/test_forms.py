@@ -173,6 +173,20 @@ class TestNestedModelForm:
 
 
 class TestClientForm:
+    def test_system_assigned_fields_are_disabled(self, individual_client_form_data):
+
+        form_data = FlatJSONSerializer.flatten_json_data(
+            individual_client_form_data, root_prefix="client"
+        )
+
+        form_data["client-start"] = "2018-01-01"
+        form_kwargs = {"data": form_data}
+
+        test_form = IndividualClientForm(**form_kwargs)
+        test_form.is_valid()
+
+        assert test_form.fields["client_id"].disabled is True
+
     def test_clean_start_no_instance_uses_provided_data(
         self, individual_client_form_data
     ):
@@ -264,7 +278,7 @@ class TestMarketOrderForm:
 
         test_form = MarketOrderForm(
             data={
-                "client": order.client_id,
+                "account": order.account_id,
                 "security": order.security_id,
                 "side": order.side,
                 "quantity": 12.34,
@@ -286,7 +300,7 @@ class TestMarketOrderForm:
 
         test_form = MarketOrderForm(
             data={
-                "client": order.client_id,
+                "account": order.account_id,
                 "security": order.security_id,
                 "side": order.side,
                 "quantity": order.quantity,

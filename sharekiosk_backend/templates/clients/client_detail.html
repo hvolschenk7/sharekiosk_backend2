@@ -36,7 +36,7 @@
                         </p>
                     {% endif %}
                 </div>
-                {% if object.juristic_person.nationality == object.juristic_person.country_of_domicile %}
+                {% if object.juristic_person.nationality == object.juristic_person.residential_address.country %}
                     <div class="form-group">
                         <strong>Nationality and country of domicile</strong>
                         <p>
@@ -53,8 +53,8 @@
                     <div class="form-group">
                         <strong>Country of domicile</strong>
                         <p>
-                            {{ object.juristic_person.country_of_domicile.name }}
-                            <img class="ml-1 align-baseline" src="{{ object.juristic_person.country_of_domicile.flag }}">
+                            {{ object.juristic_person.residential_address.country.name }}
+                            <img class="ml-1 align-baseline" src="{{ object.juristic_person.residential_address.country.flag }}">
                             <span class="ml-1">({{ object.juristic_person.get_resident_status_display|lower }})</span>
                         </p>
                     </div>
@@ -82,8 +82,8 @@
                 <div class="form-group">
                     <strong>Country of domicile</strong>
                     <p>
-                        {{ object.juristic_person.country_of_domicile.name }}
-                        <img class="ml-1 align-baseline" src="{{ object.juristic_person.country_of_domicile.flag }}">
+                        {{ object.juristic_person.residential_address.country.name }}
+                        <img class="ml-1 align-baseline" src="{{ object.juristic_person.residential_address.country.flag }}">
                         <span class="ml-1">({{ object.juristic_person.get_resident_status_display|lower }})</span>
                     </p>
                 </div>
@@ -203,6 +203,9 @@
             </div>
             <div class="form-group">
                 <strong>Terms accepted</strong> <span class="ml-1 align-baseline icon {% if object.terms_accepted %}icon-check text-success{% else %}icon-cross text-danger{% endif %}"></span>
+            </div>
+            <div class="form-group">
+                <strong>Registry status</strong> <span class="ml-1 align-baseline icon {% if object.registry_status == 0 %}icon-mask text-warning" title="Pending"{% elif object.registry_status == 1 %}icon-user text-success" title="Approved"{% else %}icon-users text-danger" title="Duplicate"{% endif %} data-toggle="tooltip""></span>
             </div>
         </div>
     </div>

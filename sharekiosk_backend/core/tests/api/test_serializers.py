@@ -1,25 +1,23 @@
-import pytest
-from django.contrib.auth import get_user_model
-from rest_framework import serializers
-from rest_framework.exceptions import ErrorDetail
+from unittest import mock
 
-from sharekiosk_backend.clients.models import Bank
-from sharekiosk_backend.clients.tests.factories import BankFactory
-from sharekiosk_backend.core.models import ConnectionStatus
+import pytest
+from django.db import connection
+from rest_framework import serializers
+from rest_framework.exceptions import ErrorDetail, ValidationError
+
 from sharekiosk_backend.core.tests.api.factories import (
     DummyModel,
     DummyNestingModel,
     DummyNestingModelFactory,
     DummyRelatedModel,
+    DummyModelFactory,
 )
-from sharekiosk_backend.core.tests.factories import ConnectionStatusFactory
-from sharekiosk_backend.users.models import User
-from sharekiosk_backend.users.tests.factories import UserFactory
 from ...api.serializers import (
     FlatJSONSerializer,
-    UpdateOrCreateSerializer,
     get_error_details,
     NoneToBlankSerializerMixin,
+    DeleteNoneSerializerMixin,
+    BrokerValidationSerializerMixin,
 )
 
 
@@ -235,113 +233,6 @@ class TestFlatJSONSerializer:
         assert serializer.to_internal_value(serializer.data) == data
 
 
-class UpdateOrCreateSerializerMock(UpdateOrCreateSerializer):
-    """
-    Test class for serializing various models.
-    """
-
-    class Meta:
-        fields = "__all__"
-
-
-class TestUpdateOrCreateSerializer:
-    def test_get_primary(self):
-        test_serializer = UpdateOrCreateSerializerMock()
-        test_serializer.Meta.model = (
-            get_user_model()
-        )  # Can use any random model to test
-
-        assert test_serializer._get_primary().name == "id"
-
-    def test_get_effective_key(self):
-        conn_status = ConnectionStatusFactory.build()
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(conn_status))
-        test_serializer.Meta.model = (
-            ConnectionStatus
-        )  # Can use any model with 'unique_together' constraint to test
-
-        test_serializer.is_valid(raise_exception=True)
-
-        expected_keys = ["host", "port"]
-        assert all(key in test_serializer._get_effective_key() for key in expected_keys)
-
-    @pytest.mark.skip(
-        "Dont currently have an appropriate model in the project to test with"
-    )
-    def test_get_effective_key_no_unique_together(self):
-        bank = BankFactory.build(name="New test bank")
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
-        test_serializer.Meta.model = (
-            Bank
-        )  # noqa E501: Can use any model without 'unique_together' and primary key that is not Autofield to test
-        test_serializer.is_valid()
-
-        assert "name" in test_serializer._get_effective_key()
-
-    def test_get_effective_key_primary_key_not_in_data(self):
-        with pytest.raises(ValueError):
-            user = UserFactory.build()
-            test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
-            test_serializer.Meta.model = (
-                User
-            )  # noqa E501: Can use any model without 'unique_together' constraint and AutoField to test
-            test_serializer.is_valid(raise_exception=True)
-
-            test_serializer._get_effective_key()
-
-    def test_get_instance(self):
-        user = UserFactory.create()
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
-        test_serializer.Meta.model = (
-            get_user_model()
-        )  # Can use any random model to test
-
-        assert test_serializer._get_instance({"id": user.id}).id == user.id
-
-    def test_get_instance_does_not_exist(self):
-        user = UserFactory.build()
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(user))
-        test_serializer.Meta.model = User  # Can use any random model to test
-
-        assert test_serializer._get_instance({"id": "12345"}) is None
-
-    @pytest.mark.skip(
-        "Dont currently have an appropriate model in the project to test with"
-    )
-    def test_save_create_new(self):
-        bank = BankFactory.build(name="New test bank")
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
-        test_serializer.Meta.model = Bank
-        test_serializer.is_valid(raise_exception=True)
-
-        saved_instance = test_serializer.save()
-        assert saved_instance.name == bank.name
-
-        saved_bank = Bank.objects.get(name=bank.name)
-        assert saved_bank == saved_instance
-
-        saved_bank.delete()
-
-    @pytest.mark.skip(
-        "Dont currently have an appropriate model in the project to test with"
-    )
-    def test_save_update_existing(self):
-        bank = BankFactory.create(name="New test bank")
-        bank.name = "new_name"
-
-        test_serializer = UpdateOrCreateSerializerMock(data=vars(bank))
-        test_serializer.Meta.model = Bank
-        test_serializer.is_valid(raise_exception=True)
-
-        saved_instance = test_serializer.save()
-        assert saved_instance.name == "new_name"
-
-        saved_bank = Bank.objects.get(name="new_name")
-        assert saved_bank == saved_instance
-
-        saved_bank.delete()
-
-
 class TestNoneToBlankSerializerMixin:
     def test_to_representation_blanks_fields_that_are_none(self):
         serializer = DummySerializer()
@@ -353,3 +244,83 @@ class TestNoneToBlankSerializerMixin:
         assert data["field_a"] == ""
         assert data["field_2"] == "test_123"
         assert data["field_c"] == ""
+
+
+class TestDeleteNoneSerializerMixin:
+    class DummyNoneSerializer(
+        FlatJSONSerializer, DeleteNoneSerializerMixin, serializers.ModelSerializer
+    ):
+        class Meta:
+            model = DummyModel
+            fields = ("field_a", "field_2", "field_c")
+
+    def test_to_representation_deletes_fields_that_are_none(self):
+        serializer = self.DummyNoneSerializer()
+        data = serializer.to_representation(
+            DummyModel(field_a=None, field_2="test_123", field_c="")
+        )
+
+        assert len(data) == 2
+        assert "field_a" not in data
+
+
+class DummyBrokerSerializer(
+    BrokerValidationSerializerMixin, serializers.ModelSerializer
+):
+    class Meta:
+        model = DummyModel
+        fields = ("field_a", "field_2", "field_c")
+
+        field_mappings = {"broker": "firm_id"}
+
+
+class TestBrokerValidationSerializerMixin:
+    def test_to_internal_value_validates_broker_rep_id_exists(self):
+
+        serializer = DummyBrokerSerializer()
+        data = {"firm_id": connection.tenant.registry_id, "field_a": "some_value"}
+
+        ret = serializer._to_internal_value_pre(data)
+        assert ret["broker"] == connection.tenant.id
+
+    def test_to_internal_value_broker_rep_id_does_not_match_raises_exception(self):
+
+        serializer = DummyBrokerSerializer()
+        data = {"firm_id": "some_registry_id", "field_a": "some_value"}
+
+        try:
+            serializer._to_internal_value_pre(data)
+            pytest.fail("Did not raise exception!")
+        except ValidationError as e:
+            assert "broker_does_not_exist" in str(e.detail)
+
+    def test_validate_broker_rep_id_does_not_match_db_raises_exception(self):
+        instance = DummyModelFactory.build()
+        data = {
+            "firm_id": "some_other_broker",
+            "field_a": "some_a",
+            "field_2": "some_2",
+            "field_c": "some_c",
+        }
+
+        serializer = DummyBrokerSerializer(instance, data=data)
+        with mock.patch(
+            "sharekiosk_backend.core.api.serializers.BrokerValidationSerializerMixin._to_internal_value_pre"
+        ) as mock_to_internal:
+
+            # We cannot create multiple tenants during testing, so we mock out '_to_internal_value_pre'
+            # so that we can avoid an earlier exception that is raised on the tenant existence check.
+            mock_to_internal.side_effect = lambda x: x
+            try:
+                serializer.is_valid(raise_exception=True)
+                pytest.fail("Did not raise exception!")
+
+            except ValidationError as e:
+                assert "broker_mismatch" in str(e.detail)
+
+    def test_to_representation_injects_broker_rep_id(self):
+        instance = DummyModelFactory.build()
+        serializer = DummyBrokerSerializer()
+
+        ret = serializer.to_representation(instance)
+        assert ret["firm_id"] == connection.tenant.registry_id

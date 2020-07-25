@@ -1,6 +1,5 @@
 import logging
 
-import redis
 import dramatiq
 import json
 import base64
@@ -13,9 +12,7 @@ from dramatiq.rate_limits import backends
 
 logger = logging.getLogger(__name__)
 
-backend = backends.redis.RedisBackend(
-    client=redis.Redis.from_url(settings.REDIS_QUEUE_URL)
-)
+backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 EMAIL_THROTTLE = rate_limits.WindowRateLimiter(
     backend, "email-mutex", limit=1, window=5  # 1 email every 5 seconds
 )
@@ -32,10 +29,8 @@ def send_mail(key: str):
     # 'sender thread limit exceeded' errors from SMTP server
     with EMAIL_THROTTLE.acquire():
 
-        redis_ = redis.Redis.from_url(settings.REDIS_URL)
-
         # Fetch the email definition from Redis based on the key provided
-        email_definition = redis_.get(key)
+        email_definition = settings.REDIS_TASK_QUEUE.get(key)
         email_definition = json.loads(email_definition)
 
         # Fetch the attachment from the email definition
