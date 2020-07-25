@@ -6,13 +6,14 @@ from django.db.models import Sum
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
 
-from sharekiosk_backend.clients.models import Client, MarketOrder
+from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
 from sharekiosk_backend.core.models import AuditedModel
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend.market.queries import ExecutionReportQueryset
+from sharekiosk_backend.registry.models import Account
 
 
 class ExecutionReport(FIXOrderBase, AuditedModel):
@@ -45,11 +46,11 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
         help_text=_("Required. The market order that this execution report is for."),
     )
 
-    client = models.ForeignKey(
-        Client,
-        related_name="execution_reports",
+    account = models.ForeignKey(
+        Account,
         on_delete=models.PROTECT,
-        help_text=_("Required. The client that this execution report is for."),
+        related_name="execution_reports",
+        help_text=_("Required. The account that this execution report is for."),
     )
 
     security = models.ForeignKey(
@@ -126,20 +127,20 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
     change_tracker = AuditedModelFieldTracker()
 
     @classmethod
-    def vwap(cls, security_id, client_id):
+    def vwap(cls, security_id, account_id):
         """
-        Given a security and client ID, calculates the volume weighted average price per share (VWAP), including fees,
+        Given a security and account ID, calculates the volume weighted average price per share (VWAP), including fees,
         that the client paid for each share.
 
         :param security_id: The ID of the security
-        :param client_id: The client ID
+        :param account_id: The Account ID
         :return: VWAP per share, inclusive of fees, in cents.
         """
 
         cleared_buys = ExecutionReport.objects.values_list(
             "id", "last_quantity", "last_price"
         ).cleared(
-            client_id=client_id,
+            account_id=account_id,
             side=ExecutionReport.SIDE_CHOICES.buy,
             security_id=security_id,
         )

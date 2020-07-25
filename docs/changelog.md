@@ -7,10 +7,11 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Update django-file-upload to latest available version.
+- Switch to linking ExecutionReports to Accounts instead of Clients (Resolves [#269](https://github.com/pallidus-fintech/sharekiosk_backend/issues/269)).
 
 **Fixes**
 
-- Switch to using django-crispy-form's new `ClearableFileInput` widget. (Fixes [#259](https://github.com/pallidus-fintech/sharekiosk_backend/issues/259)).
+- Switch to using django-crispy-form's new `ClearableFileInput` widget (Fixes [#259](https://github.com/pallidus-fintech/sharekiosk_backend/issues/259)).
 
 ## v2.0.0 (2020-07-25)
 

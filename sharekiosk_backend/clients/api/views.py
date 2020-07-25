@@ -677,7 +677,8 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 current_value = Decimal(0.00)
 
             vwap = (
-                ExecutionReport.vwap(positions.security_id, self.client.id) / 100
+                ExecutionReport.vwap(positions.security_id, self.client.account_id)
+                / 100
             )  # Convert to Rands
 
             total_quantity += positions.balance
@@ -939,7 +940,7 @@ class ListClientContractsAPIViewV2(
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
-            client_id=self.client.id,
+            account_id=self.client.account_id,
             start=input_serializer.validated_data["start"],
             end=input_serializer.validated_data["end"],
         )
