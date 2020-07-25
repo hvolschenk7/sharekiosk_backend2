@@ -524,7 +524,7 @@ def _do_recons(broker_id):
         # Update CashInstructions
         for id_, instruction in {**unreconciled_instructions}.items():
             try:
-                transaction = transactions.get(
+                matched_transaction = transactions.get(
                     account_id=instruction["account_id"],
                     trade_id=instruction["registry_id"],
                     type=instruction["type"],
@@ -541,9 +541,9 @@ def _do_recons(broker_id):
 
                 unreconciled.status = CashInstruction.STATUS_CHOICES.reconciled
                 unreconciled.status_message = (
-                    f"Reconciled with Transaction ID {transaction.id}"
+                    f"Reconciled with Transaction ID {matched_transaction.id}"
                 )
-                unreconciled.transaction_id = transaction.id
+                unreconciled.transaction_id = matched_transaction.id
 
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
