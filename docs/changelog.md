@@ -2,6 +2,16 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v2.0.1 (UNRELEASED)
+
+**Enhancements**
+
+- Update django-file-upload to latest available version.
+
+**Fixes**
+
+- Switch to using django-crispy-form's new `ClearableFileInput` widget. (Fixes [#259](https://github.com/pallidus-fintech/sharekiosk_backend/issues/259)).
+
 ## v2.0.0 (2020-07-25)
 
 **Enhancements**
@@ -14,26 +24,27 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Refactor handling of Redis data structure stores: use REDIS_TASK_QUEUE_URI for message processing to ensure that
   messages are not inadvertently expired from Redis before they can be processed.
 - Switch to using globally defined Redis connection pools.
-- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
-- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252))
+- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83)).
+- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252)).
 - Added FICA compliance checks to various client-facing API paths.
 
 **Fixes**
-- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
-- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
+
+- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236)).
+- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241)).
 - Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
-- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324))
-- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256))
-- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
-- Also invoke new `get_accounts` task when refreshing a Client's account or portfolio details via the backend (Fixes [#255](https://github.com/pallidus-fintech/sharekiosk_backend/issues/255))
-- Implement workaround for flaky Dramatiq pipeline execution (Fixes [#260](https://github.com/pallidus-fintech/sharekiosk_backend/issues/260))
-- Fix generation of client statements based on new data models. (Fixes [#262](https://github.com/pallidus-fintech/sharekiosk_backend/issues/262))
+- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324)).
+- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256)).
+- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257)).
+- Also invoke new `get_accounts` task when refreshing a Client's account or portfolio details via the backend (Fixes [#255](https://github.com/pallidus-fintech/sharekiosk_backend/issues/255)).
+- Implement workaround for flaky Dramatiq pipeline execution (Fixes [#260](https://github.com/pallidus-fintech/sharekiosk_backend/issues/260)).
+- Fix generation of client statements based on new data models (Fixes [#262](https://github.com/pallidus-fintech/sharekiosk_backend/issues/262)).
 
 ## v1.16.0 (2020-03-26)
 
 **Fixes**
 
-- Fix calculations for Investor Protection Levy (IPL) when estimating fees for trades. (Fixes [#234](https://github.com/pallidus-fintech/sharekiosk-portal/issues/234)).
+- Fix calculations for Investor Protection Levy (IPL) when estimating fees for trades (Fixes [#234](https://github.com/pallidus-fintech/sharekiosk-portal/issues/234)).
 
 **Enhancements**
 
@@ -47,8 +58,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Add support for showing the 'Investor Protection Levy' separately on contract notes.
-- Remove full stop after username in registration confirmation emails to avoid confusion. (Fixes [#229](https://github.com/pallidus-fintech/sharekiosk-portal/issues/229)).
-- Add support for 4AX's new fee schedule effective 2 March 2020. (Resolves [#231](https://github.com/pallidus-fintech/sharekiosk-portal/issues/231)).
+- Remove full stop after username in registration confirmation emails to avoid confusion (Fixes [#229](https://github.com/pallidus-fintech/sharekiosk-portal/issues/229)).
+- Add support for 4AX's new fee schedule effective 2 March 2020 (Resolves [#231](https://github.com/pallidus-fintech/sharekiosk-portal/issues/231)).
 
 ## v1.14.3 (2020-01-27)
 

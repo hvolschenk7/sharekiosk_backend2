@@ -5,7 +5,14 @@ from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
-from django.forms import Form, ModelForm, ModelChoiceField, ChoiceField, CharField
+from django.forms import (
+    Form,
+    ModelForm,
+    ModelChoiceField,
+    ChoiceField,
+    CharField,
+    ClearableFileInput,
+)
 from django.forms.utils import ErrorList
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
@@ -548,7 +555,7 @@ class DocumentFormHelper(FormHelper):
         field_set = Fieldset(
             "Upload documents",
             Field("type", css_class="custom-select"),
-            Field("file"),
+            Field("file", widget=ClearableFileInput),
             Field("status", css_class="custom-select"),
         )
 
