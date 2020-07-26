@@ -11,8 +11,8 @@
 {% block content %}
 <div class="col-md-9 content mt-md-4 mb-md-4">
     {% include "clients/client_header.html" %}
-    <div class="form-group">
-        {% if has_docs %}
+    {% if has_docs %}
+        <div class="form-group">
             {% for doc in outstanding_docs %}
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     {{ doc }} is outstanding
@@ -29,8 +29,8 @@
                     </button>
                 </div>
             {% endfor %}
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
     {% if request.resolver_match.url_name == 'documents_update' %}
         <div id="upload-dropzone" class="text-muted text-center bg-light">
             <span class="icon icon-arrow-down" style="font-size: 3rem;"></span>

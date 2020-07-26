@@ -9,7 +9,7 @@ from ...api.client import RegistryClient
 logger = logging.getLogger(__name__)
 
 
-def show_security_holder_diffs(*args):
+def show_security_holders_diffs(*args):
     """
     Shows differences between local Clients and security holders in the 4AX registry.
     """
@@ -32,8 +32,8 @@ def show_security_holder_diffs(*args):
 
     existing_client_ids = set(Client.objects.values_list("client_id", flat=True))
 
-    missing_local_ids = list(sec_holder_ids - existing_client_ids)
-    missing_registry_ids = list(existing_client_ids - sec_holder_ids)
+    missing_local_ids = sec_holder_ids - existing_client_ids
+    missing_registry_ids = existing_client_ids - sec_holder_ids
 
     logger.info(
         "The following Clients exist in ShareKiosk, but not in the 4AX registry:"
@@ -57,4 +57,4 @@ class Command(RegistryTaskCommand):
     """
 
     help = "Compare list of security holders from the 4AX registry."
-    task = show_security_holder_diffs
+    task = show_security_holders_diffs
