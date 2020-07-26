@@ -1117,6 +1117,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
         )
 
         balance = opening_balance
+        statement_transactions = []
 
         for transaction in all_transactions:
             if (
@@ -1125,7 +1126,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 )
                 and not transaction["type"] == Transaction.TYPE_CHOICES.trade
             ):
-                # Don't show share transactions that were not bought / sold on open market
+                # Don't show share-related transactions that were not bought / sold on open market
                 continue
 
             balance += transaction["amount"]
@@ -1146,8 +1147,9 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 )
 
             transaction["description"] = description
+            statement_transactions.append(transaction)
 
-        return all_transactions
+        return statement_transactions
 
     def _get_security_transactions(self, positions, start_date, end_date):
 

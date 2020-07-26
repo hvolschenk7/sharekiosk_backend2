@@ -86,11 +86,23 @@ class Account(TimeStampedModel):
         )
 
     def get_balance_at_date(self, date):
-        transactions_for_period = Transaction.objects.filter(
-            account_id=self.id, date__gte=date
-        ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal(0.00)
+        transactions_for_period = Transaction.objects.values(
+            "type", "subtype", "amount"
+        ).filter(account_id=self.id, date__gte=date)
 
-        return abs(self.balance - transactions_for_period)
+        total_amount = Decimal(0.00)
+        for transaction in transactions_for_period:
+            if (
+                Transaction.is_share_related(
+                    transaction["type"], transaction["subtype"]
+                )
+                and not transaction["type"] == Transaction.TYPE_CHOICES.trade
+            ):
+                continue
+
+            total_amount += transaction["amount"]
+
+        return abs(self.balance - total_amount)
 
     def _get_locked_cash_unsynced_buys(self):
         """
@@ -568,6 +580,7 @@ class Transaction(TimeStampedModel):
 
         return description
 
+    # TODO Refactor this into a query on the Transaction object (e.g. Transaction.get_share_related_for_period)
     @classmethod
     def is_share_related(cls, type_: str, subtype: str):
         try:
