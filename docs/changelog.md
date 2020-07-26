@@ -8,6 +8,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Update django-file-upload to latest available version.
 - Switch to linking ExecutionReports to Accounts instead of Clients (Resolves [#269](https://github.com/pallidus-fintech/sharekiosk_backend/issues/269)).
+- Add support for showing various 'share related' transactions on the client statement that affect the total number of
+  shares held.
 
 **Fixes**
 

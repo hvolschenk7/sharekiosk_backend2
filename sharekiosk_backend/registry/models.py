@@ -88,11 +88,7 @@ class Account(TimeStampedModel):
     def get_balance_at_date(self, date):
         transactions_for_period = Transaction.objects.filter(
             account_id=self.id, date__gte=date
-        ).exclude(type=Transaction.TYPE_CHOICES.trade).aggregate(models.Sum("amount"))[
-            "amount__sum"
-        ] or Decimal(
-            0.00
-        )
+        ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         return abs(self.balance - transactions_for_period)
 
@@ -278,8 +274,17 @@ class Position(TimeStampedModel):
             account_id=self.account_id,
             security_id=self.security_id,
             date__gte=date,
-            type=Transaction.TYPE_CHOICES.trade,
-        ).aggregate(models.Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+            type__in=Transaction.SHARE_RELATED_TYPES,
+        )
+
+        trade_related_transactions = []
+        for transaction in transactions_for_period:
+            if Transaction.is_share_related(transaction.type, transaction.subtype):
+                trade_related_transactions.append(transaction)
+
+        transactions_for_period = sum(
+            trade.quantity for trade in trade_related_transactions
+        )
 
         return utils.round_decimal(
             abs(self.balance - transactions_for_period), decimals=0
@@ -398,6 +403,7 @@ class Transaction(TimeStampedModel):
         (1, "dematerialized", _("Dematerialized")),
     )
 
+    # Only applicable for TYPE_CHOICES.corporate_action
     CORPORATE_ACTION_SUBTYPE_CHOICES = Choices(
         (0, "security_dividend", _("Security Dividend")),
         (1, "cash_dividend", _("Cash Dividend")),
@@ -420,6 +426,31 @@ class Transaction(TimeStampedModel):
         TYPE_CHOICES.deposit_share: SHARE_SUBTYPE_CHOICES,
         TYPE_CHOICES.corporate_action: CORPORATE_ACTION_SUBTYPE_CHOICES,
         TYPE_CHOICES.withdrawal_share: SHARE_SUBTYPE_CHOICES,
+    }
+
+    # Transaction types that affect share balances
+    SHARE_RELATED_TYPES = {
+        TYPE_CHOICES.trade: None,
+        TYPE_CHOICES.share_transfer: None,
+        TYPE_CHOICES.certificate_transfer: None,
+        TYPE_CHOICES.manual_position_change: None,
+        TYPE_CHOICES.share_materialization: None,
+        TYPE_CHOICES.share_de_materialization: None,
+        TYPE_CHOICES.initial_share: None,
+        TYPE_CHOICES.deposit_share: None,
+        TYPE_CHOICES.withdrawal_share: None,
+        TYPE_CHOICES.corporate_action: [
+            CORPORATE_ACTION_SUBTYPE_CHOICES.security_dividend,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.capitalisation_issue,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.minority_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.share_buy_back,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.odd_lot_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.shares_for_cash,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.rights_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.claw_back_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.dividend_reinvestment_plan,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.dividend_option,
+        ],
     }
 
     account = models.ForeignKey(
@@ -536,6 +567,14 @@ class Transaction(TimeStampedModel):
             pass
 
         return description
+
+    @classmethod
+    def is_share_related(cls, type_: str, subtype: str):
+        try:
+            related_subtypes = cls.SHARE_RELATED_TYPES[type_]
+            return related_subtypes is None or subtype in related_subtypes
+        except KeyError:
+            return False
 
     class Meta:
         verbose_name = _("transaction")
