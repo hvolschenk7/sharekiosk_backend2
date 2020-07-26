@@ -32,8 +32,8 @@ def show_security_holders_diffs(*args):
 
     existing_client_ids = set(Client.objects.values_list("client_id", flat=True))
 
-    missing_local_ids = list(sec_holder_ids - existing_client_ids)
-    missing_registry_ids = list(existing_client_ids - sec_holder_ids)
+    missing_local_ids = sec_holder_ids - existing_client_ids
+    missing_registry_ids = existing_client_ids - sec_holder_ids
 
     logger.info(
         "The following Clients exist in ShareKiosk, but not in the 4AX registry:"
