@@ -662,6 +662,7 @@ def get_transactions(
     :param max_days: The maximum number of days of transaction history to obtain.
     :return: The number of Clients for which Transaction records were retrieved / processed.
     """
+    max_days = 7
     result_index = _get_consolidated_transactions(
         broker_ids=broker_ids, account_ids=account_ids, max_days=max_days
     )
