@@ -2498,14 +2498,12 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     @classmethod
     def get_field_defaults_from_fieldmap(cls, fieldmap):
         """
-        Extract custom fields and repeating groups.
-
         :param fieldmap: An Execution Report (MsgType=8) message.
         :return: A dictionary of fields for this market order with values set from message.
         """
         data = super().get_field_defaults_from_fieldmap(fieldmap)
 
-        # Convert 'account' to 'account_id'
+        # Add foreign key to 'account_id'
         data["account_id"] = fieldmap.Account
 
         return data
