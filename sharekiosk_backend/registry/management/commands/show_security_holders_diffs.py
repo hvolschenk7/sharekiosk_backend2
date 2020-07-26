@@ -9,7 +9,7 @@ from ...api.client import RegistryClient
 logger = logging.getLogger(__name__)
 
 
-def show_security_holder_diffs(*args):
+def show_security_holders_diffs(*args):
     """
     Shows differences between local Clients and security holders in the 4AX registry.
     """
@@ -57,4 +57,4 @@ class Command(RegistryTaskCommand):
     """
 
     help = "Compare list of security holders from the 4AX registry."
-    task = show_security_holder_diffs
+    task = show_security_holders_diffs
