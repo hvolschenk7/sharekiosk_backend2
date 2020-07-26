@@ -607,7 +607,7 @@ def _check_rejections(unreconciled: Mapping):
                     if not result["reject_text"]:
                         result[
                             "reject_text"
-                        ] = "The registry remove this instruction manually."
+                        ] = "The registry removed this instruction manually."
 
                     rejected[result["items"][0]["broker_reference_id"]] = result
 

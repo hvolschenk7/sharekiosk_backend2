@@ -1102,7 +1102,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         return securities_summary
 
-    def _get_cash_transactions(
+    def _get_transactions_with_balances(
         self, account_id, start_date, end_date, opening_balance=Decimal(0.00)
     ):
         if opening_balance is None:
@@ -1116,35 +1116,40 @@ class StatementAPIViewV2(APIView, ContextMixin):
             .values("date", "symbol", "type", "subtype", "amount", "trade_id",)
         )
 
-        cash_transactions = all_transactions.all().exclude(
-            type=Transaction.TYPE_CHOICES.trade
-        )
-
         balance = opening_balance
+        statement_transactions = []
 
-        for cash_transaction in cash_transactions:
-            balance += cash_transaction["amount"]
-            cash_transaction["balance"] = utils.round_decimal(balance)
-
-            if cash_transaction["type"] == Transaction.TYPE_CHOICES.trade:
-                symbol = (
-                    all_transactions.values_list("symbol", flat=True)
-                    .filter(trade_id=cash_transaction["trade_id"])
-                    .exclude(symbol="")
-                    .first()
+        for transaction in all_transactions:
+            if (
+                Transaction.is_share_related(
+                    transaction["type"], transaction["subtype"]
                 )
+                and not transaction["type"] == Transaction.TYPE_CHOICES.trade
+            ):
+                # Don't show share-related transactions that were not bought / sold on open market
+                continue
 
-                action = "Purchase" if cash_transaction["amount"] < 0 else "Sale"
-                description = f"{action} - {symbol}"
+            balance += transaction["amount"]
+            transaction["balance"] = utils.round_decimal(balance)
+
+            if transaction["type"] == Transaction.TYPE_CHOICES.trade:
+
+                description = (
+                    "Security Purchase"
+                    if transaction["amount"] < 0
+                    else "Security Sale"
+                )
+                description += f" - {transaction['symbol']}"
 
             else:
                 description = Transaction.get_description(
-                    cash_transaction["type"], cash_transaction["subtype"]
+                    transaction["type"], transaction["subtype"]
                 )
 
-            cash_transaction["description"] = description
+            transaction["description"] = description
+            statement_transactions.append(transaction)
 
-        return cash_transactions
+        return statement_transactions
 
     def _get_security_transactions(self, positions, start_date, end_date):
 
@@ -1152,15 +1157,22 @@ class StatementAPIViewV2(APIView, ContextMixin):
             position.security_id: position for position in positions
         }
 
-        positions_per_security = (
+        transactions = (
             Transaction.objects.filter(
                 account_id=positions.first().account_id,
                 date__range=(start_date, end_date),
-                type=Transaction.TYPE_CHOICES.trade,
+                type__in=Transaction.SHARE_RELATED_TYPES,
             )
             .order_by("symbol", "date")
             .values(
-                "date", "security_id", "symbol", "type", "price", "quantity", "amount"
+                "date",
+                "security_id",
+                "symbol",
+                "type",
+                "subtype",
+                "price",
+                "quantity",
+                "amount",
             )
         )
 
@@ -1169,7 +1181,12 @@ class StatementAPIViewV2(APIView, ContextMixin):
         current_transactions = []
         balance = Decimal(0.00)
 
-        for transaction in positions_per_security:
+        for transaction in transactions:
+            if not Transaction.is_share_related(
+                transaction["type"], transaction["subtype"]
+            ):
+                continue
+
             if current_symbol != transaction["symbol"]:
                 # Starting processing of a new security
 
@@ -1184,7 +1201,18 @@ class StatementAPIViewV2(APIView, ContextMixin):
                     transaction["security_id"]
                 ].get_balance_at_date(start_date)
 
-            description = "Purchase" if transaction["amount"] < 0 else "Sale"
+            if transaction["type"] == Transaction.TYPE_CHOICES.trade:
+                description = (
+                    "Security Purchase"
+                    if transaction["amount"] < 0
+                    else "Security Sale"
+                )
+            else:
+                description = Transaction.get_description(
+                    transaction["type"], transaction["subtype"]
+                )
+
+            description += f" - {transaction['symbol']}"
 
             balance += transaction["quantity"]
             transaction["balance"] = balance
@@ -1220,7 +1248,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         holdings_summary = self._get_positions_summary(positions, start_date, end_date)
 
-        cash_transactions = self._get_cash_transactions(
+        transaction_with_balances = self._get_transactions_with_balances(
             client.account_id, start_date, end_date, opening_balance=opening_balance
         )
 
@@ -1235,7 +1263,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
             "opening_balance": opening_balance,
             "closing_balance": closing_balance,
             "holdings_summary": holdings_summary.values(),
-            "cash_transactions": cash_transactions,
+            "cash_transactions": transaction_with_balances,
             "security_transactions": security_transactions,
         }
 
