@@ -2,20 +2,22 @@ import functools
 import logging
 import socket
 from contextlib import closing
-from datetime import timedelta, time, datetime
+
+# from datetime import timedelta, time, datetime
 from decimal import Decimal, ROUND_DOWN
 from socket import AF_INET, SOCK_STREAM
 from collections import MutableMapping, Mapping
 
-from django.conf import settings
+# from django.conf import settings
 from django.template.loader import get_template, select_template
 from django.utils import six
-from django.utils import timezone
+
+# from django.utils import timezone
 from django_tables2 import tables
 from model_utils.models import TimeStampedModel
 from tenacity import retry, wait_exponential, stop_after_attempt
 
-from sharekiosk_backend.market.models import PublicHoliday
+# from sharekiosk_backend.market.models import PublicHoliday
 
 
 logger = logging.getLogger(__name__)
@@ -175,7 +177,9 @@ def is_market_open(retries_so_far, exception):
 
     :return: True if the market is scheduled to be open right now.
     """
-    return delay_to_market_hours() == 0
+    # TODO: Remove this hard-coded value.
+    return True
+    # return delay_to_market_hours() == 0
 
 
 def find_earliest_trading_date(date_, closing_time):
@@ -184,19 +188,20 @@ def find_earliest_trading_date(date_, closing_time):
     weekends and public holidays)
     """
 
-    public_holidays = (
-        PublicHoliday.objects.filter(date__gte=date_)
-        .values_list("date", flat=True)
-        .order_by("date")[:10]
-    )
-
-    if date_.time() >= closing_time:
-        # Market already closed, move to next day
-        date_ += timedelta(days=1)
-
-    # Iterate through days until we find a day that is neither a public holiday or weekend
-    while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
-        date_ += timedelta(days=1)
+    # TODO: Remove this hard-coded value.
+    # public_holidays = (
+    #     PublicHoliday.objects.filter(date__gte=date_)
+    #     .values_list("date", flat=True)
+    #     .order_by("date")[:10]
+    # )
+    #
+    # if date_.time() >= closing_time:
+    #     # Market already closed, move to next day
+    #     date_ += timedelta(days=1)
+    #
+    # # Iterate through days until we find a day that is neither a public holiday or weekend
+    # while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
+    #     date_ += timedelta(days=1)
 
     return date_
 
@@ -214,39 +219,41 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     :param market_close_offset: Time in milliseconds to offset market closing hours.
     :return: Time in milliseconds until the market will be open again. Returns 0 if market is currently open.
     """
-    open_hour, open_minute = settings.MARKET_OPEN.split(":")
-    close_hour, close_minute = settings.MARKET_CLOSE.split(":")
-
-    open_hour = int(open_hour)
-    open_minute = int(open_minute)
-    close_hour = int(close_hour)
-    close_minute = int(close_minute)
-
-    current_datetime = timezone.localtime()
-
-    closing_time = datetime.combine(
-        current_datetime.date(), time(close_hour, close_minute)
-    ) + timedelta(milliseconds=market_close_offset)
-
-    closing_time = closing_time.time()
-
-    market_open = find_earliest_trading_date(current_datetime, closing_time)
-
-    # Factor in offsets.
-    market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
-        milliseconds=market_open_offset
-    )
-
-    market_close = market_open.replace(
-        hour=close_hour, minute=close_minute
-    ) + timedelta(milliseconds=market_close_offset)
-
-    if market_open <= current_datetime <= market_close:
-        # Intra day, don't wait
-        return 0
-
-    # Too early, wait until market opens
-    return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
+    # TODO: Remove this hard-coded value.
+    return 0
+    # open_hour, open_minute = settings.MARKET_OPEN.split(":")
+    # close_hour, close_minute = settings.MARKET_CLOSE.split(":")
+    #
+    # open_hour = int(open_hour)
+    # open_minute = int(open_minute)
+    # close_hour = int(close_hour)
+    # close_minute = int(close_minute)
+    #
+    # current_datetime = timezone.localtime()
+    #
+    # closing_time = datetime.combine(
+    #     current_datetime.date(), time(close_hour, close_minute)
+    # ) + timedelta(milliseconds=market_close_offset)
+    #
+    # closing_time = closing_time.time()
+    #
+    # market_open = find_earliest_trading_date(current_datetime, closing_time)
+    #
+    # # Factor in offsets.
+    # market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
+    #     milliseconds=market_open_offset
+    # )
+    #
+    # market_close = market_open.replace(
+    #     hour=close_hour, minute=close_minute
+    # ) + timedelta(milliseconds=market_close_offset)
+    #
+    # if market_open <= current_datetime <= market_close:
+    #     # Intra day, don't wait
+    #     return 0
+    #
+    # # Too early, wait until market opens
+    # return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
 
 
 def get_foreign_fields(instance):
