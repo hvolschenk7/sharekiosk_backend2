@@ -2,6 +2,7 @@ import datetime
 import logging
 from collections import defaultdict
 from typing import Dict, List, Mapping, Union
+from urllib import parse
 
 import dramatiq
 import requests
@@ -53,12 +54,23 @@ def _is_online(retries_so_far, exception):
 def _get_accounts_by_broker(
     broker_ids: List[str] = None, account_ids: List[str] = None
 ):
-    with requests.Session() as session:
-        api_client = RegistryClient(session=session)
+    params = []
 
-        logger.info(f"Getting accounts...")
-        # Get all accounts so that we can filter by Broker registry IDs and Account IDs ourselves
-        results = api_client.request("GET", "accounts")
+    if broker_ids:
+        params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
+    if account_ids:
+        params.append(*(("account", str(account_id)) for account_id in account_ids))
+
+    url = "accounts"
+    if params:
+        params = parse.urlencode(params)
+        url += f"?{params}"
+
+    with requests.Session() as session:
+        logger.info(f"Getting accounts: {url}")
+
+        api_client = RegistryClient(session=session)
+        results = api_client.request("GET", url)
 
     if results["success"] is not True:
         raise ResultError(
@@ -206,52 +218,33 @@ def get_positions(
     :param account_ids: The Account ID(s) to retrieve information for.
     :return: The number of Clients for which Position records were retrieved / processed.
     """
-    if broker_ids is None:
-        broker_ids = []
+    broker_ids = broker_ids or []
+    account_ids = account_ids or []
+    params = []
 
-    if account_ids is None:
-        account_ids = []
+    if broker_ids:
+        params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
+    if account_ids:
+        params.append(*(("account", str(account_id)) for account_id in account_ids))
+
+    url = "positions"
+    if params:
+        params = parse.urlencode(params)
+        url += f"?{params}"
 
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
         all_data = []
 
-        for broker_id in broker_ids:
-            logger.info(f"Getting positions for broker '{broker_id}' clients...")
-            results = api_client.request("GET", "positions", firm_id=broker_id)
+        logger.info(f"Getting positions: {url}")
+        results = api_client.request("GET", url)
 
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting positions: {results['status']} - {results['message']}."
-                )
+        if results["success"] is not True:
+            raise ResultError(
+                f"Error getting positions: {results['status']} - {results['message']}."
+            )
 
-            all_data.extend(results["data"])
-
-        for account_id in account_ids:
-            # TODO: Add support for retrieving multiple accounts at once
-            # The registry requires us to repeat the 'account' parameter if we want to retrieve a list of
-            # accounts. Not sure that parameter format is supported in APIStar.
-            logger.info(f"Getting positions for account '{account_id}'...")
-            results = api_client.request("GET", "positions", account=account_id)
-
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting positions: {results['status']} - {results['message']}."
-                )
-
-            all_data.extend(results["data"])
-
-        if not broker_ids and not account_ids:
-            # Default: get all positions
-            logger.info(f"Getting positions for ALL brokers...")
-            results = api_client.request("GET", "positions")
-
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting positions: {results['status']} - {results['message']}."
-                )
-
-            all_data.extend(results["data"])
+        all_data.extend(results["data"])
 
     unique_accounts = {entry["account_id"] for entry in all_data}
     logger.info(
@@ -379,57 +372,40 @@ def _get_consolidated_transactions(
 
     :return: A dictionary of transaction entries retrieved from the registry system, indexed by Broker registry_id.
     """
-    if broker_ids is None:
-        broker_ids = []
+    broker_ids = broker_ids or []
+    account_ids = account_ids or []
+    params = []
 
-    if account_ids is None:
-        account_ids = []
+    if broker_ids:
+        params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
+    if account_ids:
+        params.append(*(("account", str(account_id)) for account_id in account_ids))
 
-    url = "transactions"
     if max_days is not None:
         # WORKAROUND: Since 'from' is a reserved Python keyword we cannot pass it as a parameter to RegistryClient
         # Add it to the URL instead
         from_ts = timezone.now() - datetime.timedelta(days=max_days)
         from_ts = int(from_ts.timestamp())
-        url = f"transactions?from={from_ts}"
+        params.append(("from", from_ts))
+
+    url = "transactions"
+    if params:
+        params = parse.urlencode(params)
+        url += f"?{params}"
 
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
         all_results = []
 
-        for broker_id in broker_ids:
-            logger.info(f"Getting transactions for broker '{broker_id}' clients...")
-            results = api_client.request("GET", url, firm_id=broker_id)
+        logger.info(f"Getting transactions: {url}")
+        results = api_client.request("GET", url)
 
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting transactions: {results['status']} - {results['message']}."
-                )
+        if results["success"] is not True:
+            raise ResultError(
+                f"Error getting transactions: {results['status']} - {results['message']}."
+            )
 
-            all_results.extend(results["data"])
-
-        for account_id in account_ids:
-            logger.info(f"Getting transactions for account '{account_id}'...")
-            results = api_client.request("GET", url, account_id=account_id)
-
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting transactions: {results['status']} - {results['message']}."
-                )
-
-            all_results.extend(results["data"])
-
-        if not broker_ids and not account_ids:
-            # Default: get all transactions
-            logger.info(f"Getting transactions for ALL brokers...")
-            results = api_client.request("GET", url)
-
-            if results["success"] is not True:
-                raise ResultError(
-                    f"Error getting transactions: {results['status']} - {results['message']}."
-                )
-
-            all_results.extend(results["data"])
+        all_results.extend(results["data"])
 
     result_index = defaultdict(defaultdict)
 
