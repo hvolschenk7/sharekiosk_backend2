@@ -59,7 +59,7 @@ def _get_accounts_by_broker(
     if broker_ids:
         params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
     if account_ids:
-        params.append(*(("account", str(account_id)) for account_id in account_ids))
+        params.append(*(("account", account_id) for account_id in account_ids))
 
     url = "accounts"
     if params:
@@ -225,7 +225,7 @@ def get_positions(
     if broker_ids:
         params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
     if account_ids:
-        params.append(*(("account", str(account_id)) for account_id in account_ids))
+        params.append(*(("account", account_id) for account_id in account_ids))
 
     url = "positions"
     if params:
@@ -379,7 +379,7 @@ def _get_consolidated_transactions(
     if broker_ids:
         params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
     if account_ids:
-        params.append(*(("account", str(account_id)) for account_id in account_ids))
+        params.append(*(("account", account_id) for account_id in account_ids))
 
     if max_days is not None:
         # WORKAROUND: Since 'from' is a reserved Python keyword we cannot pass it as a parameter to RegistryClient
