@@ -106,9 +106,9 @@ class RegistryRefreshRedirectView(RedirectView):
 
         # Pull Holdings and get Transactions in foreground so that balances will be updated on redirect
         try:
-            tasks.get_accounts(account_ids=[client.account_id])
-            tasks.get_positions(account_ids=[client.account_id])
-            tasks.get_transactions(account_ids=[client.account_id], max_days=7)
+            tasks.get_accounts(account_ids=[str(client.account_id)])
+            tasks.get_positions(account_ids=[str(client.account_id)])
+            tasks.get_transactions(account_ids=[str(client.account_id)], max_days=7)
 
             messages.success(
                 self.request, f"Registry data for client {client} refreshed!"

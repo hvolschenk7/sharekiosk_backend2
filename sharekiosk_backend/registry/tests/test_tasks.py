@@ -264,7 +264,7 @@ def test_get_transactions_by_account_id(transactions_response_success):
 
     # Set one position for our test user
     account = AccountFactory.create()
-    sample["data"][0]["account_id"] = account.id
+    sample["data"][0]["account_id"] = str(account.id)
     sample["data"][0]["security_holder_id"] = account.client.client_id
 
     transactions_response_success.content = json.dumps(sample).encode("UTF-8")
@@ -278,7 +278,7 @@ def test_get_transactions_by_account_id(transactions_response_success):
             return_value=transactions_response_success,
         ):
             assert Transaction.objects.count() == 0
-            assert tasks.get_transactions(account_ids=[account.id]) == 1
+            assert tasks.get_transactions(account_ids=[str(account.id)]) == 1
             assert Transaction.objects.count() == 1
 
     Transaction.objects.all().delete()

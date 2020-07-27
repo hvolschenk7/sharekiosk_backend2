@@ -49,12 +49,6 @@ class AccountSerializer4AX(
     def _to_internal_value_pre(self, data):
         ret = {**data}
 
-        # The values sent by the registry have far too many decimal places
-        decimal_keys = ["balance", "available_cash", "locked_cash"]
-
-        for check_key in (key for key in ret.keys() if key in decimal_keys):
-            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
-
         # Convert security_holder_id to Client.id
         try:
             ret["security_holder_id"] = Client.objects.values_list("id", flat=True).get(
@@ -135,17 +129,6 @@ class PositionSerializer4AX(
             "avg_price": "average_price",
             "last_update_time": "update_ts",
         }
-
-    def _to_internal_value_pre(self, data):
-        ret = {**data}
-
-        # The values sent by the registry have far too many decimal places
-        decimal_keys = ["balance", "available_qty", "locked_qty", "average_price"]
-
-        for check_key in (key for key in ret.keys() if key in decimal_keys):
-            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
-
-        return super()._to_internal_value_pre(ret)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
