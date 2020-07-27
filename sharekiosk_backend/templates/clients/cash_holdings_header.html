@@ -13,7 +13,7 @@
                     <div class="list-group-header justify-content-between border-0 d-flex pt-0 pb-1">
                         <span>Registry</span>
                         <span class="text-primary text-right">
-                            Last sync: {{ last_sync|naturaltime|default:"Never" }}
+                            Last change: {{ last_change|naturaltime|default:"Never" }}
                             {% if object.is_registry_approved %}
                                 <a id="refresh-button" class="btn btn-sm btn-primary" data-toggle="tooltip" title="Refresh from registry (last 7 days)" href="{% url 'registry:refresh_holdings' object.uuid request.resolver_match.view_name %}" role="button">
                                     <div id="refresh-button-text" class="float-left"><span id="refresh-button-text" class="text-white icon icon-cycle"></span></div>

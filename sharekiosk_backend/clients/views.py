@@ -69,6 +69,9 @@ from .forms import (
 )
 
 
+EPOCH = datetime.datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
 def _remove_alternate_contact_form_if_empty(forms):
     """ Remove alternate contact form from post request if it is empty. """
 
@@ -178,9 +181,20 @@ class CashInstructionClientListView(
 
     def get_context_data(self, *, object_list=None, **kwargs):
 
+        last_change = max(
+            self.client.account.transactions.all().aggregate(Min("modified"))[
+                "modified__min"
+            ]
+            or EPOCH,
+            self.client.account.modified or EPOCH,
+        )
+
+        if last_change == EPOCH:
+            last_change = None
+
         context = {
             "object": self.client,
-            "last_sync": self.client.account.modified,
+            "last_change": last_change,
         }
         return super().get_context_data(**context)
 
@@ -237,9 +251,20 @@ class CashInstructionCreateView(
         client = get_object_or_404(Client, uuid=self.kwargs["uuid"])
         helper = CashInstructionFormHelper()
 
+        last_change = max(
+            client.account.transactions.all().aggregate(Min("modified"))[
+                "modified__min"
+            ]
+            or EPOCH,
+            client.account.modified or EPOCH,
+        )
+
+        if last_change == EPOCH:
+            last_change = None
+
         context["object"] = client
         context["helper"] = helper
-        context["last_sync"] = client.account.modified
+        context["last_change"] = last_change
 
         return context
 
@@ -972,7 +997,7 @@ class MarketOrderCreateView(
     object = None
     object_list = None
 
-    last_sync = None
+    last_change = None
 
     def get_success_url(self):
         return reverse(
@@ -1018,7 +1043,7 @@ class MarketOrderCreateView(
 
     def get_queryset(self):
         queryset = self.object.positions
-        self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
+        self.last_change = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
@@ -1041,7 +1066,7 @@ class MarketOrderCreateView(
                     context["table"]
                 ],  # Generic client header template expects a list of tables.
                 "helper": helper,
-                "last_sync": self.last_sync,
+                "last_change": self.last_change,
             }
         )
 
@@ -1190,7 +1215,7 @@ class MarketOrderClientListView(
     tables_data = None
     table_pagination = {"per_page": 10}
 
-    last_sync = None
+    last_change = None
 
     def get(self, request, *args, **kwargs):
         self.client = get_object_or_404(Client, uuid=kwargs["uuid"])
@@ -1199,7 +1224,7 @@ class MarketOrderClientListView(
 
     def get_client_position_queryset(self):
         queryset = self.client.positions
-        self.last_sync = queryset.aggregate(Min("modified"))["modified__min"]
+        self.last_change = queryset.aggregate(Min("modified"))["modified__min"]
 
         return queryset
 
@@ -1224,7 +1249,7 @@ class MarketOrderClientListView(
     def get_context_data(self, *, object_list=None, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context.update({"object": self.client, "last_sync": self.last_sync})
+        context.update({"object": self.client, "last_change": self.last_change})
 
         return context
 
