@@ -19,22 +19,6 @@ from sharekiosk_backend.registry.tests.factories import (
 
 class TestAccountSerializer4AX:
     @pytest.mark.django_db
-    def test_to_internal_value_pre_quantizes_decimals(self, request):
-        account = AccountFactory.create()
-        request.addfinalizer(account.client.delete)
-        request.addfinalizer(account.delete)
-
-        serializer = AccountSerializer4AX(account)
-        data = serializer.data
-
-        # Add some extra decimals that will exceed our internal DB representation
-        data["available_cash"] = "1234567890.1234567890"
-
-        ret = serializer._to_internal_value_pre(data=data)
-
-        assert ret["available"] == Decimal("1234567890.123456")
-
-    @pytest.mark.django_db
     def test_to_internal_value_pre_converts_client_id_to_client_pk(self, request):
         account = AccountFactory.create()
         request.addfinalizer(account.client.delete)
@@ -98,22 +82,6 @@ class TestAccountSerializer4AX:
 
 
 class TestPositionSerializer4AX:
-    @pytest.mark.django_db
-    def test_to_internal_value_pre_quantizes_decimals(self, request):
-        position = PositionFactory.create()
-        request.addfinalizer(position.account.delete)
-        request.addfinalizer(position.delete)
-
-        serializer = PositionSerializer4AX(position)
-
-        data = serializer.data
-        # Add some extra decimals that will exceed our internal DB representation
-        data["available_qty"] = "1234567890.1234567890"
-
-        ret = serializer._to_internal_value_pre(data=data)
-
-        assert ret["available"] == Decimal("1234567890.123456")
-
     @pytest.mark.django_db
     def test_account_does_not_exist_raises_exception(self, request):
         position = PositionFactory.create()

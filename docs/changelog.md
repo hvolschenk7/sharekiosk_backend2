@@ -5,11 +5,15 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 ## v2.1.0 (UNRELEASED)
 
-** Enhancements
+**Enhancements**
 
 - Parameterize API calls to reduce response payload size: `accounts`, `positions`, `transactions`.
 - Change 'last sync' label on Account and Position views to 'last change'; and adapt query to check Transaction modified
 times as well on Account view.
+
+**Fixes**
+
+- Don't convert to 6 decimal places when importing Account and Position balances from registry (Fixes [#278](https://github.com/pallidus-fintech/sharekiosk_backend/issues/278)).
 
 
 ## v2.0.1 (2020-07-26)
