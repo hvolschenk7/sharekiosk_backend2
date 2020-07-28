@@ -1,5 +1,4 @@
 import logging
-import os
 
 import dramatiq
 import requests
@@ -28,24 +27,6 @@ def send_text_message(client_id, message):
 
     client = Client.objects.select_related().get(id=client_id)
     number = client.juristic_person.contact.cell_phone.as_international
-
-    # TODO: Remove this pre go-live filter
-    allowed_numbers = [
-        "+27 83 447 7899",  # John
-        "+27 76 106 2205",  # Kyle
-        "+27 82 579 1209",  # Vanessa
-        "+‭27 73 478 2345‬",  # Jason
-    ]
-
-    is_test = os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.test"
-    if not is_test and number not in allowed_numbers:
-        logger.warning(f"Pre go-live: ignoring text message to {number}.")
-        return {
-            "messages": [],
-            "errorCode": None,
-            "error": None,
-            "errorDescription": None,
-        }
 
     with requests.Session() as session:
         api_client = ClickatellClient(session=session)

@@ -1,5 +1,4 @@
 import logging
-import os
 from typing import Any
 
 import json
@@ -104,20 +103,6 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         Pass the email definition to a Dramatiq task for asynchronous sending.
         """
-        # TODO: Remove this pre go-live filter
-        allowed_emails = [
-            "general@atrade.co.za",  # System admin
-            "john.cass77@gmail.com",  # John
-            "kyle@atrade.co.za",  # Kyle
-            "vanessa@atrade.co.za",  # Vanessa
-            "jason@verbatic.io‬",  # Jason
-        ]
-
-        is_test = os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.test"
-        if not is_test and email not in allowed_emails:
-            logger.warning(f"Pre go-live: ignoring email message to {email}.")
-            return
-
         email_definition = self.render_mail(template_prefix, email, context)
 
         # Base64 encode the attachments and add it to the email definition
