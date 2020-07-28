@@ -120,6 +120,19 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
         try:
             with Broker.objects.get(registry_id=broker_id):
 
+                if account_ids:
+                    expected_client_ids = set(
+                        Client.objects.values_list("client_id", flat=True).filter(
+                            accounts__id__in=account_ids
+                        )
+                    )
+                else:
+                    expected_client_ids = set(
+                        Client.objects.values_list("client_id", flat=True)
+                        .fica_compliant()
+                        .exclude(registry_sync_active=False)
+                    )
+
                 synced_client_ids = set()
                 unknown_account_records = set()  # (client_id, account_id) tuple
 
@@ -161,11 +174,6 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                         extra={"unknown_account_records": unknown_account_records},
                     )
 
-                expected_client_ids = set(
-                    Client.objects.values_list("client_id", flat=True)
-                    .fica_compliant()
-                    .exclude(registry_sync_active=False)
-                )
                 missing_client_ids = expected_client_ids - synced_client_ids
 
                 if missing_client_ids:
@@ -274,6 +282,19 @@ def get_positions(
         try:
             with Broker.objects.get(registry_id=broker_id):
 
+                if account_ids:
+                    expected_client_ids = set(
+                        Client.objects.values_list("client_id", flat=True).filter(
+                            accounts__id__in=account_ids
+                        )
+                    )
+                else:
+                    expected_client_ids = set(
+                        Client.objects.values_list("client_id", flat=True)
+                        .fica_compliant()
+                        .exclude(registry_sync_active=False)
+                    )
+
                 synced_client_ids = set()
                 unknown_position_records = set()  # (client_id, account_id) tuple
 
@@ -318,11 +339,6 @@ def get_positions(
                         extra={"unknown_position_records": unknown_position_records},
                     )
 
-                expected_client_ids = set(
-                    Client.objects.values_list("client_id", flat=True)
-                    .fica_compliant()
-                    .exclude(registry_sync_active=False)
-                )
                 missing_client_ids = expected_client_ids - synced_client_ids
 
                 if missing_client_ids:
