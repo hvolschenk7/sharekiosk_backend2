@@ -15,6 +15,7 @@ times as well on Account view.
 
 - Don't convert to 6 decimal places when importing Account and Position balances from registry (Fixes [#278](https://github.com/pallidus-fintech/sharekiosk_backend/issues/278)).
 - Fix rendering of client names in the Market Order list (Fixes [#275](https://github.com/pallidus-fintech/sharekiosk_backend/issues/275)).
+- Fix Fee admin page to allow searching by Account ID.
 
 
 ## v2.0.1 (2020-07-26)

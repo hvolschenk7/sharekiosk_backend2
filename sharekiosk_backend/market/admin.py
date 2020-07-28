@@ -123,7 +123,7 @@ class FeeAdmin(admin.ModelAdmin):
         "execution_report__id",
         "execution_report__client_order__id",
         "execution_report__order_id",
-        "execution_report__client__accounts__id",
+        "execution_report__account__id",
     )
     list_filter = ("type", "created", "modified")
 
