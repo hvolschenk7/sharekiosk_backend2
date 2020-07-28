@@ -69,6 +69,5 @@ faker==4.1.1  # https://github.com/joke2k/faker
 
 # FIX client
 # ------------------------------------------------------------------------------
-# TODO: Revert to official version of WTFIX when 0.15.0 is released
-#wtfix==0.14.3  # https://github.com/jcass77/WTFIX
+wtfix==0.15.0  # https://github.com/jcass77/WTFIX
 git+git://github.com/jcass77/WTFIX.git@develop#egg=wtfix
