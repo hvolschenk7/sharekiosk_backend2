@@ -16,11 +16,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Detect Transaction records that have been modified by the registry using the `updated_at` field instead of
   `transaction_date`.
-- Add `on_commit` to ensure that cash instructions, and market order submissions and cancellations are only submitted
+- Add `on_commit` to ensure that cash instructions, and market order submissions and cancellations, are only submitted
   after the DB record has been updated. This ensures that the Dramatiq task will always have the most up to date
   instance status available.
-- Don't enforce cash balance checks when editing `CashInstruction`s that failed - allows manual corrections to be made
-  via Django admin pages.
 - Only validate available cash the first time that a `CashInstruction` is created - avoids 'insufficient funds'
   validation errors on the instruction's status transitions.
 
