@@ -222,10 +222,11 @@ class TransactionSerializer4AX(
             # Price not provided - ignore
             pass
 
-        if ret["type"] == Transaction.TYPE_CHOICES.share_transfer and not ret.get(
+        # TODO: Remove deriving of amount from quantity and price when registry always provides this value
+        if ret["type"] in Transaction.SHARE_RELATED_TYPES and not ret.get(
             "amount", None
         ):
-            # The registry does not provide the calculated `amount` value for share transfers
+            # The registry does not provide the calculated `amount` value for share transfers / deposits
             try:
                 ret["amount"] = utils.round_decimal(
                     Decimal(str(ret["qty"])) * Decimal(str(ret["price"]))

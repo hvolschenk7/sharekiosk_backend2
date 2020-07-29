@@ -90,13 +90,12 @@ class TestBankAccountModel:
         )
         assert str(bank_account) == "123, John Doe (Test bank)"
 
-
     @pytest.mark.parametrize(
         "field", ["account_number", "account_holder", "branch", "branch_code"]
     )
     def test_bank_account_change_sends_notification_email_when_text_fields_changed(
-            self, user, transactional_db, broker, worker, request, field
-        ):
+        self, user, transactional_db, broker, worker, request, field
+    ):
         broker.join(user_tasks.send_mail.queue_name)
 
         client = IndividualClientFactory.create(
@@ -116,10 +115,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert (
-            f"Bank account details changed"
-            in mail.outbox[0].subject
-        )
+        assert f"Bank account details changed" in mail.outbox[0].subject
 
     def test_bank_account_change_sends_notification_email_when_bank_name_changed(
         self, user, transactional_db, broker, worker, request
@@ -146,10 +142,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert (
-            f"Bank account details changed"
-            in mail.outbox[0].subject
-        )
+        assert f"Bank account details changed" in mail.outbox[0].subject
 
     def test_bank_account_change_sends_notification_email_when_bank_changed(
         self, user, transactional_db, broker, worker, request
@@ -174,10 +167,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert (
-            f"Bank account details changed"
-            in mail.outbox[0].subject
-        )
+        assert f"Bank account details changed" in mail.outbox[0].subject
 
 
 class TestAddressModel:

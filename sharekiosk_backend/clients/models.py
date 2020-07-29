@@ -135,11 +135,11 @@ class BankAccount(AuditedModel, DateFramedModel):
         changed = self.change_tracker.changed() and not self._state.adding
         if changed:
             client = Client.objects.get(
-                Q(juristic_person_individual__bank_account_id=self.id) |
-                Q(juristic_person_company__bank_account_id=self.id) |
-                Q(juristic_person_trust__bank_account_id=self.id)
+                Q(juristic_person_individual__bank_account_id=self.id)
+                | Q(juristic_person_company__bank_account_id=self.id)
+                | Q(juristic_person_trust__bank_account_id=self.id)
             )
-            
+
             transaction.on_commit(client._send_bank_detail_change_notification)
 
         super().save(
@@ -1520,7 +1520,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         account = self.juristic_person.bank_account
 
         email_template = "clients/email/bank_account_change_notification"
-        
+
         clickatell.tasks.send_text_message.send(
             self.id,
             f"{broker.name} service desk: your bank details were changed:\n"
@@ -1531,11 +1531,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             f"Not you? Dial {broker.support_phone} for assistance.",
         )
 
-        ctx = {
-            'broker': broker,
-            'client': self,
-            'account': account
-        }
+        ctx = {"broker": broker, "client": self, "account": account}
 
         get_adapter().send_mail(email_template, self.user.email, ctx)
 
