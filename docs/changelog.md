@@ -23,6 +23,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   via Django admin pages.
 - Only validate available cash the first time that a `CashInstruction` is created - avoids 'insufficient funds'
   validation errors on the instruction's status transitions.
+- Added client notifications when bank details are changed  (Fixes [#238](https://github.com/pallidus-fintech/sharekiosk_backend/issues/238))
 
 
 ## v2.1.0 (2020-07-27)
