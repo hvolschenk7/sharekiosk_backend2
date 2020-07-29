@@ -580,10 +580,14 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
             self.change_tracker.has_changed("fica_compliant") is True
         )
 
-        bank_account_changed = self.change_tracker.has_changed("bank_account_id")
+        try:
+            bank_account_changed = self.change_tracker.has_changed("bank_account_id")
 
-        if bank_account_changed:
-            transaction.on_commit(self.client._send_bank_detail_change_notification)
+            if bank_account_changed:
+                transaction.on_commit(self.client._send_bank_detail_change_notification)
+        except Client.DoesNotExist:
+            # This juristic person has no client
+            pass
 
     def __str__(self):
         return self.get_full_name()

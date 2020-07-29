@@ -23,6 +23,7 @@ from sharekiosk_backend.users.tests.factories import UserFactory
 from sharekiosk_backend.users import tasks as user_tasks
 from ...core.fields import AuditedModelFieldTracker
 from .factories import (
+    BankAccountFactory,
     BankFixtureFactory,
     IdentifierTypeFactory,
     IndividualClientFactory,
@@ -93,7 +94,7 @@ class TestBankAccountModel:
     @pytest.mark.parametrize(
         "field", ["account_number", "account_holder", "branch", "branch_code"]
     )
-    def test_bank_account_change_sends_notification_email_for_text_fields(
+    def test_bank_account_change_sends_notification_email_when_text_fields_changed(
             self, user, transactional_db, broker, worker, request, field
         ):
         broker.join(user_tasks.send_mail.queue_name)
@@ -103,7 +104,6 @@ class TestBankAccountModel:
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
         request.addfinalizer(client.delete)
-        request.addfinalizer(client.account.delete)
 
         setattr(client.juristic_person_individual.bank_account, field, "teststring")
 
@@ -121,7 +121,7 @@ class TestBankAccountModel:
             in mail.outbox[0].subject
         )
 
-    def test_bank_account_change_sends_notification_email_for_bank(
+    def test_bank_account_change_sends_notification_email_when_bank_name_changed(
         self, user, transactional_db, broker, worker, request
     ):
         broker.join(user_tasks.send_mail.queue_name)
@@ -131,7 +131,6 @@ class TestBankAccountModel:
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
         request.addfinalizer(client.delete)
-        request.addfinalizer(client.account.delete)
 
         bank = BankFixtureFactory.create()
         bank.save()
@@ -142,6 +141,34 @@ class TestBankAccountModel:
         mail.outbox.clear()  # Ignore irrelevant emails on test initialization
 
         client.juristic_person_individual.bank_account.save()
+
+        broker.join(user_tasks.send_mail.queue_name)
+        worker.join()
+
+        assert len(mail.outbox) == 1
+        assert (
+            f"Bank account details changed"
+            in mail.outbox[0].subject
+        )
+
+    def test_bank_account_change_sends_notification_email_when_bank_changed(
+        self, user, transactional_db, broker, worker, request
+    ):
+        broker.join(user_tasks.send_mail.queue_name)
+
+        client = IndividualClientFactory.create(
+            juristic_person_individual__fica_compliant=True,
+            registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
+        )
+        request.addfinalizer(client.delete)
+
+        bank_account = BankAccountFactory.create()
+        client.juristic_person_individual.bank_account_id = bank_account.id
+
+        worker.join()
+        mail.outbox.clear()  # Ignore irrelevant emails on test initialization
+
+        client.juristic_person_individual.save()
 
         broker.join(user_tasks.send_mail.queue_name)
         worker.join()
