@@ -395,7 +395,7 @@ def _get_consolidated_transactions(
     if broker_ids:
         params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
     if account_ids:
-        params.append(*(("account", account_id) for account_id in account_ids))
+        params.append(*(("account_id", account_id) for account_id in account_ids))
 
     if max_days is not None:
         # WORKAROUND: Since 'from' is a reserved Python keyword we cannot pass it as a parameter to RegistryClient
@@ -443,7 +443,7 @@ def _get_consolidated_transactions(
     return result_index
 
 
-def _filter_up_to_date_transactions(broker_results: Mapping):
+def _filter_up_to_date_transactions(broker_results: Dict):
     """
     Discard transaction entries that are already in sync with the local database. This is an optimization that allows
     us to avoid having to do individual database queries for each and every transaction.
@@ -452,23 +452,23 @@ def _filter_up_to_date_transactions(broker_results: Mapping):
     """
     # Get all of the transaction timestamps from the database so that we can detect stale transactions that need to be
     # updated.
-    db_transaction_tss = {
-        registry_id: date
-        for registry_id, date in Transaction.objects.values_list(
+    modified_tss = {
+        registry_id: modified
+        for registry_id, modified in Transaction.objects.values_list(
             "registry_id",
-            "date"
+            "modified"
             # NOTE: Don't need to include firm_id as the relevant broker tenant should already be active at this point.
         ).filter(registry_id__in=broker_results)
     }
 
     for registry_id, result in list(broker_results.items()):
-        result_ts = datetime.datetime.strptime(
-            f"{result['transaction_date']}", "%Y-%m-%dT%H:%M:%S.%fZ"
+        updated_at_ts = datetime.datetime.strptime(
+            f"{result['updated_at']}", "%Y-%m-%dT%H:%M:%S.%fZ"
         )
-        result_ts = timezone.make_aware(result_ts, timezone.utc)
+        updated_at_ts = timezone.make_aware(updated_at_ts, timezone.utc)
 
         try:
-            if result_ts == db_transaction_tss[registry_id]:
+            if updated_at_ts <= modified_tss[registry_id]:
                 # Transaction already exists in DB and timestamp has not changed - filter.
                 del broker_results[registry_id]
             # Implicit: timestamps do not match! Transaction should be crated.

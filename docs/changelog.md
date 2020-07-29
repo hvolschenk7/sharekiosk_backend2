@@ -3,6 +3,15 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.1.1 (UNRELEASED)
+
+**Fixes**
+
+- Fix parameter name in `GetAccTransactions` API call: `account_id` instead of `account`.
+- Detect Transaction records that have been modified by the registry using the `updated_at` field instead of
+  `transaction_date`.
+
+
 ## v2.1.0 (2020-07-27)
 
 **Enhancements**
