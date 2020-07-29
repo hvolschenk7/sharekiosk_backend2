@@ -1247,9 +1247,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             1.) The amount of cash available at the registry; less
 
-            2.) Any pending withdrawal instructions that have already been submitted (but not reconciled yet); and
+            2.) Any pending withdrawal instructions that have already been submitted (but for which a registry sync
+                has not been done since it was processed); and
 
-            3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
+            3.) Any cash that is locked due to new 'Buy' orders that have not been synced with the registry yet.
         """
         if self.account:
             return (
@@ -1986,11 +1987,6 @@ class CashInstruction(AuditedModel):
                 )
 
     def _validate_available_cash(self):
-        if self.change_tracker.saved_data:
-            if self.change_tracker.saved_data["status"] == self.STATUS_CHOICES.failed:
-                # Don't check cash balance for instructions that 'failed'. This allows us to make manual corrections
-                # in django-admin if required.
-                return
         try:
             if (
                 self.type == self.TYPE_CHOICES.withdraw
@@ -2026,7 +2022,9 @@ class CashInstruction(AuditedModel):
         super().clean()
 
         self._validate_state_transition()
-        self._validate_available_cash()
+        if self._state.adding is True:
+            # Only validate cash the first time that the cash instruction is created.
+            self._validate_available_cash()
 
     def _set_amount_sign(self):
         """

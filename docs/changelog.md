@@ -21,6 +21,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   instance status available.
 - Don't enforce cash balance checks when editing `CashInstruction`s that failed - allows manual corrections to be made
   via Django admin pages.
+- Only validate available cash the first time that a `CashInstruction` is created - avoids 'insufficient funds'
+  validation errors on the instruction's status transitions.
 
 
 ## v2.1.0 (2020-07-27)
