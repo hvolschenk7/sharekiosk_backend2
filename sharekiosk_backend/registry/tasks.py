@@ -671,10 +671,9 @@ def get_transactions(
         try:
             with Broker.objects.get(registry_id=broker_id):
 
-                # TODO: Re-enable this filter after next successful `get_transactions` call
-                # _filter_up_to_date_transactions(
-                #     broker_results
-                # )  # Ignore Transactions that have not changed.
+                _filter_up_to_date_transactions(
+                    broker_results
+                )  # Ignore Transactions that have not changed.
                 for registry_id, result in broker_results.items():
                     try:
                         serializer = TransactionSerializer4AX(data=result)

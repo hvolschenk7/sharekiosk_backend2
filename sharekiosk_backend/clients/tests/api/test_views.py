@@ -651,7 +651,7 @@ class TestRetrieveClientAPIViews:
 
 
 class TestListClientOrdersAPIViewV2:
-    @pytest.mark.djanog_db
+    @pytest.mark.django_db
     def test_get_not_allowed(
         self, api_rf, api_user, client_individual_with_account_and_positions
     ):

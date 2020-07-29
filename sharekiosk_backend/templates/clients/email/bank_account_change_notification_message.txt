@@ -1,0 +1,19 @@
+{% load i18n humanize core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_short_name account_number=account.account_number account_holder=account.account_holder bank_name=account.bank_name branch=account.branch branch_code=account.branch_code %}
+
+Dear {{ client_name }},
+
+Your bank account details have been changed.
+
+The new details are:
+- Account number: {{ account_number }}
+- Account holder: {{ account_holder }}
+- Bank name: {{ bank_name }}
+- Branch: {{ branch }}
+- Branch code: {{ branch_code }}
+
+Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}
