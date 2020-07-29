@@ -7,6 +7,8 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.encoding import force_text
 
+from sharekiosk_backend.registry.models import Account
+
 
 class ClientQueryset(models.QuerySet):
     def fica_compliant(self):
@@ -63,24 +65,32 @@ class CashInstructionQueryset(models.QuerySet):
         yet invoked), or
 
         (2) instructions that have been processed by the registry put have not yet been reconciled against
-        the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
+        the Client's transaction history (e.g. the 'GetAccTransactions' API call has not been made yet.
         """
         from sharekiosk_backend.clients.models import CashInstruction
 
         if not account_id:
             return Decimal(0.00)
 
+        last_update_time = Account.objects.values_list(
+            "last_update_time", flat=True
+        ).get(id=account_id)
+
         deposits = self.filter(
-            Q(account_id=account_id)
-            & Q(type=CashInstruction.TYPE_CHOICES.deposit)
-            & (
-                Q(status=CashInstruction.STATUS_CHOICES.new)
-                | Q(status=CashInstruction.STATUS_CHOICES.pending)
-                | Q(status=CashInstruction.STATUS_CHOICES.processed)
-            )
+            account_id=account_id, type=CashInstruction.TYPE_CHOICES.deposit
+        )
+
+        un_processed_deposits = deposits.filter(
+            Q(status=CashInstruction.STATUS_CHOICES.new)
+            | Q(status=CashInstruction.STATUS_CHOICES.pending)
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
-        return deposits
+        un_processed_deposits += deposits.filter(
+            status=CashInstruction.STATUS_CHOICES.processed,
+            modified__gte=last_update_time,
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+
+        return un_processed_deposits
 
     def unreconciled_withdrawals(self, account_id):
         """
@@ -94,24 +104,34 @@ class CashInstructionQueryset(models.QuerySet):
         yet invoked), or
 
         (2) instructions that have been processed by the registry put have not yet been reconciled against
-        the Client's transaction history (e.g. the 'GetTransactions' API call has not been made yet.
+        the Client's transaction history (e.g. the 'GetAccTransactions' API call has not been made yet.
         """
         from sharekiosk_backend.clients.models import CashInstruction
 
         if not account_id:
             return Decimal(0.00)
 
+        last_update_time = Account.objects.values_list(
+            "last_update_time", flat=True
+        ).get(id=account_id)
+
         withdrawals = self.filter(
-            Q(account_id=account_id)
-            & Q(type=CashInstruction.TYPE_CHOICES.withdraw)
-            & (
-                Q(status=CashInstruction.STATUS_CHOICES.new)
-                | Q(status=CashInstruction.STATUS_CHOICES.pending)
-                | Q(status=CashInstruction.STATUS_CHOICES.processed)
-            )
+            account_id=account_id, type=CashInstruction.TYPE_CHOICES.withdraw
+        )
+
+        # All withdrawals that have not been submitted to the exchange yet
+        un_processed_withdrawals = withdrawals.filter(
+            Q(status=CashInstruction.STATUS_CHOICES.new)
+            | Q(status=CashInstruction.STATUS_CHOICES.pending)
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
-        return withdrawals
+        # Withdrawals that have been submitted since the last sync with the registry.
+        un_processed_withdrawals += withdrawals.filter(
+            status=CashInstruction.STATUS_CHOICES.processed,
+            modified__gte=last_update_time,
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+
+        return un_processed_withdrawals
 
 
 class DocumentTypeQueryset(models.QuerySet):
