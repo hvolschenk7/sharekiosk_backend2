@@ -1986,6 +1986,11 @@ class CashInstruction(AuditedModel):
                 )
 
     def _validate_available_cash(self):
+        if self.change_tracker.saved_data:
+            if self.change_tracker.saved_data["status"] == self.STATUS_CHOICES.failed:
+                # Don't check cash balance for instructions that 'failed'. This allows us to make manual corrections
+                # in django-admin if required.
+                return
         try:
             if (
                 self.type == self.TYPE_CHOICES.withdraw
