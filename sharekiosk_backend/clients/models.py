@@ -134,33 +134,13 @@ class BankAccount(AuditedModel, DateFramedModel):
     ):
         changed = self.change_tracker.changed() and not self._state.adding
         if changed:
-            broker = db_connection.tenant
-
             client = Client.objects.get(
                 Q(juristic_person_individual__bank_account_id=self.id) |
                 Q(juristic_person_company__bank_account_id=self.id) |
                 Q(juristic_person_trust__bank_account_id=self.id)
             )
-
-            email_template = "clients/email/bank_account_change_notification"
             
-            clickatell.tasks.send_text_message.send(
-                client.id,
-                f"{broker.name} service desk: your bank details were changed:\n"
-                f"Acc # {self.account_number}\n"
-                f"{self.bank_name}\n"
-                f"Branch {self.branch}\n"
-                f"Branch code {self.branch_code}.\n"
-                f"Not you? Dial {broker.support_phone} for assistance.",
-            )
-
-            ctx = {
-                'broker': broker,
-                'client': client,
-                'account': self
-            }
-
-            get_adapter().send_mail(email_template, client.user.email, ctx)
+            transaction.on_commit(client._send_bank_detail_change_notification)
 
         super().save(
             force_insert=force_insert,
@@ -599,6 +579,11 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         self.Meta._fica_changed = (
             self.change_tracker.has_changed("fica_compliant") is True
         )
+
+        bank_account_changed = self.change_tracker.has_changed("bank_account_id")
+
+        if bank_account_changed:
+            transaction.on_commit(self.client._send_bank_detail_change_notification)
 
     def __str__(self):
         return self.get_full_name()
@@ -1526,6 +1511,30 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 }
             )
 
+    def _send_bank_detail_change_notification(self):
+        broker = db_connection.tenant
+        account = self.juristic_person.bank_account
+
+        email_template = "clients/email/bank_account_change_notification"
+        
+        clickatell.tasks.send_text_message.send(
+            self.id,
+            f"{broker.name} service desk: your bank details were changed:\n"
+            f"Acc # {account.account_number}\n"
+            f"{account.bank_name}\n"
+            f"Branch {account.branch}\n"
+            f"Branch code {account.branch_code}.\n"
+            f"Not you? Dial {broker.support_phone} for assistance.",
+        )
+
+        ctx = {
+            'broker': broker,
+            'client': self,
+            'account': account
+        }
+
+        get_adapter().send_mail(email_template, self.user.email, ctx)
+
     def clean(self):
         super().clean()
 
@@ -1535,7 +1544,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-
         self.full_clean()
 
         if self.juristic_person is None:

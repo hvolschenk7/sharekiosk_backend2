@@ -11,7 +11,7 @@ The new details are:
 - Branch: {{ branch }}
 - Branch code: {{ branch_code }}
 
-Please contact our service desk at broker_email or {{ broker_phone }} should you require further assistance.
+Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk
