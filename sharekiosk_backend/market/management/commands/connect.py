@@ -52,7 +52,6 @@ class Command(BaseCommand):
         await pipeline.stop()
 
     def _capture_exception(self, e):
-
         try:
             from sentry_sdk import capture_exception
 

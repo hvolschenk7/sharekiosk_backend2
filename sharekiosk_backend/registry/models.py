@@ -9,7 +9,6 @@ from model_utils.models import TimeStampedModel
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.validators import isdigit
-from sharekiosk_backend.market.models import Security
 
 
 class Account(TimeStampedModel):
@@ -86,18 +85,24 @@ class Account(TimeStampedModel):
             - self._get_recently_inactive_buys_quantity_cash()
         )
 
-    @property
-    def opening_balance(self):
-        """
-        WORKAROUND: Use the Account and current Transaction log to calculate the opening cash balances for this account
+    def get_balance_at_date(self, date):
+        transactions_for_period = Transaction.objects.values(
+            "type", "subtype", "amount"
+        ).filter(account_id=self.id, date__gte=date)
 
-        :return: a dictionary of Security IDs and their corresponding opening balances.
-        """
-        total_cash_transactions = Transaction.objects.filter(
-            account_id=self.id, type__in=Transaction.CASH_TYPES
-        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+        total_amount = Decimal(0.00)
+        for transaction in transactions_for_period:
+            if (
+                Transaction.is_share_related(
+                    transaction["type"], transaction["subtype"]
+                )
+                and not transaction["type"] == Transaction.TYPE_CHOICES.trade
+            ):
+                continue
 
-        return abs(self.balance - total_cash_transactions)
+            total_amount += transaction["amount"]
+
+        return abs(self.balance - total_amount)
 
     def _get_locked_cash_unsynced_buys(self):
         """
@@ -276,29 +281,26 @@ class Position(TimeStampedModel):
             - self._get_recently_inactive_sells_quantity_shares()
         )
 
-    @property
-    def opening_balance(self):
-        """
-        WORKAROUND: Use current Positions and Transaction log to calculate the opening balance.
+    def get_balance_at_date(self, date):
+        transactions_for_period = Transaction.objects.filter(
+            account_id=self.account_id,
+            security_id=self.security_id,
+            date__gte=date,
+            type__in=Transaction.SHARE_RELATED_TYPES,
+        )
 
-        :return: The opening balance for this position.
-        """
-        total_traded = (
-            Transaction.objects.filter(
-                account_id=self.account_id, security_id=self.security_id
-            )
-            .exclude(type__in=Transaction.CASH_TYPES)
-            .aggregate(quantity=Sum("quantity"))["quantity__sum"]
-        ) or Decimal(0.00)
+        trade_related_transactions = []
+        for transaction in transactions_for_period:
+            if Transaction.is_share_related(transaction.type, transaction.subtype):
+                trade_related_transactions.append(transaction)
 
-        return abs(self.balance - total_traded)
+        transactions_for_period = sum(
+            trade.quantity for trade in trade_related_transactions
+        )
 
-    def get_balance_at_date(self, security_id, date):
-        traded_to_date = Transaction.get_trade_quantities_to_date(
-            self.account_id, date
-        ).get(security_id, Decimal(0.00))
-
-        return utils.round_decimal(self.opening_balance + traded_to_date, decimals=0)
+        return utils.round_decimal(
+            abs(self.balance - transactions_for_period), decimals=0
+        )
 
     def _get_locked_shares_unsynced_sells(self):
         """
@@ -391,32 +393,6 @@ class Transaction(TimeStampedModel):
         (27, "fee_adjustment", _("Fee Adjustment")),
     )
 
-    CASH_TYPES = [
-        TYPE_CHOICES.deposit,
-        TYPE_CHOICES.withdrawal,
-        TYPE_CHOICES.trade,
-        TYPE_CHOICES.commission_pay,
-        TYPE_CHOICES.fee_pay,
-        TYPE_CHOICES.cash_transfer,
-        TYPE_CHOICES.interest_pay,
-        TYPE_CHOICES.insurance,
-        TYPE_CHOICES.periodic_funding,
-        TYPE_CHOICES.referral_income,
-    ]
-
-    POSITION_TYPES = [
-        TYPE_CHOICES.trade,
-        TYPE_CHOICES.margin_call,
-        TYPE_CHOICES.eod,
-        TYPE_CHOICES.affiliate,
-        TYPE_CHOICES.liquidation_phase,
-        TYPE_CHOICES.corporate_action,
-        TYPE_CHOICES.share_transfer,
-        TYPE_CHOICES.certificate_transfer,
-        TYPE_CHOICES.share_materialization,
-        TYPE_CHOICES.share_de_materialization,
-    ]
-
     # Only applicable for TYPE_CHOICES.commission_pay and TYPE_CHOICES.commission_get
     COMMISSION_SUBTYPE_CHOICES = Choices(
         (0, "simple_commission", _("Simple Commission")),
@@ -439,6 +415,7 @@ class Transaction(TimeStampedModel):
         (1, "dematerialized", _("Dematerialized")),
     )
 
+    # Only applicable for TYPE_CHOICES.corporate_action
     CORPORATE_ACTION_SUBTYPE_CHOICES = Choices(
         (0, "security_dividend", _("Security Dividend")),
         (1, "cash_dividend", _("Cash Dividend")),
@@ -461,6 +438,31 @@ class Transaction(TimeStampedModel):
         TYPE_CHOICES.deposit_share: SHARE_SUBTYPE_CHOICES,
         TYPE_CHOICES.corporate_action: CORPORATE_ACTION_SUBTYPE_CHOICES,
         TYPE_CHOICES.withdrawal_share: SHARE_SUBTYPE_CHOICES,
+    }
+
+    # Transaction types that affect share balances
+    SHARE_RELATED_TYPES = {
+        TYPE_CHOICES.trade: None,
+        TYPE_CHOICES.share_transfer: None,
+        TYPE_CHOICES.certificate_transfer: None,
+        TYPE_CHOICES.manual_position_change: None,
+        TYPE_CHOICES.share_materialization: None,
+        TYPE_CHOICES.share_de_materialization: None,
+        TYPE_CHOICES.initial_share: None,
+        TYPE_CHOICES.deposit_share: None,
+        TYPE_CHOICES.withdrawal_share: None,
+        TYPE_CHOICES.corporate_action: [
+            CORPORATE_ACTION_SUBTYPE_CHOICES.security_dividend,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.capitalisation_issue,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.minority_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.share_buy_back,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.odd_lot_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.shares_for_cash,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.rights_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.claw_back_offer,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.dividend_reinvestment_plan,
+            CORPORATE_ACTION_SUBTYPE_CHOICES.dividend_option,
+        ],
     }
 
     account = models.ForeignKey(
@@ -578,35 +580,14 @@ class Transaction(TimeStampedModel):
 
         return description
 
+    # TODO Refactor this into a query on the Transaction object (e.g. Transaction.get_share_related_for_period)
     @classmethod
-    def get_cash_balance_on_date(cls, account_id, at_date):
-        account = Account.objects.get(account_id)
-
-        transactions_to_date = cls.objects.filter(
-            account_id=account_id, type__in=cls.CASH_TYPES, date__lte=at_date,
-        ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal(0.00)
-
-        return account.opening_balance + transactions_to_date
-
-    @classmethod
-    def get_trade_quantities_to_date(cls, account_id, date):
-
-        traded_to_date = (
-            cls.objects.filter(account_id=account_id, date__lt=date)
-            .values("symbol")
-            .exclude(symbol="")
-            .annotate(quantity=Sum("quantity"))
-        )
-
-        # Convert keys to security IDs
-        traded_to_date = {
-            Security.objects.values_list("id", flat=True).get(
-                symbol=transaction["symbol"]
-            ): transaction["quantity"]
-            for transaction in traded_to_date
-        }
-
-        return traded_to_date
+    def is_share_related(cls, type_: str, subtype: str):
+        try:
+            related_subtypes = cls.SHARE_RELATED_TYPES[type_]
+            return related_subtypes is None or subtype in related_subtypes
+        except KeyError:
+            return False
 
     class Meta:
         verbose_name = _("transaction")

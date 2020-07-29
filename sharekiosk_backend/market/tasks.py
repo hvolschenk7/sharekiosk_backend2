@@ -656,16 +656,11 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
 
 def validate_client_id_from_message(message):
     account_id = str(message.Account)
-    try:
-        client_id = Account.objects.values_list("client_id", flat=True).get(
-            id=account_id
-        )
-    except Account.DoesNotExist:
+
+    if not Account.objects.filter(id=account_id).exists():
         raise ValidationError(
             f"No client record found for broker account ID '{account_id}'."
         )
-
-    return client_id
 
 
 # Retry every 10 minutes for entire 7-hour trading day
@@ -693,7 +688,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                     try:
                         security_id = str(message.SecurityID)
-                        client_id = validate_client_id_from_message(message)
+                        validate_client_id_from_message(message)
                     except (TagNotFound, ValidationError) as e:
                         # Problem with client or security ID, abort processing of execution report without retrying.
                         if os.getenv("DJANGO_SETTINGS_MODULE") == (
@@ -726,12 +721,10 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                         if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
                             # Save 'cleared' execution reports and associated fees
-                            _update_execution_report(
-                                message, order_id, client_id, security_id
-                            )
+                            _update_execution_report(message, order_id, security_id)
 
                         # Update market order from execution report.
-                        _update_market_order(message, order_id, client_id, security_id)
+                        _update_market_order(message, order_id, security_id)
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
@@ -855,13 +848,12 @@ def _preserve_pending_cancellations(message, previous_status, order):
     return order
 
 
-def _update_market_order(message, order_id, client_id, security_id):
+def _update_market_order(message, order_id, security_id):
     """
     Update a market order from the execution report message.
 
     :param message: An Execution Report (MsgType=8) FIX message
     :param order_id: The MarketOrder ID that this report relates to.
-    :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     """
 
@@ -935,22 +927,20 @@ def _update_market_order(message, order_id, client_id, security_id):
                 )
 
         except MarketOrder.DoesNotExist:
-            _create_historical_market_order(message, client_id, security_id)
+            _create_historical_market_order(message, security_id)
 
 
-def _create_historical_market_order(message, client_id, security_id):
+def _create_historical_market_order(message, security_id):
     """
     Create a historical market order from the provided execution report.
 
     Allows the system to keep track of orders that were placed by external systems for all registered Clients.
 
     :param message: An Execution Report (MsgType=8) FIX message
-    :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return the newly created MarketOrder
     """
     order_details = {
-        "client_id": client_id,
         "security_id": security_id,
         "quantity": str(message.CumQty),  # Default to 'CumQty'.
         "price": 0,  # Default to 0.
@@ -966,13 +956,12 @@ def _create_historical_market_order(message, client_id, security_id):
     return MarketOrder.objects.create(**order_details)
 
 
-def _update_execution_report(message, order_id, client_id, security_id):
+def _update_execution_report(message, order_id, security_id):
     """
     Update the execution report information.
 
     :param message: An Execution Report (MsgType=8) FIX message
     :param order_id: The MarketOrder that this report relates to.
-    :param client_id: The Client that the order was placed for.
     :param security_id: The Security that this order relates to.
     :return: A tuple consisting of the created / updated report, and a boolean to indicate if the report was
     created (True) or updated (False).
@@ -983,7 +972,6 @@ def _update_execution_report(message, order_id, client_id, security_id):
     with Broker.objects.all().first():
         defaults = {
             "client_order_id": order_id,
-            "client_id": client_id,
             "security_id": security_id,
             "price": 0,  # Default to 0.
         }

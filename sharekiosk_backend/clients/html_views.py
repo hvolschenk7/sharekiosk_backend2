@@ -127,7 +127,7 @@ class MarketOrderTable(tables.Table):
     order_id = columns.Column(accessor=A("id"), verbose_name="Order ID")
     name = columns.Column(
         verbose_name=_("Name"),
-        accessor=A("client"),
+        accessor=A("account__client"),
         order_by=(
             "juristic_person_individual__contact__first_name",
             "juristic_person_individual__contact__last_name",
@@ -136,7 +136,7 @@ class MarketOrderTable(tables.Table):
             "juristic_person_trust__contact__first_name",
             "juristic_person_trust__contact__last_name",
         ),
-        linkify=("clients:market_order_client_list", [A("client__uuid")]),
+        linkify=("clients:market_order_client_list", [A("account__client__uuid")]),
     )
 
     security = columns.Column(

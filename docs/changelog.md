@@ -2,7 +2,61 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
-## v2.0.0 (UNRELEASED)
+
+## v2.2.0 (UNRELEASED)
+
+**Fixes**
+
+- Fix parameter name in `GetAccTransactions` API call: `account_id` instead of `account`.
+- Don't include cash instructions that have already been processed by the registry in the 'pending' category on the
+ 'Accounts' view if a sync with the registry has since taken place. Prevents deposits / withdrawals from being locked
+ on the broker side for longer than necessary.
+
+**Enhancements**
+
+- Detect Transaction records that have been modified by the registry using the `updated_at` field instead of
+  `transaction_date`.
+- Add `on_commit` to ensure that cash instructions, and market order submissions and cancellations are only submitted
+  after the DB record has been updated. This ensures that the Dramatiq task will always have the most up to date
+  instance status available.
+- Don't enforce cash balance checks when editing `CashInstruction`s that failed - allows manual corrections to be made
+  via Django admin pages.
+- Only validate available cash the first time that a `CashInstruction` is created - avoids 'insufficient funds'
+  validation errors on the instruction's status transitions.
+
+
+## v2.1.0 (2020-07-27)
+
+**Enhancements**
+
+- Parameterize API calls to reduce response payload size: `accounts`, `positions`, `transactions`.
+- Change 'last sync' label on Account and Position views to 'last change'; and adapt query to check Transaction modified
+times as well on Account view.
+
+**Fixes**
+
+- Don't convert to 6 decimal places when importing Account and Position balances from registry (Fixes [#278](https://github.com/pallidus-fintech/sharekiosk_backend/issues/278)).
+- Fix rendering of client names in the Market Order list (Fixes [#275](https://github.com/pallidus-fintech/sharekiosk_backend/issues/275)).
+- Fix Fee admin page to allow searching by Account ID.
+- Fix Position admin page to allow searching by Account ID.
+
+
+## v2.0.1 (2020-07-26)
+
+**Enhancements**
+
+- Update django-file-upload to latest available version.
+- Switch to linking ExecutionReports to Accounts instead of Clients (Resolves [#269](https://github.com/pallidus-fintech/sharekiosk_backend/issues/269)).
+- Add support for showing various 'share related' transactions on the client statement that affect the total number of
+  shares held.
+
+**Fixes**
+
+- Switch to using django-crispy-form's new `ClearableFileInput` widget (Fixes [#259](https://github.com/pallidus-fintech/sharekiosk_backend/issues/259)).
+- Update processing of ExecutionReports to make use of Account ID instead of Client ID.
+
+
+## v2.0.0 (2020-07-25)
 
 **Enhancements**
 
@@ -14,23 +68,28 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Refactor handling of Redis data structure stores: use REDIS_TASK_QUEUE_URI for message processing to ensure that
   messages are not inadvertently expired from Redis before they can be processed.
 - Switch to using globally defined Redis connection pools.
-- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83))
-- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252))
-- Added FICA compliance checks to various client-facing API paths
+- Changed to the new UniqueConstraints in Django 2.2 (Resolves [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/83)).
+- Auto-generate an Account for a Client as soon as registry syncing is enabled for that client (Resolves [#252](https://github.com/pallidus-fintech/sharekiosk_backend/issues/252)).
+- Added FICA compliance checks to various client-facing API paths.
 
 **Fixes**
-- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected. (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236))
-- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable. (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241))
+
+- Resolve regression caused by Django 2.2 that result in market order status display text not rendering as expected (Fixes [#236](https://github.com/pallidus-fintech/sharekiosk_backend/issues/236)).
+- Set missing `__hash__` reference for `AddressModel` to ensure that all address types are hashable (Fixes [#241](https://github.com/pallidus-fintech/sharekiosk_backend/issues/241)).
 - Replace references to non-existent `country_of_domicile` field on `Client` model with `juristic_person.residential_address.country`.
-- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324))
-- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256))
-- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257))
+- Fix date of death being overwritten when a client edits their profile (Fixes [#324](https://github.com/pallidus-fintech/sharekiosk-portal/issues/324)).
+- Fix contract note emails not being sent for market orders (Fixes [#256](https://github.com/pallidus-fintech/sharekiosk_backend/issues/256)).
+- Get client ID from registry when syncing client accounts that are pending approval by registry (Fixes [#257](https://github.com/pallidus-fintech/sharekiosk_backend/issues/257)).
+- Also invoke new `get_accounts` task when refreshing a Client's account or portfolio details via the backend (Fixes [#255](https://github.com/pallidus-fintech/sharekiosk_backend/issues/255)).
+- Implement workaround for flaky Dramatiq pipeline execution (Fixes [#260](https://github.com/pallidus-fintech/sharekiosk_backend/issues/260)).
+- Fix generation of client statements based on new data models (Fixes [#262](https://github.com/pallidus-fintech/sharekiosk_backend/issues/262)).
+
 
 ## v1.16.0 (2020-03-26)
 
 **Fixes**
 
-- Fix calculations for Investor Protection Levy (IPL) when estimating fees for trades. (Fixes [#234](https://github.com/pallidus-fintech/sharekiosk-portal/issues/234)).
+- Fix calculations for Investor Protection Levy (IPL) when estimating fees for trades (Fixes [#234](https://github.com/pallidus-fintech/sharekiosk-portal/issues/234)).
 
 **Enhancements**
 
@@ -39,13 +98,15 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Log all errors and Dramatiq message failures to Sentry.
 - Filter spammy RateLimitExceeded Sentry events. Message failures will still be logged once retries are exhausted.
 
+
 ## v1.15.0 (2020-03-02)
 
 **Enhancements**
 
 - Add support for showing the 'Investor Protection Levy' separately on contract notes.
-- Remove full stop after username in registration confirmation emails to avoid confusion. (Fixes [#229](https://github.com/pallidus-fintech/sharekiosk-portal/issues/229)).
-- Add support for 4AX's new fee schedule effective 2 March 2020. (Resolves [#231](https://github.com/pallidus-fintech/sharekiosk-portal/issues/231)).
+- Remove full stop after username in registration confirmation emails to avoid confusion (Fixes [#229](https://github.com/pallidus-fintech/sharekiosk-portal/issues/229)).
+- Add support for 4AX's new fee schedule effective 2 March 2020 (Resolves [#231](https://github.com/pallidus-fintech/sharekiosk-portal/issues/231)).
+
 
 ## v1.14.3 (2020-01-27)
 
@@ -66,6 +127,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix issue that prevents the 'next trading day' from being calculated incorrectly if the order was received after
   hours and there are public holidays to follow (Fixes [#228](https://github.com/pallidus-fintech/sharekiosk-portal/issues/228)).
 - Capture pipeline-related exceptions to Sentry (Fixes [#226](https://github.com/pallidus-fintech/sharekiosk-portal/issues/226)).
+
 
 ## v1.14.1 (2019-11-27)
 
@@ -103,6 +165,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Only process transactions that have occurred within the last 365 days when the scheduled `get_transactions` task
   is run (Resolves [#222](https://github.com/pallidus-fintech/sharekiosk_backend/issues/222)).
 
+
 ## v1.13.0 (2019-10-07)
 
 **Fixes**
@@ -114,6 +177,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Implement public holiday calendar (Resolves [#135](https://github.com/pallidus-fintech/sharekiosk_backend/issues/135)).
 
+
 ## v1.12.2 (2019-09-19)
 
 **Fixes**
@@ -123,6 +187,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Generate unique `trade_id`s for historical `Transaction` records that do not have one assigned. (Resolves [#218](https://github.com/pallidus-fintech/sharekiosk_backend/issues/218)).
 - Check if there are FIX messages in the processing queue before re-queueing Dramatic workers: reduces the number of
   `RateLimitExceeded` exceptions that are raised and reported to Sentry.
+
 
 ## v1.12.1 (2019-09-09)
 
@@ -137,6 +202,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   processing all messages.
 - Switch from 'while' to 'do while' loop for processing FIX message queues - increases the chance that the queue will
   be flushed completely by the current Dramatiq task.
+
 
 ## v1.12.0 (2019-09-04)
 
@@ -176,6 +242,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Added date format hint to various reports.
 - Added client's middle name to various reports.
 
+
 ## v1.11.3 (2019-08-15)
 
 **Fixes**
@@ -197,6 +264,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fixed an issue that prevented staff users from resetting their passwords using the standard Django 'reset password'
   features on the ShareKiosk backend.
 
+
 ## v1.11.2 (2019-08-09)
 
 **Fixes**
@@ -212,11 +280,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix permission object name for viewing market order details.
 - Fix issue where staff Users could not download statements or contract note PDFs.
 
+
 ## v1.11.1 (2019-08-04)
 
 **Fixes**
 
 - Relax requirement for VAT and tax numbers to be unique.
+
 
 ## v1.11.0 (2019-08-04)
 
@@ -236,6 +306,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Add ability to cancel pending cash instructions that have not been submitted to the registry yet.
 - Increase font sizes on 'Statement' and 'Contract Note' PDFs to make them easier to read.
 - Optimization: email messages are now queued in a Redis instance before being mailed out via a Dramatiq task.
+
 
 ## v1.10.0 (2019-07-28)
 
@@ -261,6 +332,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Increase number of retries for SMS and email sending to 8 (i.e. 63.75 minutes total) to make message sending more robust.
 - Make subject lines of email notifications more descriptive.
 
+
 ## v1.9.0 (2019-07-20)
 
 **Fixes**
@@ -276,11 +348,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Auto-approve market orders that fall within a pre-configured threshold relative to the reference price or estimated trade value (Resolves [#170](https://github.com/pallidus-fintech/sharekiosk_backend/issues/170)).
 - Add 'All client account numbers' report.
 
+
 ## v1.8.1 (2019-07-09)
 
 **Fixes**
 
 - Fix TypeError in `registry.tasks._is_online()` (Fixes [#165](https://github.com/pallidus-fintech/sharekiosk_backend/issues/165)).
+
 
 ## v1.8.0 (2019-07-04)
 
@@ -295,6 +369,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Add filter to `OrderMassStatusRequest` and `TradeCaptureReportRequest` to only request updates for the last four weeks (Resolves [#133](https://github.com/pallidus-fintech/sharekiosk_backend/issues/133)).
 
+
 ## v1.7.0 (2019-06-27)
 
 **Fixes**
@@ -306,11 +381,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Add SQL Explorer report for providing the fee breakdown for each completed trade.
 
+
 ## v1.6.3 (2019-06-23)
 
 **Fixes**
 
 - Handle exception that occurs if new Clients, without zanibal_id's assigned, try to update their profiles via the portal. (See [#280](https://github.com/pallidus-fintech/atrade-portal/issues/280)).
+
 
 ## v1.6.2 (2019-06-23)
 
@@ -320,6 +397,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 **Fixes**
 
+
 ## v1.6.1 (2019-06-22)
 
 **Fixes**
@@ -328,11 +406,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - No longer necessary to do gap-fills for security trading history using new charting package.
 - Update `api/v1/market_data/` API so that JSON results are returned in the correct types from the outset.
 
+
 ## v1.6.0 (2019-06-21)
 
 **Enhancements**
 
 - Convert `api/v1/market_data/` for use with Highcharts.com based charts.
+
 
 ## v1.5.0 (2019-06-21)
 
@@ -359,6 +439,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Fix TypeError on cancelled buy order fee calculation.
 - Make API for requesting market status publicly accessible - no longer requires authentication.
 
+
 ## v1.4.1 (2019-06-19)
 
 **Fixes**
@@ -369,6 +450,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Generated a new, simplified, favicon icon set.
 - Fix order cancellations not being processed if submitted after hours (Fixes [#147](https://github.com/pallidus-fintech/sharekiosk_backend/issues/147)).
 
+
 ## v1.4.0 (2019-06-18)
 
 **Enhancements**
@@ -378,6 +460,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 
 - Fix parsing of data structure returned by Clickatell to report message delivery errors.
+
 
 ## v1.3.0 (2019-06-18)
 
@@ -390,6 +473,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Add badges and icons for highlighting failed market orders.
 - Sort market orders by creation timestamp (Resolves [#139](https://github.com/pallidus-fintech/sharekiosk_backend/issues/139)).
 
+
 ## v1.2.0 (2019-06-18)
 
 **Enhancements**
@@ -397,6 +481,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Add support for injecting proprietary Argo tags in 'login' FIX admin message.
 - Add 'about' page and references to 'ShareKiosk' engine on landing page.
 - Add ability to submit cancellation requests and approvals for failed orders (Resolves [#136](https://github.com/pallidus-fintech/sharekiosk_backend/issues/136)).
+
 
 ## v1.1.0 (2019-06-15)
 
@@ -407,6 +492,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Add company and trust names and client number to list of searchable client attributes.
+
 
 ## v1.0.0 (2019-06-14)
 

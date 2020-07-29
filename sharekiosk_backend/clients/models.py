@@ -23,7 +23,6 @@ from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
-from dramatiq import pipeline
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import ugettext_lazy as _
@@ -1288,9 +1287,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
             1.) The amount of cash available at the registry; less
 
-            2.) Any pending withdrawal instructions that have already been submitted (but not reconciled yet); and
+            2.) Any pending withdrawal instructions that have already been submitted (but for which a registry sync
+                has not been done since it was processed); and
 
-            3.) Any cash that is locked due new 'Buy' orders that have not been synced with the registry yet.
+            3.) Any cash that is locked due to new 'Buy' orders that have not been synced with the registry yet.
         """
         if self.account:
             return (
@@ -1617,27 +1617,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         from sharekiosk_backend.registry import tasks as registry_tasks
 
         broker = db_connection.tenant
-        actor_kwargs = {
-            "broker_ids": [broker.registry_id],
-            "account_ids": [self.account_id],
-        }
 
-        # Chain actors together, running them in a predictable sequence.
-        pipe = pipeline(
-            [
-                registry_tasks.get_accounts.message_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-                registry_tasks.get_positions.send_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-                registry_tasks.get_transactions.message_with_options(
-                    pipe_ignore=True, kwargs=actor_kwargs,
-                ),
-            ]
+        registry_tasks.get_registry_records.send_with_options(
+            kwargs={
+                "broker_ids": [broker.registry_id],
+                "account_ids": [self.account_id],
+            }
         )
-
-        pipe.run(delay=utils.delay_to_market_hours())
 
     def _initialize_account(self):
         from ..registry.models import Account
@@ -2076,7 +2062,9 @@ class CashInstruction(AuditedModel):
         super().clean()
 
         self._validate_state_transition()
-        self._validate_available_cash()
+        if self._state.adding is True:
+            # Only validate cash the first time that the cash instruction is created.
+            self._validate_available_cash()
 
     def _set_amount_sign(self):
         """
@@ -2359,8 +2347,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
             from sharekiosk_backend.market import tasks as market_tasks
 
-            market_tasks.submit_new_single_order.send_with_options(
-                args=(order_id, broker_rep_registry_id), delay=delay
+            transaction.on_commit(
+                lambda: market_tasks.submit_new_single_order.send_with_options(
+                    args=(order_id, broker_rep_registry_id), delay=delay
+                )
             )
 
             return message
@@ -2430,8 +2420,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
                 from sharekiosk_backend.market import tasks as market_tasks
 
-                market_tasks.submit_order_cancel_request.send_with_options(
-                    args=(order_id, broker_rep_registry_id), delay=delay
+                transaction.on_commit(
+                    lambda: market_tasks.submit_order_cancel_request.send_with_options(
+                        args=(order_id, broker_rep_registry_id), delay=delay
+                    )
                 )
 
             return message
@@ -2549,6 +2541,19 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                     del fix_msg[tag]
 
         return fix_msg
+
+    @classmethod
+    def get_field_defaults_from_fieldmap(cls, fieldmap):
+        """
+        :param fieldmap: An Execution Report (MsgType=8) message.
+        :return: A dictionary of fields for this market order with values set from message.
+        """
+        data = super().get_field_defaults_from_fieldmap(fieldmap)
+
+        # Add foreign key to 'account_id'
+        data["account_id"] = fieldmap.Account
+
+        return data
 
     # TODO: Remove this method if we fail to obtain version 5 of the Argo spec for tag 10037.
     def update_from_history(self, serialized_history):

@@ -53,7 +53,69 @@ from sharekiosk_backend.clients.api.serializers.core import (
 from ..models import Client, CashInstruction, MarketOrder
 
 
-class CancelClientOrderAPIViewV2(GenericAPIView):
+class NoClientForUser(Exception):
+    pass
+
+
+class ClientNotFICACompliant(Exception):
+    pass
+
+
+class IsFICACompliantAPIViewMixin:
+    """
+    A Mixin that can be used to ensure that only FICA'd clients can access a view
+    """
+
+    client = None
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.check_client_is_fica_compliant(request, *args, **kwargs)
+
+    def check_client_is_fica_compliant(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        try:
+            self.client = self.request.user.clients.first()
+        except AttributeError:
+            if self.request.user.is_anonymous:
+                # No clients available for this user - ok
+                pass
+
+        if self.client is None:
+            raise NoClientForUser()
+
+        if not self.client.juristic_person.fica_compliant:
+            raise ClientNotFICACompliant()
+
+    def handle_exception(self, exc):
+        if isinstance(exc, NoClientForUser):
+            # No client assigned to this user
+            return JsonResultResponse(
+                False,
+                _("Could not find a Client record linked to this User."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+        elif isinstance(exc, ClientNotFICACompliant):
+            return JsonResultResponse(
+                False,
+                _("Not allowed: Client is not FICA compliant!"),
+                [
+                    {
+                        "code": "client_not_fica_compliant",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return super().handle_exception(exc)
+
+
+class CancelClientOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     """
     Version 2 of the API for cancelling one of the logged-in clients' orders.
     """
@@ -63,27 +125,9 @@ class CancelClientOrderAPIViewV2(GenericAPIView):
     permission_classes = (IsAuthenticated,)
     renderer_classes = (JSONRenderer,)
 
-    client = None
-
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        self.client = self.request.user.clients.first()
-
-        if self.client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not find orders for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         id_ = kwargs["id"]
 
         try:
@@ -110,7 +154,7 @@ class CancelClientOrderAPIViewV2(GenericAPIView):
 client_orders_cancel_view_v2 = CancelClientOrderAPIViewV2.as_view()
 
 
-class CreateCashInstructionAPIViewV2(GenericAPIView):
+class CreateCashInstructionAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     """
     Version 2 of the API for submitting a new cash instruction.
     """
@@ -181,7 +225,7 @@ class CreateCashInstructionAPIViewV2(GenericAPIView):
 cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
 
 
-class CashAvailableToTradeAPIViewV2(APIView):
+class CashAvailableToTradeAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
     """
     Version 2 of the API for retrieving the cash that this client has available to trade.
     """
@@ -192,38 +236,10 @@ class CashAvailableToTradeAPIViewV2(APIView):
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        client = self.request.user.clients.first()
-
-        if client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine holdings detail for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
-        if not client.juristic_person.fica_compliant:
-            return JsonResultResponse(
-                False,
-                _("Could not retrieve cash available to trade."),
-                [
-                    {
-                        "code": "client_not_fica_compliant",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         return JsonResultResponse(
             True,
             _("Successfully calculated the cash available to trade"),
-            utils.round_decimal(client.cash_available_to_trade),
+            utils.round_decimal(self.client.cash_available_to_trade),
         )
 
 
@@ -268,7 +284,7 @@ class CreateClientAPIViewV2(GenericAPIView):
             return JsonResultResponse(
                 True,
                 _("New client account registered successfully!"),
-                [self.serializer.flat_data],
+                [self.serializer.data],
             )
         except ValidationError as e:
             return JsonResultResponse(
@@ -281,7 +297,7 @@ class CreateClientAPIViewV2(GenericAPIView):
 client_create_view_v2 = CreateClientAPIViewV2.as_view()
 
 
-class CreateMarketOrderAPIViewV2(GenericAPIView):
+class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     """
     Version 2 of the API for submitting a new market order.
     """
@@ -352,7 +368,7 @@ class CreateMarketOrderAPIViewV2(GenericAPIView):
 market_order_create_view_v2 = CreateMarketOrderAPIViewV2.as_view()
 
 
-class AvailableToSellAPIViewV2(APIView):
+class AvailableToSellAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
     """
     Version 2 of the API for retrieving the quantity of shares that this client has available to sell.
     """
@@ -363,39 +379,11 @@ class AvailableToSellAPIViewV2(APIView):
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, security_id, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        client = self.request.user.clients.first()
-
-        if client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine share holdings for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
-        if not client.juristic_person.fica_compliant:
-            return JsonResultResponse(
-                False,
-                _("Could not retrieve share holdings for client."),
-                [
-                    {
-                        "code": "client_not_fica_compliant",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         try:
             symbol = Security.objects.values_list("symbol", flat=True).get(
                 id=security_id
             )
-            positions = client.positions.get(symbol=symbol)
+            positions = self.client.positions.get(symbol=symbol)
 
             return JsonResultResponse(
                 True,
@@ -541,13 +529,10 @@ class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIVi
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
-
         instance = self.get_object()
-
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
 
         if serializer.is_valid():
-
             try:
                 self.perform_update(serializer)
             except ValidationError as e:
@@ -609,7 +594,7 @@ class RetrieveClientNameAPIViewV2(APIView):
 client_name_view_v2 = RetrieveClientNameAPIViewV2.as_view()
 
 
-class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
+class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """
     Version 2 of the API for retrieving client order details.
     """
@@ -622,28 +607,10 @@ class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
     model = MarketOrder
     serializer_class = MarketOrderSerializerV2
 
-    client = None
-
     lookup_field = lookup_url_kwarg = "id"
     queryset = model.objects.all()
 
     def get(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        self.client = self.request.user.clients.first()
-
-        if self.client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine portfolio holdings for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         return super().get(request, *args, **kwargs)
 
     def retrieve(self, request, *args, **kwargs):
@@ -671,7 +638,7 @@ class RetrieveClientOrderDetailAPIViewV2(RetrieveAPIView):
 client_order_detail_view_v2 = RetrieveClientOrderDetailAPIViewV2.as_view()
 
 
-class ClientPortfolioAPIViewV2(APIView):
+class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
     """
     Version 2 of the API for retrieving client portfolio information.
     """
@@ -682,34 +649,6 @@ class ClientPortfolioAPIViewV2(APIView):
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        client = self.request.user.clients.first()
-
-        if client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine portfolio holdings for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
-        if not client.juristic_person.fica_compliant:
-            return JsonResultResponse(
-                False,
-                _("Could not retrieve portfolio holdings for client."),
-                [
-                    {
-                        "code": "client_not_fica_compliant",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         portfolio = {}
         base_cost = Decimal(0.00)
         valuation = Decimal(0.00)
@@ -718,12 +657,12 @@ class ClientPortfolioAPIViewV2(APIView):
         total_gain = Decimal(0.00)
         total_gain_perc = Decimal(0.00)
 
-        if client.account is not None:
-            cash = utils.round_decimal(client.account.balance)
+        if self.client.account is not None:
+            cash = utils.round_decimal(self.client.account.balance)
         else:
             cash = Decimal(0.00)
 
-        for positions in client.positions.order_by("symbol"):
+        for positions in self.client.positions.order_by("symbol"):
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
@@ -738,7 +677,8 @@ class ClientPortfolioAPIViewV2(APIView):
                 current_value = Decimal(0.00)
 
             vwap = (
-                ExecutionReport.vwap(positions.security_id, client.id) / 100
+                ExecutionReport.vwap(positions.security_id, self.client.account_id)
+                / 100
             )  # Convert to Rands
 
             total_quantity += positions.balance
@@ -783,11 +723,11 @@ class ClientPortfolioAPIViewV2(APIView):
 
         return JsonResultResponse(
             True,
-            _("Successfully retrieved portfolio for client."),
+            _("Successfully retrieved portfolio for self.client."),
             {
-                "client_name": client.get_full_name(),
-                "client_id": client.client_id,
-                "account_id": client.account_id,
+                "client_name": self.client.get_full_name(),
+                "client_id": self.client.client_id,
+                "account_id": self.client.account_id,
                 "holdings": portfolio,
                 "cash": utils.round_decimal(cash),
                 "totals": totals,
@@ -798,7 +738,7 @@ class ClientPortfolioAPIViewV2(APIView):
 client_portfolio_view_v2 = ClientPortfolioAPIViewV2.as_view()
 
 
-class ClientPortfolioAssetAllocationAPIViewV2(APIView):
+class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
     """
     Version 2 of the API for retrieving client portfolio asset allocation information.
     """
@@ -809,38 +749,10 @@ class ClientPortfolioAssetAllocationAPIViewV2(APIView):
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        client = self.request.user.clients.first()
-
-        if client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not determine portfolio holdings for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
-        if not client.juristic_person.fica_compliant:
-            return JsonResultResponse(
-                False,
-                _("Could not retrieve portoflio holdings for client."),
-                [
-                    {
-                        "code": "client_not_fica_compliant",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         asset_allocation = defaultdict(Decimal)
         valuation = Decimal(0.00)
 
-        for positions in client.positions:
+        for positions in self.client.positions:
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
@@ -860,8 +772,8 @@ class ClientPortfolioAssetAllocationAPIViewV2(APIView):
 
             valuation += current_value
 
-        if client.account is not None:
-            cash = utils.round_decimal(client.account.balance)
+        if self.client.account is not None:
+            cash = utils.round_decimal(self.client.account.balance)
         else:
             cash = Decimal(0.00)
 
@@ -869,11 +781,11 @@ class ClientPortfolioAssetAllocationAPIViewV2(APIView):
 
         return JsonResultResponse(
             True,
-            _("Successfully retrieved portfolio for client."),
+            _("Successfully retrieved portfolio for self.client."),
             {
-                "client_name": client.get_full_name(),
-                "client_id": client.client_id,
-                "account_id": client.account_id,
+                "client_name": self.client.get_full_name(),
+                "client_id": self.client.client_id,
+                "account_id": self.client.account_id,
                 "holdings": [(k, v) for k, v in asset_allocation.items()],
                 "valuation": utils.round_decimal(valuation),
                 "total_value": utils.round_decimal(cash + valuation),
@@ -886,7 +798,7 @@ client_portfolio_asset_allocation_view_v2 = (
 )
 
 
-class ListClientOrdersAPIViewV2(ListAPIView):
+class ListClientOrdersAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIView):
     """
     Version 2 of the API for retrieving the order history for a client.
     """
@@ -896,30 +808,12 @@ class ListClientOrdersAPIViewV2(ListAPIView):
     permission_classes = (IsAuthenticated,)
     renderer_classes = (JSONRenderer,)
 
-    client = None
-
     model = MarketOrder
     serializer_class = MarketOrderListSerializerV2
 
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        self.client = self.request.user.clients.first()
-
-        if self.client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not find orders for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         return self.list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet:
@@ -1022,7 +916,9 @@ class ContractGeneratorMixin:
         return contracts
 
 
-class ListClientContractsAPIViewV2(ContractGeneratorMixin, APIView):
+class ListClientContractsAPIViewV2(
+    IsFICACompliantAPIViewMixin, ContractGeneratorMixin, APIView
+):
     """
     Version 2 of the API for retrieving contracts for all completed orders for a client.
     """
@@ -1032,28 +928,11 @@ class ListClientContractsAPIViewV2(ContractGeneratorMixin, APIView):
     permission_classes = (IsAuthenticated,)
     renderer_classes = (JSONRenderer,)
 
-    client = None
     serializer_class = MarketOrderListSerializerV2
 
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        self.client = self.request.user.clients.first()
-
-        if self.client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not find contracts for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         return self.list(request, *args, **kwargs)
 
     def get_execution_reports(self) -> QuerySet:
@@ -1061,7 +940,7 @@ class ListClientContractsAPIViewV2(ContractGeneratorMixin, APIView):
         input_serializer.is_valid(raise_exception=True)
 
         report_ids = ExecutionReport.objects.values("id", "client_order_id").cleared(
-            client_id=self.client.id,
+            account_id=self.client.account_id,
             start=input_serializer.validated_data["start"],
             end=input_serializer.validated_data["end"],
         )
@@ -1089,7 +968,9 @@ class ListClientContractsAPIViewV2(ContractGeneratorMixin, APIView):
 client_contracts_view_v2 = ListClientContractsAPIViewV2.as_view()
 
 
-class ClientContractDetailAPIViewV2(ContractGeneratorMixin, APIView):
+class ClientContractDetailAPIViewV2(
+    IsFICACompliantAPIViewMixin, ContractGeneratorMixin, APIView
+):
     """
     Version 2 of the API for retrieving client contract details.
     """
@@ -1099,25 +980,7 @@ class ClientContractDetailAPIViewV2(ContractGeneratorMixin, APIView):
     permission_classes = (IsAuthenticated,)
     renderer_classes = (JSONRenderer,)
 
-    client = None
-
     def get(self, request, order_id, *args, **kwargs):
-        # TODO: Cater for situation where user has more than one clients assigned.
-        self.client = self.request.user.clients.first()
-
-        if self.client is None:
-            # No client assigned to this user
-            return JsonResultResponse(
-                False,
-                _("Could not find contracts for client."),
-                [
-                    {
-                        "code": "no_clients_assigned_to_user",
-                        "detail": self.request.user.username,
-                    }
-                ],
-            )
-
         return self.generate_contract_details(order_id)
 
     def generate_contract_details(self, order_id):
@@ -1192,14 +1055,14 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
     permission_classes = (IsAuthenticated,)
 
-    def _get_holdings_summary(self, account_id, start_date, end_date):
-        opening_balances = Position.get_opening_balances(account_id)
-
+    def _get_positions_summary(self, positions, start_date, end_date):
         securities_summary = {}
 
-        for security_id, opening_balance in opening_balances.items():
+        for position in positions:
             prices = (
-                MarketData.objects.filter(security_id=security_id, date__lte=end_date)
+                MarketData.objects.filter(
+                    security_id=position.security_id, date__lte=end_date
+                )
                 .order_by("-date")
                 .values_list("closing_price", flat=True)
             )
@@ -1211,13 +1074,8 @@ class StatementAPIViewV2(APIView, ContextMixin):
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
 
-            opening_quantity = Position.get_balance_at_date(
-                account_id, security_id, start_date
-            )
-
-            closing_quantity = Position.get_balance_at_date(
-                account_id, security_id, end_date
-            )
+            opening_quantity = position.get_balance_at_date(start_date)
+            closing_quantity = position.get_balance_at_date(end_date)
 
             if opening_quantity == closing_quantity == Decimal(0.00):
                 # Don't show securities that have zero opening and closing balances in the summary.
@@ -1226,10 +1084,10 @@ class StatementAPIViewV2(APIView, ContextMixin):
             opening_price = utils.round_decimal(opening_price / 100)
             closing_price = utils.round_decimal(closing_price / 100)
 
-            securities_summary[security_id] = {
+            securities_summary[position.security_id] = {
                 "description": Security.objects.values_list(
                     "security_desc", flat=True
-                ).get(id=security_id),
+                ).get(id=position.security_id),
                 "opening_quantity": opening_quantity,
                 "opening_price": opening_price,
                 "opening_market_value": utils.round_decimal(
@@ -1244,7 +1102,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         return securities_summary
 
-    def _get_cash_transactions(
+    def _get_transactions_with_balances(
         self, account_id, start_date, end_date, opening_balance=Decimal(0.00)
     ):
         if opening_balance is None:
@@ -1258,44 +1116,64 @@ class StatementAPIViewV2(APIView, ContextMixin):
             .values("date", "symbol", "type", "subtype", "amount", "trade_id",)
         )
 
-        cash_transactions = all_transactions.filter(type__in=Transaction.CASH_TYPES)
-
         balance = opening_balance
+        statement_transactions = []
 
-        for cash_transaction in cash_transactions:
-            balance += cash_transaction["amount"]
-            cash_transaction["balance"] = utils.round_decimal(balance)
-
-            if cash_transaction["type"] == Transaction.TYPE_CHOICES.trade:
-                symbol = (
-                    all_transactions.values_list("symbol", flat=True)
-                    .filter(trade_id=cash_transaction["trade_id"])
-                    .exclude(symbol="")
-                    .first()
+        for transaction in all_transactions:
+            if (
+                Transaction.is_share_related(
+                    transaction["type"], transaction["subtype"]
                 )
+                and not transaction["type"] == Transaction.TYPE_CHOICES.trade
+            ):
+                # Don't show share-related transactions that were not bought / sold on open market
+                continue
 
-                action = "Purchase" if cash_transaction["amount"] < 0 else "Sale"
-                description = f"{action} - {symbol}"
+            balance += transaction["amount"]
+            transaction["balance"] = utils.round_decimal(balance)
+
+            if transaction["type"] == Transaction.TYPE_CHOICES.trade:
+
+                description = (
+                    "Security Purchase"
+                    if transaction["amount"] < 0
+                    else "Security Sale"
+                )
+                description += f" - {transaction['symbol']}"
 
             else:
                 description = Transaction.get_description(
-                    cash_transaction["type"], cash_transaction["subtype"]
+                    transaction["type"], transaction["subtype"]
                 )
 
-            cash_transaction["description"] = description
+            transaction["description"] = description
+            statement_transactions.append(transaction)
 
-        return cash_transactions
+        return statement_transactions
 
-    def _get_security_transactions(self, account_id, start_date, end_date):
+    def _get_security_transactions(self, positions, start_date, end_date):
 
-        security_transactions = (
+        security_id_mappings = {
+            position.security_id: position for position in positions
+        }
+
+        transactions = (
             Transaction.objects.filter(
-                account_id=account_id,
+                account_id=positions.first().account_id,
                 date__range=(start_date, end_date),
-                type__in=Transaction.POSITION_TYPES,
+                type__in=Transaction.SHARE_RELATED_TYPES,
             )
             .order_by("symbol", "date")
-            .values("date", "symbol", "type", "price", "quantity", "amount")
+            .values(
+                "date",
+                "security_id",
+                "symbol",
+                "type",
+                "subtype",
+                "price",
+                "quantity",
+                "amount",
+            )
         )
 
         transactions_per_security = {}
@@ -1303,7 +1181,12 @@ class StatementAPIViewV2(APIView, ContextMixin):
         current_transactions = []
         balance = Decimal(0.00)
 
-        for transaction in security_transactions:
+        for transaction in transactions:
+            if not Transaction.is_share_related(
+                transaction["type"], transaction["subtype"]
+            ):
+                continue
+
             if current_symbol != transaction["symbol"]:
                 # Starting processing of a new security
 
@@ -1314,23 +1197,27 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
                 current_symbol = transaction["symbol"]
 
-                security_id = Security.objects.values_list("id", flat=True).get(
-                    symbol=transaction["symbol"]
-                )
-
-                balance = Position.get_balance_at_date(
-                    account_id, security_id, start_date
-                )
+                balance = security_id_mappings[
+                    transaction["security_id"]
+                ].get_balance_at_date(start_date)
 
             if transaction["type"] == Transaction.TYPE_CHOICES.trade:
-                description = "Purchase" if transaction["amount"] < 0 else "Sale"
+                description = (
+                    "Security Purchase"
+                    if transaction["amount"] < 0
+                    else "Security Sale"
+                )
             else:
-                description = Transaction.TYPE_CHOICES[transaction["type"]]
+                description = Transaction.get_description(
+                    transaction["type"], transaction["subtype"]
+                )
 
-            balance += transaction["amount"]
+            description += f" - {transaction['symbol']}"
+
+            balance += transaction["quantity"]
             transaction["balance"] = balance
             transaction["description"] = description
-            transaction["value"] = transaction["amount"]
+            transaction["value"] = abs(transaction["amount"])
 
             current_transactions.append(transaction)
 
@@ -1354,23 +1241,19 @@ class StatementAPIViewV2(APIView, ContextMixin):
         else:
             client = self.request.user.clients.get()
 
-        opening_balance = Transaction.get_cash_balance_on_date(
-            client.account_id, start_date
-        ) or Decimal(0.00)
+        opening_balance = client.account.get_balance_at_date(start_date)
+        closing_balance = client.account.get_balance_at_date(end_date)
 
-        closing_balance = Transaction.get_cash_balance_on_date(
-            client.account_id, end_date
-        ) or Decimal(0.00)
+        positions = Position.objects.filter(account_id=client.account_id)
 
-        holdings_summary = self._get_holdings_summary(
-            client.account_id, start_date, end_date
-        )
-        cash_transactions = self._get_cash_transactions(
+        holdings_summary = self._get_positions_summary(positions, start_date, end_date)
+
+        transaction_with_balances = self._get_transactions_with_balances(
             client.account_id, start_date, end_date, opening_balance=opening_balance
         )
 
         security_transactions = self._get_security_transactions(
-            client.account_id, start_date, end_date
+            positions, start_date, end_date
         )
 
         self.extra_context = {
@@ -1380,7 +1263,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
             "opening_balance": opening_balance,
             "closing_balance": closing_balance,
             "holdings_summary": holdings_summary.values(),
-            "cash_transactions": cash_transactions,
+            "cash_transactions": transaction_with_balances,
             "security_transactions": security_transactions,
         }
 
@@ -1420,7 +1303,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 statement_view_v2 = StatementAPIViewV2.as_view()
 
 
-class ContractNoteAPIViewV2(APIView, ContextMixin):
+class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
@@ -1462,16 +1345,13 @@ class ContractNoteAPIViewV2(APIView, ContextMixin):
         self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
 
         if not request.user.has_perm("registry.view_transaction"):
-
-            client = self.request.user.clients.first()
-            if client is None:
+            if self.client is None:
                 # Staff user is not authorised
                 self.permission_denied(request)
 
-            if self.order.client_id != client.id:
-
+            if self.order.account.client.id != self.client.id:
                 raise SuspiciousOperation(
-                    f"{client} is requesting a broker note for order ID {self.order.id} "
+                    f"{self.client} is requesting a broker note for order ID {self.order.id} "
                     f"without the proper authorization!"
                 )
 

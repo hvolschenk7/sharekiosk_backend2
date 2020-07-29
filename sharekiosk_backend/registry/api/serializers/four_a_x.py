@@ -53,7 +53,7 @@ class AccountSerializer4AX(
         decimal_keys = ["balance", "available_cash", "locked_cash"]
 
         for check_key in (key for key in ret.keys() if key in decimal_keys):
-            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
+            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=2)
 
         # Convert security_holder_id to Client.id
         try:
@@ -143,7 +143,7 @@ class PositionSerializer4AX(
         decimal_keys = ["balance", "available_qty", "locked_qty", "average_price"]
 
         for check_key in (key for key in ret.keys() if key in decimal_keys):
-            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=6)
+            ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=0)
 
         return super()._to_internal_value_pre(ret)
 

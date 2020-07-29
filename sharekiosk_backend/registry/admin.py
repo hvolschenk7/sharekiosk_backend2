@@ -44,7 +44,7 @@ class PositionAdmin(admin.ModelAdmin):
     list_filter = ("symbol", "last_update_time", "created", "modified")
     ordering = ("-last_update_time",)
 
-    search_fields = ("account",)
+    search_fields = ("account__id",)
 
 
 @admin.register(ArchivedHoldings)

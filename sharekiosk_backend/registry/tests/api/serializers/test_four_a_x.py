@@ -32,7 +32,7 @@ class TestAccountSerializer4AX:
 
         ret = serializer._to_internal_value_pre(data=data)
 
-        assert ret["available"] == Decimal("1234567890.123456")
+        assert ret["available"] == Decimal("1234567890.12")
 
     @pytest.mark.django_db
     def test_to_internal_value_pre_converts_client_id_to_client_pk(self, request):
@@ -112,7 +112,7 @@ class TestPositionSerializer4AX:
 
         ret = serializer._to_internal_value_pre(data=data)
 
-        assert ret["available"] == Decimal("1234567890.123456")
+        assert ret["available"] == Decimal("1234567890")
 
     @pytest.mark.django_db
     def test_account_does_not_exist_raises_exception(self, request):

@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 
 import sharekiosk_backend.market.models_import_conflicts
 from sharekiosk_backend.market import models
@@ -66,7 +68,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "exec_type",
         "order_id",
         "trade_report_id",
-        "client",
+        "link_to_account",
         "status",
         "side",
         "security",
@@ -89,7 +91,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "order_id",
         "execution_id",
         "trade_report_id",
-        "client__account_id",
+        "account__id",
     )
     list_filter = (
         "status",
@@ -100,6 +102,15 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
+
+    def link_to_account(self, obj):
+        link = reverse("admin:registry_account_change", args=[obj.account_id])
+        return format_html(
+            f"<a href='{link}'>{obj.account_id} - {obj.account.client.get_full_name()}</a>"
+        )
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
 
 
 @admin.register(sharekiosk_backend.market.models_import_conflicts.Fee)
@@ -112,7 +123,7 @@ class FeeAdmin(admin.ModelAdmin):
         "execution_report__id",
         "execution_report__client_order__id",
         "execution_report__order_id",
-        "execution_report__client__account_id",
+        "execution_report__account__id",
     )
     list_filter = ("type", "created", "modified")
 

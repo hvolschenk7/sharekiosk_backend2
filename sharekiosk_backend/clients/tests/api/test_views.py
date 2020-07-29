@@ -27,6 +27,8 @@ from ...models import (
     Individual,
     CashInstruction,
     MarketOrder,
+    JURISTIC_PERSON_COMPANY,
+    JURISTIC_PERSON_TRUST,
 )
 from ..factories import (
     IndividualClientFactory,
@@ -57,7 +59,13 @@ from ...api.views import (
 
 
 class TestCancelClientOrderAPIViewV2:
-    def test_get_not_allowed(self, api_rf, api_user):
+    @pytest.mark.django_db
+    def test_get_not_allowed(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         request = api_rf.get(f"/api/v2/orders/cancel/{uuid.uuid4().hex}/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
@@ -83,7 +91,9 @@ class TestCancelClientOrderAPIViewV2:
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not find orders for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
     @pytest.mark.django_db
     def test_post_order_does_not_exist(
@@ -161,7 +171,13 @@ class TestCancelClientOrderAPIViewV2:
 
 
 class TestCreateCashInstructionAPIViewV2:
-    def test_post_unauthorized(self, api_rf, api_user):
+    @pytest.mark.django_db
+    def test_post_unauthorized(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         request = api_rf.post(
             f"/api/v2/cash/instruction/create/",
             data={},
@@ -190,12 +206,14 @@ class TestCreateCashInstructionAPIViewV2:
 
         result = json.loads(response.content)
         assert result["success"] is False
-        assert result["data"][0]["code"] == "does_not_exist"
+        assert result["data"][0]["code"] == "no_clients_assigned_to_user"
 
     def test_post_deposit_creates_instance_and_returns_correct_data_structure(
         self, api_rf, api_user
     ):
-        client = CompanyClientFactory.create(user=api_user)
+        client = CompanyClientFactory.create(
+            user=api_user, juristic_person_company__fica_compliant=True
+        )
         account = AccountFactory.create(client=client)
 
         data = {
@@ -299,6 +317,9 @@ class TestCreateMarketOrderAPIViewV2:
         client_individual_with_account_and_positions,
         request,
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
         data = {
             "account": client_individual_with_account_and_positions.account_id,
@@ -341,6 +362,9 @@ class TestCreateMarketOrderAPIViewV2:
         fee_fixtures,
         client_individual_with_account_and_positions,
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
         data = {
             "account": client_individual_with_account_and_positions.account_id,
@@ -370,6 +394,9 @@ class TestCreateMarketOrderAPIViewV2:
     def test_post_sell_fails_if_quantity_exceeds_holdings_available(
         self, api_rf, api_user, client_individual_with_account_and_positions
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         positions = client_individual_with_account_and_positions.positions[0]
 
         data = {
@@ -398,6 +425,9 @@ class TestCreateMarketOrderAPIViewV2:
     def test_post_sell_fails_if_security_not_held(
         self, api_rf, api_user, client_individual_with_account_and_positions, request
     ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         security = SecurityFactory.create()
         request.addfinalizer(security.delete)
         data = {
@@ -500,35 +530,18 @@ class TestsCreateClientAPIViewV2:
                 ).exists()
 
             result_data = result["data"][0]
+            serializer_data = serializer.data
 
-            # Don't compare read-only fields
-            read_only_fields = [
-                "uuid",
-                "client_id",
-                "account_id",
-                "created",
-                "created_by",
-                "modified",
-                "modified_by",
-            ]
-
-            for field_name in list(result_data.keys()):
-                if any(
-                    field_name.endswith(read_only_field)
-                    for read_only_field in read_only_fields
-                ):
-                    del result_data[field_name]
-
-            flat_data = serializer.flat_data
-            # Don't compare read-only fields
-            for field_name in list(flat_data.keys()):
-                if any(
-                    field_name.endswith(read_only_field)
-                    for read_only_field in read_only_fields
-                ):
-                    del flat_data[field_name]
-
-            assert result_data == flat_data
+            # Comparing the entire object is much trickier due to the nested nature of it
+            # So I've just compared several key fields
+            assert (
+                result_data["user"]["username"] == serializer_data["user"]["username"]
+            )
+            assert (
+                result_data["juristic_person"]["type"]
+                == serializer_data["juristic_person"]["type"]
+            )
+            assert result_data["broker"] == serializer_data["broker"]
 
 
 class TestFicaUploadAPIViewV2:
@@ -638,7 +651,13 @@ class TestRetrieveClientAPIViews:
 
 
 class TestListClientOrdersAPIViewV2:
-    def test_get_not_allowed(self, api_rf, api_user):
+    @pytest.mark.djanog_db
+    def test_get_not_allowed(
+        self, api_rf, api_user, client_individual_with_account_and_positions
+    ):
+        client_individual_with_account_and_positions.user = api_user
+        client_individual_with_account_and_positions.save()
+
         request = api_rf.get("/api/v2/orders/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
@@ -676,7 +695,9 @@ class TestListClientOrdersAPIViewV2:
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not find orders for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
     @pytest.mark.django_db
     def test_post_no_orders(
@@ -928,6 +949,11 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         result = json.loads(response.content)
         assert result["success"] is True
+        assert (
+            result["data"]["juristic_person"]["contact"][first_name_label]
+            == "SomeUnusualFirstName"
+        )
+
         if client.is_individual:
             db_client = Client.objects.get(
                 juristic_person_individual__identifier=client.juristic_person.identifier
@@ -968,6 +994,14 @@ class TestRetrieveUpdateUserClientAPIViews:
         if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
             factory_params["juristic_person_individual__identifier"] = "7703175014085"
 
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            factory_params[
+                "juristic_person_company__registration_number"
+            ] = "123/456/78/9"
+
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            factory_params["juristic_person_trust__trust_number"] = "987/654/32/1"
+
         client = client_factories.create(**factory_params)
 
         request = api_rf.get(f"/api/v2/user/")
@@ -977,10 +1011,23 @@ class TestRetrieveUpdateUserClientAPIViews:
         result = json.loads(response.content)
         assert result["success"] is True
 
-        assert (
-            result["data"]["juristic_person"]["identifier"]
-            == client.juristic_person.identifier
-        )
+        if hasattr(client_factories, JURISTIC_PERSON_INDIVIDUAL):
+            assert (
+                result["data"]["juristic_person"]["identifier"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_COMPANY):
+            assert (
+                result["data"]["juristic_person"]["registration_number"]
+                == client.juristic_person.identifier
+            )
+
+        elif hasattr(client_factories, JURISTIC_PERSON_TRUST):
+            assert (
+                result["data"]["juristic_person"]["trust_number"]
+                == client.juristic_person.identifier
+            )
 
 
 class TestRetrieveGoodTillDateChoicesV2:
@@ -1176,7 +1223,9 @@ class TestClientPortfolioAPIViewV2:
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not determine portfolio holdings for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
     @pytest.mark.django_db
     def test_get_client_not_fica_compliant_results_in_failure(
@@ -1273,7 +1322,9 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
 
         assert response.status_code == 200
         assert result["success"] is False
-        assert result["message"] == "Could not determine portfolio holdings for client."
+        assert (
+            result["message"] == "Could not find a Client record linked to this User."
+        )
 
     @pytest.mark.django_db
     def test_get_client_not_fica_compliant_results_in_failure(

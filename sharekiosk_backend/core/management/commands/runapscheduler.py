@@ -5,8 +5,7 @@ from django_dramatiq.tasks import delete_old_tasks
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
-from django_apscheduler.jobstores import DjangoJobStore, register_events
-from dramatiq import pipeline
+from django_apscheduler.jobstores import DjangoJobStore
 
 from sharekiosk_backend.core import tasks as core_tasks
 from sharekiosk_backend.registry import tasks as registry_tasks
@@ -28,17 +27,8 @@ def check_oms_connection_job():
     market_tasks.check_oms_connection.send()
 
 
-def get_registry_records():
-    # Chain actors together, running them in a predictable sequence.
-    pipe = pipeline(
-        [
-            registry_tasks.get_accounts.message_with_options(pipe_ignore=True),
-            registry_tasks.get_positions.message_with_options(pipe_ignore=True),
-            registry_tasks.get_transactions.message_with_options(pipe_ignore=True),
-        ]
-    )
-
-    pipe.run()
+def get_registry_records_job():
+    registry_tasks.get_registry_records.send()
 
 
 def sync_pending_clients_job():
@@ -97,7 +87,7 @@ class Command(BaseCommand):
         logger.info("Added job 'check_oms_connection'.")
 
         scheduler.add_job(
-            get_registry_records,
+            get_registry_records_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="19", minute="40"
             ),  # 19:40 on weekdays
@@ -128,8 +118,6 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'sync_pending_clients_job'.")
-
-        register_events(scheduler)
 
         try:
 
