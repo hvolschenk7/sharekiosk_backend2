@@ -11,6 +11,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Don't include cash instructions that have already been processed by the registry in the 'pending' category on the
  'Accounts' view if a sync with the registry has since taken place. Prevents deposits / withdrawals from being locked
  on the broker side for longer than necessary.
+- Fix documents not showing correctly after upload (Fixes [#273](https://github.com/pallidus-fintech/sharekiosk_backend/issues/273)).
 
 **Enhancements**
 

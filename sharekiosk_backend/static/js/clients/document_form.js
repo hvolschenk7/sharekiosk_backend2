@@ -67,7 +67,13 @@ function configureFileUploadWidget () {
     // Render table and show upload results.
     done: function (e, data) {
       if (data.result.success) {
-        $('#document-list-form_table').html(data.result.data)
+        // Extract the document table from the result
+        const form = data.result.data.trim();
+        const table = $(form).find('#document-list-form_table')[0];
+
+        // Replace the current table with the new table
+        $('#document-list-form_table').html(table)
+
         messages.success(data.result.message, true)
       } else {
         messages.error(data.result.message + ': ' + JSON.stringify(data.result.data), true)
