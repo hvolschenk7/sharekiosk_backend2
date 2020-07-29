@@ -2304,8 +2304,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
             from sharekiosk_backend.market import tasks as market_tasks
 
-            market_tasks.submit_new_single_order.send_with_options(
-                args=(order_id, broker_rep_registry_id), delay=delay
+            transaction.on_commit(
+                lambda: market_tasks.submit_new_single_order.send_with_options(
+                    args=(order_id, broker_rep_registry_id), delay=delay
+                )
             )
 
             return message
@@ -2375,8 +2377,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
                 from sharekiosk_backend.market import tasks as market_tasks
 
-                market_tasks.submit_order_cancel_request.send_with_options(
-                    args=(order_id, broker_rep_registry_id), delay=delay
+                transaction.on_commit(
+                    lambda: market_tasks.submit_order_cancel_request.send_with_options(
+                        args=(order_id, broker_rep_registry_id), delay=delay
+                    )
                 )
 
             return message

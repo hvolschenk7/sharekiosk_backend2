@@ -12,7 +12,7 @@ from django.core.exceptions import (
     SuspiciousOperation,
     PermissionDenied,
 )
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Q, Min
 from django.forms import modelformset_factory, modelform_factory
 from django.http import HttpResponseRedirect, Http404
@@ -360,8 +360,10 @@ class CashInstructionUpdateView(
 
         broker = connection.tenant
 
-        registry_tasks.submit_cash_instruction.send_with_options(
-            args=(self.instruction.id, broker.registry_id,), delay=delay,
+        transaction.on_commit(
+            lambda: registry_tasks.submit_cash_instruction.send_with_options(
+                args=(self.instruction.id, broker.registry_id,), delay=delay,
+            )
         )
 
         return message

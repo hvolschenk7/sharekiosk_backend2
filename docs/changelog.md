@@ -3,13 +3,19 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.1.1 (UNRELEASED)
+## v2.2.0 (UNRELEASED)
 
 **Fixes**
 
 - Fix parameter name in `GetAccTransactions` API call: `account_id` instead of `account`.
+
+**Enhancements**
+
 - Detect Transaction records that have been modified by the registry using the `updated_at` field instead of
   `transaction_date`.
+- Add `on_commit` to ensure that cash instructions, and market order submissions and cancellations are only submitted
+  after the DB record has been updated. This ensures that the Dramatiq task will always have the most up to date
+  instance status available.
 
 
 ## v2.1.0 (2020-07-27)

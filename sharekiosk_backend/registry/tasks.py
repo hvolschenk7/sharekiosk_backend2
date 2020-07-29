@@ -1002,11 +1002,14 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
             api_client = RegistryClient(session=session)
 
             params = CashInstructionSerializer4AX().to_representation(instruction)
+
+            logger.info(f"Submitting cash instruction '{instruction_id}'...")
             results = api_client.request("POST", url, params)
 
         localtime = timezone.localtime()
+        logger.info("Validating cash instruction response...")
+
         if results["success"] is True:
-            # Success
             if len(results["data"]["items"]) != 1:
                 # Validation check: 4AX does not currently support multiple items per instruction.
                 raise ResultError(
@@ -1036,6 +1039,9 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
             with transaction.atomic():
                 # Acquire lock for update
+                logger.info(
+                    "Cash instruction submitted successfully, updating DB instance..."
+                )
                 instruction = CashInstruction.objects.select_for_update(
                     of=("self",)
                 ).get(id=instruction.id)
@@ -1059,6 +1065,9 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
             # Failed
             with transaction.atomic():
                 # Acquire lock for update
+                logger.info(
+                    f"Cash instruction submission failed with '{results['message']}', updating DB instance..."
+                )
                 instruction = CashInstruction.objects.select_for_update(
                     of=("self",)
                 ).get(id=instruction.id)
