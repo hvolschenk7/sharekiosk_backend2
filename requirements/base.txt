@@ -69,5 +69,4 @@ faker==4.1.1  # https://github.com/joke2k/faker
 
 # FIX client
 # ------------------------------------------------------------------------------
-# wtfix==0.15.1  # https://github.com/jcass77/WTFIX
-git+git://github.com/jcass77/WTFIX.git@develop#egg=wtfix
+wtfix==0.15.1  # https://github.com/jcass77/WTFIX
