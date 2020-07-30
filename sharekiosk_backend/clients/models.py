@@ -132,7 +132,15 @@ class BankAccount(AuditedModel, DateFramedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        changed = self.change_tracker.changed() and not self._state.adding
+        # We ignore changes to branch and branch code, as they are routinely changed internally
+        # and have no impact on where money is actually sent
+
+        changed = (
+            self.change_tracker.has_changed("bank_name_id") or
+            self.change_tracker.has_changed("account_number") or
+            self.change_tracker.has_changed("account_holder")
+        ) and not self._state.adding
+
         if changed:
             client = Client.objects.get(
                 Q(juristic_person_individual__bank_account_id=self.id)
@@ -1525,16 +1533,9 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             f"{broker.name} service desk: your bank details were changed:\n"
             f"Acc # {account.account_number}\n"
             f"{account.bank_name}\n"
+            f"Not you? Dial {broker.support_phone} for assistance."
         )
-        
-        if account.branch is not None:
-            message += f"Branch {account.branch}\n"
 
-        if account.branch_code is not None:
-            message += f"Branch code {account.branch_code}.\n"
-
-        message += f"Not you? Dial {broker.support_phone} for assistance."
-        
         clickatell.tasks.send_text_message.send(self.id, message)
 
         ctx = {"broker": broker, "client": self, "account": account}

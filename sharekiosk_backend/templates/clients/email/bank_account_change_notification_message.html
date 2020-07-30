@@ -18,12 +18,6 @@
                             <li>Account number: {{ account.account_number }}</li>
                             <li>Account holder: {{ account.account_holder }}</li>
                             <li>Bank name: {{ account.bank_name }}</li>
-                            {% if account.branch is not None %}
-                                <li>Branch: {{ account.branch }}</li>
-                            {% endif %}
-                            {% if account.branch_code is not None %}
-                            <li>Branch code: {{ account.branch_code }}</li>
-                            {% endif %}
                         </ul>
                     </p>
                     <p>
