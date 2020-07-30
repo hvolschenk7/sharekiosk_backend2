@@ -1521,15 +1521,21 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         email_template = "clients/email/bank_account_change_notification"
 
-        clickatell.tasks.send_text_message.send(
-            self.id,
+        message = (
             f"{broker.name} service desk: your bank details were changed:\n"
             f"Acc # {account.account_number}\n"
             f"{account.bank_name}\n"
-            f"Branch {account.branch}\n"
-            f"Branch code {account.branch_code}.\n"
-            f"Not you? Dial {broker.support_phone} for assistance.",
         )
+        
+        if account.branch is not None:
+            message += f"Branch {account.branch}\n"
+
+        if account.branch_code is not None:
+            message += f"Branch code {account.branch_code}.\n"
+
+        message += f"Not you? Dial {broker.support_phone} for assistance."
+        
+        clickatell.tasks.send_text_message.send(self.id, message)
 
         ctx = {"broker": broker, "client": self, "account": account}
 
