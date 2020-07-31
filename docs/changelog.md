@@ -2,6 +2,14 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+## v2.2.1 (UNRELEASED)
+
+**Fixes**
+
+- Update Client syncing routines to obtain `client_id` from registry on subsequent syncs: registry does not provide
+  the ID when the record is first created.
+- Fix rendering of Account balances for Clients that have not been broker linked yet.
+
 
 ## v2.2.0 (2020-07-29)
 

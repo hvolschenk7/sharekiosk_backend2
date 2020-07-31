@@ -742,24 +742,43 @@ def _sync_required(client):
     return True
 
 
-def _validate_registry_links(
-    client: Client, registry_results: Dict, linked_account: str = None
-):
+def _validate_registry_links(client: Client):
+    if not client.client_id:
+        # Not broker linked yet - nothing to validate
+        return
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+
+        linked_account_results = api_client.request(
+            "GET", f"/security_holders/{client.client_id}/accounts"
+        )
+
+    if linked_account_results["success"] is not True:
+        raise ResultError(
+            f"Error getting linked accounts for client ID {client.client_id}: "
+            f"{linked_account_results['status']} - {linked_account_results['message']}."
+        )
+
+    # TODO: Add support for linking multiple Accounts to a Client record?
+    if len(linked_account_results["data"]) > 1:
+        raise ResultError(
+            f"Linking more than one Account to a Client record is not yet supported! Error syncing client ID: "
+            f"{client.client_id}."
+        )
+
+    linked_account = linked_account_results["data"][0]["id"]
     # 'initial_account' is echo'd by the registry on registration and linked_account should be provided
     # for existing Client accounts.
-    if str(client.client_id) != registry_results["id"] or (
-        linked_account and linked_account != str(client.account_id)
-    ):
+    if str(client.account_id) != linked_account:
         raise ValidationError(
             _(
-                "Registry broker link mismatch detected for client:"
-                "ClientIDs %(client_db_id)s/%(client_registry_id)s, "
-                "Broker Account #s %(broker_acc_id)s/%(registry_acc_id)s"
+                "Registry broker link mismatch detected between account IDs for client ID "
+                "'%(client_id)s'. Broker: %(broker_acc_id)s, registry: %(registry_acc_id)s"
             ),
             code="invalid_registry_links",
             params={
-                "client_db_id": client.client_id,
-                "client_registry_id": registry_results.get("id", None),
+                "client_id": client.client_id,
                 "broker_acc_id": client.account_id,
                 "registry_acc_id": linked_account,
             },
@@ -770,9 +789,9 @@ def _get_pending_client_id(
     broker_registry_id: str, account_id: int
 ) -> Union[str, None]:
 
-    broker_accounts = _get_accounts_by_broker(broker_ids=[broker_registry_id])[
-        broker_registry_id
-    ]
+    broker_accounts = _get_accounts_by_broker(
+        broker_ids=[broker_registry_id], account_ids=[str(account_id)]
+    )[broker_registry_id]
 
     return broker_accounts[str(account_id)]["security_holder_id"]
 
@@ -792,10 +811,10 @@ def sync_registry_client_record(
     :param id_: The 'id' of the Client instance to replicate to the registry.
     :param broker_registry_id: The submitting broker's registry ID.
     :param do_create: True if the account is being created for the first time, False if we are syncing an
+                      existing account.
     :param force_sync: Force a re-sync of this record even if it has not changed since the previous sync.
     :param new_client_id: The client_id to assign to this client record. Note that this is an optional optimization to
                           prevent another lookup during batch syncs of new client records.
-    existing account.
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
@@ -803,17 +822,25 @@ def sync_registry_client_record(
 
         # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
         client = Client.objects.select_related().get(id=id_)
+
+        if new_client_id and new_client_id != client.client_id:
+            raise ResultError(
+                f"Cannot change existing client ID '{client.client_id}' to '{new_client_id}'!"
+            )
+
+        new_client_id = new_client_id or client.client_id
+
         if not force_sync and not _sync_required(client):
             # Nothing to do
             return
 
         params = ClientSerializer4AX(client).flat_data
         params["firm_id"] = broker_registry_id
-        linked_account = None
 
         with requests.Session() as session:
             api_client = RegistryClient(session=session)
             if do_create:
+                # Create new client record in registry
                 if "id" in params:
                     raise ResultError(
                         f"Creating a security holder with pre-assigned ID '{params['id']}' is not allowed!"
@@ -828,26 +855,30 @@ def sync_registry_client_record(
                         f"{update_create_results['status']} - {update_create_results['message']}."
                     )
             else:
-                security_holder_id = client.client_id or new_client_id
-                if not security_holder_id:
+                # Update existing client record in registry.
+                if not new_client_id:
                     logger.warning(
                         f"Trying to find security holder ID linked to account ID '{client.account_id}'. "
                         f"This could be really slow if syncing multiple records in batch - consider providing the "
                         f"'new_client_id' parameter instead."
                     )
                     try:
-                        security_holder_id = _get_pending_client_id(
+                        new_client_id = _get_pending_client_id(
                             broker_registry_id, client.account_id
                         )
                     except KeyError:
-                        logger.warning(
-                            f"No client ID allocated to account number '{client.account_id}' yet. "
-                            f"Nothing to sync at this time.",
-                        )
-                        return
+                        # Fall through to 'finally' block below
+                        pass
+                    finally:
+                        if new_client_id is None:
+                            logger.warning(
+                                f"No client ID allocated to account number '{client.account_id}' yet. "
+                                f"Nothing to sync at this time.",
+                            )
+                            return
 
                 update_create_results = api_client.request(
-                    "PATCH", f"/security_holders/{security_holder_id}", content=params
+                    "PATCH", f"/security_holders/{new_client_id}", content=params
                 )
 
                 if update_create_results["success"] is not True:
@@ -856,55 +887,34 @@ def sync_registry_client_record(
                         f"{update_create_results['status']} - {update_create_results['message']}."
                     )
 
-                linked_account_results = api_client.request(
-                    "GET", f"/security_holders/{security_holder_id}/accounts"
+            # We cannot use the serializer to update the Client record as we need to prevent the 'modified' field
+            # from being updated as well (which would otherwise make this Client eligible to be synced again
+            # immediately).
+            # See Client.has_been_synced for details.
+            with transaction.atomic():
+                # Obtain a fresh lock on the client.
+                client = Client.objects.select_for_update().get(id=client.id)
+                client.registry_sync_time = timezone.now()
+                client.client_id = new_client_id
+
+                # Update registry approval status.
+                client.registry_status = update_create_results["data"]["status"]
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                client.save(
+                    update_fields=[
+                        "client_id",
+                        "registry_sync_time",
+                        "registry_status",
+                    ]
                 )
 
-                if linked_account_results["success"] is not True:
-                    raise ResultError(
-                        f"Error getting linked accounts for {client}: "
-                        f"{linked_account_results['status']} - {linked_account_results['message']}."
-                    )
-
-                # TODO: Add support for linking multiple Accounts to a Client record?
-                if len(linked_account_results["data"]) > 1:
-                    raise ResultError(
-                        f"Linking more than one Account to a Client record is not yet supported. Cannot sync "
-                        f"{client}."
-                    )
-
-                linked_account = linked_account_results["data"][0]["id"]
-
-        # We cannot use the serializer to update the Client record as we need to prevent the 'modified' field
-        # from being updated as wll (which would otherwise make this Client eligible to be synced again immediately).
-        # See Client.has_been_synced for details.
-        with transaction.atomic():
-            # Obtain a fresh lock on the client.
-            client = Client.objects.select_for_update().get(id=client.id)
-            client.registry_sync_time = timezone.now()
-
-            if do_create:
-                # Use the registry-provided client_id.
-                client.client_id = update_create_results["data"]["id"]
-            elif not client.client_id and security_holder_id:
-                # Newly approved client!
-                client.client_id = security_holder_id
-
-            _validate_registry_links(
-                client, update_create_results["data"], linked_account=linked_account
-            )
-            # Update registry approval status.
-            client.registry_status = update_create_results["data"]["status"]
-
-            # Save only specific fields so that we do not change 'modified' timestamp again.
-            client.save(
-                update_fields=["client_id", "registry_sync_time", "registry_status"]
+            logger.info(
+                f"Updated registry client record for security holder ID: "
+                f"{client.client_id}, account ID: {client.account_id}, and firm ID: {broker_registry_id}."
             )
 
-        logger.info(
-            f"Updated registry client record for security holder ID: "
-            f"{client.client_id}, account ID: {client.account_id}, and firm ID: {broker_registry_id}."
-        )
+            _validate_registry_links(client)
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
