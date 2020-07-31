@@ -181,16 +181,19 @@ class CashInstructionClientListView(
 
     def get_context_data(self, *, object_list=None, **kwargs):
 
-        last_change = max(
-            self.client.account.transactions.all().aggregate(Min("modified"))[
-                "modified__min"
-            ]
-            or EPOCH,
-            self.client.account.modified or EPOCH,
-        )
+        last_change = None
 
-        if last_change == EPOCH:
-            last_change = None
+        if self.client.account:
+            last_change = max(
+                self.client.account.transactions.all().aggregate(Min("modified"))[
+                    "modified__min"
+                ]
+                or EPOCH,
+                self.client.account.modified or EPOCH,
+            )
+
+            if last_change == EPOCH:
+                last_change = None
 
         context = {
             "object": self.client,
@@ -673,7 +676,11 @@ class ClientUpdateView(ClientView, UpdateView):
 
     @property
     def success_message(self):
-        return f"{super().success_message} It may take a few minutes for data obtained from the registry to reflect."
+        if self.object.registry_sync_active:
+            return (
+                f"{super().success_message} It may take a few minutes for data obtained from the registry "
+                f"to reflect."
+            )
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()

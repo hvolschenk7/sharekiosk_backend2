@@ -426,47 +426,69 @@ def test_sync_required_already_synced():
 
 
 @pytest.mark.django_db
-def test_validate_registry_links_success(security_holders_response_success):
-    client = IndividualClientFactory.create(client_id="123")
-
-    results = json.loads(security_holders_response_success.content.decode("UTF-8"))
-    results["data"]["account_id"] = client.account_id
-
-    try:
-        tasks._validate_registry_links(client, results["data"])
-    except ValidationError:
-        pytest.fail(f"_validate_registry_links raised an unexpected exception")
-
-
-@pytest.mark.django_db
-def test_validate_registry_links_wrong_client_id_raises_exception(
-    security_holders_response_success,
+def test_validate_registry_links_success(
+    security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="456")
+    client = IndividualClientFactory.create(client_id="123",)
+    account = AccountFactory.create(client=client)
 
-    results = json.loads(security_holders_response_success.content.decode("UTF-8"))
-    results["data"]["account_id"] = client.account_id
+    request.addfinalizer(client.delete)
+    request.addfinalizer(account.delete)
 
-    with pytest.raises(ValidationError):
-        tasks._validate_registry_links(client, results["data"])
+    results = json.loads(
+        security_holders_accounts_response_success.content.decode("UTF-8")
+    )
+    results["data"][0]["id"] = str(client.account_id)
+    security_holders_accounts_response_success.content = json.dumps(results).encode(
+        "UTF-8"
+    )
+
+    with mock.patch(
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
+    ):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=security_holders_accounts_response_success,
+        ):
+            try:
+                tasks._validate_registry_links(client)
+            except ValidationError:
+                pytest.fail(f"_validate_registry_links raised an unexpected exception")
 
 
 @pytest.mark.django_db
 def test_validate_registry_links_wrong_account_id_raises_exception(
-    security_holders_response_success,
+    security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="123")
+    client = IndividualClientFactory.create(client_id="123",)
+    account = AccountFactory.create(client=client)
 
-    results = json.loads(security_holders_response_success.content.decode("UTF-8"))
+    request.addfinalizer(client.delete)
+    request.addfinalizer(account.delete)
 
-    with pytest.raises(ValidationError):
-        tasks._validate_registry_links(
-            client, results["data"], linked_account="some_account_id"
-        )
+    results = json.loads(
+        security_holders_accounts_response_success.content.decode("UTF-8")
+    )
+    results["data"][0]["id"] = str("some_random_id")
+    security_holders_accounts_response_success.content = json.dumps(results).encode(
+        "UTF-8"
+    )
+
+    with mock.patch(
+        "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
+        return_value="some_token",
+    ):
+        with mock.patch(
+            "requests.sessions.Session.request",
+            return_value=security_holders_accounts_response_success,
+        ):
+            with pytest.raises(ValidationError):
+                tasks._validate_registry_links(client)
 
 
 @pytest.mark.django_db
-def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
+def test_sync_registry_client_record_first_sync_sets_status_and_sync_time(
     security_holders_response_success, client_group_fixtures, identifier_type_fixtures
 ):
     with mock.patch(
@@ -491,6 +513,7 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
                     security_holders_response_success.content.decode("UTF-8")
                 )
                 content["data"]["initial_account"] = client.account_id
+                content["data"]["status"] = str(Client.REGISTRY_STATUS_CHOICES.pending)
                 security_holders_response_success.content = json.dumps(content).encode(
                     "UTF-8"
                 )
@@ -504,38 +527,47 @@ def test_sync_registry_client_record_first_sync_sets_client_id_and_sync_time(
 
                 client.refresh_from_db()
 
-                assert client.client_id == "123"
+                assert client.client_id is None
                 assert client.registry_sync_time is not None
                 assert client.has_been_synced is True
+                assert client.registry_status == Client.REGISTRY_STATUS_CHOICES.pending
 
 
 @pytest.mark.django_db
-def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
+def test_sync_registry_client_record_subsequent_sync_sets_client_id_and_updates_sync_time(
     security_holders_response_success,
     security_holders_accounts_response_success,
     identifier_type_fixtures,
     client_group_fixtures,
+    request,
 ):
     sync_time = timezone.now()
 
     with mock.patch.object(auth.get_user_model(), "has_perm", return_value=True):
         # Existing client that needs to be synced.
         client = IndividualClientFactory.create(
+            client_id=None,
             registry_sync_active=True,
             registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
         )
+        account = AccountFactory.create(client=client)
+
+        request.addfinalizer(client.delete)
+        request.addfinalizer(account.delete)
 
         # Inject the Client's 'account_id' for validation
         content = json.loads(security_holders_response_success.content.decode("UTF-8"))
-        content["data"]["id"] = client.client_id
-        content["data"]["account_id"] = client.account_id
+        content["data"]["id"] = "12345"
+        content["data"]["account_id"] = str(client.account_id)
         security_holders_response_success.content = json.dumps(content).encode("UTF-8")
 
         # Inject the Client's 'account_id' for validation
         content = json.loads(
             security_holders_accounts_response_success.content.decode("UTF-8")
         )
-        content["data"][0]["id"] = client.account_id
+        content["data"][0]["id"] = str(client.account_id)
+        content["data"][0]["firm_id"] = connection.tenant.registry_id
+        content["data"][0]["security_holder_id"] = "12345"
         security_holders_accounts_response_success.content = json.dumps(content).encode(
             "UTF-8"
         )
@@ -547,6 +579,7 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
         with mock.patch(
             "requests.sessions.Session.request",
             side_effect=[
+                security_holders_accounts_response_success,
                 security_holders_response_success,
                 security_holders_accounts_response_success,
             ],
@@ -556,12 +589,16 @@ def test_sync_registry_client_record_subsequent_sync_updates_sync_time(
 
             client.refresh_from_db()
 
+            assert client.client_id == "12345"
             assert client.registry_sync_time > sync_time
 
 
 @pytest.mark.django_db
 def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exception(
-    security_holders_response_success, identifier_type_fixtures, client_group_fixtures
+    security_holders_response_success,
+    identifier_type_fixtures,
+    client_group_fixtures,
+    request,
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -580,6 +617,10 @@ def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exceptio
                     registry_sync_active=True,
                     registry_sync_time=None,  # Simulate never synced.
                 )
+                account = AccountFactory.create(client=client)
+
+                request.addfinalizer(client.delete)
+                request.addfinalizer(account.delete)
 
                 # Inject the Client's 'account_id' for validation
                 content = json.loads(

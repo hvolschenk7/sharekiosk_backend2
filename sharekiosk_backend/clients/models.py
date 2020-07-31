@@ -1267,7 +1267,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         else:
             cash_balance = Decimal(0.00)
 
-        return cash_balance + self.pending_deposits + self.pending_withdrawals
+        return (
+            cash_balance
+            + (self.pending_deposits or Decimal(0.00))
+            + (self.pending_withdrawals or Decimal(0.00))
+        )
 
     @property
     def cash_available_to_trade(self):
@@ -1670,7 +1674,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if do_create is None:
             # Check if this client record has been synced before.
-            do_create = self.registry_sync_time is None
+            do_create = not self.client_id and self.registry_sync_time is None
 
         registry_tasks.sync_registry_client_record.send_with_options(
             args=(self.id, broker.registry_id, do_create),
