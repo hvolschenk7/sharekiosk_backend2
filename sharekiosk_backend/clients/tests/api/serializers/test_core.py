@@ -531,11 +531,24 @@ class TestClientSerializerV2:
         assert "accounts" not in data
         assert data["account"] is None
 
-    def test_idempotency_of_serialization_and_deserialization(self):
+    @pytest.mark.parametrize(
+        "juristic_person_type, juristic_person_factory",
+        [
+            (JURISTIC_PERSON_INDIVIDUAL, IndividualClientFactory),
+            (JURISTIC_PERSON_COMPANY, CompanyClientFactory),
+            (JURISTIC_PERSON_TRUST, TrustClientFactory),
+        ],
+    )
+    def test_idempotency_of_serialization_and_deserialization(
+        self, juristic_person_type, juristic_person_factory
+    ):
         # Build a new client record.
-        client = IndividualClientFactory.build(
-            juristic_person_individual__identifier="7703175014085"
-        )
+        if juristic_person_type == JURISTIC_PERSON_INDIVIDUAL:
+            client = juristic_person_factory.build(
+                juristic_person_individual__identifier="7703175014085"
+            )
+        else:
+            client = juristic_person_factory.build()
 
         # Serialize data
         serializer = ClientSerializerV2(client)

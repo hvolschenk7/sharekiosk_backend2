@@ -823,7 +823,7 @@ def sync_registry_client_record(
         # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
         client = Client.objects.select_related().get(id=id_)
 
-        if new_client_id and new_client_id != client.client_id:
+        if client.client_id and new_client_id and new_client_id != client.client_id:
             raise ResultError(
                 f"Cannot change existing client ID '{client.client_id}' to '{new_client_id}'!"
             )

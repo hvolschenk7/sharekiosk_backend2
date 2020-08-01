@@ -9,6 +9,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Update Client syncing routines to obtain `client_id` from registry on subsequent syncs: registry does not provide
   the ID when the record is first created.
 - Fix rendering of Account balances for Clients that have not been broker linked yet.
+- Fix validation check to ensure that an existing Client ID cannot be changed as part of a sync with the registry.
+- Registry insists on a `date_of_birth` for company and trust juristic persons: submit the Unix epoch as placeholder
+  (1 January 1970).
 
 
 ## v2.2.0 (2020-07-29)

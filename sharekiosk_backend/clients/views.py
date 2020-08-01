@@ -45,6 +45,7 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import PositionTable
 from sharekiosk_backend.registry.models import Account
+from ..core.utils import EPOCH
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
     Client,
@@ -67,9 +68,6 @@ from .forms import (
     MarketOrderForm,
     MarketOrderFormHelper,
 )
-
-
-EPOCH = datetime.datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def _remove_alternate_contact_form_if_empty(forms):
