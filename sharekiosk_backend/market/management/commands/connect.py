@@ -67,8 +67,9 @@ class Command(BaseCommand):
     async def run_pipeline(self, **options):
 
         connection = options["connection"]
-        with connection_manager(connection) as conn:
+        exit_code = os.EX_UNAVAILABLE
 
+        with connection_manager(connection) as conn:
             fix_pipeline = BasePipeline(
                 connection_name=conn.name, new_session=options.get("new_session", False)
             )
@@ -93,26 +94,24 @@ class Command(BaseCommand):
 
                 # User needs to fix config issue before restart is attempted. Set os.EX_OK so that system process
                 # monitors like Supervisor do not attempt a restart immediately.
-                sys.exit(os.EX_OK)
+                exit_code = os.EX_OK
 
             except KeyboardInterrupt:
                 logger.info("Received keyboard interrupt!")
-                sys.exit(os.EX_OK)
+                exit_code = os.EX_OK
 
             except asyncio.exceptions.TimeoutError as e:
                 logger.error(e)
                 self._capture_exception(e)
-                sys.exit(os.EX_UNAVAILABLE)
 
             except asyncio.exceptions.CancelledError as e:
                 logger.error(f"Cancelled: connection terminated abnormally! ({e})")
                 self._capture_exception(e)
-                sys.exit(os.EX_UNAVAILABLE)
 
             except Exception as e:
                 logger.exception(e)
                 self._capture_exception(e)
-                sys.exit(os.EX_UNAVAILABLE)
 
             finally:
                 await self.graceful_shutdown(fix_pipeline)
+                sys.exit(exit_code)
