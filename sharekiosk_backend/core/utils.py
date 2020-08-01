@@ -9,8 +9,7 @@ from collections import MutableMapping, Mapping
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
-from django.utils import six
-from django.utils import timezone
+from django.utils import six, timezone
 from django_tables2 import tables
 from model_utils.models import TimeStampedModel
 from tenacity import retry, wait_exponential, stop_after_attempt
@@ -19,6 +18,9 @@ from sharekiosk_backend.market.models import PublicHoliday
 
 
 logger = logging.getLogger(__name__)
+
+
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def rgetattr(obj, attr, *args):
