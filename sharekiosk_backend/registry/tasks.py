@@ -850,6 +850,16 @@ def sync_registry_client_record(
                 )
 
                 if update_create_results["success"] is not True:
+                    if (
+                        update_create_results["message"]
+                        == "Security holder with current credentials already exists"
+                    ):
+                        # A previous Dramatiq actor must have already completed successfully - nothing more to do
+                        logger.warning(
+                            f"Registry reports that client record for {client} already exists! Skipping create..."
+                        )
+                        return
+
                     raise ResultError(
                         f"Error creating registry client record for {client}: "
                         f"{update_create_results['status']} - {update_create_results['message']}."
