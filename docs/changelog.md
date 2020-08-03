@@ -10,8 +10,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   the ID when the record is first created.
 - Fix rendering of Account balances for Clients that have not been broker linked yet.
 - Fix validation check to ensure that an existing Client ID cannot be changed as part of a sync with the registry.
-- Registry insists on a `date_of_birth` for company and trust juristic persons: submit the Unix epoch as placeholder
-  (1 January 1970).
+- The registry insists on receiving various fields that are not really relevant for company and trust juristic person
+  types: submit the Unix epoch as placeholder (1 January 1970) for `date_of_birth` and the residential address country
+  for `nationality` and `country_of_domicile`.
 
 
 ## v2.2.0 (2020-07-29)
