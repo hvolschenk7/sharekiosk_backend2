@@ -2074,7 +2074,7 @@ class CashInstruction(AuditedModel):
         super().clean()
 
         self._validate_state_transition()
-        if self._state.adding is True:
+        if self._state.adding is True and self.status == self.STATUS_CHOICES.new:
             # Only validate cash the first time that the cash instruction is created.
             self._validate_available_cash()
 
