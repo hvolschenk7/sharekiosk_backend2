@@ -14,6 +14,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - The registry insists on receiving various fields that are not really relevant for company and trust juristic person
   types: submit the Unix epoch as placeholder (1 January 1970) for `date_of_birth` and the residential address country
   for `nationality` and `country_of_domicile`.
+- Add missing Transaction subtype `10` to type `5` for 'Broker Administration Fee'.
 
 
 ## v2.2.0 (2020-07-29)
