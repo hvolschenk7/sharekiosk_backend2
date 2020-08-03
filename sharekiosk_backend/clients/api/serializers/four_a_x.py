@@ -520,7 +520,7 @@ class CompanySerializer4AX(JuristicPersonSerializer4AX, serializers.ModelSeriali
         ret["id_type"] = 3  # Company number
         ret["corporation_type"] = 3  # Proprietary limited company
         # Registry still requires date_of_birth field to be present even though not relevant for companies
-        ret["date_of_birth"] = utils.EPOCH
+        ret["date_of_birth"] = int(utils.EPOCH.timestamp()) * 1_000
 
         return ret
 
@@ -557,7 +557,7 @@ class TrustSerializer4AX(JuristicPersonSerializer4AX, serializers.ModelSerialize
         ret["id_type"] = 4  # Other (trust number)
         ret["corporation_type"] = 5  # Trust
         # Registry still requires date_of_birth field to be present even though not relevant for trusts
-        ret["date_of_birth"] = utils.EPOCH
+        ret["date_of_birth"] = int(utils.EPOCH.timestamp()) * 1_000
 
         return ret
 
