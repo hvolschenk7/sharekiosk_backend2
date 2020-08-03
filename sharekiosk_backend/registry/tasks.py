@@ -1052,7 +1052,7 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
             except DRFValidationError as e:
                 logger.error(
-                    f"Error trying to serialize CashInstruction for account '{results['data']['account_id']}': {e}.",
+                    f"Error trying to serialize CashInstruction '{instruction.id}': {e}.",
                     extra={"instruction": results["data"]},
                 )
                 raise e
