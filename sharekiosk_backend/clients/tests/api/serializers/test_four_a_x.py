@@ -44,6 +44,7 @@ from sharekiosk_backend.clients.tests.factories import (
     BankAccountFactory,
     CashInstructionFactory,
 )
+from sharekiosk_backend.core import utils
 
 
 def test_get_identifier_type_mappings(identifier_type_fixtures):
@@ -528,6 +529,9 @@ class TestCompanySerializer4AX:
         assert ret["investor_type"] == 1
         assert ret["id_type"] == 3
         assert ret["corporation_type"] == 3
+        assert ret["date_of_birth"] == utils.EPOCH.timestamp() * 1_000
+        assert ret["nationality"] == company.residential_address.country
+        assert ret["country_of_domicile"] == company.residential_address.country
 
 
 class TestTrustSerializer4AX:
@@ -540,6 +544,9 @@ class TestTrustSerializer4AX:
         assert ret["investor_type"] == 1
         assert ret["id_type"] == 4
         assert ret["corporation_type"] == 5
+        assert ret["date_of_birth"] == utils.EPOCH.timestamp() * 1_000
+        assert ret["nationality"] == trust.residential_address.country
+        assert ret["country_of_domicile"] == trust.residential_address.country
 
 
 class TestClientSerializer4AX:
