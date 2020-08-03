@@ -401,6 +401,7 @@ class Transaction(TimeStampedModel):
         (7, "broker_fee", _("Broker Fee")),
         (8, "vat", _("VAT")),
         (9, "ipl", _("Investor Protection Levy")),
+        (10, "admin", _("Broker Administration Fee")),
     )
 
     # Only applicable for TYPE_CHOICES.interest_pay
