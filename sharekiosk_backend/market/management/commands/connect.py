@@ -40,6 +40,9 @@ class Command(BaseCommand):
     async def graceful_shutdown(self, pipeline, sig_name=None):
         if self._shutting_down.is_set():
             # Only try to shut down once
+            logger.warning(
+                f"Shutdown already in progress! Ignoring signal '{sig_name}'."
+            )
             return
 
         self._shutting_down.set()
@@ -81,7 +84,7 @@ class Command(BaseCommand):
                 for sig_name in {"SIGINT", "SIGTERM"}:
                     loop.add_signal_handler(
                         getattr(signal, sig_name),
-                        lambda: asyncio.ensure_future(
+                        lambda: asyncio.create_task(
                             self.graceful_shutdown(fix_pipeline, sig_name=sig_name)
                         ),
                     )
