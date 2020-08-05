@@ -91,7 +91,7 @@ class TestBankAccountModel:
         assert str(bank_account) == "123, John Doe (Test bank)"
 
     @pytest.mark.parametrize(
-        "field", ["account_number", "account_holder", "branch", "branch_code"]
+        "field", ["account_number", "account_holder"]
     )
     def test_bank_account_change_sends_notification_email_when_text_fields_changed(
         self, user, transactional_db, broker, worker, request, field

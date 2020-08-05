@@ -8,8 +8,6 @@ The new details are:
 - Account number: {{ account_number }}
 - Account holder: {{ account_holder }}
 - Bank name: {{ bank_name }}
-- Branch: {{ branch }}
-- Branch code: {{ branch_code }}
 
 Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
 {% endblocktrans %}{% endautoescape %}
