@@ -1,32 +1,30 @@
 {% extends "email-template.html" %}
 
 {% block content %}
-    <table border="0" cellpadding="0" cellspacing="0" width="100%">
-        <tbody>
-            <tr>
-                <td>
-                    {% load i18n humanize %}
-                    {% autoescape off %}
-                    <span style="font-weight: 500; color: #adb5bd">Dear {{ client.get_short_name }},</span><br />
+<table border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tbody>
+        <tr>
+            <td>
+                {% load i18n humanize %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_short_name account_number=account.account_number account_holder=account.account_holder bank_name=account.bank_name branch=account.branch branch_code=account.branch_code %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
 
-                    <p>
-                        Your bank account details have been changed.
-                    </p>
-                    <p>
-                        The new details are:
-                        <ul>
-                            <li>Account number: {{ account.account_number }}</li>
-                            <li>Account holder: {{ account.account_holder }}</li>
-                            <li>Bank name: {{ account.bank_name }}</li>
-                        </ul>
-                    </p>
-                    <p>
-                        Please contact our service desk at <a href="mailto:{{ broker.support_email }}?subject=Market order query" style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker.support_email }}</a> or {{ broker.support_phone }} should you require further assistance.
-                    </p>
-                    {% endautoescape %}
-                </td>
-            </tr>
-        </tbody>
-    </table>
+                <p>
+                    Your bank account details have been changed.
+                </p>
+                <p>
+                    The new details are:
+                <ul>
+                    <li>Account number: {{ account_number }}</li>
+                    <li>Account holder: {{ account_holder }}</li>
+                    <li>Bank name: {{ bank_name }}</li>
+                </ul>
+                </p>
+                <p>
+                    Please contact our service desk at <a href="mailto:{{ broker_email }}?subject=Market order query" style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }} should you require further assistance.
+                </p>
+                {% endblocktrans %}{% endautoescape %}
+            </td>
+        </tr>
+    </tbody>
+</table>
 
 {% endblock content %}
