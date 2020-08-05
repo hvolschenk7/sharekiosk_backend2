@@ -136,7 +136,7 @@ sentry_sdk.init(
         RedisIntegration(),
         DramatiqIntegration(),
     ],
-    environment="new-staging",
+    environment="staging",
     send_default_pii=True,
     before_send=mute_rate_limit_exceeded,
 )
