@@ -1151,7 +1151,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         return statement_transactions
 
-    def _get_security_transactions(self, positions, start_date, end_date):
+    def _get_security_transactions(self, account_id, positions, start_date, end_date):
 
         security_id_mappings = {
             position.security_id: position for position in positions
@@ -1159,7 +1159,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
 
         transactions = (
             Transaction.objects.filter(
-                account_id=positions.first().account_id,
+                account_id=account_id,
                 date__range=(start_date, end_date),
                 type__in=Transaction.SHARE_RELATED_TYPES,
             )
@@ -1253,7 +1253,7 @@ class StatementAPIViewV2(APIView, ContextMixin):
         )
 
         security_transactions = self._get_security_transactions(
-            positions, start_date, end_date
+            client.account_id, positions, start_date, end_date
         )
 
         self.extra_context = {
