@@ -2,14 +2,12 @@
 
 This changelog is used to track all major changes to the ShareKiosk backend.
 
+
 ## v2.3.0 (UNRELEASED)
 
 **Enhancements**
 
-- Bank detail change notifications are not sent when the branch or branch code are updated (Resolves [#283](https://github.com/pallidus-fintech/sharekiosk_backend/issues/283))
-
-
-## v2.2.2 (UNRELEASED)
+- Bank detail change notifications are not sent when the branch or branch code are updated (Resolves [#283](https://github.com/pallidus-fintech/sharekiosk_backend/issues/283)).
 
 **Fixes**
 
