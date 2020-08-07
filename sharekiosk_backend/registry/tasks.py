@@ -354,7 +354,7 @@ def get_positions(
                         )
                     )
 
-                    logger.error(
+                    logger.warning(
                         f"The Registry did not provide Position information for "
                         f"{len(missing_client_ids)} Client ID / Account ID pairs for broker '{broker_id}'!",
                         extra={"missing_position_records": missing_position_records},
