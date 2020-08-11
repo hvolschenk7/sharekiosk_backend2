@@ -136,9 +136,9 @@ class BankAccount(AuditedModel, DateFramedModel):
         # and have no impact on where money is actually sent
 
         changed = (
-            self.change_tracker.has_changed("bank_name_id") or
-            self.change_tracker.has_changed("account_number") or
-            self.change_tracker.has_changed("account_holder")
+            self.change_tracker.has_changed("bank_name_id")
+            or self.change_tracker.has_changed("account_number")
+            or self.change_tracker.has_changed("account_holder")
         ) and not self._state.adding
 
         if changed:
