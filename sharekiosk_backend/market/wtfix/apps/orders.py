@@ -116,10 +116,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         asyncio.create_task(self.send(request_msg))  # Non-blocking send
 
     async def stop(self, *args, **kwargs):
-        await super().stop(*args, **kwargs)
-
         self.redis_task_queue.close()
         await self.redis_task_queue.wait_closed()  # Closing all open connections
+
+        await super().stop(*args, **kwargs)
 
 
 class OrderManagementRedisPubSubApp(RedisPubSubApp):
