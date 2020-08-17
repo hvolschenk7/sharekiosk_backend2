@@ -47,7 +47,7 @@
         const endDate = $('#id_date_max').val()
         const clientUUID = $('#id_client_uuid').val()
 
-        const res = await fetch(`/clients/api/statements/generate/${clientUUID}/${utils.convertDate(startDate)}/${utils.convertDate(endDate)}/`, {
+        const res = await fetch(`/clients/api/v2/statements/generate/${clientUUID}/${utils.convertDate(startDate)}/${utils.convertDate(endDate)}/`, {
           headers: {
             'Authorization': `Token ${token}`
           }

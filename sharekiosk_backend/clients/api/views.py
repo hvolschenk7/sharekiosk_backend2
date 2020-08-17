@@ -1,5 +1,6 @@
 import abc
 import decimal
+import logging
 from collections import defaultdict
 from decimal import Decimal
 import datetime
@@ -53,6 +54,9 @@ from sharekiosk_backend.clients.api.serializers.core import (
 from ..models import Client, CashInstruction, MarketOrder
 
 
+logger = logging.getLogger(__name__)
+
+
 class NoClientForUser(Exception):
     pass
 
@@ -75,7 +79,8 @@ class IsFICACompliantAPIViewMixin:
     def check_client_is_fica_compliant(self, request, *args, **kwargs):
         # TODO: Cater for situation where user has more than one clients assigned.
         try:
-            self.client = self.request.user.clients.first()
+            if self.client is None:
+                self.client = self.request.user.clients.first()
         except AttributeError:
             if self.request.user.is_anonymous:
                 # No clients available for this user - ok
@@ -88,6 +93,8 @@ class IsFICACompliantAPIViewMixin:
             raise ClientNotFICACompliant()
 
     def handle_exception(self, exc):
+        logger.exception(f"Error checking client for user '{self.request.user}'.")
+
         if isinstance(exc, NoClientForUser):
             # No client assigned to this user
             return JsonResultResponse(
@@ -1311,6 +1318,12 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
     order = None
 
+    def initial(self, request, *args, **kwargs):
+        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
+        self.client = self.order.account.client
+
+        super().initial(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         report_ids = self.order.execution_reports.values("id", "client_order_id")
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.order.id]
@@ -1342,8 +1355,6 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
         return super().get_context_data(**kwargs)
 
     def get(self, request, *args, **kwargs):
-        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
-
         if not request.user.has_perm("registry.view_transaction"):
             if self.client is None:
                 # Staff user is not authorised

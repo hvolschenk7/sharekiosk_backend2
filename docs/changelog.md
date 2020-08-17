@@ -3,6 +3,13 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.3.1 (UNRELEASED)
+
+**Fixes**
+
+- Fix issue that prevented client contract notes from being generated / downloaded via the ShareKiosk backend (Fixes [#291](https://github.com/pallidus-fintech/sharekiosk_backend/issues/291)).
+
+
 ## v2.3.0 (2020-08-11)
 
 **Enhancements**

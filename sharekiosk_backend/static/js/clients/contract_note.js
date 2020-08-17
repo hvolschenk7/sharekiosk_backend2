@@ -20,7 +20,7 @@
         let $buttonText = $('#generate-button-text')
         utils.showSpinnerFor($buttonText, 'right')
 
-        const res = await fetch(`/clients/api/contract_notes/generate/${id}/`, {
+        const res = await fetch(`/clients/api/v2/contract_notes/generate/${id}/`, {
           headers: {
             'Authorization': `Token ${token}`
           }
