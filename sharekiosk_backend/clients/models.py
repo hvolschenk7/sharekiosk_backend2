@@ -1504,7 +1504,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Check if attempt is being made to enable registry syncing on the first save.
             raise ValidationError(
                 _(
-                    "You are not authorized to set a client's registry syncing settings."
+                    "You are not authorized to set a client's registry syncing settings on the first save."
                 ),
                 code="not_authorised",
             )

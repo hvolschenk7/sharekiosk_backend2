@@ -87,16 +87,18 @@ class IsFICACompliantAPIViewMixin:
                 pass
 
         if self.client is None:
-            raise NoClientForUser()
+            raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
 
         if not self.client.juristic_person.fica_compliant:
-            raise ClientNotFICACompliant()
+            raise ClientNotFICACompliant(
+                f"Client '{self.client.juristic_person}' is not FICA compliant!"
+            )
 
     def handle_exception(self, exc):
-        logger.exception(f"Error checking client for user '{self.request.user}'.")
-
         if isinstance(exc, NoClientForUser):
             # No client assigned to this user
+            logger.warning(f"Permission denied: {exc}")
+
             return JsonResultResponse(
                 False,
                 _("Could not find a Client record linked to this User."),
@@ -108,6 +110,8 @@ class IsFICACompliantAPIViewMixin:
                 ],
             )
         elif isinstance(exc, ClientNotFICACompliant):
+            logger.warning(f"Permission denied: {exc}")
+
             return JsonResultResponse(
                 False,
                 _("Not allowed: Client is not FICA compliant!"),
