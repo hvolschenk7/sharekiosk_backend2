@@ -30,9 +30,9 @@ class TestFIXMessageMixin:
             fix_int_field=123,
         )
 
-        msg = model.generate_fix_message(connection.protocol.MsgType.UserNotification)
+        msg = model.generate_fix_message(connection.protocol.MsgType.Email)
 
-        assert msg.type == connection.protocol.MsgType.UserNotification
+        assert msg.type == connection.protocol.MsgType.Email
         assert str(msg[1]) == "xyz"
         assert bool(msg[2]) == True  # noqa
         assert int(msg[3]) == 123
