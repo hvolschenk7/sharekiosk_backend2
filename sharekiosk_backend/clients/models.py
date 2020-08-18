@@ -2526,7 +2526,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 pass
 
             try:
-                del fix_msg.LeavesQty  # Don't submit quantity_remainsing
+                del fix_msg.LeavesQty  # Don't submit quantity_remaining
             except TagNotFound:
                 # Does not exist - no need to delete
                 pass
