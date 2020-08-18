@@ -49,20 +49,6 @@ class TestBrokerCommissionQueryset:
 
         assert BrokerCommission.objects.get_commission_rate(100, cg.id) == comms.rate
 
-    def test_get_commission_rate_max_fee_override(self):
-        cg = ClientGroupFixtureFactory.create()
-
-        BrokerCommissionFactory.create(
-            client_group=cg, lower_limit=None, upper_limit=100, rate=0.6
-        )
-        BrokerCommissionFactory.create(
-            client_group=cg, lower_limit=101, upper_limit=None, rate=0.5
-        )
-
-        assert BrokerCommission.objects.get_commission_rate(
-            Decimal(200), cg.id
-        ) == Decimal("0.6")
-
     def test_calc_commission(self):
         cg = ClientGroupFixtureFactory.create()
         BrokerCommissionFactory.create(
@@ -106,14 +92,6 @@ class TestExchangeFeeQueryset:
         assert ExchangeFee.objects.calc_fee(Decimal(100)) == utils.round_decimal(
             Decimal("0.42")
         )
-
-    def test_calc_fee_max_fee_override(self):
-        ExchangeFeeFactory.create(lower_limit=None, upper_limit=100, rate=0.42)
-        ExchangeFeeFactory.create(lower_limit=101, upper_limit=200, rate=0.30)
-
-        assert ExchangeFee.objects.calc_fee(
-            Decimal(200)
-        ) == utils.round_decimal(Decimal("0.84"))
 
 
 class TestSTTQueryset:
