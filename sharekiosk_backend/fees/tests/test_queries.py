@@ -60,7 +60,7 @@ class TestBrokerCommissionQueryset:
         )
 
         assert BrokerCommission.objects.get_commission_rate(
-            Decimal(200), cg.id, max_fee_override=True
+            Decimal(200), cg.id
         ) == Decimal("0.6")
 
     def test_calc_commission(self):
@@ -112,7 +112,7 @@ class TestExchangeFeeQueryset:
         ExchangeFeeFactory.create(lower_limit=101, upper_limit=200, rate=0.30)
 
         assert ExchangeFee.objects.calc_fee(
-            Decimal(200), max_fee_override=True
+            Decimal(200)
         ) == utils.round_decimal(Decimal("0.84"))
 
 

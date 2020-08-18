@@ -2505,6 +2505,11 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         fix_msg.ExDestination = self.security.ex_destination
         fix_msg.SecurityType = self.security.security_type
 
+        # Set flag to re-calculate fees for each leg of order that is matched.
+        # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
+        # and https://github.com/pallidus-fintech/sharekiosk_backend/issues/288
+        fix_msg[1004] = 1024
+
         self.format_price_and_quantity(fix_msg)
 
         if fix_msg.type == connection.protocol.MsgType.NewOrderSingle:
@@ -2521,18 +2526,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 pass
 
             try:
-                del fix_msg.LeavesQty  # Don't submit quantity_remaining
+                del fix_msg.LeavesQty  # Don't submit quantity_remainsing
             except TagNotFound:
                 # Does not exist - no need to delete
                 pass
-
-            # TODO: re-enable this as part of implementing
-            #  https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
-            # fix_msg[
-            #     10041
-            # ] = (
-            #     2048
-            # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == connection.protocol.MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs
