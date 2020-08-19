@@ -1498,6 +1498,7 @@ class TestMarketOrder:
             assert fix_order.ExDestination == order.security.ex_destination
             assert fix_order.SecurityType == order.security.security_type
             assert fix_order[999] == "abc"
+            assert fix_order[1004] == 1024
 
     @pytest.mark.skip(
         "Need version 5 of the spec for Argo tag 10037 to make this work."

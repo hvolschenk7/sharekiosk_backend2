@@ -8,11 +8,11 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Enhancements**
 
 - Split Argo-specific FIX protocol tag and message type definitions from the standard FIX v4.4 definition.
+- Update fee rate calculations to not use the 'Max fill' strategy (Resolves [#288](https://github.com/pallidus-fintech/sharekiosk_backend/issues/288)).
 
 **Fixes**
 
 - Fix issue that prevented client contract notes from being generated / downloaded via the ShareKiosk backend (Fixes [#291](https://github.com/pallidus-fintech/sharekiosk_backend/issues/291)).
-
 
 ## v2.3.0 (2020-08-11)
 
