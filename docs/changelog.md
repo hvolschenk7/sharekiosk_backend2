@@ -3,7 +3,11 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.3.1 (UNRELEASED)
+## v2.4.0 (UNRELEASED)
+
+**Enhancements**
+
+- Split Argo-specific FIX protocol tag and message type definitions from the standard FIX v4.4 definition.
 
 **Fixes**
 

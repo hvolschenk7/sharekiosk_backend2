@@ -116,7 +116,8 @@ class Command(BaseCommand):
                 self._capture_exception(e)
 
             finally:
-                await self.graceful_shutdown(fix_pipeline)
+                if not fix_pipeline.stopped_event.is_set():
+                    await self.graceful_shutdown(fix_pipeline)
 
                 # Report tasks that are still running after shutdown.
                 tasks = [

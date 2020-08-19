@@ -10,6 +10,7 @@ import redis
 from django.utils import timezone
 from django.conf import settings
 from django.db import connection
+from django_currentuser.middleware import _set_current_user
 from pytest_django.lazy_django import skip_if_no_django
 from pytest_socket import socket_allow_hosts
 from selenium.webdriver.support.wait import WebDriverWait
@@ -391,7 +392,9 @@ def logged_in_user(db, client, user):
 
     client.login(username=user.username, password=get_test_password())
 
-    return user
+    yield user
+
+    _set_current_user(None)
 
 
 @pytest.fixture

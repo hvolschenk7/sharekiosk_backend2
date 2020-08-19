@@ -769,7 +769,7 @@ def process_cancellation_rejection(message_key, connection_name):
             order.status = str(message.OrdStatus)
             order.status_text = (
                 f"{message.Text}: {message.CxlRejReason} "
-                f"({argo.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
+                f"({argo.mappings.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
             )
 
             order.save()

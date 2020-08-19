@@ -19,7 +19,7 @@ class TestMessageParsing:
         # Test getting groups does not raise exceptions:
         assert msg.NoSecurityAltID
         assert msg.NoEvents
-        assert msg.DerivativeSymbolSfx
+        assert msg.DerivativeSecurityIDGroup
 
     @pytest.mark.asyncio
     async def test_parse_market_data_snapshot_full_refresh_historical(
