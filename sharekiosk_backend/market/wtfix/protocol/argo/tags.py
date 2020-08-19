@@ -4,6 +4,7 @@ from wtfix.protocol.fix._44.tags import Tag as TagFIX44
 class Tag(TagFIX44):
     """Custom Argo tags"""
 
+    ManualOrderIndicator = 1028
     MatchAlgorithm = 1142
     EventTime = 1145
     UnitOfMeasureQty = 1147
@@ -40,11 +41,16 @@ class Tag(TagFIX44):
     HistMDType = 9960
     IsLast = 9961
 
+    OrderHistoryTag = 10037
+    OrderUserData = 10038
+    OrderFlags = 10041
+    HRSendTime = 10043
     Denominator = 10046
     MaturityLabel = 10066
     NewsChannel = 10080
     NewsHeadline = 10081
     RestrictedShares = 10126
+    DirectorTrade = 10150
     IPOprice = 10192
     Remark = 10196
     ReferencePrice = 10197
@@ -57,6 +63,7 @@ class Tag(TagFIX44):
     HighLimitPrice = 10213
     LowLimitPrice = 10214
     CallAuctionStateCode = 10219
+    ClientAppVersion = 10222
     RoundLot = 10561
 
     InstrumentExpired = 16458

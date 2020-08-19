@@ -2508,7 +2508,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         # Set flag to re-calculate fees for each leg of order that is matched.
         # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
         # and https://github.com/pallidus-fintech/sharekiosk_backend/issues/288
-        fix_msg[1004] = 1024
+        fix_msg.OrderFlags = 1024
 
         self.format_price_and_quantity(fix_msg)
 
