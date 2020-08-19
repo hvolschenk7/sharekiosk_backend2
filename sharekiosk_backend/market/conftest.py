@@ -130,8 +130,8 @@ def d_msg():
         ],
     )
 
-    security_definition_message.DerivativeSymbolSfx = Group(
-        (connection.protocol.Tag.DerivativeSymbolSfx, 1),
+    security_definition_message.DerivativeSecurityIDGroup = Group(
+        (connection.protocol.Tag.DerivativeSecurityIDGroup, 1),
         (connection.protocol.Tag.DerivativeSecurityIDSource, 4),
         (connection.protocol.Tag.DerivativeSecurityID, "ZAE400000"),
         template=[
