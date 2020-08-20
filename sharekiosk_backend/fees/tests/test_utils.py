@@ -156,8 +156,6 @@ def test_calc_fee_estimate_all_permutations_according_to_official_fee_tables(
 # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/169
 def test_calc_fee_estimate_ignores_cents(fee_fixtures):
 
-    assert utils.calc_fee_estimate(
-        757_576, 0.66, MarketOrder.SIDE_CHOICES.buy, "1"
-    )["total_trade_value"] == core_utils.round_decimal(
-        Decimal(507_912.66), rounding=ROUND_HALF_UP
-    )
+    assert utils.calc_fee_estimate(757_576, 0.66, MarketOrder.SIDE_CHOICES.buy, "1")[
+        "total_trade_value"
+    ] == core_utils.round_decimal(Decimal(507_912.66), rounding=ROUND_HALF_UP)

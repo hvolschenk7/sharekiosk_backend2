@@ -1,14 +1,10 @@
 from decimal import Decimal
 
-from django.conf import settings
-
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import FIXOrderBase
 
 
-def calc_fee_estimate(
-    quantity, price, side, client_group_id
-):
+def calc_fee_estimate(quantity, price, side, client_group_id):
     """
     Provide an estimate of the fees that would apply for the given input parameters
 
@@ -31,9 +27,7 @@ def calc_fee_estimate(
         BrokerCommission.objects.calc_commission(trade_value, client_group_id)
     )
 
-    exchange_fees = utils.round_decimal(
-        ExchangeFee.objects.calc_fee(trade_value)
-    )
+    exchange_fees = utils.round_decimal(ExchangeFee.objects.calc_fee(trade_value))
 
     stt = (
         utils.round_decimal(STT.objects.calc_stt(trade_value))

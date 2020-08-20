@@ -1,21 +1,15 @@
 from decimal import Decimal, ROUND_DOWN
 
-from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
-from django.db.models import Q, Max
+from django.db.models import Q
 from django.utils import timezone
 
 from sharekiosk_backend.core import utils
 
 
 class BrokerCommissionQueryset(models.QuerySet):
-    def get_commission_rate(
-        self,
-        trade_value,
-        client_group_id,
-        broker_id=None
-    ):
+    def get_commission_rate(self, trade_value, client_group_id, broker_id=None):
         today = timezone.now().date()
 
         try:
@@ -34,16 +28,11 @@ class BrokerCommissionQueryset(models.QuerySet):
             )
 
     def calc_commission(
-        self,
-        trade_value: Decimal,
-        client_group_id,
-        broker_id=None,
+        self, trade_value: Decimal, client_group_id, broker_id=None,
     ):
         lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
         rate = self.get_commission_rate(
-            lookup_value,
-            broker_id=broker_id,
-            client_group_id=client_group_id,
+            lookup_value, broker_id=broker_id, client_group_id=client_group_id,
         )
         return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
