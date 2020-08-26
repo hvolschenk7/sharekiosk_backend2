@@ -904,7 +904,12 @@ def sync_registry_client_record(
             with transaction.atomic():
                 # Obtain a fresh lock on the client.
                 client = Client.objects.select_for_update().get(id=client.id)
-                client.registry_sync_time = timezone.now()
+
+                if do_create or not (do_create and client.registry_sync_time):
+                    # Only update registry sync time if a new client record has been synced successfully,
+                    # or a previously synced client was updated successfully.
+                    client.registry_sync_time = timezone.now()
+
                 client.client_id = new_client_id
 
                 # Update registry approval status.
