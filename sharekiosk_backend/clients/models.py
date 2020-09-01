@@ -409,16 +409,12 @@ class Contact(AuditedModel, DateFramedModel):
 
     change_tracker = AuditedModelFieldTracker()
 
-    def get_first_name(self):
-        first_name = self.first_name.strip()
-        return re.sub(r'^Estate Late[:]?', '', first_name, flags=re.IGNORECASE)
-
     def get_full_name(self):
         """
         Return the first_name, middle name (if available), and last_name, with a space in between.
         """
         if self.first_name and self.last_name:
-            names = f"{self.get_first_name()} {self.middle_name or ''}".strip()
+            names = f"{self.first_name} {self.middle_name or ''}".strip()
             return f"{names} {self.last_name}".strip()
         else:
             return self.get_short_name()
@@ -426,7 +422,7 @@ class Contact(AuditedModel, DateFramedModel):
     def get_short_name(self):
         """Return the short name for the client."""
         if self.first_name:
-            return self.get_first_name()
+            return f"{self.first_name}".strip()
         else:
             return JuristicPersonModel.DEFAULT_NAME
 
@@ -751,10 +747,18 @@ class Individual(JuristicPersonModel):
         return prefix
 
     def get_short_name(self):
-        return f"{self.name_prefix}{self.contact.get_short_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_short_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def get_full_name(self):
-        return f"{self.name_prefix}{self.contact.get_full_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_full_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def _check_identifier(self):
         """ Check South African ID numbers """
