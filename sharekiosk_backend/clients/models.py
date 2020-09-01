@@ -409,12 +409,16 @@ class Contact(AuditedModel, DateFramedModel):
 
     change_tracker = AuditedModelFieldTracker()
 
+    def get_first_name(self):
+        first_name = self.first_name.strip()
+        return re.sub(r'^Estate Late[:]?', '', first_name, flags=re.IGNORECASE)
+
     def get_full_name(self):
         """
         Return the first_name, middle name (if available), and last_name, with a space in between.
         """
         if self.first_name and self.last_name:
-            names = f"{self.first_name} {self.middle_name or ''}".strip()
+            names = f"{self.get_first_name()} {self.middle_name or ''}".strip()
             return f"{names} {self.last_name}".strip()
         else:
             return self.get_short_name()
@@ -422,7 +426,7 @@ class Contact(AuditedModel, DateFramedModel):
     def get_short_name(self):
         """Return the short name for the client."""
         if self.first_name:
-            return f"{self.first_name}".strip()
+            return self.get_first_name()
         else:
             return JuristicPersonModel.DEFAULT_NAME
 
