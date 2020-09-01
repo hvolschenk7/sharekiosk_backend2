@@ -9,6 +9,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Split Argo-specific FIX protocol tag and message type definitions from the standard FIX v4.4 definition.
 - Update fee rate calculations to not use the 'Max fill' strategy (Resolves [#288](https://github.com/pallidus-fintech/sharekiosk_backend/issues/288)).
+- Prevent statement generation for FICA non-compliant users (Resolves [#292](https://github.com/pallidus-fintech/sharekiosk_backend/issues/292)).
 
 **Fixes**
 
