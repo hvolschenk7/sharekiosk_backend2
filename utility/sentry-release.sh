@@ -7,11 +7,11 @@ curl https://sentry.io/api/0/organizations/pallidus/releases/ \
   -H 'Content-Type: application/json' \
   -d '
   {
-    "version": "v2.3.0",
+    "version": "v2.4.0",
     "refs": [{
         "repository":"pallidus-fintech/sharekiosk_backend",
-        "commit":"3cd68c63665bef3b241e5595780593bead183e72",
-        "previousCommit":"723fc1249fb840e8e0d6e0736ad503d5c7ec9aa0"
+        "commit":"1bbdf11b3f2ea8ee1cd7d8d054cd0b2d98f1d903",
+        "previousCommit":"3cd68c63665bef3b241e5595780593bead183e72"
     }],
     "projects":["sharekiosk_backend"]
 }
