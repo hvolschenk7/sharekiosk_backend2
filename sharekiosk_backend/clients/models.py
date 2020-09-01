@@ -747,10 +747,18 @@ class Individual(JuristicPersonModel):
         return prefix
 
     def get_short_name(self):
-        return f"{self.name_prefix}{self.contact.get_short_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_short_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def get_full_name(self):
-        return f"{self.name_prefix}{self.contact.get_full_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_full_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def _check_identifier(self):
         """ Check South African ID numbers """

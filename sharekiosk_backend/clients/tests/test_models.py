@@ -561,6 +561,18 @@ class TestIndividualModel:
         assert individual.is_deceased is True
         assert individual.name_prefix.lower().startswith("estate late")
 
+    def test_remove_duplicate_deceased_prefix(self):
+        contact = Contact(first_name="Estate Late John", last_name="Doe")
+        individual = Individual(contact=contact)
+
+        assert individual.is_deceased is False
+        assert individual.get_full_name() == 'John Doe'
+
+        individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
+
+        assert individual.is_deceased is True
+        assert individual.get_full_name() == 'Estate Late: John Doe'
+
     def test_prefix_insolvent(self):
         individual = IndividualFactory.build()
         assert individual.is_insolvent is False
