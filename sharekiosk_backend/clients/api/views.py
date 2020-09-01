@@ -1060,11 +1060,19 @@ client_orders_good_till_date_choices_view_v2 = (
 )
 
 
-class StatementAPIViewV2(APIView, ContextMixin):
+class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        if "uuid" in kwargs:
+            self.client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        else:
+            self.client = self.request.user.clients.get()
+
+        super().initial(request, *args, **kwargs)
 
     def _get_positions_summary(self, positions, start_date, end_date):
         securities_summary = {}
@@ -1247,28 +1255,23 @@ class StatementAPIViewV2(APIView, ContextMixin):
         end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
         end_date = timezone.make_aware(end_date)
 
-        if "uuid" in kwargs:
-            client = get_object_or_404(Client, uuid=kwargs["uuid"])
-        else:
-            client = self.request.user.clients.get()
+        opening_balance = self.client.account.get_balance_at_date(start_date)
+        closing_balance = self.client.account.get_balance_at_date(end_date)
 
-        opening_balance = client.account.get_balance_at_date(start_date)
-        closing_balance = client.account.get_balance_at_date(end_date)
-
-        positions = Position.objects.filter(account_id=client.account_id)
+        positions = Position.objects.filter(account_id=self.client.account_id)
 
         holdings_summary = self._get_positions_summary(positions, start_date, end_date)
 
         transaction_with_balances = self._get_transactions_with_balances(
-            client.account_id, start_date, end_date, opening_balance=opening_balance
+            self.client.account_id, start_date, end_date, opening_balance=opening_balance
         )
 
         security_transactions = self._get_security_transactions(
-            client.account_id, positions, start_date, end_date
+            self.client.account_id, positions, start_date, end_date
         )
 
         self.extra_context = {
-            "object": client,
+            "object": self.client,
             "start_date": start_date,
             "end_date": end_date,
             "opening_balance": opening_balance,
