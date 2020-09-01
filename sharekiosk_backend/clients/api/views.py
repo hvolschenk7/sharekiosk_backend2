@@ -1,5 +1,6 @@
 import abc
 import decimal
+import logging
 from collections import defaultdict
 from decimal import Decimal
 import datetime
@@ -53,6 +54,9 @@ from sharekiosk_backend.clients.api.serializers.core import (
 from ..models import Client, CashInstruction, MarketOrder
 
 
+logger = logging.getLogger(__name__)
+
+
 class NoClientForUser(Exception):
     pass
 
@@ -75,21 +79,26 @@ class IsFICACompliantAPIViewMixin:
     def check_client_is_fica_compliant(self, request, *args, **kwargs):
         # TODO: Cater for situation where user has more than one clients assigned.
         try:
-            self.client = self.request.user.clients.first()
+            if self.client is None:
+                self.client = self.request.user.clients.first()
         except AttributeError:
             if self.request.user.is_anonymous:
                 # No clients available for this user - ok
                 pass
 
         if self.client is None:
-            raise NoClientForUser()
+            raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
 
         if not self.client.juristic_person.fica_compliant:
-            raise ClientNotFICACompliant()
+            raise ClientNotFICACompliant(
+                f"Client '{self.client.juristic_person}' is not FICA compliant!"
+            )
 
     def handle_exception(self, exc):
         if isinstance(exc, NoClientForUser):
             # No client assigned to this user
+            logger.warning(f"Permission denied: {exc}")
+
             return JsonResultResponse(
                 False,
                 _("Could not find a Client record linked to this User."),
@@ -101,6 +110,8 @@ class IsFICACompliantAPIViewMixin:
                 ],
             )
         elif isinstance(exc, ClientNotFICACompliant):
+            logger.warning(f"Permission denied: {exc}")
+
             return JsonResultResponse(
                 False,
                 _("Not allowed: Client is not FICA compliant!"),
@@ -1049,11 +1060,19 @@ client_orders_good_till_date_choices_view_v2 = (
 )
 
 
-class StatementAPIViewV2(APIView, ContextMixin):
+class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        if "uuid" in kwargs:
+            self.client = get_object_or_404(Client, uuid=kwargs["uuid"])
+        else:
+            self.client = self.request.user.clients.get()
+
+        super().initial(request, *args, **kwargs)
 
     def _get_positions_summary(self, positions, start_date, end_date):
         securities_summary = {}
@@ -1236,28 +1255,23 @@ class StatementAPIViewV2(APIView, ContextMixin):
         end_date = end_date.replace(hour=23, minute=59, second=59, microsecond=999999)
         end_date = timezone.make_aware(end_date)
 
-        if "uuid" in kwargs:
-            client = get_object_or_404(Client, uuid=kwargs["uuid"])
-        else:
-            client = self.request.user.clients.get()
+        opening_balance = self.client.account.get_balance_at_date(start_date)
+        closing_balance = self.client.account.get_balance_at_date(end_date)
 
-        opening_balance = client.account.get_balance_at_date(start_date)
-        closing_balance = client.account.get_balance_at_date(end_date)
-
-        positions = Position.objects.filter(account_id=client.account_id)
+        positions = Position.objects.filter(account_id=self.client.account_id)
 
         holdings_summary = self._get_positions_summary(positions, start_date, end_date)
 
         transaction_with_balances = self._get_transactions_with_balances(
-            client.account_id, start_date, end_date, opening_balance=opening_balance
+            self.client.account_id, start_date, end_date, opening_balance=opening_balance
         )
 
         security_transactions = self._get_security_transactions(
-            client.account_id, positions, start_date, end_date
+            self.client.account_id, positions, start_date, end_date
         )
 
         self.extra_context = {
-            "object": client,
+            "object": self.client,
             "start_date": start_date,
             "end_date": end_date,
             "opening_balance": opening_balance,
@@ -1311,6 +1325,12 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
     order = None
 
+    def initial(self, request, *args, **kwargs):
+        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
+        self.client = self.order.account.client
+
+        super().initial(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         report_ids = self.order.execution_reports.values("id", "client_order_id")
         fee_breakdown = Fee.get_aggregate_fees(report_ids)[self.order.id]
@@ -1342,8 +1362,6 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
         return super().get_context_data(**kwargs)
 
     def get(self, request, *args, **kwargs):
-        self.order = get_object_or_404(MarketOrder, id=kwargs["order_id"])
-
         if not request.user.has_perm("registry.view_transaction"):
             if self.client is None:
                 # Staff user is not authorised

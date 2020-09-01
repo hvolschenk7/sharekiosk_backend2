@@ -747,10 +747,18 @@ class Individual(JuristicPersonModel):
         return prefix
 
     def get_short_name(self):
-        return f"{self.name_prefix}{self.contact.get_short_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_short_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def get_full_name(self):
-        return f"{self.name_prefix}{self.contact.get_full_name()}"
+        safe_name = re.sub(
+            r"^estate late[:]?", "", self.contact.get_full_name(), flags=re.IGNORECASE,
+        ).strip()
+
+        return f"{self.name_prefix}{safe_name}"
 
     def _check_identifier(self):
         """ Check South African ID numbers """
@@ -1504,7 +1512,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Check if attempt is being made to enable registry syncing on the first save.
             raise ValidationError(
                 _(
-                    "You are not authorized to set a client's registry syncing settings."
+                    "You are not authorized to set a client's registry syncing settings on the first save."
                 ),
                 code="not_authorised",
             )
@@ -2505,6 +2513,11 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         fix_msg.ExDestination = self.security.ex_destination
         fix_msg.SecurityType = self.security.security_type
 
+        # Set flag to re-calculate fees for each leg of order that is matched.
+        # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
+        # and https://github.com/pallidus-fintech/sharekiosk_backend/issues/288
+        fix_msg.OrderFlags = 1024
+
         self.format_price_and_quantity(fix_msg)
 
         if fix_msg.type == connection.protocol.MsgType.NewOrderSingle:
@@ -2525,14 +2538,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             except TagNotFound:
                 # Does not exist - no need to delete
                 pass
-
-            # TODO: re-enable this as part of implementing
-            #  https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
-            # fix_msg[
-            #     10041
-            # ] = (
-            #     2048
-            # )  # Set flag to re-calculate fees for each leg of order that is matched.
 
         elif fix_msg.type == connection.protocol.MsgType.OrderCancelRequest:
             # According to the FIX specification, cancellation requests should have their own, separate, IDs

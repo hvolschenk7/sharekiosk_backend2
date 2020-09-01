@@ -86,12 +86,12 @@ urlpatterns = [
         name="orders_good_till_date_choices_api_v2",
     ),
     path(
-        "api/statements/generate/<uuid:uuid>/<str:start>/<str:end>/",
+        "api/v2/statements/generate/<uuid:uuid>/<str:start>/<str:end>/",
         api_views.statement_view_v2,
         name="generate_statement",
     ),
     path(
-        "api/contract_notes/generate/<str:order_id>/",
+        "api/v2/contract_notes/generate/<str:order_id>/",
         api_views.contract_note_view_v2,
         name="contract_note_view",
     ),

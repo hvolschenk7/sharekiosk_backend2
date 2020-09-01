@@ -22,7 +22,7 @@ class ArgoAuthenticationApp(AuthenticationApp):
         )
 
         # Add custom Argo tag(s)
-        logon_msg[10222] = "344"
+        logon_msg.ClientAppVersion = "344"
 
         self.reset_seq_nums = not self.pipeline.apps[ClientSessionApp.name].is_resumed
         if self.reset_seq_nums:

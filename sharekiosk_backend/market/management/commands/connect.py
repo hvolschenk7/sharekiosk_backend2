@@ -37,7 +37,11 @@ class Command(BaseCommand):
             help=f"reset sequence numbers and start a new session",
         )
 
-    async def graceful_shutdown(self, pipeline, sig_name=None):
+    async def graceful_shutdown(self, pipeline, sig_name=None, error=None):
+        if pipeline.stopping_event.is_set():
+            # Nothing to do
+            return
+
         if self._shutting_down.is_set():
             # Only try to shut down once
             logger.warning(
@@ -52,9 +56,10 @@ class Command(BaseCommand):
         else:
             logger.info(f"Initiating graceful shutdown...")
 
-        await pipeline.stop()
+        await pipeline.stop(error=error)
 
     def _capture_exception(self, e):
+        logger.exception(e)
         try:
             from sentry_sdk import capture_exception
 
@@ -70,7 +75,7 @@ class Command(BaseCommand):
     async def run_pipeline(self, **options):
 
         connection = options["connection"]
-        exit_code = os.EX_UNAVAILABLE
+        exit_code = os.EX_OK
 
         with connection_manager(connection) as conn:
             fix_pipeline = BasePipeline(
@@ -92,32 +97,21 @@ class Command(BaseCommand):
                 await fix_pipeline.start()
 
             except ImproperlyConfigured as e:
-                logger.error(e)
                 self._capture_exception(e)
-
                 # User needs to fix config issue before restart is attempted. Set os.EX_OK so that system process
                 # monitors like Supervisor do not attempt a restart immediately.
-                exit_code = os.EX_OK
+                await self.graceful_shutdown(fix_pipeline, error=e)
 
             except KeyboardInterrupt:
                 logger.info("Received keyboard interrupt!")
-                exit_code = os.EX_OK
-
-            except asyncio.exceptions.TimeoutError as e:
-                logger.error(e)
-                self._capture_exception(e)
-
-            except asyncio.exceptions.CancelledError as e:
-                logger.error(f"Cancelled: connection terminated abnormally! ({e})")
-                self._capture_exception(e)
-
-            except Exception as e:
-                logger.exception(e)
-                self._capture_exception(e)
-
-            finally:
                 await self.graceful_shutdown(fix_pipeline)
 
+            except Exception as e:
+                self._capture_exception(e)
+                await self.graceful_shutdown(fix_pipeline, error=e)
+                exit_code = os.EX_UNAVAILABLE  # Abnormal termination
+
+            finally:
                 # Report tasks that are still running after shutdown.
                 tasks = [
                     task
