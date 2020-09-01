@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - Fix issue that prevented client contract notes from being generated / downloaded via the ShareKiosk backend (Fixes [#291](https://github.com/pallidus-fintech/sharekiosk_backend/issues/291)).
 - Don't set `Client.registry_sync_time` if the initial sync to the registry fails (Fixes [#295](https://github.com/pallidus-fintech/sharekiosk_backend/issues/295)).
+- Remove duplicate 'estate late' prefixes from client names (Resolves [#290](https://github.com/pallidus-fintech/sharekiosk_backend/issues/290)).
 
 ## v2.3.0 (2020-08-11)
 
