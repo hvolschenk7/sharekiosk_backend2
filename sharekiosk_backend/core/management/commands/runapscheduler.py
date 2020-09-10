@@ -111,8 +111,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             sync_pending_clients_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="6-17", minute="*/30"
-            ),  # Every 30 minutes on weekdays between 6am and 5:59 pm
+                day_of_week="mon-fri", hour="7-16", minute="*/30"
+            ),  # Every 30 minutes on weekdays between 7am and 4:30 pm
             id="sync_pending_clients_job",
             max_instances=1,
             replace_existing=True,

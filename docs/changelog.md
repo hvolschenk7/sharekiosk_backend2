@@ -9,6 +9,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 - `get_positions`: default to using `value` for `average_price` if the average price is not included in the response
   that is received from the registry (Fixes [#297](https://github.com/pallidus-fintech/sharekiosk_backend/issues/297)).
+- Align with the registry's new schedule of only allowing write operations (e.g. Client syncs) on weekdays between 7am
+  and around 4:55pm.
 
 
 ## v2.4.0 (2020-09-01)

@@ -566,12 +566,12 @@ class TestIndividualModel:
         individual = Individual(contact=contact)
 
         assert individual.is_deceased is False
-        assert individual.get_full_name() == 'John Doe'
+        assert individual.get_full_name() == "John Doe"
 
         individual.date_of_death = datetime.strftime(timezone.now(), "%Y-%m-%d")
 
         assert individual.is_deceased is True
-        assert individual.get_full_name() == 'Estate Late: John Doe'
+        assert individual.get_full_name() == "Estate Late: John Doe"
 
     def test_prefix_insolvent(self):
         individual = IndividualFactory.build()

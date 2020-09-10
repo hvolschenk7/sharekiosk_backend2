@@ -797,7 +797,11 @@ def _get_pending_client_id(
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
+@dramatiq.actor(
+    retry_when=core_utils.is_registry_available,
+    max_backoff=1_800_000,
+    time_limit=300_000,
+)
 def sync_registry_client_record(
     id_: int,
     broker_registry_id: str,
@@ -933,7 +937,11 @@ def sync_registry_client_record(
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
-@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=300_000)
+@dramatiq.actor(
+    retry_when=core_utils.is_registry_available,
+    max_backoff=1_800_000,
+    time_limit=300_000,
+)
 def sync_pending_clients(
     *, broker_ids: List[str] = None, account_ids: List[str] = None
 ) -> int:
