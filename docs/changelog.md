@@ -3,13 +3,23 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.4.1 (UNRELEASED)
+
+**Fixes**
+
+- `get_positions`: default to using `value` for `average_price` if the average price is not included in the response
+  that is received from the registry (Fixes [#297](https://github.com/pallidus-fintech/sharekiosk_backend/issues/297)).
+- Align with the registry's new schedule of only allowing write operations (e.g. Client syncs) on weekdays between 7am
+  and around 4:55pm.
+
+
 ## v2.4.0 (2020-09-01)
 
 **Enhancements**
 
 - Split Argo-specific FIX protocol tag and message type definitions from the standard FIX v4.4 definition.
-- Update fee rate calculations to not use the 'Max fill' strategy (Resolves [#288](https://github.com/pallidus-fintech/sharekiosk_backend/issues/288)).
-- Prevent statement generation for FICA non-compliant users (Resolves [#292](https://github.com/pallidus-fintech/sharekiosk_backend/issues/292)).
+- Lock cash when placing a trade based on the actual fee tables instead of at the maximum fee scale (Resolves [#288](https://github.com/pallidus-fintech/sharekiosk_backend/issues/288)).
+- Prevent statement generation if client is not FICA compliant (Resolves [#292](https://github.com/pallidus-fintech/sharekiosk_backend/issues/292)).
 
 **Fixes**
 

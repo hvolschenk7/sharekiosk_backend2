@@ -180,6 +180,25 @@ def is_market_open(retries_so_far, exception):
     return delay_to_market_hours() == 0
 
 
+def is_registry_available(retries_so_far, exception):
+    """
+    Checks if the registry system is available and ready to accept PUT / PATCH requests. The schedule is currently
+    from 7am to 5pm on weekdays.
+
+    :return: True if the registry is scheduled to be available right now.
+    """
+
+    # Market hours are currently from 9am to 4pm. So we need to offset this for the registry to be available
+    # two hours earlier and one hour later. We offset the market close by 5 minutes less, to provide a margin of safety,
+    # so that the system does not try to interact with the registry after 16:55
+    return (
+        delay_to_market_hours(
+            market_open_offset=-7_200_000, market_close_offset=3_300_001
+        )
+        == 0
+    )
+
+
 def find_earliest_trading_date(date_, closing_time):
     """
     Find the earliest available trading opportunity (i.e. when market is expected to be open, accounting for

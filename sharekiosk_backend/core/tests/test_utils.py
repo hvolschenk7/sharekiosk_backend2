@@ -228,6 +228,42 @@ def test_delay_to_market_hours_too_late():
         )  # Market open on the next day
 
 
+def test_is_registry_available_returns_false_prior_to_7am():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.localtime.return_value = datetime(
+            2018, 10, 18, 6, 59, 59, 0
+        )  # Just before 7am on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        assert not utils.is_registry_available(0, None)
+
+
+def test_is_registry_available_returns_true_between_7am_and_4_55pm():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.localtime.return_value = datetime(
+            2018, 10, 18, 7, 0, 0, 0
+        )  # 7am on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        assert utils.is_registry_available(0, None)
+
+        mock_date.localtime.return_value = datetime(
+            2018, 10, 18, 16, 55, 0, 0
+        )  # 4:55pm on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        assert utils.is_registry_available(0, None)
+
+
+def test_is_registry_available_returns_false_after_4_55pm():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.localtime.return_value = datetime(
+            2018, 10, 18, 16, 55, 1, 0
+        )  # After 4:55pm on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        assert not utils.is_registry_available(0, None)
+
+
 def test_get_foreign_fields():
     instance = IndividualClientFactory.create()
     foreign_fields = utils.get_foreign_fields(instance)

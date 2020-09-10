@@ -1263,7 +1263,10 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
         holdings_summary = self._get_positions_summary(positions, start_date, end_date)
 
         transaction_with_balances = self._get_transactions_with_balances(
-            self.client.account_id, start_date, end_date, opening_balance=opening_balance
+            self.client.account_id,
+            start_date,
+            end_date,
+            opening_balance=opening_balance,
         )
 
         security_transactions = self._get_security_transactions(
