@@ -3,6 +3,14 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.4.1 (UNRELEASED)
+
+**Fixes**
+
+- `get_positions`: default to using `value` for `average_price` if the average price is not included in the response
+  that is received from the registry (Fixes [#297](https://github.com/pallidus-fintech/sharekiosk_backend/issues/297)).
+
+
 ## v2.4.0 (2020-09-01)
 
 **Enhancements**

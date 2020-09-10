@@ -145,6 +145,11 @@ class PositionSerializer4AX(
         for check_key in (key for key in ret.keys() if key in decimal_keys):
             ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=0)
 
+        if "average_price" not in ret and ret["value"] == 0:
+            # Can probably use `0` as a safe default here.
+            # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/297
+            ret["average_price"] = 0
+
         return super()._to_internal_value_pre(ret)
 
     def validate(self, attrs):
