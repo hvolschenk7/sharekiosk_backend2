@@ -11,6 +11,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   that is received from the registry (Fixes [#297](https://github.com/pallidus-fintech/sharekiosk_backend/issues/297)).
 - Align with the registry's new schedule of only allowing write operations (e.g. Client syncs) on weekdays between 7am
   and around 4:55pm.
+- Fix calculation of 12-month total deposit and withdrawal amounts on dashboard (Fixes [#298](https://github.com/pallidus-fintech/sharekiosk_backend/issues/298)).
 
 
 ## v2.4.0 (2020-09-01)
