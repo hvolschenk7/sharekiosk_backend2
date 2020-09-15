@@ -18,6 +18,8 @@ TEXT_SEND_TIMEOUT = 30_000  # 30 seconds
 # Give up after 63.75 minutes. Timeout after 30 seconds.
 @dramatiq.actor(max_retries=8, time_limit=TEXT_SEND_TIMEOUT)
 def send_text_message(client_id, message):
+    logger.warning("SMS features disabled - skipping message sending...")
+    return {}
 
     if not settings.CLICKATELL_API_KEY:
         logger.warning(
