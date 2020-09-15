@@ -675,10 +675,14 @@ eff_commission_view = EffectiveCommissionView.as_view()
 
 
 class CashMovementView(SimpleTotalsView, abc.ABC):
+    @abc.abstractmethod
+    def get_transaction_type_filter(self):
+        pass
+
     def _get_cash_movement_for_period(self, start_date, end_date):
-        return Transaction.objects.filter(date__range=(start_date, end_date)).aggregate(
-            Sum("quantity")
-        )["quantity__sum"] or Decimal(0.00)
+        return Transaction.objects.filter(
+            date__range=(start_date, end_date), type=self.get_transaction_type_filter()
+        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
     def get_data(self, **kwargs):
         # TODO: Optimize: this query will be painfully slow as it has to read each database entry sequentially.
@@ -706,8 +710,8 @@ class DepositsView(CashMovementView):
 
     permission_required = "brokers.view_broker"
 
-    def get_description_filter(self):
-        return "Cash Deposit"
+    def get_transaction_type_filter(self):
+        return Transaction.TYPE_CHOICES.deposit
 
 
 deposits_view = DepositsView.as_view()
@@ -717,8 +721,8 @@ class WithdrawalsView(CashMovementView):
 
     permission_required = "brokers.view_broker"
 
-    def get_description_filter(self):
-        return "Cash Withdrawal"
+    def get_transaction_type_filter(self):
+        return Transaction.TYPE_CHOICES.withdrawal
 
 
 withdrawals_view = WithdrawalsView.as_view()

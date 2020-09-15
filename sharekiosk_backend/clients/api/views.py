@@ -38,7 +38,12 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
-from sharekiosk_backend.market.models import MarketData, MarketDataEntry, Security
+from sharekiosk_backend.market.models import (
+    MarketData,
+    MarketDataEntry,
+    Security,
+    SecurityTradingStatus,
+)
 from sharekiosk_backend.market.models_import_conflicts import ExecutionReport, Fee
 from sharekiosk_backend.registry.models import Transaction, Position
 
@@ -673,28 +678,43 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
         else:
             cash = Decimal(0.00)
 
-        for positions in self.client.positions.order_by("symbol"):
+        for position in self.client.positions.order_by("symbol"):
+            try:
+                status = SecurityTradingStatus.objects.values_list(
+                    "status", flat=True
+                ).get(security_id=position.security_id)
+
+                if status == SecurityTradingStatus.TRADING_STATUS.de_listed:
+                    # Don't show de-listed securities in Client portfolios
+                    if position.balance > 0:
+                        logger.error(
+                            f"Client {self.client} has a non-zero portfolio balance for de-listed "
+                            f"security {position.symbol}!"
+                        )
+                    continue
+            except SecurityTradingStatus.DoesNotExist:
+                # No status defined for this security - skip de-listed check
+                pass
             try:
                 previous_close = (
                     MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=positions.security_id,
+                        security_id=position.security_id,
                         entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
                     )
                     / 100
                 )
-                current_value = positions.balance * previous_close
+                current_value = position.balance * previous_close
             except MarketDataEntry.DoesNotExist:
                 previous_close = Decimal(0.00)
                 current_value = Decimal(0.00)
 
             vwap = (
-                ExecutionReport.vwap(positions.security_id, self.client.account_id)
-                / 100
+                ExecutionReport.vwap(position.security_id, self.client.account_id) / 100
             )  # Convert to Rands
 
-            total_quantity += positions.balance
+            total_quantity += position.balance
 
-            cost_value = positions.balance * vwap
+            cost_value = position.balance * vwap
 
             gain = current_value - cost_value
             total_gain += gain
@@ -704,10 +724,10 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
             if cost_value > Decimal(0.00):
                 gain_perc = gain / cost_value * 100
 
-            portfolio[positions.symbol] = {
-                "id": positions.security_id,
-                "quantity": positions.balance,
-                "available_for_sale": positions.broker_available,
+            portfolio[position.symbol] = {
+                "id": position.security_id,
+                "quantity": position.balance,
+                "available_for_sale": position.broker_available,
                 "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
                 "current": utils.round_decimal(previous_close),
