@@ -2,7 +2,7 @@ from dal import autocomplete
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Q
 
-from sharekiosk_backend.market.models import Security
+from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 
 
 class SecurityAutoCompleteView(
@@ -33,7 +33,9 @@ class SecurityAutoCompleteView(
         ]
 
     def get_queryset(self):
-        qs = Security.objects.all()
+        qs = Security.objects.all().exclude(
+            trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
+        )
         if self.q:
             query = Q(symbol__icontains=self.q) | Q(security_desc__icontains=self.q)
             qs = Security.objects.filter(query)

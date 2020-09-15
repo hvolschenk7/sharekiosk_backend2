@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 from django_currentuser.middleware import get_current_authenticated_user
 
-from sharekiosk_backend.market.models import Security
+from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 from ..core.forms import NestedModelForm
 from .models import (
     Client,
@@ -594,7 +594,9 @@ class MarketOrderForm(ModelForm):
     )
 
     security = ModelChoiceField(
-        queryset=Security.objects.all(),
+        queryset=Security.objects.all().exclude(
+            trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
+        ),
         widget=autocomplete.ModelSelect2(
             attrs={"data-placeholder": _("Security name or symbol")}
         ),
