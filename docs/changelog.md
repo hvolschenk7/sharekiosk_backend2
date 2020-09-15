@@ -3,7 +3,11 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.4.1 (UNRELEASED)
+## v2.5.0 (UNRELEASED)
+
+**Enhancements**
+
+- Add support for de-listed securities.
 
 **Fixes**
 

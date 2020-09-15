@@ -298,6 +298,9 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
     """
 
     TRADING_STATUS = Choices(
+        # The exchange does not currently indicate if a security has been de-listed, so we add a custom 'de_listed'
+        # status to mark de-listed securities and retain the full trading history for such securities.
+        (-1, "de_listed", "De-listed"),
         (20, "unknown", _("Unknown or Invalid")),
         (21, "pre_open", _("Pre-Open")),
         (23, "fast_market", _("Fast Market")),

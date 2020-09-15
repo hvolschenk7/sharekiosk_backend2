@@ -35,7 +35,9 @@ class SecurityListAPIViewV2(ListAPIView):
     model = Security
     serializer_class = SecuritySerializerV2
 
-    queryset = Security.objects.all()
+    queryset = Security.objects.all().exclude(
+        trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
+    )
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset()).order_by("security_desc")
@@ -226,7 +228,9 @@ class MarketStatusAPIViewV2(APIView):
     renderer_classes = (JSONRenderer,)
 
     def get(self, request, *args, **kwargs):
-        all_statuses = SecurityTradingStatus.objects.all()
+        all_statuses = SecurityTradingStatus.objects.all().exclude(
+            status=SecurityTradingStatus.TRADING_STATUS.de_listed
+        )
 
         if len(all_statuses) == 0:
             return JsonResultResponse(
