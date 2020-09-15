@@ -7,7 +7,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 **Enhancements**
 
-- Add support for de-listed securities.
+- Add support for de-listed securities: don't include in market data status checks and exclude from portfolio and
+  security listings in client portal.
 
 **Fixes**
 
