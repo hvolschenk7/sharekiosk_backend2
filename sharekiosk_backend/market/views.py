@@ -38,7 +38,7 @@ class SecurityAutoCompleteView(
         )
         if self.q:
             query = Q(symbol__icontains=self.q) | Q(security_desc__icontains=self.q)
-            qs = Security.objects.filter(query)
+            qs = qs.filter(query)
 
         return qs
 
