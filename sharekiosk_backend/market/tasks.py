@@ -437,6 +437,13 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                         message
                     )
 
+                    # TODO: Remove this hard-coded trading status setting for de-listed securities
+                    # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/299 for details
+                    if security_id == "1000000149":  # 4ANWK
+                        fields[
+                            "status"
+                        ] = SecurityTradingStatus.TRADING_STATUS.de_listed
+
                     SecurityTradingStatus.objects.update_or_create(
                         security__id=security_id, defaults=fields
                     )
