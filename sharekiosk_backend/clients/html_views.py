@@ -268,8 +268,8 @@ class MarketOrderHTMLTableView(HTMLTableView):
         kwargs = self.get_filterset_kwargs(filterset_class)
 
         filterset = filterset_class(**kwargs)
-        filterset.filters["client_uuid"].to_field_name = "id"
-        filterset.filters["client_uuid"].field_name = "client_id"
+        filterset.filters["client_uuid"].to_field_name = "account__client_id"
+        filterset.filters["client_uuid"].field_name = "account__client_id"
 
         return filterset
 
