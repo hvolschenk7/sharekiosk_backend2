@@ -5,12 +5,13 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 ## v2.5.1 (UNRELEASED)
 
-**Fixes**
+**Enhancements**
+- Added VAT on IPL in fee calculation (Resolves [#302](https://github.com/pallidus-fintech/sharekiosk_backend/issues/302)).
 
+**Fixes**
 - Use hard-coded `de-listed` status for de-listed securities. This is an interim solution to be deployed while the
   exchange works on a more permanent solution (Resolves [#299](https://github.com/pallidus-fintech/sharekiosk_backend/issues/299)).
 - Fix filtering of Market Orders table (Fixes [#301](https://github.com/pallidus-fintech/sharekiosk_backend/issues/301)).
-
 
 ## v2.5.0 (2020-09-15)
 
