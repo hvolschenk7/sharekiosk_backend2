@@ -182,21 +182,11 @@ def is_market_open(retries_so_far, exception):
 
 def is_registry_available(retries_so_far, exception):
     """
-    Checks if the registry system is available and ready to accept PUT / PATCH requests. The schedule is currently
-    from 7am to 5pm on weekdays.
+    Checks if the registry system is available and ready to accept PUT / PATCH requests.
 
     :return: True if the registry is scheduled to be available right now.
     """
-
-    # Market hours are currently from 9am to 4pm. So we need to offset this for the registry to be available
-    # two hours earlier and one hour later. We offset the market close by 5 minutes less, to provide a margin of safety,
-    # so that the system does not try to interact with the registry after 16:55
-    return (
-        delay_to_market_hours(
-            market_open_offset=-7_200_000, market_close_offset=3_300_001
-        )
-        == 0
-    )
+    return delay_to_registry_available() == 0
 
 
 def find_earliest_trading_date(date_, closing_time):
@@ -225,7 +215,8 @@ def find_earliest_trading_date(date_, closing_time):
 # TODO: we should ideally be able to interrogate the market directly, instead of relying on a schedule.
 def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     """
-    Utility method for scheduling Dramatiq tasks.
+    Utility method for scheduling Dramatiq tasks to coincide with periods that the market is expected to be open and
+    ready to accept new order instructions.
 
     The offsets can be used to move market hours earlier (a negative offset) or later (a positive offset). This is
     useful if a long running task should only be started if there is enough time to complete it before the market
@@ -268,6 +259,25 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
 
     # Too early, wait until market opens
     return (market_open.timestamp() - current_datetime.timestamp()) * 1_000
+
+
+def delay_to_registry_available():
+    """
+    Utility method for scheduling Dramatiq tasks to coincide with periods that the registry is expected to be online
+    and ready to accept API requests.
+
+    The schedule is currently from 7am to 5pm on weekdays.
+
+    :return: Time in milliseconds until the registry will be available again. Returns 0 if registry is currently
+    available.
+    """
+
+    # Market hours are currently from 9am to 4pm. So we need to offset this for the registry to be available
+    # two hours earlier and one hour later. We offset the market hours by 5 minutes on each side in order to provide a
+    # margin of safety, so that the system does not try to interact with the registry before 7:05 or after 16:55.
+    return delay_to_market_hours(
+        market_open_offset=-6_900_000, market_close_offset=3_300_001
+    )
 
 
 def get_foreign_fields(instance):
