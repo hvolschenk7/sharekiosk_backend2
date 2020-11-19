@@ -56,7 +56,7 @@ class ClientFilter(django_filters.FilterSet):
 
             assert isinstance(queryset, models.QuerySet), (
                 "Expected '%s.%s' to return a QuerySet, but got a %s instead."
-                % (type(self).__name__, name, type(queryset).__name__)
+                % (type(self).__name__, name, type(queryset).__name__,)
             )
 
         return queryset

@@ -37,13 +37,13 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
 
     ipl = utils.round_decimal(IPL.objects.calc_ipl(trade_value))
 
-    total_fees = broker_commission + exchange_fees
+    total_fees = broker_commission + exchange_fees + ipl
     total_vat = utils.round_decimal(VAT.objects.calc_vat(total_fees))
 
     if side == MarketOrder.SIDE_CHOICES.buy:
-        total_trade_value = trade_value + total_fees + total_vat + stt + ipl
+        total_trade_value = trade_value + total_fees + total_vat + stt
     elif side == MarketOrder.SIDE_CHOICES.sell:
-        total_trade_value = trade_value - total_fees - total_vat - stt - ipl
+        total_trade_value = trade_value - total_fees - total_vat - stt
     else:
         raise ValueError(
             f"Unknown order side '{side}'. Expected one of {MarketOrder.SIDE_CHOICES}."
