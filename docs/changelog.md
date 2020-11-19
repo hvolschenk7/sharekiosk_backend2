@@ -3,7 +3,7 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.5.1 (UNRELEASED)
+## v2.5.1 (2020-11-19)
 
 **Enhancements**
 - Added VAT on IPL in fee calculation (Resolves [#302](https://github.com/pallidus-fintech/sharekiosk_backend/issues/302)).
