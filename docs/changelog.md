@@ -12,6 +12,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Use hard-coded `de-listed` status for de-listed securities. This is an interim solution to be deployed while the
   exchange works on a more permanent solution (Resolves [#299](https://github.com/pallidus-fintech/sharekiosk_backend/issues/299)).
 - Fix filtering of Market Orders table (Fixes [#301](https://github.com/pallidus-fintech/sharekiosk_backend/issues/301)).
+- Schedule registry syncs to take place between 7:05 and 16:55, while the 4AX registry systems are expected to be
+  available, instead of only during market hours (Fixes [#304](https://github.com/pallidus-fintech/sharekiosk_backend/issues/304))
 
 ## v2.5.0 (2020-09-15)
 

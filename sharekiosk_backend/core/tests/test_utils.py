@@ -52,7 +52,7 @@ def test_render_value_amount():
     assert utils.render_value(Decimal(10000.00000)) == "10,000.00"
 
 
-# Assumes market hours is 8:30 to 16:30
+# Assumes market hours is 9:00 to 16:00
 def test_delay_to_market_hours_intra_day():
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
@@ -228,21 +228,66 @@ def test_delay_to_market_hours_too_late():
         )  # Market open on the next day
 
 
-def test_is_registry_available_returns_false_prior_to_7am():
+def test_delay_to_registry_available_intra_day():
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
         mock_date.localtime.return_value = datetime(
-            2018, 10, 18, 6, 59, 59, 0
-        )  # Just before 7am on a Thursday
+            2018, 10, 18, 16, 15, 0, 0
+        )  # 16:55 on a Thursday
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        assert utils.delay_to_registry_available() == 0
+
+
+def test_delay_to_registry_available_too_early():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+
+        reference_date = datetime(2018, 10, 18, 7, 0, 0, 0)  # 7am on a Thursday
+        mock_date.localtime.return_value = reference_date
+
+        wait_until = datetime.fromtimestamp(
+            reference_date.timestamp() + utils.delay_to_registry_available() / 1_000
+        )
+
+        assert wait_until == datetime(
+            2018, 10, 18, 7, 5, 0, 0
+        )  # Wait until registry available @ 7:05
+
+
+def test_delay_to_registry_available_too_late():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
+        reference_date = timezone.datetime(
+            2018, 10, 18, 17, 0, 0, 0
+        )  # 5pm on a Thursday
+        mock_date.localtime.return_value = reference_date
+
+        wait_until = datetime.fromtimestamp(
+            reference_date.timestamp() + utils.delay_to_registry_available() / 1_000
+        )
+
+        assert wait_until == datetime(
+            2018, 10, 19, 7, 5, 0, 0
+        )  # Registry available @ 7:05 next day
+
+
+def test_is_registry_available_returns_false_prior_to_7_05am():
+    with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
+
+        mock_date.localtime.return_value = datetime(
+            2018, 10, 18, 7, 4, 59, 0
+        )  # Just before 7:04:59 on a Thursday
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
         assert not utils.is_registry_available(0, None)
 
 
-def test_is_registry_available_returns_true_between_7am_and_4_55pm():
+def test_is_registry_available_returns_true_between_7_05am_and_4_55pm():
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
         mock_date.localtime.return_value = datetime(
-            2018, 10, 18, 7, 0, 0, 0
+            2018, 10, 18, 7, 5, 0, 0
         )  # 7am on a Thursday
         mock_date.side_effect = lambda *args, **kw: timezone.now(*args, **kw)
         assert utils.is_registry_available(0, None)
