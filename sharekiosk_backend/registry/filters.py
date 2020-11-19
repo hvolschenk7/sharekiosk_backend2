@@ -56,7 +56,7 @@ class TransactionFilter(ClientFilter):
 
         assert isinstance(queryset, models.QuerySet), (
             "Expected '%s.%s' to return a QuerySet, but got a %s instead."
-            % (type(self).__name__, "account_id", type(queryset).__name__)
+            % (type(self).__name__, "account_id", type(queryset).__name__,)
         )
 
         DateRange = collections.namedtuple("DateRange", ["start", "stop"])
@@ -70,7 +70,7 @@ class TransactionFilter(ClientFilter):
 
             assert isinstance(queryset, models.QuerySet), (
                 "Expected '%s.%s' to return a QuerySet, but got a %s instead."
-                % (type(self).__name__, "date", type(queryset).__name__)
+                % (type(self).__name__, "date", type(queryset).__name__,)
             )
 
         return queryset
