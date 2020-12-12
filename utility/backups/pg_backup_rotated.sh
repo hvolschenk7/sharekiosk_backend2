@@ -163,38 +163,28 @@ function perform_backups()
     echo -e "\nAll database backups complete!"
 }
 
-# MONTHLY BACKUPS
-
 DAY_OF_MONTH=`date +%d`
+DAY_OF_WEEK=`date +%u` #1-7 (Monday-Sunday)
 
 if [ $DAY_OF_MONTH -eq 1 ];
 then
-    # Delete all expired monthly directories
-    find $BACKUP_DIR -maxdepth 1 -name "*-monthly" -exec rm -rf '{}' ';'
-
+    # MONTHLY BACKUPS
     perform_backups "-monthly"
-
-    exit 0;
-fi
-
-# WEEKLY BACKUPS
-
-DAY_OF_WEEK=`date +%u` #1-7 (Monday-Sunday)
-EXPIRED_DAYS=`expr $((($WEEKS_TO_KEEP * 7) + 1))`
-
-if [ $DAY_OF_WEEK -eq $DAY_OF_WEEK_TO_KEEP ];
+elif [ $DAY_OF_WEEK -eq $DAY_OF_WEEK_TO_KEEP ];
 then
-    # Delete all expired weekly directories
-    find $BACKUP_DIR -maxdepth 1 -mtime +$EXPIRED_DAYS -name "*-weekly" -exec rm -rf '{}' ';'
-
+    # WEEKLY BACKUPS
     perform_backups "-weekly"
-
-    exit 0;
+else
+    # DAILY BACKUPS
+    perform_backups "-daily"
 fi
 
-# DAILY BACKUPS
+# Delete all expired monthly directories
+find $BACKUP_DIR -maxdepth 1 -mtime +31 -name "*-monthly" -exec rm -rf '{}' ';'
 
-# Delete daily backups 7 days old or more
+# Delete all expired weekly directories
+EXPIRED_DAYS=`expr $(($WEEKS_TO_KEEP * 7))`
+find $BACKUP_DIR -maxdepth 1 -mtime +$EXPIRED_DAYS -name "*-weekly" -exec rm -rf '{}' ';'
+
+# Delete daily backups older than DAYS_TO_KEEP
 find $BACKUP_DIR -maxdepth 1 -mtime +$DAYS_TO_KEEP -name "*-daily" -exec rm -rf '{}' ';'
-
-perform_backups "-daily"
