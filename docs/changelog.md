@@ -3,6 +3,12 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.5.2 (UNRELEASED)
+
+**Fixes**
+- Fix static broker name reference in footer of template that is used to generate contract note PDFs.
+
+
 ## v2.5.1 (2020-11-19)
 
 **Enhancements**
