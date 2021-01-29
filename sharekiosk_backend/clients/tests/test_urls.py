@@ -305,7 +305,7 @@ def test_market_order_client_list(client_individual):
             "clients:market_order_client_list",
             kwargs={"uuid": client_individual.uuid},
         )
-        == "/clients/market_orders/{client_individual.uuid}/"
+        == f"/clients/market_orders/{client_individual.uuid}/"
     )
     assert (
         resolve(f"/clients/market_orders/{client_individual.uuid}/").view_name
