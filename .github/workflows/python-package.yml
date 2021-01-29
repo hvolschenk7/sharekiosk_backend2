@@ -40,7 +40,6 @@ jobs:
             REDIS_WTFIX_URI: redis://127.0.0.1:6381/0
             CLICKATELL_API_ENDPOINT: https://platform.clickatell.com
             WTFIX_SETTINGS_MODULE: config.settings.wtfix.test
-            HOST: 127.0.0.1
             ORDER_MANAGEMENT_PORT: 0
             ORDER_MANAGEMENT_TARGET:
             MARKET_DATA_PORT: 0
