@@ -125,6 +125,7 @@ jobs:
 #                    - 4442-4444:4442-4444
             firefox:
                 image: selenium/standalone-firefox:latest
+                options: --network-alias tenant.test.com
 #                env:
 #                    HUB_HOST: tenant.test.com
 #                    HUB_PORT: 4444
