@@ -31,9 +31,6 @@ jobs:
     test:
         name: Test Python with pytest
         runs-on: ubuntu-latest
-        container:
-            image: node:current
-            options: --network-alias tenant.test.com
         needs: lint
         env:
             # Environment variables required for testing
@@ -71,13 +68,6 @@ jobs:
         # Service containers to run job
         services:
             # Label used to access the service container
-            hub:
-                image: selenium/hub:latest
-            firefox:
-                image: selenium/node-firefox:latest
-                env:
-                    HUB_HOST: hub
-                    HUB_PORT: 8000
             postgres:
                 # Docker Hub image
                 image: postgres
