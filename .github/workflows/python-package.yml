@@ -55,7 +55,7 @@ jobs:
             REGISTRY_API_ENDPOINT:
             REGISTRY_API_USERNAME:
             REGISTRY_API_PASSWORD:
-#            DJANGO_LIVE_TEST_SERVER_ADDRESS: tenant.test.com
+            DJANGO_LIVE_TEST_SERVER_ADDRESS: tenant.test.com
             PYTHONASYNCIODEBUG: 1
             FLASK_ENV: development
             PYTHON: ${{ matrix.python-version }}
