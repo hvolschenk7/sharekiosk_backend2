@@ -17,11 +17,7 @@ selenium~=3.14  # http://www.seleniumhq.org/
 
 # Code quality
 # ------------------------------------------------------------------------------
-flake8~=3.7  # https://github.com/PyCQA/flake8
-coverage~=5.2  # https://github.com/nedbat/coveragepy
-black~=19.3b  # https://github.com/ambv/black
-pre-commit~=2.3  # https://pre-commit.com
-pyupgrade~=2.1.0  # https://github.com/asottile/pyupgrade
+pre-commit~=2.10  # https://pre-commit.com
 
 # Django
 # ------------------------------------------------------------------------------
