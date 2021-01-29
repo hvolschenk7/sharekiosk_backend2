@@ -8,6 +8,10 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 **Fixes**
 - Fix static broker name reference in footer of template that is used to generate contract note PDFs.
 
+**Enhancements**
+- Switch from using Travis-CI to GitHub Actions.
+- Run pre-commit hooks on entire codebase and fix code style violations.
+
 
 ## v2.5.1 (2020-11-19)
 
