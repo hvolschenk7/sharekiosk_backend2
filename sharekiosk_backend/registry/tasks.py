@@ -142,7 +142,9 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                         try:
                             serializer.instance = Account.objects.select_related(
                                 "client"
-                            ).get(id=entry["id"],)
+                            ).get(
+                                id=entry["id"],
+                            )
                         except Account.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
@@ -982,7 +984,10 @@ def sync_pending_clients(
             for client in pending_clients:
                 try:
                     sync_registry_client_record.send_with_options(
-                        args=(client.id, broker.registry_id,),
+                        args=(
+                            client.id,
+                            broker.registry_id,
+                        ),
                         kwargs={
                             "force_sync": True,
                             "new_client_id": broker_accounts[broker.registry_id][

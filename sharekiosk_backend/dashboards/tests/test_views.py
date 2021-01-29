@@ -28,7 +28,7 @@ from ...clients.models import Client, ClientGroup
 class TestOverviewView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/dashboard/")
+            request = rf.get("/dashboard/")
             request.user = logged_in_user
             OverviewView.as_view()(request)
 
@@ -39,7 +39,7 @@ class TestOverviewView:
             Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
-        request = rf.get(f"/dashboard/")
+        request = rf.get("/dashboard/")
         request.user = logged_in_user
         response = OverviewView.as_view()(request)
         assert response.status_code == 200
@@ -88,7 +88,9 @@ class TestOverviewView:
 
 class TestSimpleChartView:
     class ChartTest(SimpleChartView):
-        def get_labels(self,):
+        def get_labels(
+            self,
+        ):
             return ["l1", "l2", "l3"]
 
         def get_data(self):
@@ -319,7 +321,7 @@ class TestStatsView:
 class TestFicaComplianceChartView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/fica_chart/")
+            request = rf.get("/fica_chart/")
             request.user = logged_in_user
             FicaComplianceChartView.as_view()(request)
 
@@ -330,7 +332,7 @@ class TestFicaComplianceChartView:
             Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
-        request = rf.get(f"/fica_chart/")
+        request = rf.get("/fica_chart/")
         request.user = logged_in_user
         response = FicaComplianceChartView.as_view()(request)
         assert response.status_code == 200
@@ -360,7 +362,7 @@ class TestFicaComplianceChartView:
 class TestClientGroupChartView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/client_group_chart/")
+            request = rf.get("/client_group_chart/")
             request.user = logged_in_user
             ClientGroupChartView.as_view()(request)
 
@@ -371,7 +373,7 @@ class TestClientGroupChartView:
             Permission.objects.get(codename="view_broker", content_type=content_type)
         )
 
-        request = rf.get(f"/client_group_chart/")
+        request = rf.get("/client_group_chart/")
         request.user = logged_in_user
         response = ClientGroupChartView.as_view()(request)
         assert response.status_code == 200

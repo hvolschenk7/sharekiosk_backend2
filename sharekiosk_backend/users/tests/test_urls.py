@@ -81,5 +81,5 @@ def test_user_email_view(user):
 
 
 def test_user_exists_view(user):
-    assert reverse("users:exists_view_v2") == f"/users/api/v2/exists/"
-    assert resolve(f"/users/api/v2/exists/").view_name == "users:exists_view_v2"
+    assert reverse("users:exists_view_v2") == "/users/api/v2/exists/"
+    assert resolve("/users/api/v2/exists/").view_name == "users:exists_view_v2"

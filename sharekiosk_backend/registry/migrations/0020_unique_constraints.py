@@ -10,8 +10,14 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(name="account", unique_together=set(),),
-        migrations.AlterUniqueTogether(name="position", unique_together=set(),),
+        migrations.AlterUniqueTogether(
+            name="account",
+            unique_together=set(),
+        ),
+        migrations.AlterUniqueTogether(
+            name="position",
+            unique_together=set(),
+        ),
         migrations.AddConstraint(
             model_name="account",
             constraint=models.UniqueConstraint(

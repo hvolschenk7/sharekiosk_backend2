@@ -16,7 +16,7 @@ def show_security_holders_diffs(*args):
     with requests.Session() as session:
         api_client = RegistryClient(session=session)
 
-        logger.info(f"Getting list of security holders...")
+        logger.info("Getting list of security holders...")
         results = api_client.request("GET", "security_holders")
 
     if results["success"] is not True:

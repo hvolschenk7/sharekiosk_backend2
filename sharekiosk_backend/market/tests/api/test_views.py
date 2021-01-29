@@ -19,7 +19,7 @@ class TestSecurityListAPIViewV2:
     def test_get_404(self, api_rf):
         # Ensure that there are no securities left over from previous tests
         Security.objects.all().delete()
-        request = api_rf.get(f"/api/v2/securities/")
+        request = api_rf.get("/api/v2/securities/")
 
         response = SecurityListAPIViewV2.as_view()(request)
 
@@ -32,7 +32,7 @@ class TestSecurityListAPIViewV2:
         Security.objects.all().delete()
 
         SecurityFactory.create_batch(3)
-        request = api_rf.get(f"/api/v2/securities/")
+        request = api_rf.get("/api/v2/securities/")
 
         response = SecurityListAPIViewV2.as_view()(request)
 
@@ -57,7 +57,7 @@ class TestMarketDataListAPIViewV2:
     def test_get_200_no_market_data(self, api_rf):
         security = SecurityFactory.create()
 
-        request = api_rf.get(f"/api/v2/market_data/", security_id=security.id)
+        request = api_rf.get("/api/v2/market_data/", security_id=security.id)
 
         response = MarketDataListAPIViewV2.as_view()(request, security_id=security.id)
 

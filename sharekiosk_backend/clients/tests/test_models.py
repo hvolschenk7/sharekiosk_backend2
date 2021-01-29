@@ -113,7 +113,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
     def test_bank_account_change_sends_notification_email_when_bank_name_changed(
         self, user, transactional_db, broker, worker, request
@@ -140,7 +140,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
     def test_bank_account_change_sends_notification_email_when_bank_changed(
         self, user, transactional_db, broker, worker, request
@@ -165,7 +165,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
 
 class TestAddressModel:
@@ -374,7 +374,11 @@ class TestCashInstruction:
 
     @pytest.mark.django_db
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self, client_individual_with_account_and_positions, broker, worker, request,
+        self,
+        client_individual_with_account_and_positions,
+        broker,
+        worker,
+        request,
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -398,7 +402,8 @@ class TestCashInstruction:
 
     def test_set_amount_sign_changes_sign_to_match_instruction_type(self):
         instruction = CashInstructionFactory.build(
-            type=CashInstruction.TYPE_CHOICES.deposit, amount=Decimal(-100.00),
+            type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(-100.00),
         )
         instruction._set_amount_sign()
         assert instruction.amount == Decimal(100.00)
@@ -491,7 +496,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7733175014085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7733175014085",
+                nationality="ZA",
             )
 
             individual.clean()
@@ -528,7 +535,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7713175014085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7713175014085",
+                nationality="ZA",
             )
 
             individual._check_identifier()
@@ -542,7 +551,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7703175114085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7703175114085",
+                nationality="ZA",
             )
 
             individual._check_identifier()
@@ -892,14 +903,18 @@ class TestClientModel:
             == client_individual.juristic_person_individual.get_full_name()
         )
 
-    def test_get_full_name_company(self,):
+    def test_get_full_name_company(
+        self,
+    ):
         client_company = CompanyClientFactory.build()
         assert (
             client_company.get_full_name()
             == client_company.juristic_person_company.name
         )
 
-    def test_get_full_name_trust(self,):
+    def test_get_full_name_trust(
+        self,
+    ):
         client_trust = CompanyClientFactory.build()
         assert client_trust.get_full_name() == client_trust.juristic_person_company.name
 
@@ -1163,7 +1178,8 @@ class TestClientModel:
     @pytest.mark.django_db
     def test_cash_balance_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
 
         deposit = CashInstructionFactory.create(
@@ -1194,7 +1210,8 @@ class TestClientModel:
 
     def test_pending_deposits_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         deposit = CashInstructionFactory.create(
             account=account,
@@ -1206,7 +1223,8 @@ class TestClientModel:
 
     def test_pending_withdrawals_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         CashInstructionFactory.create(  # Deposit
             account=account,
@@ -1462,15 +1480,12 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
         )
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.buy,
-                order.account.client.client_group_id,
-            )["total_trade_value"]
-        )
+        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
+            quantity,
+            price,
+            MarketOrder.SIDE_CHOICES.buy,
+            order.account.client.client_group_id,
+        )["total_trade_value"]
 
     def test_trade_value_estimate_sell(self, fee_fixtures):
         quantity = random.randrange(5_000_000)
@@ -1481,15 +1496,12 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
         )
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.sell,
-                order.account.client.client_group_id,
-            )["total_trade_value"]
-        )
+        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
+            quantity,
+            price,
+            MarketOrder.SIDE_CHOICES.sell,
+            order.account.client.client_group_id,
+        )["total_trade_value"]
 
     def test_generate_fix_message_generates_correct_message(self):
         with connection_manager("order_management"):

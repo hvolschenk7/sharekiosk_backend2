@@ -85,10 +85,13 @@ class CashInstructionQueryset(models.QuerySet):
             | Q(status=CashInstruction.STATUS_CHOICES.pending)
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
-        un_processed_deposits += deposits.filter(
-            status=CashInstruction.STATUS_CHOICES.processed,
-            modified__gte=last_update_time,
-        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+        un_processed_deposits += (
+            deposits.filter(
+                status=CashInstruction.STATUS_CHOICES.processed,
+                modified__gte=last_update_time,
+            ).aggregate(Sum("amount"))["amount__sum"]
+            or Decimal(0.00)
+        )
 
         return un_processed_deposits
 
@@ -126,10 +129,13 @@ class CashInstructionQueryset(models.QuerySet):
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         # Withdrawals that have been submitted since the last sync with the registry.
-        un_processed_withdrawals += withdrawals.filter(
-            status=CashInstruction.STATUS_CHOICES.processed,
-            modified__gte=last_update_time,
-        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+        un_processed_withdrawals += (
+            withdrawals.filter(
+                status=CashInstruction.STATUS_CHOICES.processed,
+                modified__gte=last_update_time,
+            ).aggregate(Sum("amount"))["amount__sum"]
+            or Decimal(0.00)
+        )
 
         return un_processed_withdrawals
 

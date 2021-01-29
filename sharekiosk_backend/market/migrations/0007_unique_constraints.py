@@ -10,8 +10,14 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(name="marketdata", unique_together=set(),),
-        migrations.AlterUniqueTogether(name="marketdataentry", unique_together=set(),),
+        migrations.AlterUniqueTogether(
+            name="marketdata",
+            unique_together=set(),
+        ),
+        migrations.AlterUniqueTogether(
+            name="marketdataentry",
+            unique_together=set(),
+        ),
         migrations.AddConstraint(
             model_name="marketdata",
             constraint=models.UniqueConstraint(

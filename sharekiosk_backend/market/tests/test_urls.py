@@ -3,9 +3,9 @@ from faker import Faker
 
 
 def test_security_list_view_v2():
-    assert reverse("market:security_list_view_v2") == f"/market/api/v2/securities/"
+    assert reverse("market:security_list_view_v2") == "/market/api/v2/securities/"
     assert (
-        resolve(f"/market/api/v2/securities/").view_name
+        resolve("/market/api/v2/securities/").view_name
         == "market:security_list_view_v2"
     )
 
@@ -41,10 +41,10 @@ def test_security_overview_view_v2():
 def test_mds_connection_status_api_v2():
     assert (
         reverse("market:mds_connection_status_api_v2")
-        == f"/market/api/v2/mds_connection_status/"
+        == "/market/api/v2/mds_connection_status/"
     )
     assert (
-        resolve(f"/market/api/v2/mds_connection_status/").view_name
+        resolve("/market/api/v2/mds_connection_status/").view_name
         == "market:mds_connection_status_api_v2"
     )
 
@@ -52,19 +52,19 @@ def test_mds_connection_status_api_v2():
 def test_oms_connection_status_api_v2():
     assert (
         reverse("market:oms_connection_status_api_v2")
-        == f"/market/api/v2/oms_connection_status/"
+        == "/market/api/v2/oms_connection_status/"
     )
     assert (
-        resolve(f"/market/api/v2/oms_connection_status/").view_name
+        resolve("/market/api/v2/oms_connection_status/").view_name
         == "market:oms_connection_status_api_v2"
     )
 
 
 def test_market_status_api_v2():
-    assert reverse("market:market_status_api_v2") == f"/market/api/v2/status/"
-    assert resolve(f"/market/api/v2/status/").view_name == "market:market_status_api_v2"
+    assert reverse("market:market_status_api_v2") == "/market/api/v2/status/"
+    assert resolve("/market/api/v2/status/").view_name == "market:market_status_api_v2"
 
 
 def test_security_autocomplete_view():
-    assert reverse("market:autocomplete") == f"/market/autocomplete/"
-    assert resolve(f"/market/autocomplete/").view_name == "market:autocomplete"
+    assert reverse("market:autocomplete") == "/market/autocomplete/"
+    assert resolve("/market/autocomplete/").view_name == "market:autocomplete"

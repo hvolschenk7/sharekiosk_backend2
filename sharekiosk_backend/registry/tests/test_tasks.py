@@ -429,7 +429,9 @@ def test_sync_required_already_synced():
 def test_validate_registry_links_success(
     security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="123",)
+    client = IndividualClientFactory.create(
+        client_id="123",
+    )
     account = AccountFactory.create(client=client)
 
     request.addfinalizer(client.delete)
@@ -454,14 +456,16 @@ def test_validate_registry_links_success(
             try:
                 tasks._validate_registry_links(client)
             except ValidationError:
-                pytest.fail(f"_validate_registry_links raised an unexpected exception")
+                pytest.fail("_validate_registry_links raised an unexpected exception")
 
 
 @pytest.mark.django_db
 def test_validate_registry_links_wrong_account_id_raises_exception(
     security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="123",)
+    client = IndividualClientFactory.create(
+        client_id="123",
+    )
     account = AccountFactory.create(client=client)
 
     request.addfinalizer(client.delete)
@@ -470,7 +474,7 @@ def test_validate_registry_links_wrong_account_id_raises_exception(
     results = json.loads(
         security_holders_accounts_response_success.content.decode("UTF-8")
     )
-    results["data"][0]["id"] = str("some_random_id")
+    results["data"][0]["id"] = "some_random_id"
     security_holders_accounts_response_success.content = json.dumps(results).encode(
         "UTF-8"
     )

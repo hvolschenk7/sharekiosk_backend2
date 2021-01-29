@@ -9,7 +9,7 @@ from collections import MutableMapping, Mapping
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
-from django.utils import six, timezone
+from django.utils import timezone
 from django_tables2 import tables
 from model_utils.models import TimeStampedModel
 from tenacity import retry, wait_exponential, stop_after_attempt
@@ -134,12 +134,12 @@ def get_django_tables2_html(context, request, template_name=None):
         table = tables.table_factory(model=queryset.model)(queryset, request=request)
     else:
         klass = type(table).__name__
-        raise ValueError("Expected table or queryset, not {}".format(klass))
+        raise ValueError(f"Expected table or queryset, not {klass}")
 
     if template_name is None:
         template_name = table.template_name
 
-    if isinstance(template_name, six.string_types):
+    if isinstance(template_name, str):
         template = get_template(template_name)
     else:
         # assume some iterable was given
@@ -206,7 +206,7 @@ def find_earliest_trading_date(date_, closing_time):
         date_ += timedelta(days=1)
 
     # Iterate through days until we find a day that is neither a public holiday or weekend
-    while date_.isoweekday() in [6, 7] or date_.date() in public_holidays:
+    while date_.isoweekday() in (6, 7) or date_.date() in public_holidays:
         date_ += timedelta(days=1)
 
     return date_
@@ -415,13 +415,3 @@ def get_duplicate_keys(var):
 def round_decimal(value, decimals=2, rounding=ROUND_DOWN):
     decimal_places = Decimal(10) ** (decimals * -1)
     return value.quantize(decimal_places, rounding=rounding)
-
-
-def chunks(l, n):
-    """
-    Yield successive n-sized chunks from l.
-
-    https://stackoverflow.com/questions/312443/how-do-you-split-a-list-into-evenly-sized-chunks/312464#312464
-    """
-    for i in range(0, len(l), n):
-        yield l[i : i + n]

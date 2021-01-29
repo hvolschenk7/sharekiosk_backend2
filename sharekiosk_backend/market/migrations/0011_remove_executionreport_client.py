@@ -10,5 +10,8 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveField(model_name="executionreport", name="client",),
+        migrations.RemoveField(
+            model_name="executionreport",
+            name="client",
+        ),
     ]

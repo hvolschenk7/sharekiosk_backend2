@@ -19,10 +19,10 @@ def test_accounts_api_v2():
 
 def test_account_detail_api_v2():
     assert (
-        reverse("registry:account_detail_api_v2") == f"/registry/api/v2/account_detail/"
+        reverse("registry:account_detail_api_v2") == "/registry/api/v2/account_detail/"
     )
     assert (
-        resolve(f"/registry/api/v2/account_detail/").view_name
+        resolve("/registry/api/v2/account_detail/").view_name
         == "registry:account_detail_api_v2"
     )
 
@@ -45,41 +45,41 @@ def test_transactions_api_v2():
 def test_connection_status_api_v2():
     assert (
         reverse("registry:connection_status_api_v2")
-        == f"/registry/api/v2/connection_status/"
+        == "/registry/api/v2/connection_status/"
     )
     assert (
-        resolve(f"/registry/api/v2/connection_status/").view_name
+        resolve("/registry/api/v2/connection_status/").view_name
         == "registry:connection_status_api_v2"
     )
 
 
 def test_accounts():
-    assert reverse("registry:accounts") == f"/registry/accounts/"
-    assert resolve(f"/registry/accounts/").view_name == "registry:accounts"
+    assert reverse("registry:accounts") == "/registry/accounts/"
+    assert resolve("/registry/accounts/").view_name == "registry:accounts"
 
 
 def test_positions():
-    assert reverse("registry:positions") == f"/registry/positions/"
-    assert resolve(f"/registry/positions/").view_name == "registry:positions"
+    assert reverse("registry:positions") == "/registry/positions/"
+    assert resolve("/registry/positions/").view_name == "registry:positions"
 
 
 def test_transactions():
-    assert reverse("registry:transactions") == f"/registry/transactions/"
-    assert resolve(f"/registry/transactions/").view_name == "registry:transactions"
+    assert reverse("registry:transactions") == "/registry/transactions/"
+    assert resolve("/registry/transactions/").view_name == "registry:transactions"
 
 
 def test_account_table():
-    assert reverse("registry:account_html_table") == f"/registry/html/accounts/table/"
+    assert reverse("registry:account_html_table") == "/registry/html/accounts/table/"
     assert (
-        resolve(f"/registry/html/accounts/table/").view_name
+        resolve("/registry/html/accounts/table/").view_name
         == "registry:account_html_table"
     )
 
 
 def test_position_table():
-    assert reverse("registry:position_html_table") == f"/registry/html/positions/table/"
+    assert reverse("registry:position_html_table") == "/registry/html/positions/table/"
     assert (
-        resolve(f"/registry/html/positions/table/").view_name
+        resolve("/registry/html/positions/table/").view_name
         == "registry:position_html_table"
     )
 
@@ -87,9 +87,9 @@ def test_position_table():
 def test_transactions_table():
     assert (
         reverse("registry:transactions_html_table")
-        == f"/registry/html/transactions/table/"
+        == "/registry/html/transactions/table/"
     )
     assert (
-        resolve(f"/registry/html/transactions/table/").view_name
+        resolve("/registry/html/transactions/table/").view_name
         == "registry:transactions_html_table"
     )

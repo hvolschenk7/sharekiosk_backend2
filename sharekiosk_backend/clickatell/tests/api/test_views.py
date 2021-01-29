@@ -68,7 +68,7 @@ class TestOTPAPIViewV1:
             "sharekiosk_backend.clickatell.api.transports.ClickatellHTTPTransport.send",
             return_value=messages_sample,
         ):
-            request = rf.get(f"/clickatell/api/v1/otp/")
+            request = rf.get("/clickatell/api/v1/otp/")
             request.user = admin_user
             response = OTPAPIViewV1.as_view()(request, uuid=uuid.uuid4())
 

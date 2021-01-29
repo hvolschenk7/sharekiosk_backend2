@@ -363,7 +363,11 @@ class CashInstructionUpdateView(
 
         transaction.on_commit(
             lambda: registry_tasks.submit_cash_instruction.send_with_options(
-                args=(self.instruction.id, broker.registry_id,), delay=delay,
+                args=(
+                    self.instruction.id,
+                    broker.registry_id,
+                ),
+                delay=delay,
             )
         )
 
@@ -855,7 +859,7 @@ class DocumentUpdateView(DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return JsonResultResponse(False, _(f"Error saving changes"), formset_errors)
+        return JsonResultResponse(False, _("Error saving changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
@@ -915,7 +919,7 @@ class DocumentUpdateView(DocumentView):
             return JsonResultResponse(True, message, formset_html)
 
         return JsonResultResponse(
-            False, _(f"Error uploading documents"), form.errors.get_json_data()
+            False, _("Error uploading documents"), form.errors.get_json_data()
         )
 
 

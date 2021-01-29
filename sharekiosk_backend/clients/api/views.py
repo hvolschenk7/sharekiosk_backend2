@@ -1152,7 +1152,14 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
                 account_id=account_id, date__range=(start_date, end_date)
             )
             .order_by("date")
-            .values("date", "symbol", "type", "subtype", "amount", "trade_id",)
+            .values(
+                "date",
+                "symbol",
+                "type",
+                "subtype",
+                "amount",
+                "trade_id",
+            )
         )
 
         balance = opening_balance

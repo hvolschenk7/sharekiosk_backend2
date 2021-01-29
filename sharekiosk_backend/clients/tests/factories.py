@@ -132,9 +132,7 @@ class DocumentTypeFactory(factory.DjangoModelFactory):
 
 
 class AlternateContactFactory(factory.DjangoModelFactory):
-    name = factory.LazyAttribute(
-        lambda p: "{} {}".format(fake.first_name(), fake.last_name())
-    )
+    name = factory.LazyAttribute(lambda p: f"{fake.first_name()} {fake.last_name()}")
     phone = factory.Faker("e164")
 
     class Meta:

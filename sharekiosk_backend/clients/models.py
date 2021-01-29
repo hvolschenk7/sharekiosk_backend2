@@ -667,10 +667,10 @@ class IdentifierType(AuditedModel, DateFramedModel):
         string_representation = f"{self.type}"
 
         if self.luhn_formula_check:
-            string_representation += f" (checked)"
+            string_representation += " (checked)"
 
         if self.default:
-            string_representation += f" (default)"
+            string_representation += " (default)"
 
         return string_representation
 
@@ -748,14 +748,20 @@ class Individual(JuristicPersonModel):
 
     def get_short_name(self):
         safe_name = re.sub(
-            r"^estate late[:]?", "", self.contact.get_short_name(), flags=re.IGNORECASE,
+            r"^estate late[:]?",
+            "",
+            self.contact.get_short_name(),
+            flags=re.IGNORECASE,
         ).strip()
 
         return f"{self.name_prefix}{safe_name}"
 
     def get_full_name(self):
         safe_name = re.sub(
-            r"^estate late[:]?", "", self.contact.get_full_name(), flags=re.IGNORECASE,
+            r"^estate late[:]?",
+            "",
+            self.contact.get_full_name(),
+            flags=re.IGNORECASE,
         ).strip()
 
         return f"{self.name_prefix}{safe_name}"
@@ -782,7 +788,7 @@ class Individual(JuristicPersonModel):
             datetime.datetime.strptime(force_text(self.identifier)[0:6], "%y%m%d")
         except ValueError:
             raise ValidationError(
-                _(f"Invalid ID number. %(date)s is not a valid date"),
+                _("Invalid ID number. %(date)s is not a valid date"),
                 code="invalid_id_date",
                 params={"date": str(self.identifier)[0:6]},
             )
@@ -991,7 +997,7 @@ class JuristicPersonMixin:
 
         else:
             raise ValidationError(
-                _(f"Unknown juristic person type '%(juristic_person)s'"),
+                _("Unknown juristic person type '%(juristic_person)s'"),
                 code="invalid_juristic_person",
                 params={"juristic_person": value},
             )
@@ -1006,7 +1012,7 @@ class JuristicPersonMixin:
 
         if len(active_person_types) != 1:
             raise ValidationError(
-                _(f"Could not determine juristic person type for client"),
+                _("Could not determine juristic person type for client"),
                 code="invalid_juristic_person",
             )
 
@@ -1073,7 +1079,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
         string_representation = f"{self.name}"
 
         if self.default:
-            string_representation += f" (default)"
+            string_representation += " (default)"
 
         return string_representation
 
@@ -2368,8 +2374,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                    db_connection.tenant.id
+                broker_rep_registry_id = (
+                    RepresentativeID.get_default_broker_rep_registry_id(
+                        db_connection.tenant.id
+                    )
                 )
 
             from sharekiosk_backend.market import tasks as market_tasks
@@ -2441,8 +2449,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                        db_connection.tenant.id
+                    broker_rep_registry_id = (
+                        RepresentativeID.get_default_broker_rep_registry_id(
+                            db_connection.tenant.id
+                        )
                     )
 
                 from sharekiosk_backend.market import tasks as market_tasks

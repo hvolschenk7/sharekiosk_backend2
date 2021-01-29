@@ -145,12 +145,15 @@ def test_calc_fee_estimate_all_permutations_according_to_official_fee_tables(
 ):
 
     for idx, quantity in enumerate(trade_quantities):
-        assert utils.calc_fee_estimate(
-            quantity,
-            1.0,
-            trading_scenario["side"],
-            trading_scenario["client_group_id"],
-        )["total_trade_value"] == Decimal(trading_scenario["expected_result"][idx])
+        assert (
+            utils.calc_fee_estimate(
+                quantity,
+                1.0,
+                trading_scenario["side"],
+                trading_scenario["client_group_id"],
+            )["total_trade_value"]
+            == Decimal(trading_scenario["expected_result"][idx])
+        )
 
 
 # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/169

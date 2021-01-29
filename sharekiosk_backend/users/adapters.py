@@ -37,7 +37,7 @@ class AccountAdapter(DefaultAccountAdapter):
         :return: A dictionary containing the email definition, which can be used to create a new email message. The
         dictionary is JSON serializable, which means that it can be passed to a Dramaatiq task for further processing.
         """
-        subject = render_to_string("{}_subject.txt".format(template_prefix), context)
+        subject = render_to_string(f"{template_prefix}_subject.txt", context)
         # Remove superfluous line breaks
         subject = " ".join(subject.splitlines()).strip()
         subject = self.format_email_subject(subject)
@@ -47,7 +47,7 @@ class AccountAdapter(DefaultAccountAdapter):
         bodies = {}
         for ext in ["html", "txt"]:
             try:
-                template_name = "{}_message.{}".format(template_prefix, ext)
+                template_name = f"{template_prefix}_message.{ext}"
                 bodies[ext] = render_to_string(template_name, context).strip()
             except TemplateDoesNotExist:
                 if ext == "txt" and not bodies:

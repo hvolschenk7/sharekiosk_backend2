@@ -179,7 +179,7 @@ class TestCreateCashInstructionAPIViewV2:
         client_individual_with_account_and_positions.save()
 
         request = api_rf.post(
-            f"/api/v2/cash/instruction/create/",
+            "/api/v2/cash/instruction/create/",
             data={},
             content_type="application/json",
         )
@@ -195,7 +195,7 @@ class TestCreateCashInstructionAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/cash/instruction/create/",
+            "/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -223,7 +223,7 @@ class TestCreateCashInstructionAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/cash/instruction/create/",
+            "/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -259,7 +259,7 @@ class TestCreateCashInstructionAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/cash/instruction/create/",
+            "/api/v2/cash/instruction/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -287,7 +287,7 @@ class TestCashAvailableToTradeAPIViewV2:
         request.addfinalizer(account.client.delete)
         request.addfinalizer(account.delete)
 
-        request = api_rf.get(f"/api/v2/cash/available_to_trade/")
+        request = api_rf.get("/api/v2/cash/available_to_trade/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = CashAvailableToTradeAPIViewV2.as_view()(request)
@@ -302,7 +302,7 @@ class TestCashAvailableToTradeAPIViewV2:
 class TestCreateMarketOrderAPIViewV2:
     def test_post_unauthorized(self, api_rf, api_user):
         request = api_rf.post(
-            f"/api/v2/market/order/", data={}, content_type="application/json"
+            "/api/v2/market/order/", data={}, content_type="application/json"
         )
         response = CreateMarketOrderAPIViewV2.as_view()(request)
 
@@ -330,7 +330,7 @@ class TestCreateMarketOrderAPIViewV2:
         }
 
         api_request = api_rf.post(
-            f"/api/v2/market/order/create/",
+            "/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -378,7 +378,7 @@ class TestCreateMarketOrderAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/market/order/create/",
+            "/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -408,7 +408,7 @@ class TestCreateMarketOrderAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/market/order/create/",
+            "/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -439,7 +439,7 @@ class TestCreateMarketOrderAPIViewV2:
         }
 
         request = api_rf.post(
-            f"/api/v2/market/order/create/",
+            "/api/v2/market/order/create/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -503,7 +503,7 @@ class TestsCreateClientAPIViewV2:
             form_data["password"] = "test123!!!"
 
             request = api_rf.post(
-                f"/api/v2/client/create/",
+                "/api/v2/client/create/",
                 data=json.dumps(form_data),
                 content_type="application/json",
             )
@@ -560,7 +560,7 @@ class TestFicaUploadAPIViewV2:
         data = {**data, **fica_document_data}
 
         request = api_rf.post(
-            f"/api/v2/fica/upload/",
+            "/api/v2/fica/upload/",
             data=json.dumps(data),
             content_type="application/json",
         )
@@ -586,7 +586,7 @@ class TestRetrieveClientAPIViews:
 
         client = client_factories.create(**factory_params)
 
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
@@ -611,7 +611,7 @@ class TestRetrieveClientAPIViews:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
@@ -624,7 +624,7 @@ class TestRetrieveClientAPIViews:
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
 
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid="1234")
@@ -639,7 +639,7 @@ class TestRetrieveClientAPIViews:
 
         client = IndividualClientFactory.create()
 
-        request = api_rf.get(f"/api/v2/client/")
+        request = api_rf.get("/api/v2/client/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = RetrieveClientAPIViewV2.as_view()(request, uuid=client.uuid)
@@ -814,13 +814,13 @@ class TestListClientOrdersAPIViewV2:
 
 class TestRetrieveUpdateUserClientAPIViews:
     def test_get_unauthorized_view(self, api_rf):
-        request = api_rf.get(f"/api/v2/user/")
+        request = api_rf.get("/api/v2/user/")
         response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_put_unauthorized_view_fails_if_user_does_not_exist(self, api_rf):
-        request = api_rf.put(f"/api/v2/user/", data={})
+        request = api_rf.put("/api/v2/user/", data={})
         response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
@@ -838,7 +838,7 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         client_factories.create(**factory_params)
 
-        request = api_rf.get(f"/api/v2/user/")
+        request = api_rf.get("/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
@@ -872,7 +872,7 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         serializer = RetrieveUpdateUserClientAPIViewV2.serializer_class(client)
         request = api_rf.put(
-            f"/api/v2/user/",
+            "/api/v2/user/",
             data=json.dumps(serializer.data),
             content_type="application/json",
         )
@@ -937,7 +937,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         ] = "SomeUnusualLastName"
 
         request = api_rf.put(
-            f"/api/v2/user/",
+            "/api/v2/user/",
             data=json.dumps(updated_data),
             content_type="application/json",
         )
@@ -977,7 +977,7 @@ class TestRetrieveUpdateUserClientAPIViews:
         assert db_client.juristic_person.contact.last_name == "SomeUnusualLastName"
 
     def test_get_no_linked_client(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/user/")
+        request = api_rf.get("/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
@@ -1004,7 +1004,7 @@ class TestRetrieveUpdateUserClientAPIViews:
 
         client = client_factories.create(**factory_params)
 
-        request = api_rf.get(f"/api/v2/user/")
+        request = api_rf.get("/api/v2/user/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
         response = RetrieveUpdateUserClientAPIViewV2.as_view()(request)
 
@@ -1239,7 +1239,7 @@ class TestClientPortfolioAPIViewV2:
         request.addfinalizer(account.client.delete)
         request.addfinalizer(account.delete)
 
-        request = api_rf.get(f"/api/v2/portfolio/")
+        request = api_rf.get("/api/v2/portfolio/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = ClientPortfolioAPIViewV2.as_view()(request)
@@ -1338,7 +1338,7 @@ class TestClientPortfolioAssetAllocationAPIViewV2:
         request.addfinalizer(account.client.delete)
         request.addfinalizer(account.delete)
 
-        request = api_rf.get(f"/api/v2/portfolio/asset_allocation/")
+        request = api_rf.get("/api/v2/portfolio/asset_allocation/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = ClientPortfolioAssetAllocationAPIViewV2.as_view()(request)

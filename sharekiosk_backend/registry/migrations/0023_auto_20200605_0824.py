@@ -16,6 +16,8 @@ class Migration(migrations.Migration):
             new_name="subtype",
         ),
         migrations.RenameField(
-            model_name="transaction", old_name="transaction_type", new_name="type",
+            model_name="transaction",
+            old_name="transaction_type",
+            new_name="type",
         ),
     ]

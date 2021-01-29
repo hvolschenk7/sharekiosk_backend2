@@ -12,7 +12,7 @@ from sharekiosk_backend.clients.models import MarketOrder
 
 class TestGetFeeEstimateAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/estimate/")
+        request = api_rf.get("/api/v2/estimate/")
         response = GetFeeEstimateAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
@@ -56,7 +56,7 @@ class TestGetFeeEstimateAPIViewV2:
             user=api_user, juristic_person_individual_id=individual.id
         )
 
-        request = api_rf.get(f"/api/v2/estimate/1/2.5/3")
+        request = api_rf.get("/api/v2/estimate/1/2.5/3")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = GetFeeEstimateAPIViewV2.as_view()(

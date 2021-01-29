@@ -7,17 +7,17 @@ from sharekiosk_backend.market.tests.factories import SecurityFactory
 
 
 def test_user_client_api_v2():
-    assert reverse("clients:user_client_api_v2") == f"/clients/api/v2/user/"
-    assert resolve(f"/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
+    assert reverse("clients:user_client_api_v2") == "/clients/api/v2/user/"
+    assert resolve("/clients/api/v2/user/").view_name == "clients:user_client_api_v2"
 
 
 def test_cash_instruction_create_api_v2():
     assert (
         reverse("clients:cash_instruction_create_api_v2")
-        == f"/clients/api/v2/cash/instruction/create/"
+        == "/clients/api/v2/cash/instruction/create/"
     )
     assert (
-        resolve(f"/clients/api/v2/cash/instruction/create/").view_name
+        resolve("/clients/api/v2/cash/instruction/create/").view_name
         == "clients:cash_instruction_create_api_v2"
     )
 
@@ -25,10 +25,10 @@ def test_cash_instruction_create_api_v2():
 def test_cash_available_to_trade_api_v2():
     assert (
         reverse("clients:cash_available_to_trade_api_v2")
-        == f"/clients/api/v2/cash/available_to_trade/"
+        == "/clients/api/v2/cash/available_to_trade/"
     )
     assert (
-        resolve(f"/clients/api/v2/cash/available_to_trade/").view_name
+        resolve("/clients/api/v2/cash/available_to_trade/").view_name
         == "clients:cash_available_to_trade_api_v2"
     )
 
@@ -36,10 +36,10 @@ def test_cash_available_to_trade_api_v2():
 def test_market_order_create_api_v2():
     assert (
         reverse("clients:market_order_create_api_v2")
-        == f"/clients/api/v2/market/order/create/"
+        == "/clients/api/v2/market/order/create/"
     )
     assert (
-        resolve(f"/clients/api/v2/market/order/create/").view_name
+        resolve("/clients/api/v2/market/order/create/").view_name
         == "clients:market_order_create_api_v2"
     )
 
@@ -60,9 +60,9 @@ def test_market_available_to_sell_api_v2():
 
 
 def test_client_create_api_v2():
-    assert reverse("clients:client_create_api_v2") == f"/clients/api/v2/client/create/"
+    assert reverse("clients:client_create_api_v2") == "/clients/api/v2/client/create/"
     assert (
-        resolve(f"/clients/api/v2/client/create/").view_name
+        resolve("/clients/api/v2/client/create/").view_name
         == "clients:client_create_api_v2"
     )
 
@@ -90,34 +90,32 @@ def test_client_api_client_name_v2(client_individual):
 
 
 def test_fica_upload_api_v2():
-    assert reverse("clients:fica_upload_api_v2") == f"/clients/api/v2/fica/upload/"
+    assert reverse("clients:fica_upload_api_v2") == "/clients/api/v2/fica/upload/"
     assert (
-        resolve(f"/clients/api/v2/fica/upload/").view_name
+        resolve("/clients/api/v2/fica/upload/").view_name
         == "clients:fica_upload_api_v2"
     )
 
 
 def test_client_portfolio_api_v2():
-    assert reverse("clients:portfolio_api_v2") == f"/clients/api/v2/portfolio/"
-    assert (
-        resolve(f"/clients/api/v2/portfolio/").view_name == "clients:portfolio_api_v2"
-    )
+    assert reverse("clients:portfolio_api_v2") == "/clients/api/v2/portfolio/"
+    assert resolve("/clients/api/v2/portfolio/").view_name == "clients:portfolio_api_v2"
 
 
 def test_client_portfolio_asset_allocation_api_v2():
     assert (
         reverse("clients:portfolio_asset_allocation_api_v2")
-        == f"/clients/api/v2/portfolio/asset_allocation/"
+        == "/clients/api/v2/portfolio/asset_allocation/"
     )
     assert (
-        resolve(f"/clients/api/v2/portfolio/asset_allocation/").view_name
+        resolve("/clients/api/v2/portfolio/asset_allocation/").view_name
         == "clients:portfolio_asset_allocation_api_v2"
     )
 
 
 def test_client_orders_api_v2():
-    assert reverse("clients:orders_api_v2") == f"/clients/api/v2/orders/"
-    assert resolve(f"/clients/api/v2/orders/").view_name == "clients:orders_api_v2"
+    assert reverse("clients:orders_api_v2") == "/clients/api/v2/orders/"
+    assert resolve("/clients/api/v2/orders/").view_name == "clients:orders_api_v2"
 
 
 def test_client_order_detail_api_v2():
@@ -145,19 +143,17 @@ def test_client_orders_cancel_api_v2():
 
 
 def test_client_contracts_api_v2():
-    assert reverse("clients:contracts_api_v2") == f"/clients/api/v2/contracts/"
-    assert (
-        resolve(f"/clients/api/v2/contracts/").view_name == "clients:contracts_api_v2"
-    )
+    assert reverse("clients:contracts_api_v2") == "/clients/api/v2/contracts/"
+    assert resolve("/clients/api/v2/contracts/").view_name == "clients:contracts_api_v2"
 
 
 def test_client_contract_detail_api_v2():
     assert (
         reverse("clients:contract_detail_api_v2", kwargs={"order_id": "123"})
-        == f"/clients/api/v2/contracts/detail/123/"
+        == "/clients/api/v2/contracts/detail/123/"
     )
     assert (
-        resolve(f"/clients/api/v2/contracts/detail/123/").view_name
+        resolve("/clients/api/v2/contracts/detail/123/").view_name
         == "clients:contract_detail_api_v2"
     )
 
@@ -165,18 +161,18 @@ def test_client_contract_detail_api_v2():
 def test_client_orders_good_till_date_choices_api_v2():
     assert (
         reverse("clients:orders_good_till_date_choices_api_v2")
-        == f"/clients/api/v2/orders/good_till_date_choices/"
+        == "/clients/api/v2/orders/good_till_date_choices/"
     )
     assert (
-        resolve(f"/clients/api/v2/orders/good_till_date_choices/").view_name
+        resolve("/clients/api/v2/orders/good_till_date_choices/").view_name
         == "clients:orders_good_till_date_choices_api_v2"
     )
 
 
 def test_cash_instruction_list():
-    assert reverse("clients:cash_instruction_list") == f"/clients/cash_instructions/"
+    assert reverse("clients:cash_instruction_list") == "/clients/cash_instructions/"
     assert (
-        resolve(f"/clients/cash_instructions/").view_name
+        resolve("/clients/cash_instructions/").view_name
         == "clients:cash_instruction_list"
     )
 
@@ -198,7 +194,8 @@ def test_cash_instruction_client_list(client_individual):
 def test_cash_instruction_create(client_individual):
     assert (
         reverse(
-            "clients:cash_instruction_create", kwargs={"uuid": client_individual.uuid},
+            "clients:cash_instruction_create",
+            kwargs={"uuid": client_individual.uuid},
         )
         == f"/clients/cash_instruction/create/{client_individual.uuid}/"
     )
@@ -214,7 +211,7 @@ def test_cash_instruction_update():
         == "/clients/cash_instruction/update/12345/1/"
     )
     assert (
-        resolve(f"/clients/cash_instruction/update/12345/1/").view_name
+        resolve("/clients/cash_instruction/update/12345/1/").view_name
         == "clients:cash_instruction_update"
     )
 
@@ -293,21 +290,22 @@ def test_documents_update(client_individual):
 
 
 def test_fica():
-    assert reverse("clients:fica_list") == f"/clients/fica/"
-    assert resolve(f"/clients/fica/").view_name == "clients:fica_list"
+    assert reverse("clients:fica_list") == "/clients/fica/"
+    assert resolve("/clients/fica/").view_name == "clients:fica_list"
 
 
 def test_market_order_list():
-    assert reverse("clients:market_order_list") == f"/clients/market_orders/"
-    assert resolve(f"/clients/market_orders/").view_name == "clients:market_order_list"
+    assert reverse("clients:market_order_list") == "/clients/market_orders/"
+    assert resolve("/clients/market_orders/").view_name == "clients:market_order_list"
 
 
 def test_market_order_client_list(client_individual):
     assert (
         reverse(
-            "clients:market_order_client_list", kwargs={"uuid": client_individual.uuid},
+            "clients:market_order_client_list",
+            kwargs={"uuid": client_individual.uuid},
         )
-        == f"/clients/market_orders/{client_individual.uuid}/"
+        == "/clients/market_orders/{client_individual.uuid}/"
     )
     assert (
         resolve(f"/clients/market_orders/{client_individual.uuid}/").view_name
@@ -364,10 +362,10 @@ def test_workflow(client_individual):
 def test_cash_instructions_table():
     assert (
         reverse("clients:cash_instructions_html_table")
-        == f"/clients/html/cash_instructions/table/"
+        == "/clients/html/cash_instructions/table/"
     )
     assert (
-        resolve(f"/clients/html/cash_instructions/table/").view_name
+        resolve("/clients/html/cash_instructions/table/").view_name
         == "clients:cash_instructions_html_table"
     )
 
@@ -375,9 +373,9 @@ def test_cash_instructions_table():
 def test_market_orders_table():
     assert (
         reverse("clients:market_orders_html_table")
-        == f"/clients/html/market_orders/table/"
+        == "/clients/html/market_orders/table/"
     )
     assert (
-        resolve(f"/clients/html/market_orders/table/").view_name
+        resolve("/clients/html/market_orders/table/").view_name
         == "clients:market_orders_html_table"
     )
