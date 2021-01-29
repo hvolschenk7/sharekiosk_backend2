@@ -34,33 +34,30 @@ jobs:
         needs: lint
         env:
             # Environment variables required for testing
-            NODE_ENV: test,
-            SELENIUM_HUB_HOST: hub,
-            TEST_HOST: tenant.test.com,
-            DATABASE_URL: postgres://postgres:postgres@localhost:5432/sharekiosk,
-            REDIS_CACHE_URI: redis://127.0.0.1:6379/0,
-            REDIS_TASK_QUEUE_URI: redis://127.0.0.1:6380/0,
-            REDIS_WTFIX_URI: redis://127.0.0.1:6381/0,
-            CLICKATELL_API_ENDPOINT: https://platform.clickatell.com,
-            WTFIX_SETTINGS_MODULE: config.settings.wtfix.test,
-            HOST: 127.0.0.1,
-            ORDER_MANAGEMENT_PORT: 0,
-#            ORDER_MANAGEMENT_TARGET: ,
-            MARKET_DATA_PORT: 0,
-#            MARKET_DATA_TARGET:  ,
-#            SENDER:  ,
-#            USERNAME:  ,
-#            PASSWORD:  ,
-            MARKET_OPEN: 09:00,
-            MARKET_CLOSE: 16:00,
-#            REGISTRY_API_HOST:  ,
-            REGISTRY_API_PORT: 0,
-#            REGISTRY_API_ENDPOINT:  ,
-#            REGISTRY_API_USERNAME:  ,
-#            REGISTRY_API_PASSWORD:  ,
-            DJANGO_LIVE_TEST_SERVER_ADDRESS: tenant.test.com,
-            PYTHONASYNCIODEBUG: 1,
-            FLASK_ENV: development,
+            DATABASE_URL: postgres://postgres:postgres@localhost:5432/sharekiosk
+            REDIS_CACHE_URI: redis://127.0.0.1:6379/0
+            REDIS_TASK_QUEUE_URI: redis://127.0.0.1:6380/0
+            REDIS_WTFIX_URI: redis://127.0.0.1:6381/0
+            CLICKATELL_API_ENDPOINT: https://platform.clickatell.com
+            WTFIX_SETTINGS_MODULE: config.settings.wtfix.test
+            HOST: 127.0.0.1
+            ORDER_MANAGEMENT_PORT: 0
+            ORDER_MANAGEMENT_TARGET:
+            MARKET_DATA_PORT: 0
+            MARKET_DATA_TARGET:
+            SENDER:
+            USERNAME:
+            PASSWORD:
+            MARKET_OPEN: 09:00
+            MARKET_CLOSE: 16:00
+            REGISTRY_API_HOST:
+            REGISTRY_API_PORT: 0
+            REGISTRY_API_ENDPOINT:
+            REGISTRY_API_USERNAME:
+            REGISTRY_API_PASSWORD:
+            DJANGO_LIVE_TEST_SERVER_ADDRESS: tenant.test.com
+            PYTHONASYNCIODEBUG: 1
+            FLASK_ENV: development
             PYTHON: ${{ matrix.python-version }}
         strategy:
             matrix:
