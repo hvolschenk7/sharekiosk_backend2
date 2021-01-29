@@ -119,17 +119,18 @@ jobs:
                 ports:
                     # Maps port 6379 on service container to host 6381
                     - 6381:6379
-            hub:
-                image: selenium/hub:latest
-                ports:
-                    - 4442-4444˚:4442-4444
+#            hub:
+#                image: selenium/hub:latest
+#                ports:
+#                    - 4442-4444:4442-4444
             firefox:
                 image: selenium/standalone-firefox:latest
-                env:
-                    HUB_HOST: tenant.test.com
+#                env:
+#                    HUB_HOST: tenant.test.com
 #                    HUB_PORT: 4444
                 ports:
-                    - 5555:5555
+#                    - 5555:5555
+                    - 4444:4444
         steps:
             -   uses: actions/checkout@v2
             -   name: Set up Python ${{ matrix.python-version }}
