@@ -34,7 +34,8 @@ jobs:
         needs: lint
         env:
             # Environment variables required for testing
-            DATABASE_URL: postgres://postgres:postgres@localhost:5432/sharekiosk
+            DATABASE_USER: postgres
+            DATABASE_PASSWORD: postgres
             REDIS_CACHE_URI: redis://127.0.0.1:6379/0
             REDIS_TASK_QUEUE_URI: redis://127.0.0.1:6380/0
             REDIS_WTFIX_URI: redis://127.0.0.1:6381/0
