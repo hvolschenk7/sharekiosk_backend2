@@ -123,21 +123,24 @@ jobs:
 #                image: selenium/hub:latest
 #                ports:
 #                    - 4442-4444:4442-4444
-            firefox:
+            tenant.test.com:
                 image: selenium/standalone-firefox:latest
-                options: --network-alias tenant.test.com
+#                options: --network-alias tenant.test.com
 #                env:
 #                    HUB_HOST: tenant.test.com
 #                    HUB_PORT: 4444
                 ports:
 #                    - 5555:5555
                     - 4444:4444
+#                    - 8000:4444
         steps:
             -   uses: actions/checkout@v2
             -   name: Set up Python ${{ matrix.python-version }}
                 uses: actions/setup-python@v2
                 with:
                     python-version: ${{ matrix.python-version }}
+            -   name: Set hostname
+                run: echo "127.0.0.1 tenant.test.com" | sudo tee -a /etc/hosts
             -   name: Install dependencies
                 run: |
                     python -m pip install --upgrade pip
