@@ -50,7 +50,6 @@ logger = logging.getLogger(__name__)
 
 
 FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
-EMAIL_SEND_TIMEOUT = 30_000  # 30 seconds
 
 backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 DISTRIBUTED_MUTEXES = {}
