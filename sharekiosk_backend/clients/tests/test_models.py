@@ -1134,6 +1134,7 @@ class TestClientModel:
 
             assert len(mail.outbox) == 0
 
+    @pytest.mark.django_db(transaction=True)
     def test_has_been_synced_not_modified_returns_true(self):
         client_company = CompanyClientFactory.create(registry_sync_active=True)
         assert client_company.registry_sync_time is None
@@ -1144,7 +1145,7 @@ class TestClientModel:
         client_company.save(update_fields=["registry_sync_time"])
 
         # Get fresh instance to reset cached property
-        client_company = Client.objects.get(id=client_company.id)
+        client_company.refresh_from_db()
 
         assert client_company.has_been_synced is True
 

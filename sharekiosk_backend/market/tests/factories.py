@@ -1,7 +1,8 @@
 import datetime
 
 import factory.fuzzy
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from sharekiosk_backend.market.models import Security, MarketData, MarketDataEntry
 

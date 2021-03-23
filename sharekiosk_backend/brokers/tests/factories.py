@@ -2,7 +2,8 @@ from typing import Sequence, Any
 
 import factory
 from django.db import connection
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from ..models import Broker, RepresentativeID
 

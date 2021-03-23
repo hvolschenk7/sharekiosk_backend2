@@ -2,7 +2,8 @@ from decimal import Decimal
 
 import factory
 from django.utils import timezone
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from ..models import Transaction, Account, Position
 

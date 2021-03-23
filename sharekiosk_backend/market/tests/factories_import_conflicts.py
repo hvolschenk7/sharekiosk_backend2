@@ -1,5 +1,6 @@
 import factory.fuzzy
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from sharekiosk_backend.clients.tests.factories import (
     MarketOrderFactory,

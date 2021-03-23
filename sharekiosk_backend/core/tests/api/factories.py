@@ -1,6 +1,7 @@
 from django.db import models
 from django.db.models import CASCADE
-from factory import DjangoModelFactory, SubFactory
+from factory import SubFactory
+from factory.django import DjangoModelFactory
 
 
 class DummyModel(models.Model):

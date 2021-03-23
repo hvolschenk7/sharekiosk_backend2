@@ -22,7 +22,7 @@
       // Use django-autocomplete-light's jQuery instance for registering the event listeners.
       // See: https://django-autocomplete-light.readthedocs.io/en/master/install.html?highlight=jquery#configuration
       // See: https://github.com/yourlabs/django-autocomplete-light/blob/af721ca54c75625d80b22007db70c93ca096b81c/src/dal/static/autocomplete_light/jquery.init.js
-      let $selectElement = yl.jQuery('.modelselect2')
+      let $selectElement = django.jQuery('.modelselect2')
 
       // Listen for changes to the current select2 selection.
       $selectElement.on('select2:select', function (e) {

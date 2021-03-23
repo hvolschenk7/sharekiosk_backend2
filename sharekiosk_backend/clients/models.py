@@ -158,7 +158,11 @@ class BankAccount(AuditedModel, DateFramedModel):
         )
 
     def __str__(self):
-        return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
+        try:
+            return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
+        except Bank.DoesNotExist:
+            # No bank assigned yet
+            return f"{self.account_number}, {self.account_holder} (none)"
 
 
 class AddressModel(AuditedModel, DateFramedModel):
