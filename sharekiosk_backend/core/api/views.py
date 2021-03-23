@@ -1,6 +1,6 @@
 from django.utils.translation import ugettext_lazy as _
 from rest_framework.generics import RetrieveAPIView, get_object_or_404
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.renderers import JSONRenderer
 
 from .serializers import ConnectionStatusSerializerV2
@@ -12,7 +12,7 @@ class ConnectionStatusAPIViewV2(RetrieveAPIView):
     host = None
     port = None
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticatedOrReadOnly,)
 
     renderer_classes = (JSONRenderer,)
     serializer_class = ConnectionStatusSerializerV2
