@@ -1,11 +1,11 @@
 import functools
 import logging
 import socket
+from collections.abc import MutableMapping, Mapping
 from contextlib import closing
 from datetime import timedelta, time, datetime
 from decimal import Decimal, ROUND_DOWN
 from socket import AF_INET, SOCK_STREAM
-from collections import MutableMapping, Mapping
 
 from django.conf import settings
 from django.template.loader import get_template, select_template
