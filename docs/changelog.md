@@ -13,6 +13,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Run pre-commit hooks on entire codebase and fix code style violations.
 - Allow read-only requests to `ConnectionStatus`-related API calls. Prevents `NotAuthenticated` exceptions from being
   raised by the JavaScript polling routines if the user's session has expired (Resolves [#307](https://github.com/pallidus-fintech/sharekiosk_backend/issues/307)).
+- Update all dependencies and resolve test regressions.
+- Remove old `ArchivedHoldings` and `ArchivedTransaction` tables.
 
 
 ## v2.5.1 (2020-11-19)
