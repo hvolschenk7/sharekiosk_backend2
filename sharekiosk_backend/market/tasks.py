@@ -536,8 +536,10 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
         with transaction.atomic():
             with connection_manager("order_management"):
 
-                instruction = MarketOrder.objects.select_for_update(of=("self",)).get(
-                    id=order_id
+                instruction = (
+                    MarketOrder.objects.select_for_update(of=("self",))
+                    .select_related("security__trading_status")
+                    .get(id=order_id)
                 )
 
                 if instruction.status not in [
@@ -548,45 +550,60 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                     # orders that failed to submit on previous attempts.
                     return
 
-                order_msg = instruction.generate_fix_message(
-                    connection.protocol.MsgType.NewOrderSingle
-                )
-
-                num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
-                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
-                    encoders.to_json(order_msg),
-                )
-
                 localtime = timezone.localtime()
-                if num_subscribers > 0:
-                    # Success
-                    instruction.status = MarketOrder.STATUS_CHOICES.submitted
-                    instruction.status_text = (
-                        f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
-                    )
 
-                    # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
-
-                    logger.info(f"Processed market order '{instruction}'.")
-
-                    return  # Success: return to avoid catch-all exception below
-
-                else:
+                if (
+                    instruction.security.trading_status.status
+                    != SecurityTradingStatus.TRADING_STATUS.open
+                ):
                     # Failed
                     instruction.status = MarketOrder.STATUS_CHOICES.failed
                     instruction.status_text = textwrap.shorten(
-                        f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
+                        f"Submission failed: {instruction.security.trading_status.get_status_display()} at "
+                        f"{localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
                     instruction.save(update_fields=["status", "status_text"])
 
-            # We need the 'atomic' block to complete successfully so that status changes can be committed.
-            # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-            raise ResultError(
-                f"Submission of market order '{instruction}' failed: No subscribers available."
-            )
+                else:
+                    order_msg = instruction.generate_fix_message(
+                        connection.protocol.MsgType.NewOrderSingle
+                    )
+
+                    num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
+                        OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                        encoders.to_json(order_msg),
+                    )
+
+                    if num_subscribers > 0:
+                        # Success
+                        instruction.status = MarketOrder.STATUS_CHOICES.submitted
+                        instruction.status_text = f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+
+                        # Save only specific fields so that we do not change 'modified' timestamp again.
+                        instruction.save(update_fields=["status", "status_text"])
+
+                        logger.info(f"Processed market order '{instruction}'.")
+
+                        return  # Success: return to avoid catch-all exception below
+
+                    else:
+                        # Failed
+                        instruction.status = MarketOrder.STATUS_CHOICES.failed
+                        instruction.status_text = textwrap.shorten(
+                            f"Submission failed: no subscribers available at {localtime:%H:%M:%S} on "
+                            f"{localtime:%Y-%m-%d}.",
+                            width=64,
+                        )
+                        # Save only specific fields so that we do not change 'modified' timestamp again.
+                        instruction.save(update_fields=["status", "status_text"])
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Error submitting order '{instruction}': {instruction.status_text}."
+        )
 
 
 # Retry forever, timeout after 5 minutes
@@ -619,45 +636,65 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                     # cancellation requests that failed to submit on previous attempts.
                     return
 
-                order_msg = instruction.generate_fix_message(
-                    connection.protocol.MsgType.OrderCancelRequest
-                )
-
-                num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
-                    OrderManagementRedisPubSubApp.SEND_CHANNEL,
-                    encoders.to_json(order_msg),
-                )
-
                 localtime = timezone.localtime()
-                if num_subscribers > 0:
-                    # Success
-                    instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
-                    instruction.status_text = f"Cancellation requested at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
 
-                    # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
-
-                    logger.info(f"Processed cancellation instruction '{instruction}'.")
-
-                    return  # Success, return to avoid catch-all exception below
-
-                else:
+                if (
+                    instruction.security.trading_status.status
+                    != SecurityTradingStatus.TRADING_STATUS.open
+                ):
                     # Failed
                     instruction.status = MarketOrder.STATUS_CHOICES.failed
                     instruction.status_text = textwrap.shorten(
-                        f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on "
-                        f"{localtime:%Y-%m-%d}.",
+                        f"Cancellation failed: {instruction.security.trading_status.get_status_display()} at "
+                        f"{localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
                     instruction.save(update_fields=["status", "status_text"])
 
-            # We need the 'atomic' block to complete successfully so that status changes can be committed.
-            # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
-            raise ResultError(
-                f"Cancellation request for market order '{instruction}' failed: "
-                f"No subscribers available."
-            )
+                else:
+                    order_msg = instruction.generate_fix_message(
+                        connection.protocol.MsgType.OrderCancelRequest
+                    )
+
+                    num_subscribers = wtfix_settings.REDIS_WTFIX.publish(
+                        OrderManagementRedisPubSubApp.SEND_CHANNEL,
+                        encoders.to_json(order_msg),
+                    )
+
+                    if num_subscribers > 0:
+                        # Success
+                        instruction.status = MarketOrder.STATUS_CHOICES.request_cancel
+                        instruction.status_text = (
+                            f"Cancellation requested at {localtime:%H:%M:%S} on "
+                            f"{localtime:%Y-%m-%d}."
+                        )
+
+                        # Save only specific fields so that we do not change 'modified' timestamp again.
+                        instruction.save(update_fields=["status", "status_text"])
+
+                        logger.info(
+                            f"Processed cancellation instruction '{instruction}'."
+                        )
+
+                        return  # Success, return to avoid catch-all exception below
+
+                    else:
+                        # Failed
+                        instruction.status = MarketOrder.STATUS_CHOICES.failed
+                        instruction.status_text = textwrap.shorten(
+                            f"Cancellation failed: no subscribers available at {localtime:%H:%M:%S} on "
+                            f"{localtime:%Y-%m-%d}.",
+                            width=64,
+                        )
+                        # Save only specific fields so that we do not change 'modified' timestamp again.
+                        instruction.save(update_fields=["status", "status_text"])
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Error cancelling order '{instruction}': {instruction.status_text}."
+        )
 
 
 def validate_client_id_from_message(message):

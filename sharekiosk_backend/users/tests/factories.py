@@ -8,8 +8,6 @@ from factory.django import DjangoModelFactory
 
 from rest_framework.authtoken.models import Token
 
-from sharekiosk_backend.brokers.tests.factories import RepresentativeIDFactory
-
 fake = faker.Faker()
 
 
@@ -45,17 +43,9 @@ class UserFactory(DjangoModelFactory):
         if create is True:
             EmailAddressFactory.create(user=self, email=self.email)
 
-    @factory.post_generation
-    def broker_rep_id(self, create: bool, extracted: Sequence[Any], **kwargs):
-        if extracted is not None:
-            self.broker_rep_id = extracted
-
-        elif create is False and getattr(self, "broker_rep_id", None) is None:
-            self.broker_rep_id = RepresentativeIDFactory.build()
-
     class Meta:
         model = get_user_model()
-        django_get_or_create = ["username"]
+        django_get_or_create = ("username",)
 
 
 class TokenFactory(DjangoModelFactory):

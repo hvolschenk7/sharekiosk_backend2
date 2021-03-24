@@ -18,7 +18,10 @@ from selenium.webdriver.support.wait import WebDriverWait
 from dramatiq import rate_limits
 from dramatiq.rate_limits import backends
 
-from sharekiosk_backend.brokers.tests.factories import BrokerFactory
+from sharekiosk_backend.brokers.tests.factories import (
+    BrokerFactory,
+    RepresentativeIDFactory,
+)
 from sharekiosk_backend.clickatell import tasks as clickatell_tasks
 from sharekiosk_backend.clients.tests.factories import (
     IdentifierTypeFixtureFactory,
@@ -381,9 +384,14 @@ def api_rf():
 
 
 @pytest.fixture
-def user() -> settings.AUTH_USER_MODEL:
+def user(transactional_db) -> settings.AUTH_USER_MODEL:
     """A general-purpose user instance"""
-    return UserFactory.create()
+    rep = RepresentativeIDFactory.create()
+    user = UserFactory.create(broker_rep_id=rep)
+
+    yield user
+
+    rep.delete()
 
 
 @pytest.fixture

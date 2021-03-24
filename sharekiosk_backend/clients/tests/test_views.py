@@ -608,9 +608,9 @@ class TestCashInstructionCreateView:
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_form.html"
 
-    @pytest.mark.django_db
+    @pytest.mark.django_db(transaction=True)
     def test_get_authorized_add_raises_exception_if_not_approved(
-        self, client, logged_in_user, request
+        self, client, logged_in_user
     ):
         with mock.patch(
             "django_currentuser.middleware.get_current_user", return_value=None
@@ -619,11 +619,6 @@ class TestCashInstructionCreateView:
                 registry_sync_active=True,
                 registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
             )
-
-        account = AccountFactory.create(client=proto_client)
-
-        request.addfinalizer(proto_client.delete)
-        request.addfinalizer(account.delete)
 
         content_type = ContentType.objects.get_for_model(CashInstruction)
 

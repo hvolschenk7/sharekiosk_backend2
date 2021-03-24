@@ -3,7 +3,7 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
-## v2.5.2 (UNRELEASED)
+## v2.6.0 (UNRELEASED)
 
 **Fixes**
 - Fix static broker name reference in footer of template that is used to generate contract note PDFs.
@@ -15,6 +15,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   raised by the JavaScript polling routines if the user's session has expired (Resolves [#307](https://github.com/pallidus-fintech/sharekiosk_backend/issues/307)).
 - Update all dependencies and resolve test regressions.
 - Remove old `ArchivedHoldings` and `ArchivedTransaction` tables.
+- Don't attempt to submit / cancel orders if security is not open for trading (Resolves [#306](https://github.com/pallidus-fintech/sharekiosk_backend/issues/306)).
 
 
 ## v2.5.1 (2020-11-19)
