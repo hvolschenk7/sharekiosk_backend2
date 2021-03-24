@@ -232,13 +232,15 @@ class MarketOrderQueryset(models.QuerySet):
 
         if start is not None:
             if end is not None:
-                queries.append(Q(start_date__range=(start, end)))
+                queries.append(
+                    Q(created__range=(start, end)) | Q(start_date__range=(start, end))
+                )
 
             else:
-                queries.append(Q(start_date__gte=start))
+                queries.append(Q(created__gte=start) | Q(start_date__gte=start))
 
         elif end is not None:
-            queries.append(Q(start_date__lte=end))
+            queries.append(Q(created__lte=end) | Q(start_date__lte=end))
 
         # Take one Q object from the list
         query = queries.pop()
@@ -247,7 +249,7 @@ class MarketOrderQueryset(models.QuerySet):
         for item in queries:
             query &= item
 
-        return self.filter(query).order_by("-start_date")
+        return self.filter(query).order_by("-created", "-start_date")
 
     def _datetime_more_recent_than_previous_sync(self, attribute, **kwargs):
         """

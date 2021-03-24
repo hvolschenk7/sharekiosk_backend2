@@ -7,6 +7,9 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 
 **Fixes**
 - Fix static broker name reference in footer of template that is used to generate contract note PDFs.
+- Remove unused `total_gain_perc` field from the `ClientPortfolioAPIViewV2` response.
+- `ListClientOrdersAPIViewV2`: fall back to using `created` field if a `start_date` field is not available. This allows
+  us to retrieve information for orders that were never submitted to the exchange (e.g. cancelled, failed, etc).
 
 **Enhancements**
 - Switch from using Travis-CI to GitHub Actions.

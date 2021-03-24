@@ -429,7 +429,8 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
     def validate_start(self, value):
         try:
             # Convert datetime to earliest time for the given date
-            return datetime.datetime.combine(value, datetime.time.min)
+            dt = datetime.datetime.combine(value, datetime.time.min)
+            return timezone.make_aware(dt, timezone=timezone.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is
@@ -440,7 +441,8 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
     def validate_end(self, value):
         try:
             # Convert datetime to latest time for the given date
-            return datetime.datetime.combine(value, datetime.time.max)
+            dt = datetime.datetime.combine(value, datetime.time.max)
+            return timezone.make_aware(dt, timezone=timezone.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is
@@ -463,6 +465,7 @@ class MarketOrderListSerializerV2(serializers.ModelSerializer):
             "price",
             "status",
             "start_date",
+            "created",
         )
 
     def to_representation(self, instance):

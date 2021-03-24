@@ -671,7 +671,6 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
 
         total_quantity = Decimal(0.00)
         total_gain = Decimal(0.00)
-        total_gain_perc = Decimal(0.00)
 
         if self.client.account is not None:
             cash = utils.round_decimal(self.client.account.balance)
@@ -740,16 +739,12 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
             valuation += current_value
         else:
 
-            if base_cost > Decimal(0.00):
-                total_gain_perc = total_gain / base_cost * 100
-
             totals = {
                 "total_quantity": total_quantity,
                 "base_cost": utils.round_decimal(base_cost),
                 "valuation": utils.round_decimal(valuation),
                 "total_value": utils.round_decimal(cash + valuation),
                 "total_gain": utils.round_decimal(total_gain),
-                "total_gain_perc": utils.round_decimal(total_gain_perc),
             }
 
         return JsonResultResponse(
