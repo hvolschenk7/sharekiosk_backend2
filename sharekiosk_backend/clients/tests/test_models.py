@@ -93,7 +93,7 @@ class TestBankAccountModel:
     @pytest.mark.django_db(transaction=True)
     @pytest.mark.parametrize("field", ["account_number", "account_holder"])
     def test_bank_account_change_sends_notification_email_when_text_fields_changed(
-        self, user, broker, worker, request, field
+        self, user, broker, worker, field
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -101,8 +101,6 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         setattr(client.juristic_person_individual.bank_account, field, "teststring")
 
         worker.join()
@@ -118,7 +116,7 @@ class TestBankAccountModel:
 
     @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_name_changed(
-        self, user, broker, worker, request
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -126,10 +124,7 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         bank = BankFixtureFactory.create()
-        bank.save()
 
         client.juristic_person_individual.bank_account.bank_name_id = bank.id
 
@@ -146,7 +141,7 @@ class TestBankAccountModel:
 
     @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_changed(
-        self, user, broker, worker, request
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -154,8 +149,6 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         bank_account = BankAccountFactory.create()
         client.juristic_person_individual.bank_account_id = bank_account.id
 
@@ -320,13 +313,11 @@ class TestCashInstruction:
         worker.join()
         mail.outbox.clear()
 
-        instruction = CashInstructionFactory.build(
+        CashInstructionFactory.create(
             account=account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
-
-        instruction.save()
 
         worker.join()
 
