@@ -1,3 +1,5 @@
+import pytest
+
 from sharekiosk_backend.market.models import Security, MarketData, MarketDataEntry
 from sharekiosk_backend.market.tests.factories import SecurityFactory
 
@@ -13,6 +15,7 @@ class TestSecurity:
 
 
 class TestMarketData:
+    @pytest.mark.django_db
     def test_get_field_defaults_from_fieldmap(self, d_msg, w_historical_msg):
         SecurityFactory.create(**Security.get_field_defaults_from_fieldmap(d_msg))
 
@@ -31,6 +34,7 @@ class TestMarketData:
 
 
 class TestMarketDataEntry:
+    @pytest.mark.django_db
     def test_get_field_defaults_from_fieldmap(self, d_msg, w_snapshot_msg):
         security = SecurityFactory.create(
             **Security.get_field_defaults_from_fieldmap(d_msg)

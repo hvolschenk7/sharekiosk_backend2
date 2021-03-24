@@ -90,9 +90,10 @@ class TestBankAccountModel:
         )
         assert str(bank_account) == "123, John Doe (Test bank)"
 
+    @pytest.mark.django_db(transaction=True)
     @pytest.mark.parametrize("field", ["account_number", "account_holder"])
     def test_bank_account_change_sends_notification_email_when_text_fields_changed(
-        self, user, transactional_db, broker, worker, request, field
+        self, user, broker, worker, request, field
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -115,8 +116,9 @@ class TestBankAccountModel:
         assert len(mail.outbox) == 1
         assert "Bank account details changed" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_name_changed(
-        self, user, transactional_db, broker, worker, request
+        self, user, broker, worker, request
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -142,8 +144,9 @@ class TestBankAccountModel:
         assert len(mail.outbox) == 1
         assert "Bank account details changed" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_changed(
-        self, user, transactional_db, broker, worker, request
+        self, user, broker, worker, request
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -292,9 +295,9 @@ class TestCashInstruction:
         except ValidationError as e:
             assert e.code == "status_change_not_new"
 
-    @pytest.mark.django_db
+    @pytest.mark.django_db(transaction=True)
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
-        self, transactional_db, client_individual_with_account_and_positions
+        self, client_individual_with_account_and_positions
     ):
         try:
             instruction = CashInstructionFactory.build(
@@ -308,9 +311,8 @@ class TestCashInstruction:
         except ValidationError as e:
             assert "Withdrawal request exceeds cash available" in e.messages[0]
 
-    def test_new_instruction_sends_instruction_receipt_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_instruction_sends_instruction_receipt_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         account = AccountFactory.create()
@@ -331,9 +333,8 @@ class TestCashInstruction:
         assert len(mail.outbox) == 1
         assert "New cash instruction received" in mail.outbox[0].subject
 
-    def test_edit_new_does_not_send_instruction_receipt_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_edit_new_does_not_send_instruction_receipt_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
@@ -351,9 +352,8 @@ class TestCashInstruction:
 
         assert len(mail.outbox) == 0
 
-    def test_new_reconciled_deposit_sends_deposit_completed_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_reconciled_deposit_sends_deposit_completed_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
@@ -959,7 +959,8 @@ class TestClientModel:
         except ValidationError as e:
             assert "dwt_exemption_code" in e.error_dict
 
-    def test_new_client_registration_updates_user_info(self, transactional_db):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_client_registration_updates_user_info(self):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory.create(first_name="", last_name="")
@@ -978,8 +979,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_new_client_registration_sends_new_account_notification_to_team(
-        self, user, transactional_db, broker, worker
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1004,8 +1006,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_new_web_client_registration_sends_registration_receipt_email(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1024,8 +1027,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_activation_via_registry_approval_sends_account_activation_email(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1049,8 +1053,9 @@ class TestClientModel:
 
         assert "account has been activated!" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
         client_individual = IndividualClientFactory.create()
@@ -1070,8 +1075,9 @@ class TestClientModel:
 
         assert len(mail.outbox) == 0
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_registry_approval_sends_account_approval_email(
-        self, user, transactional_db, broker, worker
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1109,8 +1115,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_registry_approval_does_not_send_account_approval_email_for_existing_accounts(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1574,7 +1581,8 @@ class TestMarketOrder:
             == MarketOrder.STATUS_CHOICES[MarketOrder.STATUS_CHOICES.booked]
         )
 
-    def test_clean_no_holdings_fails_validation(self, transactional_db, fee_fixtures):
+    @pytest.mark.django_db(transaction=True)
+    def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         try:
             client_company = CompanyClientFactory.create(registry_sync_active=True)
             security = SecurityFactory.create()

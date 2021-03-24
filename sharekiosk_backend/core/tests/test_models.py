@@ -24,6 +24,7 @@ def another_logged_in_user(client, django_user_model):
 
 
 class TestAuditedModel:
+    @pytest.mark.django_db
     def test_created_by(self, logged_in_user):
         client = IndividualClientFactory.create()
         assert client.created_by == logged_in_user

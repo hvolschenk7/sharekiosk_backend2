@@ -13,6 +13,7 @@ class ConnectionStatusFactory(DjangoModelFactory):
 
     class Meta:
         model = ConnectionStatus
+        django_get_or_create = ("host", "port")
 
 
 class FixtureFactoryMeta(type):

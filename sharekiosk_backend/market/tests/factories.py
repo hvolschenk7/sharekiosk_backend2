@@ -4,7 +4,12 @@ import factory.fuzzy
 from factory import Faker
 from factory.django import DjangoModelFactory
 
-from sharekiosk_backend.market.models import Security, MarketData, MarketDataEntry
+from sharekiosk_backend.market.models import (
+    Security,
+    MarketData,
+    MarketDataEntry,
+    SecurityTradingStatus,
+)
 
 
 class SecurityFactory(DjangoModelFactory):
@@ -25,6 +30,18 @@ class SecurityFactory(DjangoModelFactory):
 
     class Meta:
         model = Security
+        django_get_or_create = ("id",)
+
+
+class SecurityTradingStatusFactory(DjangoModelFactory):
+
+    security = factory.SubFactory(SecurityFactory)
+    status = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in SecurityTradingStatus.TRADING_STATUS]
+    )
+
+    class Meta:
+        model = SecurityTradingStatus
 
 
 class MarketDataFactory(DjangoModelFactory):
