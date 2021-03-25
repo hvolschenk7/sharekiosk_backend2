@@ -1,4 +1,5 @@
 import smtplib
+from typing import MutableSet
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
@@ -53,7 +54,7 @@ class RecipientFilterEmailBackend(EmailBackend):
                 f"Unknown value '{config_setting}' configured for EMAIL_ALLOWLIST."
             )
 
-    def _get_allowlist(self) -> set[str]:
+    def _get_allowlist(self) -> MutableSet[str]:
         allowlist = set()
 
         if self._staff_filter_enabled:

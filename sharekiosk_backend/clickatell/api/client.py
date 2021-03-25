@@ -1,5 +1,5 @@
 import logging
-from typing import Dict
+from typing import Dict, MutableSet
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -81,7 +81,7 @@ class ClickatellClient(NonValidatingClient):
             method, url, content=content, encoding=encoding, **params
         )
 
-    def _get_allowlist(self) -> set[str]:
+    def _get_allowlist(self) -> MutableSet[str]:
         if self._staff_filter_enabled:
             return set(
                 Contact.objects.values_list(
