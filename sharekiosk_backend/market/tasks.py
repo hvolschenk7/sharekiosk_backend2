@@ -734,9 +734,9 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                         validate_client_id_from_message(message)
                     except (TagNotFound, ValidationError) as e:
                         # Problem with client or security ID, abort processing of execution report without retrying.
-                        if os.getenv("DJANGO_SETTINGS_MODULE") == (
-                            "config.settings.production"
-                        ):
+                        if os.getenv(
+                            "DJANGO_SETTINGS_MODULE", "config.settings.production"
+                        ) == ("config.settings.production"):
                             raise e
                         else:
                             # Skip over invalid records for all environments other than production

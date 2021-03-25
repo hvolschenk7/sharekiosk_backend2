@@ -45,6 +45,7 @@ from ..clients.queries import (
     ClientQueryset,
     DocumentTypeQueryset,
     CashInstructionQueryset,
+    ContactQueryset,
 )
 from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
@@ -410,6 +411,8 @@ class Contact(AuditedModel, DateFramedModel):
         related_name="contacts",
         help_text=_("Alternate contact persons / next of kin for this person."),
     )
+
+    objects = ContactQueryset.as_manager()
 
     change_tracker = AuditedModelFieldTracker()
 
