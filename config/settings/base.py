@@ -358,7 +358,7 @@ FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
 EMAIL_BACKEND = os.getenv(
     "DJANGO_EMAIL_BACKEND",
-    "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend",
+    "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend",
 )
 # https://docs.djangoproject.com/en/2.2/ref/settings/#email-timeout
 EMAIL_TIMEOUT = 5
@@ -367,7 +367,7 @@ EMAIL_TIMEOUT = 5
 # Valid config values are:
 #   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
 #   2. 'all': delivery emails to any valid email address, including ALL client accounts
-EMAIL_WHITELIST = os.getenv("EMAIL_WHITELIST", "staff")
+EMAIL_ALLOWLIST = os.getenv("EMAIL_ALLOWLIST", "staff")
 
 # ADMIN
 # ------------------------------------------------------------------------------

@@ -9,38 +9,40 @@ from sharekiosk_backend.users.tests.factories import UserFactory
 
 def test_unknown_config_setting_raises_exception(settings):
     settings.EMAIL_BACKEND = (
-        "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend"
+        "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend"
     )
-    settings.EMAIL_WHITELIST = None
+    settings.EMAIL_ALLOWLIST = None
 
     with pytest.raises(
         ImproperlyConfigured,
-        match="Unknown value 'None' configured for EMAIL_WHITELIST.",
+        match="Unknown value 'None' configured for EMAIL_ALLOWLIST.",
     ):
         get_connection()
 
 
 @pytest.mark.django_db(transaction=True)
-def test_whitelist_enabled_caches_staff_email_addresses(settings):
+def test_get_allowlist(settings):
     settings.EMAIL_BACKEND = (
-        "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend"
+        "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend"
     )
 
     user_addrs = []
-    # Create some staff users
+    # Create some users
     for _ in range(3):
         user = UserFactory.create(is_staff=True)
         user_addrs.append(user.email)
+        UserFactory.create(is_staff=False)  # Non-staff users
 
     backend = get_connection()
-    assert len(backend._whitelist) == 3
-    assert all(user_addr in backend._whitelist for user_addr in user_addrs)
+    allowlist = backend._get_allowlist()
+    assert len(allowlist) == len(user_addrs)
+    assert all(user_addr in allowlist for user_addr in user_addrs)
 
 
 @pytest.mark.django_db(transaction=True)
-def test_send_whitelist_enabled_excludes_non_staff_email_addresses(settings, email_msg):
+def test_staff_filter_enabled_excludes_non_staff_email_addresses(settings, email_msg):
     settings.EMAIL_BACKEND = (
-        "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend"
+        "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend"
     )
 
     user_addrs = []
@@ -65,11 +67,11 @@ def test_send_whitelist_enabled_excludes_non_staff_email_addresses(settings, ema
 
 
 @pytest.mark.django_db(transaction=True)
-def test_send_whitelist_disabled_includes_all_email_addresses(settings, email_msg):
+def test_staff_filter_disabled_includes_all_email_addresses(settings, email_msg):
     settings.EMAIL_BACKEND = (
-        "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend"
+        "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend"
     )
-    settings.EMAIL_WHITELIST = "all"
+    settings.EMAIL_ALLOWLIST = "all"
 
     user_addrs = []
     # Create some staff users

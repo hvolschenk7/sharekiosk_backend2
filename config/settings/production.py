@@ -28,7 +28,7 @@ EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[ShareKiosk Bac
 # Valid config values are:
 #   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
 #   2. 'all': delivery emails to any valid email address, including ALL client accounts
-EMAIL_WHITELIST = os.getenv("EMAIL_WHITELIST", "all")
+EMAIL_ALLOWLIST = os.getenv("EMAIL_ALLOWLIST", "all")
 
 # django-rest-framework
 # ------------------------------------------------------------------------------

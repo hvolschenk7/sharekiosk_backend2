@@ -1,5 +1,6 @@
 import smtplib
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
@@ -7,11 +8,11 @@ from django.core.mail.backends.smtp import EmailBackend
 from django.core.mail.message import sanitize_address
 
 
-class WhitelistEmailBackend(EmailBackend):
+class RecipientFilterEmailBackend(EmailBackend):
     """
     A Django email backend that filters outbound email based on the recipient's address.
 
-    This can be used to filter emails that will be send from pre-production systems, for example.
+    This can be used to filter emails that will be sent from pre-production systems, for example.
     """
 
     def __init__(
@@ -42,27 +43,36 @@ class WhitelistEmailBackend(EmailBackend):
             **kwargs,
         )
 
-        config_setting = settings.EMAIL_WHITELIST
+        config_setting = settings.EMAIL_ALLOWLIST
         if config_setting == "staff":
-            self._whitelist_enabled = True
+            self._staff_filter_enabled = True
         elif config_setting == "all":
-            self._whitelist_enabled = False
+            self._staff_filter_enabled = False
         else:
             raise ImproperlyConfigured(
-                f"Unknown value '{config_setting}' configured for EMAIL_WHITELIST."
+                f"Unknown value '{config_setting}' configured for EMAIL_ALLOWLIST."
             )
 
-        if self._whitelist_enabled:
+    def _get_allowlist(self) -> set[str]:
+        allowlist = set()
+
+        if self._staff_filter_enabled:
             user_model = get_user_model()
             email_field_name = user_model.get_email_field_name()
 
-            self._whitelist = set(
-                get_user_model()
-                .objects.values_list(email_field_name, flat=True)
-                .filter(is_staff=True)
-            )
-        else:
-            self._whitelist = set()
+            staff_users = user_model.objects.filter(is_staff=True)
+
+            for user in staff_users:
+                user_email_address = getattr(user, email_field_name)
+                allowlist.add(user_email_address)
+
+                email_addresses = EmailAddress.objects.values_list(
+                    "email", flat=True
+                ).filter(user=user, email__iexact=user_email_address)
+
+                allowlist |= set(email_addresses)
+
+        return allowlist
 
     def _send(self, email_message):
         if not email_message.recipients():
@@ -73,11 +83,11 @@ class WhitelistEmailBackend(EmailBackend):
             sanitize_address(addr, encoding) for addr in email_message.recipients()
         }
 
-        if self._whitelist_enabled:
-            encoded_whitelist = {
-                sanitize_address(addr, encoding) for addr in self._whitelist
+        if self._staff_filter_enabled:
+            encoded_allowlist = {
+                sanitize_address(addr, encoding) for addr in self._get_allowlist()
             }
-            recipients = recipients & encoded_whitelist
+            recipients = recipients & encoded_allowlist
 
         if not recipients:
             return False
