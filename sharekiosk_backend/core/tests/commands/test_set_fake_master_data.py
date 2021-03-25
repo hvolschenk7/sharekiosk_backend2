@@ -83,15 +83,15 @@ def test_fake_client_contact_details_changes_client_contacts_but_not_staff_conta
     non_staff_contacts = []
 
     for _ in range(2):
-        for juristic_person_factory in [
+        for client_factory in [
             IndividualClientFactory,
             CompanyClientFactory,
             TrustClientFactory,
         ]:
-            staff_client = juristic_person_factory.create(user__is_staff=True)
+            staff_client = client_factory.create(user__is_staff=True)
             staff_contacts.append(staff_client.juristic_person.contact)
 
-            non_staff_client = juristic_person_factory.create(
+            non_staff_client = client_factory.create(
                 user__is_staff=False
             )  # Non-staff client
             non_staff_contacts.append(non_staff_client.juristic_person.contact)

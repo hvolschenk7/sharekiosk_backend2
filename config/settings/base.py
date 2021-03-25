@@ -366,7 +366,7 @@ EMAIL_TIMEOUT = 5
 # This setting can be used to prevent clients from receiving unintended emails from pre-production systems.
 # Valid config values are:
 #   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
-#   2. 'all': delivery emails to any valid email address, including ALL client accounts
+#   2. 'all': deliver emails to any valid email address, including ALL client accounts
 EMAIL_ALLOWLIST = os.getenv("EMAIL_ALLOWLIST", "staff")
 
 # ADMIN
@@ -487,9 +487,10 @@ CLICKATELL_API_ENDPOINT = os.getenv("CLICKATELL_API_ENDPOINT")
 CLICKATELL_API_KEY = os.getenv("CLICKATELL_API_KEY")
 
 # This setting can be used to prevent clients from receiving unintended text messages from pre-production systems.
-# The value should be a list of text strings with the phone number in international format. An empty list
-# disables the whitelist so that all messages will be delivered to ALL recipients.
-CLICKATELL_WHITELIST = os.getenv("CLICKATELL_WHITELIST", ["+27834477899"])
+# Valid config values are:
+#   1. 'staff': only send messages if a user with the same cell phone number exists with the `is_staff` check enabled
+#   2. 'all': deliver messages to any phone number, including ALL client accounts
+CLICKATELL_ALLOWLIST = os.getenv("CLICKATELL_ALLOWLIST", "staff")
 
 # Explorer
 # https://github.com/groveco/django-sql-explorer#settings

@@ -1,10 +1,11 @@
 import logging
+from typing import Dict
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 
 from sharekiosk_backend.clickatell.api.transports import ClickatellHTTPTransport
+from sharekiosk_backend.clients.models import Contact
 from sharekiosk_backend.core.api.client import NonValidatingClient
 
 
@@ -36,27 +37,15 @@ class ClickatellClient(NonValidatingClient):
             allow_cookies=allow_cookies,
         )
 
-        config_setting = settings.CLICKATELL_WHITELIST
+        config_setting = settings.CLICKATELL_ALLOWLIST
         if config_setting == "staff":
-            self._whitelist_enabled = True
+            self._staff_filter_enabled = True
         elif config_setting == "all":
-            self._whitelist_enabled = False
+            self._staff_filter_enabled = False
         else:
             raise ImproperlyConfigured(
-                f"Unknown value '{config_setting}' configured for CLICKATELL_WHITELIST."
+                f"Unknown value '{config_setting}' configured for CLICKATELL_ALLOWLIST."
             )
-
-        if self._whitelist_enabled:
-            user_model = get_user_model()
-            email_field_name = user_model.get_email_field_name()
-
-            self._whitelist = set(
-                get_user_model()
-                .objects.values_list(email_field_name, flat=True)
-                .filter(is_staff=True)
-            )
-        else:
-            self._whitelist = set()
 
     def init_transport(
         self,
@@ -75,3 +64,29 @@ class ClickatellClient(NonValidatingClient):
             session=session,
             allow_cookies=allow_cookies,
         )
+
+    def request(
+        self,
+        method: str,
+        url: str,
+        content: Dict = None,
+        encoding: str = None,
+        **params,
+    ):
+        if self._staff_filter_enabled:
+            if method.lower() == "post" and url == "messages":
+                content["to"] = list(set(content["to"]) & self._get_allowlist())
+
+        return super().request(
+            method, url, content=content, encoding=encoding, **params
+        )
+
+    def _get_allowlist(self) -> set[str]:
+        if self._staff_filter_enabled:
+            return set(
+                Contact.objects.values_list(
+                    "cell_phone", flat=True
+                ).get_is_staff_user_contacts(is_staff=True)
+            )
+
+        return set()
