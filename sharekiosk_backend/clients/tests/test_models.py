@@ -126,7 +126,7 @@ class TestBankAccountModel:
         )
         bank = BankFixtureFactory.create()
 
-        client.juristic_person_individual.bank_account.bank_name_id = bank.id
+        client.juristic_person_individual.bank_account.bank_name = bank
 
         worker.join()
         mail.outbox.clear()  # Ignore irrelevant emails on test initialization
