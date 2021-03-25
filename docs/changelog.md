@@ -19,6 +19,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Update all dependencies and resolve test regressions.
 - Remove old `ArchivedHoldings` and `ArchivedTransaction` tables.
 - Don't attempt to submit / cancel orders if security is not open for trading (Resolves [#306](https://github.com/pallidus-fintech/sharekiosk_backend/issues/306)).
+- Add `set_fake_master_data` management command to anonymize client-related database records for pre-production systems.
 - Implement a new `WhitelistEmailBackend` email backend that can be used to filter outbound emails based on recipient
   email addresses.
 
