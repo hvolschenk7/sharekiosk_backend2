@@ -357,10 +357,17 @@ FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
 EMAIL_BACKEND = os.getenv(
-    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+    "DJANGO_EMAIL_BACKEND",
+    "sharekiosk_backend.core.mail.backends.smtp.WhitelistEmailBackend",
 )
 # https://docs.djangoproject.com/en/2.2/ref/settings/#email-timeout
 EMAIL_TIMEOUT = 5
+
+# This setting can be used to prevent clients from receiving unintended emails from pre-production systems.
+# Valid config values are:
+#   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
+#   2. 'all': delivery emails to any valid email address, including ALL client accounts
+EMAIL_WHITELIST = os.getenv("EMAIL_WHITELIST", "staff")
 
 # ADMIN
 # ------------------------------------------------------------------------------
@@ -478,6 +485,11 @@ SHORT_DATE_FORMAT = "d/m/y"
 # https://www.clickatell.com/developers/platform/
 CLICKATELL_API_ENDPOINT = os.getenv("CLICKATELL_API_ENDPOINT")
 CLICKATELL_API_KEY = os.getenv("CLICKATELL_API_KEY")
+
+# This setting can be used to prevent clients from receiving unintended text messages from pre-production systems.
+# The value should be a list of text strings with the phone number in international format. An empty list
+# disables the whitelist so that all messages will be delivered to ALL recipients.
+CLICKATELL_WHITELIST = os.getenv("CLICKATELL_WHITELIST", ["+27834477899"])
 
 # Explorer
 # https://github.com/groveco/django-sql-explorer#settings

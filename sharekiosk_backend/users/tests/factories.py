@@ -38,7 +38,9 @@ class UserFactory(DjangoModelFactory):
     @factory.post_generation
     def email(self, create: bool, extracted: Sequence[Any], **kwargs):
         if extracted is None:
-            self.email = f"{self.first_name}.{self.last_name}@{fake.domain_name()}"
+            self.email = (
+                f"{self.first_name}.{self.last_name}@{fake.domain_name()}".lower()
+            )
 
         if create is True:
             EmailAddressFactory.create(user=self, email=self.email)
