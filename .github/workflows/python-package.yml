@@ -61,7 +61,7 @@ jobs:
             PYTHON: ${{ matrix.python-version }}
         strategy:
             matrix:
-                python-version: [ 3.9, "3.10" ]
+                python-version: [ 3.9, "3.10.0-alpha" ]
         # Service containers to run job
         services:
             # Label used to access the service container
