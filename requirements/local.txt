@@ -2,8 +2,6 @@
 
 ipdb~=0.12  # https://github.com/gotcha/ipdb
 psycopg2-binary==2.8.6  # https://github.com/psycopg/psycopg2
-sphinx~=3.5  # https://www.sphinx-doc.org
-recommonmark~=0.7
 
 # Testing
 # ------------------------------------------------------------------------------

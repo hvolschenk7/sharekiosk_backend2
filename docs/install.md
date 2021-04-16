@@ -2,7 +2,7 @@
 
 These are the basic installation steps to follow for getting a development instance up and running.
 
-> Note: Refer to [this mindmap](Server%20installation%20notes.pdf) for additional notes for server installations.
+> Note: Refer to [this mindmap](docs/mindmaps/server_installation.pdf) for additional notes for server installations.
 
 ## Database
 
@@ -32,7 +32,7 @@ The project relies on separate redis instances for caching (``django-cachalot``,
 - Follow the instructions shown at the top of ``cat /lib/systemd/system/redis-server@.service`` substituting ‘myname’
   for ``sharekiosk``, ``wtfix``, and ``dramatiq``.
 
-- Configure the ``sharekiosk`` and ``wtfix`` Redis instances as LRU caches: https://redis.io/topics/lru-cache
+- Configure the ``cache`` Redis instance as a LRU cache: https://redis.io/topics/lru-cache
 
 - Confirm that the redis server instances start successfully by running:
 
@@ -46,8 +46,8 @@ The project relies on separate redis instances for caching (``django-cachalot``,
 ## Email Server
 
 In development, it is often nice to be able to see emails that are being sent from your application. If you choose
-to use [MailHog](https://github.com/mailhog/MailHog) (**note:** homebrew packages are available for OSX) when generating the project, then a local SMTP
-server with a web interface will be available.
+to use [MailHog](https://github.com/mailhog/MailHog) (**note:** homebrew packages are available for OSX) when generating
+the project, then a local SMTP server with a web interface will be available.
 
 
 - To start the service type the following:
@@ -56,7 +56,8 @@ server with a web interface will be available.
     Mailhog
     ```
 
-- This will start an email server that listens on ``127.0.0.1:1025`` in addition to starting your Django project and a watch task for live reload.
+- This will start an email server that listens on ``127.0.0.1:1025`` in addition to starting your Django project and a
+  watch task for live reload.
 
 - To view messages that are sent by your application, open your browser and go to ``http://127.0.0.1:8025``
 
