@@ -29,7 +29,7 @@ for full details):
 
 - Adds authorization to approve cash instructions for submission to the exchange
 
-## Registration administrators
+## Registration Administrator
 
 - Used as an email distribution list for team members that should be informed about:
   - New client registrations
