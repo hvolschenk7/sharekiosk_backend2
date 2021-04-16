@@ -35,6 +35,7 @@ major component being the [ShareKiosk Portal](https://github.com/a-trade-brokera
 ## Project resources
 
 - [Changelog](docs/changelog.md)
+- [Authorization Groups](docs/authorizations.md)
 - [Management Commands](docs/management_commands.md)
 - [Release Procedures](docs/releasing.md)
 - [Useful Shell Commands](docs/shell_commands.md)
