@@ -47,5 +47,5 @@ Start Mailhog simply by running `Mailhog`
 
 ## graphviz
 
-Generate graph for a single app: `./manage.py graph_models market -g -o market_visualized.png`
-Generate graph for full project: `./manage.py graph_models -a -g -o full_backend_visualized.png`
+- Generate graph for a single app: `./manage.py graph_models market -g -o market_visualized.png`
+- Generate graph for full project: `./manage.py graph_models -a -g -o full_backend_visualized.png`

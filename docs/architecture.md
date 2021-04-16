@@ -1,5 +1,4 @@
-Architecture
-============
+# Architecture
 
 The main components of the ShareKiosk application are outlined in the below diagram:
 
