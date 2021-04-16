@@ -4,8 +4,8 @@ The ShareKiosk data model consists of the following main application components:
 
 - [Users](img/users_visualized.png?raw=true): contains all user-related information. Also deals with authentication.
 
-- [Brokers](img/brokers_visualized.png?raw=true): can be used to configure multiple tenants on the same system (
-  see [django-tenants](https://django-tenants.readthedocs.io/en/latest) and for more information).
+- [Brokers](img/brokers_visualized.png?raw=true): can be used to configure multiple tenants on the same system (see [django-tenants](https://django-tenants.readthedocs.io/en/latest)
+  for more information).
 
 - Clickatell: contains REST API integration points to the [clickatell](https://www.clickatell.com) Short Messaging
   Service (SMS). The remaining balance can be seen on the 'Workflow' tab when viewing any client record:![clickatell](img/clickatell_balance.png)
@@ -17,8 +17,8 @@ The ShareKiosk data model consists of the following main application components:
     - Trusts
 
   Clients can also submit their own orders via the `MarketOrder` class. `MarketOrder` is encapsulated in the `clients`
-  application (as opposed to the `market` application) to de-couple the implementation from that of the supported
-  exchanges.
+  application, as opposed to the `market` application, in order to de-couple the implementation and pave the way for
+  supporting other exchanges in the future.
 
 - [Comments](img/comments_visualized.png?raw=true): based on [django-comments](https://django-contrib-comments.readthedocs.io/en/latest/index.html)
   and used to maintain an audit log of all changes that are made to client-related models.

@@ -8,12 +8,12 @@
 ShareKiosk Backend is the backend administration platform for the 'ShareKiosk' suite of web applications (the other
 major component being the [ShareKiosk Portal](https://github.com/a-trade-brokerage/sharekiosk-portal)).
 
-## Getting Oriented
+## Getting oriented
 
 - Take a look at the high level [architecture](docs/architecture.md) diagram to get a feel for the major components that
   the application consists of.
-- These [system-generated visualizations](docs/apps.md) might help you better understand how the application is
-  structured and what the data model looks like.
+- This overview of some of the primary Django [applications](docs/apps.md) might help you better understand how
+  ShareKiosk is structured and what the data model looks like.
 - We have compiled some guidelines for [installing](docs/install.md) the application.
 - Notes for configuring a server installation are available in PDF and [MindNode](https://mindnode.com/) format. Please
   request these from the project team leader.
@@ -32,9 +32,9 @@ major component being the [ShareKiosk Portal](https://github.com/a-trade-brokera
 - Start Dramatiq with `python manage.py rundramatiq`
 - Start the ShareKiosk application with `python manage.py runserver`.
 
-
 ## Project resources
 
 - [Changelog](docs/changelog.md)
+- [Management Commands](docs/management_commands.md)
 - [Release Procedures](docs/releasing.md)
 - [Useful Shell Commands](docs/shell_commands.md)
