@@ -638,7 +638,7 @@ class ClientSerializerMixin:
         # update, and we want users to be able to get access to and work with the UPDATED data, we forcibly clear the
         # memoized attribute so that it will be re-calculated on the next access.
         #
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/pull/258 for details.
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/pull/258 for details.
         try:
             del self._data
         except AttributeError:

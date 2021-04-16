@@ -123,7 +123,7 @@ def test_delay_to_market_hours_public_holiday(christmas_public_holiday):
 def test_delay_to_market_hours_public_holiday_regression_228(
     long_weekend_public_holidays,
 ):
-    # https://github.com/pallidus-fintech/sharekiosk_backend/issues/228
+    # https://github.com/a-trade-brokerage/sharekiosk_backend/issues/228
     with mock.patch("sharekiosk_backend.core.utils.timezone") as mock_date:
 
         start_date = datetime(2019, 12, 26, 21, 0, 0, 0)

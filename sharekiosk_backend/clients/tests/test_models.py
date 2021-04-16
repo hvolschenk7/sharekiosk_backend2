@@ -229,7 +229,7 @@ class TestAddressModel:
         "address_factory", [ResidentialAddressFactory, PostalAddressFactory]
     )
     def test_is_hashable_issue_241(self, address_factory):
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/241
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/241
         address = address_factory.create()
         try:
             hash(address)
@@ -1564,7 +1564,7 @@ class TestMarketOrder:
         assert order.transact_time == transact_time
 
     def test_status_display_django_2_2_regression_236(self):
-        # https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+        # https://github.com/a-trade-brokerage/sharekiosk_backend/issues/236
         order = MarketOrderFactory.build(status=MarketOrder.STATUS_CHOICES.booked)
 
         assert (

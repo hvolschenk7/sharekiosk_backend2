@@ -437,7 +437,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                     )
 
                     # TODO: Remove this hard-coded trading status setting for de-listed securities
-                    # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/299 for details
+                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/299 for details
                     if security_id == "1000000149":  # 4ANWK
                         fields[
                             "status"
@@ -919,7 +919,7 @@ def _update_market_order(message, order_id, security_id):
                     pass
                 elif order.transact_time >= msg_transact_time:
                     # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
-                    # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
+                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/215
                     # Waiting for a cancellation to be processed - ignore execution report
                     return
             elif order.transact_time >= msg_transact_time:

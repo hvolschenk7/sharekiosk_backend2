@@ -2,8 +2,8 @@
 
 ShareKiosk Backend Application
 
-[![Python package](https://github.com/pallidus-fintech/sharekiosk_backend/workflows/Python%20package/badge.svg)](https://github.com/pallidus-fintech/sharekiosk_backend/actions?query=workflow%3A%22Python+package%22)
-[![Codecov](https://img.shields.io/codecov/c/github/pallidus-fintech/sharekiosk_backend?token=NAm9c8nmjG)](https://codecov.io/gh/pallidus-fintech/sharekiosk_backend)
+[![Python package](https://github.com/a-trade-brokerage/sharekiosk_backend/workflows/Python%20package/badge.svg)](https://github.com/a-trade-brokerage/sharekiosk_backend/actions?query=workflow%3A%22Python+package%22)
+[![Codecov](https://img.shields.io/codecov/c/github/a-trade-brokerage/sharekiosk_backend?token=NAm9c8nmjG)](https://codecov.io/gh/a-trade-brokerage/sharekiosk_backend)
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4)](https://github.com/pydanny/cookiecutter-django/)
 [![Code style:black](https://img.shields.io/badge/code%20style-black-black)](https://pypi.org/project/black)
 

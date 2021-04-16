@@ -2531,8 +2531,8 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         fix_msg.SecurityType = self.security.security_type
 
         # Set flag to re-calculate fees for each leg of order that is matched.
-        # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
-        # and https://github.com/pallidus-fintech/sharekiosk_backend/issues/288
+        # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/60
+        # and https://github.com/a-trade-brokerage/sharekiosk_backend/issues/288
         fix_msg.OrderFlags = 1024
 
         self.format_price_and_quantity(fix_msg)
@@ -2625,7 +2625,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         super().clean()
 
         # TODO: Remove this status check workaround below once auto-approvals are more reliable.
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/197
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/197
         try:
             if (
                 self.change_tracker.saved_data["status"]
@@ -2643,7 +2643,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         self._validate_order()
 
     # Override get_status_display to correctly use MarketOrder.STATUS_CHOICES
-    # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+    # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/236
     def get_status_display(self):
         return MarketOrder.STATUS_CHOICES[self.status]
 

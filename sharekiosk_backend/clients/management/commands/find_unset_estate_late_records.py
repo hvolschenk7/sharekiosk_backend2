@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 class Command(BaseCommand):
     """
     Management command for fetching estate late clients that accidentally had their date of deaths set to 'None'.
-    Explained further in https://github.com/pallidus-fintech/sharekiosk-portal/issues/324.
+    Explained further in https://github.com/a-trade-brokerage/sharekiosk-portal/issues/324.
 
     Note: This function doesn't check the permissions of the user that did the edit. This is because at the time of
     implementation, all the records returned were changed by non-admin users.
