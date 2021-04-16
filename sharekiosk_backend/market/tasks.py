@@ -886,11 +886,25 @@ def _update_market_order(message, order_id, security_id):
                     # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
                     # Waiting for a cancellation to be processed - ignore execution report
                     return
-            elif order.transact_time >= msg_transact_time:
-                # A more recent transaction from the market has already been used to update the order - ignore
-                return
 
             fields = MarketOrder.get_field_defaults_from_fieldmap(message)
+
+            if order.transact_time >= msg_transact_time:
+                # A more recent transaction from the market has already been used to update the order
+                avg_price = fields["average_price"]
+                if order.average_price == avg_price:
+                    # Ok - skip
+                    return
+                else:
+                    # Exchange has changed the average price! Need to update corresponding order...
+                    logger.info(
+                        f"Found order with incorrect average price calculation: {order.id}. "
+                        f"Changing average price from {order.average_price} to {avg_price}..."
+                    )
+                    order.average_price = avg_price
+                    # order.save()
+                    # Don't update any other fields
+                    return
 
             try:
                 del fields["id"]  # Never overwrite the order ID
