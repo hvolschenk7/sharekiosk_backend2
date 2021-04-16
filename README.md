@@ -12,6 +12,7 @@ major component being the [ShareKiosk Portal](https://github.com/a-trade-brokera
 
 - Take a look at the high level [architecture](docs/architecture.md) diagram to get a feel for the major components that
   the application consists of.
+- These [system-generated visualizations](docs/models.md) might help you better understand the application's data model.
 - We have compiled some guidelines for [installing](docs/install.md) the application.
 - Notes for configuring a server installation are available in PDF and [MindNode](https://mindnode.com/) format. Please
   request these from the project team leader.
