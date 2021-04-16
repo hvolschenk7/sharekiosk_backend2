@@ -5,7 +5,7 @@ The main components of the ShareKiosk application are outlined in the below diag
 
 <p align="center">
   <a href="https://www.salicar.co.za" target="_blank">
-      <img width="320px" src="https://raw.githubusercontent.com/a-trade-brokerage/sharekiosk_backend/develop/docs/img/high_level_architecture.png"">
+      <img width="320px" src="https://raw.githubusercontent.com/a-trade-brokerage/sharekiosk_backend/develop/docs/img/high_level_architecture.png">
   </a>
 </p>
 
