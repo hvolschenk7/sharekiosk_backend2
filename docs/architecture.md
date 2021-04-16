@@ -4,7 +4,7 @@ Architecture
 The main components of the ShareKiosk application are outlined in the below diagram:
 
 <p align="center">
-  <img width="640px" src="https://github.com/a-trade-brokerage/sharekiosk_backend/blob/develop/docs/img/high_level_architecture.png?raw=true">
+  <img width="800px" src="https://github.com/a-trade-brokerage/sharekiosk_backend/blob/develop/docs/img/high_level_architecture.png?raw=true">
 </p>
 
 * ShareKiosk Backend: The backend web application, built using the [Django](https://www.djangoproject.com) web
