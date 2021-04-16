@@ -12,31 +12,27 @@ major component being the [ShareKiosk Portal](https://github.com/a-trade-brokera
 
 - Take a look at the high level [architecture](docs/architecture.md) diagram to get a feel for the major components that
   the application consists of.
-- We have compiled some guidelines for [installing](docs/install.md) the application locally.
-- Notes for configuring a server installation are available in PDF and [MindNode](https://mindnode.com/) format:
-  - [server_installation.pdf](docs/mindmaps/server_installation.pdf)
-  - [server_installation.mindnode](docs/mindmaps/server_installation.mindnode)
-- You will also need to set up an IPSec tunnel to the 4AX servers:
-  - [4AX_ipsec_tunnel_config.pdf](docs/mindmaps/4AX_ipsec_tunnel_config.pdf)
-  - [4AX_ipsec_tunnel_config.mindnode](docs/mindmaps/4AX_ipsec_tunnel_config.mindnode)
+- We have compiled some guidelines for [installing](docs/install.md) the application.
+- Notes for configuring a server installation are available in PDF and [MindNode](https://mindnode.com/) format. Please
+  request these from the project team leader.
+- You will also need to set up an IPSec tunnel to the 4AX servers. Details available from your project team leader.
 - There is a [checklist](docs/deploy.md) for doing deployments.
-
-## Test coverage
-
-To generate static files for the `test` tenant, run the tests, check your test coverage, and generate an HTML coverage report:
-
-```bash
-python manage.py collectstatic_schemas --schema=test
-coverage run -m pytest
-coverage html
-open htmlcov/index.html
-```
 
 ## Starting the application
 
-Ensure that redis is running (``redis-server /usr/local/etc/redis.conf``) and then start the application by running ``python manage.py runserver``.
+- Ensure that all Redis instances are running
+- Ensure that the VPN connections to the exchange servers are up. You can verify this by running:
+  - `python manage.py check_registry_connection`
+  - `python manage.py check_mds_connection`
+  - `python manage.py check_oms_connection`
+  ...and ensuring that all checks are green. If developing locally then you may have to tunnel through the pre-production
+  server to reach the exchange servers (see the utility/open_*_tunnel.sh scripts for details).
+- Start Dramatiq with `python manage.py rundramatiq`
+- Start the ShareKiosk application with `python manage.py runserver`.
 
 
 ## Project resources
 
 - [Changelog](docs/changelog.md)
+- [Release Procedures](docs/releasing.md)
+- [Useful Shell Commands](docs/shell_commands.md)

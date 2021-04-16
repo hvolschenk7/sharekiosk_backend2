@@ -1,10 +1,40 @@
-# Install
+# Installation
 
-These are the basic installation steps to follow for getting a development instance up and running.
+These are the basic installation steps to follow for getting a ShareKiosk instance up and running.
 
-> Note: Refer to [this mindmap](docs/mindmaps/server_installation.pdf) for additional notes for server installations.
+The following material has not been checked into version control as it contains confidential server and configuration
+related settings. Please request copies from your project team leader:
 
-## Database
+  - 'server installation' mindmap.
+
+  - A sample `.env` environment variable file for configuring the application.
+
+## Server Install
+
+- Follow the above Mindmap, starting at the 12:00 position and moving clockwise
+
+## Local Install
+
+The local installation steps for *nix-based operating systems are very similar to that of a server installation detailed
+in the MindMap, in particular:
+
+  - 3: Clone backend project repository
+
+  - 6: Installing Python using [pyenv](https://github.com/pyenv/pyenv) (optional)
+
+  - 8: Configure backend (excluding the crontab configuration)
+
+  - 9: Database setup (excluding setting up automated backups)
+
+If you want to use Docker or another operating system then it should be possible to derive the installation steps for
+your platform from the details provided above.
+
+## Supplementary Information
+
+The following supplementary information might be of use if you are new to installing web applications based on the
+Django web framework.
+
+### Database
 
 - Download and install postgress: https://www.postgresql.org/download/.
 
@@ -20,10 +50,10 @@ These are the basic installation steps to follow for getting a development insta
   for details. A binary should be available for most systems that can be installed with: ``pip install -U psycopg2``
 
 
-## redis
+### redis
 
-The project relies on separate redis instances for caching (``django-cachalot``, migration logs) and queues
-(``dramatiq``) running on different ports.
+The project relies on separate redis instances for caching (``django-cachalot``, migration logs), WTFIX, and various
+background processing queues (using ``Dramatiq``) running on different ports.
 
 - Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
 
@@ -43,7 +73,7 @@ The project relies on separate redis instances for caching (``django-cachalot``,
     ```
 
 
-## Email Server
+### Email Server
 
 In development, it is often nice to be able to see emails that are being sent from your application. If you choose
 to use [MailHog](https://github.com/mailhog/MailHog) (**note:** homebrew packages are available for OSX) when generating
@@ -64,16 +94,16 @@ the project, then a local SMTP server with a web interface will be available.
 - The email server can be shut down with Ctrl+C.
 
 
-## Sentry
+### Sentry
 
 Sentry is an error logging aggregator service. You can sign up for a free account at https://sentry.io/signup/?code=cookiecutter
 or download and host it yourself. The system is setup with reasonable defaults, including 404 logging and
 integration with the WSGI application.
 
-You **must** set the DSN url in production.
+You **must** set the DSN url in production (refer to the `SENTRY_DSN` setting in your ``.env`` file).
 
 
-## Install dependencies
+### Dependencies
 
 It is recommended to install the python dependencies in a virtual environment ([virtualenwrapper](http://virtualenvwrapper.readthedocs.io/en/latest/) might be handy):
 
@@ -84,13 +114,11 @@ where ``deployment.txt`` is one of ``local`` for development, ``staging`` for th
 ``production`` for production deployments.
 
 
-## Configuration
+### Configuration
 
 Now that everything is installed, the application can be configured as described below.
 
-### Environment variables
-
-- Generate a new secret key and set it in the DJANGO_SECRET_KEY configuration or environment variable:
+- Generate a new secret key and set it in the `DJANGO_SECRET_KEY` configuration or environment variable:
 
     ```bash
     python manage.py shell -c 'import secrets; print(secrets.token_hex(24))'
@@ -147,15 +175,15 @@ Now that everything is installed, the application can be configured as described
     PASSWORD=
     ```
 
-## Multi-tenant domains
+### Multi-tenant domains
 
 In order to simulate multiple tenants in the development environment, you will need to add additional entries to your
-hosts file (e.g. /etc/hosts on OSX and Linux):
+hosts file (e.g. in `/etc/hosts` on OSX and Linux):
 
     127.0.0.1	dev.backend.atrade.co.za, tenant-1.backend.atrade.co.za, tenant-2.backend.atrade.co.za
 
 
-## Migrations
+### Migrations
 
 - Ensure that you have activated the virtual environment for your project (see: [installation guide](https://virtualenvwrapper.readthedocs.io/en/latest/install.html)):
 
@@ -165,13 +193,14 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
 
     > **DEV ONLY**: Temporarily disable multi-tenant static files to be able to build migrations (see: https://github.com/tomturner/django-tenants/issues/188):
 
-- comment out "django_tenants.staticfiles.finders.TenantFileSystemFinder" in base.py
+- comment out `django_tenants.staticfiles.finders.TenantFileSystemFinder` in base.py
 
     > **DEV ONLY**: Create the Django migrations (you can delete any previously generated migrations by running ``utility/reset_migrations.sh``):
 
     ```bash
     python manage.py makemigrations
     ```
+
 - Run the migrations:
 
     ```bash
@@ -200,7 +229,7 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
     python manage.py create_tenant
     ```
 
-- Add the tenant's domain name to the ALLOWED_HOSTS setting, e.g.:
+- Add the tenant's domain name to the `ALLOWED_HOSTS` setting, e.g.:
 
     ```bash
     ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1", "<new_tenant's_domain_name>"]
@@ -220,6 +249,6 @@ hosts file (e.g. /etc/hosts on OSX and Linux):
 
     > **DEV ONLY**: Uncomment the line related to the tenant static file finders above.
 
-- NOTE: It is not possible to assign permissions to user groups via fixtures as the permission primary keys might
+- **NOTE:** It is not possible to assign permissions to user groups via fixtures as the permission primary keys might
   differ between Django deployments and versions. Once the groups have been created, the permissions need to be
-  assigned manually - see the [group permissions matrix](Group%20permissions.xslx) for details.
+  assigned manually - see the [group permissions matrix](group_permissions.xslx) for details.
