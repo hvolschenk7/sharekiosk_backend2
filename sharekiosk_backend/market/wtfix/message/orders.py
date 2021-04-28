@@ -13,8 +13,8 @@ def mass_status_request_message_factory(req_id: str = None) -> FIXMessage:
         if req_id is None:
             req_id = uuid.uuid4().hex
 
-        # Only request status updates for the last twelve weeks
-        date_filter = int((timezone.now() - timedelta(weeks=12)).timestamp())
+        # Only request status updates for the last sixteen weeks
+        date_filter = int((timezone.now() - timedelta(weeks=16)).timestamp())
         mass_status_req_id = f"{req_id}|{date_filter}"
 
         request_msg = generic_message_factory(
@@ -36,8 +36,8 @@ def trade_capture_report_request_message_factory(req_id: str = None) -> FIXMessa
         if req_id is None:
             req_id = uuid.uuid4().hex
 
-        # Only request trade capture reports from the last twelve weeks
-        date_filter = int((timezone.now() - timedelta(weeks=12)).timestamp())
+        # Only request trade capture reports from the last sixteen weeks
+        date_filter = int((timezone.now() - timedelta(weeks=16)).timestamp())
         req_id = f"{req_id}|{date_filter}"
 
         request_msg = generic_message_factory(
