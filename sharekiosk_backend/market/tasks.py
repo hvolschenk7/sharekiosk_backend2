@@ -1,4 +1,5 @@
 import copy
+import csv
 import logging
 import os
 import textwrap
@@ -685,6 +686,8 @@ def process_execution_report_messages(redis_queue_key, connection_name):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
+            audit_errors = []
+
             with connection_manager(connection_name):
 
                 message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
@@ -731,9 +734,18 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             _update_execution_report(message, order_id, security_id)
 
                         # Update market order from execution report.
-                        _update_market_order(message, order_id, security_id)
+                        audit_error = _update_market_order(
+                            message, order_id, security_id
+                        )
+                        if audit_error:
+                            audit_errors.append(audit_error)
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+
+            with open("avg_price_audit.csv", "w+") as csv_file:
+                writer = csv.DictWriter(csv_file, list(audit_errors[0].keys()))
+                writer.writeheader()
+                writer.writerows(audit_errors)
 
     except RateLimitExceeded as e:
         # Another worker is already processing the queue.
@@ -891,7 +903,7 @@ def _update_market_order(message, order_id, security_id):
 
             if order.transact_time >= msg_transact_time:
                 # A more recent transaction from the market has already been used to update the order
-                avg_price = fields["average_price"]
+                avg_price = Decimal(fields["average_price"])
                 if order.average_price == avg_price:
                     # Ok - skip
                     return
@@ -901,10 +913,16 @@ def _update_market_order(message, order_id, security_id):
                         f"Found order with incorrect average price calculation: {order.id}. "
                         f"Changing average price from {order.average_price} to {avg_price}..."
                     )
-                    order.average_price = avg_price
+                    return {
+                        "order_id": order.id,
+                        "order_avg_price": order.average_price,
+                        "exchange_avg_price": avg_price,
+                        "transact_time": order.transact_time,
+                    }
+                    # order.average_price = avg_price
                     # order.save()
                     # Don't update any other fields
-                    return
+                    # return
 
             try:
                 del fields["id"]  # Never overwrite the order ID
