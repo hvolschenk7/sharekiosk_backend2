@@ -1,7 +1,6 @@
 import copy
 import csv
 import logging
-import os
 import textwrap
 from datetime import datetime
 from decimal import Decimal
@@ -696,26 +695,9 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                         wtfix_settings.REDIS_WTFIX.get(message_key)
                     )
 
-                    try:
-                        security_id = str(message.SecurityID)
-                        validate_client_id_from_message(message)
-                    except (TagNotFound, ValidationError) as e:
-                        # Problem with client or security ID, abort processing of execution report without retrying.
-                        if os.getenv("DJANGO_SETTINGS_MODULE") == (
-                            "config.settings.production"
-                        ):
-                            raise e
-                        else:
-                            # Skip over invalid records for all environments other than production
-                            message_key = settings.REDIS_TASK_QUEUE.lpop(
-                                redis_queue_key
-                            )
-                            logger.warning(
-                                f"Skipping invalid execution report received in pre-production ({e}): "
-                                f"{message}."
-                            )
-                            continue
+                    validate_client_id_from_message(message)
 
+                    security_id = str(message.SecurityID)
                     msg_exec_type = str(message.ExecType)
 
                     if msg_exec_type in [
@@ -734,11 +716,9 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             _update_execution_report(message, order_id, security_id)
 
                         # Update market order from execution report.
-                        audit_error = _update_market_order(
-                            message, order_id, security_id
+                        _update_market_order(
+                            message, order_id, security_id, audit_errors
                         )
-                        if audit_error:
-                            audit_errors.append(audit_error)
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
@@ -857,8 +837,8 @@ def _preserve_pending_cancellations(message, previous_status, order):
         #
         # (b) A cancellation has not been processed yet
         #
-        # Set status back to what it was so that the Dramatiq task that has (hopefully?) been scheduled and is
-        # waiting to execute can process the cancellation?
+        # Set status back to what it was so that the Dramatiq task that has been scheduled and is
+        # waiting to execute can process the cancellation.
         order.status = previous_status
         logger.warning(
             f"Resetting status for {order} to '{previous_status}' so that it can be retried."
@@ -867,7 +847,7 @@ def _preserve_pending_cancellations(message, previous_status, order):
     return order
 
 
-def _update_market_order(message, order_id, security_id):
+def _update_market_order(message, order_id, security_id, audit_errors):
     """
     Update a market order from the execution report message.
 
@@ -884,9 +864,29 @@ def _update_market_order(message, order_id, security_id):
             msg_transact_time = fix_utils.datetime_from_fix_value(
                 str(message.TransactTime)
             )
+            avg_price = Decimal(message.AvgPx)
 
             # Determine if this execution report should be used to update the order
-            if order.status == MarketOrder.STATUS_CHOICES.submitted:
+            if (
+                order.transact_time == msg_transact_time
+                and order.average_price != avg_price
+            ):
+                # Exchange has changed the average price! Need to update corresponding order...
+                logger.info(
+                    f"Found order with incorrect average price calculation: {order.id}: {order.average_price} "
+                    f"(should be: {avg_price})"
+                )
+                audit_errors.append(
+                    {
+                        "order_average_price": order.average_price,
+                        "order_transact_time": order.transact_time,
+                        **message,
+                    }
+                )
+                # order.average_price = avg_price
+                # order.save()
+                return
+            elif order.status == MarketOrder.STATUS_CHOICES.submitted:
                 # Always update newly submitted orders from market
                 pass
             elif order.status == MarketOrder.STATUS_CHOICES.request_cancel:
@@ -894,35 +894,15 @@ def _update_market_order(message, order_id, security_id):
                     # Always process successful cancellations
                     pass
                 elif order.transact_time >= msg_transact_time:
-                    # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
-                    # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/215
                     # Waiting for a cancellation to be processed - ignore execution report
+                    # TODO: Potential bug here since we may be comparing backend- and exchange-generated transact_times
+                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/215
                     return
+            elif order.transact_time >= msg_transact_time:
+                # A more recent transaction from the market has already been used to update the order - ignore
+                return
 
             fields = MarketOrder.get_field_defaults_from_fieldmap(message)
-
-            if order.transact_time >= msg_transact_time:
-                # A more recent transaction from the market has already been used to update the order
-                avg_price = Decimal(fields["average_price"])
-                if order.average_price == avg_price:
-                    # Ok - skip
-                    return
-                else:
-                    # Exchange has changed the average price! Need to update corresponding order...
-                    logger.info(
-                        f"Found order with incorrect average price calculation: {order.id}. "
-                        f"Changing average price from {order.average_price} to {avg_price}..."
-                    )
-                    return {
-                        "order_id": order.id,
-                        "order_avg_price": order.average_price,
-                        "exchange_avg_price": avg_price,
-                        "transact_time": order.transact_time,
-                    }
-                    # order.average_price = avg_price
-                    # order.save()
-                    # Don't update any other fields
-                    # return
 
             try:
                 del fields["id"]  # Never overwrite the order ID
@@ -936,11 +916,14 @@ def _update_market_order(message, order_id, security_id):
 
             # Update order from message
             for field, value in fields.items():
-                if value:
-                    if field == "price":
-                        value = float(value) / 100  # Convert price to Rands
+                if not value:
+                    # Don't clear existing field values
+                    continue
 
-                    setattr(order, field, value)
+                if field == "price":
+                    value = float(value) / 100  # Convert price to Rands
+
+                setattr(order, field, value)
 
             # Post-process order to handle edge cases :(
             order = _preserve_pending_cancellations(message, previous_status, order)
