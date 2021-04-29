@@ -722,7 +722,7 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
-            with open("avg_price_audit.csv", "w+") as csv_file:
+            with open("avg_price_audit.csv", "a") as csv_file:
                 writer = csv.DictWriter(csv_file, list(audit_errors[0].keys()))
                 writer.writeheader()
                 writer.writerows(audit_errors)
@@ -864,26 +864,28 @@ def _update_market_order(message, order_id, security_id, audit_errors):
             msg_transact_time = fix_utils.datetime_from_fix_value(
                 str(message.TransactTime)
             )
-            avg_price = Decimal(message.AvgPx)
+            msg_avg_px = Decimal(str(message.AvgPx))
 
             # Determine if this execution report should be used to update the order
             if (
                 order.transact_time == msg_transact_time
-                and order.average_price != avg_price
+                and order.average_price != msg_avg_px
             ):
                 # Exchange has changed the average price! Need to update corresponding order...
-                logger.info(
+                logger.warning(
                     f"Found order with incorrect average price calculation: {order.id}: {order.average_price} "
-                    f"(should be: {avg_price})"
+                    f"(should be: {msg_avg_px})"
                 )
                 audit_errors.append(
                     {
                         "order_average_price": order.average_price,
+                        "msg_average_price": msg_avg_px,
                         "order_transact_time": order.transact_time,
-                        **message,
+                        "msg_transact_time": msg_transact_time,
+                        "message": f"{message:t}",
                     }
                 )
-                # order.average_price = avg_price
+                # order.average_price = msg_avg_px
                 # order.save()
                 return
             elif order.status == MarketOrder.STATUS_CHOICES.submitted:
