@@ -2214,7 +2214,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         null=True,
         blank=True,
         max_digits=22,
-        decimal_places=2,
+        decimal_places=8,
         help_text=_("Required. Average price of all legs for order (Rands)."),
     )
 

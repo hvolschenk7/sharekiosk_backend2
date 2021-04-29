@@ -3,6 +3,12 @@
 This changelog is used to track all major changes to the ShareKiosk backend.
 
 
+## v2.6.0 (UNRELEASED)
+
+**Enhancements**
+- Increase `MarketOrder.average_price` to 8 decimal places to align with the exchange's new FIX message format.
+
+
 ## v2.5.1 (2020-11-19)
 
 **Enhancements**
