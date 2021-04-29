@@ -40,11 +40,17 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             settings.REDIS_TASK_QUEUE_URI
         )
 
-        try:
-            os.remove("avg_price_audit.csv")
-        except FileNotFoundError:
-            # File does not exist - skip deletion
-            pass
+        for filename in [
+            "audit_errors_avg_px.txt",
+            "audit_errors_last_px.txt",
+            "audit_errors_price.txt",
+            "audit_errors_no_price.txt",
+        ]:
+            try:
+                os.remove(filename)
+            except FileNotFoundError:
+                # File does not exist - skip deletion
+                pass
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
