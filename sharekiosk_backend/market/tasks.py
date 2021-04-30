@@ -1,5 +1,6 @@
 import copy
 import csv
+import json
 import logging
 import textwrap
 from datetime import datetime
@@ -53,6 +54,8 @@ FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
 
 backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 DISTRIBUTED_MUTEXES = {}
+MASS_REQUEST_RUN_COUNT_KEY = "wtfix-queue:mass_request_run_count"
+MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY = "wtfix-queue:order_ids_msg_received"
 
 
 def _get_mutex(redis_queue_key):
@@ -707,6 +710,7 @@ def validate_client_id_from_message(message):
 
 
 def _process_audit_errors(
+    run_number,
     *,
     audit_errors_avg_px,
     audit_errors_last_px,
@@ -717,31 +721,58 @@ def _process_audit_errors(
     # TODO: Update selected fields and save synced MarketOrder record.
     if audit_errors_avg_px:
         errors = list(audit_errors_avg_px.values())
-        with open("audit_errors_avg_px.txt", "a") as csv_file:
-            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+        with open("audit_errors_avg_px.txt", "a") as f:
+            writer = csv.DictWriter(f, list(errors[0].keys()))
             writer.writeheader()
             writer.writerows(errors)
 
     if audit_errors_last_px:
         errors = list(audit_errors_last_px.values())
-        with open("audit_errors_last_px.txt", "a") as csv_file:
-            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+        with open("audit_errors_last_px.txt", "a") as f:
+            writer = csv.DictWriter(f, list(errors[0].keys()))
             writer.writeheader()
             writer.writerows(errors)
 
     if audit_errors_price:
         errors = list(audit_errors_price.values())
-        with open("audit_errors_price.txt", "a") as csv_file:
-            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+        with open("audit_errors_price.txt", "a") as f:
+            writer = csv.DictWriter(f, list(errors[0].keys()))
             writer.writeheader()
             writer.writerows(errors)
 
     if audit_errors_no_price:
         errors = list(audit_errors_no_price.values())
-        with open("audit_errors_no_price.txt", "a") as csv_file:
-            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+        with open("audit_errors_no_price.txt", "a") as f:
+            writer = csv.DictWriter(f, list(errors[0].keys()))
             writer.writeheader()
             writer.writerows(errors)
+
+    if run_number == 2:
+        order_ids_msg_received = set(
+            json.loads(
+                settings.REDIS_TASK_QUEUE.get(MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY)
+            )
+        )
+
+        if order_ids_msg_received:
+            fields = [
+                "id",
+                "price",
+                "last_price",
+                "average_price",
+                "quantity_filled",
+                "last_quantity",
+                "quantity_remaining",
+                "status",
+                "transact_time",
+            ]
+            errors = MarketOrder.objects.values(*fields).exclude(
+                id__in=order_ids_msg_received
+            )
+            with open("audit_errors_no_fix_msg.txt", "a") as f:
+                writer = csv.DictWriter(f, fields)
+                writer.writeheader()
+                writer.writerows(errors)
 
 
 # Retry every 10 minutes for entire 7-hour trading day
@@ -759,10 +790,24 @@ def process_execution_report_messages(redis_queue_key, connection_name):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
+            run_number = settings.REDIS_TASK_QUEUE.incr(MASS_REQUEST_RUN_COUNT_KEY)
+
             audit_errors_avg_px = {}
             audit_errors_last_px = {}
             audit_errors_price = {}
             audit_errors_no_price = {}
+
+            try:
+                order_ids_msg_received = set(
+                    json.loads(
+                        settings.REDIS_TASK_QUEUE.get(
+                            MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY
+                        )
+                    )
+                )
+            except TypeError:
+                # Not available - create it now
+                order_ids_msg_received = set()
 
             with connection_manager(connection_name):
 
@@ -805,11 +850,18 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             audit_errors_last_px=audit_errors_last_px,
                             audit_errors_price=audit_errors_price,
                             audit_errors_no_price=audit_errors_no_price,
+                            order_ids_msg_received=order_ids_msg_received,
                         )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
+            settings.REDIS_TASK_QUEUE.set(
+                MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY,
+                json.dumps(list(order_ids_msg_received)),
+            )
+
             _process_audit_errors(
+                run_number,
                 audit_errors_avg_px=audit_errors_avg_px,
                 audit_errors_last_px=audit_errors_last_px,
                 audit_errors_price=audit_errors_price,
@@ -1034,6 +1086,7 @@ def _update_market_order(
     audit_errors_last_px,
     audit_errors_price,
     audit_errors_no_price,
+    order_ids_msg_received,
 ):
     """
     Update a market order from the execution report message.
@@ -1060,6 +1113,8 @@ def _update_market_order(
                 audit_errors_price=audit_errors_price,
                 audit_errors_no_price=audit_errors_no_price,
             )
+
+            order_ids_msg_received.add(order.id)
 
             # Determine if this execution report should be used to update the order
             if order.status == MarketOrder.STATUS_CHOICES.submitted:
