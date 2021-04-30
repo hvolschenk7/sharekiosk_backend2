@@ -2221,16 +2221,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         help_text=_("The Account that this Order was placed for."),
     )
 
-    average_price = fields.FIXDecimalField(
-        _("average price"),
-        tag=6,
-        null=True,
-        blank=True,
-        max_digits=22,
-        decimal_places=8,
-        help_text=_("Required. Average price of all legs for order (Rands)."),
-    )
-
     quantity = fields.FIXDecimalField(
         _("quantity"),
         tag=38,

@@ -24,9 +24,8 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   recipient email addresses. See the `EMAIL_ALLOWLIST` configuration setting for details.
 - Implement the `CLICKATELL_ALLOWLIST` configuration setting, which can be used to filter outbound text messages based
   on the recipient's cell phone number.
-- Remove denomination description for `FIXOrderBase.price` and `FIXOrderBase.last_price` fields - the exchange seems to
-  use different denominations for different types of messages, which can make the description inconsistent and
-  confusing.
+- Align denomination description for `FIXOrderBase.price`, `FIXOrderBase.last_price` and `FIXOrderBase.average_price`
+  fields with new values used by exchange.
 - Increase `MarketOrder.average_price` to 8 decimal places to align with the exchange's new FIX message format.
 
 
