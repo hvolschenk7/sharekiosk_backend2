@@ -992,7 +992,7 @@ def _do_avg_px_audit(order, message, audit_errors):
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
     msg_avg_px = Decimal(str(message.AvgPx))
 
-    if order.average_price != msg_avg_px:
+    if (order.average_price or msg_avg_px) and (order.average_price != msg_avg_px):
         # Exchange has changed the average price! Need to update corresponding order...
         logger.warning(
             f"Found order with incorrect 'average price' calculation: {order.id}: {order.average_price} "
@@ -1015,6 +1015,16 @@ def _do_avg_px_audit(order, message, audit_errors):
             "msg_transact_time": msg_transact_time,
             "message": "".join(format(message, "t").splitlines()),
         }
+    else:
+        # AvgPx in this message is the same - remove any audit errors reported in previous messages
+        try:
+            del audit_errors[order.id]
+            logger.warning(
+                f"'Average price' audit error for order ID '{order.id}' has been resolved!"
+            )
+        except KeyError:
+            # No audit errors for this order so far - ignore
+            pass
 
     return None
 
@@ -1023,7 +1033,7 @@ def _do_last_px_audit(order, message, audit_errors):
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
     msg_last_px = Decimal(str(message.LastPx))
 
-    if order.last_price != msg_last_px:
+    if (order.last_price or msg_last_px) and (order.last_price != msg_last_px):
         # Exchange has changed the last price! Need to update corresponding order...
         logger.warning(
             f"Found order with incorrect 'last price' calculation: {order.id}: {order.last_price} "
@@ -1037,6 +1047,16 @@ def _do_last_px_audit(order, message, audit_errors):
             "msg_transact_time": msg_transact_time,
             "message": "".join(format(message, "t").splitlines()),
         }
+    else:
+        # LastPx in this message is the same - remove any audit errors reported in previous messages
+        try:
+            del audit_errors[order.id]
+            logger.warning(
+                f"'Last price' audit error for order ID '{order.id}' has been resolved!"
+            )
+        except KeyError:
+            # No audit errors for this order so far - ignore
+            pass
 
     return None
 
@@ -1045,7 +1065,7 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
 
     try:
-        msg_price = Decimal(str(message.Price))
+        msg_price = float(str(message.Price)) / 100
     except TagNotFound:
         logger.warning(f"No price available for order '{order.id}'!")
         audit_errors_no_price[order.id] = {
@@ -1059,7 +1079,7 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
         # No use checking price any further
         return None
 
-    if order.price != msg_price:
+    if (order.price or msg_price) and (order.price != msg_price):
         # Exchange has changed the price! Need to update corresponding order...
         logger.warning(
             f"Found order with incorrect 'price' calculation: {order.id}: {order.price} "
@@ -1073,6 +1093,16 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
             "msg_transact_time": msg_transact_time,
             "message": "".join(format(message, "t").splitlines()),
         }
+    else:
+        # Price in this message is the same - remove any audit errors reported in previous messages
+        try:
+            del audit_errors_price[order.id]
+            logger.warning(
+                f"'Price' audit error for order ID '{order.id}' has been resolved!"
+            )
+        except KeyError:
+            # No audit errors for this order so far - ignore
+            pass
 
     return None
 
