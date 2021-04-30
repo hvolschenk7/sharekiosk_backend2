@@ -743,7 +743,9 @@ class FIXOrderBase(FIXMessageMixin, models.Model):
         tag=44,
         max_digits=22,
         decimal_places=2,
-        help_text=_("Required. Order price (Rands)."),
+        help_text=_(
+            "Required. Order price (Rands for orders and cents for execution reports)."
+        ),
     )
 
     last_price = fields.FIXDecimalField(
