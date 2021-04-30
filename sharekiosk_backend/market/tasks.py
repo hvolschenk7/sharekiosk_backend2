@@ -1,6 +1,6 @@
 import copy
+import csv
 import logging
-import os
 import textwrap
 from datetime import datetime
 from decimal import Decimal
@@ -706,6 +706,44 @@ def validate_client_id_from_message(message):
         )
 
 
+def _process_audit_errors(
+    *,
+    audit_errors_avg_px,
+    audit_errors_last_px,
+    audit_errors_price,
+    audit_errors_no_price,
+):
+
+    # TODO: Update selected fields and save synced MarketOrder record.
+    if audit_errors_avg_px:
+        errors = list(audit_errors_avg_px.values())
+        with open("audit_errors_avg_px.txt", "a") as csv_file:
+            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+            writer.writeheader()
+            writer.writerows(errors)
+
+    if audit_errors_last_px:
+        errors = list(audit_errors_last_px.values())
+        with open("audit_errors_last_px.txt", "a") as csv_file:
+            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+            writer.writeheader()
+            writer.writerows(errors)
+
+    if audit_errors_price:
+        errors = list(audit_errors_price.values())
+        with open("audit_errors_price.txt", "a") as csv_file:
+            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+            writer.writeheader()
+            writer.writerows(errors)
+
+    if audit_errors_no_price:
+        errors = list(audit_errors_no_price.values())
+        with open("audit_errors_no_price.txt", "a") as csv_file:
+            writer = csv.DictWriter(csv_file, list(errors[0].keys()))
+            writer.writeheader()
+            writer.writerows(errors)
+
+
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_execution_report_messages(redis_queue_key, connection_name):
@@ -721,6 +759,11 @@ def process_execution_report_messages(redis_queue_key, connection_name):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
+            audit_errors_avg_px = {}
+            audit_errors_last_px = {}
+            audit_errors_price = {}
+            audit_errors_no_price = {}
+
             with connection_manager(connection_name):
 
                 message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
@@ -729,26 +772,13 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                         wtfix_settings.REDIS_WTFIX.get(message_key)
                     )
 
-                    try:
-                        security_id = str(message.SecurityID)
-                        validate_client_id_from_message(message)
-                    except (TagNotFound, ValidationError) as e:
-                        # Problem with client or security ID, abort processing of execution report without retrying.
-                        if os.getenv(
-                            "DJANGO_SETTINGS_MODULE", "config.settings.production"
-                        ) == ("config.settings.production"):
-                            raise e
-                        else:
-                            # Skip over invalid records for all environments other than production
-                            message_key = settings.REDIS_TASK_QUEUE.lpop(
-                                redis_queue_key
-                            )
-                            logger.warning(
-                                f"Skipping invalid execution report received in pre-production ({e}): "
-                                f"{message}."
-                            )
-                            continue
+                    # if str(message.ClOrdID) != "PExVn9npPPUHkgFadfUDBJ":
+                    #     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                    #     continue
 
+                    validate_client_id_from_message(message)
+
+                    security_id = str(message.SecurityID)
                     msg_exec_type = str(message.ExecType)
 
                     if msg_exec_type in [
@@ -767,9 +797,24 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                             _update_execution_report(message, order_id, security_id)
 
                         # Update market order from execution report.
-                        _update_market_order(message, order_id, security_id)
+                        _update_market_order(
+                            message,
+                            order_id,
+                            security_id,
+                            audit_errors_avg_px=audit_errors_avg_px,
+                            audit_errors_last_px=audit_errors_last_px,
+                            audit_errors_price=audit_errors_price,
+                            audit_errors_no_price=audit_errors_no_price,
+                        )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+
+            _process_audit_errors(
+                audit_errors_avg_px=audit_errors_avg_px,
+                audit_errors_last_px=audit_errors_last_px,
+                audit_errors_price=audit_errors_price,
+                audit_errors_no_price=audit_errors_no_price,
+            )
 
     except RateLimitExceeded as e:
         # Another worker is already processing the queue.
@@ -881,8 +926,8 @@ def _preserve_pending_cancellations(message, previous_status, order):
         #
         # (b) A cancellation has not been processed yet
         #
-        # Set status back to what it was so that the Dramatiq task that has (hopefully?) been scheduled and is
-        # waiting to execute can process the cancellation?
+        # Set status back to what it was so that the Dramatiq task that has been scheduled and is
+        # waiting to execute can process the cancellation.
         order.status = previous_status
         logger.warning(
             f"Resetting status for {order} to '{previous_status}' so that it can be retried."
@@ -891,7 +936,105 @@ def _preserve_pending_cancellations(message, previous_status, order):
     return order
 
 
-def _update_market_order(message, order_id, security_id):
+def _do_avg_px_audit(order, message, audit_errors):
+    msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+    msg_avg_px = Decimal(str(message.AvgPx))
+
+    if order.average_price != msg_avg_px:
+        # Exchange has changed the average price! Need to update corresponding order...
+        logger.warning(
+            f"Found order with incorrect 'average price' calculation: {order.id}: {order.average_price} "
+            f"(should be: {msg_avg_px})"
+        )
+        try:
+            order_trade_value = order.average_price * order.quantity_filled
+        except TypeError:
+            order_trade_value = Decimal(0)
+
+        msg_trade_value = msg_avg_px * Decimal(str(message.CumQty))
+
+        audit_errors[order.id] = {
+            "order_id": order.id,
+            "order_average_price": order.average_price,
+            "msg_average_price": msg_avg_px,
+            "order_trade_value": order_trade_value,
+            "msg_trade_value": msg_trade_value,
+            "order_transact_time": order.transact_time,
+            "msg_transact_time": msg_transact_time,
+            "message": "".join(format(message, "t").splitlines()),
+        }
+
+    return None
+
+
+def _do_last_px_audit(order, message, audit_errors):
+    msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+    msg_last_px = Decimal(str(message.LastPx))
+
+    if order.last_price != msg_last_px:
+        # Exchange has changed the last price! Need to update corresponding order...
+        logger.warning(
+            f"Found order with incorrect 'last price' calculation: {order.id}: {order.last_price} "
+            f"(should be: {msg_last_px})"
+        )
+        audit_errors[order.id] = {
+            "order_id": order.id,
+            "order_last_price": order.last_price,
+            "msg_last_price": msg_last_px,
+            "order_transact_time": order.transact_time,
+            "msg_transact_time": msg_transact_time,
+            "message": "".join(format(message, "t").splitlines()),
+        }
+
+    return None
+
+
+def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price):
+    msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
+
+    try:
+        msg_price = Decimal(str(message.Price))
+    except TagNotFound:
+        logger.warning(f"No price available for order '{order.id}'!")
+        audit_errors_no_price[order.id] = {
+            "order_id": order.id,
+            "order_price": order.price,
+            "order_transact_time": order.transact_time,
+            "msg_transact_time": msg_transact_time,
+            "message": "".join(format(message, "t").splitlines()),
+        }
+
+        # No use checking price any further
+        return None
+
+    if order.price != msg_price:
+        # Exchange has changed the price! Need to update corresponding order...
+        logger.warning(
+            f"Found order with incorrect 'price' calculation: {order.id}: {order.price} "
+            f"(should be: {msg_price})"
+        )
+        audit_errors_price[order.id] = {
+            "order_id": order.id,
+            "order_price": order.price,
+            "msg_price": msg_price,
+            "order_transact_time": order.transact_time,
+            "msg_transact_time": msg_transact_time,
+            "message": "".join(format(message, "t").splitlines()),
+        }
+
+    return None
+
+
+def _update_market_order(
+    message,
+    order_id,
+    security_id,
+    *,
+    audit_errors_avg_px,
+    audit_errors_last_px,
+    audit_errors_price,
+    audit_errors_no_price,
+):
     """
     Update a market order from the execution report message.
 
@@ -909,6 +1052,15 @@ def _update_market_order(message, order_id, security_id):
                 str(message.TransactTime)
             )
 
+            _do_avg_px_audit(order, message, audit_errors_avg_px)
+            _do_last_px_audit(order, message, audit_errors_last_px)
+            _do_price_audit(
+                order,
+                message,
+                audit_errors_price=audit_errors_price,
+                audit_errors_no_price=audit_errors_no_price,
+            )
+
             # Determine if this execution report should be used to update the order
             if order.status == MarketOrder.STATUS_CHOICES.submitted:
                 # Always update newly submitted orders from market
@@ -918,9 +1070,9 @@ def _update_market_order(message, order_id, security_id):
                     # Always process successful cancellations
                     pass
                 elif order.transact_time >= msg_transact_time:
-                    # TODO: Potential bug here since we are comparing backend- and exchange-generated transact_times
-                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/215
                     # Waiting for a cancellation to be processed - ignore execution report
+                    # TODO: Potential bug here since we may be comparing backend- and exchange-generated transact_times
+                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/215
                     return
             elif order.transact_time >= msg_transact_time:
                 # A more recent transaction from the market has already been used to update the order - ignore
@@ -940,11 +1092,14 @@ def _update_market_order(message, order_id, security_id):
 
             # Update order from message
             for field, value in fields.items():
-                if value:
-                    if field == "price":
-                        value = float(value) / 100  # Convert price to Rands
+                if not value:
+                    # Don't clear existing field values
+                    continue
 
-                    setattr(order, field, value)
+                if field == "price":
+                    value = float(value) / 100  # Convert price to Rands
+
+                setattr(order, field, value)
 
             # Post-process order to handle edge cases :(
             order = _preserve_pending_cancellations(message, previous_status, order)

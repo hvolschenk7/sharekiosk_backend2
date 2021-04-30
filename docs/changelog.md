@@ -27,6 +27,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Remove denomination description for `FIXOrderBase.price` and `FIXOrderBase.last_price` fields - the exchange seems to
   use different denominations for different types of messages, which can make the description inconsistent and
   confusing.
+- Increase `MarketOrder.average_price` to 8 decimal places to align with the exchange's new FIX message format.
 
 
 ## v2.5.1 (2020-11-19)
