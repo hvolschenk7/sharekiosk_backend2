@@ -743,9 +743,7 @@ class FIXOrderBase(FIXMessageMixin, models.Model):
         tag=44,
         max_digits=22,
         decimal_places=2,
-        help_text=_(
-            "Required. Order price (Rands for orders and cents for execution reports)."
-        ),
+        help_text=_("Required. Order price (Rands)."),
     )
 
     last_price = fields.FIXDecimalField(
@@ -755,7 +753,7 @@ class FIXOrderBase(FIXMessageMixin, models.Model):
         blank=True,
         max_digits=22,
         decimal_places=2,
-        help_text=_("Required. Last fill price in cents."),
+        help_text=_("Required. Last fill price (cents)."),
     )
 
     average_price = fields.FIXDecimalField(
