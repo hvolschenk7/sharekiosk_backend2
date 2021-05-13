@@ -20,6 +20,7 @@ class AccountFactory(DjangoModelFactory):
 
     class Meta:
         model = Account
+        django_get_or_create = ("id",)
 
 
 class PositionFactory(DjangoModelFactory):

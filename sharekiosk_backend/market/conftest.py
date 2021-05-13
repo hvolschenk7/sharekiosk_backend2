@@ -4,7 +4,7 @@ import pytest
 from wtfix.apps.parsers import RawMessageParserApp
 from wtfix.apps.wire import DecoderApp
 from wtfix.conf import ConnectionSettings
-from wtfix.protocol.contextlib import connection
+from wtfix.protocol.contextlib import connection, connection_manager
 
 from wtfix.core import utils
 from wtfix.message.collections import Group
@@ -14,6 +14,16 @@ from wtfix.pipeline import BasePipeline
 
 @pytest.fixture
 def base_pipeline():
+    # Configures a basic pipeline based on the active connection context
+    pipeline = MagicMock(BasePipeline)
+    pipeline.settings = ConnectionSettings(connection.name)
+
+    return pipeline
+
+
+@pytest.fixture
+@connection_manager(name="order_management")
+def order_management_pipeline():
     pipeline = MagicMock(BasePipeline)
     pipeline.settings = ConnectionSettings(connection.name)
 
@@ -26,9 +36,22 @@ def decoder_app(base_pipeline):
 
 
 @pytest.fixture
+def order_management_decoder_app(order_management_pipeline):
+    return DecoderApp(order_management_pipeline)
+
+
+@pytest.fixture
 def msg_parser_app(base_pipeline):
     parser = RawMessageParserApp(base_pipeline)
     parser.add_group_templates(base_pipeline.settings.GROUP_TEMPLATES)
+
+    return parser
+
+
+@pytest.fixture
+def order_management_msg_parser_app(order_management_pipeline):
+    parser = RawMessageParserApp(order_management_pipeline)
+    parser.add_group_templates(order_management_pipeline.settings.GROUP_TEMPLATES)
 
     return parser
 
@@ -71,11 +94,11 @@ def d_msg():
         (connection.protocol.Tag.Quantity, 100_000_000),
         (connection.protocol.Tag.Symbol, "TEST"),
         (connection.protocol.Tag.SettlType, 3),
-        (connection.protocol.Tag.ExDestination, "4 AXT Showcase"),
+        (connection.protocol.Tag.ExDestination, "4AX"),
         (connection.protocol.Tag.Issuer, "ISSUER1"),
         (connection.protocol.Tag.SecurityDesc, "TEST"),
         (connection.protocol.Tag.SecurityType, "CS"),
-        (connection.protocol.Tag.SecurityExchange, "4 AXT Showcase"),
+        (connection.protocol.Tag.SecurityExchange, "4AX"),
         # (Tag.IssueDate, "20160702"),
         (connection.protocol.Tag.MarketDepth, 5),
         (connection.protocol.Tag.SecurityTradingStatus, 24),  # Open
@@ -368,3 +391,115 @@ async def sample_f_msg(decoder_app, msg_parser_app, sample_raw_f_msg):
     )  # Pre-process message as would be the case in normal pipeline
 
     return await msg_parser_app.on_receive(rm)
+
+
+@pytest.fixture
+def execution_report_status_msg():
+    """
+    ExecutionReport message (MsgType "8"), status update (ExecType "I")
+    """
+    execution_report_msg = generic_message_factory(
+        (
+            connection.protocol.Tag.MsgType,
+            connection.protocol.MsgType.ExecutionReport,
+        ),
+        (connection.protocol.Tag.Account, 76),
+        (connection.protocol.Tag.AvgPx, 8.02546816),
+        # (connection.protocol.Tag.ClOrdID, ""),
+        # (connection.protocol.Tag.OrigClOrdID, ""),
+        (connection.protocol.Tag.CumQty, 1068),
+        (connection.protocol.Tag.ExecID, "32075"),
+        (connection.protocol.Tag.LastPx, 800),
+        (connection.protocol.Tag.LastQty, 463),
+        (connection.protocol.Tag.OrderID, 5187),
+        (connection.protocol.Tag.OrderQty, 1068),
+        (connection.protocol.Tag.OrdStatus, 2),
+        (connection.protocol.Tag.OrdType, 2),
+        (connection.protocol.Tag.Price, 800),
+        (connection.protocol.Tag.SecurityID, "1000000001"),
+        (connection.protocol.Tag.Side, 2),
+        (connection.protocol.Tag.Symbol, "TEST"),
+        (connection.protocol.Tag.TimeInForce, "6"),
+        (connection.protocol.Tag.TransactTime, "20210125-07:07:45.275"),
+        (connection.protocol.Tag.ExDestination, "4AX"),
+        (connection.protocol.Tag.ExecType, "I"),
+        (connection.protocol.Tag.LeavesQty, 0),
+        (connection.protocol.Tag.SecurityType, "CS"),
+        (connection.protocol.Tag.MassStatusReqID, "20229202a50b422ebedc3a3016e91069"),
+        (connection.protocol.Tag.LastRptRequested, "N"),
+        (connection.protocol.Tag.StartDate, "20210120-07:00:39.678"),
+        (connection.protocol.Tag.TradeReportID, "123"),
+        (
+            10037,
+            "5;S;12;0;1;0;1611126039;1068;1068;800;;0;1;0;1783424|12;1;3;1;1611126039;1068;1068;800;29;0;0;1813929;1821951|11;2;4;2;1611126039;524;544;805;11954;0;1831620;1833928|11;2;5;2;1611126039;463;61;800;11956;0;1855803;1857353|9;16;6;2;1611126039;463;;1;0;2681136|9;16;7;2;1611126039;463;;1;0;3065342|11;3;1;3;1611558465;0;463;800;11994;0;-2147483648;513689065|9;16;2;3;1611558465;0;;1;-2147483648;514055188||",  # noqa: E501
+        ),  # noqa
+        (10211, 1114838),
+        (10253, "ATR"),
+    )
+
+    return execution_report_msg
+
+
+@pytest.fixture
+def sample_raw_8_status_msg():
+    """
+    :return: Actual ExecutionReport (8) ExecType (I) 'status' FIX message received from 4AX staging server
+    """
+    return b"8=FIX.4.4\x019=799\x0135=8\x0134=3756\x0149=order_router\x0152=20210503-11:46:54.636\x0156=ATRADE\x011=76\x016=8.02546816\x0111=PExVn9npPPUHkgFadfUDBJ\x0114=1068\x0117=3768\x0131=800\x0132=463\x0137=5187\x0138=1068\x0139=2\x0140=2\x0144=800\x0148=1000000160\x0154=2\x0155=4AASP\x0159=6\x0160=20210125-07:07:45.275\x01100=4AX\x01150=I\x01151=0\x01167=CS\x01168=20210125-22:00:00\x01211=0\x01432=20210126\x01584=236ccc62f2744f68a274d879f0a552cc\x01912=N\x01916=20210120-07:00:39.678\x0110037=5;S;12;0;1;0;1611126039;1068;1068;800;;0;1;0;1783424|12;1;3;1;1611126039;1068;1068;800;29;0;0;1813929;1821951|11;2;4;2;1611126039;524;544;805;11954;0;1831620;1833928|11;2;5;2;1611126039;463;61;800;11956;0;1855803;1857353|9;16;6;2;1611126039;463;;1;0;2681136|9;16;7;2;1611126039;463;;1;0;3065342|11;3;1;3;1611558465;0;463;800;11994;0;-2147483648;513689065|9;16;2;3;1611558465;0;;1;-2147483648;514055188|\x0110211=1114838\x0110253=ATR\x0110=179\x01"  # noqa
+
+
+@pytest.fixture
+@pytest.mark.asyncio
+async def sample_8_status_msg(
+    order_management_decoder_app,
+    order_management_msg_parser_app,
+    sample_raw_8_status_msg,
+):
+    """
+    :return: A parsed ExecutionReport (8) ExecType (I) 'status' FIX message, based on sample received from 4AX staging
+    server
+    """
+    await order_management_msg_parser_app.initialize()
+
+    rm = await order_management_decoder_app.on_receive(
+        sample_raw_8_status_msg
+    )  # Pre-process message as would be the case in normal pipeline
+
+    return await order_management_msg_parser_app.on_receive(rm)
+
+
+@pytest.fixture
+def sample_raw_8_cleared_msg_seq():
+    """
+    :return: Actual ExecutionReport (8) ExecType (c) 'cleared' FIX message sequence received from 4AX staging server
+    """
+    return [
+        b"8=FIX.4.4\x019=383\x0135=8\x0134=10410\x0149=order_router\x0152=20210503-11:54:41.544\x0156=ATRADE\x011=76\x016=8.05\x0111=PExVn9npPPUHkgFadfUDBJ\x0114=605\x0117=11953:11954\x0131=805\x0132=544\x0137=5187\x0139=1\x0144=800\x0148=1000000160\x0154=2\x0155=4AASP\x0160=20210120-07:00:39.865\x01100=4AX\x01136=4\x01137=35.03\x01139=4\x01137=26.27\x01139=A\x01137=9.25\x01139=E\x01137=0.43\x01139=C\x01150=c\x01151=463\x01571=11954\x01584=67d3d4078f4e4458a91e32a2321ed099\x01912=N\x0110036=256\x0110086=2\x0110253=ATR\x0110=136\x01",  # noqa
+        b"8=FIX.4.4\x019=385\x0135=8\x0134=10411\x0149=order_router\x0152=20210503-11:54:41.544\x0156=ATRADE\x011=76\x016=8.04495868\x0111=PExVn9npPPUHkgFadfUDBJ\x0114=605\x0117=11955:11956\x0131=800\x0132=61\x0137=5187\x0139=1\x0144=800\x0148=1000000160\x0154=2\x0155=4AASP\x0160=20210120-07:00:39.865\x01100=4AX\x01136=4\x01137=3.9\x01139=4\x01137=2.92\x01139=A\x01137=1.02\x01139=E\x01137=0.04\x01139=C\x01150=c\x01151=463\x01571=11956\x01584=67d3d4078f4e4458a91e32a2321ed099\x01912=N\x0110036=256\x0110086=2\x0110253=ATR\x0110=250\x01",  # noqa
+        b"8=FIX.4.4\x019=390\x0135=8\x0134=10415\x0149=order_router\x0152=20210503-11:54:41.545\x0156=ATRADE\x011=76\x016=8.02546816\x0111=PExVn9npPPUHkgFadfUDBJ\x0114=1068\x0117=11995:11994\x0131=800\x0132=463\x0137=5187\x0139=2\x0144=800\x0148=1000000160\x0154=2\x0155=4AASP\x0160=20210125-07:07:45.275\x01100=4AX\x01136=4\x01137=29.63\x01139=4\x01137=22.22\x01139=A\x01137=7.83\x01139=E\x01137=0.37\x01139=C\x01150=c\x01151=0\x01571=11994\x01584=67d3d4078f4e4458a91e32a2321ed099\x01912=N\x0110036=16640\x0110086=2\x0110253=ATR\x0110=5\x01",  # noqa
+    ]
+
+
+@pytest.fixture
+@pytest.mark.asyncio
+async def sample_8_cleared_msg_seq(
+    order_management_decoder_app,
+    order_management_msg_parser_app,
+    sample_raw_8_cleared_msg_seq,
+):
+    """
+    :return: A parsed sequence of ExecutionReport (8) ExecType (c) 'cleared' FIX messages received from 4AX staging
+    server
+    """
+    messages = []
+
+    await order_management_msg_parser_app.initialize()
+
+    for msg in sample_raw_8_cleared_msg_seq:
+        rm = await order_management_decoder_app.on_receive(
+            msg
+        )  # Pre-process message as would be the case in normal pipeline
+
+        messages.append(await order_management_msg_parser_app.on_receive(rm))
+
+    return messages

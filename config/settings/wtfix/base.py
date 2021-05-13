@@ -126,6 +126,7 @@ ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
+    "sharekiosk_backend.market.wtfix.apps.audit.FixMessageAuditApp",
     "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementServerApp",
     "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementRedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",

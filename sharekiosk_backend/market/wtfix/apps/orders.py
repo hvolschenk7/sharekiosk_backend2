@@ -1,5 +1,4 @@
 import asyncio
-import os
 
 import aioredis
 from django.conf import settings
@@ -39,22 +38,6 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         self.redis_task_queue = await aioredis.create_redis_pool(
             settings.REDIS_TASK_QUEUE_URI
         )
-
-        for filename in [
-            "audit_errors_avg_px.txt",
-            "audit_errors_last_px.txt",
-            "audit_errors_price.txt",
-            "audit_errors_no_price.txt",
-            "audit_errors_no_fix_msg.txt",
-        ]:
-            try:
-                os.remove(filename)
-            except FileNotFoundError:
-                # File does not exist - skip deletion
-                pass
-
-        settings.REDIS_TASK_QUEUE.set(tasks.MASS_REQUEST_RUN_COUNT_KEY, 0)
-        settings.REDIS_TASK_QUEUE.delete(tasks.MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY)
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"

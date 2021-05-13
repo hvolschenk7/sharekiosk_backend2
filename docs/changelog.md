@@ -27,6 +27,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
 - Align denomination description for `FIXOrderBase.price`, `FIXOrderBase.last_price` and `FIXOrderBase.average_price`
   fields with new values used by exchange.
 - Increase `MarketOrder.average_price` to 8 decimal places to align with the exchange's new FIX message format.
+- Make `sharekiosk_backend.market` a tenant app as well to further segregate market data in the database.
 
 
 ## v2.5.1 (2020-11-19)

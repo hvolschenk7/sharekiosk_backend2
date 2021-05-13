@@ -18,10 +18,10 @@ class SecurityFactory(DjangoModelFactory):
 
     symbol = Faker("pystr", max_chars=10)
     quantity = Faker("pyint")
-    ex_destination = "4 AXT Showcase"
+    ex_destination = "4AX"
     security_desc = "TEST"
     security_type = "CS"
-    security_exchange = "4 AXT Showcase"
+    security_exchange = "4AX"
     market_depth = 5
     security_trading_status = 24  # Open
     min_trade_vol = 1

@@ -54,8 +54,6 @@ FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
 
 backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 DISTRIBUTED_MUTEXES = {}
-MASS_REQUEST_RUN_COUNT_KEY = "wtfix-queue:mass_request_run_count"
-MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY = "wtfix-queue:order_ids_msg_received"
 
 
 def _get_mutex(redis_queue_key):
@@ -711,6 +709,7 @@ def validate_client_id_from_message(message):
 
 def _process_audit_errors(
     run_number,
+    redis_order_ids_msg_received_key,
     *,
     audit_errors_avg_px,
     audit_errors_last_px,
@@ -723,56 +722,75 @@ def _process_audit_errors(
         errors = list(audit_errors_avg_px.values())
         with open("audit_errors_avg_px.txt", "a") as f:
             writer = csv.DictWriter(f, list(errors[0].keys()))
-            writer.writeheader()
+
+            if run_number > 0:
+                # Only write the header once
+                writer.writeheader()
+
             writer.writerows(errors)
 
     if audit_errors_last_px:
         errors = list(audit_errors_last_px.values())
         with open("audit_errors_last_px.txt", "a") as f:
             writer = csv.DictWriter(f, list(errors[0].keys()))
-            writer.writeheader()
+
+            if run_number > 0:
+                # Only write the header once
+                writer.writeheader()
+
             writer.writerows(errors)
 
     if audit_errors_price:
         errors = list(audit_errors_price.values())
         with open("audit_errors_price.txt", "a") as f:
             writer = csv.DictWriter(f, list(errors[0].keys()))
-            writer.writeheader()
+
+            if run_number > 0:
+                # Only write the header once
+                writer.writeheader()
+
             writer.writerows(errors)
 
     if audit_errors_no_price:
         errors = list(audit_errors_no_price.values())
         with open("audit_errors_no_price.txt", "a") as f:
             writer = csv.DictWriter(f, list(errors[0].keys()))
-            writer.writeheader()
+
+            if run_number > 0:
+                # Only write the header once
+                writer.writeheader()
+
             writer.writerows(errors)
 
     if run_number == 2:
+        # All updates received, check for Orders for which no FIX messages were received
         order_ids_msg_received = set(
-            json.loads(
-                settings.REDIS_TASK_QUEUE.get(MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY)
-            )
+            json.loads(settings.REDIS_TASK_QUEUE.get(redis_order_ids_msg_received_key))
         )
 
-        if order_ids_msg_received:
-            fields = [
-                "id",
-                "price",
-                "last_price",
-                "average_price",
-                "quantity_filled",
-                "last_quantity",
-                "quantity_remaining",
-                "status",
-                "transact_time",
-            ]
-            errors = MarketOrder.objects.values(*fields).exclude(
-                id__in=order_ids_msg_received
+        if not order_ids_msg_received:
+            raise RuntimeError(
+                "No Execution Report FIX messages were received for the specified reporting period!"
             )
-            with open("audit_errors_no_fix_msg.txt", "a") as f:
-                writer = csv.DictWriter(f, fields)
-                writer.writeheader()
-                writer.writerows(errors)
+
+        output_fields = [
+            "id",
+            "price",
+            "last_price",
+            "average_price",
+            "quantity_filled",
+            "last_quantity",
+            "quantity_remaining",
+            "status",
+            "transact_time",
+        ]
+        errors = MarketOrder.objects.values(*output_fields).exclude(
+            id__in=order_ids_msg_received
+        )
+        with open("audit_errors_no_fix_msg.txt", "a") as f:
+            writer = csv.DictWriter(f, output_fields)
+            writer.writeheader()
+            writer.writerows(errors)
 
 
 # Retry every 10 minutes for entire 7-hour trading day
@@ -790,25 +808,6 @@ def process_execution_report_messages(redis_queue_key, connection_name):
             redis_queue_key
         ).acquire():  # Only permit one actor at a time to process the queue
 
-            run_number = settings.REDIS_TASK_QUEUE.incr(MASS_REQUEST_RUN_COUNT_KEY)
-
-            audit_errors_avg_px = {}
-            audit_errors_last_px = {}
-            audit_errors_price = {}
-            audit_errors_no_price = {}
-
-            try:
-                order_ids_msg_received = set(
-                    json.loads(
-                        settings.REDIS_TASK_QUEUE.get(
-                            MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY
-                        )
-                    )
-                )
-            except TypeError:
-                # Not available - create it now
-                order_ids_msg_received = set()
-
             with connection_manager(connection_name):
 
                 message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
@@ -816,10 +815,6 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                     message = decoders.from_json(
                         wtfix_settings.REDIS_WTFIX.get(message_key)
                     )
-
-                    # if str(message.ClOrdID) != "PExVn9npPPUHkgFadfUDBJ":
-                    #     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
-                    #     continue
 
                     validate_client_id_from_message(message)
 
@@ -838,30 +833,140 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                     with transaction.atomic():
 
                         if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
-                            # Save 'cleared' execution reports and associated fees
-                            _update_execution_report(message, order_id, security_id)
+                            # Always save the most recent 'cleared' execution reports and associated fees
+                            _, created = _update_execution_report(
+                                message, order_id, security_id
+                            )
+
+                            if created:
+                                # Only update the market order the first time that a 'cleared' execution report is
+                                # persisted to the database. This is a way of dealing with the fact that 'cleared'
+                                # execution reports often share the same transaction timestamp (i.e. prevents updating
+                                # MarketOrders from cleared execution reports more than once).
+                                _update_market_order(
+                                    message,
+                                    order_id,
+                                    security_id,
+                                )
+
+                        else:
+                            # Update market order from all other execution reports - uses transaction timestamp to find
+                            # the most recent one.
+                            _update_market_order(
+                                message,
+                                order_id,
+                                security_id,
+                            )
+
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+
+    except RateLimitExceeded as e:
+        # Another worker is already processing the queue.
+        if settings.REDIS_TASK_QUEUE.llen(redis_queue_key) > 0:
+            # There are more elements in the queue to be processed - re-queue worker.
+            raise e
+        # Implicit: queue has already been processed in its entirety - nothing more to do.
+
+    except Exception as e:
+        # Put the message back on the queue if errors of any kind occur.
+        settings.REDIS_TASK_QUEUE.rpush(redis_queue_key, message_key)
+        logger.error(
+            f"Error trying to process execution report message: {e}.",
+            extra={"message_content": message},
+        )
+        raise e
+
+
+# Retry every 10 minutes for entire 7-hour trading day
+@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
+def audit_execution_report_messages(
+    redis_queue_key,
+    redis_mass_request_run_count_key,
+    redis_order_ids_msg_received_key,
+    connection_name,
+):
+    """
+    Audit ExecutionReports as they come in to check for variances and inconsistencies. Used to check for inconsistencies
+    between FIX messages and for variances to local state when the exchange changes master data without transmitting
+    official 'trade correction' messages :(
+
+    :param redis_queue_key: The name of the Redis list that contains the keys of the Execution Report FIX messages
+    (MsgType "8") from the MessageStore to be processed.
+    :param connection_name: The name of the FIX connection that this task instruction originated from.
+    """
+    try:
+        with _get_mutex(
+            redis_queue_key
+        ).acquire():  # Only permit one actor at a time to process the queue
+
+            run_number = settings.REDIS_TASK_QUEUE.incr(
+                redis_mass_request_run_count_key
+            )
+
+            audit_errors_avg_px = {}
+            audit_errors_last_px = {}
+            audit_errors_price = {}
+            audit_errors_no_price = {}
+
+            try:
+                # Get list of Order ID's for which Execution Reports have been received so far...
+                order_ids_msg_received = set(
+                    json.loads(
+                        settings.REDIS_TASK_QUEUE.get(redis_order_ids_msg_received_key)
+                    )
+                )
+            except TypeError:
+                # No Execution Reports received yet - initialize a new set.
+                order_ids_msg_received = set()
+
+            with connection_manager(connection_name):
+
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                while message_key is not None:
+                    message = decoders.from_json(
+                        wtfix_settings.REDIS_WTFIX.get(message_key)
+                    )
+
+                    # DEBUG: limit processing to the specified Order ID.
+                    # if str(message.ClOrdID) != "PExVn9npPPUHkgFadfUDBJ":
+                    #     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                    #     continue
+
+                    msg_exec_type = str(message.ExecType)
+
+                    if msg_exec_type in [
+                        ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
+                        ExecutionReport.EXEC_TYPE_CHOICES.replaced,
+                    ]:
+                        # MarketOrder ID contained in OrigClOrdID field for cancellation reports
+                        order_id = str(message.OrigClOrdID)
+                    else:
+                        order_id = str(message.ClOrdID)
+
+                    with transaction.atomic():
 
                         # Update market order from execution report.
-                        _update_market_order(
+                        _audit_market_order(
                             message,
                             order_id,
-                            security_id,
+                            order_ids_msg_received=order_ids_msg_received,
                             audit_errors_avg_px=audit_errors_avg_px,
                             audit_errors_last_px=audit_errors_last_px,
                             audit_errors_price=audit_errors_price,
                             audit_errors_no_price=audit_errors_no_price,
-                            order_ids_msg_received=order_ids_msg_received,
                         )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
+            # Update list of processed Order IDs
             settings.REDIS_TASK_QUEUE.set(
-                MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY,
+                redis_order_ids_msg_received_key,
                 json.dumps(list(order_ids_msg_received)),
             )
 
             _process_audit_errors(
                 run_number,
+                redis_order_ids_msg_received_key,
                 audit_errors_avg_px=audit_errors_avg_px,
                 audit_errors_last_px=audit_errors_last_px,
                 audit_errors_price=audit_errors_price,
@@ -992,14 +1097,26 @@ def _do_avg_px_audit(order, message, audit_errors):
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
     msg_avg_px = Decimal(str(message.AvgPx))
 
-    if (order.average_price or msg_avg_px) and (order.average_price != msg_avg_px):
+    try:
+        order_average_price = utils.round_decimal(order.average_price)
+    except AttributeError:
+        order_average_price = None
+
+    try:
+        msg_avg_px = utils.round_decimal(msg_avg_px)
+    except AttributeError:
+        msg_avg_px = None
+
+    if (order_average_price or msg_avg_px) and (order_average_price != msg_avg_px):
         # Exchange has changed the average price! Need to update corresponding order...
         logger.warning(
-            f"Found order with incorrect 'average price' calculation: {order.id}: {order.average_price} "
+            f"Found order with incorrect 'average price': {order.id}: {order_average_price} "
             f"(should be: {msg_avg_px})"
         )
+
+        # Also gauge the difference in the reported total trade value
         try:
-            order_trade_value = order.average_price * order.quantity_filled
+            order_trade_value = order_average_price * order.quantity_filled
         except TypeError:
             order_trade_value = Decimal(0)
 
@@ -1007,7 +1124,7 @@ def _do_avg_px_audit(order, message, audit_errors):
 
         audit_errors[order.id] = {
             "order_id": order.id,
-            "order_average_price": order.average_price,
+            "order_average_price": order_average_price,
             "msg_average_price": msg_avg_px,
             "order_trade_value": order_trade_value,
             "msg_trade_value": msg_trade_value,
@@ -1036,7 +1153,7 @@ def _do_last_px_audit(order, message, audit_errors):
     if (order.last_price or msg_last_px) and (order.last_price != msg_last_px):
         # Exchange has changed the last price! Need to update corresponding order...
         logger.warning(
-            f"Found order with incorrect 'last price' calculation: {order.id}: {order.last_price} "
+            f"Found order with incorrect 'last price': {order.id}: {order.last_price} "
             f"(should be: {msg_last_px})"
         )
         audit_errors[order.id] = {
@@ -1065,7 +1182,7 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
 
     try:
-        msg_price = float(str(message.Price)) / 100
+        msg_price = Decimal(str(message.Price)) / 100
     except TagNotFound:
         logger.warning(f"No price available for order '{order.id}'!")
         audit_errors_no_price[order.id] = {
@@ -1079,10 +1196,12 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
         # No use checking price any further
         return None
 
-    if (order.price or msg_price) and (order.price != msg_price):
+    if (order.price or msg_price) and (
+        utils.round_decimal(order.price) != utils.round_decimal(msg_price)
+    ):
         # Exchange has changed the price! Need to update corresponding order...
         logger.warning(
-            f"Found order with incorrect 'price' calculation: {order.id}: {order.price} "
+            f"Found order with incorrect 'price': {order.id}: {order.price} "
             f"(should be: {msg_price})"
         )
         audit_errors_price[order.id] = {
@@ -1111,12 +1230,6 @@ def _update_market_order(
     message,
     order_id,
     security_id,
-    *,
-    audit_errors_avg_px,
-    audit_errors_last_px,
-    audit_errors_price,
-    audit_errors_no_price,
-    order_ids_msg_received,
 ):
     """
     Update a market order from the execution report message.
@@ -1126,7 +1239,7 @@ def _update_market_order(
     :param security_id: The Security that this order relates to.
     """
 
-    # TODO: Need to activate the correct broker here.
+    # TODO: Need to activate the correct broker here if we ever have more than one.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
     with Broker.objects.all().first() as broker:
         try:
@@ -1134,32 +1247,22 @@ def _update_market_order(
             msg_transact_time = fix_utils.datetime_from_fix_value(
                 str(message.TransactTime)
             )
-
-            _do_avg_px_audit(order, message, audit_errors_avg_px)
-            _do_last_px_audit(order, message, audit_errors_last_px)
-            _do_price_audit(
-                order,
-                message,
-                audit_errors_price=audit_errors_price,
-                audit_errors_no_price=audit_errors_no_price,
-            )
-
-            order_ids_msg_received.add(order.id)
-
             # Determine if this execution report should be used to update the order
+            force_update = False
             if order.status == MarketOrder.STATUS_CHOICES.submitted:
-                # Always update newly submitted orders from market
-                pass
+                # Always update newly submitted orders with information received from the market
+                force_update = True
+
             elif order.status == MarketOrder.STATUS_CHOICES.request_cancel:
                 if str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled:
                     # Always process successful cancellations
-                    pass
-                elif order.transact_time >= msg_transact_time:
-                    # Waiting for a cancellation to be processed - ignore execution report
-                    # TODO: Potential bug here since we may be comparing backend- and exchange-generated transact_times
-                    # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/215
-                    return
-            elif order.transact_time >= msg_transact_time:
+                    force_update = True
+
+            if (
+                not force_update
+                and order.transact_time
+                and order.transact_time >= msg_transact_time
+            ):
                 # A more recent transaction from the market has already been used to update the order - ignore
                 return
 
@@ -1213,6 +1316,46 @@ def _update_market_order(
             _create_historical_market_order(message, security_id)
 
 
+def _audit_market_order(
+    message,
+    order_id,
+    *,
+    order_ids_msg_received,
+    audit_errors_avg_px,
+    audit_errors_last_px,
+    audit_errors_price,
+    audit_errors_no_price,
+):
+    """
+    Audit a market order to look for variances relative to the execution report message.
+
+    :param message: An Execution Report (MsgType=8) FIX message
+    :param order_id: The MarketOrder ID that this report relates to.
+    """
+
+    # TODO: Need to activate the correct broker here if we ever have more than one.
+    # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
+    with Broker.objects.all().first():
+        try:
+            order = MarketOrder.objects.get(id=order_id)
+
+            _do_avg_px_audit(order, message, audit_errors_avg_px)
+            _do_last_px_audit(order, message, audit_errors_last_px)
+            _do_price_audit(
+                order,
+                message,
+                audit_errors_price=audit_errors_price,
+                audit_errors_no_price=audit_errors_no_price,
+            )
+
+            order_ids_msg_received.add(order.id)
+
+        except MarketOrder.DoesNotExist:
+            # Order not created yet. Should only happen if the Dramatiq task for running `_update_market_order` is
+            # still busy processing. Log warning and look for the order again on the next iteration.
+            logger.warning(f"{order} not created yet! Cannot perform audit...")
+
+
 def _create_historical_market_order(message, security_id):
     """
     Create a historical market order from the provided execution report.
@@ -1250,9 +1393,16 @@ def _update_execution_report(message, order_id, security_id):
     created (True) or updated (False).
     """
 
-    # TODO: Need to activate the correct broker here.
+    # TODO: Need to activate the correct broker here if we ever have more than one.
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
     with Broker.objects.all().first():
+
+        if str(message.ExecType) != ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+            raise ValidationError(
+                f"Only Execution Reports of type '{ExecutionReport.EXEC_TYPE_CHOICES.cleared}' can be used to update "
+                f"database entries!"
+            )
+
         defaults = {
             "client_order_id": order_id,
             "security_id": security_id,

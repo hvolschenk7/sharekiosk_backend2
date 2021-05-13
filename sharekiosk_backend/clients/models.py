@@ -2818,4 +2818,4 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
-        return f"{self.get_side_display()}: {intcomma(self.quantity)} {self.security}"
+        return f"{self.id}: {self.get_side_display()}: {intcomma(self.quantity)} {self.security}"
