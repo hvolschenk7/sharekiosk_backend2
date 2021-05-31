@@ -146,6 +146,11 @@ ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
     }  # Fees
 }
 
+# Import order- and trading history from the exchange going back this many days. This adds a date filter to the
+# mass status request (type 'AF') and trade capture report request (type 'AD') messages to reduce the number of
+# FIX messages that need to be processed when we connect. Leave blank to retrieve the entire history.
+ORDER_HISTORY_TIMEFRAME = int(os.getenv("ORDER_HISTORY_TIMEFRAME", 14))
+
 CONNECTIONS = {
     "default": MARKET_DATA_SETTINGS,
     "market_data": MARKET_DATA_SETTINGS,
