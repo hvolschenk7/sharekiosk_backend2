@@ -28,6 +28,7 @@ This changelog is used to track all major changes to the ShareKiosk backend.
   fields with new values used by exchange.
 - Increase `MarketOrder.average_price` to 8 decimal places to align with the exchange's new FIX message format.
 - Make `sharekiosk_backend.market` a tenant app as well to further segregate market data in the database.
+- Add `FixMessageAuditApp` app for performing audits of the FIX messages that are transmitted by the exchange.
 
 
 ## v2.5.1 (2020-11-19)
