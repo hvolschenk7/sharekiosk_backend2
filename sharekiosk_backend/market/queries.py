@@ -53,7 +53,14 @@ class ExecutionReportQueryset(models.QuerySet):
                     ExecutionReport.STATUS_CHOICES.partially_filled,
                 ]
             )
-            & Q(exec_type=ExecutionReport.EXEC_TYPE_CHOICES.cleared)
+            & Q(
+                exec_type__in=[
+                    # The exchange can send any of the following types when a message is 'cleared'
+                    ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+                    ExecutionReport.EXEC_TYPE_CHOICES.trade,
+                    ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel,
+                ]
+            )
         ]
 
         if account_id is not None:

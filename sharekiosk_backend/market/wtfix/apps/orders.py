@@ -67,10 +67,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     # All statuses received - start processing....
                     logger.debug(f"{self.name}: All status updates received!")
 
-                    # tasks.process_execution_report_messages.send_with_options(
-                    #     args=(queue_key, connection.name)
-                    # )
-                    tasks.process_execution_report_messages(queue_key, connection.name)
+                    tasks.process_execution_report_messages.send_with_options(
+                        args=(queue_key, connection.name)
+                    )
+                    # tasks.process_execution_report_messages(queue_key, connection.name)
 
                     return message
 
@@ -89,10 +89,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
 
-            # tasks.process_execution_report_messages.send_with_options(
-            #     args=(queue_key, connection.name)
-            # )
-            tasks.process_execution_report_messages(queue_key, connection.name)
+            tasks.process_execution_report_messages.send_with_options(
+                args=(queue_key, connection.name)
+            )
+            # tasks.process_execution_report_messages(queue_key, connection.name)
 
         return message
 

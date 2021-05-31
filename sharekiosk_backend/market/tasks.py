@@ -2,6 +2,7 @@ import copy
 import csv
 import json
 import logging
+import re
 import textwrap
 from datetime import datetime
 from decimal import Decimal
@@ -13,6 +14,7 @@ from django.conf import settings
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from dramatiq import RateLimitExceeded
 from dramatiq import rate_limits
@@ -707,6 +709,30 @@ def validate_client_id_from_message(message):
         )
 
 
+def _get_trade_report_id_as_int(trade_report_id: str) -> int:
+    m = re.match(r"(\d+)\w*", trade_report_id)
+    return int(m.group(1))
+
+
+def _consolidate_audit(audit_errors):
+    # Discard audit errors for which a more recent message contained the correct information
+
+    consolidated_audit = {}
+    for order_id, audit_details in audit_errors["errors"].items():
+        try:
+            last_error_trade_report_id = audit_details["trade_report_id"]
+            last_ok_trade_report_id = audit_errors["ok"][order_id]["trade_report_id"]
+
+            if last_ok_trade_report_id < last_error_trade_report_id:
+                consolidated_audit[order_id] = audit_details
+
+        except KeyError:
+            # No 'ok' entry - add to consolidated audit
+            consolidated_audit[order_id] = audit_details
+
+    return consolidated_audit
+
+
 def _process_audit_errors(
     run_number,
     redis_order_ids_msg_received_key,
@@ -717,50 +743,56 @@ def _process_audit_errors(
     audit_errors_no_price,
 ):
 
-    # TODO: Update selected fields and save synced MarketOrder record.
     if audit_errors_avg_px:
+        audit_errors_avg_px = _consolidate_audit(audit_errors_avg_px)
         errors = list(audit_errors_avg_px.values())
-        with open("audit_errors_avg_px.txt", "a") as f:
-            writer = csv.DictWriter(f, list(errors[0].keys()))
+        if errors:
+            with open("audit_errors_avg_px.txt", "a") as f:
+                writer = csv.DictWriter(f, list(errors[0].keys()))
 
-            if run_number > 0:
-                # Only write the header once
-                writer.writeheader()
+                if run_number > 0:
+                    # Only write the header once
+                    writer.writeheader()
 
-            writer.writerows(errors)
+                writer.writerows(errors)
 
     if audit_errors_last_px:
+        audit_errors_last_px = _consolidate_audit(audit_errors_last_px)
         errors = list(audit_errors_last_px.values())
-        with open("audit_errors_last_px.txt", "a") as f:
-            writer = csv.DictWriter(f, list(errors[0].keys()))
+        if errors:
+            with open("audit_errors_last_px.txt", "a") as f:
+                writer = csv.DictWriter(f, list(errors[0].keys()))
 
-            if run_number > 0:
-                # Only write the header once
-                writer.writeheader()
+                if run_number > 0:
+                    # Only write the header once
+                    writer.writeheader()
 
-            writer.writerows(errors)
+                writer.writerows(errors)
 
     if audit_errors_price:
+        audit_errors_price = _consolidate_audit(audit_errors_price)
         errors = list(audit_errors_price.values())
-        with open("audit_errors_price.txt", "a") as f:
-            writer = csv.DictWriter(f, list(errors[0].keys()))
+        if errors:
+            with open("audit_errors_price.txt", "a") as f:
+                writer = csv.DictWriter(f, list(errors[0].keys()))
 
-            if run_number > 0:
-                # Only write the header once
-                writer.writeheader()
+                if run_number > 0:
+                    # Only write the header once
+                    writer.writeheader()
 
-            writer.writerows(errors)
+                writer.writerows(errors)
 
     if audit_errors_no_price:
         errors = list(audit_errors_no_price.values())
-        with open("audit_errors_no_price.txt", "a") as f:
-            writer = csv.DictWriter(f, list(errors[0].keys()))
+        if errors:
+            with open("audit_errors_no_price.txt", "a") as f:
+                writer = csv.DictWriter(f, list(errors[0].keys()))
 
-            if run_number > 0:
-                # Only write the header once
-                writer.writeheader()
+                if run_number > 0:
+                    # Only write the header once
+                    writer.writeheader()
 
-            writer.writerows(errors)
+                writer.writerows(errors)
 
     if run_number == 2:
         # All updates received, check for Orders for which no FIX messages were received
@@ -785,12 +817,22 @@ def _process_audit_errors(
             "transact_time",
         ]
         errors = MarketOrder.objects.values(*output_fields).exclude(
-            id__in=order_ids_msg_received
+            Q(id__in=order_ids_msg_received)
+            | Q(
+                # Orders in the following status will not have a corresponding FIX message as they were
+                # never submitted to the market
+                status__in=[
+                    MarketOrder.STATUS_CHOICES.booked,
+                    MarketOrder.STATUS_CHOICES.pending,
+                    MarketOrder.STATUS_CHOICES.cancelled_pre_submit,
+                ]
+            )
         )
-        with open("audit_errors_no_fix_msg.txt", "a") as f:
-            writer = csv.DictWriter(f, output_fields)
-            writer.writeheader()
-            writer.writerows(errors)
+        if errors:
+            with open("audit_errors_no_fix_msg.txt", "a") as f:
+                writer = csv.DictWriter(f, output_fields)
+                writer.writeheader()
+                writer.writerows(errors)
 
 
 # Retry every 10 minutes for entire 7-hour trading day
@@ -832,22 +874,43 @@ def process_execution_report_messages(redis_queue_key, connection_name):
 
                     with transaction.atomic():
 
-                        if msg_exec_type == ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+                        if msg_exec_type in [
+                            # The exchange can send any of the following types for a 'cleared' trade.
+                            ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+                            ExecutionReport.EXEC_TYPE_CHOICES.trade,
+                            ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel,
+                        ]:
                             # Always save the most recent 'cleared' execution reports and associated fees
-                            _, created = _update_execution_report(
+                            report, created = _update_execution_report(
                                 message, order_id, security_id
                             )
 
                             if created:
-                                # Only update the market order the first time that a 'cleared' execution report is
-                                # persisted to the database. This is a way of dealing with the fact that 'cleared'
-                                # execution reports often share the same transaction timestamp (i.e. prevents updating
-                                # MarketOrders from cleared execution reports more than once).
-                                _update_market_order(
-                                    message,
-                                    order_id,
-                                    security_id,
+                                # Update the market order the first time that a 'cleared' execution report is
+                                # persisted to the database with a more recent Trade Report ID. This is a way of
+                                # dealing with the fact that 'cleared' execution reports often share the same
+                                # transaction timestamp (i.e. prevents updating MarketOrders from cleared execution
+                                # reports more than once).
+                                most_recent_report = (
+                                    ExecutionReport.objects.filter(
+                                        client_order__id=report.client_order_id
+                                    )
+                                    .only("trade_report_id")
+                                    .order_by("trade_report_id")
+                                    .last()
                                 )
+
+                                if _get_trade_report_id_as_int(
+                                    report.trade_report_id
+                                ) >= _get_trade_report_id_as_int(
+                                    most_recent_report.trade_report_id
+                                ):
+                                    _update_market_order(
+                                        message,
+                                        order_id,
+                                        security_id,
+                                        force_update=True,
+                                    )
 
                         else:
                             # Update market order from all other execution reports - uses transaction timestamp to find
@@ -903,9 +966,9 @@ def audit_execution_report_messages(
                 redis_mass_request_run_count_key
             )
 
-            audit_errors_avg_px = {}
-            audit_errors_last_px = {}
-            audit_errors_price = {}
+            audit_errors_avg_px = {"errors": {}, "ok": {}}
+            audit_errors_last_px = {"errors": {}, "ok": {}}
+            audit_errors_price = {"errors": {}, "ok": {}}
             audit_errors_no_price = {}
 
             try:
@@ -1020,13 +1083,20 @@ def process_cancellation_rejection(message_key, connection_name):
             order.save()
 
 
-def _process_market_cancellations(message, order):
+def _process_market_cancellations(message, previous_last_price, order):
     """
     Set order status to 'cancelled' if the market triggered a cancellation on their side (trade_cancel)
     """
     try:
-        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel:
+        if message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel or (
+            message.ExecType == ExecutionReport.EXEC_TYPE_CHOICES.order_status
+            and str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled
+        ):
             # Cancelled by administrator! Also cancel the order on our side.
+            # The exchange always sets the last price to zero in the cancellation FIX message, so we need to
+            # keep the last price that we received as part of any cleared execution reports.
+            if previous_last_price:
+                order.last_price = previous_last_price
             order.status = MarketOrder.STATUS_CHOICES.cancelled
             logger.warning(
                 f"Order {order} has been cancelled by the market ({message})."
@@ -1094,37 +1164,43 @@ def _preserve_pending_cancellations(message, previous_status, order):
 
 
 def _do_avg_px_audit(order, message, audit_errors):
+    try:
+        trade_report_id = _get_trade_report_id_as_int(str(message.TradeReportID))
+    except TagNotFound:
+        # No trade report ID available - use default
+        trade_report_id = 0
+
+    try:
+        last_error_msg = audit_errors["errors"][order.id]["trade_report_od"]
+        if last_error_msg > trade_report_id:
+            # A more recent message containing errors has already been received - ignore
+            return None
+    except KeyError:
+        # No errors recorded for this order so far - continue
+        pass
+
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
     msg_avg_px = Decimal(str(message.AvgPx))
 
-    try:
-        order_average_price = utils.round_decimal(order.average_price)
-    except AttributeError:
-        order_average_price = None
-
-    try:
-        msg_avg_px = utils.round_decimal(msg_avg_px)
-    except AttributeError:
-        msg_avg_px = None
-
-    if (order_average_price or msg_avg_px) and (order_average_price != msg_avg_px):
-        # Exchange has changed the average price! Need to update corresponding order...
+    if (order.average_price or msg_avg_px) and (order.average_price != msg_avg_px):
         logger.warning(
-            f"Found order with incorrect 'average price': {order.id}: {order_average_price} "
+            f"Found order with incorrect 'average price': {order.id}: {order.average_price} "
             f"(should be: {msg_avg_px})"
         )
 
         # Also gauge the difference in the reported total trade value
         try:
-            order_trade_value = order_average_price * order.quantity_filled
+            order_trade_value = order.average_price * order.quantity_filled
         except TypeError:
             order_trade_value = Decimal(0)
 
         msg_trade_value = msg_avg_px * Decimal(str(message.CumQty))
 
-        audit_errors[order.id] = {
+        audit_errors["errors"][order.id] = {
             "order_id": order.id,
-            "order_average_price": order_average_price,
+            "trade_report_id": trade_report_id,
+            "order_type": order.type,
+            "order.average_price": order.average_price,
             "msg_average_price": msg_avg_px,
             "order_trade_value": order_trade_value,
             "msg_trade_value": msg_trade_value,
@@ -1133,20 +1209,38 @@ def _do_avg_px_audit(order, message, audit_errors):
             "message": "".join(format(message, "t").splitlines()),
         }
     else:
-        # AvgPx in this message is the same - remove any audit errors reported in previous messages
         try:
-            del audit_errors[order.id]
-            logger.warning(
-                f"'Average price' audit error for order ID '{order.id}' has been resolved!"
-            )
+            last_ok_msg = audit_errors["ok"][order.id]["trade_report_id"]
+            if last_ok_msg < trade_report_id:
+                # A more recent message with containing correct information has already been received - ignore
+                audit_errors["ok"][order.id] = {"trade_report_id": trade_report_id}
         except KeyError:
-            # No audit errors for this order so far - ignore
-            pass
+            # No 'ok' entry yet = add it now!
+            audit_errors["ok"][order.id] = {"trade_report_id": trade_report_id}
 
     return None
 
 
 def _do_last_px_audit(order, message, audit_errors):
+    if message.OrdStatus == MarketOrder.STATUS_CHOICES.cancelled:
+        # Exchange does not include price information for cancelled orders
+        return None
+
+    try:
+        trade_report_id = _get_trade_report_id_as_int(str(message.TradeReportID))
+    except TagNotFound:
+        # No trade report ID available - use default
+        trade_report_id = 0
+
+    try:
+        last_error_msg = audit_errors["errors"][order.id]["trade_report_od"]
+        if last_error_msg > trade_report_id:
+            # A more recent message containing errors has already been received - ignore
+            return None
+    except KeyError:
+        # No errors recorded for this order so far - continue
+        pass
+
     msg_transact_time = fix_utils.datetime_from_fix_value(str(message.TransactTime))
     msg_last_px = Decimal(str(message.LastPx))
 
@@ -1156,8 +1250,10 @@ def _do_last_px_audit(order, message, audit_errors):
             f"Found order with incorrect 'last price': {order.id}: {order.last_price} "
             f"(should be: {msg_last_px})"
         )
-        audit_errors[order.id] = {
+        audit_errors["errors"][order.id] = {
             "order_id": order.id,
+            "trade_report_id": trade_report_id,
+            "order_type": order.type,
             "order_last_price": order.last_price,
             "msg_last_price": msg_last_px,
             "order_transact_time": order.transact_time,
@@ -1165,15 +1261,14 @@ def _do_last_px_audit(order, message, audit_errors):
             "message": "".join(format(message, "t").splitlines()),
         }
     else:
-        # LastPx in this message is the same - remove any audit errors reported in previous messages
         try:
-            del audit_errors[order.id]
-            logger.warning(
-                f"'Last price' audit error for order ID '{order.id}' has been resolved!"
-            )
+            last_ok_msg = audit_errors["ok"][order.id]["trade_report_id"]
+            if last_ok_msg < trade_report_id:
+                # A more recent message with containing correct information has already been received - ignore
+                audit_errors["ok"][order.id] = {"trade_report_id": trade_report_id}
         except KeyError:
-            # No audit errors for this order so far - ignore
-            pass
+            # No 'ok' entry yet = add it now!
+            audit_errors["ok"][order.id] = {"trade_report_id": trade_report_id}
 
     return None
 
@@ -1184,9 +1279,22 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
     try:
         msg_price = Decimal(str(message.Price)) / 100
     except TagNotFound:
+        if str(message.OrdStatus) in [
+            MarketOrder.STATUS_CHOICES.cancelled,
+            MarketOrder.STATUS_CHOICES.rejected,
+        ]:
+            # Market does not include price information in FIX messages of orders that
+            # have been cancelled or rejected.
+            return None
+
+        if str(message.OrderType == "1"):
+            # 'Market' orders do not have price information - ignore
+            return None
+
         logger.warning(f"No price available for order '{order.id}'!")
         audit_errors_no_price[order.id] = {
             "order_id": order.id,
+            "order_type": order.type,
             "order_price": order.price,
             "order_transact_time": order.transact_time,
             "msg_transact_time": msg_transact_time,
@@ -1196,6 +1304,21 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
         # No use checking price any further
         return None
 
+    try:
+        trade_report_id = _get_trade_report_id_as_int(str(message.TradeReportID))
+    except TagNotFound:
+        # No trade report ID available - use default
+        trade_report_id = ""
+
+    try:
+        last_error_msg = audit_errors_price["errors"][order.id]["trade_report_od"]
+        if last_error_msg > trade_report_id:
+            # A more recent message containing errors has already been received - ignore
+            return None
+    except KeyError:
+        # No errors recorded for this order so far - continue
+        pass
+
     if (order.price or msg_price) and (
         utils.round_decimal(order.price) != utils.round_decimal(msg_price)
     ):
@@ -1204,8 +1327,10 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
             f"Found order with incorrect 'price': {order.id}: {order.price} "
             f"(should be: {msg_price})"
         )
-        audit_errors_price[order.id] = {
+        audit_errors_price["errors"][order.id] = {
             "order_id": order.id,
+            "trade_report_id": trade_report_id,
+            "order_type": order.type,
             "order_price": order.price,
             "msg_price": msg_price,
             "order_transact_time": order.transact_time,
@@ -1213,30 +1338,29 @@ def _do_price_audit(order, message, *, audit_errors_price, audit_errors_no_price
             "message": "".join(format(message, "t").splitlines()),
         }
     else:
-        # Price in this message is the same - remove any audit errors reported in previous messages
         try:
-            del audit_errors_price[order.id]
-            logger.warning(
-                f"'Price' audit error for order ID '{order.id}' has been resolved!"
-            )
+            last_ok_msg = audit_errors_price["ok"][order.id]["trade_report_id"]
+            if last_ok_msg < trade_report_id:
+                # A more recent message with containing correct information has already been received - ignore
+                audit_errors_price["ok"][order.id] = {
+                    "trade_report_id": trade_report_id
+                }
         except KeyError:
-            # No audit errors for this order so far - ignore
-            pass
+            # No 'ok' entry yet = add it now!
+            audit_errors_price["ok"][order.id] = {"trade_report_id": trade_report_id}
 
     return None
 
 
-def _update_market_order(
-    message,
-    order_id,
-    security_id,
-):
+def _update_market_order(message, order_id, security_id, force_update: bool = False):
     """
     Update a market order from the execution report message.
 
     :param message: An Execution Report (MsgType=8) FIX message
     :param order_id: The MarketOrder ID that this report relates to.
     :param security_id: The Security that this order relates to.
+    :param force_update: Set to True to ignore the message transaction time and always update the market
+                         order based on the message.
     """
 
     # TODO: Need to activate the correct broker here if we ever have more than one.
@@ -1248,7 +1372,6 @@ def _update_market_order(
                 str(message.TransactTime)
             )
             # Determine if this execution report should be used to update the order
-            force_update = False
             if order.status == MarketOrder.STATUS_CHOICES.submitted:
                 # Always update newly submitted orders with information received from the market
                 force_update = True
@@ -1276,6 +1399,7 @@ def _update_market_order(
 
             # Keep copies of current status for comparison later on
             previous_status = copy.copy(order.status)
+            previous_last_price = copy.copy(order.last_price)
             previous_quantity_filled = copy.copy(order.quantity_filled)
 
             # Update order from message
@@ -1291,7 +1415,7 @@ def _update_market_order(
 
             # Post-process order to handle edge cases :(
             order = _preserve_pending_cancellations(message, previous_status, order)
-            order = _process_market_cancellations(message, order)
+            order = _process_market_cancellations(message, previous_last_price, order)
             order = _process_trade_corrections(message, order)
 
             order.save()
@@ -1397,7 +1521,12 @@ def _update_execution_report(message, order_id, security_id):
     # Add TargetCompID to Broker model so that messages can be cross-referenced with brokers?
     with Broker.objects.all().first():
 
-        if str(message.ExecType) != ExecutionReport.EXEC_TYPE_CHOICES.cleared:
+        if str(message.ExecType) not in [
+            # The exchange can send any of the following types when a trade is 'cleared'.
+            ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+            ExecutionReport.EXEC_TYPE_CHOICES.trade,
+            ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel,
+        ]:
             raise ValidationError(
                 f"Only Execution Reports of type '{ExecutionReport.EXEC_TYPE_CHOICES.cleared}' can be used to update "
                 f"database entries!"

@@ -47,8 +47,9 @@ class FixMessageAuditApp(MessageTypeHandlerApp):
                 # File does not exist - skip deletion
                 pass
 
-        settings.REDIS_TASK_QUEUE.set(tasks.MASS_REQUEST_RUN_COUNT_KEY, 0)
-        settings.REDIS_TASK_QUEUE.delete(tasks.MASS_REQUEST_ORDER_IDS_MSG_RECEIVED_KEY)
+        queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
+        settings.REDIS_TASK_QUEUE.set(self.get_run_count_key(queue_key), 0)
+        settings.REDIS_TASK_QUEUE.delete(self.get_order_ids_msg_received_key(queue_key))
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
@@ -78,23 +79,24 @@ class FixMessageAuditApp(MessageTypeHandlerApp):
         if connection.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
             try:
-                # if str(message.ClOrdID) != "PExVn9npPPUHkgFadfUDBJ":
-                #     # DEBUG: Handle specific message only
-                #     return message
-
                 if bool(message.LastRptRequested) is True:
                     # All statuses received - start processing....
-                    logger.debug(f"{self.name}: All status updates received!")
+                    logger.debug(f"{self.name}: Starting FIX audit message...")
 
-                    # tasks.process_execution_report_messages.send_with_options(
-                    #     args=(queue_key, connection.name)
-                    # )
-                    tasks.audit_execution_report_messages(
-                        queue_key,
-                        mass_request_run_count_key,
-                        order_ids_msg_received_key,
-                        connection.name,
+                    tasks.audit_execution_report_messages.send_with_options(
+                        args=(
+                            queue_key,
+                            mass_request_run_count_key,
+                            order_ids_msg_received_key,
+                            connection.name,
+                        )
                     )
+                    # tasks.audit_execution_report_messages(
+                    #     queue_key,
+                    #     mass_request_run_count_key,
+                    #     order_ids_msg_received_key,
+                    #     connection.name,
+                    # )
 
                     return message
 
@@ -113,10 +115,20 @@ class FixMessageAuditApp(MessageTypeHandlerApp):
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
 
-            # tasks.process_execution_report_messages.send_with_options(
-            #     args=(queue_key, connection.name)
+            tasks.audit_execution_report_messages.send_with_options(
+                args=(
+                    queue_key,
+                    mass_request_run_count_key,
+                    order_ids_msg_received_key,
+                    connection.name,
+                ),
+            )
+            # tasks.audit_execution_report_messages(
+            #     queue_key,
+            #     mass_request_run_count_key,
+            #     order_ids_msg_received_key,
+            #     connection.name,
             # )
-            tasks.process_execution_report_messages(queue_key, connection.name)
 
         return message
 
