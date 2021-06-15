@@ -62,7 +62,9 @@ DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
-conn_max_age = os.getenv("CONN_MAX_AGE", None)
+conn_max_age = os.getenv(
+    "CONN_MAX_AGE", None
+)  # Use persistent DB connections (controlled by pgbouncer)
 if conn_max_age is not None:
     conn_max_age = int(conn_max_age)
 
