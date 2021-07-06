@@ -26,16 +26,18 @@ rsync -avzP --delete -e "ssh -l <username> -p 223" <prod_ip>:/home/backups/site/
 5. Drop, re-create, and restore the database from the production backups:
 
 ```bash
+systemctl stop bpbouncer
 su - postgres
 dropdb sharekiosk_backend
 createdb sharekiosk_backend
-pg_restore -C -d sharekiosk_backend /home/<usernane>/tmp/backups/database/<backup_date_folder>/sharekiosk_backend.custom
+pg_restore -C -d sharekiosk_backend /home/<username>/tmp/backups/database/<backup_date_folder>/sharekiosk_backend.custom
 ```
 
 6. Change broker settings to point to resources on the pre-production system (being careful to specify the correct
    `id` of the broker record that you want to change):
 
 ```bash
+systemctl start pgbouncer
 su - postgres
 psql
 \c sharekiosk_backend
