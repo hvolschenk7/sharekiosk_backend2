@@ -5,7 +5,7 @@ data from the production environment.
 
 1. Log on to the pre-production system via `ssh`.
 
-2. Ensure that all services are stopped
+2. Ensure that all services are stopped:
 
 ```bash
 supervisorctl stop all
@@ -49,6 +49,7 @@ UPDATE brokers_domain SET domain='test.backend.atrade.co.za' WHERE id = 2;
 7. Anonymize client data:
 
 ```bash
+workon sharekiosk_backend
 ./manage.py set_fake_master_data
 ```
 
