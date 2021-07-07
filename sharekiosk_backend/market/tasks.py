@@ -52,7 +52,9 @@ from sharekiosk_backend.registry.models import Account
 logger = logging.getLogger(__name__)
 
 
-FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
+# TODO: Revert after transaction history rebuild.
+# FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
+FIX_MSG_SAVE_TIMEOUT = 600_000  # 10 mins
 
 backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
 DISTRIBUTED_MUTEXES = {}
