@@ -33,7 +33,8 @@ DJANGO_EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend
 5. Optional: in addition to (3) and (4) above, you can also deploy a version of the source code that have the relevant
    portions of the source code commented out to prevent email and SMS delivery all together. This will be faster as
    Dramatiq will not have to honour the rate limits that have been set for the various actors that are responsible for
-   email / SMS delivery.
+   email / SMS delivery. Also temporarily increase `FIX_MSG_SAVE_TIMEOUT` to allow longer run times for relevant
+   Dramatiq actors.
 
 6. Delete all historical fee and execution report data, as well as the Dramatiq task history (to make the task history
    easier to interrogate later):
