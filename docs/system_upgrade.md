@@ -23,7 +23,7 @@ These are the steps to be followed in order to overwrite upgrade the system at a
    the configuration is exactly the same as before the upgrade.
 
 9. Restart the IPSEC and VPN connections with:
-     * `ipsec restart, swanctl -s; swanctl -r; swanctl -c`
+     * `ipsec restart; swanctl -s; swanctl -r; swanctl -c`
      * `swanctl -i -c 4ax-registry`
      * `swanctl -i -c 4ax-exchange`
 
