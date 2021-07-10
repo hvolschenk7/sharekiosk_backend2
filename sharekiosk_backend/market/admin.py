@@ -77,13 +77,14 @@ class ExecutionReportAdmin(admin.ModelAdmin):
         "quantity_remaining",
         "price",
         "last_price",
+        "average_price",
         "status_text",
         "transact_time",
         "created",
         "modified",
     )
 
-    ordering = ("-transact_time",)
+    ordering = ("-transact_time", "trade_report_id")
 
     search_fields = (
         "client_order__id",

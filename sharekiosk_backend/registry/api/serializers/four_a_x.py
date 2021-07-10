@@ -147,7 +147,7 @@ class PositionSerializer4AX(
 
         if "average_price" not in ret and ret["value"] == 0:
             # Can probably use `0` as a safe default here.
-            # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/297
+            # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/297
             ret["average_price"] = 0
 
         return super()._to_internal_value_pre(ret)

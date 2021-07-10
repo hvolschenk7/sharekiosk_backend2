@@ -40,13 +40,13 @@ class TestAccountViewV2:
         )
 
         account = AccountFactory.create()
-        request = rf.get(f"/api/v2/registry/accounts/")
+        request = rf.get("/api/v2/registry/accounts/")
         request.user = logged_in_user
         response = AccountsViewV2.as_view()(request, account_id=account.id)
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user):
-        request = rf.get(f"/api/v2/registry/accounts/12345/")
+        request = rf.get("/api/v2/registry/accounts/12345/")
         request.user = admin_user
         response = AccountsViewV2.as_view()(request, account_id="1234")
         assert response.status_code == 404
@@ -70,7 +70,7 @@ class TestTransactionsAPIViewV2:
         )
 
         transaction = TransactionFactory.create()
-        request = rf.get(f"/api/v2/registry/transactions/")
+        request = rf.get("/api/v2/registry/transactions/")
         request.user = logged_in_user
         response = TransactionsAPIViewV2.as_view()(
             request, account_id=transaction.account_id
@@ -78,7 +78,7 @@ class TestTransactionsAPIViewV2:
         assert response.status_code == 200
 
     def test_get_404(self, rf, admin_user):
-        request = rf.get(f"/api/v2/registry/transactions/")
+        request = rf.get("/api/v2/registry/transactions/")
         request.user = admin_user
         response = TransactionsAPIViewV2.as_view()(request, account_id="1234")
         assert response.status_code == 404
@@ -95,7 +95,7 @@ class TestRegistryConnectionStatusAPIViewV2:
         )
         request.addfinalizer(connection.delete)
 
-        request = rf.get(f"/api/v2/registry/connection_status/")
+        request = rf.get("/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         assert response.status_code == 404
@@ -109,7 +109,7 @@ class TestRegistryConnectionStatusAPIViewV2:
         )
         request.addfinalizer(connection.delete)
 
-        request = rf.get(f"/api/v2/registry/connection_status/")
+        request = rf.get("/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
@@ -124,7 +124,7 @@ class TestRegistryConnectionStatusAPIViewV2:
         )
         request.addfinalizer(connection.delete)
 
-        request = rf.get(f"/api/v2/registry/connection_status/")
+        request = rf.get("/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
@@ -139,7 +139,7 @@ class TestRegistryConnectionStatusAPIViewV2:
         )
         request.addfinalizer(connection.delete)
 
-        request = rf.get(f"/api/v2/registry/connection_status/")
+        request = rf.get("/api/v2/registry/connection_status/")
         request.user = admin_user
         response = RegistryConnectionStatusAPIViewV2.as_view()(request)
         result = json.loads(response.rendered_content.decode("utf-8"))
@@ -148,13 +148,13 @@ class TestRegistryConnectionStatusAPIViewV2:
 
 class TestAccountDetailAPIViewV2:
     def test_get_unauthorized(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/account_detail/")
+        request = api_rf.get("/api/v2/account_detail/")
         response = AccountDetailAPIViewV2.as_view()(request)
 
         assert response.status_code == 401
 
     def test_get_no_client_assigned_to_user_results_in_failure(self, api_rf, api_user):
-        request = api_rf.get(f"/api/v2/account_detail/")
+        request = api_rf.get("/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = AccountDetailAPIViewV2.as_view()(request)
@@ -177,7 +177,7 @@ class TestAccountDetailAPIViewV2:
         request.addfinalizer(account.client.delete)
         request.addfinalizer(account.delete)
 
-        request = api_rf.get(f"/api/v2/account_detail/")
+        request = api_rf.get("/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = AccountDetailAPIViewV2.as_view()(request)
@@ -200,7 +200,7 @@ class TestAccountDetailAPIViewV2:
         request.addfinalizer(account.client.delete)
         request.addfinalizer(account.delete)
 
-        request = api_rf.get(f"/api/v2/account_detail/")
+        request = api_rf.get("/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = AccountDetailAPIViewV2.as_view()(request)
@@ -236,7 +236,7 @@ class TestAccountDetailAPIViewV2:
         )
         request.addfinalizer(deposit.delete)
 
-        request = api_rf.get(f"/api/v2/account_detail/")
+        request = api_rf.get("/api/v2/account_detail/")
         force_authenticate(request, user=api_user, token=api_user.auth_token)
 
         response = AccountDetailAPIViewV2.as_view()(request)

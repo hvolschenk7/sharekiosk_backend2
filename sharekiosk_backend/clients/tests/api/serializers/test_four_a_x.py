@@ -1,4 +1,4 @@
-from collections import Mapping
+from collections.abc import Mapping
 from decimal import Decimal
 
 import pytest
@@ -353,8 +353,11 @@ class TestIndividualSerializer4AX:
         serializer = IndividualSerializer4AX(individual)
 
         for formatted_data in [serializer.data, serializer.flat_data]:
-            assert "investor_type" not in IndividualSerializer4AX()._to_internal_value_pre(
-                data=formatted_data
+            assert (
+                "investor_type"
+                not in IndividualSerializer4AX()._to_internal_value_pre(
+                    data=formatted_data
+                )
             )
 
     def test_to_internal_value_pre_maps_identifier_type(self, identifier_type_fixtures):

@@ -2,8 +2,8 @@ from django.urls import reverse, resolve
 
 
 def test_dashboard():
-    assert reverse("dashboards:overview") == f"/dashboards/"
-    assert resolve(f"/dashboards/").view_name == "dashboards:overview"
+    assert reverse("dashboards:overview") == "/dashboards/"
+    assert resolve("/dashboards/").view_name == "dashboards:overview"
 
 
 def test_client_stats_compare():

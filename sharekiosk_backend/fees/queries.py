@@ -28,11 +28,16 @@ class BrokerCommissionQueryset(models.QuerySet):
             )
 
     def calc_commission(
-        self, trade_value: Decimal, client_group_id, broker_id=None,
+        self,
+        trade_value: Decimal,
+        client_group_id,
+        broker_id=None,
     ):
         lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
         rate = self.get_commission_rate(
-            lookup_value, broker_id=broker_id, client_group_id=client_group_id,
+            lookup_value,
+            broker_id=broker_id,
+            client_group_id=client_group_id,
         )
         return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
@@ -71,7 +76,7 @@ class STTQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
-                f"STT tables for calculating securities transfer tax have not been configured yet."
+                "STT tables for calculating securities transfer tax have not been configured yet."
             )
 
     def calc_stt(self, value):
@@ -90,7 +95,7 @@ class VATQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
-                f"VAT tables for calculating value-added tax have not been configured yet."
+                "VAT tables for calculating value-added tax have not been configured yet."
             )
 
     def calc_vat(self, value):
@@ -109,7 +114,7 @@ class IPLQueryset(models.QuerySet):
             )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
-                f"IPL tables for calculating investor protection levies have not been configured yet."
+                "IPL tables for calculating investor protection levies have not been configured yet."
             )
 
     def calc_ipl(self, value):

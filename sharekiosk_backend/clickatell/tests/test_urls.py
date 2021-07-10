@@ -3,9 +3,9 @@ from faker import Faker
 
 
 def test_balance():
-    assert reverse("clickatell:balance_api_v1") == f"/clickatell/api/v1/balance/"
+    assert reverse("clickatell:balance_api_v1") == "/clickatell/api/v1/balance/"
     assert (
-        resolve(f"/clickatell/api/v1/balance/").view_name == "clickatell:balance_api_v1"
+        resolve("/clickatell/api/v1/balance/").view_name == "clickatell:balance_api_v1"
     )
 
 

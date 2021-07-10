@@ -1,7 +1,8 @@
 import random
 
 import factory
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from sharekiosk_backend.fees.models import VAT, ExchangeFee, BrokerCommission, STT, IPL
 

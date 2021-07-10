@@ -98,7 +98,7 @@ transactions_list_view = TransactionsListView.as_view()
 class RegistryRefreshRedirectView(RedirectView):
     @property
     def success_message(self):
-        return f"Registry data refreshed"
+        return "Registry data refreshed"
 
     def get_redirect_url(self, *args, **kwargs):
         client = get_object_or_404(Client, uuid=kwargs["uuid"])

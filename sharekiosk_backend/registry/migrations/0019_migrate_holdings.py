@@ -10,7 +10,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RenameModel(old_name="Holdings", new_name="ArchivedHoldings",),
+        migrations.RenameModel(
+            old_name="Holdings",
+            new_name="ArchivedHoldings",
+        ),
         migrations.AlterModelOptions(
             name="archivedholdings",
             options={

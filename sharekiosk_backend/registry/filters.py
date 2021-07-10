@@ -54,9 +54,12 @@ class TransactionFilter(ClientFilter):
                 queryset, self.form.cleaned_data["client_uuid"].account_id
             )
 
-        assert isinstance(queryset, models.QuerySet), (
-            "Expected '%s.%s' to return a QuerySet, but got a %s instead."
-            % (type(self).__name__, "account_id", type(queryset).__name__,)
+        assert isinstance(
+            queryset, models.QuerySet
+        ), "Expected '{}.{}' to return a QuerySet, but got a {} instead.".format(
+            type(self).__name__,
+            "account_id",
+            type(queryset).__name__,
         )
 
         DateRange = collections.namedtuple("DateRange", ["start", "stop"])
@@ -68,9 +71,12 @@ class TransactionFilter(ClientFilter):
         if date_range.start is not None or date_range.stop is not None:
             queryset = self.filters["date"].filter(queryset, date_range)
 
-            assert isinstance(queryset, models.QuerySet), (
-                "Expected '%s.%s' to return a QuerySet, but got a %s instead."
-                % (type(self).__name__, "date", type(queryset).__name__,)
+            assert isinstance(
+                queryset, models.QuerySet
+            ), "Expected '{}.{}' to return a QuerySet, but got a {} instead.".format(
+                type(self).__name__,
+                "date",
+                type(queryset).__name__,
             )
 
         return queryset

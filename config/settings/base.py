@@ -62,7 +62,9 @@ DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 # https://django-tenants.readthedocs.io/en/latest/install.html#basic-settings
 DATABASES["default"]["ENGINE"] = "django_tenants.postgresql_backend"
 
-conn_max_age = os.getenv("CONN_MAX_AGE", None)
+conn_max_age = os.getenv(
+    "CONN_MAX_AGE", None
+)  # Use persistent DB connections (controlled by pgbouncer)
 if conn_max_age is not None:
     conn_max_age = int(conn_max_age)
 
@@ -200,8 +202,7 @@ TENANT_APPS = (
     "sharekiosk_backend.comments",
     "sharekiosk_backend.registry",
     "sharekiosk_backend.fees",
-    # TODO: Make 'market' a tenant app as well?
-    # "sharekiosk_backend.market",
+    "sharekiosk_backend.market",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [
@@ -357,10 +358,17 @@ FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
 EMAIL_BACKEND = os.getenv(
-    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+    "DJANGO_EMAIL_BACKEND",
+    "sharekiosk_backend.core.mail.backends.smtp.RecipientFilterEmailBackend",
 )
 # https://docs.djangoproject.com/en/2.2/ref/settings/#email-timeout
 EMAIL_TIMEOUT = 5
+
+# This setting can be used to prevent clients from receiving unintended emails from pre-production systems.
+# Valid config values are:
+#   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
+#   2. 'all': deliver emails to any valid email address, including ALL client accounts
+EMAIL_ALLOWLIST = os.getenv("EMAIL_ALLOWLIST", "staff")
 
 # ADMIN
 # ------------------------------------------------------------------------------
@@ -478,6 +486,12 @@ SHORT_DATE_FORMAT = "d/m/y"
 # https://www.clickatell.com/developers/platform/
 CLICKATELL_API_ENDPOINT = os.getenv("CLICKATELL_API_ENDPOINT")
 CLICKATELL_API_KEY = os.getenv("CLICKATELL_API_KEY")
+
+# This setting can be used to prevent clients from receiving unintended text messages from pre-production systems.
+# Valid config values are:
+#   1. 'staff': only send messages if a user with the same cell phone number exists with the `is_staff` check enabled
+#   2. 'all': deliver messages to any phone number, including ALL client accounts
+CLICKATELL_ALLOWLIST = os.getenv("CLICKATELL_ALLOWLIST", "staff")
 
 # Explorer
 # https://github.com/groveco/django-sql-explorer#settings

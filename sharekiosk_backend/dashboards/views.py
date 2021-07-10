@@ -50,7 +50,9 @@ class SimpleChartView(JSONResponseMixin, ContextMixin, View, abc.ABC):
         return datasets
 
     @abc.abstractmethod
-    def get_labels(self,):
+    def get_labels(
+        self,
+    ):
         """Generate the list of labels to be used in the chart"""
 
     @abc.abstractmethod

@@ -26,6 +26,45 @@ class ClientQueryset(models.QuerySet):
         )
 
 
+class ContactQueryset(models.QuerySet):
+    def get_is_staff_user_contacts(self, is_staff: bool = False) -> models.QuerySet:
+        from sharekiosk_backend.clients.models import Client
+
+        individual_ids = set()
+        company_ids = set()
+        trust_ids = set()
+
+        for (
+            client_id,
+            individual_id,
+            company_id,
+            trust_id,
+        ) in Client.objects.values_list(
+            "id",
+            "juristic_person_individual_id",
+            "juristic_person_company_id",
+            "juristic_person_trust_id",
+        ).filter(
+            user__is_staff=is_staff
+        ):
+            if individual_id:
+                individual_ids.add(individual_id)
+            elif company_id:
+                company_ids.add(company_id)
+            elif trust_id:
+                trust_ids.add(trust_id)
+            else:
+                raise ValueError(
+                    f"No juristic person linked to Client ID '{client_id}'!"
+                )
+
+        return self.filter(
+            Q(individual__id__in=individual_ids)
+            | Q(company__id__in=company_ids)
+            | Q(trust__id__in=trust_ids)
+        )
+
+
 class CashInstructionQueryset(models.QuerySet):
     def new(self):
         from sharekiosk_backend.clients.models import CashInstruction
@@ -85,10 +124,13 @@ class CashInstructionQueryset(models.QuerySet):
             | Q(status=CashInstruction.STATUS_CHOICES.pending)
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
-        un_processed_deposits += deposits.filter(
-            status=CashInstruction.STATUS_CHOICES.processed,
-            modified__gte=last_update_time,
-        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+        un_processed_deposits += (
+            deposits.filter(
+                status=CashInstruction.STATUS_CHOICES.processed,
+                modified__gte=last_update_time,
+            ).aggregate(Sum("amount"))["amount__sum"]
+            or Decimal(0.00)
+        )
 
         return un_processed_deposits
 
@@ -126,10 +168,13 @@ class CashInstructionQueryset(models.QuerySet):
         ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
 
         # Withdrawals that have been submitted since the last sync with the registry.
-        un_processed_withdrawals += withdrawals.filter(
-            status=CashInstruction.STATUS_CHOICES.processed,
-            modified__gte=last_update_time,
-        ).aggregate(Sum("amount"))["amount__sum"] or Decimal(0.00)
+        un_processed_withdrawals += (
+            withdrawals.filter(
+                status=CashInstruction.STATUS_CHOICES.processed,
+                modified__gte=last_update_time,
+            ).aggregate(Sum("amount"))["amount__sum"]
+            or Decimal(0.00)
+        )
 
         return un_processed_withdrawals
 
@@ -226,13 +271,15 @@ class MarketOrderQueryset(models.QuerySet):
 
         if start is not None:
             if end is not None:
-                queries.append(Q(start_date__range=(start, end)))
+                queries.append(
+                    Q(created__range=(start, end)) | Q(start_date__range=(start, end))
+                )
 
             else:
-                queries.append(Q(start_date__gte=start))
+                queries.append(Q(created__gte=start) | Q(start_date__gte=start))
 
         elif end is not None:
-            queries.append(Q(start_date__lte=end))
+            queries.append(Q(created__lte=end) | Q(start_date__lte=end))
 
         # Take one Q object from the list
         query = queries.pop()
@@ -241,7 +288,7 @@ class MarketOrderQueryset(models.QuerySet):
         for item in queries:
             query &= item
 
-        return self.filter(query).order_by("-start_date")
+        return self.filter(query).order_by("-created", "-start_date")
 
     def _datetime_more_recent_than_previous_sync(self, attribute, **kwargs):
         """

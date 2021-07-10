@@ -24,6 +24,12 @@ CSRF_TRUSTED_ORIGINS = [
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-subject-prefix
 EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[ShareKiosk Backend]")
 
+# This setting can be used to prevent clients from receiving unintended emails from pre-production systems.
+# Valid config values are:
+#   1. 'staff': only send email if a user with the same email address exists with the `is_staff` check enabled
+#   2. 'all': deliver emails to any valid email address, including ALL client accounts
+EMAIL_ALLOWLIST = os.getenv("EMAIL_ALLOWLIST", "all")
+
 # django-rest-framework
 # ------------------------------------------------------------------------------
 # https://www.django-rest-framework.org/api-guide/throttling/#setting-the-throttling-policy
@@ -35,6 +41,13 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "anon": "100000/day",
     "user": "10000/day",
 }  # Set throttles to avoid API abuse
+
+# Clickatell SMS integration
+# This setting can be used to prevent clients from receiving unintended text messages from pre-production systems.
+# Valid config values are:
+#   1. 'staff': only send messages if a user with the same cell phone number exists with the `is_staff` check enabled
+#   2. 'all': deliver messages to any phone number, including ALL client accounts
+CLICKATELL_ALLOWLIST = os.getenv("CLICKATELL_ALLOWLIST", "all")
 
 # Sentry
 # ------------------------------------------------------------------------------

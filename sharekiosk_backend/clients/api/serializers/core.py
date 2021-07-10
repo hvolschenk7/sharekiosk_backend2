@@ -429,7 +429,8 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
     def validate_start(self, value):
         try:
             # Convert datetime to earliest time for the given date
-            return datetime.datetime.combine(value, datetime.time.min)
+            dt = datetime.datetime.combine(value, datetime.time.min)
+            return timezone.make_aware(dt, timezone=timezone.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is
@@ -440,7 +441,8 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
     def validate_end(self, value):
         try:
             # Convert datetime to latest time for the given date
-            return datetime.datetime.combine(value, datetime.time.max)
+            dt = datetime.datetime.combine(value, datetime.time.max)
+            return timezone.make_aware(dt, timezone=timezone.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is
@@ -463,6 +465,7 @@ class MarketOrderListSerializerV2(serializers.ModelSerializer):
             "price",
             "status",
             "start_date",
+            "created",
         )
 
     def to_representation(self, instance):
@@ -635,7 +638,7 @@ class ClientSerializerMixin:
         # update, and we want users to be able to get access to and work with the UPDATED data, we forcibly clear the
         # memoized attribute so that it will be re-calculated on the next access.
         #
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/pull/258 for details.
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/pull/258 for details.
         try:
             del self._data
         except AttributeError:

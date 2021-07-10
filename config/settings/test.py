@@ -19,9 +19,8 @@ TEST_RUNNER = "django.test.runner.DiscoverRunner"
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#databases
 
-# Revert to default DB connection settins (without pgbouncer)
-del DATABASES["default"]["HOST"]
-del DATABASES["default"]["PORT"]
+# Revert to default DB connection settings (without pgbouncer)
+DATABASES["default"]["PORT"] = 5432
 
 # CACHES
 # ------------------------------------------------------------------------------

@@ -13,10 +13,13 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RenameField(
-            model_name="cashinstruction", old_name="instruction_type", new_name="type",
+            model_name="cashinstruction",
+            old_name="instruction_type",
+            new_name="type",
         ),
         migrations.RemoveField(
-            model_name="cashinstruction", name="matched_transaction",
+            model_name="cashinstruction",
+            name="matched_transaction",
         ),
         migrations.AddField(
             model_name="cashinstruction",

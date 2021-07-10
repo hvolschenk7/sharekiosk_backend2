@@ -45,6 +45,7 @@ from ..clients.queries import (
     ClientQueryset,
     DocumentTypeQueryset,
     CashInstructionQueryset,
+    ContactQueryset,
 )
 from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
@@ -158,7 +159,11 @@ class BankAccount(AuditedModel, DateFramedModel):
         )
 
     def __str__(self):
-        return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
+        try:
+            return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
+        except Bank.DoesNotExist:
+            # No bank assigned yet
+            return f"{self.account_number}, {self.account_holder} (none)"
 
 
 class AddressModel(AuditedModel, DateFramedModel):
@@ -406,6 +411,8 @@ class Contact(AuditedModel, DateFramedModel):
         related_name="contacts",
         help_text=_("Alternate contact persons / next of kin for this person."),
     )
+
+    objects = ContactQueryset.as_manager()
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -667,10 +674,10 @@ class IdentifierType(AuditedModel, DateFramedModel):
         string_representation = f"{self.type}"
 
         if self.luhn_formula_check:
-            string_representation += f" (checked)"
+            string_representation += " (checked)"
 
         if self.default:
-            string_representation += f" (default)"
+            string_representation += " (default)"
 
         return string_representation
 
@@ -748,14 +755,20 @@ class Individual(JuristicPersonModel):
 
     def get_short_name(self):
         safe_name = re.sub(
-            r"^estate late[:]?", "", self.contact.get_short_name(), flags=re.IGNORECASE,
+            r"^estate late[:]?",
+            "",
+            self.contact.get_short_name(),
+            flags=re.IGNORECASE,
         ).strip()
 
         return f"{self.name_prefix}{safe_name}"
 
     def get_full_name(self):
         safe_name = re.sub(
-            r"^estate late[:]?", "", self.contact.get_full_name(), flags=re.IGNORECASE,
+            r"^estate late[:]?",
+            "",
+            self.contact.get_full_name(),
+            flags=re.IGNORECASE,
         ).strip()
 
         return f"{self.name_prefix}{safe_name}"
@@ -782,7 +795,7 @@ class Individual(JuristicPersonModel):
             datetime.datetime.strptime(force_text(self.identifier)[0:6], "%y%m%d")
         except ValueError:
             raise ValidationError(
-                _(f"Invalid ID number. %(date)s is not a valid date"),
+                _("Invalid ID number. %(date)s is not a valid date"),
                 code="invalid_id_date",
                 params={"date": str(self.identifier)[0:6]},
             )
@@ -991,7 +1004,7 @@ class JuristicPersonMixin:
 
         else:
             raise ValidationError(
-                _(f"Unknown juristic person type '%(juristic_person)s'"),
+                _("Unknown juristic person type '%(juristic_person)s'"),
                 code="invalid_juristic_person",
                 params={"juristic_person": value},
             )
@@ -1006,7 +1019,7 @@ class JuristicPersonMixin:
 
         if len(active_person_types) != 1:
             raise ValidationError(
-                _(f"Could not determine juristic person type for client"),
+                _("Could not determine juristic person type for client"),
                 code="invalid_juristic_person",
             )
 
@@ -1073,7 +1086,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
         string_representation = f"{self.name}"
 
         if self.default:
-            string_representation += f" (default)"
+            string_representation += " (default)"
 
         return string_representation
 
@@ -2208,16 +2221,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         help_text=_("The Account that this Order was placed for."),
     )
 
-    average_price = fields.FIXDecimalField(
-        _("average price"),
-        tag=6,
-        null=True,
-        blank=True,
-        max_digits=22,
-        decimal_places=2,
-        help_text=_("Required. Average price of all legs for order (Rands)."),
-    )
-
     quantity = fields.FIXDecimalField(
         _("quantity"),
         tag=38,
@@ -2368,8 +2371,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
             if broker_rep_registry_id is None:
                 # No broker rep ID (instruction submitted by user) - use default.
-                broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                    db_connection.tenant.id
+                broker_rep_registry_id = (
+                    RepresentativeID.get_default_broker_rep_registry_id(
+                        db_connection.tenant.id
+                    )
                 )
 
             from sharekiosk_backend.market import tasks as market_tasks
@@ -2441,8 +2446,10 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 # cancel_request that follows
                 if broker_rep_registry_id is None:
                     # No broker rep ID (instruction submitted by user) - use default.
-                    broker_rep_registry_id = RepresentativeID.get_default_broker_rep_registry_id(
-                        db_connection.tenant.id
+                    broker_rep_registry_id = (
+                        RepresentativeID.get_default_broker_rep_registry_id(
+                            db_connection.tenant.id
+                        )
                     )
 
                 from sharekiosk_backend.market import tasks as market_tasks
@@ -2514,8 +2521,8 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         fix_msg.SecurityType = self.security.security_type
 
         # Set flag to re-calculate fees for each leg of order that is matched.
-        # See https://github.com/pallidus-fintech/sharekiosk_backend/issues/60
-        # and https://github.com/pallidus-fintech/sharekiosk_backend/issues/288
+        # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/60
+        # and https://github.com/a-trade-brokerage/sharekiosk_backend/issues/288
         fix_msg.OrderFlags = 1024
 
         self.format_price_and_quantity(fix_msg)
@@ -2608,7 +2615,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         super().clean()
 
         # TODO: Remove this status check workaround below once auto-approvals are more reliable.
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/197
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/197
         try:
             if (
                 self.change_tracker.saved_data["status"]
@@ -2626,7 +2633,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         self._validate_order()
 
     # Override get_status_display to correctly use MarketOrder.STATUS_CHOICES
-    # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+    # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/236
     def get_status_display(self):
         return MarketOrder.STATUS_CHOICES[self.status]
 
@@ -2811,4 +2818,4 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         get_adapter().send_mail(email_template, self.account.client.user.email, ctx)
 
     def __str__(self):
-        return f"{self.get_side_display()}: {self.quantity} {self.security}"
+        return f"{self.id}: {self.get_side_display()}: {intcomma(self.quantity)} {self.security}"

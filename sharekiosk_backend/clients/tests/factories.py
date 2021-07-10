@@ -10,6 +10,7 @@ from django.core.validators import EMPTY_VALUES
 from django.db.models.fields.files import FieldFile
 from django.utils import timezone
 from djangoyearlessdate.helpers import YearlessDate
+from factory.django import DjangoModelFactory
 
 from faker import Faker
 from faker_e164.providers import E164Provider
@@ -51,7 +52,7 @@ class BankFixtureFactory(FixtureFactory):
     unique_fields = ("name",)
 
 
-class BankFactory(factory.DjangoModelFactory):
+class BankFactory(DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:
@@ -63,7 +64,7 @@ class BankFactory(factory.DjangoModelFactory):
         model = Bank
 
 
-class BankAccountFactory(factory.DjangoModelFactory):
+class BankAccountFactory(DjangoModelFactory):
     account_holder = "Dummy account holder"
     account_number = factory.Faker("iban")
 
@@ -86,7 +87,7 @@ class BankAccountFactory(factory.DjangoModelFactory):
         model = BankAccount
 
 
-class CashInstructionFactory(factory.DjangoModelFactory):
+class CashInstructionFactory(DjangoModelFactory):
     account = factory.SubFactory(
         "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
@@ -106,7 +107,7 @@ class CashInstructionFactory(factory.DjangoModelFactory):
         model = CashInstruction
 
 
-class DocumentTypeFactory(factory.DjangoModelFactory):
+class DocumentTypeFactory(DjangoModelFactory):
     # NOTE: only able to 'create' DocumentTypes. Doing a 'build' raises a SIGABRT - can't figure out why
     type = factory.Faker("pystr", max_chars=20)
     required = factory.Faker("boolean")
@@ -131,17 +132,15 @@ class DocumentTypeFactory(factory.DjangoModelFactory):
         model = DocumentType
 
 
-class AlternateContactFactory(factory.DjangoModelFactory):
-    name = factory.LazyAttribute(
-        lambda p: "{} {}".format(fake.first_name(), fake.last_name())
-    )
+class AlternateContactFactory(DjangoModelFactory):
+    name = factory.LazyAttribute(lambda p: f"{fake.first_name()} {fake.last_name()}")
     phone = factory.Faker("e164")
 
     class Meta:
         model = AlternateContact
 
 
-class ResidentialAddressFactory(factory.DjangoModelFactory):
+class ResidentialAddressFactory(DjangoModelFactory):
     line_1 = factory.Faker("street_address")
     province = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in AddressModel.PROVINCE_CHOICES]
@@ -153,7 +152,7 @@ class ResidentialAddressFactory(factory.DjangoModelFactory):
         model = ResidentialAddress
 
 
-class MarketOrderFactory(factory.DjangoModelFactory):
+class MarketOrderFactory(DjangoModelFactory):
     account = factory.SubFactory(
         "sharekiosk_backend.registry.tests.factories.AccountFactory"
     )
@@ -189,7 +188,7 @@ class MarketOrderFactory(factory.DjangoModelFactory):
         model = MarketOrder
 
 
-class PostalAddressFactory(factory.DjangoModelFactory):
+class PostalAddressFactory(DjangoModelFactory):
     line_1 = factory.Faker("street_address")
     province = factory.fuzzy.FuzzyChoice(
         [choice[0] for choice in AddressModel.PROVINCE_CHOICES]
@@ -201,7 +200,7 @@ class PostalAddressFactory(factory.DjangoModelFactory):
         model = PostalAddress
 
 
-class ContactFactory(factory.DjangoModelFactory):
+class ContactFactory(DjangoModelFactory):
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
     cell_phone = factory.Faker("e164")
@@ -219,7 +218,7 @@ class ClientGroupFixtureFactory(FixtureFactory):
     unique_fields = ("name",)
 
 
-class ClientGroupFactory(factory.DjangoModelFactory):
+class ClientGroupFactory(DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:
@@ -238,7 +237,7 @@ class IdentifierTypeFixtureFactory(FixtureFactory):
     unique_fields = ("type",)
 
 
-class IdentifierTypeFactory(factory.DjangoModelFactory):
+class IdentifierTypeFactory(DjangoModelFactory):
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
         if not kwargs:
@@ -250,7 +249,7 @@ class IdentifierTypeFactory(factory.DjangoModelFactory):
         model = IdentifierType
 
 
-class IndividualFactory(factory.DjangoModelFactory):
+class IndividualFactory(DjangoModelFactory):
     date_of_birth = datetime.strptime("1977-03-17 UTC", "%Y-%m-%d %Z").date()
     # Note: these ID numbers won't be valid or pass luhn formula checks.
     #       Pass in a valid ID number explicitly if the test depends on
@@ -283,7 +282,7 @@ class IndividualFactory(factory.DjangoModelFactory):
         model = Individual
 
 
-class DocumentFactory(factory.DjangoModelFactory):
+class DocumentFactory(DjangoModelFactory):
 
     type = factory.SubFactory(DocumentTypeFactory)
     status = "N"
@@ -305,7 +304,7 @@ class DocumentFactory(factory.DjangoModelFactory):
         model = Document
 
 
-class CompanyFactory(factory.DjangoModelFactory):
+class CompanyFactory(DjangoModelFactory):
     name = factory.Faker("company")
     tax_number = factory.Faker("pystr", max_chars=20)
     registration_number = factory.Faker("pystr", max_chars=20)
@@ -321,7 +320,7 @@ class CompanyFactory(factory.DjangoModelFactory):
         model = Company
 
 
-class TrustFactory(factory.DjangoModelFactory):
+class TrustFactory(DjangoModelFactory):
     name = factory.Faker("company")
     tax_number = factory.Faker("pystr", max_chars=20)
     trust_number = factory.Faker("pystr", max_chars=20)
@@ -337,7 +336,7 @@ class TrustFactory(factory.DjangoModelFactory):
         model = Trust
 
 
-class IndividualClientFactory(factory.DjangoModelFactory):
+class IndividualClientFactory(DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_individual = factory.SubFactory(IndividualFactory)
@@ -369,7 +368,7 @@ class IndividualClientFactory(factory.DjangoModelFactory):
         model = Client
 
 
-class CompanyClientFactory(factory.DjangoModelFactory):
+class CompanyClientFactory(DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_company = factory.SubFactory(CompanyFactory)
@@ -401,7 +400,7 @@ class CompanyClientFactory(factory.DjangoModelFactory):
         model = Client
 
 
-class TrustClientFactory(factory.DjangoModelFactory):
+class TrustClientFactory(DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     client_id = factory.Faker("pyint", max_value=999999)
     juristic_person_trust = factory.SubFactory(TrustFactory)

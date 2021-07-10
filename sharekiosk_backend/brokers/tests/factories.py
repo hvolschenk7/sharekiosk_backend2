@@ -2,7 +2,8 @@ from typing import Sequence, Any
 
 import factory
 from django.db import connection
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
 from ..models import Broker, RepresentativeID
 
@@ -17,7 +18,7 @@ class BrokerFactory(DjangoModelFactory):
 
     class Meta:
         model = Broker
-        django_get_or_create = ["registry_id"]
+        django_get_or_create = ("registry_id",)
 
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
@@ -31,7 +32,7 @@ class BrokerFactory(DjangoModelFactory):
 
 
 class RepresentativeIDFactory(DjangoModelFactory):
-    registry_id = Faker("pyint")
+    registry_id = Faker("pystr", max_chars=36)
 
     @factory.post_generation
     def broker(self, create: bool, extracted: Sequence[Any], **kwargs):

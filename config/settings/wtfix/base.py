@@ -126,6 +126,7 @@ ORDER_MANAGEMENT_SETTINGS["PORT"] = os.getenv("ORDER_MANAGEMENT_PORT")
 ORDER_MANAGEMENT_SETTINGS["TARGET"] = os.getenv("ORDER_MANAGEMENT_TARGET")
 ORDER_MANAGEMENT_SETTINGS["PIPELINE_APPS"] = [
     "sharekiosk_backend.market.wtfix.apps.utils.SentinelApp",
+    # "sharekiosk_backend.market.wtfix.apps.audit.FixMessageAuditApp",
     "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementServerApp",
     "sharekiosk_backend.market.wtfix.apps.orders.OrderManagementRedisPubSubApp",
     "wtfix.apps.admin.HeartbeatApp",
@@ -144,6 +145,11 @@ ORDER_MANAGEMENT_SETTINGS["GROUP_TEMPLATES"] = {
         "*": [ArgoFIXProtocol.Tag.MiscFeeAmt, ArgoFIXProtocol.Tag.MiscFeeType]
     }  # Fees
 }
+
+# Import order- and trading history from the exchange going back this many days. This adds a date filter to the
+# mass status request (type 'AF') and trade capture report request (type 'AD') messages to reduce the number of
+# FIX messages that need to be processed when we connect. Set to zero to retrieve the entire history.
+ORDER_HISTORY_TIMEFRAME = int(os.getenv("ORDER_HISTORY_TIMEFRAME", 0))
 
 CONNECTIONS = {
     "default": MARKET_DATA_SETTINGS,

@@ -169,6 +169,8 @@ class MarketOrderAdmin(admin.ModelAdmin):
         "quantity_filled",
         "quantity_remaining",
         "price",
+        "last_price",
+        "average_price",
         "status_text",
         "transact_time",
         "created",

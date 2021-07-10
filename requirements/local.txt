@@ -1,31 +1,27 @@
 -r ./base.txt
 
 ipdb~=0.12  # https://github.com/gotcha/ipdb
-psycopg2-binary==2.8.5  # https://github.com/psycopg/psycopg2
+psycopg2-binary==2.8.6  # https://github.com/psycopg/psycopg2
 
 # Testing
 # ------------------------------------------------------------------------------
-pytest~=5.4  # https://github.com/pytest-dev/pytest
+pytest~=6.2  # https://github.com/pytest-dev/pytest
 pytest-sugar~=0.9  # https://github.com/Frozenball/pytest-sugar
 pytest-socket~=0.3  # https://github.com/miketheman/pytest-socket
 pytest-env~=0.6  # https://github.com/MobileDynasty/pytest-env
 pytest-asyncio~=0.14  # https://github.com/pytest-dev/pytest-asyncio
 faker-e164~=0.1  # https://github.com/crowdcomms/faker-e164
-factory-boy~=2.12  # https://github.com/FactoryBoy/factory_boy
+factory-boy~=3.2  # https://github.com/FactoryBoy/factory_boy
 uuid~=1.0  # http://zesty.ca/python/
 selenium~=3.14  # http://www.seleniumhq.org/
 
 # Code quality
 # ------------------------------------------------------------------------------
-flake8~=3.7  # https://github.com/PyCQA/flake8
-coverage~=5.2  # https://github.com/nedbat/coveragepy
-black~=19.3b  # https://github.com/ambv/black
-pre-commit~=2.3  # https://pre-commit.com
-pyupgrade~=2.1.0  # https://github.com/asottile/pyupgrade
+pre-commit~=2.10  # https://pre-commit.com
 
 # Django
 # ------------------------------------------------------------------------------
-django-debug-toolbar~=2.0  # https://github.com/jazzband/django-debug-toolbar
+django-debug-toolbar~=3.2  # https://github.com/jazzband/django-debug-toolbar
 django-extensions~=3.0  # https://github.com/django-extensions/django-extensions
 django-coverage-plugin~=1.6  # https://github.com/nedbat/django_coverage_plugin
-pytest-django~=3.6  # https://github.com/pytest-dev/pytest-django
+pytest-django~=4.1  # https://github.com/pytest-dev/pytest-django

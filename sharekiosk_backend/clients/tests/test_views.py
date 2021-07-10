@@ -165,7 +165,7 @@ class TestNestedFormView:
 class TestCashInstructionListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/cash_instructions/", follow=False)
+            request = rf.get("/clients/cash_instructions/", follow=False)
             request.user = logged_in_user
             CashInstructionListView.as_view()(request)
 
@@ -177,7 +177,7 @@ class TestCashInstructionListView:
                 codename="view_cashinstruction", content_type=content_type
             )
         )
-        response = client.get(f"/clients/cash_instructions/", follow=False)
+        response = client.get("/clients/cash_instructions/", follow=False)
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_list.html"
@@ -187,7 +187,7 @@ class TestCashInstructionClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(
-                f"/clients/cash_instructions/",
+                "/clients/cash_instructions/",
                 follow=False,
                 kwargs={"uuid": uuid.uuid4()},
             )
@@ -254,9 +254,9 @@ class TestCashInstructionClientListView:
             ).get_attribute("class")
 
             # Shows the three deposit instructions
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10.00')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'50.00')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'100.00')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'10.00')]")
 
             # Shows approve and cancel button for new instruction
             admin_browser.find_element_by_id(f"submit-approve-{new.id}")
@@ -323,7 +323,7 @@ class TestCashInstructionClientListView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.get(f"/clients/cash_instructions/", follow=False)
+            request = rf.get("/clients/cash_instructions/", follow=False)
             request.user = admin_user
             CashInstructionClientListView.as_view()(request, uuid=uuid.uuid4())
 
@@ -463,9 +463,9 @@ class TestCashInstructionClientListView:
         ).get_attribute("class")
 
         # Shows the three instructions
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
-        admin_browser.find_element_by_xpath(f"//td[contains(text(),'-200.00')]")
+        admin_browser.find_element_by_xpath("//td[contains(text(),'50.00')]")
+        admin_browser.find_element_by_xpath("//td[contains(text(),'100.00')]")
+        admin_browser.find_element_by_xpath("//td[contains(text(),'-200.00')]")
 
         # Shows approve and cancel button for new instruction
         admin_browser.find_element_by_id(f"submit-approve-{new.id}")
@@ -543,8 +543,8 @@ class TestCashInstructionClientListView:
         ).get_attribute("class")
 
         # Shows the two deposit instructions
-        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'50.00')]")
-        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'100.00')]")
+        authenticated_browser.find_element_by_xpath("//td[contains(text(),'50.00')]")
+        authenticated_browser.find_element_by_xpath("//td[contains(text(),'100.00')]")
 
         # Does not show any approve or cancel buttons
         try:
@@ -581,7 +581,7 @@ class TestCashInstructionCreateView:
             request.addfinalizer(account.delete)
 
             request = rf.get(
-                f"/clients/cash_instruction/create/",
+                "/clients/cash_instruction/create/",
                 follow=False,
                 kwargs={"uuid": account.client.uuid},
             )
@@ -608,9 +608,9 @@ class TestCashInstructionCreateView:
         assert response.status_code == 200
         assert response.template_name[0] == "clients/cash_instruction_form.html"
 
-    @pytest.mark.django_db
+    @pytest.mark.django_db(transaction=True)
     def test_get_authorized_add_raises_exception_if_not_approved(
-        self, client, logged_in_user, request
+        self, client, logged_in_user
     ):
         with mock.patch(
             "django_currentuser.middleware.get_current_user", return_value=None
@@ -619,11 +619,6 @@ class TestCashInstructionCreateView:
                 registry_sync_active=True,
                 registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
             )
-
-        account = AccountFactory.create(client=proto_client)
-
-        request.addfinalizer(proto_client.delete)
-        request.addfinalizer(account.delete)
 
         content_type = ContentType.objects.get_for_model(CashInstruction)
 
@@ -759,7 +754,7 @@ class TestClientAccountIDRedirectView:
 class TestClientAutoCompleteView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/autocomplete/")
+            request = rf.get("/clients/autocomplete/")
             request.user = logged_in_user
             ClientAutoCompleteView.as_view()(request)
 
@@ -769,7 +764,7 @@ class TestClientAutoCompleteView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="view_client", content_type=content_type)
         )
-        request = rf.get(f"/clients/autocomplete/", follow=False)
+        request = rf.get("/clients/autocomplete/", follow=False)
         request.user = logged_in_user
         response = ClientAutoCompleteView.as_view()(request)
 
@@ -980,7 +975,7 @@ class TestClientListView:
 
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/")
+            request = rf.get("/clients/")
             request.user = logged_in_user
             ClientDetailView.as_view()(
                 request, uuid=IndividualClientFactory.create().uuid
@@ -1291,7 +1286,7 @@ class TestClientListView:
 class TestClientCreateView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/create/individual/", follow=False)
+            request = rf.get("/clients/create/individual/", follow=False)
             request.user = logged_in_user
             ClientCreateView.as_view()(request)
 
@@ -1301,7 +1296,7 @@ class TestClientCreateView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="add_client", content_type=content_type)
         )
-        response = client.get(f"/clients/create/individual/", follow=False)
+        response = client.get("/clients/create/individual/", follow=False)
 
         assert response.status_code == 200
         assert response.template_name[0] == "clients/client_form.html"
@@ -1342,7 +1337,7 @@ class TestClientCreateView:
 class TestClientUpdateView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/update/")
+            request = rf.get("/clients/update/")
             request.user = logged_in_user
             ClientDetailView.as_view()(
                 request, uuid=IndividualClientFactory.create().uuid
@@ -1354,7 +1349,7 @@ class TestClientUpdateView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="change_client", content_type=content_type)
         )
-        request = rf.get(f"/clients/update/", follow=False)
+        request = rf.get("/clients/update/", follow=False)
         request.user = logged_in_user
         response = ClientUpdateView.as_view()(
             request, uuid=IndividualClientFactory.create().uuid
@@ -1377,7 +1372,7 @@ class TestDocumentDetailView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
 
-            request = rf.get(f"/clients/documents/")
+            request = rf.get("/clients/documents/")
             request.user = logged_in_user
             ClientDetailView.as_view()(
                 request, uuid=IndividualClientFactory.create().uuid
@@ -1466,7 +1461,7 @@ class TestWorkflowView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
 
-            request = rf.get(f"/clients/workflow/")
+            request = rf.get("/clients/workflow/")
             request.user = logged_in_user
             WorkflowView.as_view()(request, uuid=IndividualClientFactory.create().uuid)
 
@@ -1478,7 +1473,7 @@ class TestWorkflowView:
                 codename="view_workflowcomment", content_type=content_type
             )
         )
-        request = rf.get(f"/clients/workflow/", follow=False)
+        request = rf.get("/clients/workflow/", follow=False)
         request.user = logged_in_user
         response = WorkflowView.as_view()(
             request, uuid=IndividualClientFactory.create().uuid
@@ -1488,7 +1483,7 @@ class TestWorkflowView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.get(f"/clients/workflow/")
+            request = rf.get("/clients/workflow/")
             request.user = admin_user
             WorkflowView.as_view()(request, uuid=uuid.uuid4())
 
@@ -1526,7 +1521,7 @@ class TestWorkflowView:
 class TestFicaListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/fica/")
+            request = rf.get("/clients/fica/")
             request.user = logged_in_user
             ClientDetailView.as_view()(request)
 
@@ -1563,7 +1558,7 @@ class TestFicaListView:
 class TestMarketOrderCreateView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/clients/create/market_order/", follow=False)
+            request = rf.get("/clients/create/market_order/", follow=False)
             request.user = logged_in_user
             MarketOrderCreateView.as_view()(request)
 
@@ -1585,7 +1580,7 @@ class TestMarketOrderCreateView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.get(f"/clients/market_order/create/")
+            request = rf.get("/clients/market_order/create/")
             request.user = admin_user
             MarketOrderCreateView.as_view()(request, uuid=uuid.uuid4())
 
@@ -1594,7 +1589,10 @@ class TestMarketOrderCreateView:
     def test_ui(self, live_server, admin_browser, request):
         security = SecurityFactory.create()
         position = PositionFactory.create(
-            symbol=security.symbol, balance=100, available=90, locked=10,
+            symbol=security.symbol,
+            balance=100,
+            available=90,
+            locked=10,
         )
 
         request.addfinalizer(position.delete)
@@ -1619,7 +1617,7 @@ class TestMarketOrderCreateView:
 
         # Shows 'no securities found' message
         admin_browser.find_element_by_xpath(
-            f"//div[contains(text(),'No securities found')]"
+            "//div[contains(text(),'No securities found')]"
         )
 
 
@@ -1740,7 +1738,7 @@ class TestMarketOrderClientListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
             request = rf.get(
-                f"/clients/market_order/", follow=False, kwargs={"uuid": uuid.uuid4()}
+                "/clients/market_order/", follow=False, kwargs={"uuid": uuid.uuid4()}
             )
             request.user = logged_in_user
             MarketOrderClientListView.as_view()(request)
@@ -1811,9 +1809,9 @@ class TestMarketOrderClientListView:
                 ).get_attribute("class")
 
                 # Shows the three market order instructions
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
-                admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+                admin_browser.find_element_by_xpath("//td[contains(text(),'10')]")
+                admin_browser.find_element_by_xpath("//td[contains(text(),'20')]")
+                admin_browser.find_element_by_xpath("//td[contains(text(),'30')]")
 
                 # Shows approve and cancel button for new order
                 admin_browser.find_element_by_id(f"submit-approve-{new.id}")
@@ -1879,7 +1877,7 @@ class TestMarketOrderClientListView:
 
     def test_get_404(self, rf, admin_user):
         with pytest.raises(Http404):
-            request = rf.get(f"/clients/market_orders/", follow=False)
+            request = rf.get("/clients/market_orders/", follow=False)
             request.user = admin_user
             MarketOrderClientListView.as_view()(request, uuid=uuid.uuid4())
 
@@ -2022,9 +2020,9 @@ class TestMarketOrderClientListView:
             ).get_attribute("class")
 
             # Shows the three orders
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
-            admin_browser.find_element_by_xpath(f"//td[contains(text(),'30')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'10')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'20')]")
+            admin_browser.find_element_by_xpath("//td[contains(text(),'30')]")
 
             # Shows approve and cancel button for new orders
             admin_browser.find_element_by_id(f"submit-approve-{new.id}")
@@ -2088,8 +2086,8 @@ class TestMarketOrderClientListView:
         ).get_attribute("class")
 
         # Shows the two deposit instructions
-        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'10')]")
-        authenticated_browser.find_element_by_xpath(f"//td[contains(text(),'20')]")
+        authenticated_browser.find_element_by_xpath("//td[contains(text(),'10')]")
+        authenticated_browser.find_element_by_xpath("//td[contains(text(),'20')]")
 
         # Does not show any approve or cancel buttons
         try:

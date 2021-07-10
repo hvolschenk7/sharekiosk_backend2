@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-sudo ssh -L localhost:444:10.70.79.10:444 -N johncass@156.38.161.34 -p 223
+sudo ssh -L localhost:9090:10.70.81.14:9090 -N <username>@156.38.222.218 -p 223

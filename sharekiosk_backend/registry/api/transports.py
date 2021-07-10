@@ -95,7 +95,9 @@ class RegistryHTTPTransport(HTTPTransport):
         token = result["data"]["token"]
 
         # Also cache the token for future use
-        expiration_ts = jwt.decode(token, verify=False)["exp"]
+        expiration_ts = jwt.decode(
+            token, options={"verify_signature": False}, algorithms=["HS256"]
+        )["exp"]
         expiration_dt = datetime.fromtimestamp(expiration_ts, tz=pytz.UTC)
         expire_at = expiration_dt - timedelta(
             minutes=5

@@ -6,7 +6,8 @@ from sharekiosk_backend.registry.models import Transaction, Account
 
 
 class AccountSerializerV2(
-    BrokerValidationSerializerMixin, serializers.ModelSerializer,
+    BrokerValidationSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Version 2 of the account serializer - outputs JSON in the same format as stored internally for the 'Account'
@@ -51,7 +52,8 @@ class AccountSerializerV2(
 
 
 class TransactionSerializerV2(
-    BrokerValidationSerializerMixin, serializers.ModelSerializer,
+    BrokerValidationSerializerMixin,
+    serializers.ModelSerializer,
 ):
     """
     Version 2 of the transaction serializer - outputs JSON in the same format as stored internally for the 'Transaction'

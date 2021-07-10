@@ -4,10 +4,9 @@ from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 import factory
 import faker
+from factory.django import DjangoModelFactory
 
 from rest_framework.authtoken.models import Token
-
-from sharekiosk_backend.brokers.tests.factories import RepresentativeIDFactory
 
 fake = faker.Faker()
 
@@ -16,7 +15,7 @@ def get_test_password():
     return "!TestPWD123"
 
 
-class UserFactory(factory.DjangoModelFactory):
+class UserFactory(DjangoModelFactory):
     """
     Returns a complete user instance that:
         1. Simulates having confirmed its primary email address already
@@ -39,25 +38,19 @@ class UserFactory(factory.DjangoModelFactory):
     @factory.post_generation
     def email(self, create: bool, extracted: Sequence[Any], **kwargs):
         if extracted is None:
-            self.email = f"{self.first_name}.{self.last_name}@{fake.domain_name()}"
+            self.email = (
+                f"{self.first_name}.{self.last_name}@{fake.domain_name()}".lower()
+            )
 
         if create is True:
             EmailAddressFactory.create(user=self, email=self.email)
 
-    @factory.post_generation
-    def broker_rep_id(self, create: bool, extracted: Sequence[Any], **kwargs):
-        if extracted is not None:
-            self.broker_rep_id = extracted
-
-        elif create is False and getattr(self, "broker_rep_id", None) is None:
-            self.broker_rep_id = RepresentativeIDFactory.build()
-
     class Meta:
         model = get_user_model()
-        django_get_or_create = ["username"]
+        django_get_or_create = ("username",)
 
 
-class TokenFactory(factory.DjangoModelFactory):
+class TokenFactory(DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory, auth_token=None)
 
@@ -65,7 +58,7 @@ class TokenFactory(factory.DjangoModelFactory):
         model = Token
 
 
-class EmailAddressFactory(factory.DjangoModelFactory):
+class EmailAddressFactory(DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
     email = factory.Faker("email")

@@ -283,8 +283,10 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
         super().__init__(*args, **kwargs)
 
         current_user = get_current_authenticated_user()
-        self.fields["fica_compliant"].disabled = (
-            current_user and not current_user.has_perm("clients.approve_client")
+        self.fields[
+            "fica_compliant"
+        ].disabled = current_user and not current_user.has_perm(
+            "clients.approve_client"
         )
 
 
@@ -384,8 +386,10 @@ class ClientForm(NestedModelForm):
         self.fields["account_id"].disabled = True
         self.initial["account_id"] = self.instance.account_id
 
-        self.fields["registry_sync_active"].disabled = (
-            current_user and not current_user.has_perm("clients.approve_client")
+        self.fields[
+            "registry_sync_active"
+        ].disabled = current_user and not current_user.has_perm(
+            "clients.approve_client"
         )
         self.fields["registry_status"].disabled = True
 

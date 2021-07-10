@@ -4,7 +4,7 @@ import pytest
 from django.utils import timezone
 
 from sharekiosk_backend.market.tests.factories import SecurityFactory
-from ...clients.models import Client, DocumentType, MarketOrder
+from ...clients.models import Client, DocumentType, MarketOrder, Contact
 from ...clients.tests.factories import (
     IndividualClientFactory,
     CompanyClientFactory,
@@ -33,6 +33,52 @@ class TestClientQueryset:
         CompanyClientFactory.create()
         TrustClientFactory.create()
         assert Client.objects.not_fica_compliant().count() == 5
+
+
+class TestContactQueryset:
+    @pytest.mark.django_db(transaction=True)
+    def test_get_is_staff_user_contacts_is_staff_returns_contacts_for_staff_users(self):
+
+        staff_clients = []
+        staff_contacts = []
+        for _ in range(2):
+            for client_factory in [
+                IndividualClientFactory,
+                CompanyClientFactory,
+                TrustClientFactory,
+            ]:
+                staff_client = client_factory.create(user__is_staff=True)
+                client_factory.create(user__is_staff=False)  # Non-staff client
+                staff_clients.append(staff_client)
+                staff_contacts.append(staff_client.juristic_person.contact)
+
+        staff_contacts_qs = Contact.objects.get_is_staff_user_contacts(is_staff=True)
+        assert len(staff_contacts_qs) == len(staff_contacts)
+        assert all(contact in staff_contacts for contact in staff_contacts_qs)
+
+    @pytest.mark.django_db(transaction=True)
+    def test_get_is_staff_user_contacts_is_not_staff_returns_contacts_for_non_staff_users(
+        self,
+    ):
+
+        non_staff_clients = []
+        non_staff_contacts = []
+        for _ in range(2):
+            for client_factory in [
+                IndividualClientFactory,
+                CompanyClientFactory,
+                TrustClientFactory,
+            ]:
+                non_staff_client = client_factory.create(user__is_staff=False)
+                client_factory.create(user__is_staff=True)  # Staff client
+                non_staff_clients.append(non_staff_client)
+                non_staff_contacts.append(non_staff_client.juristic_person.contact)
+
+        non_staff_contacts_qs = Contact.objects.get_is_staff_user_contacts(
+            is_staff=False
+        )
+        assert len(non_staff_contacts_qs) == len(non_staff_contacts)
+        assert all(contact in non_staff_contacts for contact in non_staff_contacts_qs)
 
 
 class TestDocumentTypeQueryset:

@@ -1,4 +1,4 @@
-from collections import Mapping
+from collections.abc import Mapping
 
 from django.db import connection
 from rest_framework import serializers
@@ -198,7 +198,7 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
     def get_fields(self):
         self._unique_fields = []
 
-        fields = super(UniqueFieldsMixin, self).get_fields()
+        fields = super().get_fields()
         for field_name, field in fields.items():
             is_unique = any(
                 [
@@ -228,11 +228,11 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
 
     def create(self, validated_data):
         self._validate_unique_fields(validated_data)
-        return super(UniqueFieldsMixin, self).create(validated_data)
+        return super().create(validated_data)
 
     def update(self, instance, validated_data):
         self._validate_unique_fields(validated_data)
-        return super(UniqueFieldsMixin, self).update(instance, validated_data)
+        return super().update(instance, validated_data)
 
 
 class FlatJSONSerializer(DataProcessingSerializerMixin, serializers.Serializer):

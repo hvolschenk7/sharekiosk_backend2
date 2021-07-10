@@ -429,7 +429,9 @@ def test_sync_required_already_synced():
 def test_validate_registry_links_success(
     security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="123",)
+    client = IndividualClientFactory.create(
+        client_id="123",
+    )
     account = AccountFactory.create(client=client)
 
     request.addfinalizer(client.delete)
@@ -454,14 +456,16 @@ def test_validate_registry_links_success(
             try:
                 tasks._validate_registry_links(client)
             except ValidationError:
-                pytest.fail(f"_validate_registry_links raised an unexpected exception")
+                pytest.fail("_validate_registry_links raised an unexpected exception")
 
 
 @pytest.mark.django_db
 def test_validate_registry_links_wrong_account_id_raises_exception(
     security_holders_accounts_response_success, request
 ):
-    client = IndividualClientFactory.create(client_id="123",)
+    client = IndividualClientFactory.create(
+        client_id="123",
+    )
     account = AccountFactory.create(client=client)
 
     request.addfinalizer(client.delete)
@@ -470,7 +474,7 @@ def test_validate_registry_links_wrong_account_id_raises_exception(
     results = json.loads(
         security_holders_accounts_response_success.content.decode("UTF-8")
     )
-    results["data"][0]["id"] = str("some_random_id")
+    results["data"][0]["id"] = "some_random_id"
     security_holders_accounts_response_success.content = json.dumps(results).encode(
         "UTF-8"
     )
@@ -533,13 +537,12 @@ def test_sync_registry_client_record_first_sync_sets_status_and_sync_time(
                 assert client.registry_status == Client.REGISTRY_STATUS_CHOICES.pending
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 def test_sync_registry_client_record_subsequent_sync_sets_client_id_and_updates_sync_time(
     security_holders_response_success,
     security_holders_accounts_response_success,
     identifier_type_fixtures,
     client_group_fixtures,
-    request,
 ):
     sync_time = timezone.now()
 
@@ -550,11 +553,6 @@ def test_sync_registry_client_record_subsequent_sync_sets_client_id_and_updates_
             registry_sync_active=True,
             registry_sync_time=sync_time,  # Simulate sync is out of date (i.e. < modified)
         )
-        account = AccountFactory.create(client=client)
-
-        request.addfinalizer(client.delete)
-        request.addfinalizer(account.delete)
-
         # Inject the Client's 'account_id' for validation
         content = json.loads(security_holders_response_success.content.decode("UTF-8"))
         content["data"]["id"] = "12345"
@@ -593,12 +591,11 @@ def test_sync_registry_client_record_subsequent_sync_sets_client_id_and_updates_
             assert client.registry_sync_time > sync_time
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exception(
     security_holders_response_success,
     identifier_type_fixtures,
     client_group_fixtures,
-    request,
 ):
     with mock.patch(
         "sharekiosk_backend.registry.api.transports.RegistryHTTPTransport.get_token",
@@ -617,10 +614,6 @@ def test_sync_registry_client_record_create_with_pre_assigned_id_raises_exceptio
                     registry_sync_active=True,
                     registry_sync_time=None,  # Simulate never synced.
                 )
-                account = AccountFactory.create(client=client)
-
-                request.addfinalizer(client.delete)
-                request.addfinalizer(account.delete)
 
                 # Inject the Client's 'account_id' for validation
                 content = json.loads(

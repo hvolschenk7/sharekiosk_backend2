@@ -2,9 +2,10 @@
 
 ## Deployment checklist
 
-Django has a handy [checklist](https://docs.djangoproject.com/en/dev/howto/deployment/checklist/) for checking system deployments.
+Django has a handy [checklist](https://docs.djangoproject.com/en/dev/howto/deployment/checklist/) for checking system
+deployments.
 
-- Collect static files into directory where they will be served by nginx:
+- Collect static files into the directory where they will be served by nginx:
 
     ```bash
     python manage.py collectstatic_schemas --schema=public

@@ -37,4 +37,4 @@ class ArgoAuthenticationApp(AuthenticationApp):
 
         await self.logged_in_event.wait()
 
-        logger.info(f"Successfully logged on!")
+        logger.info("Successfully logged on!")

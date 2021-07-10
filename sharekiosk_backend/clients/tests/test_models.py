@@ -90,9 +90,10 @@ class TestBankAccountModel:
         )
         assert str(bank_account) == "123, John Doe (Test bank)"
 
+    @pytest.mark.django_db(transaction=True)
     @pytest.mark.parametrize("field", ["account_number", "account_holder"])
     def test_bank_account_change_sends_notification_email_when_text_fields_changed(
-        self, user, transactional_db, broker, worker, request, field
+        self, user, broker, worker, field
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -100,8 +101,6 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         setattr(client.juristic_person_individual.bank_account, field, "teststring")
 
         worker.join()
@@ -113,10 +112,11 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_name_changed(
-        self, user, transactional_db, broker, worker, request
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -124,12 +124,9 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         bank = BankFixtureFactory.create()
-        bank.save()
 
-        client.juristic_person_individual.bank_account.bank_name_id = bank.id
+        client.juristic_person_individual.bank_account.bank_name = bank
 
         worker.join()
         mail.outbox.clear()  # Ignore irrelevant emails on test initialization
@@ -140,10 +137,11 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_bank_account_change_sends_notification_email_when_bank_changed(
-        self, user, transactional_db, broker, worker, request
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -151,8 +149,6 @@ class TestBankAccountModel:
             juristic_person_individual__fica_compliant=True,
             registry_status=Client.REGISTRY_STATUS_CHOICES.pending,
         )
-        request.addfinalizer(client.delete)
-
         bank_account = BankAccountFactory.create()
         client.juristic_person_individual.bank_account_id = bank_account.id
 
@@ -165,7 +161,7 @@ class TestBankAccountModel:
         worker.join()
 
         assert len(mail.outbox) == 1
-        assert f"Bank account details changed" in mail.outbox[0].subject
+        assert "Bank account details changed" in mail.outbox[0].subject
 
 
 class TestAddressModel:
@@ -233,7 +229,7 @@ class TestAddressModel:
         "address_factory", [ResidentialAddressFactory, PostalAddressFactory]
     )
     def test_is_hashable_issue_241(self, address_factory):
-        # See: https://github.com/pallidus-fintech/sharekiosk_backend/issues/241
+        # See: https://github.com/a-trade-brokerage/sharekiosk_backend/issues/241
         address = address_factory.create()
         try:
             hash(address)
@@ -292,9 +288,9 @@ class TestCashInstruction:
         except ValidationError as e:
             assert e.code == "status_change_not_new"
 
-    @pytest.mark.django_db
+    @pytest.mark.django_db(transaction=True)
     def test_validate_available_cash_raises_validation_error_if_insufficient_funds_for_withdrawal(
-        self, transactional_db, client_individual_with_account_and_positions
+        self, client_individual_with_account_and_positions
     ):
         try:
             instruction = CashInstructionFactory.build(
@@ -308,9 +304,8 @@ class TestCashInstruction:
         except ValidationError as e:
             assert "Withdrawal request exceeds cash available" in e.messages[0]
 
-    def test_new_instruction_sends_instruction_receipt_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_instruction_sends_instruction_receipt_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         account = AccountFactory.create()
@@ -318,22 +313,19 @@ class TestCashInstruction:
         worker.join()
         mail.outbox.clear()
 
-        instruction = CashInstructionFactory.build(
+        CashInstructionFactory.create(
             account=account,
             type=CashInstruction.TYPE_CHOICES.deposit,
             status=CashInstruction.STATUS_CHOICES.new,
         )
-
-        instruction.save()
 
         worker.join()
 
         assert len(mail.outbox) == 1
         assert "New cash instruction received" in mail.outbox[0].subject
 
-    def test_edit_new_does_not_send_instruction_receipt_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_edit_new_does_not_send_instruction_receipt_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
@@ -351,9 +343,8 @@ class TestCashInstruction:
 
         assert len(mail.outbox) == 0
 
-    def test_new_reconciled_deposit_sends_deposit_completed_email(
-        self, transactional_db, broker, worker
-    ):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_reconciled_deposit_sends_deposit_completed_email(self, broker, worker):
         broker.join(user_tasks.send_mail.queue_name)
 
         instruction = CashInstructionFactory.create(
@@ -374,7 +365,11 @@ class TestCashInstruction:
 
     @pytest.mark.django_db
     def test_new_reconciled_does_not_sends_deposit_completed_email_for_withdrawals(
-        self, client_individual_with_account_and_positions, broker, worker, request,
+        self,
+        client_individual_with_account_and_positions,
+        broker,
+        worker,
+        request,
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -398,7 +393,8 @@ class TestCashInstruction:
 
     def test_set_amount_sign_changes_sign_to_match_instruction_type(self):
         instruction = CashInstructionFactory.build(
-            type=CashInstruction.TYPE_CHOICES.deposit, amount=Decimal(-100.00),
+            type=CashInstruction.TYPE_CHOICES.deposit,
+            amount=Decimal(-100.00),
         )
         instruction._set_amount_sign()
         assert instruction.amount == Decimal(100.00)
@@ -491,7 +487,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7733175014085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7733175014085",
+                nationality="ZA",
             )
 
             individual.clean()
@@ -528,7 +526,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7713175014085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7713175014085",
+                nationality="ZA",
             )
 
             individual._check_identifier()
@@ -542,7 +542,9 @@ class TestIndividualModel:
             id_type = IdentifierTypeFactory.build(luhn_formula_check=True)
 
             individual = Individual(
-                identifier_type=id_type, identifier="7703175114085", nationality="ZA",
+                identifier_type=id_type,
+                identifier="7703175114085",
+                nationality="ZA",
             )
 
             individual._check_identifier()
@@ -892,14 +894,18 @@ class TestClientModel:
             == client_individual.juristic_person_individual.get_full_name()
         )
 
-    def test_get_full_name_company(self,):
+    def test_get_full_name_company(
+        self,
+    ):
         client_company = CompanyClientFactory.build()
         assert (
             client_company.get_full_name()
             == client_company.juristic_person_company.name
         )
 
-    def test_get_full_name_trust(self,):
+    def test_get_full_name_trust(
+        self,
+    ):
         client_trust = CompanyClientFactory.build()
         assert client_trust.get_full_name() == client_trust.juristic_person_company.name
 
@@ -944,7 +950,8 @@ class TestClientModel:
         except ValidationError as e:
             assert "dwt_exemption_code" in e.error_dict
 
-    def test_new_client_registration_updates_user_info(self, transactional_db):
+    @pytest.mark.django_db(transaction=True)
+    def test_new_client_registration_updates_user_info(self):
         group = GroupFactory.create(name=REGISTRATION_ADMIN_GROUP)
 
         new_user = UserFactory.create(first_name="", last_name="")
@@ -963,8 +970,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_new_client_registration_sends_new_account_notification_to_team(
-        self, user, transactional_db, broker, worker
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -989,8 +997,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_new_web_client_registration_sends_registration_receipt_email(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1009,8 +1018,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_activation_via_registry_approval_sends_account_activation_email(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1034,8 +1044,9 @@ class TestClientModel:
 
         assert "account has been activated!" in mail.outbox[0].subject
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_activation_does_not_send_account_activation_email_for_existing_accounts(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
         client_individual = IndividualClientFactory.create()
@@ -1055,8 +1066,9 @@ class TestClientModel:
 
         assert len(mail.outbox) == 0
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_registry_approval_sends_account_approval_email(
-        self, user, transactional_db, broker, worker
+        self, user, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1094,8 +1106,9 @@ class TestClientModel:
 
         group.delete()
 
+    @pytest.mark.django_db(transaction=True)
     def test_client_registry_approval_does_not_send_account_approval_email_for_existing_accounts(
-        self, transactional_db, broker, worker
+        self, broker, worker
     ):
         broker.join(user_tasks.send_mail.queue_name)
 
@@ -1119,6 +1132,7 @@ class TestClientModel:
 
             assert len(mail.outbox) == 0
 
+    @pytest.mark.django_db(transaction=True)
     def test_has_been_synced_not_modified_returns_true(self):
         client_company = CompanyClientFactory.create(registry_sync_active=True)
         assert client_company.registry_sync_time is None
@@ -1129,7 +1143,7 @@ class TestClientModel:
         client_company.save(update_fields=["registry_sync_time"])
 
         # Get fresh instance to reset cached property
-        client_company = Client.objects.get(id=client_company.id)
+        client_company.refresh_from_db()
 
         assert client_company.has_been_synced is True
 
@@ -1163,7 +1177,8 @@ class TestClientModel:
     @pytest.mark.django_db
     def test_cash_balance_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
 
         deposit = CashInstructionFactory.create(
@@ -1194,7 +1209,8 @@ class TestClientModel:
 
     def test_pending_deposits_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         deposit = CashInstructionFactory.create(
             account=account,
@@ -1206,7 +1222,8 @@ class TestClientModel:
 
     def test_pending_withdrawals_returns_correct_amount(self):
         account = AccountFactory.create(
-            available=Decimal(123.45), balance=Decimal(123.45),
+            available=Decimal(123.45),
+            balance=Decimal(123.45),
         )
         CashInstructionFactory.create(  # Deposit
             account=account,
@@ -1462,15 +1479,12 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.buy, quantity=quantity, price=price
         )
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.buy,
-                order.account.client.client_group_id,
-            )["total_trade_value"]
-        )
+        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
+            quantity,
+            price,
+            MarketOrder.SIDE_CHOICES.buy,
+            order.account.client.client_group_id,
+        )["total_trade_value"]
 
     def test_trade_value_estimate_sell(self, fee_fixtures):
         quantity = random.randrange(5_000_000)
@@ -1481,15 +1495,12 @@ class TestMarketOrder:
             side=MarketOrder.SIDE_CHOICES.sell, quantity=quantity, price=price
         )
 
-        assert (
-            order.trade_value_estimate
-            == fee_utils.calc_fee_estimate(
-                quantity,
-                price,
-                MarketOrder.SIDE_CHOICES.sell,
-                order.account.client.client_group_id,
-            )["total_trade_value"]
-        )
+        assert order.trade_value_estimate == fee_utils.calc_fee_estimate(
+            quantity,
+            price,
+            MarketOrder.SIDE_CHOICES.sell,
+            order.account.client.client_group_id,
+        )["total_trade_value"]
 
     def test_generate_fix_message_generates_correct_message(self):
         with connection_manager("order_management"):
@@ -1553,7 +1564,7 @@ class TestMarketOrder:
         assert order.transact_time == transact_time
 
     def test_status_display_django_2_2_regression_236(self):
-        # https://github.com/pallidus-fintech/sharekiosk_backend/issues/236
+        # https://github.com/a-trade-brokerage/sharekiosk_backend/issues/236
         order = MarketOrderFactory.build(status=MarketOrder.STATUS_CHOICES.booked)
 
         assert (
@@ -1561,7 +1572,8 @@ class TestMarketOrder:
             == MarketOrder.STATUS_CHOICES[MarketOrder.STATUS_CHOICES.booked]
         )
 
-    def test_clean_no_holdings_fails_validation(self, transactional_db, fee_fixtures):
+    @pytest.mark.django_db(transaction=True)
+    def test_clean_no_holdings_fails_validation(self, fee_fixtures):
         try:
             client_company = CompanyClientFactory.create(registry_sync_active=True)
             security = SecurityFactory.create()

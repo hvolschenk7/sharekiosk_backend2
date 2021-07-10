@@ -1,8 +1,8 @@
 import json
 import random
 
-from factory import DjangoModelFactory
 from factory import Faker
+from factory.django import DjangoModelFactory
 
 from ..models import ConnectionStatus
 
@@ -13,6 +13,7 @@ class ConnectionStatusFactory(DjangoModelFactory):
 
     class Meta:
         model = ConnectionStatus
+        django_get_or_create = ("host", "port")
 
 
 class FixtureFactoryMeta(type):

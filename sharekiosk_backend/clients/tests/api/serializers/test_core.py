@@ -630,7 +630,11 @@ class TestClientSerializerV2:
         data = serializer.data
         data["juristic_person"]["date_of_death"] = None
 
-        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
+        client_serializer = ClientSerializerV2(
+            client,
+            data=data,
+            partial=False,
+        )
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
@@ -656,7 +660,11 @@ class TestClientSerializerV2:
         data = serializer.data
         data["juristic_person"]["date_of_insolvency"] = None
 
-        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
+        client_serializer = ClientSerializerV2(
+            client,
+            data=data,
+            partial=False,
+        )
 
         client_serializer.is_valid(raise_exception=True)
         client_serializer.save()
@@ -685,7 +693,11 @@ class TestClientSerializerV2:
         data = serializer.data
         data["account_id"] = None
 
-        client_serializer = ClientSerializerV2(client, data=data, partial=False,)
+        client_serializer = ClientSerializerV2(
+            client,
+            data=data,
+            partial=False,
+        )
 
         # The account of a client cannot be edited - an exception should be raised
         with pytest.raises(ValidationError):

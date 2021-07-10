@@ -29,4 +29,4 @@ class Command(BaseCommand):
 
         tasks.delete_old_tasks.send_with_options(kwargs={"max_task_age": max_age})
 
-        logger.info(f"Task deletion has been scheduled in the background!")
+        logger.info("Task deletion has been scheduled in the background!")

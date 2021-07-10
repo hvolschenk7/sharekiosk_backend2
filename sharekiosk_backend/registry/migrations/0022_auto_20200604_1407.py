@@ -11,17 +11,50 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveConstraint(model_name="account", name="unique account",),
-        migrations.RemoveConstraint(model_name="position", name="unique position",),
-        migrations.RemoveField(model_name="account", name="account_id",),
-        migrations.RemoveField(model_name="account", name="broker_id",),
-        migrations.RemoveField(model_name="account", name="client_id",),
-        migrations.RemoveField(model_name="position", name="account_id",),
-        migrations.RemoveField(model_name="position", name="broker_id",),
-        migrations.RemoveField(model_name="position", name="client_id",),
-        migrations.RemoveField(model_name="transaction", name="account_id",),
-        migrations.RemoveField(model_name="transaction", name="broker_id",),
-        migrations.RemoveField(model_name="transaction", name="client_id",),
+        migrations.RemoveConstraint(
+            model_name="account",
+            name="unique account",
+        ),
+        migrations.RemoveConstraint(
+            model_name="position",
+            name="unique position",
+        ),
+        migrations.RemoveField(
+            model_name="account",
+            name="account_id",
+        ),
+        migrations.RemoveField(
+            model_name="account",
+            name="broker_id",
+        ),
+        migrations.RemoveField(
+            model_name="account",
+            name="client_id",
+        ),
+        migrations.RemoveField(
+            model_name="position",
+            name="account_id",
+        ),
+        migrations.RemoveField(
+            model_name="position",
+            name="broker_id",
+        ),
+        migrations.RemoveField(
+            model_name="position",
+            name="client_id",
+        ),
+        migrations.RemoveField(
+            model_name="transaction",
+            name="account_id",
+        ),
+        migrations.RemoveField(
+            model_name="transaction",
+            name="broker_id",
+        ),
+        migrations.RemoveField(
+            model_name="transaction",
+            name="client_id",
+        ),
         migrations.AddField(
             model_name="account",
             name="client",

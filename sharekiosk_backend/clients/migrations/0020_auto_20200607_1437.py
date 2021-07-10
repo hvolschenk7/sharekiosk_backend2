@@ -11,9 +11,18 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveField(model_name="cashinstruction", name="client",),
-        migrations.RemoveField(model_name="client", name="account_id",),
-        migrations.RemoveField(model_name="marketorder", name="client",),
+        migrations.RemoveField(
+            model_name="cashinstruction",
+            name="client",
+        ),
+        migrations.RemoveField(
+            model_name="client",
+            name="account_id",
+        ),
+        migrations.RemoveField(
+            model_name="marketorder",
+            name="client",
+        ),
         migrations.AlterField(
             model_name="cashinstruction",
             name="account",

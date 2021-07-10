@@ -34,7 +34,7 @@ class NestedFormView(ModelFormMixin):
     def error_message(self):
         return (
             f"Error saving {self.model._meta.verbose_name.capitalize()} "
-            f"- please review validation errors for details."
+            "- please review validation errors for details."
         )
 
     def get_forms(self, read_only=False):

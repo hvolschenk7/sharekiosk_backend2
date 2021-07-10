@@ -1,9 +1,15 @@
 import datetime
 
 import factory.fuzzy
-from factory import DjangoModelFactory, Faker
+from factory import Faker
+from factory.django import DjangoModelFactory
 
-from sharekiosk_backend.market.models import Security, MarketData, MarketDataEntry
+from sharekiosk_backend.market.models import (
+    Security,
+    MarketData,
+    MarketDataEntry,
+    SecurityTradingStatus,
+)
 
 
 class SecurityFactory(DjangoModelFactory):
@@ -12,10 +18,10 @@ class SecurityFactory(DjangoModelFactory):
 
     symbol = Faker("pystr", max_chars=10)
     quantity = Faker("pyint")
-    ex_destination = "4 AXT Showcase"
+    ex_destination = "4AX"
     security_desc = "TEST"
     security_type = "CS"
-    security_exchange = "4 AXT Showcase"
+    security_exchange = "4AX"
     market_depth = 5
     security_trading_status = 24  # Open
     min_trade_vol = 1
@@ -24,6 +30,18 @@ class SecurityFactory(DjangoModelFactory):
 
     class Meta:
         model = Security
+        django_get_or_create = ("id",)
+
+
+class SecurityTradingStatusFactory(DjangoModelFactory):
+
+    security = factory.SubFactory(SecurityFactory)
+    status = factory.fuzzy.FuzzyChoice(
+        [choice[0] for choice in SecurityTradingStatus.TRADING_STATUS]
+    )
+
+    class Meta:
+        model = SecurityTradingStatus
 
 
 class MarketDataFactory(DjangoModelFactory):

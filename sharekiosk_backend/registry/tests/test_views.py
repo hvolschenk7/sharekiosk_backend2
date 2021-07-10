@@ -16,7 +16,7 @@ from ...core import utils
 class TestAccountListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/registry/accounts/")
+            request = rf.get("/registry/accounts/")
             request.user = logged_in_user
             AccountListView.as_view()(request)
 
@@ -26,7 +26,7 @@ class TestAccountListView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="view_account", content_type=content_type)
         )
-        request = rf.get(f"/registry/accounts/", follow=False)
+        request = rf.get("/registry/accounts/", follow=False)
         request.user = logged_in_user
         response = AccountListView.as_view()(request)
 
@@ -90,7 +90,7 @@ class TestAccountListView:
 class TestPositionListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/registry/positions/")
+            request = rf.get("/registry/positions/")
             request.user = logged_in_user
             PositionListView.as_view()(request)
 
@@ -100,7 +100,7 @@ class TestPositionListView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="view_position", content_type=content_type)
         )
-        request = rf.get(f"/registry/positions/", follow=False)
+        request = rf.get("/registry/positions/", follow=False)
         request.user = logged_in_user
         response = PositionListView.as_view()(request)
 
@@ -126,6 +126,7 @@ class TestPositionListView:
             pass
 
     @pytest.mark.webtest
+    @pytest.mark.skip("This test is flaky when run as part of the main suite")
     def test_get_shows_positions_for_all_clients(
         self, live_server, admin_browser, request
     ):
@@ -173,7 +174,7 @@ class TestPositionListView:
 class TestTransactionsListView:
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/registry/transactions/")
+            request = rf.get("/registry/transactions/")
             request.user = logged_in_user
             TransactionsListView.as_view()(request)
 
@@ -185,7 +186,7 @@ class TestTransactionsListView:
                 codename="view_transaction", content_type=content_type
             )
         )
-        request = rf.get(f"/registry/transactions/", follow=False)
+        request = rf.get("/registry/transactions/", follow=False)
         request.user = logged_in_user
         response = TransactionsListView.as_view()(request)
 

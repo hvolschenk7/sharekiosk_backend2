@@ -79,7 +79,7 @@ class TestUserUpdateView:
 
     def test_get_unauthorized(self, rf, logged_in_user):
         with pytest.raises(PermissionDenied):
-            request = rf.get(f"/users/update/")
+            request = rf.get("/users/update/")
             request.user = logged_in_user
             UserUpdateView.as_view()(request, uuid=logged_in_user.uuid)
 
@@ -89,7 +89,7 @@ class TestUserUpdateView:
         logged_in_user.user_permissions.add(
             Permission.objects.get(codename="change_user", content_type=content_type)
         )
-        request = rf.get(f"/users/update/", follow=False)
+        request = rf.get("/users/update/", follow=False)
         request.user = logged_in_user
         response = UserUpdateView.as_view()(request, uuid=user.uuid)
 
@@ -122,7 +122,7 @@ class TestUserEmailView:
 
         # Shows correct user email
         assert admin_browser.find_element_by_xpath(
-            f"//label[@for='email_radio_1']"
+            "//label[@for='email_radio_1']"
         ).text.startswith(str(user.email))
 
     @pytest.mark.webtest
@@ -136,7 +136,7 @@ class TestUserEmailView:
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
         admin_browser.find_element_by_xpath(
-            f"//button[@name='action_send']"
+            "//button[@name='action_send']"
         ).click()  # Click 're-send verification'
 
         worker.join()
@@ -160,7 +160,7 @@ class TestUserEmailView:
         admin_browser.get(f"{live_server.url}/users/email/{user.uuid}/")
 
         admin_browser.find_element_by_xpath(
-            f"//button[@name='action_send']"
+            "//button[@name='action_send']"
         ).click()  # Click 're-send verification'
 
         worker.join()
@@ -170,7 +170,7 @@ class TestUserEmailView:
 
         admin_browser.get(verification_url)
         admin_browser.find_element_by_xpath(
-            f"//button[@type='submit']"
+            "//button[@type='submit']"
         ).click()  # Click 'confirm' button.
 
         assert EmailAddress.objects.get_primary(user).verified is True
