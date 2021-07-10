@@ -7,11 +7,11 @@ curl https://sentry.io/api/0/organizations/a-trade/releases/ \
   -H 'Content-Type: application/json' \
   -d '
   {
-    "version": "v2.5.0",
+    "version": "v2.6.0",
     "refs": [{
         "repository":"a-trade-brokerage/sharekiosk_backend",
-        "commit":"ccf89a1c2406014c99c3beea80e2b204c1705ba3",
-        "previousCommit":"1bbdf11b3f2ea8ee1cd7d8d054cd0b2d98f1d903"
+        "commit":"7ced37ab11e208e4610ac7df8faed8eb95bbfa02",
+        "previousCommit":"ccf89a1c2406014c99c3beea80e2b204c1705ba3"
     }],
     "projects":["sharekiosk_backend"]
 }
