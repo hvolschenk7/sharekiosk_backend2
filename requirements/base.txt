@@ -50,7 +50,7 @@ django-currentuser==0.5.2  # https://github.com/PaesslerAG/django-currentuser
 django-sql-explorer==2.1.2  # https://github.com/groveco/django-sql-explorer
 django-chartjs==2.2.1  # https://github.com/peopledoc/django-chartjs
 django-apscheduler==0.6.0  # https://github.com/jarekwg/django-apscheduler
-django-autocomplete-light==3.8.2  # https://github.com/yourlabs/django-autocomplete-light
+django-autocomplete-light==3.9.0rc1  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==2.4.0  # https://github.com/carltongibson/django-filter
 django-tenants==3.2.1  # https://github.com/tomturner/django-tenants
 # TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
