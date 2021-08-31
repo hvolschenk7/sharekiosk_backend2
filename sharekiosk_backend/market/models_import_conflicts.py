@@ -164,8 +164,6 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
 
             total_cost += total_price + fees
 
-            total_cost += total_price + fees
-
         return total_cost / total_quantity if total_quantity > 0.00 else Decimal(0.00)
 
     @classmethod
