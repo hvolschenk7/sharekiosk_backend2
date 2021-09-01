@@ -151,12 +151,16 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
         for report_id, last_quantity, price in cleared_buys:
             total_quantity += last_quantity
             total_price = last_quantity * price
-            fees = (
-                Fee.objects.filter(execution_report_id=report_id).aggregate(
-                    Sum("amount")
-                )["amount__sum"]
-                * 100
-            )
+            fees = 0
+
+            # Count the number of applicable fees, only execute the aggregate and sum if there are one or more applicable fees
+            if Fee.objects.filter(execution_report_id=report_id).count() > 0:
+                fees = (
+                    Fee.objects.filter(execution_report_id=report_id).aggregate(
+                        Sum("amount")
+                    )["amount__sum"]
+                    * 100
+                )
 
             total_cost += total_price + fees
 
