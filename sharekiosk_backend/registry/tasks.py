@@ -391,7 +391,7 @@ def get_encumbrances(
 
     :param broker_ids: The registry-assigned broker ID(s) to retrieve Position information for.
     :param account_ids: The Account ID(s) to retrieve information for.
-    :return: The number of Clients for which Position records were retrieved / processed.
+    :return: The number of Clients for which EncumberedPositions records were retrieved / processed.
     """
     broker_ids = broker_ids or []
     account_ids = account_ids or []

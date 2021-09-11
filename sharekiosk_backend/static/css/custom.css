@@ -115,10 +115,11 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
     border-bottom-color: #664181;
 }
 
-.btn-primary {
+.btn-primary,.btn-primary:hover {
     background-color: #664181;
     border-color: #664181;
 }
+
 .card {
     border: 0px;
     border-radius: 0;
@@ -136,6 +137,13 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
     color: #664181;
     border-color: #664181;
 }
+
+.btn-outline-primary:hover {
+    background-color: #664181;
+    border-color: #664181;
+}
+
+
 
 a {
     color: #664181;
