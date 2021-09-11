@@ -386,6 +386,12 @@ class EncumberedPosition(TimeStampedModel):
         help_text=_("The account that this encumbered position is for."),
     )
 
+    registry_id = models.CharField(
+        _("registry ID"),
+        max_length=36,
+        help_text=_("Registry ID for this encumbered position.")
+    )
+
     security_id = models.CharField(
         _("security ID"),
         max_length=36,

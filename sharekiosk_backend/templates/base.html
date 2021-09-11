@@ -9,7 +9,6 @@
         <div id="loader"></div>
         <div class="loader-section section"></div>
     </div>
-
     <div class="row bg-dark">
         <span id="market_status" class="float-right badge badge-danger" data-toggle="tooltip" title=""></span>
         <div class="container">
@@ -36,11 +35,22 @@
         <div class="row">
             {% include "app-menu.html" %}
             {% block content %}
-
             {% endblock content %}
         </div>
     </div>
-
+    {% if not request.user.is_authenticated or request.resolver_match.url_name == 'account_login'%}
+    {% else %}
+        <div class="row bg-secondary">
+            <div class="container">
+                <div class="row footer">
+                    <div class="col p-md-3">
+                        <p class="text-white text-right"><img src="{% static 'images/brand_logo.png' %}" width="120px" alt="Broker Logo" /></p>
+                        <p class="text-white text-right"><small>&copy; {% now "Y" %}. A-Trade Pty Ltd. All Rights Reserved.<br/>A-Trade is an authorised user of the Cape Town Stock Exchange.</small></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
     {% block modal %}{% endblock modal %}
 
     <!-- Le javascript

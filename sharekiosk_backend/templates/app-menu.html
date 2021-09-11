@@ -52,7 +52,7 @@
         </div>
         <div class="collapse nav-toggleable-md" id="nav-toggleable-md">
             <ul class="nav nav-pills nav-stacked flex-column">
-                <li class="nav-header">Brokerage</li>
+                <li class="nav-header"><span class="icon icon-users"></span>  Brokerage</li>
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.app_name == 'dashboards' %} active {% endif %}" href="{% url 'dashboards:overview' %}">Dashboard</a>
                 </li>
@@ -131,17 +131,17 @@
                         {% endif %}
                     </a>
                 </li>
-                <li class="nav-header">Market Data</li>
+                <li class="nav-header"><span class="icon icon-pie-chart"></span>  Market Data</li>
                 <li class="nav-item">
                     <span id="mds_connection-icon" class="icon align-baseline" data-toggle="tooltip" title=""></span>
                     <span id="mds_connection-status" class="text-secondary">&nbsp;</span>
                 </li>
-                <li class="nav-header">Order Management</li>
+                <li class="nav-header"><span class="icon icon-arrow-with-circle-up"></span> Order Management</li>
                 <li class="nav-item">
                     <span id="oms_connection-icon" class="icon align-baseline" data-toggle="tooltip" title=""></span>
                     <span id="oms_connection-status" class="text-secondary">&nbsp;</span>
                 </li>
-                <li class="nav-header">Registry</li>
+                <li class="nav-header"><span class="icon icon-power-plug"></span>  Registry</li>
                 <li class="nav-item">
                     <span id="registry_connection-icon" class="icon align-baseline" data-toggle="tooltip" title=""></span>
                     <span id="registry_connection-status" class="text-secondary">&nbsp;</span>

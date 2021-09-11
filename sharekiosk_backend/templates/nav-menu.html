@@ -49,7 +49,7 @@
                 aria-label="Toggle navigation">
                     <small>
                         <span class="icon icon-user text-white"></span>
-                        <span class="text-white">{{ request.user }}</span>
+                        <span class="text-white">{{ request.user.first_name }} {{ request.user.last_name }}</span>
                     </small>
             </button>
         </a>

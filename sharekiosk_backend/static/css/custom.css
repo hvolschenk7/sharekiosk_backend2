@@ -141,10 +141,26 @@ a {
     color: #664181;
 }
 
+a:hover {
+    color: #664181;
+}
+
+.nav-bordered>.nav-item>.nav-link:hover {
+    color: #664181;
+}
+
 .text-primary {
     color: #664181!important;
 }
 
+.page-link {
+    color: #664181;
+}
+
+.page-item.active .page-link {
+    background-color: #664181;
+    border: #664181;
+}
 
 #market_status {
     top: 0px;
