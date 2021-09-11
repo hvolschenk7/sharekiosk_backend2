@@ -960,7 +960,6 @@ class PositionClientTable(PositionTable):
     @classmethod
     def prep_client_table_data(cls, client_positions):
         data = []
-
         for position in client_positions:
 
             if position.broker_locked == Decimal(0.00):
@@ -984,6 +983,7 @@ class PositionClientTable(PositionTable):
                     "symbol": position.symbol,
                     "balance": position.balance,
                     "locked": locked,
+                    "encumbranced": position.encumbranced,
                     "available": available,
                 }
             )

@@ -198,8 +198,8 @@ class Account(TimeStampedModel):
             f"{format(self.balance, '.2f')}"
         )
 
-
 class Position(TimeStampedModel):
+
     account = models.ForeignKey(
         Account,
         on_delete=models.PROTECT,
@@ -281,6 +281,10 @@ class Position(TimeStampedModel):
             - self._get_recently_inactive_sells_quantity_shares()
         )
 
+    @property
+    def encumbranced(self):
+        return self._get_active_encumbranced
+
     def get_balance_at_date(self, date):
         transactions_for_period = Transaction.objects.filter(
             account_id=self.account_id,
@@ -320,6 +324,16 @@ class Position(TimeStampedModel):
 
         return unsynced_sells_quantity
 
+    def _get_active_encumbranced(self):
+
+        encumbered_positions = EncumberedPosition.objects.values("quantity").filter(account_id=self.account,security_id=self.security_id,status=True)
+        encumbered_positions = encumbered_positions.aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        return utils.round_decimal(
+            abs(encumbered_positions), decimals=2
+        )
+
+
     def _get_recently_inactive_sells_quantity_shares(self):
         """
         :return: The quantity of shares that can be released due to orders that have been cancelled since we last
@@ -358,6 +372,89 @@ class Position(TimeStampedModel):
             f"{format(self.balance, '.2f')}"
         )
 
+class EncumberedPosition(TimeStampedModel):
+
+    ENCUMBERED_STATUS_CHOICES = Choices(
+        (True, _("Active")),
+        (False, _("Inactive")),
+    )
+
+    account = models.ForeignKey(
+        Account,
+        on_delete=models.PROTECT,
+        related_name="encumbered_position",
+        help_text=_("The account that this encumbered position is for."),
+    )
+
+    security_id = models.CharField(
+        _("security ID"),
+        max_length=36,
+        help_text=_("Security ID for this asset.")
+    )
+
+    symbol = models.CharField(
+        _("symbol"),
+        max_length=150,
+        blank=True,  # Not provided for various transaction types
+        help_text=_("Asset name."),
+    )
+
+    cessionary_details = models.CharField(
+        _("cessionary details"),
+        max_length=36,
+        help_text=_("Cessionary details for this encumbered position.")
+    )
+
+    cessionary_phone = models.CharField(
+        _("cessionary phone"),
+        max_length=36,
+        help_text=_("Cessionary phone for this encumbered position.")
+    )
+
+    quantity = models.DecimalField(
+        _("total quantity"),
+        decimal_places=6,
+        max_digits=18,
+        help_text=_("Total quantity encumbered."),
+    )
+
+    date_from = models.DateTimeField(
+        _("date the encumbrance starts"),
+        help_text=_("The date that this encumbrance starts."),
+    )
+
+    date_to = models.DateTimeField(
+        _("date the encumbrance ends"),
+        help_text=_("The date that this encumbrance ends."),
+    )
+
+    status = models.BooleanField(
+        _("status"),
+        default=False,
+        choices=ENCUMBERED_STATUS_CHOICES,
+        help_text=_("Status of the encumbered position.")
+    )
+
+    created_at_time = models.DateTimeField(
+        _("created at time"),
+        help_text=_("The time the encumbered position was created by the registry."),
+    )
+
+    last_update_time = models.DateTimeField(
+        _("last update time"),
+        help_text=_("Last time the encumbered position was updated by the registry."),
+    )
+
+    def get_status_display(self) -> str:
+        return self.get_status(self.status)
+
+    @classmethod
+    def get_status(cls, _status):
+        return cls.ENCUMBERED_STATUS_CHOICES[_status]
+
+    class Meta:
+        verbose_name = _("encumbered_position")
+        verbose_name_plural = _("encumbered_positions")
 
 class Transaction(TimeStampedModel):
     # This should be moved to the newer Django choices as soon as we upgrade to Django 3

@@ -111,3 +111,10 @@ class TransactionFilterHelper(ClientFilterHelper):
                 "client_uuid", wrapper_class="d-none col-sm-12 col-md-6 col-lg-8 mb-3"
             ),
         )
+
+class EncumbranceFilter(ClientFilter):
+    def coerce_filter_value(self, name, value):
+        if name == "client_uuid" and value not in EMPTY_VALUES:
+            return value.account_id
+
+        return super().coerce_filter_value(name, value)

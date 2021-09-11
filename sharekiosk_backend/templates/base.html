@@ -1,4 +1,4 @@
-{% load static i18n compress%}<!DOCTYPE html>
+    {% load static i18n compress%}<!DOCTYPE html>
 <html lang="en">
 
 {% include "html-head.html" %}
@@ -10,19 +10,12 @@
         <div class="loader-section section"></div>
     </div>
 
-    <div class="row bg-white">
+    <div class="row bg-dark">
+        <span id="market_status" class="float-right badge badge-danger" data-toggle="tooltip" title=""></span>
         <div class="container">
             <div class="row">
                 <div class="col">
                     {% include "nav-menu.html" %}
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-6 pl-4">
-                    <span class="text-secondary">powered by ShareKiosk</span>
-                </div>
-                <div class="col-6 pr-4">
-                    <span id="market_status" class="float-right badge badge-danger" data-toggle="tooltip" title=""></span>
                 </div>
             </div>
         </div>

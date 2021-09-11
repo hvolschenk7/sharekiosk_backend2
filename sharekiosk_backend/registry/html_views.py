@@ -5,8 +5,8 @@ from django_tables2 import tables, columns, A
 from sharekiosk_backend.core.html_views import HTMLTableView
 from sharekiosk_backend.core.utils import render_value
 from sharekiosk_backend.market.models import Security
-from sharekiosk_backend.registry.filters import TransactionFilter, RegistryFilter
-from .models import Transaction, Account, Position
+from sharekiosk_backend.registry.filters import TransactionFilter, RegistryFilter, EncumbranceFilter
+from .models import Transaction, Account, Position, EncumberedPosition
 
 
 class RegistryHTMLTableView(HTMLTableView):
@@ -104,6 +104,7 @@ class PositionTable(tables.Table):
     symbol = columns.Column()
     balance = columns.Column()
     locked = columns.Column()
+    encumbranced = columns.Column()
     available = columns.Column()
     modified = columns.DateColumn(verbose_name="Last Sync", format="D, N j, Y, G:i")
 
@@ -127,6 +128,7 @@ class PositionTable(tables.Table):
                     "symbol": position.symbol,
                     "balance": getattr(position, "balance"),
                     "locked": getattr(position, "locked"),
+                    "encumbranced": position.encumbranced,
                     "available": getattr(position, "available"),
                     "modified": position.modified,
                 }
@@ -284,3 +286,70 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
 
 
 transactions_html_table_view = TransactionsHTMLTableView.as_view()
+
+class EncumbrancesTable(tables.Table):
+
+    account_id = columns.Column(
+        verbose_name="Account ID",
+        linkify=(
+            "clients:account_id_redirect",
+            {"account_id": A("account_id"), "view_name": "market_order_client_list"},
+        ),
+    )
+
+    symbol = columns.Column(verbose_name="Symbol")
+    quantity = columns.Column()
+    cessionary_phone = columns.Column(verbose_name="Cessionary Phone #")
+    date_from = columns.DateColumn(verbose_name="Date From", format="D, N j, Y")
+    date_to = columns.DateColumn(verbose_name="Date To", format="D, N j, Y")
+    status = columns.Column(verbose_name="Status")
+
+    def render_quantity(self, record, value):
+        if not isinstance(value, Decimal):
+            return value
+
+        return render_value(value, decimals=2)
+
+    class Meta:
+        attrs = {"class": "table text-nowrap"}
+        template_name = "django_tables2/bootstrap4-responsive-ajax-headings.html"
+
+class EncumbrancesHTMLTableView(RegistryHTMLTableView):
+    #TODO: How are these permissions set?
+    permission_required = "registry.view_transaction"
+
+    table_class = EncumbrancesTable
+
+    model = EncumberedPosition
+    filterset_class = EncumbranceFilter
+
+    ordering = ("-status", "-date_from")
+
+    def get_table_data(self):
+        """
+        Prepares the table data to be rendered on-screen. The registry API seems to include cash- and security-related
+        fields for EVERY record irrespective of whether the particular holdings is for cash or shares.
+
+        This method moves the field values to a generic 'available', 'locked' and 'balance' column instead to
+        increase readability.
+        :return: Table data for the SingleTableView with consolidated holdings information.
+        """
+        data = []
+        for encumbrance in self.object_list:
+            #total = transaction.amount
+            data.append(
+                {
+                    "account_id": encumbrance.account_id,
+                    "symbol": encumbrance.symbol,
+                    "quantity": encumbrance.quantity,
+                    "cessionary_phone": encumbrance.cessionary_phone,
+                    "status": encumbrance.get_status_display,
+                    "date_from": encumbrance.date_from,
+                    "date_to": encumbrance.date_to,
+                }
+            )
+
+        return data
+
+
+encumbrances_html_table_view = EncumbrancesHTMLTableView.as_view()

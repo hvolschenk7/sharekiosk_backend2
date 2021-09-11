@@ -1,9 +1,9 @@
 {% load static i18n %}
 {% if not request.user.is_authenticated or request.resolver_match.url_name == 'account_login'%}
-<nav class="d-none d-md-flex navbar navbar-expand-md navbar-light bg-white">
+<nav class="d-none d-md-flex navbar navbar-expand-md navbar-light bg-dark">
     <a class="navbar-brand" href="{% url 'home' %}">
-        <img class="d-md-none" src="{% static 'images/brand_icon.png' %}" height="40" alt="Broker Logo" />
-        <img class="d-none d-md-block" src="{% static 'images/brand_logo.png' %}" height="40" alt="Broker Logo" />
+        <img class="d-md-none" src="{% static 'images/brand_icon.png' %}" width="200" alt="Broker Logo" />
+        <img class="d-none d-md-block" src="{% static 'images/brand_logo.png' %}" width="200" alt="Broker Logo" />
     </a>
     <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
@@ -32,13 +32,13 @@
     </div>
 </nav>
 {% else %}
-<nav class="navbar navbar-light bg-white d-none d-md-flex">
+<nav class="navbar navbar-light bg-dark d-none d-md-flex">
     <a class="navbar-brand" href="{% url 'home' %}">
-        <img class="d-md-none" src="{% static 'images/brand_icon.png' %}" height="40" alt="Broker Logo" />
-        <img class="d-none d-md-block" src="{% static 'images/brand_logo.png' %}" height="40" alt="Broker Logo" />
+        <img class="d-md-none" src="{% static 'images/brand_icon.png' %}" width="200px" alt="Broker Logo" />
+        <img class="d-none d-md-block" src="{% static 'images/brand_logo.png' %}" width="200px" alt="Broker Logo" />
     </a>
     <div class="dropdown">
-        <a class="btn dropdown-toggle" href="#" role="button" id="nav-menu-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <a class="btn dropdown-toggle text-white" href="#" role="button" id="nav-menu-dropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
             <button
                 class="navbar-toggler border-0"
                 type="button"
@@ -48,8 +48,8 @@
                 aria-expanded="false"
                 aria-label="Toggle navigation">
                     <small>
-                        <span class="icon icon-user"></span>
-                        <span>{{ request.user }}</span>
+                        <span class="icon icon-user text-white"></span>
+                        <span class="text-white">{{ request.user }}</span>
                     </small>
             </button>
         </a>

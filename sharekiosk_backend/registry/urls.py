@@ -32,6 +32,7 @@ urlpatterns = [
     path("accounts/", view=views.account_list_view, name="accounts"),
     path("positions/", view=views.position_list_view, name="positions"),
     path("transactions/", view=views.transactions_list_view, name="transactions"),
+    path("encumbrances/", view=views.encumbrances_list_view, name="encumbrances"),
     path(
         "sync/<uuid:uuid>/<str:view_name>/",
         view=views.refresh_redirect_view,
@@ -52,5 +53,10 @@ urlpatterns = [
         "html/transactions/table/",
         view=html_views.transactions_html_table_view,
         name="transactions_html_table",
+    ),
+    path(
+        "html/encumbrances/table/",
+        view=html_views.encumbrances_html_table_view,
+        name="encumbrances_html_table",
     ),
 ]

@@ -94,6 +94,24 @@ class TransactionsListView(RegistryListView):
 
 transactions_list_view = TransactionsListView.as_view()
 
+class EncumbrancesListView(RegistryListView):
+    #TODO: How are these permissions defined?
+    permission_required = "registry.view_transaction"
+    template_name = "registry/encumbrances_list.html"
+
+    filterset_class = TransactionFilter
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["helper"] = TransactionFilterHelper()
+        context["table_type"] = "Encumbrances"
+        context["html_table_view_url"] = reverse("registry:encumbrances_html_table")
+
+        return context
+
+
+encumbrances_list_view = EncumbrancesListView.as_view()
+
 
 class RegistryRefreshRedirectView(RedirectView):
     @property
