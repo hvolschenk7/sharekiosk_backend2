@@ -30,7 +30,7 @@ def mass_status_request_message_factory(req_id: str = None) -> FIXMessage:
                 connection.protocol.MsgType.OrderMassStatusRequest,
             ),
             (connection.protocol.Tag.Account, "*"),
-            (connection.protocol.Tag.ExDestination, django_settings.EX_DESTINATION),
+            (connection.protocol.Tag.ExDestination, django_settings.    EX_DESTINATION),
             (connection.protocol.Tag.MassStatusReqID, req_id),
             (connection.protocol.Tag.MassStatusReqType, 7),  # All securities
         )

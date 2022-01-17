@@ -403,6 +403,7 @@ def get_encumbrances(
         params.append(*(("account", account_id) for account_id in account_ids))
 
     url = "encumbrances"
+
     if params:
         params = parse.urlencode(params)
         url += f"?{params}"
@@ -418,6 +419,9 @@ def get_encumbrances(
             raise ResultError(
                 f"Error getting encumbrances: {results['status']} - {results['message']}."
             )
+
+        print(session)
+        exit
 
         all_data.extend(results["data"])
 

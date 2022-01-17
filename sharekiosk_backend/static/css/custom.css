@@ -143,6 +143,10 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
     border-color: #664181;
 }
 
+.alert {
+    border-radius: 0;
+    border: 0px;
+}
 
 
 a {
@@ -178,7 +182,10 @@ a:hover {
     width: 100%;
     padding: 5px;
 }
-
+.statcard {
+    border-radius: 0;
+}
 .statcard-primary {
     background-color: #583670;
+    border-radius: 0;
 }
