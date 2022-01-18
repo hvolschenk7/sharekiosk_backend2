@@ -505,6 +505,14 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         help_text=_("Required. The postal address for this juristic person."),
     )
 
+    bee_compliant = models.BooleanField(
+        _("BEE Compliant"),
+        default=False,
+        help_text=_(
+            "Required. This indicates BEE compliance"
+        ),
+    )
+
     change_tracker = AuditedModelFieldTracker()
 
     @abc.abstractmethod
@@ -727,6 +735,26 @@ class Individual(JuristicPersonModel):
         max_length=2,
         help_text=_(
             "Required. The country of which this client is a naturalized citizen."
+        ),
+    )
+
+    RACE_CHOICES = Choices(
+        "Black",
+        "Coloured",
+        "Indian",
+        "White",
+        "Other",
+    )
+
+    race = models.CharField(
+        _("race"),
+        choices=RACE_CHOICES,
+        max_length=30,
+        default=None,
+        blank=True,
+        null=True,
+        help_text=(
+            "Please select your race. If it is not existent in the drop-down, select Other"
         ),
     )
 
