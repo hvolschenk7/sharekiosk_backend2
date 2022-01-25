@@ -20,6 +20,7 @@
       let urlParams = new URLSearchParams(window.location.search)
       let clientUUID = urlParams.get('client_uuid')
       let status = urlParams.getAll('status')
+      let security = urlParams.getAll('security')
 
       if (clientUUID !== null && clientUUID.length > 0) {
         // Filter contains client UUID - update selection.

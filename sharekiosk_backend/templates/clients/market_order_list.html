@@ -80,6 +80,12 @@
             }
         )
 
+        let $select_ = $('.select')
+        $select_.select2({
+                placeholder: "Security",
+            }
+        )
+
         // Initialize the user interface as soon as the page is ready.
         filteredTable.initUI('{{ html_table_view_url }}', '{{ request.user.auth_token }}', clientFilteredTable.filterClient)
 
