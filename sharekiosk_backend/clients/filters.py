@@ -126,8 +126,6 @@ class MarketOrderFilter(ClientFilter):
     class Meta:
         model = MarketOrder
         fields = ["status", "client_uuid", "security"]
-        #fields = ["client_uuid", "security"]
-
 
 class MarketOrderFilterHelper(ClientFilterHelper):
     def __init__(self, *args, **kwargs):
