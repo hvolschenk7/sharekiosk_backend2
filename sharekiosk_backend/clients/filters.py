@@ -120,12 +120,15 @@ class MarketOrderFilter(ClientFilter):
         choices=sorted(MarketOrder.STATUS_CHOICES, key=lambda tup: tup[1].lower())
     )
 
-    security = django_filters.ModelChoiceFilter(
-        queryset=Security.objects.all().values_list('name', flat=True).distinct()
+    security = django_filters.MultipleChoiceFilter(
+        choices=tuple(Security.objects.values_list('id', 'name').order_by('name'))
     )
+    #Retrieve the security objects from the Security Model and order by name
+
     class Meta:
         model = MarketOrder
         fields = ["status", "client_uuid", "security"]
+
 
 class MarketOrderFilterHelper(ClientFilterHelper):
     def __init__(self, *args, **kwargs):
@@ -146,5 +149,11 @@ class MarketOrderFilterHelper(ClientFilterHelper):
                 wrapper_class="d-none col-sm-0 col-md-6",
             ),
             InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
-            InlineField("security", wrapper_class="mb-3"),
+            InlineField(
+                "security",
+                css_class="custom-select-multiple_",
+                # d-none: hide multi-select box until after 'select2' formatting is applied.
+                # (reduces screen flicker).
+                wrapper_class="d-none col-sm-0 col-md-6",
+            ),
         )
