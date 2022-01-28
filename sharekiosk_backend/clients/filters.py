@@ -119,11 +119,10 @@ class MarketOrderFilter(ClientFilter):
     status = django_filters.MultipleChoiceFilter(
         choices=sorted(MarketOrder.STATUS_CHOICES, key=lambda tup: tup[1].lower())
     )
-
-    security = django_filters.MultipleChoiceFilter(
-        choices=tuple(Security.objects.all().values_list('id', 'name').order_by('name'))
+    security = django_filters.ModelMultipleChoiceFilter(
+        queryset=Security.objects.all()
     )
-    #Retrieve the security objects from the Security Model and order by name
+    #Retrieve the security objects from the Security Model
 
     class Meta:
         model = MarketOrder
