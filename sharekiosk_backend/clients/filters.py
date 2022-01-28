@@ -121,7 +121,7 @@ class MarketOrderFilter(ClientFilter):
     )
 
     security = django_filters.MultipleChoiceFilter(
-        choices=tuple(Security.objects.values_list('id', 'name').order_by('name'))
+        choices=tuple(Security.objects.all().values_list('id', 'name').order_by('name'))
     )
     #Retrieve the security objects from the Security Model and order by name
 
