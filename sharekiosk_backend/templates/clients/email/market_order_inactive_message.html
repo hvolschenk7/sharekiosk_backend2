@@ -10,16 +10,16 @@
                     {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_trading_url=broker.trading_url broker_email=broker.support_email broker_phone=broker.support_phone client_name=order.account.client.get_short_name side=order.get_side_display symbol=order.security.symbol description=order.security.security_desc quantity=order.quantity|floatformat|intcomma price=order.price|floatformat:"2"|intcomma status_display=order.get_status_display %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
 
                     <p>
-                        The status of the below order on your {{ broker_name }} account has changed to <span style="font-weight: 800; color: #4f81be;">{{ status_display }}</span>:
+                        The status of the below order on your {{ broker_name }} account has changed to <span style="font-weight: 800; color: #664181;">{{ status_display }}</span>:
                         <ul>
                             <li>{{ side }} {{ quantity }} {{ symbol }} ({{ description }}) @ R {{ price }}</li>
                         </ul>
                     </p>
                     <p>
-                        The order is no longer active. Please log on to our online <a href="{{ broker_trading_url }}" style="font-weight: 500; color: #4f81be; text-align: left; text-decoration: none;">trading platform</a> should you wish to place another order.
+                        The order is no longer active. Please log on to our online <a href="{{ broker_trading_url }}" style="font-weight: 500; color: #664181; text-align: left; text-decoration: none;">trading platform</a> should you wish to place another order.
                     </p>
                     <p>
-                        Please contact our service desk at <a href="mailto:{{ broker_email }}?subject=Market order query" style="color: #4f81be; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }} should you require further assistance.
+                        Please contact our service desk at <a href="mailto:{{ broker_email }}?subject=Market order query" style="color: #664181; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }} should you require further assistance.
                     </p>
                     {% endblocktrans %}{% endautoescape %}
                 </td>
