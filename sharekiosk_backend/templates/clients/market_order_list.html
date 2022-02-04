@@ -73,6 +73,11 @@
     <script>
     // Alias for $(document).ready()
     $(function () {
+        let $select_ = $('.custom-select-multiple_')
+        $select_.select2({
+                placeholder: "Security",
+            }
+        )
         // Seems like a select2 widget's placeholder can only be set via Javascript :(
         let $select = $('.custom-select-multiple')
         $select.select2({
@@ -86,11 +91,14 @@
         // Un-hide divs after 'select2' formatting is applied - reduces screen flicker.
         $('#div_id_status').removeClass('d-none')
         $('#div_id_client_uuid').removeClass('d-none')
+        $('#div_id_security').removeClass('d-none')
 
         // WORKAROUND: Search field width is initialized to 0px by default - this causes the placeholder to be
         // hidden. Not sure why!?
         let $searchfield = $select.parent().find('.select2-search__field')
         $searchfield.attr('style', 'width: 100%')
+        let $searchfield_ = $select_.parent().find('.select2-search__field')
+        $searchfield_.attr('style', 'width: 100%')
 
         // Do submit on HTML table fragment when the 'filter' button is clicked.
         $('#filter-button').on('click', function (e) {

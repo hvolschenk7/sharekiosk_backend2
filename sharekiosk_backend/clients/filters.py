@@ -9,6 +9,7 @@ from django.db import models
 from django_filters.constants import EMPTY_VALUES
 
 from sharekiosk_backend.clients.models import CashInstruction, Client, MarketOrder
+from sharekiosk_backend.market.models import Security
 
 
 class ClientFilter(django_filters.FilterSet):
@@ -118,11 +119,40 @@ class MarketOrderFilter(ClientFilter):
     status = django_filters.MultipleChoiceFilter(
         choices=sorted(MarketOrder.STATUS_CHOICES, key=lambda tup: tup[1].lower())
     )
+    security = django_filters.ModelMultipleChoiceFilter(
+        queryset=Security.objects.all()
+    )
+    #Retrieve the security objects from the Security Model
 
     class Meta:
         model = MarketOrder
-        fields = ["status", "client_uuid"]
+        fields = ["status", "client_uuid", "security"]
 
 
-class MarketOrderFilterHelper(CashInstructionFilterHelper):
-    pass
+class MarketOrderFilterHelper(ClientFilterHelper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.form_class = "form-inline"
+        self.field_template = "bootstrap4/layout/inline_field.html"
+
+        self.layout = Layout(
+            # Add hidden inputs that will be used to preserve table sort order and pagination
+            Hidden(id="sort", name="sort", value="{{ request.GET.sort }}"),
+            Hidden(id="page", name="page", value="{{ request.GET.page }}"),
+            InlineField(
+                "status",
+                css_class="custom-select-multiple",
+                # d-none: hide multi-select box until after 'select2' formatting is applied.
+                # (reduces screen flicker).
+                wrapper_class="d-none col-sm-0 col-md-6",
+            ),
+            InlineField("client_uuid", wrapper_class="d-none col-sm-12 col-md-6 mb-3"),
+            InlineField(
+                "security",
+                css_class="custom-select-multiple_",
+                # d-none: hide multi-select box until after 'select2' formatting is applied.
+                # (reduces screen flicker).
+                wrapper_class="d-none col-sm-0 col-md-6",
+            ),
+        )

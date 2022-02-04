@@ -239,7 +239,7 @@ class ContactForm(NestedModelForm):
 
 class JuristicPersonFormMixin:
     class Meta:
-        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant"]
+        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant","bee_compliant"]
 
         abstract = True
 
@@ -254,17 +254,20 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "date_of_death",
             "date_of_insolvency",
             "nationality",
+            "race",
             # JuristicPersonMixin
             "resident_status",
             "tax_number",
             "vat_number",
             "fica_compliant",
+            "bee_compliant",
         ]
 
         widgets = {
             "date_of_birth": django.forms.TextInput(attrs={"type": "date"}),
             "date_of_death": django.forms.TextInput(attrs={"type": "date"}),
             "date_of_insolvency": django.forms.TextInput(attrs={"type": "date"}),
+            "race": autocomplete.ListSelect2(),
             "identifier_type": autocomplete.ListSelect2(),
             "nationality": autocomplete.ListSelect2(),
             "resident_status": autocomplete.ListSelect2(),
@@ -302,6 +305,7 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
             "vat_number",
             "tax_year_end",
             "fica_compliant",
+            "bee_compliant",
         ]
 
         widgets = {"resident_status": autocomplete.ListSelect2()}
@@ -328,6 +332,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
             "vat_number",
             # JuristicPersonMixin
             "fica_compliant",
+            "bee_compliant",
         ]
 
         widgets = {"resident_status": autocomplete.ListSelect2()}
