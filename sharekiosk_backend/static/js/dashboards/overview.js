@@ -74,9 +74,9 @@
         let ctx = $target.find('canvas').get(0).getContext('2d')
         let datasets = data['datasets']
         for (let i = 0; i < datasets.length; i++) {
-          datasets[i].borderColor = 'rgba(255,255,255,.65)'
+          datasets[i].borderColor = 'rgba(255, 255, 255)'
           datasets[i].pointRadius = 0
-          datasets[i].backgroundColor = 'rgb(105,155,216)'
+          datasets[i].backgroundColor = 'rgb(136, 94, 166)'
         }
 
         new Chart(ctx, { // eslint-disable-line no-new
@@ -199,7 +199,7 @@
 
       ajaxCall.done(function (data) {
         let scheme = new ColorScheme()
-        scheme.from_hex('3e6ea9') // Start the scheme
+        scheme.from_hex('664181') // Start the scheme
           .scheme('analogic')
           .variation('light')
 

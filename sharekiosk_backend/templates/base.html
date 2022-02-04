@@ -1,73 +1,75 @@
-{% load static i18n compress%}<!DOCTYPE html>
+    {% load static i18n compress%}<!DOCTYPE html>
 <html lang="en">
-
 {% include "html-head.html" %}
-<body class="{% if request.resolver_match.url_name == 'account_login' %} background {% endif %} loaded">
-    <!-- Load jQuery early so that it can be used in page 'content' blocks -->
-    <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
-    <div id="loader-wrapper">
-        <div id="loader"></div>
-        <div class="loader-section section"></div>
-    </div>
-
-    <div class="row bg-white">
-        <div class="container">
-            <div class="row">
-                <div class="col">
-                    {% include "nav-menu.html" %}
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-6 pl-4">
-                    <span class="text-secondary">powered by ShareKiosk</span>
-                </div>
-                <div class="col-6 pr-4">
-                    <span id="market_status" class="float-right badge badge-danger" data-toggle="tooltip" title=""></span>
-                </div>
-            </div>
+    <body class="{% if request.resolver_match.url_name == 'account_login' %} background {% endif %} loaded">
+        <!-- Load jQuery early so that it can be used in page 'content' blocks -->
+        <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
+        <div id="loader-wrapper">
+            <div id="loader"></div>
+            <div class="loader-section section"></div>
         </div>
-    </div>
-    <div class="container">
-        <div id="messages">
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+        <div class="row bg-dark">
+            <span id="market_status" class="float-right badge badge-danger" data-toggle="tooltip" title=""></span>
+            <div class="container">
+                <div class="row">
+                    <div class="col">
+                        {% include "nav-menu.html" %}
                     </div>
-                {% endfor %}
-            {% endif %}
+                </div>
+            </div>
         </div>
-        <div class="row">
-            {% include "app-menu.html" %}
-            {% block content %}
-
-            {% endblock content %}
+        <div class="container">
+            <div id="messages">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="row">
+                {% include "app-menu.html" %}
+                {% block content %}
+                {% endblock content %}
+            </div>
         </div>
-    </div>
+        {% if not request.user.is_authenticated or request.resolver_match.url_name == 'account_login'%}
+        {% else %}
+            <div class="row bg-secondary">
+                <div class="container">
+                    <div class="row footer">
+                        <div class="col p-md-3">
+                            <p class="text-white text-right"><img src="{% static 'images/brand_logo.png' %}" width="120px" alt="Broker Logo" /></p>
+                            <p class="text-white text-right"><small>&copy; {% now "Y" %}. A-Trade Pty Ltd. All Rights Reserved.<br/>A-Trade is an authorised user of the Cape Town Stock Exchange.</small></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        {% block modal %}{% endblock modal %}
 
-    {% block modal %}{% endblock modal %}
+        <!-- Le javascript
+        ================================================== -->
+        <!-- Placed at the end of the document so the pages load faster -->
+        <!-- Your stuff: Third-party javascript libraries go here -->
+        <script src="{% static 'vendor/popper/js/popper.min.js' %}"></script>
+        <script src="{% static 'vendor/theme-dashboard/dist/toolkit.min.js' %}"></script>
+        <script src="{% static 'vendor/momentjs/moment.min.js' %}"></script>
 
-    <!-- Le javascript
-    ================================================== -->
-    <!-- Placed at the end of the document so the pages load faster -->
-    <!-- Your stuff: Third-party javascript libraries go here -->
-    <script src="{% static 'vendor/popper/js/popper.min.js' %}"></script>
-    <script src="{% static 'vendor/theme-dashboard/dist/toolkit.min.js' %}"></script>
-    <script src="{% static 'vendor/momentjs/moment.min.js' %}"></script>
+        <!-- place project specific Javascript in this file -->
+        {% compress js %}
+            <script src="{% static 'js/core/utils.js' %}"></script>
+            <script src="{% static 'js/core/messages.js' %}"></script>
+            <script src="{% static 'js/connections.js' %}"></script>
+            <script src="{% static 'js/project.js' %}"></script>
+        {% endcompress %}
 
-    <!-- place project specific Javascript in this file -->
-    {% compress js %}
-        <script src="{% static 'js/core/utils.js' %}"></script>
-        <script src="{% static 'js/core/messages.js' %}"></script>
-        <script src="{% static 'js/connections.js' %}"></script>
-        <script src="{% static 'js/project.js' %}"></script>
-    {% endcompress %}
+        {% block javascript %}
 
-    {% block javascript %}
-
-    {% endblock javascript %}
-</body>
+        {% endblock javascript %}
+    </body>
 </html>
