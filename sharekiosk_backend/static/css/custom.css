@@ -6,6 +6,9 @@
         background-size: cover;
     }
 }
+.container{
+    max-width: 950px;
+}
 
 /*
 The background of Bootstrap's custom checkbox appears to be all white, making it invisible on screen.
@@ -83,4 +86,109 @@ see: https://getbootstrap.com/docs/4.1/components/forms/#custom-forms
 
 .modal-body p {
     white-space: normal !important;  /* Re-enable line wrapping for modal popup dialogs */
+}
+
+.bg-dark {
+    background-color: #000000 !important;
+}
+
+.bar {
+    padding: 20px;
+}
+
+.nav>.nav-header {
+    color: #664181;
+}
+
+.h1, .h2, .h3, .h4, .h5, .h6, h1, h2, h3, h4, h5, h6 {
+    color: #664181;
+}
+
+.nav-pills .nav-link.active {
+    background-color: #664181;
+    border-radius: 0;
+}
+
+.bg-primary {
+    background-color: #664181 !important;
+    border: #7e5c96;
+}
+
+.nav-bordered>.nav-item>.nav-link.active, .nav-bordered>.nav-item>.nav-link.active:focus, .nav-bordered>.nav-item>.nav-link.active:hover {
+    border-bottom-color: #664181;
+}
+
+.btn-primary,.btn-primary:hover {
+    background-color: #664181;
+    border-color: #664181;
+}
+
+.card {
+    border: 0px;
+    border-radius: 0;
+    padding: 5px;
+    background: #EFEFEF;
+}
+
+.card-subtitle {
+    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.btn-outline-primary {
+    color: #664181;
+    border-color: #664181;
+}
+
+.btn-outline-primary:hover {
+    background-color: #664181;
+    border-color: #664181;
+}
+
+.alert {
+    border-radius: 0;
+    border: 0px;
+}
+
+
+a {
+    color: #664181;
+}
+
+a:hover {
+    color: #664181;
+}
+
+.nav-bordered>.nav-item>.nav-link:hover {
+    color: #664181;
+}
+
+.text-primary {
+    color: #664181!important;
+}
+
+.page-link {
+    color: #664181;
+}
+
+.page-item.active .page-link {
+    background-color: #664181;
+    border: #664181;
+}
+
+#market_status {
+    top: 0px;
+    left: 0px;
+    border-radius: 0;
+    position: relative;
+    width: 100%;
+    padding: 5px;
+}
+.statcard {
+    border-radius: 0;
+}
+.statcard-primary {
+    background-color: #583670;
+    border-radius: 0;
 }

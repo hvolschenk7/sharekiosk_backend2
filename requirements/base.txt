@@ -63,6 +63,7 @@ django-sendfile2==0.6.0  # https://github.com/moggers87/django-sendfile2
 # Django REST Framework
 djangorestframework==3.12.2  # https://github.com/encode/django-rest-framework
 apistar==0.7.2  # https://github.com/encode/apistar
+typesystem==0.2.5
 
 
 # Used to generate temporary user passwords

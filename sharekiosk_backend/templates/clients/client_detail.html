@@ -59,6 +59,14 @@
                         </p>
                     </div>
                 {% endif %}
+                 <div class="form-group">
+                    <strong> Race </strong>
+                    <p>{{ object.juristic_person.race|default_if_none:"Not defined" }}</p>
+                </div>
+                <div class="form-group">
+                    <strong>BEE</strong>
+                    <p>{% if object.juristic_person.bee_compliant %}Yes{% else %}No{% endif %}</p>
+                </div>
                 <div class="form-group">
                     <strong>Tax number</strong>
                     <p>{{ object.juristic_person.tax_number }}</p>
@@ -98,6 +106,10 @@
                 <div class="form-group">
                     <strong>VAT number</strong>
                     <p>{{ object.juristic_person.vat_number|default_if_none:"None on file" }}</p>
+                </div>
+                <div class="form-group">
+                    <strong>BEE</strong>
+                    <p>{% if object.juristic_person.bee_compliant %}Yes{% else %}No{% endif %}</p>
                 </div>
             {% endif %}
             <h5>Bank Account</h5>
