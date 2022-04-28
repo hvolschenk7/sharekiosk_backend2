@@ -757,6 +757,12 @@ class Individual(JuristicPersonModel):
             "Please select your race. If it is not existent in the drop-down, select Other"
         ),
     )
+    mandate_approved_at = models.DateTimeField(
+        _("mandate_approved_at"),
+        auto_now_add=True,
+        null=True,
+        help_text="Please sign the client mandate."
+    )
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -892,6 +898,13 @@ class Company(JuristicPersonModel):
         blank=True,
         null=True,
         help_text=_("Financial year-end for this company. Usually 28 February"),
+    )
+
+    mandate_approved_at = models.DateTimeField(
+        _("mandate_approved_at"),
+        auto_now_add=True,
+        null=True,
+        help_text="Please sign the client mandate."
     )
 
     change_tracker = AuditedModelFieldTracker()
