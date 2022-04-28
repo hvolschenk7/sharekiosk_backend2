@@ -759,7 +759,6 @@ class Individual(JuristicPersonModel):
     )
     mandate_approved_at = models.DateTimeField(
         _("mandate_approved_at"),
-        auto_now_add=True,
         null=True,
         help_text="Please sign the client mandate."
     )
@@ -902,7 +901,6 @@ class Company(JuristicPersonModel):
 
     mandate_approved_at = models.DateTimeField(
         _("mandate_approved_at"),
-        auto_now_add=True,
         null=True,
         help_text="Please sign the client mandate."
     )
