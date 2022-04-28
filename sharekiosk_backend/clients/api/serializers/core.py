@@ -391,6 +391,7 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
             "created_by",
             "modified",
             "modified_by",
+            "mandate_approved_at",
         )
 
         extra_kwargs = {
@@ -557,6 +558,7 @@ class CompanySerializerV2(JuristicPersonSerializerV2, serializers.ModelSerialize
             "registration_number",
             "name",
             "tax_year_end",
+            "mandate_approved_at",
         )
 
 
