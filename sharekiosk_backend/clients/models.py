@@ -1252,6 +1252,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ),
     )
 
+    mandate_approved_at = models.DateTimeField(
+        _("mandate_approved_at"),
+        auto_now_add=True,
+        null=True,
+        help_text="Please sign the client mandate."
+    )
+
     registry_sync_time = models.DateTimeField(editable=False, null=True)
 
     change_tracker = AuditedModelFieldTracker()
