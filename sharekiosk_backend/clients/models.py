@@ -1255,6 +1255,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     mandate_approved_at = models.DateTimeField(
         _("Mandate approved at"),
         null=True,
+        blank=True,
         help_text="Please sign the client mandate."
     )
 

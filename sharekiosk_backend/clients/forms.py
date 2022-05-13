@@ -10,6 +10,7 @@ from django.forms import (
     ModelForm,
     ModelChoiceField,
     ChoiceField,
+    DateTimeField,
     CharField,
     ClearableFileInput,
 )
@@ -349,6 +350,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
 
 class ClientForm(NestedModelForm):
     account_id = CharField(max_length=36, label="Account ID", required=False)
+    #mandate_approved_at = DateTimeField(label="Mandate Approved At", required=False)
 
     class Meta:
         model = Client
@@ -380,6 +382,9 @@ class ClientForm(NestedModelForm):
             "end": django.forms.TextInput(attrs={"type": "date"}),
             "client_group": autocomplete.ListSelect2(),
             "channel": autocomplete.ListSelect2(),
+            "mandate_approved_at": django.forms.TextInput(
+                attrs={"type": "date", "readonly": "readonly"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -390,7 +395,6 @@ class ClientForm(NestedModelForm):
         # Disable system-assigned fields
         self.fields["client_id"].disabled = True
         self.fields["account_id"].disabled = True
-        self.fields["mandate_approved_at"].disabled = True
         self.initial["account_id"] = self.instance.account_id
 
         self.fields[
