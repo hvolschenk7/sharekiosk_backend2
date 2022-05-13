@@ -402,7 +402,6 @@ class IndividualSerializerV2(JuristicPersonSerializerV2, serializers.ModelSerial
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
-
         # We use a form to save Client instances, so need to ensure that read-only fields are
         # added to the form again so that existing values are retained and not blanked out.
         try:
@@ -906,6 +905,7 @@ class ClientSerializerV2(
             "created_by",
             "modified",
             "modified_by",
+            "mandate_approved_at",
         )
 
         extra_kwargs = {
@@ -980,6 +980,7 @@ class ClientSerializerV2(
         to the user email address
         """
         ret = {**data}
+
         email_address = ret.get("email_address", None)
 
         try:

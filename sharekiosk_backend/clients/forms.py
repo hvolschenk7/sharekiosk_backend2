@@ -239,7 +239,7 @@ class ContactForm(NestedModelForm):
 
 class JuristicPersonFormMixin:
     class Meta:
-        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant","bee_compliant"]
+        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant", "bee_compliant"]
 
         abstract = True
 
@@ -270,7 +270,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "race": autocomplete.ListSelect2(),
             "identifier_type": autocomplete.ListSelect2(),
             "nationality": autocomplete.ListSelect2(),
-            "resident_status": autocomplete.ListSelect2(),
+            "resident_status": autocomplete.ListSelect2()
         }
 
         parent_model = Client
@@ -368,6 +368,7 @@ class ClientForm(NestedModelForm):
             # "juristic_person_individual",
             # "juristic_person_company",
             "terms_accepted",
+            "mandate_approved_at",
         ]
 
         abstract = True
@@ -389,6 +390,7 @@ class ClientForm(NestedModelForm):
         # Disable system-assigned fields
         self.fields["client_id"].disabled = True
         self.fields["account_id"].disabled = True
+        self.fields["mandate_approved_at"].disabled = True
         self.initial["account_id"] = self.instance.account_id
 
         self.fields[
