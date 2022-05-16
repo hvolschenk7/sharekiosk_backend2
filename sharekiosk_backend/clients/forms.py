@@ -10,6 +10,7 @@ from django.forms import (
     ModelForm,
     ModelChoiceField,
     ChoiceField,
+    DateTimeField,
     CharField,
     ClearableFileInput,
 )
@@ -239,7 +240,7 @@ class ContactForm(NestedModelForm):
 
 class JuristicPersonFormMixin:
     class Meta:
-        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant","bee_compliant"]
+        fields = ["tax_number", "vat_number", "resident_status", "fica_compliant", "bee_compliant"]
 
         abstract = True
 
@@ -270,7 +271,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             "race": autocomplete.ListSelect2(),
             "identifier_type": autocomplete.ListSelect2(),
             "nationality": autocomplete.ListSelect2(),
-            "resident_status": autocomplete.ListSelect2(),
+            "resident_status": autocomplete.ListSelect2()
         }
 
         parent_model = Client
@@ -349,6 +350,7 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
 
 class ClientForm(NestedModelForm):
     account_id = CharField(max_length=36, label="Account ID", required=False)
+    #mandate_approved_at = DateTimeField(label="Mandate Approved At", required=False)
 
     class Meta:
         model = Client
@@ -368,6 +370,7 @@ class ClientForm(NestedModelForm):
             # "juristic_person_individual",
             # "juristic_person_company",
             "terms_accepted",
+            "mandate_approved_at",
         ]
 
         abstract = True
@@ -379,6 +382,9 @@ class ClientForm(NestedModelForm):
             "end": django.forms.TextInput(attrs={"type": "date"}),
             "client_group": autocomplete.ListSelect2(),
             "channel": autocomplete.ListSelect2(),
+            "mandate_approved_at": django.forms.TextInput(
+                attrs={"type": "date", "readonly": "readonly"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
