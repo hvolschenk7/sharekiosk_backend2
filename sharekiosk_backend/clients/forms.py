@@ -383,7 +383,7 @@ class ClientForm(NestedModelForm):
             "client_group": autocomplete.ListSelect2(),
             "channel": autocomplete.ListSelect2(),
             "mandate_approved_at": django.forms.TextInput(
-                attrs={"type": "date", "readonly": "readonly"}
+                attrs={"readonly": "readonly"}
             ),
         }
 
