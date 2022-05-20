@@ -15,6 +15,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
 from django.db import models, transaction, connection as db_connection
 from django.db.models import Q
+from django.dispatch import receiver
+from django.db.models.signals import post_save
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -67,7 +69,6 @@ def get_default_client_group():
 
 
 class Bank(AuditedModel, DateFramedModel):
-
     name = models.CharField(
         _("bank name"),
         unique=True,
@@ -82,7 +83,6 @@ class Bank(AuditedModel, DateFramedModel):
 
 
 class BankAccount(AuditedModel, DateFramedModel):
-
     bank_name = models.ForeignKey(
         Bank,
         on_delete=models.PROTECT,
@@ -137,10 +137,10 @@ class BankAccount(AuditedModel, DateFramedModel):
         # and have no impact on where money is actually sent
 
         changed = (
-            self.change_tracker.has_changed("bank_name_id")
-            or self.change_tracker.has_changed("account_number")
-            or self.change_tracker.has_changed("account_holder")
-        ) and not self._state.adding
+                      self.change_tracker.has_changed("bank_name_id")
+                      or self.change_tracker.has_changed("account_number")
+                      or self.change_tracker.has_changed("account_holder")
+                  ) and not self._state.adding
 
         if changed:
             client = Client.objects.get(
@@ -230,7 +230,6 @@ class AddressModel(AuditedModel, DateFramedModel):
 
 
 class ResidentialAddress(AddressModel):
-
     line_1 = models.CharField(
         _("address line 1"),
         max_length=150,
@@ -262,7 +261,6 @@ class ResidentialAddress(AddressModel):
 
 
 class PostalAddress(AddressModel):
-
     line_1 = models.CharField(
         _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
     )
@@ -294,7 +292,6 @@ class PostalAddress(AddressModel):
 
 
 class AlternateContact(AuditedModel, DateFramedModel):
-
     name = models.CharField(
         _("name"),
         max_length=150,
@@ -362,7 +359,6 @@ class AlternateContact(AuditedModel, DateFramedModel):
 
 
 class Contact(AuditedModel, DateFramedModel):
-
     first_name = models.CharField(_("first name"), max_length=150)
 
     middle_name = models.CharField(
@@ -438,7 +434,6 @@ class Contact(AuditedModel, DateFramedModel):
 
 
 class JuristicPersonModel(AuditedModel, DateFramedModel):
-
     RESIDENT_STATUS = Choices(("R", _("Resident")), ("N", _("Non-Resident")))
     DEFAULT_NAME = "Client"
 
@@ -623,7 +618,6 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
 
 
 class IdentifierType(AuditedModel, DateFramedModel):
-
     type = models.CharField(
         _("identifier type"),
         max_length=50,
@@ -691,7 +685,6 @@ class IdentifierType(AuditedModel, DateFramedModel):
 
 
 class Individual(JuristicPersonModel):
-
     identifier = models.CharField(
         _("identifier"),
         unique=True,
@@ -873,7 +866,6 @@ class Individual(JuristicPersonModel):
 
 
 class Company(JuristicPersonModel):
-
     registration_number = models.CharField(
         _("registration number"),
         unique=True,
@@ -921,7 +913,6 @@ Company._meta.get_field("contact").help_text = _(
 
 
 class Trust(JuristicPersonModel):
-
     trust_number = models.CharField(
         _("trust number"),
         unique=True,
@@ -969,7 +960,6 @@ class Trust(JuristicPersonModel):
 Trust._meta.get_field("contact").help_text = _(
     "Required. The person that is the main contact for this trust."
 )
-
 
 JURISTIC_PERSON_INDIVIDUAL = (
     f"juristic_person_{Individual._meta.verbose_name.title().lower()}"
@@ -1067,7 +1057,6 @@ class JuristicPersonMixin:
 
 
 class ClientGroup(AuditedModel, DateFramedModel):
-
     name = models.CharField(
         _("name"),
         unique=True,
@@ -1120,7 +1109,6 @@ class ClientGroup(AuditedModel, DateFramedModel):
 
 
 class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
-
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
@@ -1826,7 +1814,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
 
 class DocumentType(AuditedModel, DateFramedModel):
-
     type = models.CharField(
         _("document type"),
         unique=True,
@@ -1921,7 +1908,6 @@ def get_fica_document_path(instance, filename):
 
 
 class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
-
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
     )
@@ -1980,6 +1966,49 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     def __str__(self):
         return f"{self.file}"
+
+
+def get_mandate_document_path():
+    """
+     Return the default path for the mandate document.
+    :return: A path of the format 'mandate/mandate.pdf'
+    """
+    return (
+        f"/mandate/mandate.pdf"
+    )
+
+
+@receiver(post_save, sender=Client)
+def create_client_mandate_approved_at_document(sender, instance, created, **kwargs):
+    """
+    A post save signal to create a mandate document when a new client is created.
+    This is for only individual and company clients only. This excludes trusts.
+    :param sender: Model.
+    :param instance: Last saved model instance.
+    :param created: Check if client instance was created.
+    :param kwargs:
+    :return: None
+    """
+    if created:
+        client_details = Client.objects.get(id=instance.id)
+        if client_details.mandate_approved_at is not None:
+            type = DocumentType.objects.get(type='Client mandate')
+            file = get_mandate_document_path()
+            status = 'V'
+            if client_details.type == 'individual':
+                client_mandate = Document(type=type, file=file, status=status,
+                                          juristic_person_individual=client_details.juristic_person_individual,
+                                          created_by=client_details.created_by,
+                                          modified_by=client_details.modified_by)
+                client_mandate.save()
+            elif client_details.type == 'company':
+                client_mandate = Document(type=type, file=file, status=status,
+                                          juristic_person_company=client_details.juristic_person_company,
+                                          created_by=client_details.created_by,
+                                          modified_by=client_details.modified_by)
+                client_mandate.save()
+            else:
+                pass
 
 
 class CashInstruction(AuditedModel):
