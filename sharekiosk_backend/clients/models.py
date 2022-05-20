@@ -1974,7 +1974,7 @@ def get_mandate_document_path():
     :return: A path of the format 'mandate/mandate.pdf'
     """
     return (
-        f"/mandate/mandate.pdf"
+        f'../../{django_settings.STATIC_URL}mandate/client-mandate-digital-signature-v1.pdf'
     )
 
 
