@@ -607,6 +607,7 @@ class TestClientSerializerV2:
         )
         serializer = ClientSerializerV2(client)
         form_data = serializer.form_data
+        form_data['client-mandate_approved_at'] = "2022-04-28 14:25:10"
 
         serializer = ClientSerializerV2(data=form_data)
         serializer.is_valid(raise_exception=False)
