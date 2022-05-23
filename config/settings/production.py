@@ -22,7 +22,7 @@ CSRF_TRUSTED_ORIGINS = [
 # EMAIL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-subject-prefix
-EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[ShareKiosk Backend]")
+EMAIL_SUBJECT_PREFIX = os.getenv("DJANGO_EMAIL_SUBJECT_PREFIX", "[A Trade]")
 
 # This setting can be used to prevent clients from receiving unintended emails from pre-production systems.
 # Valid config values are:
