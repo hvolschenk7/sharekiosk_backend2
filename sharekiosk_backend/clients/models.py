@@ -17,6 +17,7 @@ from django.db import models, transaction, connection as db_connection
 from django.db.models import Q
 from django.dispatch import receiver
 from django.db.models.signals import post_save
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -1974,7 +1975,7 @@ def get_mandate_document_path():
     :return: A path of the format 'mandate/mandate.pdf'
     """
     return (
-        f'../../{django_settings.STATIC_URL}mandate/client-mandate-digital-signature-v1.pdf'
+        f'../../{django_settings.STATIC_URL}public/mandate/client-mandate-digital-signature-v1.pdf'
     )
 
 
