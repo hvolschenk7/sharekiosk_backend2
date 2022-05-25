@@ -74,13 +74,14 @@ def check_email_verification_status(user):
     :param user: The user to check the email address for.
     :raises: Validation error if no primary email is found, or it has not been verified.
     """
-    from allauth.account import app_settings
 
+    from allauth.account import app_settings
     if (
         app_settings.EMAIL_VERIFICATION
         == app_settings.EmailVerificationMethod.MANDATORY
     ):
         email_address = EmailAddress.objects.get_primary(user)
+
 
         if email_address is None:
             raise ValidationError(

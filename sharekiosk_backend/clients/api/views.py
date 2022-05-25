@@ -130,6 +130,49 @@ class IsFICACompliantAPIViewMixin:
 
         return super().handle_exception(exc)
 
+class IsClientViewMixin:
+    """
+    A Mixin that can be used to ensure that the request orginates from a client
+    """
+
+    client = None
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.check_if_client(request, *args, **kwargs)
+
+    def check_if_client(self, request, *args, **kwargs):
+        # TODO: Cater for situation where user has more than one clients assigned.
+        try:
+            if self.client is None:
+                self.client = self.request.user.clients.first()
+        except AttributeError:
+            if self.request.user.is_anonymous:
+                # No clients available for this user - ok
+                pass
+
+        if self.client is None:
+            raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
+
+
+    def handle_exception(self, exc):
+        if isinstance(exc, NoClientForUser):
+            # No client assigned to this user
+            logger.warning(f"Permission denied: {exc}")
+
+            return JsonResultResponse(
+                False,
+                _("Could not find a Client record linked to this User."),
+                [
+                    {
+                        "code": "no_clients_assigned_to_user",
+                        "detail": self.request.user.username,
+                    }
+                ],
+            )
+
+        return super().handle_exception(exc)
+
 
 class CancelClientOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     """
@@ -170,7 +213,7 @@ class CancelClientOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
 client_orders_cancel_view_v2 = CancelClientOrderAPIViewV2.as_view()
 
 
-class CreateCashInstructionAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
+class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     """
     Version 2 of the API for submitting a new cash instruction.
     """
@@ -425,6 +468,7 @@ market_available_to_sell_view_v2 = AvailableToSellAPIViewV2.as_view()
 
 
 class FicaUploadAPIViewV2(GenericAPIView):
+
     """
     Upload a juristic person's FICA documents.
 
