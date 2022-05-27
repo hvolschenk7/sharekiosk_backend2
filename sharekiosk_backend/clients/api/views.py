@@ -213,8 +213,7 @@ class CancelClientOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
 client_orders_cancel_view_v2 = CancelClientOrderAPIViewV2.as_view()
 
 
-class CreateCashInstructionAPIViewV2(
-, GenericAPIView):
+class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     """
     Version 2 of the API for submitting a new cash instruction.
     """
