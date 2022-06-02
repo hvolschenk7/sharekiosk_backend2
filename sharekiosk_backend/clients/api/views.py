@@ -33,7 +33,6 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 
-
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
@@ -57,7 +56,6 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderListSerializerV2,
 )
 from ..models import Client, CashInstruction, MarketOrder
-
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +128,7 @@ class IsFICACompliantAPIViewMixin:
 
         return super().handle_exception(exc)
 
+
 class IsClientViewMixin:
     """
     A Mixin that can be used to ensure that the request orginates from a client
@@ -153,7 +152,6 @@ class IsClientViewMixin:
 
         if self.client is None:
             raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
-
 
     def handle_exception(self, exc):
         if isinstance(exc, NoClientForUser):
@@ -468,7 +466,6 @@ market_available_to_sell_view_v2 = AvailableToSellAPIViewV2.as_view()
 
 
 class FicaUploadAPIViewV2(GenericAPIView):
-
     """
     Upload a juristic person's FICA documents.
 
@@ -625,7 +622,6 @@ class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIVi
 
 
 class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
-
     serializer_class = ClientSerializerV2
 
 
@@ -1120,7 +1116,6 @@ client_orders_good_till_date_choices_view_v2 = (
 
 
 class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
-
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
@@ -1387,7 +1382,6 @@ statement_view_v2 = StatementAPIViewV2.as_view()
 
 
 class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
-
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
@@ -1461,3 +1455,28 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
 
 contract_note_view_v2 = ContractNoteAPIViewV2.as_view()
+
+
+class OutstandingClientDocumentView(IsClientViewMixin, APIView):
+    """
+    A view to retrieve outstanding client documentation.
+    """
+    authentication_classes = (TokenAuthentication,)
+    permission_classes = (IsAuthenticated,)
+
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        outstanding_docs = client.juristic_person.get_outstanding_document_types()
+        outstanding_docs_list = []
+        for val in outstanding_docs:
+            outstanding_docs_list.append(val.type)
+        return JsonResultResponse(
+            True,
+            f"Successfully retrieved outstanding client documents",
+            {"outstanding_docs": outstanding_docs_list},
+        )
+
+
+outstanding_client_documents_view = OutstandingClientDocumentView.as_view()

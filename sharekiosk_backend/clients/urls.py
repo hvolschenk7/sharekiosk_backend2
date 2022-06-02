@@ -95,6 +95,11 @@ urlpatterns = [
         api_views.contract_note_view_v2,
         name="contract_note_view",
     ),
+    path(
+        "api/v2/outstanding_client_documents/<uuid:uuid>/",
+        view=api_views.outstanding_client_documents_view,
+        name="outstanding_client_documents_view",
+        ),
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
