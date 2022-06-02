@@ -45,6 +45,7 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import PositionTable
 from sharekiosk_backend.registry.models import Account
+from sharekiosk_backend.registry.api.serializers.core import AccountSerializerV2
 from ..core.utils import EPOCH
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
@@ -56,6 +57,7 @@ from .models import (
     Trust,
     CashInstruction,
     MarketOrder,
+    DocumentType,
 )
 from .forms import (
     IndividualClientForm,
@@ -452,7 +454,6 @@ class ClientTable(tables.Table):
 class ClientListView(
     LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
 ):
-
     permission_required = "clients.view_client"
     ordering = "-modified"
 
@@ -571,7 +572,6 @@ client_autocomplete_view = ClientAutoCompleteView.as_view()
 
 
 class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
-
     permission_required = "clients.view_client"
 
     form_mappings = {
@@ -644,7 +644,6 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
 
 
 class ClientCreateView(ClientView, CreateView):
-
     permission_required = "clients.add_client"
     model = Client
 
@@ -669,7 +668,6 @@ client_create_view = ClientCreateView.as_view()
 
 
 class ClientUpdateView(ClientView, UpdateView):
-
     permission_required = "clients.change_client"
     model = Client
 
@@ -706,7 +704,6 @@ client_update_view = ClientUpdateView.as_view()
 
 
 class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
-
     permission_required = "clients.view_client"
 
     model = Client
@@ -732,7 +729,6 @@ client_detail_view = ClientDetailView.as_view()
 
 
 class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
-
     permission_required = "clients.view_document"
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
@@ -814,7 +810,6 @@ document_detail_view = DocumentDetailView.as_view()
 
 
 class DocumentUpdateView(DocumentView):
-
     permission_required = "clients.change_document"
 
     def __init__(self, **kwargs):
@@ -843,7 +838,24 @@ class DocumentUpdateView(DocumentView):
             if deleted > 0:
                 saved -= deleted if saved > 0 else 0
                 deleted_message = _(f" Deleted {deleted} document(s).")
-
+            # Checking if form is an individual and its identity type
+            # Creating a new account in registry if Identiy document is verified
+            identity_id = DocumentType.objects.get(type='Identity document')
+            for form in formset:
+                data = form.cleaned_data
+                if len(data.keys()) > 0:
+                    if data['type'].id == identity_id.id:
+                        if not data['DELETE']:
+                            if client.juristic_person.type == 'individual':
+                                if data['status'] == 'V':
+                                    if not Account.objects.filter(client_id=client.id).exists():
+                                        balance = 0.00
+                                        available = 0.00
+                                        locked = 0.00
+                                        localtime =timezone.localtime()
+                                        new_account = Account(client=client, balance=balance, locked=locked,
+                                                              available=available, last_update_time=localtime)
+                                        new_account.save()
             formset.save()
             messages.success(
                 request, _(f"Saved changes to {saved} document(s).{deleted_message}")
@@ -901,6 +913,21 @@ class DocumentUpdateView(DocumentView):
                 message = _(
                     f"Uploaded {document_type} '{form.cleaned_data['file'].name}'"
                 )
+
+            identity_id = DocumentType.objects.get(type='Identity document')
+            data = form.cleaned_data
+            if len(data.keys()) > 0:
+                if data['type'].id == identity_id.id:
+                    if client.juristic_person.type == 'individual':
+                        if data['status'] == 'V':
+                            if not Account.objects.filter(client_id=client.id).exists():
+                                balance = 0.00
+                                available = 0.00
+                                locked = 0.00
+                                localtime =timezone.localtime()
+                                new_account = Account(client=client, balance=balance, locked=locked,
+                                                      available=available, last_update_time=localtime)
+                                new_account.save()
 
             form.save()
 
@@ -1095,7 +1122,6 @@ market_order_create_view = MarketOrderCreateView.as_view()
 class MarketOrderDetailView(
     LoginRequiredMixin, PermissionRequiredMixin, BackNavigationMixin, DetailView
 ):
-
     permission_required = "clients.view_marketorder"
     template_name = "clients/market_order_detail.html"
 
@@ -1247,7 +1273,6 @@ class MarketOrderClientListView(
         return queryset
 
     def get_tables_data(self):
-
         self.tables_data = [
             PositionClientTable.prep_client_table_data(
                 self.get_client_position_queryset()
@@ -1269,7 +1294,6 @@ market_order_client_list_view = MarketOrderClientListView.as_view()
 
 
 class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
-
     permission_required = "comments.view_workflowcomment"
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
@@ -1278,7 +1302,6 @@ class WorkflowView(LoginRequiredMixin, PermissionRequiredMixin, View):
         abstract = True
 
     def get(self, request, uuid, **kwargs):
-
         client = get_object_or_404(Client, uuid=uuid)
 
         return render(
@@ -1314,7 +1337,6 @@ class FicaTable(tables.Table):
 class FicaListView(
     LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
 ):
-
     permission_required = "clients.view_client"
 
     search_fields = [
