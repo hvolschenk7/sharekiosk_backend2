@@ -100,6 +100,11 @@ urlpatterns = [
         view=api_views.outstanding_client_documents_view_v2,
         name="outstanding_client_documents_view",
         ),
+    path(
+        "api/v2/client/upload_documents/<uuid:uuid>/",
+        view=api_views.fica_document_upload_view_v2,
+        name="fica_document_upload_view_api_v2",
+    ),
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),

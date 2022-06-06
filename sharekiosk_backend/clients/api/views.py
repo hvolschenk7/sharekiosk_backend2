@@ -33,6 +33,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 
+
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
@@ -54,8 +55,10 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderListInputSerializerV2,
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
+    ClientDocumentSerializerV2,
 )
-from ..models import Client, CashInstruction, MarketOrder
+from ..models import Client, CashInstruction, MarketOrder, Document
+
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +131,6 @@ class IsFICACompliantAPIViewMixin:
 
         return super().handle_exception(exc)
 
-
 class IsClientViewMixin:
     """
     A Mixin that can be used to ensure that the request orginates from a client
@@ -152,6 +154,7 @@ class IsClientViewMixin:
 
         if self.client is None:
             raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
+
 
     def handle_exception(self, exc):
         if isinstance(exc, NoClientForUser):
@@ -1480,3 +1483,46 @@ class OutstandingClientDocumentAPIViewV2(IsClientViewMixin, APIView):
 
 
 outstanding_client_documents_view_v2 = OutstandingClientDocumentAPIViewV2.as_view()
+
+
+class FicaDocumentUploadAPIViewV2(GenericAPIView):
+    """
+    A view to enable a client to update their FICA Documents
+    """
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+
+    serializer_class = ClientDocumentSerializerV2
+
+    def post(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        request.data['status'] = 'N'
+        if client.juristic_person_individual:
+            request.data['juristic_person_individual'] = client.juristic_person_individual.identifier
+        elif client.juristic_person_trust:
+            request.data['juristic_person_trust'] = client.juristic_person_trust.registration_number
+        elif client.juristic_person_company:
+            request.data['juristic_person_company'] = client.juristic_person_company.trust_number
+        else:
+            pass
+        try:
+            self.serializer = self.get_serializer(data=request.data)
+            self.serializer.is_valid(raise_exception=True)
+
+            self.serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("New document uploaded successfully!"),
+                [self.serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not upload document."),
+                serializers.get_error_details(e.detail),
+            )
+
+fica_document_upload_view_v2 = FicaDocumentUploadAPIViewV2.as_view()
+
