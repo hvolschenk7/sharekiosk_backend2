@@ -37,7 +37,7 @@ class SecurityListAPIViewV2(ListAPIView):
 
     queryset = Security.objects.all().exclude(
         trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
-    )
+    ).exclude(tradable=False)
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset()).order_by("security_desc")

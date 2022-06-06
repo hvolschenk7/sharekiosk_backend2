@@ -212,6 +212,12 @@ class Security(FIXMessageMixin, TimeStampedModel):
         help_text=_("This Flag shows if security is in Closed Period."),
     )
 
+    tradable = models.BooleanField(
+        _("Tradable"),
+        default=True,
+        help_text=_("Required. The security's tradable status specifically for A-Trade clients")
+    )
+
     class Meta:
         verbose_name_plural = _("securities")
 
