@@ -97,7 +97,7 @@ urlpatterns = [
     ),
     path(
         "api/v2/outstanding_client_documents/<uuid:uuid>/",
-        view=api_views.outstanding_client_documents_view,
+        view=api_views.outstanding_client_documents_view_v2,
         name="outstanding_client_documents_view",
         ),
     # Views

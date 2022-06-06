@@ -1479,4 +1479,4 @@ class OutstandingClientDocumentViewV2(IsClientViewMixin, APIView):
         )
 
 
-outstanding_client_documents_view = OutstandingClientDocumentViewV2.as_view()
+outstanding_client_documents_view_v2 = OutstandingClientDocumentViewV2.as_view()
