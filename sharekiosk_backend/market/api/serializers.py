@@ -10,7 +10,7 @@ from sharekiosk_backend.market import models
 class SecuritySerializerV2(serializers.ModelSerializer):
     class Meta:
         model = models.Security
-        fields = ("id", "symbol", "security_desc")
+        fields = ("id", "symbol", "security_desc", "tradable")
 
 
 class TimestampField(serializers.Field):
