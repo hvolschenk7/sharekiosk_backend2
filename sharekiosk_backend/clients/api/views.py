@@ -1457,7 +1457,7 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 contract_note_view_v2 = ContractNoteAPIViewV2.as_view()
 
 
-class OutstandingClientDocumentViewV2(IsClientViewMixin, APIView):
+class OutstandingClientDocumentAPIViewV2(IsClientViewMixin, APIView):
     """
     A view to retrieve outstanding client documentation.
     """
@@ -1479,4 +1479,4 @@ class OutstandingClientDocumentViewV2(IsClientViewMixin, APIView):
         )
 
 
-outstanding_client_documents_view_v2 = OutstandingClientDocumentViewV2.as_view()
+outstanding_client_documents_view_v2 = OutstandingClientDocumentAPIViewV2.as_view()
