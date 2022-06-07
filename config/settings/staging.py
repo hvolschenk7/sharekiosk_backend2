@@ -15,7 +15,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "test.backend.atrade.co.za").split(
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "atrade-stage-pub.atrade.vtnx.net").split(
         ","
     )
 ]
@@ -47,7 +47,7 @@ SECURE_CONTENT_TYPE_NOSNIFF = bool(
 )
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#csrf-trusted-origins
-CSRF_TRUSTED_ORIGINS = ["localhost", "0.0.0.0", "127.0.0.1", "*.backend.atrade.co.za"]
+CSRF_TRUSTED_ORIGINS = ["localhost", "0.0.0.0", "127.0.0.1", "*.backend.atrade.co.za", "*.atrade.vtnx.net"]
 
 # STATIC
 # ------------------------------------------------------------------------------
@@ -157,4 +157,4 @@ LOGGING["loggers"]["sentry_sdk"] = {"level": "ERROR"}
 # ------------------------------------------------------------------------------
 
 # TODO: revert to official URL after go-live (without 'new' prefix).
-STATIC_URL_PREFIX = "https://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = "https://atrade-stage-pub.atrade.vtnx.net"  # Used to generate static URLs for images in system-generated HTML emails
