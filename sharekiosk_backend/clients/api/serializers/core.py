@@ -1209,7 +1209,7 @@ class ClientDocumentSerializerV2(serializers.ModelSerializer):
     Serializer for FICA documents for the client document upload API.
 
     """
-    id = serializers.IntegerField(read_only=True)
+    type_id = serializers.IntegerField(read_only=True)
     type = serializers.SlugRelatedField(
         queryset=DocumentType.objects, slug_field="type"
     )
@@ -1231,6 +1231,7 @@ class ClientDocumentSerializerV2(serializers.ModelSerializer):
         model = Document
         fields = (
             "id",
+            "type_id",
             "type",
             "file",
             "status",
@@ -1242,6 +1243,7 @@ class ClientDocumentSerializerV2(serializers.ModelSerializer):
             "modified",
             "modified_by",
         )
+        lookup_field = "type_id"
 
         extra_kwargs = {
             "created": {"read_only": True},
