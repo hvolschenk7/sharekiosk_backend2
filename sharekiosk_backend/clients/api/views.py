@@ -1504,9 +1504,12 @@ class FicaDocumentAPIViewV2(ModelViewSet):
         if type_id is None:
             client = get_object_or_404(Client, uuid=uuid)
             uploaded_docs, uploaded_docs_status = client.juristic_person.get_uploaded_documents()
-            uploaded_docs_list = {}
+            uploaded_docs_list = []
             for doc, status in zip(uploaded_docs, uploaded_docs_status):
-                uploaded_docs_list[doc.type] = status[0]
+                doc_dict = {}
+                doc_dict["name"] = doc.type
+                doc_dict["status"] = status[0]
+                uploaded_docs_list.append(doc_dict)
             return JsonResultResponse(
                 True,
                 f"Successfully retrieved uploaded client documents",
