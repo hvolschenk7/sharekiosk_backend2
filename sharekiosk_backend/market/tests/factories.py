@@ -27,6 +27,7 @@ class SecurityFactory(DjangoModelFactory):
     min_trade_vol = 1
     channel = "South African Equities"
     reference_price = Faker("pyint")
+    tradable=True
 
     class Meta:
         model = Security
