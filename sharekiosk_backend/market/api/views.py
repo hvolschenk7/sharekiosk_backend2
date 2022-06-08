@@ -35,9 +35,9 @@ class SecurityListAPIViewV2(ListAPIView):
     model = Security
     serializer_class = SecuritySerializerV2
 
-    queryset = Security.objects.all().exclude(
+    queryset = Security.objects.filter(tradable=True).exclude(
         trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
-    ).exclude(tradable=False)
+    )
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset()).order_by("security_desc")
