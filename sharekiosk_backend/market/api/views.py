@@ -35,7 +35,7 @@ class SecurityListAPIViewV2(ListAPIView):
     model = Security
     serializer_class = SecuritySerializerV2
 
-    queryset = Security.objects.all().exclude(
+    queryset = Security.objects.filter(tradable=True).exclude(
         trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
     )
 
