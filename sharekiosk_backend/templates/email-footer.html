@@ -1,5 +1,6 @@
 {% load i18n %}
 {% load core_extras %}
+{% load static %}
         </td>
     </tr>
     <tr><td>&nbsp;</td></tr>  <!--- Blank row for spacing -->
@@ -17,6 +18,17 @@
     <tr>
         <td>
             <span style="font-weight: 500; font-style: italic; color: #adb5bd">{% blocktrans %}Do not reply to this email as it is sent from an automated, unmonitored address.{% endblocktrans %}</span>
+        </td>
+    </tr>
+    <tr>
+    <td>
+        <p> <br>
+        </p>
+    </td>
+    </tr>
+    <tr>
+        <td>
+            <img src="{% static_url_prefix %}{% static 'images/email_sig.jpg' %}" alt="{{ broker.name }}" border="0" style="border: none; display: block;"/>
         </td>
     </tr>
 </table>
