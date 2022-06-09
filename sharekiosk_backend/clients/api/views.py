@@ -1535,9 +1535,9 @@ class FicaDocumentAPIViewV2(ModelViewSet):
         if client.juristic_person_individual:
             request.data['juristic_person_individual'] = client.juristic_person_individual.identifier
         elif client.juristic_person_trust:
-            request.data['juristic_person_trust'] = client.juristic_person_trust.registration_number
+            request.data['juristic_person_trust'] = client.juristic_person_trust.trust_number
         elif client.juristic_person_company:
-            request.data['juristic_person_company'] = client.juristic_person_company.trust_number
+            request.data['juristic_person_company'] = client.juristic_person_company.registration_number
         else:
             pass
         try:
