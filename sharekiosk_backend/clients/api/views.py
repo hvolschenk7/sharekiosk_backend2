@@ -32,6 +32,7 @@ from rest_framework.generics import (
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
+from rest_framework.viewsets import ModelViewSet
 
 
 from sharekiosk_backend.core import utils
@@ -55,8 +56,9 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderListInputSerializerV2,
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
+    ClientDocumentSerializerV2,
 )
-from ..models import Client, CashInstruction, MarketOrder
+from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
 
 
 logger = logging.getLogger(__name__)
@@ -468,7 +470,6 @@ market_available_to_sell_view_v2 = AvailableToSellAPIViewV2.as_view()
 
 
 class FicaUploadAPIViewV2(GenericAPIView):
-
     """
     Upload a juristic person's FICA documents.
 
@@ -625,7 +626,6 @@ class RetrieveUpdateUserClientAPIViewBase(RetrieveUpdateAPIView, UserClientAPIVi
 
 
 class RetrieveUpdateUserClientAPIViewV2(RetrieveUpdateUserClientAPIViewBase):
-
     serializer_class = ClientSerializerV2
 
 
@@ -1120,7 +1120,6 @@ client_orders_good_till_date_choices_view_v2 = (
 
 
 class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
-
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
@@ -1387,7 +1386,6 @@ statement_view_v2 = StatementAPIViewV2.as_view()
 
 
 class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
-
     authentication_classes = (TokenAuthentication,)
 
     permission_classes = (IsAuthenticated,)
@@ -1461,3 +1459,104 @@ class ContractNoteAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
 
 contract_note_view_v2 = ContractNoteAPIViewV2.as_view()
+
+
+class OutstandingClientDocumentAPIViewV2(IsClientViewMixin, APIView):
+    """
+    A view to retrieve outstanding client documentation.
+    """
+    authentication_classes = (TokenAuthentication,)
+    permission_classes = (IsAuthenticated,)
+
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        outstanding_docs = client.juristic_person.get_outstanding_document_types()
+        outstanding_docs_list = []
+        for val in outstanding_docs:
+            outstanding_docs_list.append(val.type)
+        return JsonResultResponse(
+            True,
+            f"Successfully retrieved outstanding client documents",
+            {"outstanding_docs": outstanding_docs_list},
+        )
+
+
+outstanding_client_documents_view_v2 = OutstandingClientDocumentAPIViewV2.as_view()
+
+
+class FicaDocumentAPIViewV2(ModelViewSet):
+    """
+    A view to enable a client to update their FICA Documents
+    """
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+
+    lookup_field = 'type_id'
+
+    queryset = Document.objects.all()
+
+    serializer_class = ClientDocumentSerializerV2
+
+    def list(self, request, uuid, type_id=None, *args, **kwargs):
+        if type_id is None:
+            client = get_object_or_404(Client, uuid=uuid)
+            uploaded_docs, uploaded_docs_status = client.juristic_person.get_uploaded_documents()
+            uploaded_docs_list = []
+            for doc, status in zip(uploaded_docs, uploaded_docs_status):
+                doc_dict = {}
+                doc_dict["name"] = doc.type
+                doc_dict["status"] = status[0]
+                uploaded_docs_list.append(doc_dict)
+            return JsonResultResponse(
+                True,
+                f"Successfully retrieved uploaded client documents",
+                {"uploaded_docs": uploaded_docs_list},
+            )
+        else:
+            client = get_object_or_404(Client, uuid=uuid)
+            uploaded_docs, uploaded_docs_status = client.juristic_person.get_uploaded_documents()
+            type = DocumentType.objects.get(id=type_id)
+            uploaded_docs_list = {}
+            for doc, status in zip(uploaded_docs, uploaded_docs_status):
+                if doc.type == type.type:
+                    uploaded_docs_list[doc.type] = status[0]
+            return JsonResultResponse(
+                True,
+                f"Successfully retrieved uploaded client document",
+                {"uploaded_docs": uploaded_docs_list},
+            )
+
+    def post(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        request.data['status'] = 'N'
+        if client.juristic_person_individual:
+            request.data['juristic_person_individual'] = client.juristic_person_individual.identifier
+        elif client.juristic_person_trust:
+            request.data['juristic_person_trust'] = client.juristic_person_trust.trust_number
+        elif client.juristic_person_company:
+            request.data['juristic_person_company'] = client.juristic_person_company.registration_number
+        else:
+            pass
+        try:
+            self.serializer = self.get_serializer(data=request.data)
+            self.serializer.is_valid(raise_exception=True)
+
+            self.serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("New document uploaded successfully!"),
+                [self.serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not upload document."),
+                serializers.get_error_details(e.detail),
+            )
+
+
+fica_document_view_v2 = FicaDocumentAPIViewV2.as_view({'get': 'list'})

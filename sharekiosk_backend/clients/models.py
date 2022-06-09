@@ -547,6 +547,17 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
             if doc_type not in current_doc_types and doc_type.required
         ]
 
+    def get_uploaded_documents(self):
+        current_doc_types = [
+            doc.type
+            for doc in self.documents.all()
+        ]
+        current_doc_status = [
+            doc.status
+            for doc in self.documents.all()
+        ]
+        return current_doc_types, current_doc_status
+
     @property
     def fica_changed(self):
         return self.Meta._fica_changed

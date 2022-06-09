@@ -1202,3 +1202,50 @@ class DocumentSerializerV2(DataProcessingSerializerMixin, serializers.ModelSeria
         self._set_juristic_person_type(instance)
 
         return super().to_representation(instance)
+
+
+class ClientDocumentSerializerV2(serializers.ModelSerializer):
+    """
+    Serializer for FICA documents for the client document upload API.
+
+    """
+    type_id = serializers.IntegerField(read_only=True)
+    type = serializers.SlugRelatedField(
+        queryset=DocumentType.objects, slug_field="type"
+    )
+
+    juristic_person_individual = serializers.SlugRelatedField(
+        required=False, queryset=Individual.objects, slug_field="identifier"
+    )
+    juristic_person_company = serializers.SlugRelatedField(
+        required=False, queryset=Company.objects, slug_field="registration_number"
+    )
+    juristic_person_trust = serializers.SlugRelatedField(
+        required=False, queryset=Trust.objects, slug_field="trust_number"
+    )
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+
+    class Meta:
+        model = Document
+        fields = (
+            "id",
+            "type_id",
+            "type",
+            "file",
+            "status",
+            JURISTIC_PERSON_INDIVIDUAL,
+            JURISTIC_PERSON_COMPANY,
+            JURISTIC_PERSON_TRUST,
+            "created",
+            "created_by",
+            "modified",
+            "modified_by",
+        )
+        lookup_field = "type_id"
+
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }

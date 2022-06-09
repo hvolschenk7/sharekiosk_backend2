@@ -95,6 +95,22 @@ urlpatterns = [
         api_views.contract_note_view_v2,
         name="contract_note_view",
     ),
+    path(
+        "api/v2/outstanding_client_documents/<uuid:uuid>/",
+        view=api_views.outstanding_client_documents_view_v2,
+        name="outstanding_client_documents_view",
+        ),
+    path(
+        "api/v2/documents/<uuid:uuid>/<int:type_id>/",
+        view=api_views.fica_document_view_v2,
+        name="fica_document_view_api_v2",
+    ),
+    path(
+        "api/v2/documents/<uuid:uuid>/",
+        view=api_views.fica_document_view_v2,
+        name="fica_document_upload_view_api_v2",
+    ),
+
     # Views
     path("", view=views.client_list_view, name="list"),
     path("<uuid:uuid>/", views.client_detail_view, name="detail"),
