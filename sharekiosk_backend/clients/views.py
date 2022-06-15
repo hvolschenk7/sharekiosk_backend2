@@ -871,7 +871,23 @@ class DocumentUpdateView(DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return JsonResultResponse(False, _("Error saving changes"), formset_errors)
+        #Remove error when clicking on save changes that file not not found.
+        if client.juristic_person_individual:
+            doc = Document.objects.filter(juristic_person_individual_id=client.juristic_person_individual)
+        elif client.juristic_person_trust:
+            doc = Document.objects.filter(juristic_person_trust_id=client.juristic_person_trust)
+        elif client.juristic_person_company:
+            doc = Document.objects.filter(juristic_person_company_id=client.juristic_person_company)
+        else:
+            pass
+        if doc.count() > 0:
+            if len(request.FILES) == 0:
+                formset_errors = {}
+                return HttpResponseRedirect(
+                    reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
+                )
+
+        return JsonResultResponse(False, _("Error saving update changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
