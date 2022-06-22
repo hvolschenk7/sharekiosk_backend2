@@ -159,7 +159,7 @@
                     <a class="nav-link text-secondary" href="#">Eligibility</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-secondary" href="#">Encumbrances</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'encumbrances' %} active {% endif %}" href="{% url 'encumbrances:list' %}">Encumbrances</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Book Overs</a>

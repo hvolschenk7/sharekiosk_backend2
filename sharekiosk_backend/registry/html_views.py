@@ -104,6 +104,7 @@ class PositionTable(tables.Table):
     symbol = columns.Column()
     balance = columns.Column()
     locked = columns.Column()
+    encumbered = columns.Column()
     available = columns.Column()
     modified = columns.DateColumn(verbose_name="Last Sync", format="D, N j, Y, G:i")
 
@@ -141,6 +142,12 @@ class PositionTable(tables.Table):
         return render_value(value, decimals=0)
 
     def render_locked(self, record, value):
+        if not isinstance(value, Decimal):
+            return value
+
+        return render_value(value, decimals=0)
+
+    def render_encumbered(self, record, value):
         if not isinstance(value, Decimal):
             return value
 

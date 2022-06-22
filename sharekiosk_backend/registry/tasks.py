@@ -17,6 +17,9 @@ from dramatiq.results import ResultError
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
+from sharekiosk_backend.encumbrances.models import Encumbrance
+from sharekiosk_backend.encumbrances.utils import map_response_to_dict
+from sharekiosk_backend.encumbrances.api.serializers.serializers import EncumbranceSerializer
 from .api.client import RegistryClient
 from ..clients.models import Client, CashInstruction
 from ..core.models import ConnectionStatus
@@ -187,8 +190,8 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                             client.juristic_person.get_full_name(),
                         )
                         for client in Client.objects.filter(
-                            client_id__in=missing_client_ids
-                        )
+                        client_id__in=missing_client_ids
+                    )
                     )
 
                     logger.error(
@@ -352,8 +355,8 @@ def get_positions(
                             client.juristic_person.get_full_name(),
                         )
                         for client in Client.objects.filter(
-                            client_id__in=missing_client_ids
-                        )
+                        client_id__in=missing_client_ids
+                    )
                     )
 
                     logger.warning(
@@ -375,6 +378,129 @@ def get_positions(
                 f"Broker {broker_id} does not exist! Skipping update of position information..."
             )
             continue
+
+    return total_synced_count
+
+
+# Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 10 minutes
+@dramatiq.actor(retry_when=_is_online, max_backoff=1_800_000, time_limit=600_000)
+def get_encumbrances(
+    *, broker_ids: List[str] = None, account_ids: List[str] = None
+) -> int:
+    """
+    Get Encumbrances information from the 4AX registry.
+
+    This function will create or update the relevant Encumbrance database entries.
+
+    :param broker_ids: The registry-assigned broker ID(s) to retrieve Encumbrance information for.
+    :param account_ids: The Account ID(s) to retrieve information for.
+    :return: The number of Clients for which Encumbrance records were retrieved / processed.
+    """
+    broker_ids = broker_ids or []
+    account_ids = account_ids or []
+    params = []
+
+    if broker_ids:
+        params.append(*(("firm_id", broker_id) for broker_id in broker_ids))
+    if account_ids:
+        params.append(*(("account", account_id) for account_id in account_ids))
+
+    url = "encumbrances"
+    if params:
+        params = parse.urlencode(params)
+        url += f"?{params}"
+
+    with requests.Session() as session:
+        api_client = RegistryClient(session=session)
+        all_data = []
+
+        logger.info(f"Getting encumbrances: {url}")
+        results = api_client.request("GET", url)
+
+        if results["success"] is not True:
+            raise ResultError(
+                f"Error getting encumbrances: {results['status']} - {results['message']}."
+            )
+
+        all_data.extend(results["data"])
+
+    unique_accounts = {entry['items'][0]['account'] for entry in all_data}
+    logger.info(
+        f"Received {len(all_data)} Encumbrance records for {len(unique_accounts)} Accounts. Updating database..."
+    )
+
+    total_synced_count = 0
+
+    account_ids = Encumbrance.objects.all().distinct()
+    registry_ids = set(Encumbrance.objects.all().values_list("registry_id", flat=True).distinct())
+    expected_client_ids = []
+
+    if account_ids:
+        for account_id in account_ids:
+            expected_client_ids.append(account_id.getClientID())
+    else:
+        expected_client_ids = set(
+            Client.objects.values_list("client_id", flat=True)
+            .fica_compliant()
+            .exclude(registry_sync_active=False)
+        )
+
+    synced_account_ids = set()
+    synced_registry_ids = set()
+    unknown_encumbrance_records = set()  # (client_id, account_id) tuple
+
+    for entry in all_data:
+        entry = map_response_to_dict(entry)
+        try:
+            serializer = EncumbranceSerializer(data=entry)
+            try:
+                serializer.instance = Encumbrance.objects.get(
+                    registry_id=entry["registry_id"]
+                )
+            except Encumbrance.DoesNotExist:
+                # Instance does not exists - will result in a 'create' when we call save() later on.
+                pass
+
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+            synced_account_ids.add(entry["account"])
+            synced_registry_ids.add(entry["registry_id"])
+
+        except DRFValidationError as e:
+            if "object does not exist" in e.detail.get("account", [""])[0]:
+                # Error looking up the account id
+                unknown_encumbrance_records.add(
+                    (entry["registry_id"], entry["account"])
+                )
+            else:
+                logger.error(
+                    f"Error trying to save Encumbrance for Account '{entry['account']}'",
+                    extra={"encumbrance_record": entry},
+                )
+            continue
+
+    if unknown_encumbrance_records:
+        logger.error(
+            f"The Registry provided Encumbrance information for {len(unknown_encumbrance_records)} "
+            f"unknown Client ID / Account ID!",
+            extra={"unknown_encumbrance_records": unknown_encumbrance_records},
+        )
+
+    missing_registry_ids = registry_ids - synced_registry_ids
+
+    logger.warning(
+        f"The Registry did not provide Encumbrance information for "
+        f"{len(missing_registry_ids)} Registry ID(s)!",
+        extra={"missing_registry_ids": missing_registry_ids},
+    )
+
+    broker_synced_count = len(synced_registry_ids)
+    if broker_synced_count:
+        logger.info(
+            f"Successfully updated Encumbrance information for {broker_synced_count} Account record(s)"
+        )
+    total_synced_count += broker_synced_count
 
     return total_synced_count
 
@@ -790,7 +916,6 @@ def _validate_registry_links(client: Client):
 def _get_pending_client_id(
     broker_registry_id: str, account_id: int
 ) -> Union[str, None]:
-
     broker_accounts = _get_accounts_by_broker(
         broker_ids=[broker_registry_id], account_ids=[str(account_id)]
     )[broker_registry_id]
