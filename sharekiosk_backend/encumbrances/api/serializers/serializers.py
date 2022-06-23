@@ -12,6 +12,7 @@ class EncumbranceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Encumbrance
         fields = (
+            "id",
             "account",
             "security_id",
             "registry_id",
@@ -28,6 +29,7 @@ class EncumbranceSerializer(serializers.ModelSerializer):
             "updated_ts",
         )
         extra_kwargs = {
+            "id": {"read_only": True},
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }

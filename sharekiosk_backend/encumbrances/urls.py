@@ -9,6 +9,9 @@ urlpatterns = [
     path("api/v2/encumbrance/",
          view=views.encumbrance_view,
          name="encumbrance_create"),
+    path("api/v2/encumbrance/<int:pk>/",
+         view=views.encumbrance_view_get,
+         name="encumbrance_update"),
 
     # Views
     path("", view=views.encumbrance_list_view, name="list"),

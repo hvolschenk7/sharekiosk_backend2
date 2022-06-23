@@ -5,9 +5,14 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from extra_views import SearchableListMixin
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.response import Response
+from rest_framework import status
 
 from .api.serializers.serializers import EncumbranceSerializer, EncumbranceReadSerializer
 from .models import Encumbrance
+
+from sharekiosk_backend.clients.filters import ClientFilter, ClientFilterHelper
+
 
 # Create your views here.
 class EncumbranceViewset(viewsets.ModelViewSet):
@@ -19,17 +24,46 @@ class EncumbranceViewset(viewsets.ModelViewSet):
 
     permission_classes = (AllowAny,)
 
+    lookup_field = "pk"
 
-encumbrance_view = EncumbranceViewset.as_view({'get': 'list', 'post': 'create'})
+    def destroy(self, request, pk=None, *args, **kwargs):
+        """
+        Overrides the destroy function and changes the quantity value for
+        the encumbrance to zero (0)
+        :param request: request object
+        :param pk: primary key field
+        :param args:
+        :param kwargs:
+        :return: Updated encumbrance object with updated quantity.
+        """
+
+        instance = self.get_object()
+        data = {
+            "quantity": 0,
+        }
+        serializer = self.serializer_class(instance=instance,
+                                           data=data,
+                                           partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(data=serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            return Response(data=serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+encumbrance_view = EncumbranceViewset.as_view({'get': 'list',
+                                               'post': 'create',
+                                               })
+encumbrance_view_get = EncumbranceViewset.as_view({'get': 'retrieve',
+                                                   'put': 'update',
+                                                   'patch': 'partial_update',
+                                                   'delete': 'destroy'})
 
 
 class EncumbranceTable(tables.Table):
-    client_id = columns.Column(accessor='getClientID')
-
     class Meta:
         model = Encumbrance
         fields = (
-            "client_id",
             "account__id",
             "security_id",
             "registry_id",
@@ -44,7 +78,10 @@ class EncumbranceTable(tables.Table):
     account__id = columns.Column(
         verbose_name="Account",
         order_by=("accounts",),
-        # linkify=("clients:cash_instruction_client_list", [A("uuid")]),
+        linkify=(
+            "clients:account_id_redirect",
+            {"account_id": A("account_id"), "view_name": "market_order_client_list"},
+        ),
     )
 
     security_id = columns.Column(

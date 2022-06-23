@@ -1,5 +1,10 @@
 from django.db import models
 
+from django.core.exceptions import ObjectDoesNotExist
+
+from django.dispatch import receiver
+from django.db.models.base import ObjectDoesNotExist
+from django.db.models.signals import post_save, pre_save
 from django.utils.translation import ugettext_lazy as _
 from django.utils import timezone
 
@@ -8,6 +13,8 @@ from model_utils.models import TimeStampedModel
 from ..registry.models import Account
 
 from sharekiosk_backend.core.validators import isdigit
+from sharekiosk_backend.market.models import Security
+
 
 # Create your models here.
 
@@ -109,3 +116,14 @@ class Encumbrance(TimeStampedModel):
         )
 
         return encumbrance_quantity
+
+
+@receiver(pre_save, sender=Encumbrance)
+def update_symbol(sender, instance, **kwargs):
+    if instance.id is None:
+        try:
+            symbol = Security.objects.get(id=instance.security_id)
+        except ObjectDoesNotExist:
+            symbol = None
+        if symbol is not None:
+            instance.symbol = symbol.name
