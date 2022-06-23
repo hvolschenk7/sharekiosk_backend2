@@ -128,7 +128,8 @@ class PositionTable(tables.Table):
                     "symbol": position.symbol,
                     "balance": getattr(position, "balance"),
                     "locked": getattr(position, "locked"),
-                    "available": getattr(position, "available"),
+                    "encumbered": position.broker_encumbered,
+                    "available": position.broker_available,
                     "modified": position.modified,
                 }
             )

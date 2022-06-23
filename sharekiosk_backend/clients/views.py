@@ -989,29 +989,43 @@ class PositionClientTable(PositionTable):
         data = []
 
         for position in client_positions:
-            encumbered = Decimal(0.00)
-
             if position.broker_locked == Decimal(0.00):
                 # No broker-locked shares: show registry status as is.
+                encumbered = utils.render_value(position.broker_encumbered, decimals=0)
                 locked = utils.render_value(position.locked, decimals=0)
-                available = utils.render_value(position.available, decimals=0)
+                available = utils.render_value(position.broker_available, decimals=0)
             else:
                 # Provide visual indication of shares that are locked on broker side.
-                locked = (
-                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
-                    f"({utils.render_value(position.broker_locked, decimals=0)})"
-                )
+                if position.broker_encumbered > Decimal(0.00):
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
 
-                encumbered = (
-                    f"{utils.render_value(position.broker_encumbered, decimals=0)} "
-                    f"({utils.render_value(position.broker_encumbered, decimals=0)})"
-                )
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)}"
+                        f"({utils.render_value(position.broker_encumbered, decimals=0)})"
+                    )
 
-                available = (
-                    f"{utils.render_value(position.broker_available, decimals=0)} "
-                    f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
-                )
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
+                else:
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
 
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)} "
+                        f"({utils.render_value(position.broker_encumbered, decimals=0)})"
+                    )
+
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
             data.append(
                 {
                     "symbol": position.symbol,
@@ -1021,7 +1035,6 @@ class PositionClientTable(PositionTable):
                     "available": available,
                 }
             )
-
         return data
 
 

@@ -26,6 +26,7 @@ class EncumbranceViewset(viewsets.ModelViewSet):
 
     lookup_field = "pk"
 
+
     def destroy(self, request, pk=None, *args, **kwargs):
         """
         Overrides the destroy function and changes the quantity value for
@@ -61,6 +62,7 @@ encumbrance_view_get = EncumbranceViewset.as_view({'get': 'retrieve',
 
 
 class EncumbranceTable(tables.Table):
+
     class Meta:
         model = Encumbrance
         fields = (
