@@ -430,55 +430,45 @@ def get_encumbrances(
     )
 
     total_synced_count = 0
-
-    account_ids = Encumbrance.objects.all().distinct()
     registry_ids = set(Encumbrance.objects.all().values_list("registry_id", flat=True).distinct())
-    expected_client_ids = []
-
-    if account_ids:
-        for account_id in account_ids:
-            expected_client_ids.append(account_id.getClientID())
-    else:
-        expected_client_ids = set(
-            Client.objects.values_list("client_id", flat=True)
-            .fica_compliant()
-            .exclude(registry_sync_active=False)
-        )
+    client_ids = set(
+        Client.objects.values_list("client_id", flat=True)
+        .fica_compliant()
+        .exclude(registry_sync_active=False)
+    )
 
     synced_account_ids = set()
     synced_registry_ids = set()
-    unknown_encumbrance_records = set()  # (client_id, account_id) tuple
+    unknown_encumbrance_records = set()
 
     for entry in all_data:
         entry = map_response_to_dict(entry)
-        try:
-            serializer = EncumbranceSerializer(data=entry)
+        if entry["account"] in client_ids:
             try:
-                serializer.instance = Encumbrance.objects.get(
-                    registry_id=entry["registry_id"]
-                )
-            except Encumbrance.DoesNotExist:
-                # Instance does not exists - will result in a 'create' when we call save() later on.
-                pass
+                serializer = EncumbranceSerializer(data=entry)
+                try:
+                    serializer.instance = Encumbrance.objects.get(registry_id=entry["registry_id"],
+                                                                  security_id=entry["security_id"],
+                                                                  account=entry["account"])
+                except Encumbrance.DoesNotExist:
+                    pass
 
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
-
-            synced_account_ids.add(entry["account"])
-            synced_registry_ids.add(entry["registry_id"])
-
-        except DRFValidationError as e:
-            if "object does not exist" in e.detail.get("account", [""])[0]:
-                # Error looking up the account id
-                unknown_encumbrance_records.add(
-                    (entry["registry_id"], entry["account"])
-                )
-            else:
-                logger.error(
-                    f"Error trying to save Encumbrance for Account '{entry['account']}'",
-                    extra={"encumbrance_record": entry},
-                )
-            continue
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
+                synced_account_ids.add(entry["account"])
+                synced_registry_ids.add(entry["registry_id"])
+            except DRFValidationError as e:
+                if "object does not exist" in e.detail.get("account", [""])[0]:
+                    # Error looking up the account id
+                    unknown_encumbrance_records.add(
+                        (entry["registry_id"], entry["account"])
+                    )
+                else:
+                    logger.error(
+                        f"Error trying to save Encumbrance for Account '{entry['account']}'",
+                        extra={"encumbrance_record": entry},
+                    )
+                continue
 
     if unknown_encumbrance_records:
         logger.error(

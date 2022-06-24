@@ -27,29 +27,29 @@ class EncumbranceViewset(viewsets.ModelViewSet):
     lookup_field = "pk"
 
 
-    def destroy(self, request, pk=None, *args, **kwargs):
-        """
-        Overrides the destroy function and changes the quantity value for
-        the encumbrance to zero (0)
-        :param request: request object
-        :param pk: primary key field
-        :param args:
-        :param kwargs:
-        :return: Updated encumbrance object with updated quantity.
-        """
-
-        instance = self.get_object()
-        data = {
-            "quantity": 0,
-        }
-        serializer = self.serializer_class(instance=instance,
-                                           data=data,
-                                           partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(data=serializer.data, status=status.HTTP_201_CREATED)
-        else:
-            return Response(data=serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    # def destroy(self, request, pk=None, *args, **kwargs):
+    #     """
+    #     Overrides the destroy function and changes the quantity value for
+    #     the encumbrance to zero (0)
+    #     :param request: request object
+    #     :param pk: primary key field
+    #     :param args:
+    #     :param kwargs:
+    #     :return: Updated encumbrance object with updated quantity.
+    #     """
+    #
+    #     instance = self.get_object()
+    #     data = {
+    #         "quantity": 0,
+    #     }
+    #     serializer = self.serializer_class(instance=instance,
+    #                                        data=data,
+    #                                        partial=True)
+    #     if serializer.is_valid():
+    #         serializer.save()
+    #         return Response(data=serializer.data, status=status.HTTP_201_CREATED)
+    #     else:
+    #         return Response(data=serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 encumbrance_view = EncumbranceViewset.as_view({'get': 'list',
@@ -62,11 +62,17 @@ encumbrance_view_get = EncumbranceViewset.as_view({'get': 'retrieve',
 
 
 class EncumbranceTable(tables.Table):
+    accounts = columns.Column(accessor='getClientID',
+                              linkify=(
+                                  "clients:account_id_redirect",
+                                  {"account_id": A('getClientID'), "view_name": "market_order_client_list"},
+                              ),
+                            )
 
     class Meta:
         model = Encumbrance
         fields = (
-            "account__id",
+            "accounts",
             "security_id",
             "registry_id",
             "quantity",
@@ -77,14 +83,14 @@ class EncumbranceTable(tables.Table):
         sequence = fields
         attrs = {"class": "table text-nowrap"}
 
-    account__id = columns.Column(
-        verbose_name="Account",
-        order_by=("accounts",),
-        linkify=(
-            "clients:account_id_redirect",
-            {"account_id": A("account_id"), "view_name": "market_order_client_list"},
-        ),
-    )
+    # account__id = columns.Column(
+    #     verbose_name="Account",
+    #     order_by=("accounts",),
+    #     linkify=(
+    #         "clients:account_id_redirect",
+    #         {"account_id": A("account_id"), "view_name": "market_order_client_list"},
+    #     ),
+    # )
 
     security_id = columns.Column(
         verbose_name="Security ID",

@@ -363,7 +363,7 @@ class Position(TimeStampedModel):
         from sharekiosk_backend.encumbrances.models import Encumbrance
 
         encumbrance_quantity = Encumbrance.objects.filter(
-            account_id=self.account_id,
+            account_id=self.account.client.client_id,
             security_id=self.security_id
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 

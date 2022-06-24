@@ -10,7 +10,8 @@ from django.utils import timezone
 
 from model_utils.models import TimeStampedModel
 
-from ..registry.models import Account
+from sharekiosk_backend.clients.models import Client
+from sharekiosk_backend.registry.models import Account, Position
 
 from sharekiosk_backend.core.validators import isdigit
 from sharekiosk_backend.market.models import Security
@@ -23,10 +24,12 @@ class Encumbrance(TimeStampedModel):
     Model for encumbrances definitions
     """
     account = models.ForeignKey(
-        Account,
+        Client,
         on_delete=models.PROTECT,
+        to_field="client_id",
+        db_column="account",
         related_name="encumbrance_account",
-        help_text=("The registry account that this encumbrance belongs to."),
+        help_text=("The client that this encumbrance belongs to."),
     )
 
     security_id = models.CharField(
@@ -51,11 +54,15 @@ class Encumbrance(TimeStampedModel):
     date_from = models.DateTimeField(
         _("date from"),
         help_text=_("The date the encumbrance begins"),
+        blank=True,
+        null=True,
     )
 
     date_to = models.DateTimeField(
         _("date to"),
         help_text=_("The date the encumbrance ends"),
+        blank=True,
+        null=True,
     )
 
     sessionary_details = models.CharField(
@@ -105,17 +112,11 @@ class Encumbrance(TimeStampedModel):
             )
         ]
 
+    @property
     def getClientID(self):
-        return self.account.client_id
-
-    @classmethod
-    def getSecurityEncumbrance(self):
-        encumbrance_quantity = Encumbrance.objects.filter(
-            account_id=self.account_id,
-            security_id=self.security_id
-        )
-
-        return encumbrance_quantity
+        account = Account.objects.get(client=self.account.id)
+        account = account.id
+        return account
 
 
 @receiver(pre_save, sender=Encumbrance)
