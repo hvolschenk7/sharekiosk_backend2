@@ -336,6 +336,7 @@ def get_positions(
                             )
 
                         continue
+                breakpoint()
 
                 if unknown_position_records:
                     logger.error(
@@ -485,7 +486,7 @@ def get_encumbrances(
         extra={"missing_registry_ids": missing_registry_ids},
     )
 
-    broker_synced_count = len(synced_registry_ids)
+    broker_synced_count = len(synced_account_ids)
     if broker_synced_count:
         logger.info(
             f"Successfully updated Encumbrance information for {broker_synced_count} Account record(s)"
@@ -1262,4 +1263,5 @@ def get_registry_records(*args, **kwargs):
 
     get_accounts(*args, **kwargs)
     get_positions(*args, **kwargs)
+    get_encumbrances(*args, **kwargs)
     get_transactions(*args, **kwargs)

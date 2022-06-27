@@ -284,7 +284,7 @@ class Position(TimeStampedModel):
     @property
     def broker_encumbered(self):
         return (
-            self._get_locked_encumbrance_shares()
+            self._get_encumbrance_shares()
         )
 
     def get_balance_at_date(self, date):
@@ -356,7 +356,7 @@ class Position(TimeStampedModel):
 
         return total_released
 
-    def _get_locked_encumbrance_shares(self):
+    def _get_encumbrance_shares(self):
         """
         :return: The quantity of shares that have been locked as encumbrances
         """
