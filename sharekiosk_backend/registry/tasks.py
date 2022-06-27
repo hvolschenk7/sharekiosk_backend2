@@ -336,7 +336,6 @@ def get_positions(
                             )
 
                         continue
-                breakpoint()
 
                 if unknown_position_records:
                     logger.error(
