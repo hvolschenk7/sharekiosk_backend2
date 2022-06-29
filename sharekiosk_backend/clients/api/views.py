@@ -756,7 +756,7 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                     price = (
                         MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.opening_price,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
                         / 100
                     )
