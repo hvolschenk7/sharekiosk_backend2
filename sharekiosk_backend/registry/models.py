@@ -272,7 +272,7 @@ class Position(TimeStampedModel):
 
     @property
     def broker_available(self):
-        return self.available - self.broker_locked - self.broker_encumbered
+        return self.available - self.broker_locked
 
     @property
     def broker_locked(self):

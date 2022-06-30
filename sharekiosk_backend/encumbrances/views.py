@@ -2,16 +2,20 @@ from django.shortcuts import render
 
 from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.utils.translation import ugettext_lazy as _
+
 from extra_views import SearchableListMixin
 from rest_framework import viewsets
+from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from rest_framework import status
+
+from sharekiosk_backend.core.api import serializers
+from sharekiosk_backend.core.views import JsonResultResponse
 
 from .api.serializers.serializers import EncumbranceSerializer, EncumbranceReadSerializer
 from .models import Encumbrance
-
-from sharekiosk_backend.clients.filters import ClientFilter, ClientFilterHelper
 
 
 # Create your views here.
@@ -50,8 +54,8 @@ class EncumbranceViewset(viewsets.ModelViewSet):
         else:
             return Response(data=serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
 encumbrance_view = EncumbranceViewset.as_view({'get': 'list',
-                                               'post': 'create',
                                                })
 encumbrance_view_get = EncumbranceViewset.as_view({'get': 'retrieve',
                                                    'put': 'update',
@@ -59,13 +63,87 @@ encumbrance_view_get = EncumbranceViewset.as_view({'get': 'retrieve',
                                                    })
 
 
+class EncumbranceReadViewset(viewsets.ModelViewSet):
+    """
+    A read viewset for the encumbrances
+    """
+    serializer_class = EncumbranceSerializer
+
+    permission_classes = (IsAuthenticated,)
+
+    lookup_field = "account"
+
+    def get_queryset(self):
+        account = self.request.parser_context.get('kwargs')['account']
+
+        if account is None:
+            queryset = Encumbrance.objects.none()
+        else:
+            queryset = Encumbrance.objects.filter(account=account)
+        return queryset
+
+    def retrieve(self, request, pk=None, *args, **kwargs):
+        queryset = self.get_queryset()
+        pk = self.request.parser_context.get('kwargs')['pk'] or None
+        try:
+            queryset = queryset.filter(pk=pk)
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client account encumbrance with the id passed"),
+                serializers.get_error_details(e.detail),
+            )
+
+        serializer = self.get_serializer(queryset, many=True)
+
+        if not serializer.data:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client account encumbrance with the id passed"),
+                serializer.data,
+            )
+
+        return JsonResultResponse(
+            True, _("Successfully retrieved client account encumbrance"), serializer.data
+        )
+
+    def list(self, request, *args, **kwargs):
+        try:
+            queryset = self.get_queryset()
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client account encumbrances."),
+                serializers.get_error_details(e.detail),
+            )
+
+        serializer = self.get_serializer(queryset, many=True)
+
+        if not serializer.data:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client account encumbrances."),
+                serializer.data,
+            )
+
+        return JsonResultResponse(
+            True, _("Successfully retrieved client account encumbrances."), serializer.data
+        )
+
+
+encumbrance_read_view = EncumbranceReadViewset.as_view({'get': 'list',
+                                                        })
+encumbrance_read_view_one = EncumbranceReadViewset.as_view({'get': 'retrieve',
+                                                            })
+
+
 class EncumbranceTable(tables.Table):
-    accounts = columns.Column(accessor='getClientID',
+    accounts = columns.Column(accessor='getAccountID',
                               linkify=(
                                   "clients:account_id_redirect",
-                                  {"account_id": A('getClientID'), "view_name": "market_order_client_list"},
+                                  {"account_id": A('getAccountID'), "view_name": "market_order_client_list"},
                               ),
-                            )
+                              )
 
     class Meta:
         model = Encumbrance
@@ -113,6 +191,10 @@ class EncumbranceTable(tables.Table):
     )
 
     last_update_time = columns.DateColumn(format="D, N j, Y, G:i")
+
+    @staticmethod
+    def render_quantity(value):
+        return f"{format(value, '.2f')}"
 
 
 class EncumbranceListView(

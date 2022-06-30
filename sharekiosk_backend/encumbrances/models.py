@@ -113,7 +113,7 @@ class Encumbrance(TimeStampedModel):
         ]
 
     @property
-    def getClientID(self):
+    def getAccountID(self):
         account = Account.objects.get(client=self.account.id)
         account = account.id
         return account
