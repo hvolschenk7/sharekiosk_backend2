@@ -847,14 +847,35 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
 
         for positions in self.client.positions:
             try:
-                previous_close = (
-                    MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=positions.security_id,
-                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
+                hour = datetime.datetime.now(pytz.timezone('Africa/Johannesburg')).hour
+                market_open = int(settings.MARKET_OPEN[:2])
+                market_close = int(settings.MARKET_CLOSE[:2])
+                if hour < market_open:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
                     )
-                    / 100
-                )
-                current_value = positions.balance * previous_close
+                elif market_open <= hour < market_close:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                        / 100
+                    )
+                else:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
+                    )
+
+                current_value = positions.balance * price
             except MarketDataEntry.DoesNotExist:
                 current_value = Decimal(0.00)
 
