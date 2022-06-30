@@ -108,6 +108,7 @@ class RegistryRefreshRedirectView(RedirectView):
         try:
             tasks.get_accounts(account_ids=[str(client.account_id)])
             tasks.get_positions(account_ids=[str(client.account_id)])
+            tasks.get_encumbrances(account_ids=[str(client.account_id)])
             tasks.get_transactions(account_ids=[str(client.account_id)], max_days=7)
 
             messages.success(

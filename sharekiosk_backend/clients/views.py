@@ -852,7 +852,7 @@ class DocumentUpdateView(DocumentView):
                                         balance = 0.00
                                         available = 0.00
                                         locked = 0.00
-                                        localtime =timezone.localtime()
+                                        localtime = timezone.localtime()
                                         new_account = Account(client=client, balance=balance, locked=locked,
                                                               available=available, last_update_time=localtime)
                                         new_account.save()
@@ -940,7 +940,7 @@ class DocumentUpdateView(DocumentView):
                                 balance = 0.00
                                 available = 0.00
                                 locked = 0.00
-                                localtime =timezone.localtime()
+                                localtime = timezone.localtime()
                                 new_account = Account(client=client, balance=balance, locked=locked,
                                                       available=available, last_update_time=localtime)
                                 new_account.save()
@@ -1005,32 +1005,58 @@ class PositionClientTable(PositionTable):
         data = []
 
         for position in client_positions:
-
             if position.broker_locked == Decimal(0.00):
                 # No broker-locked shares: show registry status as is.
-                locked = utils.render_value(position.locked, decimals=0)
-                available = utils.render_value(position.available, decimals=0)
-            else:
-                # Provide visual indication of shares that are locked on broker side.
+                encumbered = (
+                    f"{utils.render_value(position.broker_encumbered, decimals=0)}"
+                )
                 locked = (
-                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)}"
                     f"({utils.render_value(position.broker_locked, decimals=0)})"
                 )
-
                 available = (
                     f"{utils.render_value(position.broker_available, decimals=0)} "
                     f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
                 )
+            else:
+                # Provide visual indication of shares that are locked on broker side.
+                if position.broker_encumbered > Decimal(0.00):
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
 
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)}"
+                    )
+
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
+                else:
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
+
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)} "
+                    )
+
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
             data.append(
                 {
                     "symbol": position.symbol,
                     "balance": position.balance,
                     "locked": locked,
+                    "encumbered": encumbered,
                     "available": available,
                 }
             )
-
         return data
 
 

@@ -180,6 +180,7 @@ SHARED_APPS = (
     "sharekiosk_backend.registry",
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
+    "sharekiosk_backend.encumbrances",
 )
 
 TENANT_APPS = (
@@ -203,6 +204,7 @@ TENANT_APPS = (
     "sharekiosk_backend.registry",
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
+    "sharekiosk_backend.encumbrances",
 )
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = list(SHARED_APPS) + [
