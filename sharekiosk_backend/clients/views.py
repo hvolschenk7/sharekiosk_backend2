@@ -993,7 +993,6 @@ class PositionClientTable(PositionTable):
                 # No broker-locked shares: show registry status as is.
                 encumbered = (
                     f"{utils.render_value(position.broker_encumbered, decimals=0)}"
-                    f"({utils.render_value(position.broker_encumbered, decimals=0)})"
                 )
                 locked = (
                     f"{utils.render_value(position.broker_locked + position.locked, decimals=0)}"
@@ -1013,7 +1012,6 @@ class PositionClientTable(PositionTable):
 
                     encumbered = (
                         f"{utils.render_value(position.broker_encumbered, decimals=0)}"
-                        f"({utils.render_value(position.broker_encumbered, decimals=0)})"
                     )
 
                     available = (
@@ -1028,7 +1026,6 @@ class PositionClientTable(PositionTable):
 
                     encumbered = (
                         f"{utils.render_value(position.broker_encumbered, decimals=0)} "
-                        f"({utils.render_value(position.broker_encumbered, decimals=0)})"
                     )
 
                     available = (
