@@ -852,7 +852,7 @@ class DocumentUpdateView(DocumentView):
                                         balance = 0.00
                                         available = 0.00
                                         locked = 0.00
-                                        localtime =timezone.localtime()
+                                        localtime = timezone.localtime()
                                         new_account = Account(client=client, balance=balance, locked=locked,
                                                               available=available, last_update_time=localtime)
                                         new_account.save()
@@ -871,7 +871,23 @@ class DocumentUpdateView(DocumentView):
             if form.errors:
                 formset_errors.update(form.errors.get_json_data())
 
-        return JsonResultResponse(False, _("Error saving changes"), formset_errors)
+        #Remove error when clicking on save changes that file not not found.
+        if client.juristic_person_individual:
+            doc = Document.objects.filter(juristic_person_individual_id=client.juristic_person_individual)
+        elif client.juristic_person_trust:
+            doc = Document.objects.filter(juristic_person_trust_id=client.juristic_person_trust)
+        elif client.juristic_person_company:
+            doc = Document.objects.filter(juristic_person_company_id=client.juristic_person_company)
+        else:
+            pass
+        if doc.count() > 0:
+            if len(request.FILES) == 0:
+                formset_errors = {}
+                return HttpResponseRedirect(
+                    reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
+                )
+
+        return JsonResultResponse(False, _("Error saving update changes"), formset_errors)
 
     def _upload_files(self, request, client):
 
@@ -924,7 +940,7 @@ class DocumentUpdateView(DocumentView):
                                 balance = 0.00
                                 available = 0.00
                                 locked = 0.00
-                                localtime =timezone.localtime()
+                                localtime = timezone.localtime()
                                 new_account = Account(client=client, balance=balance, locked=locked,
                                                       available=available, last_update_time=localtime)
                                 new_account.save()
@@ -989,32 +1005,58 @@ class PositionClientTable(PositionTable):
         data = []
 
         for position in client_positions:
-
             if position.broker_locked == Decimal(0.00):
                 # No broker-locked shares: show registry status as is.
-                locked = utils.render_value(position.locked, decimals=0)
-                available = utils.render_value(position.available, decimals=0)
-            else:
-                # Provide visual indication of shares that are locked on broker side.
+                encumbered = (
+                    f"{utils.render_value(position.broker_encumbered, decimals=0)}"
+                )
                 locked = (
-                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                    f"{utils.render_value(position.broker_locked + position.locked, decimals=0)}"
                     f"({utils.render_value(position.broker_locked, decimals=0)})"
                 )
-
                 available = (
                     f"{utils.render_value(position.broker_available, decimals=0)} "
                     f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
                 )
+            else:
+                # Provide visual indication of shares that are locked on broker side.
+                if position.broker_encumbered > Decimal(0.00):
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
 
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)}"
+                    )
+
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
+                else:
+                    locked = (
+                        f"{utils.render_value(position.broker_locked + position.locked, decimals=0)} "
+                        f"({utils.render_value(position.broker_locked, decimals=0)})"
+                    )
+
+                    encumbered = (
+                        f"{utils.render_value(position.broker_encumbered, decimals=0)} "
+                    )
+
+                    available = (
+                        f"{utils.render_value(position.broker_available, decimals=0)} "
+                        f"({utils.render_value(position.broker_available - position.available, decimals=0)})"
+                    )
             data.append(
                 {
                     "symbol": position.symbol,
                     "balance": position.balance,
                     "locked": locked,
+                    "encumbered": encumbered,
                     "available": available,
                 }
             )
-
         return data
 
 

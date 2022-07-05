@@ -281,6 +281,12 @@ class Position(TimeStampedModel):
             - self._get_recently_inactive_sells_quantity_shares()
         )
 
+    @property
+    def broker_encumbered(self):
+        return (
+            self._get_encumbrance_shares()
+        )
+
     def get_balance_at_date(self, date):
         transactions_for_period = Transaction.objects.filter(
             account_id=self.account_id,
@@ -349,6 +355,19 @@ class Position(TimeStampedModel):
             total_released += inactive_sell.quantity - total_filled
 
         return total_released
+
+    def _get_encumbrance_shares(self):
+        """
+        :return: The quantity of shares that have been locked as encumbrances
+        """
+        from sharekiosk_backend.encumbrances.models import Encumbrance
+
+        encumbrance_quantity = Encumbrance.objects.filter(
+            account_id=self.account.client.client_id,
+            security_id=self.security_id
+        ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
+
+        return encumbrance_quantity
 
     def __str__(self):
         return (

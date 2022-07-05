@@ -28,6 +28,7 @@ urlpatterns = [
         "dashboards/",
         include("sharekiosk_backend.dashboards.urls", namespace="dashboards"),
     ),
+    path("encumbrances/", include("sharekiosk_backend.encumbrances.urls", namespace="encumbrances")),
     path(
         "registry/", include("sharekiosk_backend.registry.urls", namespace="registry")
     ),

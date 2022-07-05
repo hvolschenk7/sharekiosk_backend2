@@ -4,11 +4,13 @@ import logging
 from collections import defaultdict
 from decimal import Decimal
 import datetime
+import pytz
 
 from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
+from django.conf import settings
 from django.db import connection
 from django.db.models import QuerySet
 from django.http import Http404, HttpResponse
@@ -739,16 +741,37 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 # No status defined for this security - skip de-listed check
                 pass
             try:
-                previous_close = (
-                    MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=position.security_id,
-                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
+                hour = datetime.datetime.now(pytz.timezone('Africa/Johannesburg')).hour
+                market_open = int(settings.MARKET_OPEN[:2])
+                market_close = int(settings.MARKET_CLOSE[:2])
+                if hour < market_open:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
                     )
-                    / 100
-                )
-                current_value = position.balance * previous_close
+                elif market_open <= hour < market_close:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                        / 100
+                    )
+                else:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
+                    )
+
+                current_value = position.balance * price
             except MarketDataEntry.DoesNotExist:
-                previous_close = Decimal(0.00)
+                price = Decimal(0.00)
                 current_value = Decimal(0.00)
 
             vwap = (
@@ -773,7 +796,7 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 "available_for_sale": position.broker_available,
                 "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
-                "current": utils.round_decimal(previous_close),
+                "current": utils.round_decimal(price),
                 "current_value": utils.round_decimal(current_value),
                 "gain": utils.round_decimal(gain),
                 "gain_perc": utils.round_decimal(gain_perc),
@@ -824,14 +847,35 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
 
         for positions in self.client.positions:
             try:
-                previous_close = (
-                    MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=positions.security_id,
-                        entry_type=MarketDataEntry.TYPE_CHOICES.previous_close,
+                hour = datetime.datetime.now(pytz.timezone('Africa/Johannesburg')).hour
+                market_open = int(settings.MARKET_OPEN[:2])
+                market_close = int(settings.MARKET_CLOSE[:2])
+                if hour < market_open:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
                     )
-                    / 100
-                )
-                current_value = positions.balance * previous_close
+                elif market_open <= hour < market_close:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                        / 100
+                    )
+                else:
+                    price = (
+                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                        / 100
+                    )
+
+                current_value = positions.balance * price
             except MarketDataEntry.DoesNotExist:
                 current_value = Decimal(0.00)
 
