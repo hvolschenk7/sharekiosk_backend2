@@ -11,7 +11,7 @@ from django_filters.constants import EMPTY_VALUES
 from sharekiosk_backend.encumbrances.models import Encumbrance
 
 
-class ClientFilter(django_filters.FilterSet):
+class EncumbranceFilter(django_filters.FilterSet):
     """
     django-autocomplete-light form that does auto-completion based on a Client's ID.
     """
@@ -65,7 +65,7 @@ class ClientFilter(django_filters.FilterSet):
         return queryset
 
 
-class ClientFilterHelper(FormHelper):
+class EncumbranceFilterHelper(FormHelper):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
