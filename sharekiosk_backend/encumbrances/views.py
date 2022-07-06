@@ -1,5 +1,8 @@
 from django.shortcuts import render
 
+from dal import autocomplete
+
+from django.db.models import Q
 from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.utils.translation import ugettext_lazy as _
@@ -11,6 +14,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
+from sharekiosk_backend.clients.models import Client
+from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.views import JsonResultResponse
 
@@ -204,27 +209,89 @@ class EncumbranceListView(
     ordering = "-modified"
 
     search_fields = [
-        "account__id",
+        "account__client_id",
         "security_id",
         "registry_id",
-        "status"
+        "status",
     ]
 
     model = Encumbrance
     table_class = EncumbranceTable
 
+    @staticmethod
+    def get_encumbrance_accounts():
+        """
+        This method returns all accounts
+        :return: registry accounts
+        """
+        registry_accounts = []
+        account_ids = Encumbrance.objects.all()
+        for account in account_ids:
+            registry_accounts.append(account.getAccountID)
+        return registry_accounts
+
     def get_queryset(self):
-        qs = Encumbrance.objects.all()
+        qs = super().get_queryset()
         query = self.get_search_query()
 
-        if query:
-            account_ids = Encumbrance.objects.values_list("account", flat=True).filter(
-                registry_id__icontains=query
-            )
+        accounts = self.get_encumbrance_accounts()
 
-            if account_ids:
-                qs = qs
+        # Query to search via registry account numbers
+        if query:
+            query = int(query)
+            if int(query) in accounts:
+                client_id = Account.objects.values_list("client_id", flat=True).filter(id=query)
+
+                if client_id:
+                    client_id = int(client_id[0])
+                    client_id_value = Client.objects.values_list("client_id", flat=True).filter(id=client_id)
+                    if client_id_value:
+                        qs = Encumbrance.objects.all().filter(account=client_id_value[0])
+
         return qs
 
 
 encumbrance_list_view = EncumbranceListView.as_view()
+
+
+class EncumbranceAutoCompleteView(
+    LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
+):
+    """
+    An instantiation of django-autocomplete-light view that performs queries based on a Client's account_id.
+    """
+
+    permission_required = "clients.view_client"
+
+    def get_result_value(self, result: Encumbrance):
+        """Returns the Client Account ID as the result."""
+        return str(result.getAccountID)
+
+    def get_results(self, context):
+        """Return data for the 'results' key of the response."""
+        return [
+            {
+                "id": self.get_result_value(result),
+                "account_id": result.getAccountID,  # Inject the account_id if available
+                "text": self.get_result_label(result),
+                "selected_text": self.get_selected_result_label(result),
+            }
+            for result in context["object_list"]
+        ]
+
+    def get_queryset(self):
+        qs = Encumbrance.objects.none()
+        if self.q:
+            # Try searching by client_id first as the query is a lot less expensive.
+            client_ids = Encumbrance.objects.values_list("account", flat=True).filter(
+                id__istartswith=self.q
+            )
+            qs = Client.objects.filter(id__in=client_ids)
+
+            if len(qs) > 0:
+                return qs
+
+        return qs
+
+
+encumbrance_autocomplete_view = EncumbranceAutoCompleteView.as_view()
