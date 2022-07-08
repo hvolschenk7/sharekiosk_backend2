@@ -39,6 +39,7 @@ from sharekiosk_backend.brokers.models import RepresentativeID
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
+from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend import clickatell
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
@@ -2021,6 +2022,37 @@ def create_client_mandate_approved_at_document(sender, instance, created, **kwar
                 client_mandate.save()
             else:
                 pass
+
+
+@receiver(post_save, sender=Document)
+def create_broker_account_number(sender, instance, created, **kwargs):
+    """
+    A post save signal to create a broker account for a verified identity document.
+
+    :param sender: Model
+    :param instance: Last saved record
+    :param created: Flag if the record was created
+    :param kwargs:
+    :return: None
+    """
+    identity_id = DocumentType.objects.get(type='Identity document')
+    if created:
+        last_created = Document.objects.values("juristic_person_individual_id", "type", "status").get(id=instance.id)
+        if last_created["type"] == identity_id.id:
+            if last_created["juristic_person_individual_id"]:
+                client = Client.objects.all().get(
+                    juristic_person_individual=last_created["juristic_person_individual_id"])
+                client_id = Client.objects.values("id").get(
+                    juristic_person_individual=last_created["juristic_person_individual_id"])
+                if last_created["status"] == 'V':
+                    if not Account.objects.filter(client_id=client_id["id"]).exists():
+                        balance = 0.00
+                        available = 0.00
+                        locked = 0.00
+                        localtime = timezone.localtime()
+                        new_account = Account(client=client, balance=balance, locked=locked,
+                                              available=available, last_update_time=localtime)
+                        new_account.save()
 
 
 class CashInstruction(AuditedModel):
