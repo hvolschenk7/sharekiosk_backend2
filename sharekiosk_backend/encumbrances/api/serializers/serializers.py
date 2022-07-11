@@ -24,7 +24,6 @@ class EncumbranceSerializer(serializers.ModelSerializer):
             "sessionary_phone",
             "status",
             "last_update_time",
-            "symbol",
             "created_ts",
             "updated_ts",
         )
