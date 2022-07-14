@@ -2035,8 +2035,8 @@ def create_broker_account_number(sender, instance, created, **kwargs):
     :param kwargs:
     :return: None
     """
-    identity_id = DocumentType.objects.get(type='Identity document')
     if created:
+        identity_id = DocumentType.objects.get(type='Identity document')
         last_created = Document.objects.values("juristic_person_individual_id", "type", "status").get(id=instance.id)
         if last_created["type"] == identity_id.id:
             if last_created["juristic_person_individual_id"]:
