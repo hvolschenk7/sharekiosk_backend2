@@ -17,6 +17,9 @@ from extra_views import SearchableListMixin
 from django.utils.text import slugify
 from django.core import validators
 from django.urls import reverse
+import csv
+from django.http import HttpResponse
+from rest_framework.views import APIView
 
 from ..prelist import serializers
 from ..prelist import models
@@ -52,7 +55,6 @@ class PreListCommitmentTable(tables.Table):
         model = models.PreListCommitment
         fields = (
             "account",
-            "client",
             "prelist",
             "quantity"
         )
@@ -82,7 +84,7 @@ class PreListCommitmentTable(tables.Table):
     
     @staticmethod
     def render_account(value):
-        return value.account
+        return value.id
 
 
 class PreListCommitmentListView(
@@ -185,6 +187,7 @@ class PreListCreateView(CreateView):
     template_name = "prelist/prelist_form.html"
     model = models.PreList
     form_class = PreListForm
+
     #fields = ["security", "quantity", "price", "start", "end"]
 
     def get_success_url(self):
@@ -233,3 +236,20 @@ class PreListCommitmentCreateView(CreateView):
 
 
 prelistcommitment_create_view = PreListCommitmentCreateView.as_view()
+
+
+class ExportCSVEncumbrances(APIView):
+
+    def get(self, request, *args, **kwargs):
+        encumbrances = models.PreListCommitment.objects.all()
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="file.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['Account', 'Quantity', 'PreList'])
+        for encumbrance in encumbrances:
+            writer.writerow(
+                [encumbrance.account.id, encumbrance.quantity, encumbrance.prelist])
+        return response
+
+
+export_view = ExportCSVEncumbrances.as_view()

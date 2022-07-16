@@ -7,12 +7,15 @@ from django.forms import (
 )
 from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
+from sharekiosk_backend import prelist
 
 from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 from sharekiosk_backend.prelist.models import PreList, PreListCommitment
 from crispy_forms.helper import FormHelper
 
 from crispy_forms.layout import Layout, Fieldset, Field, Div
+
+from sharekiosk_backend.registry.models import Account
 
 
 class PreListFormHelper(FormHelper):
@@ -67,6 +70,16 @@ class PreListCommitmentForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+    def clean(self):
+        data = self.cleaned_data['account']
+        prelist = self.cleaned_data['prelist']
+        quantity = self.cleaned_data['quantity']
+        account = Account.objects.get(id=data.id)
+        bal = account.broker_available
+        cost = prelist.price * quantity
+        if cost > bal:
+            raise ValidationError("Insufficient Funds!")
 
     class Meta:
         model = PreListCommitment

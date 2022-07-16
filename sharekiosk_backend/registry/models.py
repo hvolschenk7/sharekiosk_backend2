@@ -9,6 +9,7 @@ from model_utils.models import TimeStampedModel
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.validators import isdigit
+from ..prelist.models import PreListCommitment
 
 
 class Account(TimeStampedModel):
@@ -81,9 +82,17 @@ class Account(TimeStampedModel):
     @cached_property
     def broker_locked(self):
         return (
-            self._get_locked_cash_unsynced_buys()
-            - self._get_recently_inactive_buys_quantity_cash()
+            self._get_locked_cash_unsynced_buys() - self._get_recently_inactive_buys_quantity_cash() +  self._get_prelist_commitment_cash()
         )
+    
+    def _get_prelist_commitment_cash(self):
+        commitments = PreListCommitment.objects.filter(
+            account=self
+        )
+        total = 0
+        for comm in commitments:
+           total += comm.get_total_price
+        return abs(total)
 
     def get_balance_at_date(self, date):
         transactions_for_period = Transaction.objects.values(

@@ -10,7 +10,7 @@ from sharekiosk_backend.core.wtfix import fields
 
 class PreListCommitment(AuditedModel):
     account = models.ForeignKey(
-        "clients.Client",
+        "registry.Account",
         on_delete=models.PROTECT,
         related_name="prelist_commitments",
         help_text=_("The Account that this PreListCommitment was placed for."),
@@ -37,7 +37,7 @@ class PreListCommitment(AuditedModel):
     
     @property
     def get_client(self):
-        self.account.client_id
+        self.client.id
 
     def __str__(self) -> str:
         return self.account.client.get_full_name()

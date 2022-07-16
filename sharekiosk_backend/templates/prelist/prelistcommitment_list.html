@@ -30,6 +30,11 @@
         </div>
     </form>
     <div class="row">
+        <div class="form-group float-right">
+            <a id="new-button" class="btn btn-primary" href="{% url 'prelist:exportcsv' %}">Download CSV</a>
+        </div>
+    </div>
+    <div class="row">
         <div class="col">
             {% render_table table %}
         </div>
