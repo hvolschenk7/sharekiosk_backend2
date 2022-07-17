@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from ..prelist import models
+from sharekiosk_backend.registry.models import Account
 
 
 class PrelistModelSerializer(serializers.ModelSerializer):
@@ -24,6 +25,40 @@ class PrelistModelSerializer(serializers.ModelSerializer):
 
 class PreListCommitmentModelSerializer(serializers.ModelSerializer):
 
+    def create(self, validated_data):
+        data = validated_data.get('account', None)
+        prelist = validated_data.get('prelist', None)
+        quantity = validated_data.get('quantity', None)
+        account = Account.objects.get(id=data.id)
+        bal = account.broker_available
+        cost = prelist.price * quantity
+        share_balance = prelist.get_balance
+        if quantity > share_balance:
+            raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
+        if cost > bal:
+            raise serializers.ValidationError("Insufficient Funds!")
+        return super().create(validated_data)
+    
+    def update(self, instance, validated_data):
+        account = validated_data.get('account', None)
+        if not account:
+            account = instance.account
+        prelist_id = validated_data.get('prelist', None)
+        if not prelist_id:
+            prelist_id = instance.prelist.id
+        quantity = validated_data.get('quantity', None)
+        if not quantity:
+            quantity = instance.quantity
+        prelist = models.PreList.objects.get(id=prelist_id)
+        bal = account.broker_available
+        cost = prelist.price * quantity
+        share_balance = prelist.get_balance
+        if quantity > share_balance:
+            raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
+        if cost > bal:
+            raise serializers.ValidationError("Insufficient Funds!")
+        super().update(instance, validated_data)
+
     class Meta:
         model = models.PreListCommitment
         fields = [
@@ -31,8 +66,3 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             "created", "modified"
         ]
         read_only_fields=['created', 'modified', 'id']
-        extra_kwargs = {
-            'account': {'required': True},
-            'quantity': {'required': True},
-            'prelist': {'required': True}
-        }

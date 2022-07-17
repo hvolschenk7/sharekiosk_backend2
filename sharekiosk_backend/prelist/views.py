@@ -1,21 +1,13 @@
-from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
+from django_tables2 import columns, tables, SingleTableView
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.contrib.messages.views import SuccessMessageMixin
-from django.views.generic import (
-    UpdateView,
-    CreateView,
-    DetailView,
-    RedirectView,
-    TemplateView,
-)
+from django.views.generic import CreateView
+from django.db.models import Q
 
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.renderers import JSONRenderer
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 from extra_views import SearchableListMixin
-from django.utils.text import slugify
-from django.core import validators
 from django.urls import reverse
 import csv
 from django.http import HttpResponse
@@ -23,7 +15,6 @@ from rest_framework.views import APIView
 
 from ..prelist import serializers
 from ..prelist import models
-from ..core.views import NestedFormView
 from .forms import PreListCommitmentForm, PreListForm, PreListCommitmentForm
 
 
@@ -33,6 +24,8 @@ class PreListModelViewSet(ModelViewSet):
     serializer_class = serializers.PrelistModelSerializer
     renderer_classes = (JSONRenderer,)
     queryset = models.PreList.objects.all()
+    filterset_fields = ['security__id', 'security__name']
+
 
 
 class PreListCommitmentModelViewSet(ModelViewSet):
@@ -41,21 +34,32 @@ class PreListCommitmentModelViewSet(ModelViewSet):
     serializer_class = serializers.PreListCommitmentModelSerializer
     renderer_classes = (JSONRenderer,)
     queryset = models.PreListCommitment.objects.all()
+    filterset_fields = ['account__id', 'prelist__id']
 
 
 class PreListCommitmentTable(tables.Table):
     total_price = columns.Column(
         accessor='get_total_price'
     )
-    client = columns.Column(
-        accessor='get_client'
+    account_Name = columns.Column(
+        accessor='get_account_name'
     )
+    security = columns.Column(
+        accessor='get_security'
+    )
+    security_ID = columns.Column(
+        accessor='get_security_ID'
+    )
+    
 
     class Meta:
         model = models.PreListCommitment
         fields = (
+            "account_Name",
             "account",
             "prelist",
+            "security",
+            "security_ID",
             "quantity"
         )
         sequence = fields
@@ -85,6 +89,13 @@ class PreListCommitmentTable(tables.Table):
     @staticmethod
     def render_account(value):
         return value.id
+    
+    @staticmethod
+    def render_client(value):
+        return value.client.id
+    @staticmethod
+    def render_prelist(value):
+        return value.id
 
 
 class PreListCommitmentListView(
@@ -102,11 +113,18 @@ class PreListCommitmentListView(
         query = self.get_search_query()
 
         if query:
-            qs = models.PreListCommitment.objects.filter(
-                Q(account__id=query) |
-                Q(account__client_id=query) |
-                Q(security__name__icontains=query)
-            )
+            try:
+                qs = qs.filter(
+                    Q(account__id=query) |
+                    Q(account__client_id=query) |
+                    Q(prelist__security__id=query) |
+                    Q(prelist_id=query)
+                )
+            except:
+                qs = qs.filter(
+                    Q(prelist__security__name__icontains=query) | 
+                    Q(account__client__user__first_name__icontains=query)
+                )
 
         return qs
 
@@ -118,11 +136,15 @@ class PreListTable(tables.Table):
     balance = columns.Column(
         accessor='get_balance'
     )
+    security_ID = columns.Column(
+        accessor='get_security_ID'
+    )
 
     class Meta:
         model = models.PreList
         fields = (
             "security",
+            "security_ID",
             "quantity",
             "balance",
             "price",
@@ -170,11 +192,12 @@ class PreListListView(
     table_class = PreListTable
 
     def get_queryset(self):
-        qs = models.PreList.objects.all()
+        qs = models.PreList.objects.filter(active=True)
         query = self.get_search_query()
         if query:
-            qs = models.PreList.objects.filter(
-                security__name__icontains=query
+            qs = qs.filter(
+                Q(security__id=query) |
+                Q(security__name__icontains=query)
             )
         return qs
 
@@ -187,8 +210,6 @@ class PreListCreateView(CreateView):
     template_name = "prelist/prelist_form.html"
     model = models.PreList
     form_class = PreListForm
-
-    #fields = ["security", "quantity", "price", "start", "end"]
 
     def get_success_url(self):
         return reverse("prelist:list")
@@ -205,7 +226,6 @@ class PreListCreateView(CreateView):
         )
 
     def post(self, request, *args, **kwargs):
-        print('Ttatatatatattatatatta')
         return super().post(request, *args, **kwargs)
 
 
@@ -238,18 +258,18 @@ class PreListCommitmentCreateView(CreateView):
 prelistcommitment_create_view = PreListCommitmentCreateView.as_view()
 
 
-class ExportCSVEncumbrances(APIView):
+class ExportCSVCommitments(APIView):
 
     def get(self, request, *args, **kwargs):
-        encumbrances = models.PreListCommitment.objects.all()
+        commitments = models.PreListCommitment.objects.all()
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="file.csv"'
         writer = csv.writer(response)
-        writer.writerow(['Account', 'Quantity', 'PreList'])
-        for encumbrance in encumbrances:
+        writer.writerow(['Account Name', 'Account ID', 'PreList ID', 'Security Name', 'Security ID', 'Share Price', 'Quantity', 'Total Price'])
+        for comm in commitments:
             writer.writerow(
-                [encumbrance.account.id, encumbrance.quantity, encumbrance.prelist])
+                [comm.get_account_name, comm.account.id, comm.prelist.id, comm.get_security, comm.get_security_ID, comm.prelist.price, comm.quantity, comm.get_total_price])
         return response
 
 
-export_view = ExportCSVEncumbrances.as_view()
+export_view = ExportCSVCommitments.as_view()

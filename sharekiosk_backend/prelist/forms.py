@@ -1,19 +1,13 @@
 from dal import autocomplete
 import django
 from django.core.exceptions import ValidationError
-from django.forms import (
-    ModelForm,
-    ModelChoiceField,
-)
+from django.forms import ModelForm
 from django.urls import reverse
-from django.utils.translation import ugettext_lazy as _
-from sharekiosk_backend import prelist
 
-from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 from sharekiosk_backend.prelist.models import PreList, PreListCommitment
 from crispy_forms.helper import FormHelper
 
-from crispy_forms.layout import Layout, Fieldset, Field, Div
+from crispy_forms.layout import Layout, Field, Div
 
 from sharekiosk_backend.registry.models import Account
 
@@ -78,6 +72,9 @@ class PreListCommitmentForm(ModelForm):
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
+        share_balance = prelist.get_balance
+        if quantity > share_balance:
+            raise ValidationError(f"Only {share_balance} shares available for commitment")
         if cost > bal:
             raise ValidationError("Insufficient Funds!")
 
