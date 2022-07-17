@@ -201,6 +201,7 @@ class Account(TimeStampedModel):
 
     def __str__(self):
         return (
+            f"{self.client.get_full_name()} "
             f"Cash - "
             f"{format(self.available, '.2f')} / "
             f"{format(self.locked, '.2f')} / "
