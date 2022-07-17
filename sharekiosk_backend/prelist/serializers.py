@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from rest_framework import serializers
 
 from ..prelist import models
@@ -33,6 +35,8 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         bal = account.broker_available
         cost = prelist.price * quantity
         share_balance = prelist.get_balance
+        if prelist.end < datetime.now().date():
+            raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
         if cost > bal:
@@ -53,6 +57,8 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         bal = account.broker_available
         cost = prelist.price * quantity
         share_balance = prelist.get_balance
+        if prelist.end < datetime.now().date():
+            raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
         if cost > bal:
