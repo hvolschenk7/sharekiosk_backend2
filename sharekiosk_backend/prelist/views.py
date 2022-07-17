@@ -193,10 +193,7 @@ class PreListListView(
     table_class = PreListTable
 
     def get_queryset(self):
-        from datetime import datetime
-        from django.utils import timezone
-        now = datetime.now()
-        qs = models.PreList.objects.filter(active=True, created__gte=timezone.now().replace(hour=23, minute=59, second=59))
+        qs = models.PreList.objects.filter(active=True, end__gte=datetime.now().date())
         query = self.get_search_query()
         if query:
             qs = qs.filter(
