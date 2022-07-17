@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from ..prelist import serializers
 from ..prelist import models
 from .forms import PreListCommitmentForm, PreListForm, PreListCommitmentForm
+from datetime import datetime
 
 
 class PreListModelViewSet(ModelViewSet):
@@ -23,7 +24,7 @@ class PreListModelViewSet(ModelViewSet):
     permission_classes = (IsAuthenticated,)
     serializer_class = serializers.PrelistModelSerializer
     renderer_classes = (JSONRenderer,)
-    queryset = models.PreList.objects.all()
+    queryset = models.PreList.objects.filter(active=True, end__gte=datetime.now().date())
     filterset_fields = ['security__id', 'security__name']
 
 
@@ -192,7 +193,10 @@ class PreListListView(
     table_class = PreListTable
 
     def get_queryset(self):
-        qs = models.PreList.objects.filter(active=True)
+        from datetime import datetime
+        from django.utils import timezone
+        now = datetime.now()
+        qs = models.PreList.objects.filter(active=True, created__gte=timezone.now().replace(hour=23, minute=59, second=59))
         query = self.get_search_query()
         if query:
             qs = qs.filter(

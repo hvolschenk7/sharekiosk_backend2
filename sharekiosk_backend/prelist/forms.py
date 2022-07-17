@@ -1,14 +1,12 @@
-from dal import autocomplete
+from datetime import datetime
+
 import django
 from django.core.exceptions import ValidationError
-from django.forms import ModelForm
-from django.urls import reverse
+from django.forms import ModelForm, ModelChoiceField
 
 from sharekiosk_backend.prelist.models import PreList, PreListCommitment
 from crispy_forms.helper import FormHelper
-
 from crispy_forms.layout import Layout, Field, Div
-
 from sharekiosk_backend.registry.models import Account
 
 
@@ -62,6 +60,10 @@ class PreListForm(ModelForm):
 class PreListCommitmentForm(ModelForm):
     #helper = PreListFormHelper()
 
+    prelist = ModelChoiceField(
+        queryset=PreList.objects.filter(active=True, end__gte=datetime.now().date())
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -73,6 +75,8 @@ class PreListCommitmentForm(ModelForm):
         bal = account.broker_available
         cost = prelist.price * quantity
         share_balance = prelist.get_balance
+        if prelist.end < datetime.now().date():
+            raise ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise ValidationError(f"Only {share_balance} shares available for commitment")
         if cost > bal:
