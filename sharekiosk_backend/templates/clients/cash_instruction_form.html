@@ -17,7 +17,6 @@
                 <form id="id-cashinstruction-add" action="{% url 'clients:cash_instruction_create' object.uuid %}" method="post">
                     <div class="card">
                         <div class="card-body">
-                            <h5 class="card-title">Cash instruction</h5>
                             <span class="card-text">
                                 <div class="form-row">
                                     {% crispy form helper %}
