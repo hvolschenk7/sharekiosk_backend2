@@ -8,6 +8,13 @@ from sharekiosk_backend.registry.models import Account
 
 class PrelistModelSerializer(serializers.ModelSerializer):
 
+    def validate(self, attrs):
+        quantity = attrs.get('quantity', None)
+        if quantity:
+            if quantity < 1:
+                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+        return attrs
+
     class Meta:
         model = models.PreList
         fields = [
@@ -26,6 +33,13 @@ class PrelistModelSerializer(serializers.ModelSerializer):
 
 
 class PreListCommitmentModelSerializer(serializers.ModelSerializer):
+
+    def validate(self, attrs):
+        quantity = attrs.get('quantity', None)
+        if quantity:
+            if quantity < 1:
+                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+        return attrs
 
     def create(self, validated_data):
         data = validated_data.get('account', None)

@@ -39,6 +39,12 @@ class PreListFormHelper(FormHelper):
 class PreListForm(ModelForm):
     helper = PreListFormHelper()
 
+    def clean(self):
+        quantity = self.cleaned_data['quantity']
+        if quantity < 1:
+            raise ValidationError("The quantity must be greater or eaqual to 1")
+        return super().clean()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['start'].help_text = 'Start of the prelist'
@@ -75,6 +81,8 @@ class PreListCommitmentForm(ModelForm):
         bal = account.broker_available
         cost = prelist.price * quantity
         share_balance = prelist.get_balance
+        if quantity < 1:
+            raise ValidationError("The quantity must be greater or eaqual to 1")
         if prelist.end < datetime.now().date():
             raise ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
