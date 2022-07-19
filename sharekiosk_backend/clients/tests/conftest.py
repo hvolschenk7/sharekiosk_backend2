@@ -120,6 +120,11 @@ def valid_phone_numbers():
 
 
 @pytest.fixture
+def create_identity_document():
+    return DocumentTypeFactory.create(type='Identity document', required=True)
+
+
+@pytest.fixture
 def client_individual_with_docs():
     proto_client_individual = IndividualClientFactory.create()
     # Create three new doc types for 'individual' type models

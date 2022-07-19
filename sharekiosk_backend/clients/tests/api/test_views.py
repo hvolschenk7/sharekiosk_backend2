@@ -545,7 +545,7 @@ class TestsCreateClientAPIViewV2:
 
 
 class TestFicaUploadAPIViewV2:
-    def test_post_creates_document_and_saves_file(self, api_rf, fica_document_data):
+    def test_post_creates_document_and_saves_file(self, api_rf, fica_document_data, create_identity_document):
         document_type = DocumentTypeFactory()
         document_type.juristic_person_type.add(
             ContentType.objects.get_for_model(Individual)

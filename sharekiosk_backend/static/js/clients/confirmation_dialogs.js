@@ -24,7 +24,16 @@
       let $modal = $(this)
       let $button = $('#' + event.relatedTarget.id)
 
+
       if ($button.data('record-action-type') === 'cash') {
+        confirmationDialog.renderCashInstructionDetails(
+          $modal,
+          $button.text(),
+          $button.data('record-client-name'),
+          $button.data('record-type'),
+          $button.data('record-amount')
+        )
+      } else if ($button.data('record-action-type') === 'prelist') {
         confirmationDialog.renderCashInstructionDetails(
           $modal,
           $button.text(),

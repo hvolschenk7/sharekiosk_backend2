@@ -1,0 +1,88 @@
+from datetime import datetime
+
+from rest_framework import serializers
+
+from ..prelist import models
+from sharekiosk_backend.registry.models import Account
+
+
+class PrelistModelSerializer(serializers.ModelSerializer):
+
+    def validate(self, attrs):
+        quantity = attrs.get('quantity', None)
+        if quantity:
+            if quantity < 1:
+                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+        return attrs
+
+    class Meta:
+        model = models.PreList
+        fields = [
+            "id", "security", "quantity", "price", "start", "end",
+            "created", "modified"
+        ]
+        read_only_fields=['created', 'modified', 'id']
+        extra_kwargs = {
+            'quantity': {'required': True},
+            'security': {'required': True},
+            'price': {'required': True},
+            'start': {'required': True},
+            'end': {'required': True}
+        }
+
+
+
+class PreListCommitmentModelSerializer(serializers.ModelSerializer):
+
+    def validate(self, attrs):
+        quantity = attrs.get('quantity', None)
+        if quantity:
+            if quantity < 1:
+                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+        return attrs
+
+    def create(self, validated_data):
+        data = validated_data.get('account', None)
+        prelist = validated_data.get('prelist', None)
+        quantity = validated_data.get('quantity', None)
+        account = Account.objects.get(id=data.id)
+        bal = account.broker_available
+        cost = prelist.price * quantity
+        share_balance = prelist.get_balance
+        if prelist.end < datetime.now().date():
+            raise serializers.ValidationError("Prelist end date has passed!")
+        if quantity > share_balance:
+            raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
+        if cost > bal:
+            raise serializers.ValidationError("Insufficient Funds!")
+        return super().create(validated_data)
+    
+    def update(self, instance, validated_data):
+        account = validated_data.get('account', None)
+        if not account:
+            account = instance.account
+        prelist_id = validated_data.get('prelist', None)
+        if not prelist_id:
+            prelist_id = instance.prelist.id
+        quantity = validated_data.get('quantity', None)
+        if not quantity:
+            quantity = instance.quantity
+        prelist = models.PreList.objects.get(id=prelist_id)
+        bal = account.broker_available
+        cost = prelist.price * quantity
+        share_balance = prelist.get_balance
+        if prelist.end < datetime.now().date():
+            raise serializers.ValidationError("Prelist end date has passed!")
+        if quantity > share_balance:
+            raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
+        if cost > bal:
+            raise serializers.ValidationError("Insufficient Funds!")
+        super().update(instance, validated_data)
+
+    class Meta:
+        model = models.PreListCommitment
+        fields = [
+            "id", "account", "quantity", "prelist",
+            "created", "modified"
+        ]
+        read_only_fields=['created', 'modified', 'id']

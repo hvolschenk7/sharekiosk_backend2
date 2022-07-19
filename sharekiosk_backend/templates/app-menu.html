@@ -162,6 +162,12 @@
                     <a class="nav-link {% if request.resolver_match.app_name == 'encumbrances' %} active {% endif %}" href="{% url 'encumbrances:list' %}">Encumbrances</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'list' and request.resolver_match.app_name == 'prelist' %} active {% endif %}" href="{% url 'prelist:list' %}">PreLists</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'commitment_list' %} active {% endif %}" href="{% url 'prelist:commitment_list' %}">PreListCommitments</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Book Overs</a>
                 </li>
             </ul>

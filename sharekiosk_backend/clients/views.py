@@ -6,7 +6,7 @@ from dal import autocomplete
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core import validators
+from django.core import validators 
 from django.core.exceptions import (
     ValidationError,
     SuspiciousOperation,
@@ -929,21 +929,6 @@ class DocumentUpdateView(DocumentView):
                 message = _(
                     f"Uploaded {document_type} '{form.cleaned_data['file'].name}'"
                 )
-
-            identity_id = DocumentType.objects.get(type='Identity document')
-            data = form.cleaned_data
-            if len(data.keys()) > 0:
-                if data['type'].id == identity_id.id:
-                    if client.juristic_person.type == 'individual':
-                        if data['status'] == 'V':
-                            if not Account.objects.filter(client_id=client.id).exists():
-                                balance = 0.00
-                                available = 0.00
-                                locked = 0.00
-                                localtime = timezone.localtime()
-                                new_account = Account(client=client, balance=balance, locked=locked,
-                                                      available=available, last_update_time=localtime)
-                                new_account.save()
 
             form.save()
 

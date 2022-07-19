@@ -20,8 +20,10 @@ urlpatterns = [
          name="encumbrance_read_one"),
 
 
+
     # Views
     path("", view=views.encumbrance_list_view, name="list"),
+    path("autocomplete/", view=views.encumbrance_autocomplete_view, name="autocomplete"),
 
 ]
 

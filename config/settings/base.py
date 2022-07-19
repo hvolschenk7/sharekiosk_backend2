@@ -181,6 +181,7 @@ SHARED_APPS = (
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
     "sharekiosk_backend.encumbrances",
+    "sharekiosk_backend.prelist"
 )
 
 TENANT_APPS = (
