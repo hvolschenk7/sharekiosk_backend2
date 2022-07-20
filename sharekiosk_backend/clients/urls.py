@@ -70,6 +70,7 @@ urlpatterns = [
         view=api_views.client_orders_cancel_view_v2,
         name="orders_cancel_api_v2",
     ),
+    path("api/v2/cash_instructions/", view=api_views.client_cash_instructions_view_v2, name="cash_instructions_api_v2"),
     path(
         "api/v2/contracts/",
         view=api_views.client_contracts_view_v2,

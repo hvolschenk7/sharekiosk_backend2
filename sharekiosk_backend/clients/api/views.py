@@ -13,6 +13,7 @@ from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.db import connection
 from django.db.models import QuerySet
+from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
 from django.utils.translation import ugettext_lazy as _
@@ -960,6 +961,60 @@ class ListClientOrdersAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIView):
 
 
 client_orders_view_v2 = ListClientOrdersAPIViewV2.as_view()
+
+
+class ListClientCashInstructionsAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIView):
+    """
+    Version 2 of the API for retrieving the cash instructions for a client.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    model = CashInstruction
+    serializer_class = CashInstructionSerializerV2
+
+    http_method_names = ["get"]
+
+    lookup_field = "account_id"
+
+    queryset = CashInstruction.objects.all()
+
+    def get(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = CashInstruction.objects.filter(account_id=self.client.account_id)
+        status = self.request.query_params.get('status')
+        type = self.request.query_params.get('type')
+        if type is not None:
+            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, type=type)
+        if status is not None:
+            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status)
+        if type and status:
+            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status, type=type)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        try:
+            queryset = self.get_queryset()
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not retrieve client orders."),
+                serializers.get_error_details(e.detail),
+            )
+
+        serializer = self.get_serializer(queryset, many=True)
+
+        return JsonResultResponse(
+            True, _("Successfully retrieved orders for client."), serializer.data
+        )
+
+
+client_cash_instructions_view_v2 = ListClientCashInstructionsAPIViewV2.as_view()
 
 
 class ContractGeneratorMixin:
