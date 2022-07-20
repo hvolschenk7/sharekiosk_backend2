@@ -796,6 +796,7 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 "available_for_sale": position.broker_available,
                 "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
+                "encumbered": position.broker_encumbered,
                 "current": utils.round_decimal(price),
                 "current_value": utils.round_decimal(current_value),
                 "gain": utils.round_decimal(gain),
