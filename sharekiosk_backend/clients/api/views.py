@@ -37,7 +37,6 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
-
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
@@ -62,7 +61,6 @@ from sharekiosk_backend.clients.api.serializers.core import (
     ClientDocumentSerializerV2,
 )
 from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
-
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +133,7 @@ class IsFICACompliantAPIViewMixin:
 
         return super().handle_exception(exc)
 
+
 class IsClientViewMixin:
     """
     A Mixin that can be used to ensure that the request orginates from a client
@@ -158,7 +157,6 @@ class IsClientViewMixin:
 
         if self.client is None:
             raise NoClientForUser(f"No client linked to user '{self.request.user}'.")
-
 
     def handle_exception(self, exc):
         if isinstance(exc, NoClientForUser):
@@ -1643,7 +1641,15 @@ class FicaDocumentAPIViewV2(ModelViewSet):
         try:
             self.serializer = self.get_serializer(data=request.data)
             self.serializer.is_valid(raise_exception=True)
-
+            # Logic to create mandate approved at timestamp when client uploads client mandate document.
+            # This applies to companies and individuals types only
+            if request.data["type"] == 'Client mandate':
+                if client.juristic_person_individual or client.juristic_person_company:
+                    if client.mandate_approved_at is None:
+                        data = {"mandate_approved_at": timezone.now()}
+                        client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                        if client_serializer.is_valid():
+                            client_serializer.save()
             self.serializer.save()
 
             return JsonResultResponse(
