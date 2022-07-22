@@ -2054,8 +2054,9 @@ def create_broker_account_number(sender, instance, created, **kwargs):
                                               available=available, last_update_time=localtime)
                         new_account.save()
 
+
 @receiver(post_save, sender=Document)
-def _send_email_notification_on_document_upload(sender, instance, created,**kwargs):
+def _send_email_notification_on_document_upload(sender, instance, created, **kwargs):
     """
     A post save signal to send an email once a document is uploaded.
 
@@ -2074,13 +2075,13 @@ def _send_email_notification_on_document_upload(sender, instance, created,**kwar
                                                "status").get(id=instance.id)
         if last_created["juristic_person_company_id"]:
             client = Client.objects.all().get(
-                    juristic_person_company=last_created["juristic_person_company_id"])
+                juristic_person_company=last_created["juristic_person_company_id"])
         if last_created["juristic_person_trust_id"]:
             client = Client.objects.all().get(
-                    juristic_person_trust=last_created["juristic_person_trust_id"])
+                juristic_person_trust=last_created["juristic_person_trust_id"])
         if last_created["juristic_person_individual_id"]:
             client = Client.objects.all().get(
-                    juristic_person_individual=last_created["juristic_person_individual_id"])
+                juristic_person_individual=last_created["juristic_person_individual_id"])
         document_type = DocumentType.objects.values("type").get(id=last_created["type"])
         ctx = {"broker": broker, "client": client}
 
@@ -2090,15 +2091,17 @@ def _send_email_notification_on_document_upload(sender, instance, created,**kwar
             f"{django_settings.STATIC_URL_PREFIX}"
             f"{reverse('clients:documents_detail', kwargs={'uuid': client.uuid})}"
         )
-        ctx["document_type"] = document_type
+        ctx["document_type"] = document_type["type"]
 
         users = auth_utils.get_manual_order_approval_required_notification_recipients()
         for user in users:
             user_name = user.get_short_name()
             if user_name == JuristicPersonModel.DEFAULT_NAME:
                 user_name = "team member"
+            ctx["user_name"] = user_name
 
             get_adapter().send_mail(email_template, user.email, ctx)
+
 
 class CashInstruction(AuditedModel):
     TYPE_CHOICES = Choices((1, "deposit", _("Deposit")), (2, "withdraw", _("Withdraw")))
