@@ -70,14 +70,14 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         prelist = models.PreList.objects.get(id=prelist_id)
         bal = account.broker_available
         cost = prelist.price * quantity
-        share_balance = prelist.get_balance
+        share_balance = prelist.get_balance + instance.quantity
         if prelist.end < datetime.now().date():
             raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
         if cost > bal:
             raise serializers.ValidationError("Insufficient Funds!")
-        super().update(instance, validated_data)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = models.PreListCommitment

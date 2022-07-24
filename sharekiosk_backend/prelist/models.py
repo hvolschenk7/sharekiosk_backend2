@@ -107,6 +107,10 @@ class PreList(AuditedModel, DateFramedModel):
     def get_security_ID(self):
         return self.security.id
     
+    @property
+    def get_prelist_ID(self):
+        return self.id
+    
     def __str__(self) -> str:
         return self.security.name
 
