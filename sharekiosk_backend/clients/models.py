@@ -2091,7 +2091,7 @@ def _send_email_notification_on_document_upload(sender, instance, created, **kwa
             f"{django_settings.STATIC_URL_PREFIX}"
             f"{reverse('clients:documents_detail', kwargs={'uuid': client.uuid})}"
         )
-        ctx["document_type"] = document_type["type"]
+        ctx["document_type"] = document_type["type"].lower()
 
         users = auth_utils.get_manual_order_approval_required_notification_recipients()
         for user in users:
