@@ -11,4 +11,4 @@ collectstatic:
 serve:
 	python3 manage.py runserver --insecure
 token:
-	python3 manage.py drf_create_token  sarahjaneb@
+	python3 manage.py drf_create_token  akinyua

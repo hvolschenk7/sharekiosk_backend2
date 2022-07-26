@@ -1,7 +1,11 @@
-from django_tables2 import columns, tables, SingleTableView
+from tkinter.messagebox import NO
+from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.views.generic import CreateView
+from django.views.generic import CreateView, RedirectView, UpdateView, DeleteView
 from django.db.models import Q
+from django.shortcuts import render, get_object_or_404
+from django_tables2.export.views import ExportMixin
+
 
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.renderers import JSONRenderer
@@ -13,10 +17,14 @@ import csv
 from django.http import HttpResponse
 from rest_framework.views import APIView
 
+from sharekiosk_backend.registry.models import Account
+
 from ..prelist import serializers
 from ..prelist import models
 from .forms import PreListCommitmentForm, PreListForm, PreListCommitmentForm
 from datetime import datetime
+from dal import autocomplete
+from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 
 
 class PreListModelViewSet(ModelViewSet):
@@ -51,6 +59,9 @@ class PreListCommitmentTable(tables.Table):
     security_ID = columns.Column(
         accessor='get_security_ID'
     )
+    delete = TemplateColumn(template_name='prelist/delete_template.html', orderable=False)
+    edit = TemplateColumn(template_name='prelist/edit_template.html', orderable=False)
+
     
 
     class Meta:
@@ -61,7 +72,10 @@ class PreListCommitmentTable(tables.Table):
             "prelist",
             "security",
             "security_ID",
-            "quantity"
+            "quantity",
+            "total_price",
+            "edit",
+            "delete"
         )
         sequence = fields
         attrs = {"class": "table text-nowrap"}
@@ -100,19 +114,30 @@ class PreListCommitmentTable(tables.Table):
 
 
 class PreListCommitmentListView(
-    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
+    ExportMixin,
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SearchableListMixin,
+    SingleTableView
 ):
     permission_required = "clients.view_client"
     ordering = "-modified"
+    export_name = "PreListCommitments"
 
 
     model = models.PreListCommitment
     table_class = PreListCommitmentTable
 
+    def get(self, request, prelist_id=None, *args, **kwargs):
+        if prelist_id:
+            self.prelist = get_object_or_404(models.PreList, id=prelist_id)
+
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = models.PreListCommitment.objects.all()
         query = self.get_search_query()
-
+        prelist_id = self.kwargs.get('prelist_id', None)
         if query:
             try:
                 qs = qs.filter(
@@ -126,11 +151,35 @@ class PreListCommitmentListView(
                     Q(prelist__security__name__icontains=query) | 
                     Q(account__client__user__first_name__icontains=query)
                 )
+        if prelist_id:
+            qs = qs.filter(prelist__id=prelist_id)
 
         return qs
 
 
 prelistcommitment_list_view = PreListCommitmentListView.as_view()
+
+
+class PreListIDRedirectView(RedirectView):
+
+    def get_redirect_url(self, prelist_id, view_name, *args, **kwargs):
+        prelist = get_object_or_404(models.PreList, id=prelist_id)
+
+        return reverse(f"prelist:{view_name}", kwargs={"prelist_id": prelist.id})
+
+
+prelist_id_redirect_view = PreListIDRedirectView.as_view()
+
+
+class CommitmentEditRedirectView(RedirectView):
+
+    def get_redirect_url(self, commitment_id, view_name, *args, **kwargs):
+        commitment = get_object_or_404(models.PreListCommitment, id=commitment_id)
+
+        return reverse(f"prelist:{view_name}", kwargs={"commitment_id": commitment.id})
+
+
+commitment_edit_redirect_view = CommitmentEditRedirectView.as_view()
 
 
 class PreListTable(tables.Table):
@@ -140,10 +189,20 @@ class PreListTable(tables.Table):
     security_ID = columns.Column(
         accessor='get_security_ID'
     )
+    id = columns.Column(
+        linkify=(
+            "prelists:prelist_id_redirect",
+            {
+                "prelist_id": A('get_prelist_ID'),
+                "view_name": "commitment_list"
+            },
+            ),
+        )
 
     class Meta:
         model = models.PreList
         fields = (
+            "id",
             "security",
             "security_ID",
             "quantity",
@@ -259,18 +318,162 @@ class PreListCommitmentCreateView(CreateView):
 prelistcommitment_create_view = PreListCommitmentCreateView.as_view()
 
 
-class ExportCSVCommitments(APIView):
+class PreListCommitmentUpdateView(UpdateView):
+    template_name = "prelist/prelistcommitment_form.html"
+    model = models.PreListCommitment
+    form_class = PreListCommitmentForm
 
-    def get(self, request, *args, **kwargs):
-        commitments = models.PreListCommitment.objects.all()
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename="file.csv"'
-        writer = csv.writer(response)
-        writer.writerow(['Account Name', 'Account ID', 'PreList ID', 'Security Name', 'Security ID', 'Share Price', 'Quantity', 'Total Price'])
-        for comm in commitments:
-            writer.writerow(
-                [comm.get_account_name, comm.account.id, comm.prelist.id, comm.get_security, comm.get_security_ID, comm.prelist.price, comm.quantity, comm.get_total_price])
-        return response
+    def get_success_url(self):
+        return reverse("prelist:commitment_list")
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} created!"
+
+    @property
+    def error_message(self):
+        return (
+            f"Error creating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
+
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
 
 
-export_view = ExportCSVCommitments.as_view()
+prelistcommitment_update_view = PreListCommitmentUpdateView.as_view()
+
+
+class PreListCommitmentDeleteView(DeleteView):
+    model = models.PreListCommitment
+    form_class = PreListCommitmentForm
+    template_name = ""
+
+    def post(self, request, *args, **kwargs):
+        breakpoint()
+        return super().post(request, *args, **kwargs)
+
+
+    def get_success_url(self):
+        return reverse("prelist:commitment_list")
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} Deleted!"
+
+   
+
+
+prelistcommitment_delete_view = PreListCommitmentDeleteView.as_view()
+
+class AccountAutoCompleteView(
+    LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
+):
+
+    permission_required = "market.view_security"
+
+    def get_result_value(self, result: Account):
+        """Returns the Security id as the result."""
+        return str(result.id)
+
+    def get_result_label(self, result):
+        return f"{result.client.get_full_name()}"
+
+    def get_results(self, context):
+        """Return data for the 'results' key of the response."""
+        return [
+            {
+                "id": self.get_result_value(result),
+                "text": self.get_result_label(result),
+                "selected_text": self.get_selected_result_label(result),
+            }
+            for result in context["object_list"]
+        ]
+
+    def get_queryset(self):
+        qs =Account.objects.all()
+        if self.q:
+            query = Q(security__symbol__icontains=self.q) | Q(security__security_desc__icontains=self.q)
+            qs = qs.filter(query)
+
+        return qs
+
+
+account_autocomplete_view = AccountAutoCompleteView.as_view()
+
+
+class PreListAutoCompleteView(
+    LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
+):
+
+    permission_required = "market.view_security"
+
+    def get_result_value(self, result: models.PreList):
+        """Returns the Security id as the result."""
+        return str(result.id)
+
+    def get_result_label(self, result):
+        return f"{result.security.symbol} - {result.security.security_desc}"
+
+    def get_results(self, context):
+        """Return data for the 'results' key of the response."""
+        return [
+            {
+                "id": self.get_result_value(result),
+                "text": self.get_result_label(result),
+                "selected_text": self.get_selected_result_label(result),
+            }
+            for result in context["object_list"]
+        ]
+
+    def get_queryset(self):
+        qs =models.PreList.objects.filter(active=True, end__gte=datetime.now().date())
+        if self.q:
+            query = Q(security__symbol__icontains=self.q) | Q(security__security_desc__icontains=self.q)
+            qs = qs.filter(query)
+
+        return qs
+
+
+prelist_autocomplete_view = PreListAutoCompleteView.as_view()
+
+
+class SecurityAutoCompleteView(
+    LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
+):
+    """
+    An instantiation of django-autocomplete-light view that performs queries based on a Security's symbol or name.
+    """
+
+    permission_required = "market.view_security"
+
+    def get_result_value(self, result: Security):
+        """Returns the Security id as the result."""
+        return str(result.id)
+
+    def get_result_label(self, result):
+        return f"{result.symbol} - {result.security_desc}"
+
+    def get_results(self, context):
+        """Return data for the 'results' key of the response."""
+        return [
+            {
+                "id": self.get_result_value(result),
+                "text": self.get_result_label(result),
+                "selected_text": self.get_selected_result_label(result),
+            }
+            for result in context["object_list"]
+        ]
+
+    def get_queryset(self):
+        qs = Security.objects.filter(tradable=True).exclude(
+            trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
+        )
+        if self.q:
+            query = Q(symbol__icontains=self.q) | Q(security_desc__icontains=self.q)
+            qs = qs.filter(query)
+
+        return qs
+
+
+security_autocomplete_view = SecurityAutoCompleteView.as_view()

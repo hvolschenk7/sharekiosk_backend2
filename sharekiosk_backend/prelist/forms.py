@@ -3,11 +3,16 @@ from datetime import datetime
 import django
 from django.core.exceptions import ValidationError
 from django.forms import ModelForm, ModelChoiceField
+from django.urls import reverse
+from django.utils.translation import ugettext_lazy as _
+
+from dal import autocomplete
 
 from sharekiosk_backend.prelist.models import PreList, PreListCommitment
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Field, Div
 from sharekiosk_backend.registry.models import Account
+from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 
 
 class PreListFormHelper(FormHelper):
@@ -39,6 +44,15 @@ class PreListFormHelper(FormHelper):
 class PreListForm(ModelForm):
     helper = PreListFormHelper()
 
+    security = ModelChoiceField(
+        queryset=Security.objects.all().exclude(
+            trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
+        ),
+        widget=autocomplete.ModelSelect2(
+            attrs={"data-placeholder": _("Security name or symbol")}
+        ),
+    )
+
     def clean(self):
         quantity = self.cleaned_data['quantity']
         if quantity < 1:
@@ -51,6 +65,7 @@ class PreListForm(ModelForm):
         self.fields['end'].help_text = 'End of prelist.'
         self.fields['start'].required = True
         self.fields['end'].required = True
+        self.fields["security"].widget.url = reverse("prelist:autocomplete")
 
     class Meta:
         model = PreList
@@ -64,14 +79,24 @@ class PreListForm(ModelForm):
 
 
 class PreListCommitmentForm(ModelForm):
-    #helper = PreListFormHelper()
+    account = ModelChoiceField(
+        queryset=Account.objects.all(),
+        widget=autocomplete.ModelSelect2(
+            attrs={"data-placeholder": _("User first and last name ")}
+        )
+    )
 
     prelist = ModelChoiceField(
-        queryset=PreList.objects.filter(active=True, end__gte=datetime.now().date())
+        queryset=PreList.objects.filter(active=True, end__gte=datetime.now().date()),
+        widget=autocomplete.ModelSelect2(
+            attrs={"data-placeholder": _("Security name or symbol")}
+        )
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["prelist"].widget.url = reverse("prelist:prelist_autocomplete")
+        self.fields["account"].widget.url = reverse("prelist:account_autocomplete")
 
     def clean(self):
         data = self.cleaned_data['account']

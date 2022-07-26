@@ -37,10 +37,6 @@ class PreListCommitment(AuditedModel):
         return total
     
     @property
-    def total_quantity(self):
-        return 10000
-    
-    @property
     def get_account_name(self):
         return self.account.client.get_full_name()
     
@@ -106,6 +102,10 @@ class PreList(AuditedModel, DateFramedModel):
     @property
     def get_security_ID(self):
         return self.security.id
+    
+    @property
+    def get_prelist_ID(self):
+        return self.id
     
     def __str__(self) -> str:
         return self.security.name
