@@ -185,8 +185,8 @@ def get_clients_outstanding_documentation():
     return client_outstanding_doc
 
 
-@dramatiq.actor(max_backoff=1_800_000, time_limit=600_000)
-def _send_outstanding_documentation_notification():
+@dramatiq.actor(max_retries=1, time_limit=600_000)
+def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
     email_template = "clients/email/outstanding_documentation_notification"
