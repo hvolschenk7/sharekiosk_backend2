@@ -131,6 +131,25 @@ class BankAccountSerializerV2(
         }
 
 
+# class ReferralSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
+#
+#     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+#     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+#
+#     class Meta:
+#         model = models.Referral
+#         fields = (
+#             "referred_by",
+#             "date_referred",
+#             "created_by",
+#             "modified_by",
+#         )
+#         extra_kwargs = {
+#             "created": {"read_only": True},
+#             "modified": {"read_only": True},
+#         }
+
+
 class CashInstructionSerializerV2(
     DataProcessingSerializerMixin, serializers.ModelSerializer
 ):
@@ -879,6 +898,8 @@ class ClientSerializerV2(
     juristic_person_individual = IndividualSerializerV2(allow_null=True, required=False)
     juristic_person_company = CompanySerializerV2(allow_null=True, required=False)
     juristic_person_trust = TrustSerializerV2(allow_null=True, required=False)
+    referred_by = serializers.PrimaryKeyRelatedField(queryset=models.Client.objects.values_list('id', flat=True),
+                                                     allow_null=True, required=False)
 
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
@@ -906,6 +927,9 @@ class ClientSerializerV2(
             "modified",
             "modified_by",
             "mandate_approved_at",
+            "referral_code",
+            "referred_by",
+            "date_referred",
         )
 
         extra_kwargs = {

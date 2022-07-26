@@ -1260,6 +1260,20 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text="Please sign the client mandate."
     )
 
+    referred_by = models.ForeignKey(
+        'self',
+        on_delete=models.CASCADE,
+        to_field='id',
+        null=True,
+        blank=True,
+        help_text=_("The client who referred this client."),
+    )
+    date_referred = models.DateTimeField(
+        _("Date referred this client was referred to the platform"),
+        null=True,
+        blank=True,
+    )
+
     registry_sync_time = models.DateTimeField(editable=False, null=True)
 
     change_tracker = AuditedModelFieldTracker()
@@ -1371,6 +1385,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             return Position.objects.none()
 
         return Position.objects.filter(account_id=self.account_id)
+
+    @property
+    def referral_code(self):
+        """
+        :return: This returns the referral code for this client.
+        """
+        return f'REF-{self.id}'
 
     def registry_cash_available_perc(self):
         """
@@ -2927,3 +2948,36 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
     def __str__(self):
         return f"{self.id}: {self.get_side_display()}: {intcomma(self.quantity)} {self.security}"
+
+
+# class Referral(AuditedModel):
+#     """
+#     A Model to store the referral relationships between clients.
+#
+#     """
+#     referred = models.ForeignKey(
+#         "Client",
+#         on_delete=models.PROTECT,
+#         related_name="+",
+#         null=True,
+#         blank=True,
+#         help_text=_("The referred client."),
+#     )
+#     referred_by = models.ForeignKey(
+#         "Client",
+#         on_delete=models.PROTECT,
+#         related_name="referred_by",
+#         null=True,
+#         blank=True,
+#         help_text=_("The client who referred this client."),
+#     )
+#     date_referred = models.DateTimeField(
+#         _("Date referred this client was referred to the platform"),
+#         null=True,
+#         blank=True,
+#     )
+#
+#     change_tracker = AuditedModelFieldTracker()
+#
+#     class Meta:
+#         unique_together = (('referred', 'referred_by'),)
