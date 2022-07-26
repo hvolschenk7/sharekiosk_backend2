@@ -8,6 +8,15 @@ from sharekiosk_backend.registry.models import Account
 
 class PrelistModelSerializer(serializers.ModelSerializer):
 
+    symbol = serializers.SerializerMethodField()
+    balance = serializers.SerializerMethodField()
+
+    def get_symbol(self, obj):
+        return obj.security.symbol
+
+    def get_balance(self, obj):
+        return obj.get_balance
+
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)
         if quantity:
@@ -19,6 +28,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         model = models.PreList
         fields = [
             "id", "security", "quantity", "price", "start", "end",
+            "symbol", "balance",
             "created", "modified"
         ]
         read_only_fields=['created', 'modified', 'id']
