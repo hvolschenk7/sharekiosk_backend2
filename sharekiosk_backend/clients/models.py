@@ -2948,36 +2948,3 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
     def __str__(self):
         return f"{self.id}: {self.get_side_display()}: {intcomma(self.quantity)} {self.security}"
-
-
-# class Referral(AuditedModel):
-#     """
-#     A Model to store the referral relationships between clients.
-#
-#     """
-#     referred = models.ForeignKey(
-#         "Client",
-#         on_delete=models.PROTECT,
-#         related_name="+",
-#         null=True,
-#         blank=True,
-#         help_text=_("The referred client."),
-#     )
-#     referred_by = models.ForeignKey(
-#         "Client",
-#         on_delete=models.PROTECT,
-#         related_name="referred_by",
-#         null=True,
-#         blank=True,
-#         help_text=_("The client who referred this client."),
-#     )
-#     date_referred = models.DateTimeField(
-#         _("Date referred this client was referred to the platform"),
-#         null=True,
-#         blank=True,
-#     )
-#
-#     change_tracker = AuditedModelFieldTracker()
-#
-#     class Meta:
-#         unique_together = (('referred', 'referred_by'),)

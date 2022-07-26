@@ -148,21 +148,6 @@ class BankAccountForm(NestedModelForm):
         widgets = {"bank_name": autocomplete.ListSelect2()}
 
 
-# class ReferralForm(NestedModelForm):
-#     class Meta:
-#         model = Referral
-#         fields = [
-#             "referred",
-#             "referred_by",
-#             "date_referred",
-#         ]
-#
-#         parent_model = Client
-#         foreign_key_field = "referred"
-#
-#         widgets = {"referred": autocomplete.ListSelect2()}
-
-
 class ResidentialAddressForm(NestedModelForm):
     class Meta:
         model = ResidentialAddress

@@ -130,26 +130,6 @@ class BankAccountSerializerV2(
             "modified": {"read_only": True},
         }
 
-
-# class ReferralSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):
-#
-#     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-#     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
-#
-#     class Meta:
-#         model = models.Referral
-#         fields = (
-#             "referred_by",
-#             "date_referred",
-#             "created_by",
-#             "modified_by",
-#         )
-#         extra_kwargs = {
-#             "created": {"read_only": True},
-#             "modified": {"read_only": True},
-#         }
-
-
 class CashInstructionSerializerV2(
     DataProcessingSerializerMixin, serializers.ModelSerializer
 ):
