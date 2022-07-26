@@ -1,7 +1,7 @@
 from tkinter.messagebox import NO
-from django_tables2 import columns, tables, SingleTableView, A
+from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.views.generic import CreateView, RedirectView
+from django.views.generic import CreateView, RedirectView, UpdateView, DeleteView
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404
 from django_tables2.export.views import ExportMixin
@@ -59,6 +59,9 @@ class PreListCommitmentTable(tables.Table):
     security_ID = columns.Column(
         accessor='get_security_ID'
     )
+    delete = TemplateColumn(template_name='prelist/delete_template.html', orderable=False)
+    edit = TemplateColumn(template_name='prelist/edit_template.html', orderable=False)
+
     
 
     class Meta:
@@ -69,7 +72,10 @@ class PreListCommitmentTable(tables.Table):
             "prelist",
             "security",
             "security_ID",
-            "quantity"
+            "quantity",
+            "total_price",
+            "edit",
+            "delete"
         )
         sequence = fields
         attrs = {"class": "table text-nowrap"}
@@ -163,6 +169,18 @@ class PreListIDRedirectView(RedirectView):
 
 
 prelist_id_redirect_view = PreListIDRedirectView.as_view()
+
+
+class CommitmentEditRedirectView(RedirectView):
+
+    def get_redirect_url(self, commitment_id, view_name, *args, **kwargs):
+        commitment = get_object_or_404(models.PreListCommitment, id=commitment_id)
+
+        return reverse(f"prelist:{view_name}", kwargs={"commitment_id": commitment.id})
+
+
+commitment_edit_redirect_view = CommitmentEditRedirectView.as_view()
+
 
 class PreListTable(tables.Table):
     balance = columns.Column(
@@ -299,6 +317,54 @@ class PreListCommitmentCreateView(CreateView):
 
 prelistcommitment_create_view = PreListCommitmentCreateView.as_view()
 
+
+class PreListCommitmentUpdateView(UpdateView):
+    template_name = "prelist/prelistcommitment_form.html"
+    model = models.PreListCommitment
+    form_class = PreListCommitmentForm
+
+    def get_success_url(self):
+        return reverse("prelist:commitment_list")
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} created!"
+
+    @property
+    def error_message(self):
+        return (
+            f"Error creating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
+
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+prelistcommitment_update_view = PreListCommitmentUpdateView.as_view()
+
+
+class PreListCommitmentDeleteView(DeleteView):
+    model = models.PreListCommitment
+    form_class = PreListCommitmentForm
+    template_name = ""
+
+    def post(self, request, *args, **kwargs):
+        breakpoint()
+        return super().post(request, *args, **kwargs)
+
+
+    def get_success_url(self):
+        return reverse("prelist:commitment_list")
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} Deleted!"
+
+   
+
+
+prelistcommitment_delete_view = PreListCommitmentDeleteView.as_view()
 
 class AccountAutoCompleteView(
     LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
