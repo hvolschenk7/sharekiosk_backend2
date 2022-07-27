@@ -197,6 +197,8 @@ class PreListTable(tables.Table):
             },
             ),
         )
+    delete = TemplateColumn(template_name='prelist/list/delete_template.html', orderable=False)
+    edit = TemplateColumn(template_name='prelist/list/edit_template.html', orderable=False)
 
     class Meta:
         model = models.PreList
@@ -208,7 +210,9 @@ class PreListTable(tables.Table):
             "balance",
             "price",
             "start",
-            "end"
+            "end",
+            "edit",
+            "delete"
         )
         sequence = fields
         attrs = {"class": "table text-nowrap"}
@@ -318,7 +322,7 @@ prelistcommitment_create_view = PreListCommitmentCreateView.as_view()
 
 
 class PreListCommitmentUpdateView(UpdateView):
-    template_name = "prelist/prelistcommitment_form.html"
+    template_name = "prelist/edit_comm_form.html"
     model = models.PreListCommitment
     form_class = PreListCommitmentForm
 
@@ -343,17 +347,53 @@ class PreListCommitmentUpdateView(UpdateView):
 prelistcommitment_update_view = PreListCommitmentUpdateView.as_view()
 
 
+class PreListUpdateView(UpdateView):
+    template_name = "prelist/list/edit_form.html"
+    model = models.PreList
+    form_class = PreListForm
+
+    def get_success_url(self):
+        return reverse("prelist:list")
+
+    @property
+    def success_message(self):
+        return f"{self.model._meta.verbose_name.capitalize()} updated!"
+
+    @property
+    def error_message(self):
+        return (
+            f"Error updating new {self.model._meta.verbose_name.capitalize()} "
+            f"- please review validation errors for details."
+        )
+
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+prelist_update_view = PreListUpdateView.as_view()
+
 class PreListCommitmentDeleteView(DeleteView):
     model = models.PreListCommitment
     form_class = PreListCommitmentForm
-    success_url = ('/')
-    #success_url = reverse_lazy("prelist:commitment_list")
+    success_url = reverse_lazy("prelist:commitment_list")
 
     def get(self, request, *args, **kwargs) -> HttpResponse:
         return super().delete(request, *args, **kwargs)
 
 
 prelistcommitment_delete_view = PreListCommitmentDeleteView.as_view()
+
+
+class PreListDeleteView(DeleteView):
+    model = models.PreList
+    form_class = PreListForm
+    success_url = reverse_lazy("prelist:list")
+
+    def get(self, request, *args, **kwargs) -> HttpResponse:
+        return super().delete(request, *args, **kwargs)
+
+
+prelist_delete_view = PreListDeleteView.as_view()
 
 class AccountAutoCompleteView(
     LoginRequiredMixin, PermissionRequiredMixin, autocomplete.Select2QuerySetView
