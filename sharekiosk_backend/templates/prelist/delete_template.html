@@ -1,28 +1,39 @@
 {% load static compress%}
 {% load crispy_forms_tags %}
 <div>
-    <form action="{% url 'prelist:commitment_delete' record.id %}" id="id-prelistcommitment-{{record.id}}" method="post">
-        <span class="icon icon-trash text-danger"></span>
-    </form>
-    <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true" data-record-action-type="prelist">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title" id="title-label">Submit PreList</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                </div>
-                <div class="modal-body">
-                    <p>
-                        {# Modal dialog body will be rendered here dynamically #}
-                    </p>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
-                    <input name="confirm" value="Yes" class="btn btn-danger modal-action">
+    <form action="{% url 'prelist:commitment_delete' record.id %}" id="id-prelistcommitment-{{ record.id }}" method="post">
+        <!-- <span class="icon icon-trash text-danger" id="submit-id-submit" type="submit"></span> -->
+        {% csrf_token %}
+        <button 
+            style="background: none; border: none; outline-style: none;"
+            name="submit"
+            id="submit-id-submit-{{ record.id }}"
+            type="submit"
+            data-record-id="{{ record.id }}"
+            data-record-action-url="{% url 'prelist:commitment_delete' record.id %}"
+            >
+            <span class="icon icon-trash text-danger"></span> 
+            </button>
+        <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true" data-record-action-type="prelist">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title" id="title-label">Submit PreList</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            {# Modal dialog body will be rendered here dynamically #}
+                        </p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary modal-action" data-dismiss="modal">No</button>
+                        <input name="confirm" value="Yes" class="btn btn-danger modal-action">
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </form>
 </div>
 
 
@@ -36,9 +47,8 @@
     // Alias for $(document).ready()
     $(function () {
         // Submit event implies that field validation was successful. Open confirmation dialog.
-        $('[id^=id-prelistcommitment-]').on('click', 
+        $('[id^=id-prelistcommitment-]').on('submit', 
             confirmationDialog.initSubmitConfirmationModal)
-
     })
     </script>
 
