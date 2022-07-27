@@ -122,6 +122,7 @@ class PreListCommitmentListView(
     permission_required = "clients.view_client"
     ordering = "-modified"
     export_name = "PreListCommitments"
+    exclude_columns = ['edit', 'delete']
 
 
     model = models.PreListCommitment
