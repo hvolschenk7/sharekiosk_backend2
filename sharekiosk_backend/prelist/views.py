@@ -6,13 +6,12 @@ from django.db.models import Q
 from django.shortcuts import render, get_object_or_404
 from django_tables2.export.views import ExportMixin
 
-
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.renderers import JSONRenderer
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 from extra_views import SearchableListMixin
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 import csv
 from django.http import HttpResponse
 from rest_framework.views import APIView
@@ -77,7 +76,7 @@ class PreListCommitmentTable(tables.Table):
             "edit",
             "delete"
         )
-        sequence = fields
+        sequence = fields 
         attrs = {"class": "table text-nowrap"}
 
     account = columns.Column(
@@ -347,21 +346,11 @@ prelistcommitment_update_view = PreListCommitmentUpdateView.as_view()
 class PreListCommitmentDeleteView(DeleteView):
     model = models.PreListCommitment
     form_class = PreListCommitmentForm
-    template_name = ""
+    success_url = ('/')
+    #success_url = reverse_lazy("prelist:commitment_list")
 
-    def post(self, request, *args, **kwargs):
-        breakpoint()
-        return super().post(request, *args, **kwargs)
-
-
-    def get_success_url(self):
-        return reverse("prelist:commitment_list")
-
-    @property
-    def success_message(self):
-        return f"{self.model._meta.verbose_name.capitalize()} Deleted!"
-
-   
+    def get(self, request, *args, **kwargs) -> HttpResponse:
+        return super().delete(request, *args, **kwargs)
 
 
 prelistcommitment_delete_view = PreListCommitmentDeleteView.as_view()
@@ -377,7 +366,7 @@ class AccountAutoCompleteView(
         return str(result.id)
 
     def get_result_label(self, result):
-        return f"{result.client.get_full_name()}"
+        return f"{result.client.get_full_name()} - {result.balance}"
 
     def get_results(self, context):
         """Return data for the 'results' key of the response."""
