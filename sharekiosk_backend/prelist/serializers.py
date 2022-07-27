@@ -10,16 +10,12 @@ class PrelistModelSerializer(serializers.ModelSerializer):
 
     symbol = serializers.SerializerMethodField()
     balance = serializers.SerializerMethodField()
-    security_desc = serializers.SerializerMethodField()
 
     def get_symbol(self, obj):
         return obj.security.symbol
 
     def get_balance(self, obj):
         return obj.get_balance
-
-    def get_security_desc(self, obj):
-        return obj.security.security_desc
 
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)
@@ -32,7 +28,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         model = models.PreList
         fields = [
             "id", "security", "quantity", "price", "start", "end",
-            "symbol", "balance", "security_desc",
+            "symbol", "balance",
             "created", "modified"
         ]
         read_only_fields=['created', 'modified', 'id']
@@ -47,15 +43,6 @@ class PrelistModelSerializer(serializers.ModelSerializer):
 
 
 class PreListCommitmentModelSerializer(serializers.ModelSerializer):
-
-    symbol = serializers.SerializerMethodField()
-    total_price = serializers.SerializerMethodField()
-
-    def get_symbol(self, obj):
-        return obj.prelist.security.symbol
-
-    def get_total_price(self, obj):
-        return obj.get_total_price
 
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)
@@ -79,7 +66,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         if cost > bal:
             raise serializers.ValidationError("Insufficient Funds!")
         return super().create(validated_data)
-
+    
     def update(self, instance, validated_data):
         account = validated_data.get('account', None)
         if not account:
@@ -105,7 +92,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.PreListCommitment
         fields = [
-            "id", "account", "quantity", "prelist", "symbol", "total_price",
+            "id", "account", "quantity", "prelist",
             "created", "modified"
         ]
         read_only_fields=['created', 'modified', 'id']
