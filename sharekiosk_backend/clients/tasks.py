@@ -122,7 +122,6 @@ def check_auto_approve(order_id, broker_id=None):
             )
 
         else:
-            send_outstanding_documentation_notification()
             _send_team_manual_approval_required_notification(
                 order,
                 price_variance=price_variance,
@@ -185,7 +184,7 @@ def get_clients_outstanding_documentation():
     return client_outstanding_doc
 
 
-#@dramatiq.actor()
+@dramatiq.actor()
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
@@ -198,6 +197,7 @@ def send_outstanding_documentation_notification():
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/"
                )}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
+
         get_adapter().send_mail(email_template, client_email, ctx)
 
 
