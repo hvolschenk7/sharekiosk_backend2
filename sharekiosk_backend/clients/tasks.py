@@ -122,12 +122,12 @@ def check_auto_approve(order_id, broker_id=None):
             )
 
         else:
+            send_outstanding_documentation_notification()
             _send_team_manual_approval_required_notification(
                 order,
                 price_variance=price_variance,
                 value_exceeded_by=value_exceeded_by,
             )
-
 
 # Utility function used for check_auto_approve()
 def _send_team_manual_approval_required_notification(
@@ -185,7 +185,7 @@ def get_clients_outstanding_documentation():
     return client_outstanding_doc
 
 
-@dramatiq.actor()
+#@dramatiq.actor()
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
