@@ -184,8 +184,6 @@ def get_clients_outstanding_documentation():
 
     return client_outstanding_doc
 
-
-@dramatiq.actor(max_retries=1, time_limit=600_000)
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
@@ -199,7 +197,6 @@ def send_outstanding_documentation_notification():
                )}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
         #client_email = django_settings.CLIENT_EMAIL
-        #print(client_email)
         get_adapter().send_mail(email_template, client_email, ctx)
 
 
