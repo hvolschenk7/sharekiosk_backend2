@@ -153,6 +153,16 @@ class Command(BaseCommand):
             replace_existing=True,
         )
 
+        scheduler.add_job(
+            send_email_on_outstanding_documentation_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="6-23", minute="*/3"
+            ),  # 08:30 on Fridays.
+            id="send_email_on_outstanding_documentation_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+
         try:
 
             logger.info("Starting scheduler...")

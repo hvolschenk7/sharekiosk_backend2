@@ -1,8 +1,8 @@
-{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ user_name }},
+{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ client_name }},
 
-Just a note to let you know that a new account has just been opened for {{ client_name }}.
+Just a reminder to let you know that you have outstanding documentation. Kindly update the following outstanding documentation:
 
-The account can be accessed on the {{ broker_name }} backend via this link: <a href="{{ client_detail_url }}">{{ client_uuid }}</a>
+You can update your documents via this link: <a href="{{ client_document_upload_url }}{{ client_document_upload_url }}</a>
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk

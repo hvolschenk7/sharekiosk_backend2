@@ -197,8 +197,9 @@ def send_outstanding_documentation_notification():
                "client_document_upload_url": (
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/"
                )}
-
         client_email = clients_with_outstanding_docs[client]['client'].user.email
+        #client_email = django_settings.CLIENT_EMAIL
+        #print(client_email)
         get_adapter().send_mail(email_template, client_email, ctx)
 
 
