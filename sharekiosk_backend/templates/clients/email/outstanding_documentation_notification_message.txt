@@ -1,10 +1,6 @@
-{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ client_name }},
+{% load i18n core_extras %}{% autoescape off %}{% blocktrans with client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ client_name }},
 
 Just a reminder to let you know that you have outstanding documentation. Kindly update the following outstanding documentation:
 
 You can update your documents via this link: <a href="{{ client_document_upload_url }}{{ client_document_upload_url }}</a>
 {% endblocktrans %}{% endautoescape %}
-{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
-{{ broker_name }} Service Desk
-{% endblocktrans %}
-{{ broker.website_url|friendly_domain }}
