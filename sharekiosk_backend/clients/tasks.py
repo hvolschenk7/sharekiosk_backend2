@@ -140,6 +140,7 @@ def _send_team_manual_approval_required_notification(
     email_template = "clients/email/manual_approval_required_notification"
 
     users = auth_utils.get_manual_order_approval_required_notification_recipients()
+    send_outstanding_documentation_notification()
     for user in users:
         user_name = user.get_short_name()
         if user_name == JuristicPersonModel.DEFAULT_NAME:
