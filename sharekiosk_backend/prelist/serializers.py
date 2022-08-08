@@ -7,7 +7,6 @@ from sharekiosk_backend.registry.models import Account
 
 
 class PrelistModelSerializer(serializers.ModelSerializer):
-
     symbol = serializers.SerializerMethodField()
     balance = serializers.SerializerMethodField()
     security_desc = serializers.SerializerMethodField()
@@ -35,7 +34,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
             "symbol", "balance", "security_desc",
             "created", "modified"
         ]
-        read_only_fields=['created', 'modified', 'id']
+        read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
             'quantity': {'required': True},
             'security': {'required': True},
@@ -45,12 +44,13 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         }
 
 
-
 class PreListCommitmentModelSerializer(serializers.ModelSerializer):
-
     symbol = serializers.SerializerMethodField()
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
+    payment_status = serializers.CharField(source='get_payment_status_display')
+    payment_method = serializers.CharField(source='get_payment_method_display')
+
 
     def get_symbol(self, obj):
         return obj.prelist.security.symbol
@@ -72,8 +72,14 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         data = validated_data.get('account', None)
         prelist = validated_data.get('prelist', None)
         quantity = validated_data.get('quantity', None)
-        payment_method = validated_data.get('payment_method', 0)
-        payment_status = validated_data.get('payment_status')
+        payment_method = validated_data.pop('get_payment_method_display')
+        payment_method_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
+        payment_method_value = payment_method_dict[payment_method]
+        validated_data.update({'payment_method': payment_method_value})
+        payment_status = validated_data.pop('get_payment_status_display')
+        payment_status_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_STATUS_CHOICES}
+        payment_status_value = payment_status_dict[payment_status]
+        validated_data.update({'payment_status': payment_status_value})
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -82,12 +88,13 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
-        if payment_method == 0:
+        if payment_method == models.PreListCommitment.PAYMENT_METHOD_CHOICES.Balance:
             if cost > bal:
                 raise serializers.ValidationError("Insufficient Funds!")
-        #If paid via A-Trade balance set payment status to Paid, if not set
-        if payment_method == 0 and payment_status == 0:
-            validated_data["payment_status"] = 1
+        # If paid via A-Trade balance set payment status to Paid, if not set
+        if payment_method == 'A-Trade Balance' \
+            and payment_status == 'Unpaid':
+            validated_data.update({'payment_status': 1})
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
@@ -111,7 +118,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
-        if payment_method == 0:
+        if payment_method == 'A-Trade Balance':
             if cost > bal:
                 raise serializers.ValidationError("Insufficient Funds!")
         return super().update(instance, validated_data)
@@ -122,10 +129,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             "id", "account", "quantity", "prelist", "symbol", "total_price", "security_id", "payment_status",
             "payment_method", "payment_reference", "created", "modified"
         ]
-        read_only_fields=['created', 'modified', 'id']
+        read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
             'quantity': {'required': True},
             'payment_method': {'required': True},
             'payment_status': {'required': True}
         }
-

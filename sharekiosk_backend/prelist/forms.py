@@ -97,7 +97,6 @@ class PreListCommitmentForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["prelist"].widget.url = reverse("prelist:prelist_autocomplete")
         self.fields["account"].widget.url = reverse("prelist:account_autocomplete")
-        self.fields["payment_method"].disabled = True
 
     def clean(self):
         data = self.cleaned_data['account']
