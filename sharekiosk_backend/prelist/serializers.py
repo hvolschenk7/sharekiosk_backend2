@@ -98,8 +98,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         if not prelist_id:
             prelist_id = instance.prelist.id
         quantity = validated_data.get('quantity', None)
-        payment_method = validated_data.get('payment_method')
-
+        payment_method = validated_data.get('payment_method', None)
+        if not payment_method:
+            payment_method = instance.payment_method
         if not quantity:
             quantity = instance.quantity
         prelist = models.PreList.objects.get(id=prelist_id)
