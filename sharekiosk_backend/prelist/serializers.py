@@ -7,7 +7,6 @@ from sharekiosk_backend.registry.models import Account
 
 
 class PrelistModelSerializer(serializers.ModelSerializer):
-
     symbol = serializers.SerializerMethodField()
     balance = serializers.SerializerMethodField()
     security_desc = serializers.SerializerMethodField()
@@ -25,7 +24,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         quantity = attrs.get('quantity', None)
         if quantity:
             if quantity < 1:
-                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+                raise serializers.ValidationError("The quantity must be greater or equal to 1")
         return attrs
 
     class Meta:
@@ -35,7 +34,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
             "symbol", "balance", "security_desc",
             "created", "modified"
         ]
-        read_only_fields=['created', 'modified', 'id']
+        read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
             'quantity': {'required': True},
             'security': {'required': True},
@@ -45,12 +44,13 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         }
 
 
-
 class PreListCommitmentModelSerializer(serializers.ModelSerializer):
-
     symbol = serializers.SerializerMethodField()
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
+    payment_status = serializers.CharField(source='get_payment_status_display')
+    payment_method = serializers.CharField(source='get_payment_method_display')
+
 
     def get_symbol(self, obj):
         return obj.prelist.security.symbol
@@ -65,13 +65,21 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         quantity = attrs.get('quantity', None)
         if quantity:
             if quantity < 1:
-                raise serializers.ValidationError("The quantity must be greater or eaqual to 1")
+                raise serializers.ValidationError("The quantity must be greater or equal to 1")
         return attrs
 
     def create(self, validated_data):
         data = validated_data.get('account', None)
         prelist = validated_data.get('prelist', None)
         quantity = validated_data.get('quantity', None)
+        payment_method = validated_data.pop('get_payment_method_display')
+        payment_method_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
+        payment_method_value = payment_method_dict[payment_method]
+        validated_data.update({'payment_method': payment_method_value})
+        payment_status = validated_data.pop('get_payment_status_display')
+        payment_status_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_STATUS_CHOICES}
+        payment_status_value = payment_status_dict[payment_status]
+        validated_data.update({'payment_status': payment_status_value})
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -80,8 +88,13 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
-        if cost > bal:
-            raise serializers.ValidationError("Insufficient Funds!")
+        if payment_method == models.PreListCommitment.PAYMENT_METHOD_CHOICES.Balance:
+            if cost > bal:
+                raise serializers.ValidationError("Insufficient Funds!")
+        # If paid via A-Trade balance set payment status to Paid, if not set
+        if payment_method == 'A-Trade Balance' \
+            and payment_status == 'Unpaid':
+            validated_data.update({'payment_status': 1})
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
@@ -92,6 +105,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         if not prelist_id:
             prelist_id = instance.prelist.id
         quantity = validated_data.get('quantity', None)
+        payment_method = validated_data.get('payment_method', None)
+        if not payment_method:
+            payment_method = instance.payment_method
         if not quantity:
             quantity = instance.quantity
         prelist = models.PreList.objects.get(id=prelist_id)
@@ -102,14 +118,20 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise serializers.ValidationError(f"Only {share_balance} shares available for commitment")
-        if cost > bal:
-            raise serializers.ValidationError("Insufficient Funds!")
+        if payment_method == 'A-Trade Balance':
+            if cost > bal:
+                raise serializers.ValidationError("Insufficient Funds!")
         return super().update(instance, validated_data)
 
     class Meta:
         model = models.PreListCommitment
         fields = [
-            "id", "account", "quantity", "prelist", "symbol", "total_price","security_id",
-            "created", "modified"
+            "id", "account", "quantity", "prelist", "symbol", "total_price", "security_id", "payment_status",
+            "payment_method", "payment_reference", "created", "modified"
         ]
-        read_only_fields=['created', 'modified', 'id']
+        read_only_fields = ['created', 'modified', 'id']
+        extra_kwargs = {
+            'quantity': {'required': True},
+            'payment_method': {'required': True},
+            'payment_status': {'required': True}
+        }

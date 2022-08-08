@@ -102,6 +102,8 @@ class PreListCommitmentForm(ModelForm):
         data = self.cleaned_data['account']
         prelist = self.cleaned_data['prelist']
         quantity = self.cleaned_data['quantity']
+        payment_method = self.cleaned_data['payment_method']
+        payment_status = self.cleaned_data['payment_status']
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -112,9 +114,10 @@ class PreListCommitmentForm(ModelForm):
             raise ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise ValidationError(f"Only {share_balance} shares available for commitment")
-        if cost > bal:
-            raise ValidationError("Insufficient Funds!")
+        if payment_method == PreListCommitment.PAYMENT_METHOD_CHOICES.Balance:
+            if cost > bal:
+                raise ValidationError("Insufficient Funds!")
 
     class Meta:
         model = PreListCommitment
-        fields = ["account", "prelist", "quantity"]
+        fields = ["account", "prelist", "quantity", "payment_method", "payment_status"]
