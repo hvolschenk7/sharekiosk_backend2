@@ -97,11 +97,14 @@ class PreListCommitmentForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["prelist"].widget.url = reverse("prelist:prelist_autocomplete")
         self.fields["account"].widget.url = reverse("prelist:account_autocomplete")
+        self.fields["payment_method"].disabled = True
 
     def clean(self):
         data = self.cleaned_data['account']
         prelist = self.cleaned_data['prelist']
         quantity = self.cleaned_data['quantity']
+        payment_method = self.cleaned_data['payment_method']
+        payment_status = self.cleaned_data['payment_status']
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -112,9 +115,10 @@ class PreListCommitmentForm(ModelForm):
             raise ValidationError("Prelist end date has passed!")
         if quantity > share_balance:
             raise ValidationError(f"Only {share_balance} shares available for commitment")
-        if cost > bal:
-            raise ValidationError("Insufficient Funds!")
+        if payment_method == PreListCommitment.PAYMENT_METHOD_CHOICES.Balance:
+            if cost > bal:
+                raise ValidationError("Insufficient Funds!")
 
     class Meta:
         model = PreListCommitment
-        fields = ["account", "prelist", "quantity"]
+        fields = ["account", "prelist", "quantity", "payment_method", "payment_status"]

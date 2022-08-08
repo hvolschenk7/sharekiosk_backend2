@@ -84,10 +84,11 @@ class Account(TimeStampedModel):
         return (
             self._get_locked_cash_unsynced_buys() - self._get_recently_inactive_buys_quantity_cash() +  self._get_prelist_commitment_cash()
         )
-    
+
     def _get_prelist_commitment_cash(self):
         commitments = PreListCommitment.objects.filter(
-            account=self
+            account=self,
+            payment_method=PreListCommitment.PAYMENT_METHOD_CHOICES.Balance
         )
         total = 0
         for comm in commitments:

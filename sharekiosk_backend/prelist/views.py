@@ -61,7 +61,7 @@ class PreListCommitmentTable(tables.Table):
     delete = TemplateColumn(template_name='prelist/delete_template.html', orderable=False)
     edit = TemplateColumn(template_name='prelist/edit_template.html', orderable=False)
 
-    
+
 
     class Meta:
         model = models.PreListCommitment
@@ -73,10 +73,12 @@ class PreListCommitmentTable(tables.Table):
             "security_ID",
             "quantity",
             "total_price",
+            "payment_status",
+            "payment_method",
             "edit",
             "delete"
         )
-        sequence = fields 
+        sequence = fields
         attrs = {"class": "table text-nowrap"}
 
     account = columns.Column(
@@ -95,15 +97,15 @@ class PreListCommitmentTable(tables.Table):
             "quantity",
         ),
     )
-    
+
     @staticmethod
     def render_total_price(value):
         return f"{format(value, '.2f')}"
-    
+
     @staticmethod
     def render_account(value):
         return value.id
-    
+
     @staticmethod
     def render_client(value):
         return value.client.id
@@ -148,7 +150,7 @@ class PreListCommitmentListView(
                 )
             except:
                 qs = qs.filter(
-                    Q(prelist__security__name__icontains=query) | 
+                    Q(prelist__security__name__icontains=query) |
                     Q(account__client__user__first_name__icontains=query)
                 )
         if prelist_id:
@@ -234,11 +236,11 @@ class PreListTable(tables.Table):
             "quantity",
         ),
     )
-    
+
     @staticmethod
     def render_price(value):
         return f"{format(value, '.2f')}"
-    
+
     @staticmethod
     def render_security(value):
         return value.name
