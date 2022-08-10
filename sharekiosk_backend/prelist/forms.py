@@ -37,6 +37,10 @@ class PreListFormHelper(FormHelper):
                 Field("end", wrapper_class="col-md-6"),
                 css_class="row",
             ),
+            Div(
+                Field("description", wrapper_class="col-md-12"),
+                css_class="row",
+            ),
             css_class="col",
             )
         )
