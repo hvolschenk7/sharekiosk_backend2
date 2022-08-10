@@ -48,7 +48,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     symbol = serializers.SerializerMethodField()
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
-    payment_status = serializers.CharField(source='get_payment_status_display')
+    #payment_status = serializers.CharField(source='get_payment_status_display')
     payment_method = serializers.CharField(source='get_payment_method_display')
 
 
@@ -76,10 +76,10 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         payment_method_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
         payment_method_value = payment_method_dict[payment_method]
         validated_data.update({'payment_method': payment_method_value})
-        payment_status = validated_data.pop('get_payment_status_display')
-        payment_status_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_STATUS_CHOICES}
-        payment_status_value = payment_status_dict[payment_status]
-        validated_data.update({'payment_status': payment_status_value})
+        #payment_status = validated_data.pop('get_payment_status_display')
+        #payment_status_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_STATUS_CHOICES}
+        #payment_status_value = payment_status_dict[payment_status]
+        #validated_data.update({'payment_status': payment_status_value})
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -92,9 +92,10 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             if cost > bal:
                 raise serializers.ValidationError("Insufficient Funds!")
         # If paid via A-Trade balance set payment status to Paid, if not set
+        payment_status = validated_data.get('payment_status', 'Unpaid')
         if payment_method == 'A-Trade Balance' \
             and payment_status == 'Unpaid':
-            validated_data.update({'payment_status': 1})
+            validated_data.update({'payment_status': "Paid"})
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
@@ -132,6 +133,5 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
             'quantity': {'required': True},
-            'payment_method': {'required': True},
-            'payment_status': {'required': True}
+            'payment_method': {'required': True}
         }
