@@ -37,6 +37,10 @@ class PreListFormHelper(FormHelper):
                 Field("end", wrapper_class="col-md-6"),
                 css_class="row",
             ),
+            Div(
+                Field("description", wrapper_class="col-md-12"),
+                css_class="row",
+            ),
             css_class="col",
             )
         )
@@ -69,7 +73,7 @@ class PreListForm(ModelForm):
 
     class Meta:
         model = PreList
-        fields = ["security", "quantity", "price", "start", "end"]
+        fields = ["security", "quantity", "price", "description", "start", "end"]
         widgets = {
             "start": django.forms.TextInput(
                 attrs={"type": "date"}
