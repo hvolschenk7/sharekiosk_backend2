@@ -20,8 +20,8 @@ class PreListCommitment(AuditedModel):
         (1, "EFT", _("Electronic Fund Transfer")),
     )
     PAYMENT_STATUS_CHOICES = Choices(
-        (0,"Unpaid", _("Unpaid")),
-        (1,"Paid", _("Paid")),
+        ("Unpaid", _("Unpaid")),
+        ("Paid", _("Paid")),
     )
 
     account = models.ForeignKey(
@@ -43,10 +43,13 @@ class PreListCommitment(AuditedModel):
         help_text=_("The Prelist that this Commitment was placed for."),
     )
 
-    payment_status = models.IntegerField(
+    payment_status = models.CharField(
         _("payment status"),
         choices=PAYMENT_STATUS_CHOICES,
-        default=0,
+        max_length=20,
+        default="Unpaid",
+        blank=True,
+        null=True,
         help_text=_(
             "Payment status of this pre-list commitment(e.g. Paid or Unpaid)."
         ),
@@ -139,9 +142,13 @@ def update_payment_reference(sender, instance, **kwargs):
         num = PreListCommitment.objects.filter(pk=instance.pk).count()
         if num == 0:
             method = instance.payment_method
-            latest_id = PreListCommitment.objects.last()
-            new_id = latest_id.id + 1
-            if method == 1:
+            latest = PreListCommitment.objects.last()
+            if  latest:
+                latest_id = latest.id
+            else:
+                latest_id = 0
+            new_id = latest_id + 1
+            if method == "Paid":
                 reference = str("AT-"+str(instance.account_id)+"-"+str(new_id))
                 instance.payment_reference = reference
         else:
