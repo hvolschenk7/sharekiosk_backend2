@@ -30,7 +30,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.PreList
         fields = [
-            "id", "security", "quantity", "price", "start", "end",
+            "id", "security", "quantity", "price", "description", "start", "end",
             "symbol", "balance", "security_desc",
             "created", "modified"
         ]

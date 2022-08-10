@@ -69,7 +69,7 @@ class PreListForm(ModelForm):
 
     class Meta:
         model = PreList
-        fields = ["security", "quantity", "price", "start", "end"]
+        fields = ["security", "quantity", "price", "description", "start", "end"]
         widgets = {
             "start": django.forms.TextInput(
                 attrs={"type": "date"}

@@ -179,6 +179,14 @@ class PreList(AuditedModel, DateFramedModel):
             "Required. Prelist price for this security."
         ),
     )
+    description = models.TextField(
+        _("prelist description"),
+        null=True,
+        blank=True,
+        help_text=_(
+            "Prelist description for this security."
+        )
+    )
     change_tracker = AuditedModelFieldTracker()
     active = models.BooleanField(default=True)
 
