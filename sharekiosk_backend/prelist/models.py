@@ -143,12 +143,12 @@ def update_payment_reference(sender, instance, **kwargs):
         if num == 0:
             method = instance.payment_method
             latest = PreListCommitment.objects.last()
-            if  latest:
+            if latest:
                 latest_id = latest.id
             else:
                 latest_id = 0
             new_id = latest_id + 1
-            if method == "Paid":
+            if method == 1:
                 reference = str("AT-"+str(instance.account_id)+"-"+str(new_id))
                 instance.payment_reference = reference
         else:
