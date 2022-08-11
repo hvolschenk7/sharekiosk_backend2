@@ -8,7 +8,7 @@
                 <td>
                     {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone %}<span style="font-weight: 500; color: #adb5bd">Dear {{ user_name }},</span><br />
                     <p>
-                        Thank you for your order of {{quantity}} {{security_name}}.
+                        Thank you for your order of {{quantity}} {{security_name}} shares.
                     </p>
                     <p>
                         Please note that your order will be completed once you have deposited R{{price}} into the following bank account:
