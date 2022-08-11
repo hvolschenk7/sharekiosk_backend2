@@ -145,6 +145,7 @@ class CashInstructionSerializerV2(
             "amount",
             "status",
             "status_message",
+            "prelist",
             "created",
             "created_by",
             "modified",
@@ -153,6 +154,7 @@ class CashInstructionSerializerV2(
 
         extra_kwargs = {
             "status_message": {"required": False},
+            "prelist": {"required": False},
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }

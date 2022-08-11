@@ -2202,6 +2202,14 @@ class CashInstruction(AuditedModel):
             "The ID of the registry transaction that this instruction resulted in."
         ),
     )
+    prelist = models.BooleanField(
+        _("Prelist Cash Instruction"),
+        default=False,
+        null=True,
+        help_text=_(
+            "This indicates if the cash instruction is a pre-list cash instruction."
+        ),
+    )
 
     class Meta:
         verbose_name = _("cash instruction")
@@ -2316,7 +2324,8 @@ class CashInstruction(AuditedModel):
             #  Cash instruction was just created
             if self.status == CashInstruction.STATUS_CHOICES.new:
                 # It is also a 'New' instruction - send email confirmation
-                transaction.on_commit(self._send_instruction_receipt_email)
+                if self.prelist == False:
+                    transaction.on_commit(self._send_instruction_receipt_email)
 
         elif (
             self.type == CashInstruction.TYPE_CHOICES.deposit
