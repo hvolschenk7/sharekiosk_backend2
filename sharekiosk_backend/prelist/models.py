@@ -120,7 +120,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
         ctx["quantity"] = instance.quantity
-        ctx["price"] = instance.prelist.price
+        ctx["price"] = instance.prelist.price * instance.quantity
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
