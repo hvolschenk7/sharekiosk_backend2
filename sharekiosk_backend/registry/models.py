@@ -82,7 +82,7 @@ class Account(TimeStampedModel):
     @cached_property
     def broker_locked(self):
         return (
-            self._get_locked_cash_unsynced_buys() - self._get_recently_inactive_buys_quantity_cash() +  self._get_prelist_commitment_cash()
+            self._get_locked_cash_unsynced_buys() - self._get_recently_inactive_buys_quantity_cash()
         )
 
     def _get_prelist_commitment_cash(self):

@@ -90,8 +90,8 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         if payment_method == models.PreListCommitment.PAYMENT_METHOD_CHOICES.Balance:
             if cost > bal:
                 raise serializers.ValidationError("Insufficient Funds!")
-        # If paid via A-Trade balance set payment status to Paid, if not set
         payment_status = validated_data.get('payment_status', '')
+        # If paid via A-Trade balance set payment status to Paid, if not set
         if payment_method == 'A-Trade Balance':
             validated_data.update({'payment_status': "Paid"})
         if payment_method == 'A-Trade Balance':
