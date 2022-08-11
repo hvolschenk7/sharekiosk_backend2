@@ -1,9 +1,12 @@
+import json
 from datetime import datetime
 
 from rest_framework import serializers
 
 from ..prelist import models
 from sharekiosk_backend.registry.models import Account
+from sharekiosk_backend.clients.api.serializers.core import CashInstructionSerializerV2
+from sharekiosk_backend.clients.models import CashInstruction
 
 
 class PrelistModelSerializer(serializers.ModelSerializer):
@@ -76,10 +79,6 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         payment_method_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
         payment_method_value = payment_method_dict[payment_method]
         validated_data.update({'payment_method': payment_method_value})
-        #payment_status = validated_data.pop('get_payment_status_display')
-        #payment_status_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_STATUS_CHOICES}
-        #payment_status_value = payment_status_dict[payment_status]
-        #validated_data.update({'payment_status': payment_status_value})
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
         cost = prelist.price * quantity
@@ -93,9 +92,17 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError("Insufficient Funds!")
         # If paid via A-Trade balance set payment status to Paid, if not set
         payment_status = validated_data.get('payment_status', '')
-        if payment_method == 'A-Trade Balance' \
-            and payment_status == 'Unpaid':
+        if payment_method == 'A-Trade Balance':
             validated_data.update({'payment_status': "Paid"})
+        if payment_method == 'A-Trade Balance':
+            cash_data = {"account": account.id, "type": CashInstruction.TYPE_CHOICES.withdraw,
+                         "amount": int(float(cost)),
+                         "status": CashInstruction.STATUS_CHOICES.new, "prelist": True}
+            serializer_ = CashInstructionSerializerV2(data=cash_data)
+            if serializer_.is_valid():
+                serializer_.save()
+            else:
+                raise serializers.ValidationError("Withdrawal Cash Instruction not created!")
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
