@@ -124,6 +124,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
+        ctx["listing_date"] = instance.prelist.end
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
 
@@ -175,7 +176,7 @@ class PreList(AuditedModel, DateFramedModel):
         _("quantity"),
         null=True,
         max_digits=22,
-        decimal_places=2,
+        decimal_places=0,
         help_text=_("Prelist size (number of shares)."),
     )
     price = models.DecimalField(
