@@ -1,4 +1,4 @@
 {% load i18n %}
 {% autoescape off %}
-{% blocktrans %}PreList Order{% endblocktrans %}
+{% blocktrans %}Pre-Order Commitment{% endblocktrans %}
 {% endautoescape %}
