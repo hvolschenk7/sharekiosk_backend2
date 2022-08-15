@@ -142,7 +142,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         model = models.PreListCommitment
         fields = [
             "id", "account", "quantity", "prelist", "symbol", "total_price", "security_id", "payment_status",
-            "payment_method", "industry_sector", "payment_reference", "created", "modified"
+            "payment_method", "payment_reference", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
