@@ -4,7 +4,7 @@
     <form action="{% url 'prelist:commitment_delete' record.id %}" id="id-prelistcommitment-{{ record.id }}" method="post">
         <!-- <span class="icon icon-trash text-danger" id="submit-id-submit" type="submit"></span> -->
         {% csrf_token %}
-        <button 
+        <button
             style="background: none; border: none; outline-style: none;"
             name="submit"
             id="submit-id-submit-{{ record.id }}"
@@ -12,13 +12,13 @@
             data-record-id="{{ record.id }}"
             data-record-action-url="{% url 'prelist:commitment_delete' record.id %}"
             >
-            <span class="icon icon-trash text-danger"></span> 
+            <span class="icon icon-trash text-danger"></span>
             </button>
         <div class="modal fade" id="confirm-submit" tabindex="-1" role="dialog" aria-labelledby="title-label" aria-hidden="true" data-record-action-type="prelist">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h4 class="modal-title" id="title-label">Submit PreList</h4>
+                        <h4 class="modal-title" id="title-label">Submit Pre-Order</h4>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                     </div>
                     <div class="modal-body">
@@ -47,7 +47,7 @@
     // Alias for $(document).ready()
     $(function () {
         // Submit event implies that field validation was successful. Open confirmation dialog.
-        $('[id^=id-prelistcommitment-]').on('submit', 
+        $('[id^=id-prelistcommitment-]').on('submit',
             confirmationDialog.initSubmitConfirmationModal)
     })
     </script>

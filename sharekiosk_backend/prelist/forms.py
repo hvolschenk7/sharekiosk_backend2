@@ -33,8 +33,9 @@ class PreListFormHelper(FormHelper):
                 css_class="row",
             ),
             Div(
-                Field("start", wrapper_class="col-md-6"),
-                Field("end", wrapper_class="col-md-6"),
+                Field("start", wrapper_class="col-md-4"),
+                Field("end", wrapper_class="col-md-4"),
+                Field("listing_date", wrapper_class="col-md-4"),
                 css_class="row",
             ),
             Div(
@@ -59,8 +60,11 @@ class PreListForm(ModelForm):
 
     def clean(self):
         quantity = self.cleaned_data['quantity']
+        listing_date = self.cleaned_data['listing_date']
         if quantity < 1:
-            raise ValidationError("The quantity must be greater or eaqual to 1")
+            raise ValidationError("The quantity must be greater or equal to 1")
+        if listing_date < datetime.now().date():
+            raise ValidationError("Pre-order listing date has passed. The date must be in the future")
         return super().clean()
 
     def __init__(self, *args, **kwargs):
@@ -69,16 +73,18 @@ class PreListForm(ModelForm):
         self.fields['end'].help_text = 'End of prelist.'
         self.fields['start'].required = True
         self.fields['end'].required = True
+        self.fields['listing_date'].required = True
         self.fields["security"].widget.url = reverse("prelist:autocomplete")
 
     class Meta:
         model = PreList
-        fields = ["security", "quantity", "price", "description", "start", "end"]
+        fields = ["security", "quantity", "price", "description", "listing_date", "start", "end"]
         widgets = {
             "start": django.forms.TextInput(
                 attrs={"type": "date"}
             ),
-            "end": django.forms.TextInput(attrs={"type": "date"})
+            "end": django.forms.TextInput(attrs={"type": "date"}),
+            "listing_date": django.forms.TextInput(attrs={"type": "date"})
         }
 
 

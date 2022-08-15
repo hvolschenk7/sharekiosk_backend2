@@ -13,6 +13,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
     symbol = serializers.SerializerMethodField()
     balance = serializers.SerializerMethodField()
     security_desc = serializers.SerializerMethodField()
+    industry_sector = serializers.SerializerMethodField()
 
     def get_symbol(self, obj):
         return obj.security.symbol
@@ -23,24 +24,32 @@ class PrelistModelSerializer(serializers.ModelSerializer):
     def get_security_desc(self, obj):
         return obj.security.security_desc
 
+    def get_industry_sector(self, obj):
+        return obj.security.industry_sector
+
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)
+        listing_date = attrs.get('listing_date', None)
         if quantity:
             if quantity < 1:
                 raise serializers.ValidationError("The quantity must be greater or equal to 1")
+        if listing_date:
+            if listing_date < datetime.now().date():
+                raise serializers.ValidationError("Pre-order listing date has passed. The date must be in the future")
         return attrs
 
     class Meta:
         model = models.PreList
         fields = [
             "id", "security", "quantity", "price", "description", "start", "end",
-            "symbol", "balance", "security_desc",
+            "symbol", "balance", "security_desc", "industry_sector", "listing_date",
             "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
             'quantity': {'required': True},
             'security': {'required': True},
+            'listing_date': {'required': True},
             'price': {'required': True},
             'start': {'required': True},
             'end': {'required': True}
@@ -51,9 +60,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     symbol = serializers.SerializerMethodField()
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
-    #payment_status = serializers.CharField(source='get_payment_status_display')
     payment_method = serializers.CharField(source='get_payment_method_display')
-
 
     def get_symbol(self, obj):
         return obj.prelist.security.symbol
@@ -76,7 +83,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         prelist = validated_data.get('prelist', None)
         quantity = validated_data.get('quantity', None)
         payment_method = validated_data.pop('get_payment_method_display')
-        payment_method_dict = {k:v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
+        payment_method_dict = {k: v for v, k in models.PreListCommitment.PAYMENT_METHOD_CHOICES}
         payment_method_value = payment_method_dict[payment_method]
         validated_data.update({'payment_method': payment_method_value})
         account = Account.objects.get(id=data.id)
@@ -135,7 +142,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         model = models.PreListCommitment
         fields = [
             "id", "account", "quantity", "prelist", "symbol", "total_price", "security_id", "payment_status",
-            "payment_method", "payment_reference", "created", "modified"
+            "payment_method", "industry_sector", "payment_reference", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {

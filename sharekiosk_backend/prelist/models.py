@@ -33,7 +33,7 @@ class PreListCommitment(AuditedModel):
     quantity = fields.FIXDecimalField(
         _("quantity"),
         max_digits=22,
-        decimal_places=2,
+        decimal_places=0,
         help_text=_("PreListCommitment size (number of shares)."),
     )
     prelist = models.ForeignKey(
@@ -119,7 +119,7 @@ def send_email_notification(sender, instance, created, **kwargs):
             email_template = "prelist/email/new_atrade_balance_prelist_notification"
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
-        ctx["quantity"] = instance.quantity
+        ctx["quantity"] = "{:.0f}".format(instance.quantity)
         ctx["price"] = "{:.2f}".format(instance.prelist.price * instance.quantity)
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
@@ -150,7 +150,7 @@ def update_payment_reference(sender, instance, **kwargs):
                 latest_id = 0
             new_id = latest_id + 1
             if method == 1:
-                reference = str("AT-"+str(instance.account_id)+"-"+str(new_id))
+                reference = str("AT-" + str(instance.account_id) + "-" + str(new_id))
                 instance.payment_reference = reference
         else:
             pass
@@ -195,6 +195,15 @@ class PreList(AuditedModel, DateFramedModel):
             "Prelist description for this security."
         )
     )
+
+    listing_date = models.DateField(
+        _("listing_date"),
+        null=True,
+        blank=True,
+        help_text=_(
+            "Date which this pre-list will be listed in the exchange."
+        ),
+    )
     change_tracker = AuditedModelFieldTracker()
     active = models.BooleanField(default=True)
 
@@ -222,8 +231,8 @@ class PreList(AuditedModel, DateFramedModel):
 def update_prelistcommitment(sender, instance, **kwargs):
     prelist = PreList.objects.get(id=instance.prelist.id)
     precommitment = \
-    PreListCommitment.objects.exclude(id=instance.id).filter(prelist=prelist).aggregate(Sum('quantity'))[
-        "quantity__sum"]
+        PreListCommitment.objects.exclude(id=instance.id).filter(prelist=prelist).aggregate(Sum('quantity'))[
+            "quantity__sum"]
     total = prelist.quantity
     if precommitment:
         total = total - (precommitment + instance.quantity)
