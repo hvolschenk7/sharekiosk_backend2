@@ -124,7 +124,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
-        ctx["listing_date"] = instance.prelist.end
+        ctx["listing_date"] = instance.prelist.listing_date
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
 
