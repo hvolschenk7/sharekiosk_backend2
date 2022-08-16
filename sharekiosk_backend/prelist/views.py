@@ -500,7 +500,7 @@ class SecurityAutoCompleteView(
         ]
 
     def get_queryset(self):
-        qs = Security.objects.filter(tradable=True).exclude(
+        qs = Security.objects.all().exclude(
             trading_status__status=SecurityTradingStatus.TRADING_STATUS.de_listed
         )
         if self.q:
