@@ -60,6 +60,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     symbol = serializers.SerializerMethodField()
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
+    security_desc = serializers.SerializerMethodField()
     payment_method = serializers.CharField(source='get_payment_method_display')
 
     def get_symbol(self, obj):
@@ -67,6 +68,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
 
     def get_security_id(self, obj):
         return obj.prelist.security.id
+
+    def get_security_desc(self, obj):
+        return obj.prelist.security.security_desc
 
     def get_total_price(self, obj):
         return obj.get_total_price
@@ -141,7 +145,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.PreListCommitment
         fields = [
-            "id", "account", "quantity", "prelist", "symbol", "total_price", "security_id", "payment_status",
+            "id", "account", "quantity", "prelist", "symbol", "security_desc", "total_price", "security_id", "payment_status",
             "payment_method", "payment_reference", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
