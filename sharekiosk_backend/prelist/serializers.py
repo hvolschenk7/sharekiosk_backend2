@@ -1,4 +1,7 @@
 import json
+
+from decimal import Decimal
+
 from datetime import datetime
 
 from rest_framework import serializers
@@ -43,7 +46,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         fields = [
             "id", "security", "quantity", "price", "description", "start", "end",
             "symbol", "balance", "security_desc", "industry_sector", "listing_date",
-            "created", "modified"
+            "investment_fee", "vat_fee", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
@@ -61,6 +64,8 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
     total_price = serializers.SerializerMethodField()
     security_id = serializers.SerializerMethodField()
     security_desc = serializers.SerializerMethodField()
+    investment_fee = serializers.SerializerMethodField()
+    vat_fee = serializers.SerializerMethodField()
     payment_method = serializers.CharField(source='get_payment_method_display')
 
     def get_symbol(self, obj):
@@ -74,6 +79,13 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
 
     def get_total_price(self, obj):
         return obj.get_total_price
+
+    def get_investment_fee(self, obj):
+        return obj.get_investment_fee
+
+
+    def get_vat_fee(self, obj):
+        return obj.get_vat_fee
 
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)
@@ -92,7 +104,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         validated_data.update({'payment_method': payment_method_value})
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
-        cost = prelist.price * quantity
+        investment_fee = prelist.price * quantity * (prelist.investment_fee / 100)
+        vat_fee = (prelist.vat_fee / 100) * investment_fee
+        cost = (prelist.price * quantity) + investment_fee + vat_fee
         share_balance = prelist.get_balance
         if prelist.end < datetime.now().date():
             raise serializers.ValidationError("Prelist end date has passed!")
@@ -131,7 +145,9 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             quantity = instance.quantity
         prelist = models.PreList.objects.get(id=prelist_id)
         bal = account.broker_available
-        cost = prelist.price * quantity
+        investment_fee = prelist.price * quantity * (prelist.investment_fee / 100)
+        vat_fee = (prelist.vat_fee / 100) * investment_fee
+        cost = (prelist.price * quantity) + investment_fee + vat_fee
         share_balance = prelist.get_balance + instance.quantity
         if prelist.end < datetime.now().date():
             raise serializers.ValidationError("Prelist end date has passed!")
@@ -146,7 +162,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         model = models.PreListCommitment
         fields = [
             "id", "account", "quantity", "prelist", "symbol", "security_desc", "total_price", "security_id", "payment_status",
-            "payment_method", "payment_reference", "created", "modified"
+            "payment_method", "payment_reference", "vat_fee", "investment_fee", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
