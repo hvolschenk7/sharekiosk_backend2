@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import models
 from django.utils.translation import ugettext_lazy as _
 from django.db import models, transaction, connection as db_connection
@@ -77,8 +78,21 @@ class PreListCommitment(AuditedModel):
 
     @property
     def get_total_price(self):
-        total = self.quantity * self.prelist.price
+        investment_fee = (self.prelist.investment_fee / 100) * self.quantity * self.prelist.price
+        vat_fee = (self.prelist.vat_fee / 100) * investment_fee
+        price = self.quantity * self.prelist.price
+        total = investment_fee + price + vat_fee
         return total
+
+    @property
+    def get_investment_fee(self):
+        investment_fee = (self.prelist.investment_fee / 100) * self.quantity * self.prelist.price
+        return investment_fee
+
+    @property
+    def get_vat_fee(self):
+        vat_fee = (self.prelist.vat_fee / 100) * (self.prelist.investment_fee / 100) * self.quantity * self.prelist.price
+        return vat_fee
 
     @property
     def get_account_name(self):
@@ -120,7 +134,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
         ctx["quantity"] = "{:.0f}".format(instance.quantity)
-        ctx["price"] = "{:.2f}".format(instance.prelist.price * instance.quantity)
+        ctx["price"] = "{:.2f}".format(instance.get_total_price)
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
@@ -202,6 +216,26 @@ class PreList(AuditedModel, DateFramedModel):
         blank=True,
         help_text=_(
             "Date which this pre-list will be listed in the exchange."
+        ),
+    )
+
+    investment_fee = models.DecimalField(
+        _("prelist investment fee"),
+        default=0.00,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_(
+            "Required. Prelist investment fee for this security."
+        ),
+    )
+
+    vat_fee = models.DecimalField(
+        _("prelist vat fee"),
+        default=0.00,
+        max_digits=20,
+        decimal_places=4,
+        help_text=_(
+            "Required. Prelist vat fee for this security."
         ),
     )
     change_tracker = AuditedModelFieldTracker()

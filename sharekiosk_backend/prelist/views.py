@@ -60,6 +60,12 @@ class PreListCommitmentTable(tables.Table):
     security_ID = columns.Column(
         accessor='get_security_ID'
     )
+    investment_fee = columns.Column(
+        accessor='get_investment_fee'
+    )
+    vat_fee = columns.Column(
+        accessor='get_vat_fee'
+    )
     delete = TemplateColumn(template_name='prelist/delete_template.html', orderable=False)
     edit = TemplateColumn(template_name='prelist/edit_template.html', orderable=False)
 
@@ -75,6 +81,8 @@ class PreListCommitmentTable(tables.Table):
             "security_ID",
             "quantity",
             "total_price",
+            "investment_fee",
+            "vat_fee",
             "payment_status",
             "payment_method",
             "edit",
@@ -102,7 +110,16 @@ class PreListCommitmentTable(tables.Table):
 
     @staticmethod
     def render_total_price(value):
-        return f"{format(value, '.2f')}"
+        return f"{format(value, '.4f')}"
+
+
+    @staticmethod
+    def render_investment_fee(value):
+        return f"{format(value, '.4f')}"
+
+    @staticmethod
+    def render_vat_fee(value):
+        return f"{format(value, '.4f')}"
 
     @staticmethod
     def render_account(value):
@@ -214,6 +231,8 @@ class PreListTable(tables.Table):
             "quantity",
             "balance",
             "price",
+            "investment_fee",
+            "vat_fee",
             "start",
             "end",
             "edit",
@@ -238,10 +257,31 @@ class PreListTable(tables.Table):
             "quantity",
         ),
     )
+    investment_fee = columns.Column(
+        verbose_name="Investment Fee",
+        order_by=(
+            "investment_fee",
+        ),
+    )
+
+    vat_fee = columns.Column(
+        verbose_name="Vat Fee",
+        order_by=(
+            "vat_fee",
+        ),
+    )
 
     @staticmethod
     def render_price(value):
         return f"{format(value, '.2f')}"
+
+    @staticmethod
+    def render_investment_fee(value):
+        return f"{format(value, '.2f')}%"
+
+    @staticmethod
+    def render_vat_fee(value):
+        return f"{format(value, '.2f')}%"
 
     @staticmethod
     def render_security(value):

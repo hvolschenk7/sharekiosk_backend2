@@ -33,6 +33,11 @@ class PreListFormHelper(FormHelper):
                 css_class="row",
             ),
             Div(
+                Field("investment_fee", wrapper_class="col-md-6"),
+                Field("vat_fee", wrapper_class="col-md-6"),
+                css_class="row",
+            ),
+            Div(
                 Field("start", wrapper_class="col-md-4"),
                 Field("end", wrapper_class="col-md-4"),
                 Field("listing_date", wrapper_class="col-md-4"),
@@ -78,7 +83,8 @@ class PreListForm(ModelForm):
 
     class Meta:
         model = PreList
-        fields = ["security", "quantity", "price", "description", "listing_date", "start", "end"]
+        fields = ["security", "quantity", "price", "investment_fee", "vat_fee", "description",
+                  "listing_date", "start", "end"]
         widgets = {
             "start": django.forms.TextInput(
                 attrs={"type": "date"}
@@ -116,7 +122,9 @@ class PreListCommitmentForm(ModelForm):
         payment_status = self.cleaned_data['payment_status']
         account = Account.objects.get(id=data.id)
         bal = account.broker_available
-        cost = prelist.price * quantity
+        investment_fee = prelist.price * quantity * (prelist.investment_fee / 100)
+        vat_fee = (prelist.vat_fee / 100) * investment_fee
+        cost = (prelist.price * quantity) + investment_fee + vat_fee
         share_balance = prelist.get_balance
         if quantity < 1:
             raise ValidationError("The quantity must be greater or eaqual to 1")
