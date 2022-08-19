@@ -77,6 +77,14 @@ class PreListCommitment(AuditedModel):
     change_tracker = AuditedModelFieldTracker()
 
     @property
+    def get_total_fees(self):
+        investment_fee = (self.prelist.investment_fee / 100) * self.quantity * self.prelist.price
+        vat_fee = (self.prelist.vat_fee / 100) * investment_fee
+        total = investment_fee + vat_fee
+        return total
+
+
+    @property
     def get_total_price(self):
         investment_fee = (self.prelist.investment_fee / 100) * self.quantity * self.prelist.price
         vat_fee = (self.prelist.vat_fee / 100) * investment_fee
@@ -140,7 +148,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["reference_number"] = instance.payment_reference
         ctx["listing_date"] = instance.prelist.listing_date
         ctx["each_price"] = "{:.2f}".format(instance.prelist.price)
-        ctx["vat_fee"] = "{:.2f}".format(instance.prelist.vat_fee)
+        ctx["vat_fee"] = "{:.2f}".format(instance.get_total_fees)
         
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
