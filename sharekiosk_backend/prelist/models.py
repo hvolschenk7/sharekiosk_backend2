@@ -140,6 +140,8 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["reference_number"] = instance.payment_reference
         ctx["listing_date"] = instance.prelist.listing_date
         ctx["each_price"] = "{:.2f}".format(instance.prelist.price)
+        ctx["vat_fee"] = "{:.2f}".format(instance.prelist.vat_fee)
+        
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
 
