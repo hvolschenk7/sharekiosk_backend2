@@ -145,7 +145,7 @@ def send_email_notification(sender, instance, created, **kwargs):
             email_template = "prelist/email/new_atrade_balance_prelist_notification"
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
-        ctx["quantity"] = "{:.0f}".format(instance.quantity)
+        ctx["quantity"] = "{:,.0f}".format(instance.quantity)
         ctx["price"] = "{:,.2f}".format(instance.get_total_price)
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
@@ -193,6 +193,15 @@ class PreListManager(models.Manager):
             total = total - precommitment
         return total > 0
 
+def get_prelist_photo_path():
+    """
+     Return the default path for the photo.
+    :return: A path of the format photo.'
+    """
+    return (
+        f'../../{django_settings.STATIC_URL}public/prelist/'
+    )
+
 
 class PreList(AuditedModel, DateFramedModel):
     security = models.OneToOneField(
@@ -238,7 +247,7 @@ class PreList(AuditedModel, DateFramedModel):
         _("prelist investment fee"),
         default=0.00,
         max_digits=20,
-        decimal_places=4,
+        decimal_places=2,
         help_text=_(
             "Required. Prelist investment fee for this security."
         ),
@@ -248,15 +257,15 @@ class PreList(AuditedModel, DateFramedModel):
         _("prelist vat fee"),
         default=0.00,
         max_digits=20,
-        decimal_places=4,
+        decimal_places=2,
         help_text=_(
             "Required. Prelist vat fee for this security."
         ),
     )
 
-    image = models.ImageField(
-        _("prelist image"),
-        upload_to='prelist/',
+    image = models.URLField(
+        _("prelist image path"),
+        default='https://ctexchange.co.za/img/security/4aavc.jpg',
         max_length=254,
         blank=True,
         null=True

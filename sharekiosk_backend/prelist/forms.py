@@ -48,7 +48,7 @@ class PreListFormHelper(FormHelper):
                 css_class="row",
             ),
             Div(
-                Field("image", wrapper_class="col-md-12"),
+                Field("image", wrapper_class="col-md-6"),
                 css_class="row",
             ),
             css_class="col",
