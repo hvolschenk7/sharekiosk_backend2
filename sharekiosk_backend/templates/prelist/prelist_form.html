@@ -8,7 +8,7 @@
     {% include "prelist/prelist_header.html" %}
     <div class="row">
         <div class="col">
-            <form id="id-prelist-add" action="{% url 'prelist:create' %}" method="post">
+            <form id="id-prelist-add" action="{% url 'prelist:create' %}" method="post" enctype="multipart/form-data">
                 <div class="card">
                     <div class="card-body">
                         <span class="card-text">
