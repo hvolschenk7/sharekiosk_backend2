@@ -1,7 +1,7 @@
 {% load static compress%}
 {% load crispy_forms_tags %}
 <div>
-    <form action="{% url 'prelist:prelist_delete' record.id %}" id="id-prelistcommitment-{{ record.id }}" method="post">
+    <form action="{% url 'prelist:prelist_delete' record.id %}" id="id-prelistcommitment-{{ record.id }}" method="post" enctype="multipart/form-data">
         <!-- <span class="icon icon-trash text-danger" id="submit-id-submit" type="submit"></span> -->
         {% csrf_token %}
         <button

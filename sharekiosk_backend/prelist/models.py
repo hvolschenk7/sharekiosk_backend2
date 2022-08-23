@@ -145,13 +145,13 @@ def send_email_notification(sender, instance, created, **kwargs):
             email_template = "prelist/email/new_atrade_balance_prelist_notification"
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
-        ctx["quantity"] = "{:.0f}".format(instance.quantity)
+        ctx["quantity"] = "{:,.0f}".format(instance.quantity)
         ctx["price"] = "{:,.2f}".format(instance.get_total_price)
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
         ctx["listing_date"] = instance.prelist.listing_date
-        ctx["each_price"] = "{:,.2f}".format(instance.prelist.price)
+        ctx["each_price"] = "{:,.2f}".format(instance.current_price)
         ctx["vat_fee"] = "{:,.2f}".format(instance.get_total_fees)
 
 
@@ -192,6 +192,15 @@ class PreListManager(models.Manager):
         if precommitment:
             total = total - precommitment
         return total > 0
+
+def get_prelist_photo_path():
+    """
+     Return the default path for the photo.
+    :return: A path of the format photo.'
+    """
+    return (
+        f'../../{django_settings.STATIC_URL}public/prelist/'
+    )
 
 
 class PreList(AuditedModel, DateFramedModel):
@@ -256,7 +265,8 @@ class PreList(AuditedModel, DateFramedModel):
 
     image = models.ImageField(
         _("prelist image"),
-        upload_to='prelist/',
+        upload_to=get_prelist_photo_path,
+        default=f'../../{django_settings.STATIC_URL}public/prelist/default.jpg',
         max_length=254,
         blank=True,
         null=True
