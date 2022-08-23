@@ -112,16 +112,16 @@ class PreListCommitmentTable(tables.Table):
 
     @staticmethod
     def render_total_price(value):
-        return f"{format(value, '.4f')}"
+        return f"{format(value, '.2f')}"
 
 
     @staticmethod
     def render_investment_fee(value):
-        return f"{format(value, '.4f')}"
+        return f"{format(value, '.2f')}"
 
     @staticmethod
     def render_vat_fee(value):
-        return f"{format(value, '.4f')}"
+        return f"{format(value, '.2f')}"
 
     @staticmethod
     def render_account(value):

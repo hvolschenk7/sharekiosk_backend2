@@ -3,6 +3,8 @@ import json
 from decimal import Decimal
 
 from datetime import datetime
+from django.utils.formats import number_format
+from django.utils import translation
 
 from rest_framework import serializers
 
@@ -78,14 +80,17 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
         return obj.prelist.security.security_desc
 
     def get_total_price(self, obj):
-        return obj.get_total_price
+        translation.activate('en-us')
+        return number_format(obj.get_total_price, decimal_pos=2, force_grouping=True)
 
     def get_investment_fee(self, obj):
-        return obj.get_investment_fee
+        translation.activate('en-us')
+        return number_format(obj.get_investment_fee, decimal_pos=2, force_grouping=True)
 
 
     def get_vat_fee(self, obj):
-        return obj.get_vat_fee
+        translation.activate('en-us')
+        return number_format(obj.get_vat_fee, decimal_pos=2, force_grouping=True)
 
     def validate(self, attrs):
         quantity = attrs.get('quantity', None)

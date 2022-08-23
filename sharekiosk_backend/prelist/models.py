@@ -146,13 +146,13 @@ def send_email_notification(sender, instance, created, **kwargs):
         else:
             email_template = "prelist/email/new_EFT_prelist_notification"
         ctx["quantity"] = "{:.0f}".format(instance.quantity)
-        ctx["price"] = "{:.2f}".format(instance.get_total_price)
+        ctx["price"] = "{:,.2f}".format(instance.get_total_price)
         ctx["security_name"] = instance.get_security
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
         ctx["listing_date"] = instance.prelist.listing_date
-        ctx["each_price"] = "{:.2f}".format(instance.prelist.price)
-        ctx["vat_fee"] = "{:.2f}".format(instance.get_total_fees)
+        ctx["each_price"] = "{:,.2f}".format(instance.prelist.price)
+        ctx["vat_fee"] = "{:,.2f}".format(instance.get_total_fees)
 
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
@@ -211,7 +211,7 @@ class PreList(AuditedModel, DateFramedModel):
     price = models.DecimalField(
         _("prelist price"),
         max_digits=20,
-        decimal_places=4,
+        decimal_places=2,
         help_text=_(
             "Required. Prelist price for this security."
         ),
