@@ -247,7 +247,7 @@ class PreList(AuditedModel, DateFramedModel):
         _("prelist investment fee"),
         default=0.00,
         max_digits=20,
-        decimal_places=4,
+        decimal_places=2,
         help_text=_(
             "Required. Prelist investment fee for this security."
         ),
@@ -257,16 +257,15 @@ class PreList(AuditedModel, DateFramedModel):
         _("prelist vat fee"),
         default=0.00,
         max_digits=20,
-        decimal_places=4,
+        decimal_places=2,
         help_text=_(
             "Required. Prelist vat fee for this security."
         ),
     )
 
-    image = models.ImageField(
-        _("prelist image"),
-        upload_to=get_prelist_photo_path,
-        default=f'../../{django_settings.STATIC_URL}public/prelist/default.jpg',
+    image = models.URLField(
+        _("prelist image path"),
+        default='https://ctexchange.co.za/img/security/4aavc.jpg',
         max_length=254,
         blank=True,
         null=True
