@@ -40,6 +40,7 @@ from .models import (
     JURISTIC_PERSON_TRUST,
     CashInstruction,
     MarketOrder,
+    # Referral,
 )
 
 
@@ -281,6 +282,7 @@ class IndividualForm(JuristicPersonFormMixin, NestedModelForm):
             ResidentialAddressForm,
             PostalAddressForm,
             ContactForm,
+            # ReferralForm,
         ]
 
     def __init__(self, *args, **kwargs):
@@ -318,6 +320,7 @@ class CompanyForm(JuristicPersonFormMixin, NestedModelForm):
             ResidentialAddressForm,
             PostalAddressForm,
             ContactForm,
+            # ReferralForm,
         ]
 
 
@@ -345,12 +348,13 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
             ResidentialAddressForm,
             PostalAddressForm,
             ContactForm,
+            # ReferralForm,
         ]
 
 
 class ClientForm(NestedModelForm):
     account_id = CharField(max_length=36, label="Account ID", required=False)
-    #mandate_approved_at = DateTimeField(label="Mandate Approved At", required=False)
+    referral_code = CharField(label="Referral Code", required=False)
 
     class Meta:
         model = Client
@@ -371,6 +375,9 @@ class ClientForm(NestedModelForm):
             # "juristic_person_company",
             "terms_accepted",
             "mandate_approved_at",
+            "referral_code",
+            "referred_by",
+            "date_referred",
         ]
 
         abstract = True
@@ -395,7 +402,9 @@ class ClientForm(NestedModelForm):
         # Disable system-assigned fields
         self.fields["client_id"].disabled = True
         self.fields["account_id"].disabled = True
+        self.fields["referral_code"].disabled = True
         self.initial["account_id"] = self.instance.account_id
+        self.initial["referral_code"] = self.instance.referral_code
 
         self.fields[
             "registry_sync_active"

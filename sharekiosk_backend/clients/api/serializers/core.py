@@ -130,7 +130,6 @@ class BankAccountSerializerV2(
             "modified": {"read_only": True},
         }
 
-
 class CashInstructionSerializerV2(
     DataProcessingSerializerMixin, serializers.ModelSerializer
 ):
@@ -146,6 +145,7 @@ class CashInstructionSerializerV2(
             "amount",
             "status",
             "status_message",
+            "prelist",
             "created",
             "created_by",
             "modified",
@@ -154,6 +154,7 @@ class CashInstructionSerializerV2(
 
         extra_kwargs = {
             "status_message": {"required": False},
+            "prelist": {"required": False},
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }
@@ -879,6 +880,8 @@ class ClientSerializerV2(
     juristic_person_individual = IndividualSerializerV2(allow_null=True, required=False)
     juristic_person_company = CompanySerializerV2(allow_null=True, required=False)
     juristic_person_trust = TrustSerializerV2(allow_null=True, required=False)
+    referred_by = serializers.PrimaryKeyRelatedField(queryset=models.Client.objects.values_list('id', flat=True),
+                                                     allow_null=True, required=False)
 
     created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
     modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
@@ -906,6 +909,9 @@ class ClientSerializerV2(
             "modified",
             "modified_by",
             "mandate_approved_at",
+            "referral_code",
+            "referred_by",
+            "date_referred",
         )
 
         extra_kwargs = {

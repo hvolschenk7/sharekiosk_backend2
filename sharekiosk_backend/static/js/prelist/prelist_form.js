@@ -22,9 +22,7 @@
        */
       initActionConfirmationModal: function (event) {
         let $modal = $(this)
-        let $button = $('#' + event.relatedTarget.id)
 
-        console.log("testtststs", button)
   
         let $confirmBtn = $modal.find('input[name=confirm]')
         let $form = $modal.find('form')

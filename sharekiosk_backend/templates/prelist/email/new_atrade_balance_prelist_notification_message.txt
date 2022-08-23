@@ -1,0 +1,17 @@
+{% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone %}Dear {{ user_name }},
+
+Thank you for your pre-order of {{quantity}} {{security_name}} shares.
+
+You will notice a withdrawal from your current A-Trade cash balance for the amount of R{{price}}. Please do not be alarmed as this is for your pre-order purchase.
+
+Your shares will be allocated to your  A-Trade portfolio on the listing date {{ listing_date }} of {{security_name}} on the Cape Town Stock Exchange.
+
+If you would like to modify your order or you have any queries, please feel free to contact us at general@atrade.co.za or 087 095 3359.
+
+Kind regards,
+
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

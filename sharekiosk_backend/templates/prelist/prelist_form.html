@@ -8,7 +8,7 @@
     {% include "prelist/prelist_header.html" %}
     <div class="row">
         <div class="col">
-            <form id="id-prelist-add" action="{% url 'prelist:create' %}" method="post">
+            <form id="id-prelist-add" action="{% url 'prelist:create' %}" method="post" enctype="multipart/form-data">
                 <div class="card">
                     <div class="card-body">
                         <span class="card-text">
@@ -30,7 +30,7 @@
                     <div class="modal-dialog">
                         <div class="modal-content">
                             <div class="modal-header">
-                                <h4 class="modal-title" id="title-label">Submit PreList</h4>
+                                <h4 class="modal-title" id="title-label">Submit Pre-Order</h4>
                                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                             </div>
                             <div class="modal-body">

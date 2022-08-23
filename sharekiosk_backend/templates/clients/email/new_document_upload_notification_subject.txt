@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans with client_name=client.get_full_name %}Woohoo! {{ client_name }} has just uploaded a {{document_type}} document{% endblocktrans %}
+{% endautoescape %}
