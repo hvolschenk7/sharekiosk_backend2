@@ -151,7 +151,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["user_name"] = instance.get_account_name
         ctx["reference_number"] = instance.payment_reference
         ctx["listing_date"] = instance.prelist.listing_date
-        ctx["each_price"] = "{:,.2f}".format(instance.current_price)
+        ctx["each_price"] = "{:,.2f}".format(instance.prelist.price)
         ctx["vat_fee"] = "{:,.2f}".format(instance.get_total_fees)
 
 
