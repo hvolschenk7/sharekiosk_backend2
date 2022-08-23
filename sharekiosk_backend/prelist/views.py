@@ -1,10 +1,12 @@
 from tkinter.messagebox import NO
 from django_tables2 import columns, tables, SingleTableView, A, TemplateColumn
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.utils.html import format_html
 from django.views.generic import CreateView, RedirectView, UpdateView, DeleteView
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404
 from django_tables2.export.views import ExportMixin
+
 
 from rest_framework import status
 from rest_framework.viewsets import ModelViewSet
@@ -233,6 +235,7 @@ class PreListTable(tables.Table):
             "price",
             "investment_fee",
             "vat_fee",
+            "image",
             "start",
             "end",
             "edit",
@@ -269,6 +272,10 @@ class PreListTable(tables.Table):
         order_by=(
             "vat_fee",
         ),
+    )
+
+    image = columns.Column(
+        verbose_name="Prelist Image"
     )
 
     @staticmethod

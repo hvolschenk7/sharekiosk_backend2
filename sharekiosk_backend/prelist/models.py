@@ -1,10 +1,14 @@
 from decimal import Decimal
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+
+
+from django.conf import settings as django_settings
 from django.db import models, transaction, connection as db_connection
 from django.db.models import Sum
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
+from django.utils.translation import ugettext_lazy as _
+
 from model_utils import Choices
 
 from allauth.account.adapter import get_adapter
@@ -149,7 +153,7 @@ def send_email_notification(sender, instance, created, **kwargs):
         ctx["listing_date"] = instance.prelist.listing_date
         ctx["each_price"] = "{:.2f}".format(instance.prelist.price)
         ctx["vat_fee"] = "{:.2f}".format(instance.get_total_fees)
-        
+
 
         get_adapter().send_mail(email_template, instance.account.client.user.email, ctx)
 
@@ -249,6 +253,15 @@ class PreList(AuditedModel, DateFramedModel):
             "Required. Prelist vat fee for this security."
         ),
     )
+
+    image = models.ImageField(
+        _("prelist image"),
+        upload_to='prelist/',
+        max_length=254,
+        blank=True,
+        null=True
+    )
+
     change_tracker = AuditedModelFieldTracker()
     active = models.BooleanField(default=True)
 

@@ -46,7 +46,7 @@ class PrelistModelSerializer(serializers.ModelSerializer):
         fields = [
             "id", "security", "quantity", "price", "description", "start", "end",
             "symbol", "balance", "security_desc", "industry_sector", "listing_date",
-            "investment_fee", "vat_fee", "created", "modified"
+            "investment_fee", "vat_fee", "image", "created", "modified"
         ]
         read_only_fields = ['created', 'modified', 'id']
         extra_kwargs = {
