@@ -159,7 +159,7 @@ class Command(BaseCommand):
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="7-17", minute="*/15"
+                day_of_week="mon-fri", hour="7-23", minute="*/15"
             ),  # Everday from 7 to 5 after 20 mins
             id="send_email_on_outstanding_documentation_job",
             max_instances=1,
