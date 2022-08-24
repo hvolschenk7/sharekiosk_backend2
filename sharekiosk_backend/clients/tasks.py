@@ -140,7 +140,6 @@ def _send_team_manual_approval_required_notification(
     email_template = "clients/email/manual_approval_required_notification"
 
     users = auth_utils.get_manual_order_approval_required_notification_recipients()
-    send_outstanding_documentation_notification()
     for user in users:
         user_name = user.get_short_name()
         if user_name == JuristicPersonModel.DEFAULT_NAME:
@@ -195,9 +194,8 @@ def send_outstanding_documentation_notification():
                "outstanding_docs": clients_with_outstanding_docs[client]['outstanding_docs'],
                "client_document_upload_url": (
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/"
-               )}
+               ), "broker": Broker.objects.get(id=connection.tenant.id)}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
-        print(client_email)
         get_adapter().send_mail(email_template, client_email, ctx)
 
 
