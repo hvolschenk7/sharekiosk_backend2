@@ -8,7 +8,6 @@ from django.conf import settings
 from django.conf import settings as django_settings
 from django.core.validators import EMPTY_VALUES
 from django.db import connection
-from django.db import models, transaction, connection as db_connection
 from django.template.loader import render_to_string
 from django.urls import reverse
 from weasyprint import HTML
@@ -186,7 +185,8 @@ def get_clients_outstanding_documentation():
 
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
-    broker = db_connection.tenant
+    broker_id = None
+    broker = get_broker_or_default(broker_id)
 
     email_template = "clients/email/outstanding_documentation_notification"
 
