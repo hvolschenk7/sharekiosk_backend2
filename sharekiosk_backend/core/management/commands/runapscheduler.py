@@ -132,6 +132,7 @@ class Command(BaseCommand):
             max_instances=1,
             replace_existing=True,
         )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
 
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
@@ -142,16 +143,29 @@ class Command(BaseCommand):
             max_instances=1,
             replace_existing=True,
         )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
 
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="fri", hour="16", minute="40"
+                day_of_week="fri", hour="08", minute="30"
             ),  # 08:30 on Fridays.
             id="send_email_on_outstanding_documentation_job",
             max_instances=1,
             replace_existing=True,
         )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
+
+        scheduler.add_job(
+            send_email_on_outstanding_documentation_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="7-17", minute="*/20"
+            ),  # Everday from 7 to 5 after 20 mins
+            id="send_email_on_outstanding_documentation_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added trial job 'send_outstanding_documentation_job'.")
 
         try:
 
