@@ -196,8 +196,8 @@ def send_outstanding_documentation_notification():
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/"
                ), "broker": broker}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
-        broker = None
         get_adapter().send_mail(email_template, client_email, ctx)
+        broker = None
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
