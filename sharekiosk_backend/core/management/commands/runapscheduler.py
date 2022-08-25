@@ -36,7 +36,7 @@ def sync_pending_clients_job():
 
 
 def send_email_on_outstanding_documentation_job():
-    client_tasks.send_outstanding_documentation_notification()
+    client_tasks.send_outstanding_documentation_notification.send()
 
 
 def weekly_jobs():
