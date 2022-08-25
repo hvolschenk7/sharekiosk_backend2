@@ -137,7 +137,6 @@ def _send_team_manual_approval_required_notification(
     ctx = {"order": order}
 
     email_template = "clients/email/manual_approval_required_notification"
-    send_outstanding_documentation_notification()
 
     users = auth_utils.get_manual_order_approval_required_notification_recipients()
     for user in users:
