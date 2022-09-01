@@ -191,9 +191,9 @@ def send_outstanding_documentation_notification():
     for client in clients_with_outstanding_docs:
         broker = Broker.objects.get(schema_name=get_public_schema_name())
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
-               "outstanding_docs": clients_with_outstanding_docs[client]['outstanding_docs'],
+               "outstanding_docs": ','.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                "client_document_upload_url": (
-                   f"{django_settings.STATIC_URL_PREFIX_TRADING}/"
+                   f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
                ), "broker": broker}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
         get_adapter().send_mail(email_template, client_email, ctx)
