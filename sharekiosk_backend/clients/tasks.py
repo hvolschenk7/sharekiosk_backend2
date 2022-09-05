@@ -1,8 +1,10 @@
+from datetime import datetime
 from decimal import Decimal
 import dramatiq
 import logging
 
 from allauth.account.adapter import get_adapter
+from apscheduler.schedulers.blocking import BlockingScheduler
 from django_tenants.utils import get_public_schema_name
 from django.conf import settings
 from django.conf import settings as django_settings
@@ -15,6 +17,7 @@ from weasyprint import HTML
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 from sharekiosk_backend.core import utils
+
 
 logger = logging.getLogger(__name__)
 
@@ -161,13 +164,13 @@ def _send_team_manual_approval_required_notification(
 
         get_adapter().send_mail(email_template, user.email, ctx)
 
-
 def get_clients_outstanding_documentation():
-    from sharekiosk_backend.clients.models import Document, Client
-
+    from sharekiosk_backend.clients.models import Client
     clients = Client.objects.not_fica_compliant()
+    print("Hello. Clients")
     client_outstanding_doc = {}
     count = 0
+    print("Hello. Test Outstanding query")
     for client in clients:
         client_doc = {}
         outstanding_docs = client.juristic_person.get_outstanding_document_types()
@@ -182,22 +185,27 @@ def get_clients_outstanding_documentation():
 
     return client_outstanding_doc
 
-@dramatiq.actor(time_limit=30_000)
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
-    email_template = "clients/email/outstanding_documentation_notification"
+    broker = get_broker_or_default(None)
 
+    email_template = "clients/email/outstanding_documentation_notification"
+    print("Hello. Test Outstanding send.")
     for client in clients_with_outstanding_docs:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
+        # broker = Broker.objects.get(schema_name=get_public_schema_name())
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
-               "outstanding_docs": ','.join(clients_with_outstanding_docs[client]['outstanding_docs']),
+               "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                "client_document_upload_url": (
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
                ), "broker": broker}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
+        print(client_email)
         get_adapter().send_mail(email_template, client_email, ctx)
-        broker = None
+
+
+def job_function():
+    print("Hello world.")
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
@@ -208,3 +216,8 @@ def get_broker_or_default(broker_id):
         return Broker.objects.get(schema_name=get_public_schema_name())
     else:
         return Broker.objects.get(id=broker_id)
+
+
+# sched = BlockingScheduler()
+# sched.add_job(send_outstanding_documentation_notification, 'interval', minutes=2)
+# sched.start()
