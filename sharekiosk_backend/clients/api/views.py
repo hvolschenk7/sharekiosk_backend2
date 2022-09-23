@@ -779,7 +779,7 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
 
             total_quantity += position.balance
 
-            cost_value = position.balance * vwap
+            cost_value = position.balance * position.avg_price
 
             gain = current_value - cost_value
             total_gain += gain
@@ -793,7 +793,7 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 "id": position.security_id,
                 "quantity": position.balance,
                 "available_for_sale": position.broker_available,
-                "cost": utils.round_decimal(vwap, rounding=decimal.ROUND_HALF_UP),
+                "cost": utils.round_decimal(position.avg_price, rounding=decimal.ROUND_HALF_UP),
                 "cost_value": utils.round_decimal(cost_value),
                 "encumbered": position.broker_encumbered,
                 "current": utils.round_decimal(price),
