@@ -744,19 +744,31 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 market_open = int(settings.MARKET_OPEN[:2])
                 market_close = int(settings.MARKET_CLOSE[:2])
                 if hour < market_open:
-                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                                security_id=position.security_id,
+                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
                 elif market_open <= hour < market_close:
-                    price =MarketDataEntry.objects.values_list("price", flat=True).get(
+                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
                 else:
-                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                                security_id=position.security_id,
+                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
                 if price is None:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
@@ -847,20 +859,32 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                 market_open = int(settings.MARKET_OPEN[:2])
                 market_close = int(settings.MARKET_CLOSE[:2])
                 if hour < market_open:
-                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=positions.security_id,
-                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                    )
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
                 elif market_open <= hour < market_close:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=positions.security_id,
                         entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                        security_id=positions.security_id,
-                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                    )
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
                 if price is None:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
                         security_id=positions.security_id,
