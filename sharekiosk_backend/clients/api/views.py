@@ -744,30 +744,38 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 market_open = int(settings.MARKET_OPEN[:2])
                 market_close = int(settings.MARKET_CLOSE[:2])
                 if hour < market_open:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                        )
-                        / 100
-                    )
-                elif market_open <= hour < market_close:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                                security_id=position.security_id,
+                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
-                        / 100
-                    )
-                else:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                elif market_open <= hour < market_close:
+                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
-                        / 100
-                    )
-
+                else:
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                                security_id=position.security_id,
+                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                            )
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                if price is None:
+                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                price = price / 100
                 current_value = position.balance * price
             except MarketDataEntry.DoesNotExist:
                 price = Decimal(0.00)
@@ -851,30 +859,38 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                 market_open = int(settings.MARKET_OPEN[:2])
                 market_close = int(settings.MARKET_CLOSE[:2])
                 if hour < market_open:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
                         )
-                        / 100
-                    )
-                elif market_open <= hour < market_close:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
-                        / 100
+                elif market_open <= hour < market_close:
+                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                        security_id=positions.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    price = (
-                        MarketDataEntry.objects.values_list("price", flat=True).get(
+                    try:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
                         )
-                        / 100
+                    except MarketDataEntry.DoesNotExist:
+                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                            security_id=positions.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                        )
+                if price is None:
+                    price = MarketDataEntry.objects.values_list("price", flat=True).get(
+                        security_id=positions.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
-
+                price = price / 100
                 current_value = positions.balance * price
             except MarketDataEntry.DoesNotExist:
                 current_value = Decimal(0.00)
