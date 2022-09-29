@@ -140,10 +140,12 @@ class PositionSerializer4AX(
         ret = {**data}
 
         # The values sent by the registry have far too many decimal places
-        decimal_keys = ["balance", "available_qty", "locked_qty", "average_price"]
+        decimal_keys = ["balance", "available_qty", "locked_qty"]
 
         for check_key in (key for key in ret.keys() if key in decimal_keys):
             ret[check_key] = utils.round_decimal(Decimal(ret[check_key]), decimals=0)
+
+        ret["average_price"] = utils.round_decimal(Decimal(ret["average_price"]), decimals=2)
 
         if "average_price" not in ret and ret["value"] == 0:
             # Can probably use `0` as a safe default here.
