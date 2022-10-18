@@ -994,21 +994,24 @@ class ListClientCashInstructionsAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIVi
 
     lookup_field = "account_id"
 
-    queryset = CashInstruction.objects.all()
+    queryset = CashInstruction.objects.all().order_by("-created", "-modified")
 
     def get(self, request, *args, **kwargs):
         return self.list(request, *args, **kwargs)
 
     def get_queryset(self):
-        queryset = CashInstruction.objects.filter(account_id=self.client.account_id)
+        queryset = CashInstruction.objects.filter(account_id=self.client.account_id).order_by("-created", "-modified")
         status = self.request.query_params.get('status')
         type = self.request.query_params.get('type')
         if type is not None:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, type=type)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, type=type).order_by("-created", "-modified")
         if status is not None:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, status=status).order_by("-created", "-modified")
         if type and status:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status, type=type)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, status=status, type=type).order_by("-created")
         return queryset
 
     def list(self, request, *args, **kwargs):
@@ -1017,14 +1020,14 @@ class ListClientCashInstructionsAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIVi
         except ValidationError as e:
             return JsonResultResponse(
                 False,
-                _("Could not retrieve client orders."),
+                _("Could not retrieve client cash instructions."),
                 serializers.get_error_details(e.detail),
             )
 
         serializer = self.get_serializer(queryset, many=True)
 
         return JsonResultResponse(
-            True, _("Successfully retrieved orders for client."), serializer.data
+            True, _("Successfully retrieved cash instructions for client."), serializer.data
         )
 
 
