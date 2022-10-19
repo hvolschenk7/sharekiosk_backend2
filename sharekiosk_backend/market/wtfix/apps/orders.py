@@ -39,6 +39,17 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             settings.REDIS_TASK_QUEUE_URI
         )
 
+    def none_check(self, value):
+        if value is None:
+            return False
+        return True
+    def output_value(self, output_message, str_message=None):
+        if str_message is None:
+            str_message = "The MsgType is:"
+        else:
+            str_message = "The MsgType from "+str_message+"is:"
+        logger.info(str_message, output_message)
+
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
 
@@ -57,8 +68,11 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
-
-        queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
+        if self.none_check(connection.protocol):
+            queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
+            self.output_value(connection.protocol.MsgType, "execution_report")
+        else:
+            self.output_value(connection.protocol.MsgType)
 
         if connection.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update

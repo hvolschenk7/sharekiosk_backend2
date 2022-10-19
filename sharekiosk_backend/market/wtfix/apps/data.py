@@ -7,6 +7,7 @@ from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
 from wtfix.core.exceptions import TagNotFound, ValidationError
+from wtfix.conf import settings as wtfix_settings
 from wtfix.protocol.contextlib import connection
 
 from sharekiosk_backend.market import tasks
@@ -16,6 +17,8 @@ from sharekiosk_backend.market.wtfix.message.data import (
     security_definition_request_message_factory,
 )
 
+
+logger = wtfix_settings.logger
 
 class MarketDataServerApp(MessageTypeHandlerApp):
 
@@ -36,6 +39,18 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         self.redis_task_queue = await aioredis.create_redis_pool(
             settings.REDIS_TASK_QUEUE_URI
         )
+
+    def none_check(self, value):
+        if value is None:
+            return False
+        return True
+
+    def output_value(self, output_message, str_message=None):
+        if str_message is None:
+            str_message = "The MsgType is:"
+        else:
+            str_message = "The MsgType from "+str_message+"is:"
+        logger.info(str_message, output_message)
 
     def get_queue_key(self, *message_types: str) -> str:
         return f"wtfix-queue:{self._session_app.session_id}:{self._session_app.target}:{self.name}:{message_types}"
@@ -67,6 +82,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
+        self.output_value(connection.protocol.MsgType, "on_security_definition")
         queue_key = self.get_queue_key(connection.protocol.MsgType.SecurityDefinition)
 
         if message.SecurityID == "#END":
@@ -87,6 +103,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
     @on(connection.protocol.MsgType.MarketDataSnapshotFullRefresh)
     async def on_market_data_snapshot_full_refresh(self, message):
+        self.output_value(connection.protocol.MsgType, "on_market_data_snapshot_full_refresh")
         queue_key = self.get_queue_key(
             connection.protocol.MsgType.MarketDataSnapshotFullRefresh,
             connection.protocol.MsgType.MarketDataIncrementalRefresh,
@@ -149,6 +166,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
+        self.output_value(connection.protocol.MsgType, "on_market_data_snapshot_incremental_refresh")
 
         queue_key = self.get_queue_key(
             connection.protocol.MsgType.MarketDataSnapshotFullRefresh,
@@ -171,6 +189,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
+        self.output_value(connection.protocol.MsgType, "on_security_status")
         queue_key = self.get_queue_key(connection.protocol.MsgType.SecurityStatus)
 
         with await self.redis_task_queue as conn:
