@@ -532,3 +532,4 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
+

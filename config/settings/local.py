@@ -76,4 +76,3 @@ USE_L10N = True
 
 STATIC_URL_PREFIX_TRADING = "http://dev.backend.atrade.co.za:8000"  # Used to generate static URLs for images in system-generated HTML emails
 
-CLIENT_EMAIL = os.getenv('CLIENT_EMAIL')

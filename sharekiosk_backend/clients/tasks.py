@@ -167,10 +167,8 @@ def _send_team_manual_approval_required_notification(
 def get_clients_outstanding_documentation():
     from sharekiosk_backend.clients.models import Client
     clients = Client.objects.not_fica_compliant()
-    print("Hello. Clients")
     client_outstanding_doc = {}
     count = 0
-    print("Hello. Test Outstanding query")
     for client in clients:
         client_doc = {}
         outstanding_docs = client.juristic_person.get_outstanding_document_types()
@@ -191,7 +189,6 @@ def send_outstanding_documentation_notification():
     broker = get_broker_or_default(None)
 
     email_template = "clients/email/outstanding_documentation_notification"
-    print("Hello. Test Outstanding send.")
     for client in clients_with_outstanding_docs:
         # broker = Broker.objects.get(schema_name=get_public_schema_name())
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
@@ -200,12 +197,7 @@ def send_outstanding_documentation_notification():
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
                ), "broker": broker}
         client_email = clients_with_outstanding_docs[client]['client'].user.email
-        print(client_email)
         get_adapter().send_mail(email_template, client_email, ctx)
-
-
-def job_function():
-    print("Hello world.")
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
@@ -217,7 +209,3 @@ def get_broker_or_default(broker_id):
     else:
         return Broker.objects.get(id=broker_id)
 
-
-# sched = BlockingScheduler()
-# sched.add_job(send_outstanding_documentation_notification, 'interval', minutes=2)
-# sched.start()
