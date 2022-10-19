@@ -158,3 +158,7 @@ LOGGING["loggers"]["sentry_sdk"] = {"level": "ERROR"}
 
 # TODO: revert to official URL after go-live (without 'new' prefix).
 STATIC_URL_PREFIX = "https://test.backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+
+STATIC_URL_PREFIX_TRADING = "https://test.platform.atrade.co.za/"  # Used to generate static URLs for images in system-generated HTML emails
+
+CLIENT_EMAIL = os.getenv('CLIENT_EMAIL')

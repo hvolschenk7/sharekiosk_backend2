@@ -43,7 +43,6 @@ from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend import clickatell
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
-from sharekiosk_backend.clients import tasks as client_tasks
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import (
     ClientQueryset,
@@ -2918,6 +2917,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+        from sharekiosk_backend.clients import tasks as client_tasks
 
         if self.id in EMPTY_VALUES and self.status_text in EMPTY_VALUES:
             # New order received - set status text
