@@ -45,6 +45,11 @@ urlpatterns = [
         name="client_name_api_v2",
     ),
     path(
+        "api/v2/mandate_approved_at/<uuid:uuid>/",
+        view=api_views.client_mandate_approved_at_view_v2,
+        name="client_mandate_approved_at_api_v2",
+    ),
+    path(
         "api/v2/fica/upload/",
         view=api_views.fica_upload_doc_view_v2,
         name="fica_upload_api_v2",

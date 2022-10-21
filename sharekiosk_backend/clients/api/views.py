@@ -655,6 +655,35 @@ class RetrieveClientNameAPIViewV2(APIView):
 client_name_view_v2 = RetrieveClientNameAPIViewV2.as_view()
 
 
+class RetrieveMandateApprovedAtAPIViewV2(APIView):
+    """
+    API endpoint for retrieving client mandate approved at status.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        if client.mandate_approved_at:
+            return JsonResultResponse(
+                True,
+                f"Successfully retrieved client mandate approved at with status.",
+                {"status": True},
+            )
+
+        return JsonResultResponse(
+            True,
+            f"Successfully retrieved client mandate approved at with status.",
+            {"status": False},
+        )
+
+
+client_mandate_approved_at_view_v2 = RetrieveMandateApprovedAtAPIViewV2.as_view()
+
+
 class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """
     Version 2 of the API for retrieving client order details.
