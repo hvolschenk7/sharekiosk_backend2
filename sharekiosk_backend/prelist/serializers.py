@@ -132,7 +132,6 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             if serializer_.is_valid():
                 serializer_.save()
             else:
-                breakpoint()
                 raise serializers.ValidationError("Withdrawal Cash Instruction not created!")
         return super().create(validated_data)
 
