@@ -1,7 +1,12 @@
+from allauth.account.adapter import get_adapter
 from decimal import Decimal
 
 from django.db import models
+from django.db import models, transaction, connection as db_connection
 from django.db.models import Sum, Q
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.shortcuts import get_list_or_404
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -92,7 +97,7 @@ class Account(TimeStampedModel):
         )
         total = 0
         for comm in commitments:
-           total += comm.get_total_price
+            total += comm.get_total_price
         return abs(total)
 
     def get_balance_at_date(self, date):
@@ -623,3 +628,49 @@ class Transaction(TimeStampedModel):
     class Meta:
         verbose_name = _("transaction")
         verbose_name_plural = _("transactions")
+
+
+@receiver(post_save, sender=Transaction)
+def _send_email_notification_on_cash_trade_settlement(sender, instance, created, **kwargs):
+    """
+    A post save signal to send an email once a cash trade is settled.
+
+    :param sender: Model
+    :param instance: Last saved record
+    :param created: Flag if the record was created
+    :param kwargs:
+    :return: None
+    """
+    if created:
+        from ..clients.models import Client
+        broker = db_connection.tenant
+        last_created = Transaction.objects.values("account", "type", "amount", "trade_id",
+                                                  "symbol", "date", "quantity").get(id=instance.id)
+        # Check if the transaction is of type trade and check if the quantity is negative possibly indicating a sell
+        # order.
+        if last_created["type"] == Transaction.TYPE_CHOICES.trade and last_created["quantity"] < 0:
+            if last_created["account"]:
+                client = Client.objects.all().get(accounts=last_created["account"])
+                # Get all transactions with similar trade id i.e, all other transactions cost
+                transaction_cost = Decimal(0)
+                if last_created["trade_id"]:
+                    transactions = get_list_or_404(Transaction.objects.all().filter(trade_id=last_created["trade_id"]))
+                else:
+                    transactions = None
+                if transactions is not None:
+                    for transaction_ in transactions:
+                        if transaction_.type != Transaction.TYPE_CHOICES.trade:
+                            print(transaction_.amount)
+                            transaction_cost += transaction_.amount
+                else:
+                    pass
+
+            credited_amount = abs(last_created["amount"]) + transaction_cost
+
+            ctx = {"broker": broker, "client": client, "credited_amount": credited_amount,
+                   "transaction_cost": transaction_cost, "amount": last_created["amount"],
+                   "transaction_date": last_created["date"]}
+            print(ctx)
+            email_template = "registry/email/new_trade_cash_settlement_notification"
+
+            #get_adapter().send_mail(email_template, client.email, ctx)
