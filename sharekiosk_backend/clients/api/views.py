@@ -326,6 +326,7 @@ class CreateClientAPIViewV2(GenericAPIView):
 
     def create(self, request, *args, **kwargs):
 
+        request.data["mandate_signature_mode"] = Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
@@ -1665,7 +1666,8 @@ class FicaDocumentAPIViewV2(ModelViewSet):
             if request.data["type"] == 'Client mandate':
                 if client.juristic_person_individual or client.juristic_person_company:
                     if client.mandate_approved_at is None:
-                        data = {"mandate_approved_at": timezone.now()}
+                        data = {"mandate_approved_at": timezone.now(),
+                                "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
                         client_serializer = ClientSerializerV2(client, data=data, partial=True)
                         if client_serializer.is_valid():
                             client_serializer.save()
