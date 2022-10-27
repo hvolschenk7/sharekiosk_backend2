@@ -126,7 +126,7 @@ class PreListCommitmentModelSerializer(serializers.ModelSerializer):
             validated_data.update({'payment_status': "Paid"})
         if payment_method == 'A-Trade Balance':
             cash_data = {"account": account.id, "type": CashInstruction.TYPE_CHOICES.withdraw,
-                         "amount": int(float(cost)),
+                         "amount": round(cost, 2),
                          "status": CashInstruction.STATUS_CHOICES.new, "prelist": True}
             serializer_ = CashInstructionSerializerV2(data=cash_data)
             if serializer_.is_valid():
