@@ -189,7 +189,6 @@ def send_outstanding_documentation_notification():
 
     email_template = "clients/email/outstanding_documentation_notification"
     for client in clients_with_outstanding_docs:
-        broker = Broker.objects.get(schema_name=get_public_schema_name())
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
                "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                "client_document_upload_url": (
