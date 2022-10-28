@@ -660,7 +660,6 @@ def _send_email_notification_on_cash_trade_settlement(sender, instance, created,
                 if transactions is not None:
                     for transaction_ in transactions:
                         if transaction_.type != Transaction.TYPE_CHOICES.trade:
-                            print(transaction_.amount)
                             transaction_cost += transaction_.amount
                 else:
                     pass
@@ -670,7 +669,6 @@ def _send_email_notification_on_cash_trade_settlement(sender, instance, created,
             ctx = {"broker": broker, "client": client, "credited_amount": credited_amount,
                    "transaction_cost": transaction_cost, "amount": last_created["amount"],
                    "transaction_date": last_created["date"]}
-            print(ctx)
             email_template = "registry/email/new_trade_cash_settlement_notification"
 
-            #get_adapter().send_mail(email_template, client.email, ctx)
+            get_adapter().send_mail(email_template, client.user.email, ctx)
