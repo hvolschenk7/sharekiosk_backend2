@@ -716,6 +716,29 @@ class RetrieveMandateApprovedAtAPIViewV2(APIView):
                 serializers.get_error_details(e.detail),
             )
 
+    def delete(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            if client.juristic_person_individual or client.juristic_person_company:
+                data = {"mandate_approved_at": None,
+                        "mandate_signature_mode": None}
+                client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                if client_serializer.is_valid():
+                    client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("Client mandate updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update mandate approved at"),
+                serializers.get_error_details(e.detail),
+            )
+
 
 client_mandate_approved_at_view_v2 = RetrieveMandateApprovedAtAPIViewV2.as_view()
 
