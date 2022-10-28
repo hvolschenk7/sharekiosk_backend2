@@ -8,6 +8,7 @@ from django_tenants.utils import get_public_schema_name
 from django.conf import settings
 from django.conf import settings as django_settings
 from django.core.validators import EMPTY_VALUES
+from django.core.mail import EmailMessage
 from django.db import connection
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -16,6 +17,8 @@ from weasyprint import HTML
 from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.brokers.models import RepresentativeID, Broker
 from sharekiosk_backend.core import utils
+
+
 
 logger = logging.getLogger(__name__)
 
@@ -187,15 +190,21 @@ def get_clients_outstanding_documentation():
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
-    email_template = "clients/email/outstanding_documentation_notification"
+    email_template = "clients/email/outstanding_documentation_notification_message.html"
     for client in clients_with_outstanding_docs:
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
                "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                "client_document_upload_url": (
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
-               ), "broker": Broker.objects.get(schema_name=get_public_schema_name())}
+               )}
+        email_template_message = render_to_string(email_template, context=ctx)
         client_email = clients_with_outstanding_docs[client]['client'].user.email
-        get_adapter().send_mail(email_template, client_email, ctx)
+        client_email_ =[]
+        client_email_.append(client_email)
+        sub = "Outstanding Documentation"
+        message =EmailMessage(sub, email_template_message, django_settings.EMAIL_HOST, client_email_)
+        message.content_subtype = 'html'
+        message.send()
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
