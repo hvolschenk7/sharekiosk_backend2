@@ -190,7 +190,7 @@ def get_clients_outstanding_documentation():
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
-    email_template = "clients/email/outstanding_documentation_notification_message.html"
+    email_template = "clients/email/outstanding_documentation_notification"
     broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
     connection.tenant = broker
     for client in clients_with_outstanding_docs:
@@ -201,15 +201,8 @@ def send_outstanding_documentation_notification():
                ),
                "broker": connection.tenant
                }
-
-        email_template_message = render_to_string(email_template, context=ctx)
         client_email = clients_with_outstanding_docs[client]['client'].user.email
-        client_email_ =[]
-        client_email_.append(client_email)
-        sub = "Outstanding Documentation"
-        message =EmailMessage(sub, email_template_message, django_settings.EMAIL_HOST, client_email_)
-        message.content_subtype = 'html'
-        message.send()
+        get_adapter().send_mail(email_template, client_email, ctx)
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
