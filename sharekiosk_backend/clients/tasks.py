@@ -196,7 +196,9 @@ def send_outstanding_documentation_notification():
                "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                "client_document_upload_url": (
                    f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
-               )}
+               ),
+               "broker": connection.tenant
+               }
         email_template_message = render_to_string(email_template, context=ctx)
         client_email = clients_with_outstanding_docs[client]['client'].user.email
         client_email_ =[]
