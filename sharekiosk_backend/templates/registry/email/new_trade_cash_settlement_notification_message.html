@@ -9,7 +9,7 @@
                     {% load i18n %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}<span style="font-weight: 500; color: #adb5bd">Dear {{ client_name }},</span><br />
 
                     <p>
-                        Just a note to let you know that a new cash trade has just been credited for {{ client_name }} with amount {{amount}}.
+                        Just a note to let you know that a new cash trade has just been credited for {{ client_name }}.
                     </p>
                     <p>
                         The amount can be accessed on your customer portal.
