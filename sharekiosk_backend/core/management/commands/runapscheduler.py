@@ -159,7 +159,7 @@ class Command(BaseCommand):
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="sat", hour="00", minute="*/1"
+                day_of_week="mon-sun", hour="*", minute="*/1"
             ),
             id="send_email_on_outstanding_documentation_job",
             max_instances=1,
