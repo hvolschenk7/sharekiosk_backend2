@@ -1,6 +1,6 @@
 {% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ user_name }},
 
-Just a note to let you know that a new cash trade has just been credited for {{ client_name }} with amount {{amount}.
+Just a note to let you know that a new cash trade has just been credited for {{ client_name }}.
 
 The amount can be accessed on your customer portal.
 {% endblocktrans %}{% endautoescape %}
