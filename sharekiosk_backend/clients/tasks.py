@@ -186,7 +186,7 @@ def get_clients_outstanding_documentation():
 
     return client_outstanding_doc
 
-
+@dramatiq.actor(max_retries=0)
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 

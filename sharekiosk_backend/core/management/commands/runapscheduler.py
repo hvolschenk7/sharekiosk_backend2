@@ -10,7 +10,7 @@ from django_apscheduler.jobstores import DjangoJobStore
 from sharekiosk_backend.core import tasks as core_tasks
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.market import tasks as market_tasks
-from sharekiosk_backend.clients.tasks import send_outstanding_documentation_notification
+from sharekiosk_backend.clients import tasks as client_tasks
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ def sync_pending_clients_job():
 
 
 def send_email_on_outstanding_documentation_job():
-    send_outstanding_documentation_notification()
+    client_tasks.send_outstanding_documentation_notification.send()
 
 
 def weekly_jobs():
@@ -159,7 +159,7 @@ class Command(BaseCommand):
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="fri", hour="7-17", minute="*/3"
+                day_of_week="fri", hour="7-23", minute="*/5"
             ),
             id="send_email_on_outstanding_documentation_job",
             max_instances=1,
