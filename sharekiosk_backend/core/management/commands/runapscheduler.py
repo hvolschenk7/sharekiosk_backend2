@@ -156,17 +156,6 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'send_outstanding_documentation_job'.")
 
-        scheduler.add_job(
-            send_email_on_outstanding_documentation_job,
-            trigger=CronTrigger(
-                day_of_week="mon-sun", hour="*", minute="*/1"
-            ),
-            id="send_email_on_outstanding_documentation_job",
-            max_instances=1,
-            replace_existing=True,
-        )
-        logger.info("Added job 'send_outstanding_documentation_job'.")
-
         try:
 
             logger.info("Starting scheduler...")
