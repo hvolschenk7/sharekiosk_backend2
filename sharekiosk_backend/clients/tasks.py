@@ -191,6 +191,8 @@ def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
     email_template = "clients/email/outstanding_documentation_notification_message.html"
+    broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
+    connection.tenant = broker
     for client in clients_with_outstanding_docs:
         ctx = {"client": clients_with_outstanding_docs[client]['client'],
                "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
@@ -199,6 +201,7 @@ def send_outstanding_documentation_notification():
                ),
                "broker": connection.tenant
                }
+
         email_template_message = render_to_string(email_template, context=ctx)
         client_email = clients_with_outstanding_docs[client]['client'].user.email
         client_email_ =[]
