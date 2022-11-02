@@ -1,8 +1,7 @@
 {% load i18n core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client.get_full_name client_uuid=client.uuid %}Dear {{ user_name }},
 
-Just a note to let you know that a new cash trade has just been credited for {{ client_name }}.
+The sale of {{quantity}} shares in {{security_name}} company has now been settled. Please log in to your A-Trade account to check your balance.
 
-The amount can be accessed on your customer portal.
 {% endblocktrans %}{% endautoescape %}
 {% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
 {{ broker_name }} Service Desk

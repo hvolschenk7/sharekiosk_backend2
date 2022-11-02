@@ -6,7 +6,7 @@ from django.db import models, transaction, connection as db_connection
 from django.db.models import Sum, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.shortcuts import get_list_or_404
+from django.shortcuts import get_list_or_404, get_object_or_404
 from django.utils.functional import cached_property
 from django.utils.translation import ugettext_lazy as _
 from model_utils import Choices
@@ -643,32 +643,24 @@ def _send_email_notification_on_cash_trade_settlement(sender, instance, created,
     """
     if created:
         from ..clients.models import Client
+        from ..market.models import Security
         broker = db_connection.tenant
-        last_created = Transaction.objects.values("account", "type", "amount", "trade_id",
+        last_created = Transaction.objects.values("account", "type", "amount", "trade_id", "security_id",
                                                   "symbol", "date", "quantity").get(id=instance.id)
         # Check if the transaction is of type trade and check if the quantity is negative possibly indicating a sell
         # order.
         if last_created["type"] == Transaction.TYPE_CHOICES.trade and last_created["quantity"] < 0:
             if last_created["account"]:
                 client = Client.objects.all().get(accounts=last_created["account"])
-                # Get all transactions with similar trade id i.e, all other transactions cost
-                transaction_cost = Decimal(0)
-                if last_created["trade_id"]:
-                    transactions = get_list_or_404(Transaction.objects.all().filter(trade_id=last_created["trade_id"]))
-                else:
-                    transactions = None
-                if transactions is not None:
-                    for transaction_ in transactions:
-                        if transaction_.type != Transaction.TYPE_CHOICES.trade:
-                            transaction_cost += transaction_.amount
-                else:
-                    pass
+            if last_created['security_id']:
+                try:
+                    security = Security.objects.get(id=last_created["security_id"])
+                    security_name = security.name
+                except Security.DoesNotExist:
+                    security_name = None
 
-            credited_amount = abs(last_created["amount"]) + transaction_cost
-
-            ctx = {"broker": broker, "client": client, "credited_amount": credited_amount,
-                   "transaction_cost": transaction_cost, "amount": last_created["amount"],
-                   "transaction_date": last_created["date"]}
+            ctx = {"broker": broker, "client": client, "quantity": round(abs(last_created["quantity"]),2),
+                   "security_name": security_name}
             email_template = "registry/email/new_trade_cash_settlement_notification"
 
             get_adapter().send_mail(email_template, client.user.email, ctx)
