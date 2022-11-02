@@ -96,7 +96,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                 args=(queue_key, connection.name)
             )
             # tasks.process_execution_report_messages(queue_key, connection.name)
-
+        logger.info("Message Log")
+        logger.info(message)
         return message
 
     @on(connection.protocol.MsgType.OrderCancelReject)
