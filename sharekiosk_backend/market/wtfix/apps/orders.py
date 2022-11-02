@@ -61,6 +61,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
         logger.info("Test output")
         logger.info(connection.protocol.MsgType.ExecutionReport)
+        logger.info(queue_key)
 
         if connection.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
