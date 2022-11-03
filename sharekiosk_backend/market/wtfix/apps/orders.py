@@ -57,10 +57,13 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
         message_key = BaseStore.get_key(
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
+        logger.info("Message Key")
+        logger.info(message_key)
 
         queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
-        logger.info("Test output")
+        logger.info("Execution Report")
         logger.info(connection.protocol.MsgType.ExecutionReport)
+        logger.info("Queue Key")
         logger.info(queue_key)
 
         if connection.protocol.Tag.MassStatusReqID in message:
@@ -74,6 +77,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                         args=(queue_key, connection.name)
                     )
                     # tasks.process_execution_report_messages(queue_key, connection.name)
+                    logger.info("In MessageRequestID")
+                    logger.info(message)
 
                     return message
 
