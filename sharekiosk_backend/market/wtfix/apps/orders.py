@@ -94,6 +94,8 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             )
         else:
             # Individual execution report, process immediately
+            logger.info("Out of MassRequestID")
+            logger.info(message)
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
 
