@@ -90,7 +90,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
             tasks.process_execution_report_messages.send_with_options(
-                args=(queue_key, connection.name, message_key)
+                args=(queue_key, connection.name)
             )
             #tasks.process_execution_report_messages(queue_key, connection.name)
 
