@@ -837,7 +837,7 @@ def _process_audit_errors(
 
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_execution_report_messages(redis_queue_key, connection_name):
+def process_execution_report_messages(redis_queue_key, connection_name, msg_k=None):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
 
@@ -851,8 +851,10 @@ def process_execution_report_messages(redis_queue_key, connection_name):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             with connection_manager(connection_name):
-
-                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                if msg_k:
+                    message_key = msg_k
+                else:
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
                     message = decoders.from_json(
                         wtfix_settings.REDIS_WTFIX.get(message_key)
@@ -873,7 +875,6 @@ def process_execution_report_messages(redis_queue_key, connection_name):
                         order_id = str(message.ClOrdID)
 
                     with transaction.atomic():
-
                         if msg_exec_type in [
                             # The exchange can send any of the following types for a 'cleared' trade.
                             ExecutionReport.EXEC_TYPE_CHOICES.cleared,
@@ -1380,6 +1381,7 @@ def _update_market_order(message, order_id, security_id, force_update: bool = Fa
                 if str(message.OrdStatus) == MarketOrder.STATUS_CHOICES.cancelled:
                     # Always process successful cancellations
                     force_update = True
+
 
             if (
                 not force_update
