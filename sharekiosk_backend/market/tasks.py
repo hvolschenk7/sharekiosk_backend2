@@ -51,7 +51,6 @@ from sharekiosk_backend.registry.models import Account
 
 logger = logging.getLogger(__name__)
 
-
 FIX_MSG_SAVE_TIMEOUT = 60_000  # 60 seconds
 
 backend = backends.redis.RedisBackend(client=settings.REDIS_TASK_QUEUE)
@@ -172,7 +171,6 @@ def process_security_definition_messages(redis_queue_key, connection_name):
 def _submit_historical_market_data_request(
     security_id, from_date: datetime = None, to_date: datetime = None
 ):
-
     request_msg = historical_market_data_request_message_factory(
         security_id, from_date=from_date, to_date=to_date
     )
@@ -345,7 +343,6 @@ def _update_market_data_entries(message):
 
 
 def _update_market_depth(md_update_action, fields):
-
     security_id = fields["security"].id
 
     current_depth = (
@@ -396,7 +393,6 @@ def _update_market_depth(md_update_action, fields):
 
 
 def _update_market_data_entry(md_update_action, fields):
-
     security_id = fields["security"].id
     entry_type = fields["entry_type"]
 
@@ -421,7 +417,6 @@ def _update_market_data_entry(md_update_action, fields):
 # Retry every 10 minutes for entire 7-hour trading day
 @dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_security_trading_status_messages(redis_queue_key, connection_name):
-
     with connection_manager(connection_name):
         try:
             with _get_mutex(
@@ -471,7 +466,6 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
 # Try up to 16 times up to 5 minutes apart for a total of 62.75 minutes. Timeout if not successful in 30 seconds
 @dramatiq.actor(max_retries=16, max_backoff=300_000, time_limit=30_000)
 def distribute_exchange_news_notification_emails(message_key, connection_name):
-
     with connection_manager(connection_name):
         message = decoders.from_json(wtfix_settings.REDIS_WTFIX.get(message_key))
 
@@ -709,6 +703,13 @@ def validate_client_id_from_message(message):
         )
 
 
+def check_client_id_from_message(message):
+    account_id = str(message.Account)
+    if not Account.objects.filter(id=account_id).exists():
+        return False
+    return True
+
+
 def _get_trade_report_id_as_int(trade_report_id: str) -> int:
     m = re.match(r"(\d+)\w*", trade_report_id)
     return int(m.group(1))
@@ -742,7 +743,6 @@ def _process_audit_errors(
     audit_errors_price,
     audit_errors_no_price,
 ):
-
     if audit_errors_avg_px:
         audit_errors_avg_px = _consolidate_audit(audit_errors_avg_px)
         errors = list(audit_errors_avg_px.values())
@@ -836,8 +836,8 @@ def _process_audit_errors(
 
 
 # Retry every 10 minutes for entire 7-hour trading day
-@dramatiq.actor(max_retries=47, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
-def process_execution_report_messages(redis_queue_key, connection_name, msg_k=None):
+@dramatiq.actor(max_retries=1, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
+def process_execution_report_messages(redis_queue_key, connection_name):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
 
@@ -851,76 +851,77 @@ def process_execution_report_messages(redis_queue_key, connection_name, msg_k=No
         ).acquire():  # Only permit one actor at a time to process the queue
 
             with connection_manager(connection_name):
-                if msg_k:
-                    message_key = msg_k
-                else:
-                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                # if msg_k:
+                #     message_key = msg_k
+                # else:
+                message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
                     message = decoders.from_json(
                         wtfix_settings.REDIS_WTFIX.get(message_key)
                     )
+                    if check_client_id_from_message(message):
 
-                    validate_client_id_from_message(message)
+                        validate_client_id_from_message(message)
 
-                    security_id = str(message.SecurityID)
-                    msg_exec_type = str(message.ExecType)
+                        security_id = str(message.SecurityID)
+                        msg_exec_type = str(message.ExecType)
 
-                    if msg_exec_type in [
-                        ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
-                        ExecutionReport.EXEC_TYPE_CHOICES.replaced,
-                    ]:
-                        # MarketOrder ID contained in OrigClOrdID field for cancellation reports
-                        order_id = str(message.OrigClOrdID)
-                    else:
-                        order_id = str(message.ClOrdID)
-
-                    with transaction.atomic():
                         if msg_exec_type in [
-                            # The exchange can send any of the following types for a 'cleared' trade.
-                            ExecutionReport.EXEC_TYPE_CHOICES.cleared,
-                            ExecutionReport.EXEC_TYPE_CHOICES.trade,
-                            ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel,
+                            ExecutionReport.EXEC_TYPE_CHOICES.cancelled,
+                            ExecutionReport.EXEC_TYPE_CHOICES.replaced,
                         ]:
-                            # Always save the most recent 'cleared' execution reports and associated fees
-                            report, created = _update_execution_report(
-                                message, order_id, security_id
-                            )
+                            # MarketOrder ID contained in OrigClOrdID field for cancellation reports
+                            order_id = str(message.OrigClOrdID)
+                        else:
+                            order_id = str(message.ClOrdID)
 
-                            if created:
-                                # Update the market order the first time that a 'cleared' execution report is
-                                # persisted to the database with a more recent Trade Report ID. This is a way of
-                                # dealing with the fact that 'cleared' execution reports often share the same
-                                # transaction timestamp (i.e. prevents updating MarketOrders from cleared execution
-                                # reports more than once).
-                                most_recent_report = (
-                                    ExecutionReport.objects.filter(
-                                        client_order__id=report.client_order_id
-                                    )
-                                    .only("trade_report_id")
-                                    .order_by("trade_report_id")
-                                    .last()
+                        with transaction.atomic():
+                            if msg_exec_type in [
+                                # The exchange can send any of the following types for a 'cleared' trade.
+                                ExecutionReport.EXEC_TYPE_CHOICES.cleared,
+                                ExecutionReport.EXEC_TYPE_CHOICES.trade,
+                                ExecutionReport.EXEC_TYPE_CHOICES.trade_cancel,
+                            ]:
+                                # Always save the most recent 'cleared' execution reports and associated fees
+                                report, created = _update_execution_report(
+                                    message, order_id, security_id
                                 )
 
-                                if _get_trade_report_id_as_int(
-                                    report.trade_report_id
-                                ) >= _get_trade_report_id_as_int(
-                                    most_recent_report.trade_report_id
-                                ):
-                                    _update_market_order(
-                                        message,
-                                        order_id,
-                                        security_id,
-                                        force_update=True,
+                                if created:
+                                    # Update the market order the first time that a 'cleared' execution report is
+                                    # persisted to the database with a more recent Trade Report ID. This is a way of
+                                    # dealing with the fact that 'cleared' execution reports often share the same
+                                    # transaction timestamp (i.e. prevents updating MarketOrders from cleared execution
+                                    # reports more than once).
+                                    most_recent_report = (
+                                        ExecutionReport.objects.filter(
+                                            client_order__id=report.client_order_id
+                                        )
+                                        .only("trade_report_id")
+                                        .order_by("trade_report_id")
+                                        .last()
                                     )
 
-                        else:
-                            # Update market order from all other execution reports - uses transaction timestamp to find
-                            # the most recent one.
-                            _update_market_order(
-                                message,
-                                order_id,
-                                security_id,
-                            )
+                                    if _get_trade_report_id_as_int(
+                                        report.trade_report_id
+                                    ) >= _get_trade_report_id_as_int(
+                                        most_recent_report.trade_report_id
+                                    ):
+                                        _update_market_order(
+                                            message,
+                                            order_id,
+                                            security_id,
+                                            force_update=True,
+                                        )
+
+                            else:
+                                # Update market order from all other execution reports - uses transaction timestamp to find
+                                # the most recent one.
+                                _update_market_order(
+                                    message,
+                                    order_id,
+                                    security_id,
+                                )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
@@ -1065,7 +1066,6 @@ def process_cancellation_rejection(message_key, connection_name):
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
     with connection_manager(connection_name):
-
         message = decoders.from_json(wtfix_settings.REDIS_WTFIX.get(message_key))
 
         client_order_id = str(message.OrigClOrdID)
@@ -1382,7 +1382,6 @@ def _update_market_order(message, order_id, security_id, force_update: bool = Fa
                     # Always process successful cancellations
                     force_update = True
 
-
             if (
                 not force_update
                 and order.transact_time
@@ -1544,8 +1543,8 @@ def _update_execution_report(message, order_id, security_id):
             {
                 field: value
                 for field, value in ExecutionReport.get_field_defaults_from_fieldmap(
-                    message
-                ).items()
+                message
+            ).items()
                 if value
             }
         )
