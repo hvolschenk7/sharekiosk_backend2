@@ -851,9 +851,6 @@ def process_execution_report_messages(redis_queue_key, connection_name):
         ).acquire():  # Only permit one actor at a time to process the queue
 
             with connection_manager(connection_name):
-                # if msg_k:
-                #     message_key = msg_k
-                # else:
                 message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
                     message = decoders.from_json(
