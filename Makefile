@@ -1,5 +1,5 @@
 install:
-	pip3 install -r requirements/.txt
+	pip3 install -r requirements/base.txt
 migrations:
 	python3 manage.py makemigrations
 migrate:
