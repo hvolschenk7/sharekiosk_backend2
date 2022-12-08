@@ -836,7 +836,7 @@ def _process_audit_errors(
 
 
 # Retry every 10 minutes for entire 7-hour trading day
-@dramatiq.actor(max_retries=1, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
+@dramatiq.actor(max_retries=10, max_backoff=600_000, time_limit=FIX_MSG_SAVE_TIMEOUT)
 def process_execution_report_messages(redis_queue_key, connection_name):
     """
     Update / create an ExecutionReport (and related MarketOrders) for this message.
