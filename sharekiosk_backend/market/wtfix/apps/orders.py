@@ -60,6 +60,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
 
         queue_key = self.get_queue_key(connection.protocol.MsgType.ExecutionReport)
 
+
         if connection.protocol.Tag.MassStatusReqID in message:
             # Busy processing a mass status update
             try:
@@ -88,11 +89,10 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             # Individual execution report, process immediately
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
-
             tasks.process_execution_report_messages.send_with_options(
-                args=(queue_key, connection.name)
+                args=(queue_key, connection.name, message_key)
             )
-            # tasks.process_execution_report_messages(queue_key, connection.name)
+            #tasks.process_execution_report_messages(queue_key, connection.name)
 
         return message
 
