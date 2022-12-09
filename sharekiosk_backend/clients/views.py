@@ -849,9 +849,9 @@ class DocumentUpdateView(DocumentView):
                             if client.juristic_person.type == 'individual':
                                 if data['status'] == 'V':
                                     if not Account.objects.filter(client_id=client.id).exists():
-                                        balance = 0.00
-                                        available = 0.00
-                                        locked = 0.00
+                                        balance = Decimal(0.00)
+                                        available = Decimal(0.00)
+                                        locked = Decimal(0.00)
                                         localtime = timezone.localtime()
                                         new_account = Account(client=client, balance=balance, locked=locked,
                                                               available=available, last_update_time=localtime)

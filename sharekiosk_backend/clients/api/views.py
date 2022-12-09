@@ -60,6 +60,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
 )
+from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
 from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
 
 logger = logging.getLogger(__name__)
@@ -343,6 +344,14 @@ class CreateClientAPIViewV2(GenericAPIView):
             # necessary checks on the front-end. It might be better to provide an API for checking passwords
             # beforehand explicitly.
             get_adapter(request).set_password(client.user, request.data["password"])
+
+            if client.mandate_approved_at and client.juristic_person_individual and client.mandate_signature_mode == 'Digital':
+                account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
+                                "last_update_time":timezone.localtime()}
+
+                account_serializer = AccountSerializer(data=account_data)
+                account_serializer.is_valid(raise_exception=True)
+                account_serializer.save()
 
             return JsonResultResponse(
                 True,
