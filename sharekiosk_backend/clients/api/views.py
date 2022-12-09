@@ -345,13 +345,16 @@ class CreateClientAPIViewV2(GenericAPIView):
             # beforehand explicitly.
             get_adapter(request).set_password(client.user, request.data["password"])
 
-            if client.mandate_approved_at and client.juristic_person_individual and client.mandate_signature_mode == 'Digital':
-                account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
-                                "last_update_time":timezone.localtime()}
+            # Create account if mandate_approved / mandate_signature mode and is individual / company
 
-                account_serializer = AccountSerializer(data=account_data)
-                account_serializer.is_valid(raise_exception=True)
-                account_serializer.save()
+            if client.mandate_approved_at and client.mandate_signature_mode == 'Digital':
+                if client.juristic_person_individual or client.juristic_person_company:
+                    account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
+                                    "last_update_time":timezone.localtime()}
+
+                    account_serializer = AccountSerializer(data=account_data)
+                    account_serializer.is_valid(raise_exception=True)
+                    account_serializer.save()
 
             return JsonResultResponse(
                 True,
