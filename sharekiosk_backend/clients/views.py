@@ -839,7 +839,7 @@ class DocumentUpdateView(DocumentView):
                 saved -= deleted if saved > 0 else 0
                 deleted_message = _(f" Deleted {deleted} document(s).")
             # Checking if form is an individual and its identity type
-            # Creating a new account in registry if Identiy document is verified
+            # Creating a new account in registry if Identity document is verified
             identity_id = DocumentType.objects.get(type='Identity document')
             for form in formset:
                 data = form.cleaned_data
