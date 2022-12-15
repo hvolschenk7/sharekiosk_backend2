@@ -693,6 +693,52 @@ class RetrieveMandateApprovedAtAPIViewV2(APIView):
             {"status": False},
         )
 
+    def post(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            if client.juristic_person_individual or client.juristic_person_company:
+                data = {"mandate_approved_at": timezone.now(),
+                        "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
+                client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                if client_serializer.is_valid():
+                    client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("Client mandate updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update mandate approved at"),
+                serializers.get_error_details(e.detail),
+            )
+
+    def delete(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            if client.juristic_person_individual or client.juristic_person_company:
+                data = {"mandate_approved_at": None,
+                        "mandate_signature_mode": None}
+                client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                if client_serializer.is_valid():
+                    client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("Client mandate updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update mandate approved at"),
+                serializers.get_error_details(e.detail),
+            )
+
 
 client_mandate_approved_at_view_v2 = RetrieveMandateApprovedAtAPIViewV2.as_view()
 
@@ -788,9 +834,9 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 if hour < market_open:
                     try:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                                security_id=position.security_id,
-                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                            )
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
                     except MarketDataEntry.DoesNotExist:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
@@ -798,15 +844,15 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         )
                 elif market_open <= hour < market_close:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                        )
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                    )
                 else:
                     try:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                                security_id=position.security_id,
-                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                            )
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
                     except MarketDataEntry.DoesNotExist:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
@@ -814,9 +860,9 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         )
                 if price is None:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                        )
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                    )
                 price = price / 100
                 current_value = position.balance * price
             except MarketDataEntry.DoesNotExist:
