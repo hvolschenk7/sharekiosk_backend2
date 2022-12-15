@@ -60,6 +60,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
 )
+from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
 from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
 
 logger = logging.getLogger(__name__)
@@ -326,6 +327,7 @@ class CreateClientAPIViewV2(GenericAPIView):
 
     def create(self, request, *args, **kwargs):
 
+        request.data["mandate_signature_mode"] = Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
@@ -342,6 +344,17 @@ class CreateClientAPIViewV2(GenericAPIView):
             # necessary checks on the front-end. It might be better to provide an API for checking passwords
             # beforehand explicitly.
             get_adapter(request).set_password(client.user, request.data["password"])
+
+            # Create account if mandate_approved / mandate_signature mode and is individual / company
+
+            if client.mandate_approved_at and client.mandate_signature_mode == 'Digital':
+                if client.juristic_person_individual or client.juristic_person_company:
+                    account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
+                                    "last_update_time":timezone.localtime()}
+
+                    account_serializer = AccountSerializer(data=account_data)
+                    account_serializer.is_valid(raise_exception=True)
+                    account_serializer.save()
 
             return JsonResultResponse(
                 True,
@@ -655,6 +668,81 @@ class RetrieveClientNameAPIViewV2(APIView):
 client_name_view_v2 = RetrieveClientNameAPIViewV2.as_view()
 
 
+class RetrieveMandateApprovedAtAPIViewV2(APIView):
+    """
+    API endpoint for retrieving client mandate approved at status.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        if client.mandate_approved_at:
+            return JsonResultResponse(
+                True,
+                f"Successfully retrieved client mandate approved at with status.",
+                {"status": True},
+            )
+
+        return JsonResultResponse(
+            True,
+            f"Successfully retrieved client mandate approved at with status.",
+            {"status": False},
+        )
+
+    def post(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            if client.juristic_person_individual or client.juristic_person_company:
+                data = {"mandate_approved_at": timezone.now(),
+                        "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
+                client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                if client_serializer.is_valid():
+                    client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("Client mandate updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update mandate approved at"),
+                serializers.get_error_details(e.detail),
+            )
+
+    def delete(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            if client.juristic_person_individual or client.juristic_person_company:
+                data = {"mandate_approved_at": None,
+                        "mandate_signature_mode": None}
+                client_serializer = ClientSerializerV2(client, data=data, partial=True)
+                if client_serializer.is_valid():
+                    client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("Client mandate updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update mandate approved at"),
+                serializers.get_error_details(e.detail),
+            )
+
+
+client_mandate_approved_at_view_v2 = RetrieveMandateApprovedAtAPIViewV2.as_view()
+
+
 class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """
     Version 2 of the API for retrieving client order details.
@@ -746,9 +834,9 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                 if hour < market_open:
                     try:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                                security_id=position.security_id,
-                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                            )
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
                     except MarketDataEntry.DoesNotExist:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
@@ -756,15 +844,15 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         )
                 elif market_open <= hour < market_close:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                        )
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                    )
                 else:
                     try:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                                security_id=position.security_id,
-                                entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                            )
+                            security_id=position.security_id,
+                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                        )
                     except MarketDataEntry.DoesNotExist:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
@@ -772,9 +860,9 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         )
                 if price is None:
                     price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.trade,
-                        )
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.trade,
+                    )
                 price = price / 100
                 current_value = position.balance * price
             except MarketDataEntry.DoesNotExist:
@@ -994,21 +1082,24 @@ class ListClientCashInstructionsAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIVi
 
     lookup_field = "account_id"
 
-    queryset = CashInstruction.objects.all()
+    queryset = CashInstruction.objects.all().order_by("-created", "-modified")
 
     def get(self, request, *args, **kwargs):
         return self.list(request, *args, **kwargs)
 
     def get_queryset(self):
-        queryset = CashInstruction.objects.filter(account_id=self.client.account_id)
+        queryset = CashInstruction.objects.filter(account_id=self.client.account_id).order_by("-created", "-modified")
         status = self.request.query_params.get('status')
         type = self.request.query_params.get('type')
         if type is not None:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, type=type)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, type=type).order_by("-created", "-modified")
         if status is not None:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, status=status).order_by("-created", "-modified")
         if type and status:
-            queryset = CashInstruction.objects.filter(account_id=self.client.account_id, status=status, type=type)
+            queryset = CashInstruction.objects.filter(
+                account_id=self.client.account_id, status=status, type=type).order_by("-created")
         return queryset
 
     def list(self, request, *args, **kwargs):
@@ -1017,14 +1108,14 @@ class ListClientCashInstructionsAPIViewV2(IsFICACompliantAPIViewMixin, ListAPIVi
         except ValidationError as e:
             return JsonResultResponse(
                 False,
-                _("Could not retrieve client orders."),
+                _("Could not retrieve client cash instructions."),
                 serializers.get_error_details(e.detail),
             )
 
         serializer = self.get_serializer(queryset, many=True)
 
         return JsonResultResponse(
-            True, _("Successfully retrieved orders for client."), serializer.data
+            True, _("Successfully retrieved cash instructions for client."), serializer.data
         )
 
 
@@ -1662,7 +1753,8 @@ class FicaDocumentAPIViewV2(ModelViewSet):
             if request.data["type"] == 'Client mandate':
                 if client.juristic_person_individual or client.juristic_person_company:
                     if client.mandate_approved_at is None:
-                        data = {"mandate_approved_at": timezone.now()}
+                        data = {"mandate_approved_at": timezone.now(),
+                                "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
                         client_serializer = ClientSerializerV2(client, data=data, partial=True)
                         if client_serializer.is_valid():
                             client_serializer.save()

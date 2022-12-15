@@ -67,3 +67,5 @@ sentry_sdk.init(
 # Your stuff...
 # ------------------------------------------------------------------------------
 STATIC_URL_PREFIX = "http://backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+
+STATIC_URL_PREFIX_TRADING = "https://platform.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails

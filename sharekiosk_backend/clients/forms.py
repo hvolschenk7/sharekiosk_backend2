@@ -378,6 +378,7 @@ class ClientForm(NestedModelForm):
             "referral_code",
             "referred_by",
             "date_referred",
+            "mandate_signature_mode",
         ]
 
         abstract = True

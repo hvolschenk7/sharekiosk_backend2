@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans with client_name=client.get_full_name %}Reminder:{{ client_name }} you have outstanding documenation {% endblocktrans %}
+{% endautoescape %}

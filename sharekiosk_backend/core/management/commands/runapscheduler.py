@@ -10,7 +10,7 @@ from django_apscheduler.jobstores import DjangoJobStore
 from sharekiosk_backend.core import tasks as core_tasks
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.market import tasks as market_tasks
-
+from sharekiosk_backend.clients import tasks as client_tasks
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +33,10 @@ def get_registry_records_job():
 
 def sync_pending_clients_job():
     registry_tasks.sync_pending_clients.send_with_options()
+
+
+def send_email_on_outstanding_documentation_job():
+    client_tasks.send_outstanding_documentation_notification.send()
 
 
 def weekly_jobs():
@@ -118,6 +122,39 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'sync_pending_clients_job'.")
+
+        scheduler.add_job(
+            send_email_on_outstanding_documentation_job,
+            trigger=CronTrigger(
+                day_of_week="mon", hour="08", minute="30"
+            ),  # 08:30 on Mondays.
+            id="send_email_on_outstanding_documentation_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
+
+        scheduler.add_job(
+            send_email_on_outstanding_documentation_job,
+            trigger=CronTrigger(
+                day_of_week="wed", hour="08", minute="30"
+            ),  # 08:30 on Wednesdays.
+            id="send_email_on_outstanding_documentation_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
+
+        scheduler.add_job(
+            send_email_on_outstanding_documentation_job,
+            trigger=CronTrigger(
+                day_of_week="fri", hour="08", minute="30"
+            ),  # 08:30 on Fridays.
+            id="send_email_on_outstanding_documentation_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'send_outstanding_documentation_job'.")
 
         try:
 

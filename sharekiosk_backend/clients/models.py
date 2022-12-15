@@ -43,7 +43,6 @@ from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend import clickatell
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.fees import utils as fee_utils
-from sharekiosk_backend.clients import tasks as client_tasks
 from ..core.fields import AuditedModelFieldTracker
 from ..clients.queries import (
     ClientQueryset,
@@ -1131,6 +1130,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         (1, "approved", _("Approved")),
         (2, "duplicate", _("Duplicate")),
     )
+    MODE_OF_MANDATE_SIGNATURE_CHOICES = Choices(
+        ("Digital", _("Digital")),
+        ("Manual", _("Manual"))
+    )
 
     DEFAULT_DWT_PERCENTAGE = 20
 
@@ -1268,10 +1271,20 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         blank=True,
         help_text=_("The client who referred this client."),
     )
+
     date_referred = models.DateTimeField(
         _("Date referred this client was referred to the platform"),
         null=True,
         blank=True,
+    )
+
+    mandate_signature_mode = models.CharField(
+        _("Mandate signature mode"),
+        choices=MODE_OF_MANDATE_SIGNATURE_CHOICES,
+        max_length=20,
+        null=True,
+        blank=True,
+        help_text=_("The mode of signature of the client mandate (Digital / Manual) ")
     )
 
     registry_sync_time = models.DateTimeField(editable=False, null=True)
@@ -2000,50 +2013,6 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     def __str__(self):
         return f"{self.file}"
-
-
-def get_mandate_document_path():
-    """
-     Return the default path for the mandate document.
-    :return: A path of the format 'mandate/mandate.pdf'
-    """
-    return (
-        f'../../{django_settings.STATIC_URL}public/mandate/client-mandate-digital-signature-v1.pdf'
-    )
-
-
-@receiver(post_save, sender=Client)
-def create_client_mandate_approved_at_document(sender, instance, created, **kwargs):
-    """
-    A post save signal to create a mandate document when a new client is created.
-    This is for only individual and company clients only. This excludes trusts.
-    :param sender: Model.
-    :param instance: Last saved model instance.
-    :param created: Check if client instance was created.
-    :param kwargs:
-    :return: None
-    """
-    if created:
-        client_details = Client.objects.get(id=instance.id)
-        if client_details.mandate_approved_at is not None:
-            type = DocumentType.objects.get(type='Client mandate')
-            file = get_mandate_document_path()
-            status = 'V'
-            if client_details.type == 'individual':
-                client_mandate = Document(type=type, file=file, status=status,
-                                          juristic_person_individual=client_details.juristic_person_individual,
-                                          created_by=client_details.created_by,
-                                          modified_by=client_details.modified_by)
-                client_mandate.save()
-            elif client_details.type == 'company':
-                client_mandate = Document(type=type, file=file, status=status,
-                                          juristic_person_company=client_details.juristic_person_company,
-                                          created_by=client_details.created_by,
-                                          modified_by=client_details.modified_by)
-                client_mandate.save()
-            else:
-                pass
-
 
 @receiver(post_save, sender=Document)
 def create_broker_account_number(sender, instance, created, **kwargs):
@@ -2918,6 +2887,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
+        from sharekiosk_backend.clients import tasks as client_tasks
 
         if self.id in EMPTY_VALUES and self.status_text in EMPTY_VALUES:
             # New order received - set status text

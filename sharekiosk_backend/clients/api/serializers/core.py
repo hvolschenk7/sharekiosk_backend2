@@ -912,6 +912,7 @@ class ClientSerializerV2(
             "referral_code",
             "referred_by",
             "date_referred",
+            "mandate_signature_mode",
         )
 
         extra_kwargs = {

@@ -268,3 +268,17 @@ class TransactionSerializer4AX(
             )
 
         return attrs
+
+
+class AccountSerializer(serializers.ModelSerializer):
+    """Serializer for creating an account on A-Trade"""
+
+    class Meta:
+        model = Account
+        fields = (
+            "client",
+            "balance",
+            "available",
+            "locked",
+            "last_update_time",
+        )
