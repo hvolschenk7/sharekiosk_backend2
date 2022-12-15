@@ -20,3 +20,5 @@ market_data:
 	python3 manage.py connect --connection=market_data || (sleep 60s && false)
 token:
 	python3 manage.py drf_create_token  akinyua
+shell:
+	python3 manage.py shell
