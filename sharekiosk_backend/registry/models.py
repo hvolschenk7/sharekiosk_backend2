@@ -539,8 +539,8 @@ class Transaction(TimeStampedModel):
 
     quantity = models.DecimalField(
         _("quantity"),
-        decimal_places=6,
-        max_digits=18,
+        decimal_places=12,
+        max_digits=24,
         blank=True,  # Not provided for various transaction types
         null=True,
         help_text=_("Indicates the transaction size."),
@@ -583,8 +583,8 @@ class Transaction(TimeStampedModel):
     # but for deposits and withdrawals it's the only quantitative value provided
     amount = models.DecimalField(
         _("amount"),
-        decimal_places=6,
-        max_digits=18,
+        decimal_places=12,
+        max_digits=24,
         help_text=_("The total value of the transaction."),
     )
 
