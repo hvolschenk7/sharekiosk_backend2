@@ -829,6 +829,7 @@ class DocumentUpdateView(DocumentView):
 
         # Saving changes to existing documents
         formset = self._get_document_formset(client, request)
+        formset_errors = {}
 
         if formset.is_valid():
             saved = len(formset.forms) - formset.extra
@@ -840,22 +841,35 @@ class DocumentUpdateView(DocumentView):
                 deleted_message = _(f" Deleted {deleted} document(s).")
             # Checking if form is an individual and its identity type
             # Creating a new account in registry if Identity document is verified
+
+
+            for form in formset:
+                if form.errors:
+                    formset_errors.update(form.errors.get_json_data())
+
             identity_id = DocumentType.objects.get(type='Identity document')
             for form in formset:
                 data = form.cleaned_data
                 if len(data.keys()) > 0:
-                    if data['type'].id == identity_id.id:
-                        if not data['DELETE']:
-                            if client.juristic_person.type == 'individual':
-                                if data['status'] == 'V':
-                                    if not Account.objects.filter(client_id=client.id).exists():
-                                        balance = Decimal(0.00)
-                                        available = Decimal(0.00)
-                                        locked = Decimal(0.00)
-                                        localtime = timezone.localtime()
-                                        new_account = Account(client=client, balance=balance, locked=locked,
-                                                              available=available, last_update_time=localtime)
-                                        new_account.save()
+                    if data["type"] is not None:
+                        if data['type'].id == identity_id.id:
+                            if not data['DELETE']:
+                                if client.juristic_person.type == 'individual':
+                                    if data['status'] == 'V':
+                                        if not Account.objects.filter(client_id=client.id).exists():
+                                            balance = Decimal(0.00)
+                                            available = Decimal(0.00)
+                                            locked = Decimal(0.00)
+                                            localtime = timezone.localtime()
+                                            new_account = Account(client=client, balance=balance, locked=locked,
+                                                                  available=available, last_update_time=localtime)
+                                            new_account.save()
+                    else:
+                        messages.error(request, _(f"Error saving update changes: Document does not have a type."))
+
+                        return HttpResponseRedirect(
+                            reverse("clients:documents_update", kwargs={"uuid": client.uuid})
+                        )
             formset.save()
             messages.success(
                 request, _(f"Saved changes to {saved} document(s).{deleted_message}")
@@ -864,12 +878,6 @@ class DocumentUpdateView(DocumentView):
             return HttpResponseRedirect(
                 reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
             )
-
-        formset_errors = {}
-
-        for form in formset:
-            if form.errors:
-                formset_errors.update(form.errors.get_json_data())
 
         #Remove error when clicking on save changes that file not not found.
         if client.juristic_person_individual:
@@ -886,7 +894,6 @@ class DocumentUpdateView(DocumentView):
                 return HttpResponseRedirect(
                     reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
                 )
-
         return JsonResultResponse(False, _("Error saving update changes"), formset_errors)
 
     def _upload_files(self, request, client):
