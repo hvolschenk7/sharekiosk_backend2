@@ -348,13 +348,12 @@ class CreateClientAPIViewV2(GenericAPIView):
             # Create account if mandate_approved / mandate_signature mode and is individual / company
 
             if client.mandate_approved_at and client.mandate_signature_mode == 'Digital':
-                if client.juristic_person_individual or client.juristic_person_company:
-                    account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
-                                    "last_update_time":timezone.localtime()}
+                account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
+                                "last_update_time":timezone.localtime()}
 
-                    account_serializer = AccountSerializer(data=account_data)
-                    account_serializer.is_valid(raise_exception=True)
-                    account_serializer.save()
+                account_serializer = AccountSerializer(data=account_data)
+                account_serializer.is_valid(raise_exception=True)
+                account_serializer.save()
 
             return JsonResultResponse(
                 True,
@@ -697,12 +696,11 @@ class RetrieveMandateApprovedAtAPIViewV2(APIView):
 
         client = get_object_or_404(Client, uuid=uuid)
         try:
-            if client.juristic_person_individual or client.juristic_person_company:
-                data = {"mandate_approved_at": timezone.now(),
-                        "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
-                client_serializer = ClientSerializerV2(client, data=data, partial=True)
-                if client_serializer.is_valid():
-                    client_serializer.save()
+            data = {"mandate_approved_at": timezone.now(),
+                    "mandate_signature_mode": Client.MODE_OF_MANDATE_SIGNATURE_CHOICES.Digital}
+            client_serializer = ClientSerializerV2(client, data=data, partial=True)
+            if client_serializer.is_valid():
+                client_serializer.save()
 
             return JsonResultResponse(
                 True,
@@ -720,12 +718,11 @@ class RetrieveMandateApprovedAtAPIViewV2(APIView):
 
         client = get_object_or_404(Client, uuid=uuid)
         try:
-            if client.juristic_person_individual or client.juristic_person_company:
-                data = {"mandate_approved_at": None,
-                        "mandate_signature_mode": None}
-                client_serializer = ClientSerializerV2(client, data=data, partial=True)
-                if client_serializer.is_valid():
-                    client_serializer.save()
+            data = {"mandate_approved_at": None,
+                    "mandate_signature_mode": None}
+            client_serializer = ClientSerializerV2(client, data=data, partial=True)
+            if client_serializer.is_valid():
+                client_serializer.save()
 
             return JsonResultResponse(
                 True,
