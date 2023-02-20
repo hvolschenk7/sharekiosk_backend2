@@ -544,11 +544,10 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         docs = []
         for doc_type in doc_types:
             if doc_type not in current_doc_types and doc_type.required:
-                docs.append(doc_type)
-        if self.client.mandate_approved_at:
-            for idx, doc in enumerate(docs):
-                if doc.type == 'Client mandate':
-                    docs.pop(idx)
+                if self.client.mandate_approved_at and doc_type.type == 'Client mandate':
+                    continue
+                else:
+                    docs.append(doc_type)
         return docs
 
     def get_uploaded_documents(self):
