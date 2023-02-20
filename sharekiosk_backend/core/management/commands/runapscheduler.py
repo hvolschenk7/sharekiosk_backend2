@@ -126,17 +126,6 @@ class Command(BaseCommand):
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="mon", hour="08", minute="30"
-            ),  # 08:30 on Mondays.
-            id="send_email_on_outstanding_documentation_job",
-            max_instances=1,
-            replace_existing=True,
-        )
-        logger.info("Added job 'send_outstanding_documentation_job'.")
-
-        scheduler.add_job(
-            send_email_on_outstanding_documentation_job,
-            trigger=CronTrigger(
                 day_of_week="wed", hour="08", minute="30"
             ),  # 08:30 on Wednesdays.
             id="send_email_on_outstanding_documentation_job",
@@ -148,8 +137,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
-                day_of_week="fri", hour="08", minute="30"
-            ),  # 08:30 on Fridays.
+                day_of_week="*", hour="7-23", minute="*/3"
+            ),  # 08:30 on Wednesdays.
             id="send_email_on_outstanding_documentation_job",
             max_instances=1,
             replace_existing=True,
