@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 from decimal import Decimal
 import dramatiq
@@ -194,15 +195,16 @@ def send_outstanding_documentation_notification():
     broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
     connection.tenant = broker
     for client in clients_with_outstanding_docs:
-        ctx = {"client": clients_with_outstanding_docs[client]['client'],
-               "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
-               "client_document_upload_url": (
-                   f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
-               ),
-               "broker": connection.tenant
-               }
-        client_email = clients_with_outstanding_docs[client]['client'].user.email
-        get_adapter().send_mail(email_template, client_email, ctx)
+        if clients_with_outstanding_docs[client]['client'].user.is_active:
+            ctx = {"client": clients_with_outstanding_docs[client]['client'],
+                   "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
+                   "client_document_upload_url": (
+                       f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
+                   ),
+                   "broker": connection.tenant
+                   }
+            client_email = clients_with_outstanding_docs[client]['client'].user.email
+            get_adapter().send_mail(email_template, client_email, ctx)
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
