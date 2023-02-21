@@ -363,6 +363,7 @@ class ContactSerializer4AX(
     """
     Serializer for syncing contact details with the 4AX registry system.
     """
+    first_name = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Contact
@@ -386,6 +387,9 @@ class ContactSerializer4AX(
 
     def validate_cell_phone(self, value):
         return validate_phone_number(value)
+
+    def get_first_name(self, obj):
+        return '{} {}'.format(obj.first_name, obj.middle_name or '')
 
 
 class JuristicPersonSerializer4AX(
