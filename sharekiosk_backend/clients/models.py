@@ -541,11 +541,14 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
             doc.type
             for doc in self.documents.exclude(status=Document.STATUS_CHOICES.R).all()
         ]
-        return [
-            doc_type
-            for doc_type in doc_types
-            if doc_type not in current_doc_types and doc_type.required
-        ]
+        docs = []
+        for doc_type in doc_types:
+            if doc_type not in current_doc_types and doc_type.required:
+                if self.client.mandate_approved_at and doc_type.type == 'Client mandate':
+                    continue
+                else:
+                    docs.append(doc_type)
+        return docs
 
     def get_uploaded_documents(self):
         current_doc_types = [
@@ -2043,54 +2046,6 @@ def create_broker_account_number(sender, instance, created, **kwargs):
                         new_account = Account(client=client, balance=balance, locked=locked,
                                               available=available, last_update_time=localtime)
                         new_account.save()
-
-
-@receiver(post_save, sender=Document)
-def _send_email_notification_on_document_upload(sender, instance, created, **kwargs):
-    """
-    A post save signal to send an email once a document is uploaded.
-
-    :param sender: Model
-    :param instance: Last saved record
-    :param created: Flag if the record was created
-    :param kwargs:
-    :return: None
-    """
-    if created:
-        broker = db_connection.tenant
-        last_created = Document.objects.values("juristic_person_company_id",
-                                               "juristic_person_trust_id",
-                                               "juristic_person_individual_id",
-                                               "type",
-                                               "status").get(id=instance.id)
-        if last_created["juristic_person_company_id"]:
-            client = Client.objects.all().get(
-                juristic_person_company=last_created["juristic_person_company_id"])
-        if last_created["juristic_person_trust_id"]:
-            client = Client.objects.all().get(
-                juristic_person_trust=last_created["juristic_person_trust_id"])
-        if last_created["juristic_person_individual_id"]:
-            client = Client.objects.all().get(
-                juristic_person_individual=last_created["juristic_person_individual_id"])
-        document_type = DocumentType.objects.values("type").get(id=last_created["type"])
-        ctx = {"broker": broker, "client": client}
-
-        email_template = "clients/email/new_document_upload_notification"
-
-        ctx["clients_document_url"] = (
-            f"{django_settings.STATIC_URL_PREFIX}"
-            f"{reverse('clients:documents_detail', kwargs={'uuid': client.uuid})}"
-        )
-        ctx["document_type"] = document_type["type"].lower()
-
-        users = auth_utils.get_manual_order_approval_required_notification_recipients()
-        for user in users:
-            user_name = user.get_short_name()
-            if user_name == JuristicPersonModel.DEFAULT_NAME:
-                user_name = "team member"
-            ctx["user_name"] = user_name
-
-            get_adapter().send_mail(email_template, user.email, ctx)
 
 
 class CashInstruction(AuditedModel):

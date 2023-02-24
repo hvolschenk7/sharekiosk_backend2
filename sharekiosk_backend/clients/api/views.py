@@ -16,6 +16,7 @@ from django.db.models import QuerySet
 from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
@@ -37,6 +38,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
+from sharekiosk_backend.auth import utils as auth_utils
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
@@ -1732,6 +1734,8 @@ class FicaDocumentAPIViewV2(ModelViewSet):
             )
 
     def post(self, request, uuid, *args, **kwargs):
+        from django.db import models, transaction, connection as db_connection
+        from sharekiosk_backend.clients.models import JuristicPersonModel
         client = get_object_or_404(Client, uuid=uuid)
         request.data['status'] = 'N'
         if client.juristic_person_individual:
@@ -1756,6 +1760,31 @@ class FicaDocumentAPIViewV2(ModelViewSet):
                         if client_serializer.is_valid():
                             client_serializer.save()
             self.serializer.save()
+
+            broker = db_connection.tenant
+
+            ctx = {"broker": broker, "client": client}
+
+            if request.data["type"]:
+                document_type = request.data["type"]
+                ctx["document_type"] = document_type.lower()
+            else:
+                ctx["document_type"] = ' '
+
+            email_template = "clients/email/new_document_upload_notification"
+
+            ctx["clients_document_url"] = (
+                f"{settings.STATIC_URL_PREFIX}"
+                f"{reverse('clients:documents_detail', kwargs={'uuid': client.uuid})}"
+            )
+
+            users = auth_utils.get_manual_order_approval_required_notification_recipients()
+            for user in users:
+                user_name = user.get_short_name()
+                if user_name == JuristicPersonModel.DEFAULT_NAME:
+                    user_name = "team member"
+                ctx["user_name"] = user_name
+                get_adapter().send_mail(email_template, user.email, ctx)
 
             return JsonResultResponse(
                 True,
