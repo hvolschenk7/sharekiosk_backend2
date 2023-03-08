@@ -229,6 +229,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     "low_price",
                                     "closing_price",
                                 ]
+                                breakpoint()
 
                                 if not any(
                                     fields[price] is None for price in price_fields
