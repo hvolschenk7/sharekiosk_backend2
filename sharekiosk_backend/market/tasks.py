@@ -222,6 +222,10 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     date=fields["date"],
                                     defaults=fields,
                                 )
+                                print("This is the message")
+                                print(message)
+                                print("These are the fields")
+                                print(fields)
                             except db.IntegrityError as e:
                                 price_fields = [
                                     "high_price",
@@ -229,6 +233,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     "closing_price",
                                 ]
                                 print(price_fields)
+                                print(e)
 
                                 if not any(
                                     fields[price] is None for price in price_fields
