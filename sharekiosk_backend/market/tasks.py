@@ -217,13 +217,6 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
-                                print("Before the try")
-                                print("This is the date query")
-                                print(fields["date"])
-                                print("This are the fields")
-                                print(fields)
-                                print("This is the message")
-                                print(message)
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],
