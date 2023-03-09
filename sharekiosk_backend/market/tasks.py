@@ -217,15 +217,18 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
+                                print("Before the try")
+                                print("This is the date query")
+                                print(fields["date"])
+                                print("This are the fields")
+                                print(fields)
+                                print("This is the message")
+                                print(message)
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],
                                     defaults=fields,
                                 )
-                                print("This is the date query")
-                                print(fields["date"])
-                                print("This are the fields")
-                                print(fields)
                             except db.IntegrityError as e:
                                 price_fields = [
                                     "opening_price",
@@ -235,6 +238,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 ]
                                 print("This is the message")
                                 print(message)
+                                print("These are the fields")
+                                print(fields)
                                 print("This is the error")
                                 print(e)
                                 print("This is the message date")
