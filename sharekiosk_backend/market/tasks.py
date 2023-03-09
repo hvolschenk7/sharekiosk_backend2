@@ -237,6 +237,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 print(message)
                                 print("This is the error")
                                 print(e)
+                                print("This is the message date")
+                                print(fields["date"])
 
                                 if not any(
                                     fields[price] is None for price in price_fields
