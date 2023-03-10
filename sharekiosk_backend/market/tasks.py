@@ -224,11 +224,11 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 if 'low_price' not in fields:
                                     fields["low_price"] = Decimal(0.0000)
                                 if 'closing_price' not in fields:
-                                    fields['closing_price'] = Decimal(0.0000)
+                                    fields["closing_price"] = Decimal(0.0000)
                                 if 'total_volume' not in fields:
-                                    fields['total_volume'] = Decimal(0.0000)
+                                    fields["total_volume"] = Decimal(0.0000)
                                 if 'total_value' not in fields:
-                                    fields['total_value'] = Decimal(0.0000)
+                                    fields["total_value"] = Decimal(0.0000)
 
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
@@ -242,14 +242,6 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     "low_price",
                                     "closing_price",
                                 ]
-                                print("This is the message")
-                                print(message)
-                                print("These are the fields")
-                                print(fields)
-                                print("This is the error")
-                                print(e)
-                                print("This is the message date")
-                                print(fields["date"])
 
                                 if not any(
                                     fields[price] is None for price in price_fields
