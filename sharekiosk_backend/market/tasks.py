@@ -267,6 +267,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                         extra={"fields": fields},
                                     )
                         fields = {}
+                        print("--------------------------------------------------")
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded as e:
