@@ -468,50 +468,69 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
                 types_seen.clear()
                 data = {"security": security}
-            # try:
-            #     md_entry_price = str(md_entry.MDEntryPx)
-            #     print("Print Three")
-            #     print(md_entry_price)
-            #     if md_entry_price == "None":
-            #         md_entry_price = None
-            #
-            # except TagNotFound:
-            #     print("This is when the tag is not found.")
-            #     print(md_entry.MDEntryType)
-            #     md_entry_price = Decimal(0.0000)
-            print(type(md_entry))
-            if 'MDEntryPx' in md_entry:
+            try:
                 md_entry_price = str(md_entry.MDEntryPx)
+                print("Print Three")
+                print(md_entry_price)
                 if md_entry_price == "None":
-                     md_entry_price = None
-            else:
-                md_entry_price = Decimal(0.0000)
+                    md_entry_price = None
 
-            if md_entry.MDEntryType == "4":  # Opening price
-                data["opening_price"] = md_entry_price
+                if md_entry.MDEntryType == "4":  # Opening price
+                    data["opening_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == "5":  # Closing price
-                data["closing_price"] = md_entry_price
+                elif md_entry.MDEntryType == "5":  # Closing price
+                    data["closing_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == "7":  # Session high
-                data["high_price"] = md_entry_price
+                elif md_entry.MDEntryType == "7":  # Session high
+                    data["high_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == "8":  # Session low
-                data["low_price"] = md_entry_price
+                elif md_entry.MDEntryType == "8":  # Session low
+                    data["low_price"] = md_entry_price
 
-            elif md_entry.MDEntryType == "B":  # Volume traded
-                data["total_volume"] = md_entry_price
+                elif md_entry.MDEntryType == "B":  # Volume traded
+                    data["total_volume"] = md_entry_price
 
-            elif md_entry.MDEntryType == "v":  # Value traded
-                data["total_value"] = md_entry_price
+                elif md_entry.MDEntryType == "v":  # Value traded
+                    data["total_value"] = md_entry_price
 
-            elif md_entry.MDEntryType == "s":  # Timestamp
-                data["date"] = str(md_entry.MDEntryDate)
-                data["time"] = str(md_entry.MDEntryTime)
-            else:
-                raise UnknownTag(
-                    f"Unknown market data entry type {md_entry.MDEntryType}."
-                )
+                elif md_entry.MDEntryType == "s":  # Timestamp
+                    data["date"] = str(md_entry.MDEntryDate)
+                    data["time"] = str(md_entry.MDEntryTime)
+                else:
+                    raise UnknownTag(
+                        f"Unknown market data entry type {md_entry.MDEntryType}."
+                    )
+
+                types_seen.add(str(md_entry.MDEntryType))
+
+            except TagNotFound:
+                pass
+
+            # if md_entry.MDEntryType == "4":  # Opening price
+            #     data["opening_price"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "5":  # Closing price
+            #     data["closing_price"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "7":  # Session high
+            #     data["high_price"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "8":  # Session low
+            #     data["low_price"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "B":  # Volume traded
+            #     data["total_volume"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "v":  # Value traded
+            #     data["total_value"] = md_entry_price
+            #
+            # elif md_entry.MDEntryType == "s":  # Timestamp
+            #     data["date"] = str(md_entry.MDEntryDate)
+            #     data["time"] = str(md_entry.MDEntryTime)
+            # else:
+            #     raise UnknownTag(
+            #         f"Unknown market data entry type {md_entry.MDEntryType}."
+            #     )
 
             types_seen.add(str(md_entry.MDEntryType))
 
