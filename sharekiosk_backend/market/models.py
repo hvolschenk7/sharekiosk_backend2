@@ -455,7 +455,11 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         data = {"security": security}
         types_seen = set()
 
+        print("This is the beginning of the message")
+
         for md_entry in md_entries.instances:
+            print("This is the md entry")
+            print(md_entry)
             if str(md_entry.MDEntryType) in types_seen:
                 # Next entry
                 yield data
@@ -498,6 +502,9 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 )
 
             types_seen.add(str(md_entry.MDEntryType))
+
+        print("This is the processed data")
+        print(data)
 
         yield data  # Ensure we yield the last market data entry
 
