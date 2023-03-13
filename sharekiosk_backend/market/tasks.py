@@ -241,9 +241,6 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 print("This are the field values after processsing")
                                 print(fields)
 
-                                print("This is the message")
-                                print(message)
-
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],
