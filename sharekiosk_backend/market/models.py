@@ -455,13 +455,15 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         data = {"security": security}
         types_seen = set()
 
-        print("This is the beginning of the message")
-
         for md_entry in md_entries.instances:
+            print("Print One")
             print("This is the md entry")
             print(md_entry)
+
             if str(md_entry.MDEntryType) in types_seen:
                 # Next entry
+                print("Print Two")
+                print(data)
                 yield data
 
                 types_seen.clear()
@@ -469,10 +471,13 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
             try:
                 md_entry_price = str(md_entry.MDEntryPx)
+                print("Print Three")
+                print(md_entry_price)
                 if md_entry_price == "None":
                     md_entry_price = None
 
             except TagNotFound:
+                print("This is when the tag is not found.")
                 md_entry_price = None
 
             if md_entry.MDEntryType == "4":  # Opening price
@@ -503,8 +508,8 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
             types_seen.add(str(md_entry.MDEntryType))
 
-        print("This is the processed data")
-        print(data)
+            print("This is the processed data")
+            print(data)
 
         yield data  # Ensure we yield the last market data entry
 
