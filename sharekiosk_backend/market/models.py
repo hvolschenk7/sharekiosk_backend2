@@ -469,18 +469,23 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 types_seen.clear()
                 data = {"security": security}
             print("Attempted md entry:")
-            print(md_entry.MDEntryPx)
-            try:
-                md_entry_price = str(md_entry.MDEntryPx)
-                print("Print Three")
-                print(md_entry_price)
-                if md_entry_price == "None":
-                    md_entry_price = None
+            print(str(md_entry.MDEntryPx))
+            # try:
+            #     md_entry_price = str(md_entry.MDEntryPx)
+            #     print("Print Three")
+            #     print(md_entry_price)
+            #     if md_entry_price == "None":
+            #         md_entry_price = None
+            #
+            # except TagNotFound:
+            #     print("This is when the tag is not found.")
+            #     print(md_entry.MDEntryType)
+            #     md_entry_price = Decimal(0.0000)
 
-            except TagNotFound:
-                print("This is when the tag is not found.")
-                print(md_entry.MDEntryType)
-                md_entry_price = None
+            if md_entry.MDEntryPx:
+                md_entry_price = str(md_entry.MDEntryPx)
+            else:
+                md_entry_price = Decimal(0.0000)
 
             if md_entry.MDEntryType == "4":  # Opening price
                 data["opening_price"] = md_entry_price
