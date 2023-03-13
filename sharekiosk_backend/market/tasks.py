@@ -248,6 +248,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     date=fields["date"],
                                     defaults=fields,
                                 )
+                                fields.clear()
                             except db.IntegrityError as e:
                                 price_fields = [
                                     "opening_price",
