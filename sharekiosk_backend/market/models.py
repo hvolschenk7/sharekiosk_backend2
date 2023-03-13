@@ -468,8 +468,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
                 types_seen.clear()
                 data = {"security": security}
-            print("Attempted md entry:")
-            print(str(md_entry.MDEntryPx))
             # try:
             #     md_entry_price = str(md_entry.MDEntryPx)
             #     print("Print Three")
