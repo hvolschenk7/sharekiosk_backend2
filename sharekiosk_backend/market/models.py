@@ -480,7 +480,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
             #     print(md_entry.MDEntryType)
             #     md_entry_price = Decimal(0.0000)
             print(type(md_entry))
-            if md_entry.MDEntryPx:
+            if 'MDEntryPx' in md_entry:
                 md_entry_price = str(md_entry.MDEntryPx)
                 if md_entry_price == "None":
                      md_entry_price = None
