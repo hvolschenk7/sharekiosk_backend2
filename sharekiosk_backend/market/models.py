@@ -484,6 +484,8 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
             if md_entry.MDEntryPx:
                 md_entry_price = str(md_entry.MDEntryPx)
+                if md_entry_price == "None":
+                     md_entry_price = None
             else:
                 md_entry_price = Decimal(0.0000)
 
