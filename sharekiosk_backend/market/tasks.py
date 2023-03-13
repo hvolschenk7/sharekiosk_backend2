@@ -222,6 +222,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
 
                                 if 'opening_price' not in fields:
                                     fields["opening_price"] = Decimal(0.0000)
+                                if 'high_price' not in fields:
+                                    fields["high_price"] = Decimal(0.0000)
                                 if 'low_price' not in fields:
                                     fields["low_price"] = Decimal(0.0000)
                                 if 'closing_price' not in fields:
