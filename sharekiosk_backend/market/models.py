@@ -479,7 +479,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
             #     print("This is when the tag is not found.")
             #     print(md_entry.MDEntryType)
             #     md_entry_price = Decimal(0.0000)
-
+            print(type(md_entry))
             if md_entry.MDEntryPx:
                 md_entry_price = str(md_entry.MDEntryPx)
                 if md_entry_price == "None":
