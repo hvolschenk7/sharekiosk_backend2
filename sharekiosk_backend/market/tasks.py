@@ -217,7 +217,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
-                                print("This are the field values before processing")
+                                print("This are the field values before the checks:")
                                 print(fields)
 
                                 if 'opening_price' not in fields:
@@ -240,7 +240,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 # fields['total_volume'] = fields.get('total_volume', Decimal(0.0000))
                                 # fields['total_value'] = fields.get('total_value', Decimal(0.0000))
 
-                                print("This are the field values after processsing")
+                                print("This are the field values after the checks:")
                                 print(fields)
 
                                 MarketData.objects.update_or_create(
@@ -248,6 +248,9 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                     date=fields["date"],
                                     defaults=fields,
                                 )
+                                print("This are the field values after insertion / update")
+                                print(fields)
+
                                 fields.clear()
                             except db.IntegrityError as e:
                                 price_fields = [
