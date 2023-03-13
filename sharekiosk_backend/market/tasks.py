@@ -217,6 +217,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
+                                print("##############################################")
                                 print("This are the field values before the checks:")
                                 print(fields)
 
