@@ -217,6 +217,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
+                                print(fields)
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],
