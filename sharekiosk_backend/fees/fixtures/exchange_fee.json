@@ -5,7 +5,7 @@
         "fields": {
             "start": "2020-03-02",
             "end": null,
-            "rate": "0.80",
+            "rate": "0.0",
             "lower_limit": null,
             "upper_limit": "500000"
         }
@@ -60,7 +60,7 @@
         "fields": {
             "start": null,
             "end": "2020-03-01",
-            "rate": "0.92",
+            "rate": "0.50",
             "lower_limit": null,
             "upper_limit": "25000"
         }
