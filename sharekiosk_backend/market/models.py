@@ -482,7 +482,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         print(md_entries)
 
         for md_entry in md_entries.instances:
-            types_seen = set()
             print("Individual MD Entries")
             print(md_entry)
             if str(md_entry.MDEntryType) in types_seen:
