@@ -108,7 +108,7 @@ MARKET_DATA_SETTINGS = {
         ArgoFIXProtocol.Tag.NoMDEntries: {
             "*": [
                 ArgoFIXProtocol.Tag.MDEntryType,
-                #ArgoFIXProtocol.Tag.MDEntryPx,
+                ArgoFIXProtocol.Tag.MDEntryPx,
                 ArgoFIXProtocol.Tag.MDEntrySize,
                 ArgoFIXProtocol.Tag.MDEntryDate,
                 ArgoFIXProtocol.Tag.MDEntryTime,
