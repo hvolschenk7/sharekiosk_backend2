@@ -217,7 +217,13 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
-                                print(fields)
+                                fields['opening_price'] = fields.get('opening_price', 0)
+                                fields['closing_price'] = fields.get('closing_price', 0)
+                                fields['high_price'] = fields.get('high_price', 0)
+                                fields['low_price'] = fields.get('low_price', 0)
+                                fields['total_volume'] = fields.get('total_volume', 0)
+                                fields['total_value'] = fields.get('total_value', 0)
+
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],

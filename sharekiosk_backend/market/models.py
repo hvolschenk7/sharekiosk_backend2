@@ -472,13 +472,13 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 types_seen.clear()
                 data = {"security": security}
 
-            try:
-                md_entry_price = str(md_entry.MDEntryPx)
-                if md_entry_price == "None":
-                    md_entry_price = None
-
-            except TagNotFound:
-                md_entry_price = None
+            # try:
+            #     md_entry_price = str(md_entry.MDEntryPx)
+            #     if md_entry_price == "None":
+            #         md_entry_price = None
+            #
+            # except TagNotFound:
+            #     md_entry_price = None
 
             if md_entry.MDEntryType == "4":  # Opening price
                 data["opening_price"] = md_entry_price
@@ -507,13 +507,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 )
 
             types_seen.add(str(md_entry.MDEntryType))
-
-        data['opening_price'] = data.get('opening_price', 0)
-        data['closing_price'] = data.get('closing_price', 0)
-        data['high_price'] = data.get('high_price', 0)
-        data['low_price'] = data.get('low_price', 0)
-        data['total_volume'] = data.get('total_volume', 0)
-        data['total_value'] = data.get('total_value', 0)
 
         yield data  # Ensure we yield the last market data entry
 
