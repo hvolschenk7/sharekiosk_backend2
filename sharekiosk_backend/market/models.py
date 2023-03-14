@@ -536,7 +536,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 )
 
             types_seen.add(str(md_entry.MDEntryType))
-
+        types_seen.clear()
         yield data  # Ensure we yield the last market data entry
 
     def __str__(self):
