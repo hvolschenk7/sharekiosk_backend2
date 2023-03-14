@@ -482,8 +482,13 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         print(md_entries)
 
         for md_entry in md_entries.instances:
+            print("Individual MD Entries")
+            print(md_entry)
             if str(md_entry.MDEntryType) in types_seen:
                 # Next entry
+                print("Data yielded start")
+                print(data)
+                print("Data yielded end")
                 yield data
 
                 types_seen.clear()
