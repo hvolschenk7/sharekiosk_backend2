@@ -498,6 +498,14 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 )
 
             types_seen.add(str(md_entry.MDEntryType))
+        data['opening_price'] = data.get('opening_price', Decimal(0.0000))
+        data['closing_price'] = data.get('closing_price', Decimal(0.0000))
+        data['high_price'] = data.get('high_price', Decimal(0.0000))
+        data['low_price'] = data.get('low_price', Decimal(0.0000))
+        data['total_volume'] = data.get('total_volume', Decimal(0.0000))
+        data['total_value'] = data.get('total_value', Decimal(0.0000))
+
+
 
         yield data  # Ensure we yield the last market data entry
 
