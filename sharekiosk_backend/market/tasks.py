@@ -217,8 +217,6 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                             message
                         ):
                             try:
-                                print(fields)
-
                                 fields['opening_price'] = fields.get('opening_price', 0)
                                 fields['closing_price'] = fields.get('closing_price', 0)
                                 fields['high_price'] = fields.get('high_price', 0)

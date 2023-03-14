@@ -458,6 +458,9 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         for i, md_entry in enumerate(md_entries.instances):
             try:
                 md_entry_price = str(md_entry.MDEntryPx)
+                print(md_entry)
+                print("****************************")
+                print(md_entry.MDEntryPx)
                 if md_entry_price == "None":
                     md_entry_price = None
 
