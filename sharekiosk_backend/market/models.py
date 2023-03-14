@@ -455,6 +455,16 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         data = {"security": security}
         types_seen = set()
 
+        for i, md_entry in enumerate(md_entries.instances):
+            try:
+                md_entry_price = str(md_entry.MDEntryPx)
+                if md_entry_price == "None":
+                    md_entry_price = None
+
+            except TagNotFound:
+                print(md_entries[i])
+                md_entries[i].MDEntryPx = 0
+
         for md_entry in md_entries.instances:
             print(md_entry)
             if str(md_entry.MDEntryType) in types_seen:
