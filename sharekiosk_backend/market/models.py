@@ -475,13 +475,19 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                 types_seen.clear()
                 data = {"security": security}
 
-            try:
-                md_entry_price = str(md_entry.MDEntryPx)
-                if md_entry_price == "None":
-                    md_entry_price = None
+            # try:
+            #     md_entry_price = str(md_entry.MDEntryPx)
+            #     if md_entry_price == "None":
+            #         md_entry_price = None
+            #
+            # except TagNotFound:
+            #     md_entry_price = None
 
-            except TagNotFound:
-                md_entry_price = None
+            # if str(md_entry.MDEntryPx) == 0:
+            #     md_entry_price = 0
+            # else:
+            #     continue
+
 
             if md_entry.MDEntryType == "4":  # Opening price
                 data["opening_price"] = md_entry_price
