@@ -455,8 +455,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         data = {"security": security}
         types_seen = set()
 
-        print(md_entries)
-
         for md_entry in md_entries.instances:
             if str(md_entry.MDEntryType) in types_seen:
                 # Next entry
