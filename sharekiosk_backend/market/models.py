@@ -462,7 +462,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
                     md_entry_price = None
 
             except TagNotFound:
-                print(md_entries[i])
                 md_entries[i].MDEntryPx = 0
 
         for md_entry in md_entries.instances:
