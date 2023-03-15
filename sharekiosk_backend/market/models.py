@@ -440,14 +440,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         # Market data entries
         md_entries = fieldmap[connection.protocol.Tag.NoMDEntries]
 
-        print("This is the field-map:")
-
-        print(fieldmap)
-
-        print("This is the md entries:")
-
-        print(md_entries)
-
         if md_entries.size == 0:
             return []
 
@@ -462,9 +454,6 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
 
         data = {"security": security}
         types_seen = set()
-
-        instance_ = md_entries.instances
-        print(instance_)
 
         for md_entry in md_entries.instances:
             if str(md_entry.MDEntryType) in types_seen:
