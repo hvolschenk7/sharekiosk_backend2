@@ -1348,8 +1348,23 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
                 .values_list("closing_price", flat=True)
             )
 
-            closing_price = prices.first() or Decimal(0.00)
-            opening_price = prices.filter(date__lte=start_date).first() or Decimal(0.00)
+            if prices.exists():
+                closing_price = prices.first()
+                if closing_price == Decimal('0'):
+                    for price in prices:
+                        if price != Decimal('0') and price > Decimal('0'):
+                            closing_price = price
+                            break
+                opening_prices = prices.filter(date__lte=start_date)
+                opening_price = opening_prices.first()
+                if opening_price == Decimal('0'):
+                    for op_price in opening_prices:
+                        if op_price != Decimal('0') and op_price > Decimal('0'):
+                            opening_price = op_price
+                            break
+            else:
+                closing_price = Decimal(0.00)
+                opening_price = Decimal(0.00)
 
             if opening_price is None:
                 # No price information for statement start period - use oldest available
