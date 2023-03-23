@@ -968,7 +968,7 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                     )
                 else:
                     closing_prices = MarketDataEntry.objects.values_list("price", "created", "modified").filter(
-                        security_id=position.security_id,
+                        security_id=positions.security_id,
                         entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
                     ).order_by('-modified')
 
@@ -980,7 +980,7 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                         price = closing_price[0]
                     else:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
+                            security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                         )
                 if price is None:
