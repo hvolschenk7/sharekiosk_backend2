@@ -350,8 +350,9 @@ class CreateClientAPIViewV2(GenericAPIView):
             # Create account if mandate_approved / mandate_signature mode and is individual / company
 
             if client.mandate_approved_at and client.mandate_signature_mode == 'Digital':
-                account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
-                                "last_update_time":timezone.localtime()}
+                account_data = {"client": client.id, "balance": Decimal(0.00), "available": Decimal(0.00),
+                                "locked": Decimal(0.00),
+                                "last_update_time": timezone.localtime()}
 
                 account_serializer = AccountSerializer(data=account_data)
                 account_serializer.is_valid(raise_exception=True)
@@ -847,12 +848,19 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    try:
-                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                        )
-                    except MarketDataEntry.DoesNotExist:
+                    price = None
+                    closing_prices = MarketDataEntry.objects.values_list("price", "created", "modified").filter(
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                    ).order_by('-modified')
+
+                    if closing_prices.exists():
+                        current_date = datetime.datetime.today().strftime('%Y-%m-%d')
+                        for closing_price in closing_prices:
+                            if (closing_price[1].strftime('%Y-%m-%d') == current_date) or \
+                            (closing_price[2].strftime('%Y-%m-%d') == current_date):
+                                price = closing_price[0]
+                    if price is None:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
