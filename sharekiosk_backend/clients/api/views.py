@@ -1352,14 +1352,14 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
                 closing_price = prices.first()
                 if closing_price == Decimal('0'):
                     for price in prices:
-                        if price != Decimal('0') and price > Decimal('0'):
+                        if price > Decimal('0'):
                             closing_price = price
                             break
                 opening_prices = prices.filter(date__lte=start_date)
                 opening_price = opening_prices.first()
                 if opening_price == Decimal('0'):
                     for op_price in opening_prices:
-                        if op_price != Decimal('0') and op_price > Decimal('0'):
+                        if op_price > Decimal('0'):
                             opening_price = op_price
                             break
             else:
