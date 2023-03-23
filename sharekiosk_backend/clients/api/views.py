@@ -1351,29 +1351,19 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
             prices = (
                 MarketData.objects.filter(
                     security_id=position.security_id, date__lte=end_date
+
                 )
                 .order_by("-date")
                 .values_list("closing_price", flat=True)
             )
 
-            if prices.exists():
-                closing_price = prices.first()
-                if closing_price == Decimal('0'):
-                    for price in prices:
-                        if price > Decimal('0'):
-                            closing_price = price
-                            break
-                opening_prices = prices.filter(date__lte=start_date)
-                opening_price = opening_prices.first()
-                if opening_price == Decimal('0'):
-                    for op_price in opening_prices:
-                        if op_price > Decimal('0'):
-                            opening_price = op_price
-                            break
-            else:
-                closing_price = Decimal(0.00)
-                opening_price = Decimal(0.00)
-
+            default_zero_value = Decimal(0)
+            closing_price = prices.exclude(**{f"closing_price__exact": default_zero_value})\
+                .values_list("closing_price",flat=True).first()
+            if not closing_price:
+                closing_price = default_zero_value
+            opening_price = prices.filter(date__lte=start_date).exclude(**{f"closing_price__exact": default_zero_value}) \
+                .values_list("closing_price", flat=True).first()
             if opening_price is None:
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
