@@ -5,18 +5,19 @@ from .staging import *  # noqa
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "backend.atrade.co.za").split(",")
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "atrade-prod-pub.atrade.vtnx.net").split(",")
 ]
 
 # SECURITY
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#csrf-trusted-origins
 CSRF_TRUSTED_ORIGINS = [
-    "localhost",
-    "0.0.0.0",
-    "127.0.0.1",
-    "156.38.193.98",
-    "backend.atrade.co.za",
+    	"localhost",
+    	"0.0.0.0",
+    	"127.0.0.1",
+    	"156.38.193.98",
+    	"backend.atrade.co.za",
+	"*.atrade.vtnx.net",
 ]
 
 # EMAIL
@@ -66,6 +67,5 @@ sentry_sdk.init(
 
 # Your stuff...
 # ------------------------------------------------------------------------------
-STATIC_URL_PREFIX = "http://backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
-
-STATIC_URL_PREFIX_TRADING = "https://platform.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+#STATIC_URL_PREFIX = "http://backend.atrade.co.za"  # Used to generate static URLs for images in system-generated HTML emails
+STATIC_URL_PREFIX = "https://atrade-prod-pub.atrade.vtnx.net"
