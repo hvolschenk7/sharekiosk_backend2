@@ -967,12 +967,18 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                         entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    try:
-                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=positions.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                        )
-                    except MarketDataEntry.DoesNotExist:
+                    closing_prices = MarketDataEntry.objects.values_list("price", "created", "modified").filter(
+                        security_id=positions.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                    ).order_by('-modified')
+
+                    today = timezone.now().date()
+
+                    closing_price = closing_prices.filter(created__date=today).first() or closing_prices.filter(
+                        modified__date=today).first()
+                    if closing_price:
+                        price = closing_price[0]
+                    else:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
