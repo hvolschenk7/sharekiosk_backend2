@@ -350,8 +350,9 @@ class CreateClientAPIViewV2(GenericAPIView):
             # Create account if mandate_approved / mandate_signature mode and is individual / company
 
             if client.mandate_approved_at and client.mandate_signature_mode == 'Digital':
-                account_data = {"client":client.id, "balance": Decimal(0.00), "available":Decimal(0.00), "locked":Decimal(0.00),
-                                "last_update_time":timezone.localtime()}
+                account_data = {"client": client.id, "balance": Decimal(0.00), "available": Decimal(0.00),
+                                "locked": Decimal(0.00),
+                                "last_update_time": timezone.localtime()}
 
                 account_serializer = AccountSerializer(data=account_data)
                 account_serializer.is_valid(raise_exception=True)
@@ -847,12 +848,16 @@ class ClientPortfolioAPIViewV2(IsFICACompliantAPIViewMixin, APIView):
                         entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    try:
-                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=position.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                        )
-                    except MarketDataEntry.DoesNotExist:
+                    closing_prices = MarketDataEntry.objects.values_list("price", "created", "modified").filter(
+                        security_id=position.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                    ).order_by('-modified')
+                    today = timezone.now().date()
+                    closing_price = closing_prices.filter(created__date=today).first() or closing_prices.filter(
+                        modified__date=today).first()
+                    if closing_price:
+                        price = closing_price[0]
+                    else:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=position.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
@@ -962,12 +967,18 @@ class ClientPortfolioAssetAllocationAPIViewV2(IsFICACompliantAPIViewMixin, APIVi
                         entry_type=MarketDataEntry.TYPE_CHOICES.trade,
                     )
                 else:
-                    try:
-                        price = MarketDataEntry.objects.values_list("price", flat=True).get(
-                            security_id=positions.security_id,
-                            entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
-                        )
-                    except MarketDataEntry.DoesNotExist:
+                    closing_prices = MarketDataEntry.objects.values_list("price", "created", "modified").filter(
+                        security_id=positions.security_id,
+                        entry_type=MarketDataEntry.TYPE_CHOICES.closing_price,
+                    ).order_by('-modified')
+
+                    today = timezone.now().date()
+
+                    closing_price = closing_prices.filter(created__date=today).first() or closing_prices.filter(
+                        modified__date=today).first()
+                    if closing_price:
+                        price = closing_price[0]
+                    else:
                         price = MarketDataEntry.objects.values_list("price", flat=True).get(
                             security_id=positions.security_id,
                             entry_type=MarketDataEntry.TYPE_CHOICES.trade,
@@ -1343,14 +1354,19 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
             prices = (
                 MarketData.objects.filter(
                     security_id=position.security_id, date__lte=end_date
+
                 )
                 .order_by("-date")
                 .values_list("closing_price", flat=True)
             )
 
-            closing_price = prices.first() or Decimal(0.00)
-            opening_price = prices.filter(date__lte=start_date).first() or Decimal(0.00)
-
+            default_zero_value = Decimal(0)
+            closing_price = prices.exclude(**{f"closing_price__exact": default_zero_value}) \
+                .values_list("closing_price", flat=True).first()
+            if not closing_price:
+                closing_price = default_zero_value
+            opening_price = prices.filter(date__lte=start_date).exclude(**{f"closing_price__exact": default_zero_value}) \
+                .values_list("closing_price", flat=True).first()
             if opening_price is None:
                 # No price information for statement start period - use oldest available
                 opening_price = prices.last()
