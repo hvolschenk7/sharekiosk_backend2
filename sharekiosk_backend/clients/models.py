@@ -700,6 +700,14 @@ class IdentifierType(AuditedModel, DateFramedModel):
 
 
 class Individual(JuristicPersonModel):
+
+    def date_of_birth_validator(self):
+        today = datetime.date.today()
+        if self > today:
+            raise ValidationError(
+                f"Invalid date of birth: {self}, date is greater than today"
+            )
+
     identifier = models.CharField(
         _("identifier"),
         unique=True,
@@ -719,6 +727,7 @@ class Individual(JuristicPersonModel):
     date_of_birth = models.DateField(
         _("date of birth"),
         help_text=_("Required. Should correspond with ID number (if provided)."),
+        validators=[date_of_birth_validator]
     )
 
     date_of_death = models.DateField(
@@ -2016,6 +2025,7 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
 
     def __str__(self):
         return f"{self.file}"
+
 
 @receiver(post_save, sender=Document)
 def create_broker_account_number(sender, instance, created, **kwargs):
