@@ -1,4 +1,5 @@
 import datetime
+import urllib.parse
 from decimal import Decimal
 
 from crispy_forms.utils import render_crispy_form
@@ -58,6 +59,7 @@ from .models import (
     CashInstruction,
     MarketOrder,
     DocumentType,
+    ClientAccessGroup,
 )
 from .forms import (
     IndividualClientForm,
@@ -696,7 +698,24 @@ class ClientUpdateView(ClientView, UpdateView):
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-
+        # Updating the access group for a client.
+        data = request.body.decode('utf-8')
+        client_data = urllib.parse.parse_qs(data)
+        if 'client-access_group' in client_data:
+            access_group_ids = client_data["client-access_group"]
+            if len(access_group_ids) == 1:
+                access_group = access_group_ids[0]
+                none_id = ClientAccessGroup.objects.get(access_group__name="None")
+                if access_group == none_id.id: # To remove all access groups for a specific client.
+                    self.object.clientaccessgroup_set.clear()
+                else:
+                    client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                    client_access_group.clients.add(self.object)
+            else:
+                # To add / update access groups for a specific client.
+                for access_group in access_group_ids:
+                    client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                    client_access_group.clients.add(self.object)
         return super().post(request, *args, **kwargs)
 
 

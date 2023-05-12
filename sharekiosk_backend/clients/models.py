@@ -2930,3 +2930,19 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
     def __str__(self):
         return f"{self.id}: {self.get_side_display()}: {intcomma(self.quantity)} {self.security}"
+
+
+class ClientAccessGroup(AuditedModel):
+
+    from sharekiosk_backend.users.models import AccessGroup
+
+    access_group = models.ForeignKey(
+        AccessGroup,
+        on_delete=models.CASCADE)
+    clients = models.ManyToManyField(Client, blank=True)
+
+    change_tracker = AuditedModelFieldTracker()
+
+    def __str__(self):
+        return self.access_group.name
+
