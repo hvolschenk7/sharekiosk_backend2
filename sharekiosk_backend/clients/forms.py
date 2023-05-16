@@ -14,7 +14,8 @@ from django.forms import (
     DateTimeField,
     CharField,
     ClearableFileInput,
-    ModelMultipleChoiceField
+    ModelMultipleChoiceField,
+    BooleanField
 )
 from django.forms.utils import ErrorList
 from django.urls import reverse
@@ -361,6 +362,7 @@ class ClientForm(NestedModelForm):
     account_id = CharField(max_length=36, label="Account ID", required=False)
     referral_code = CharField(label="Referral Code", required=False)
     access_group = ModelMultipleChoiceField(queryset=ClientAccessGroup.objects.all(), required=False)
+    clear_access_groups = BooleanField(label="Remove client from all access groups", required=False)
 
     class Meta:
         model = Client
@@ -385,7 +387,8 @@ class ClientForm(NestedModelForm):
             "referred_by",
             "date_referred",
             "mandate_signature_mode",
-            "access_group"
+            "access_group",
+            "clear_access_groups"
         ]
 
         abstract = True
@@ -415,7 +418,7 @@ class ClientForm(NestedModelForm):
         self.initial["account_id"] = self.instance.account_id
         self.initial["referral_code"] = self.instance.referral_code
 
-        client = kwargs.get('instance')
+        client = kwargs.get('instance', None)
         if client:
             self.fields['access_group'].initial = client.clientaccessgroup_set.all()
 

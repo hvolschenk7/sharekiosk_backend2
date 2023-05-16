@@ -701,24 +701,19 @@ class ClientUpdateView(ClientView, UpdateView):
         # Updating the access group for a client.
         data = request.body.decode('utf-8')
         client_data = urllib.parse.parse_qs(data)
-        if 'client-access_group' in client_data:
-            added_access_group_ids = list(map(int, client_data["client-access_group"]))
-            current_access_groups_ids = list(self.object.clientaccessgroup_set.all().values_list('id', flat=True))
-            access_group_ids = list(set(added_access_group_ids) - set(current_access_groups_ids))
-            access_groups_remove = list(set(current_access_groups_ids) - set(added_access_group_ids))
-            none_id = ClientAccessGroup.objects.get(access_group__name="None")
+        if 'client-clear_access_groups' in client_data and client_data["client-clear_access_groups"][0] == 'on':
+            self.object.clientaccessgroup_set.clear()
+        else:
+            if 'client-access_group' in client_data:
+                added_access_group_ids = list(map(int, client_data["client-access_group"]))
+                current_access_groups_ids = list(self.object.clientaccessgroup_set.all().values_list('id', flat=True))
+                access_group_ids = list(set(added_access_group_ids) - set(current_access_groups_ids))
+                access_groups_remove = list(set(current_access_groups_ids) - set(added_access_group_ids))
 
-            # Remove access groups
-            if len(access_groups_remove) > 0:
-                self.object.clientaccessgroup_set.remove(*access_groups_remove)
+                # Remove access groups
+                if len(access_groups_remove) > 0:
+                    self.object.clientaccessgroup_set.remove(*access_groups_remove)
 
-            if none_id.id in added_access_group_ids and len(added_access_group_ids) == 1:
-                # If only "None" is selected, clear all access groups
-                self.object.clientaccessgroup_set.clear()
-            else:
-                # Add or update access groups
-                if none_id.id in access_group_ids:
-                    access_group_ids = access_group_ids.remove(none_id.id)
                 if access_group_ids:
                     for access_group in access_group_ids:
                         client_access_group = ClientAccessGroup.objects.get(id=access_group)
