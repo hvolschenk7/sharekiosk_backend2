@@ -228,3 +228,9 @@ class TrustAdmin(admin.ModelAdmin):
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+
+
+@admin.register(models.ClientAccessGroup)
+class ClientAccessGroupAdmin(admin.ModelAdmin):
+    list_display = ("access_group",)
+    search_fields = ("access_group",)
