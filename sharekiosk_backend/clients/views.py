@@ -73,6 +73,8 @@ from .forms import (
     MarketOrderFormHelper,
 )
 
+from ..filter import get_filtered_data, filtered_clients
+
 
 def _remove_alternate_contact_form_if_empty(forms):
     """ Remove alternate contact form from post request if it is empty. """
@@ -494,7 +496,9 @@ class ClientListView(
 
             if client_ids:
                 qs = qs | Client.objects.filter(id__in=client_ids).distinct()
-
+        if self.request.user.accessgroup_set.exists():
+            filtered = filtered_clients(self.request.user)
+            qs = qs.intersection(filtered)
         return qs
 
 
@@ -1421,7 +1425,11 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-        return Client.objects.not_fica_compliant().order_by("-start")
+         qs = Client.objects.not_fica_compliant().order_by("-start")
+         if self.request.user.accessgroup_set.exists():
+             filtered = filtered_clients(self.request.user)
+             qs = qs.intersection(filtered)
+         return qs
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()
