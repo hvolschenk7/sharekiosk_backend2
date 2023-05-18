@@ -115,7 +115,11 @@
                     <a class="nav-link text-secondary" href="#">Reports</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="/explorer" target="_blank">SQL Explorer<span class="ml-1 text-secondary icon icon-popup" data-toggle="tooltip" title="Open SQL explorer in new window."></span></a>
+                    {% if request.user|has_permission:"user.view_explorer_link" %}
+                        <a class="nav-link" href="/explorer" target="_blank">SQL Explorer<span class="ml-1 text-secondary icon icon-popup" data-toggle="tooltip" title="Open SQL explorer in new window."></span></a>
+                    {% else %}
+                        <a class="nav-link" href="#" target="_blank">SQL Explorer<span class="ml-1 text-secondary icon icon-popup" data-toggle="tooltip" title="Open SQL explorer in new window."></span></a>
+                    {% endif %}
                 </li>
                 <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Billing</a>
