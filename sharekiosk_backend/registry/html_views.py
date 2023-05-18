@@ -8,6 +8,8 @@ from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.registry.filters import TransactionFilter, RegistryFilter
 from .models import Transaction, Account, Position
 
+from ..filter import get_filtered_data
+
 
 class RegistryHTMLTableView(HTMLTableView):
     template_name_suffix = ""  # Don't use usual '_list' suffix.
@@ -183,9 +185,12 @@ class AccountHTMLTableView(RegistryHTMLTableView):
 
         return filterset
 
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, Account)
+        return data
+
     def get_table_data(self):
         self.table_data = AccountTable.prep_table_data(self.object_list)
-
         return super().get_table_data()
 
 
@@ -201,6 +206,12 @@ class PositionHTMLTableView(RegistryHTMLTableView):
     filterset_class = RegistryFilter
 
     ordering = ("account_id", "symbol")
+
+
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, Account, Position)
+        return data
+
 
     def get_table_data(self):
         self.table_data = PositionTable.prep_table_data(self.object_list)
@@ -260,6 +271,11 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
     filterset_class = TransactionFilter
 
     ordering = ("-date", "-trade_id")
+
+
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, Account, Transaction)
+        return data
 
     def get_table_data(self):
         """

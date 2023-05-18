@@ -29,6 +29,8 @@ from datetime import datetime
 from dal import autocomplete
 from sharekiosk_backend.market.models import Security, SecurityTradingStatus
 
+from ..filter import get_filtered_data, filtered_clients
+
 
 class PreListModelViewSet(ModelViewSet):
     authentication_classes = (TokenAuthentication,)
@@ -177,6 +179,9 @@ class PreListCommitmentListView(
         if prelist_id:
             qs = qs.filter(prelist__id=prelist_id)
 
+        if self.request.user.accessgroup_set.exists():
+            data = get_filtered_data(self.request.user, Account, models.PreListCommitment)
+            qs = qs.intersection(data)
         return qs
 
 

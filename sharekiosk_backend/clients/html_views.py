@@ -8,7 +8,9 @@ from sharekiosk_backend.clients.filters import CashInstructionFilter, MarketOrde
 from sharekiosk_backend.clients.models import CashInstruction, MarketOrder
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.html_views import HTMLTableView
+from sharekiosk_backend.registry.models import Account
 
+from ..filter import get_filtered_data
 
 class CashInstructionTable(tables.Table):
     name = columns.Column(
@@ -109,6 +111,12 @@ class CashInstructionHTMLTableView(HTMLTableView):
     strict = False
 
     ordering = "-modified"
+
+
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, Account, CashInstruction)
+        return data
+
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)
@@ -263,6 +271,11 @@ class MarketOrderHTMLTableView(HTMLTableView):
     strict = False
 
     ordering = ("-transact_time", "-created")
+
+
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, Account, MarketOrder)
+        return data
 
     def get_filterset(self, filterset_class):
         kwargs = self.get_filterset_kwargs(filterset_class)
