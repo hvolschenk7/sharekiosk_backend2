@@ -217,3 +217,10 @@ class AccessGroupAdmin(admin.ModelAdmin):
     list_display = ("name",)
     list_filter = ("name",)
     search_fields = ("name",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == 'users':
+            kwargs['queryset'] = User.objects.filter(is_staff=True)
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
