@@ -646,6 +646,13 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
         response = self.forms_valid(forms)
 
         _delete_alternate_contact_instance_if_empty(forms)
+        data = request.body.decode('utf-8')
+        client_data = urllib.parse.parse_qs(data)
+        if "client-access_group" in client_data:
+            added_access_group_ids = list(map(int, client_data["client-access_group"]))
+            for access_group in added_access_group_ids:
+                client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                client_access_group.clients.add(self.object)
         return response
 
 
