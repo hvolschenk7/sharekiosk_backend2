@@ -8,8 +8,10 @@ from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.validators import EMPTY_VALUES
 from django.db.models import Count, Q, Sum
+from django.http import HttpResponseRedirect, HttpResponse
 from django.utils import timezone
 from django.utils.functional import cached_property
+from django.urls import reverse
 from django.views.generic import TemplateView
 from django.db.models.functions import TruncWeek
 from django.views.generic.base import ContextMixin, View
@@ -69,9 +71,13 @@ class OverviewView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     Dashboard containing an overview of various charts and statistics.
     """
 
-    permission_required = "brokers.view_broker"
+    permission_required = ("brokers.view_broker",)
     template_name = "dashboards/overview.html"
 
+    def get(self, request, *args, **kwargs):
+        if not self.request.user.has_perm("users.view_dashboard_link"):
+            return HttpResponseRedirect(reverse('clients:list'))
+        return super().get(request, *args, **kwargs)
 
 dashboard_overview_view = OverviewView.as_view()
 
