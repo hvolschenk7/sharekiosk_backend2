@@ -114,9 +114,11 @@
                 <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Reports</a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/explorer" target="_blank">SQL Explorer<span class="ml-1 text-secondary icon icon-popup" data-toggle="tooltip" title="Open SQL explorer in new window."></span></a>
-                </li>
+                {% if request.user|has_permission:"users.view_explorer_link" %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/explorer" target="_blank">SQL Explorer<span class="ml-1 text-secondary icon icon-popup" data-toggle="tooltip" title="Open SQL explorer in new window."></span></a>
+                    </li>
+                {% endif %}
                 <li class="nav-item">
                     <a class="nav-link text-secondary" href="#">Billing</a>
                 </li>

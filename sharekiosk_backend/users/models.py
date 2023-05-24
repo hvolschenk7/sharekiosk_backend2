@@ -241,6 +241,8 @@ class User(TimeStampedModel, SafeAbstractBaseUser, UUIDModel, PermissionsMixin):
         verbose_name = _("user")
         verbose_name_plural = _("users")
 
+        permissions = [("view_explorer_link", "Can view explorer link")]
+
     @property
     def is_email_verified(self):
         primary_email = EmailAddress.objects.get_primary(self)
