@@ -93,8 +93,8 @@ class Command(BaseCommand):
         scheduler.add_job(
             get_registry_records_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="19", minute="40"
-            ),  # 19:40 on weekdays
+                day_of_week="mon-fri", hour="*"
+            ),  # Every hour on weekdays
             id="get_registry_records",
             max_instances=1,
             replace_existing=True,
