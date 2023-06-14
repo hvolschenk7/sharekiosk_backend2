@@ -21,6 +21,7 @@ from sharekiosk_backend.core.views import JsonResultResponse
 
 from .api.serializers.serializers import EncumbranceSerializer, EncumbranceReadSerializer
 from .models import Encumbrance
+from ..filter import filtered_clients, get_filtered_data
 
 
 # Create your views here.
@@ -247,7 +248,9 @@ class EncumbranceListView(
                     client_id_value = Client.objects.values_list("client_id", flat=True).filter(id=client_id)
                     if client_id_value:
                         qs = Encumbrance.objects.all().filter(account=client_id_value[0])
-
+        if self.request.user.accessgroup_set.exists():
+            encumbrances = get_filtered_data(self.request.user, Encumbrance, None, "account")
+            qs = qs.intersection(encumbrances)
         return qs
 
 

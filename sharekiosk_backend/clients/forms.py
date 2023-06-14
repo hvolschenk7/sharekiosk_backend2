@@ -5,6 +5,7 @@ from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
+from django.db.models import Q
 from django.forms import (
     Form,
     ModelForm,
@@ -13,6 +14,8 @@ from django.forms import (
     DateTimeField,
     CharField,
     ClearableFileInput,
+    ModelMultipleChoiceField,
+    BooleanField
 )
 from django.forms.utils import ErrorList
 from django.urls import reverse
@@ -20,6 +23,7 @@ from django.utils.translation import ugettext_lazy as _
 from django_currentuser.middleware import get_current_authenticated_user
 
 from sharekiosk_backend.market.models import Security, SecurityTradingStatus
+from sharekiosk_backend.users.models import AccessGroup
 from ..core.forms import NestedModelForm
 from .models import (
     Client,
@@ -40,6 +44,7 @@ from .models import (
     JURISTIC_PERSON_TRUST,
     CashInstruction,
     MarketOrder,
+    ClientAccessGroup,
     # Referral,
 )
 
@@ -349,12 +354,15 @@ class TrustForm(JuristicPersonFormMixin, NestedModelForm):
             PostalAddressForm,
             ContactForm,
             # ReferralForm,
+
         ]
 
 
 class ClientForm(NestedModelForm):
     account_id = CharField(max_length=36, label="Account ID", required=False)
     referral_code = CharField(label="Referral Code", required=False)
+    access_group = ModelMultipleChoiceField(queryset=ClientAccessGroup.objects.all(), required=False)
+    clear_access_groups = BooleanField(label="Remove client from all access groups", required=False)
 
     class Meta:
         model = Client
@@ -379,6 +387,8 @@ class ClientForm(NestedModelForm):
             "referred_by",
             "date_referred",
             "mandate_signature_mode",
+            "access_group",
+            "clear_access_groups"
         ]
 
         abstract = True
@@ -393,6 +403,7 @@ class ClientForm(NestedModelForm):
             "mandate_approved_at": django.forms.TextInput(
                 attrs={"readonly": "readonly"}
             ),
+            "access_group": django.forms.CheckboxSelectMultiple(),
         }
 
     def __init__(self, *args, **kwargs):
@@ -406,6 +417,10 @@ class ClientForm(NestedModelForm):
         self.fields["referral_code"].disabled = True
         self.initial["account_id"] = self.instance.account_id
         self.initial["referral_code"] = self.instance.referral_code
+
+        client = kwargs.get('instance', None)
+        if client:
+            self.fields['access_group'].initial = client.clientaccessgroup_set.all()
 
         self.fields[
             "registry_sync_active"

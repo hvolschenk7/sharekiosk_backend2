@@ -14,6 +14,7 @@ from django.utils.html import escape
 from django.utils.translation import gettext, gettext_lazy as _
 
 from ..users.forms import UserChangeForm, UserCreationForm
+from .models import AccessGroup
 
 User = get_user_model()
 
@@ -209,3 +210,17 @@ class UserAdmin(admin.ModelAdmin):
             request.POST = request.POST.copy()
             request.POST["_continue"] = 1
         return super().response_add(request, obj, post_url_continue)
+
+@admin.register(AccessGroup)
+class AccessGroupAdmin(admin.ModelAdmin):
+
+    list_display = ("name",)
+    list_filter = ("name",)
+    search_fields = ("name",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == 'users':
+            kwargs['queryset'] = User.objects.filter(is_staff=True)
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+

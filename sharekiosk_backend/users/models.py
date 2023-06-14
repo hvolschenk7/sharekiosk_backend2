@@ -21,7 +21,7 @@ from sundial.fields import TimezoneField
 from sundial.zones import COMMON_GROUPED_CHOICES
 
 from sharekiosk_backend.brokers.models import RepresentativeID
-from sharekiosk_backend.clients.models import JuristicPersonModel
+
 from sharekiosk_backend.users.utils import sync_user_email_address_primary
 from ..core.fields import AuditedModelFieldTracker
 from ..core.models import UUIDModel
@@ -241,6 +241,9 @@ class User(TimeStampedModel, SafeAbstractBaseUser, UUIDModel, PermissionsMixin):
         verbose_name = _("user")
         verbose_name_plural = _("users")
 
+        permissions = [("view_explorer_link", "Can view explorer link"),
+                       ("view_dashboard_link", "Can view dashboard link")]
+
     @property
     def is_email_verified(self):
         primary_email = EmailAddress.objects.get_primary(self)
@@ -271,6 +274,7 @@ class User(TimeStampedModel, SafeAbstractBaseUser, UUIDModel, PermissionsMixin):
 
     def get_short_name(self):
         """Return the short name for the user."""
+        from sharekiosk_backend.clients.models import JuristicPersonModel
         return (
             self.first_name
             if len(self.first_name) > 0
@@ -307,3 +311,21 @@ class User(TimeStampedModel, SafeAbstractBaseUser, UUIDModel, PermissionsMixin):
             email_address.send_confirmation()  # Ask user to confirm new primary address
 
         return self
+
+
+class AccessGroup(models.Model):
+
+    name = models.CharField(
+        _("restriction group name"),
+        max_length=255,
+        help_text="The name of the restriction group."
+    )
+    description = models.CharField(
+        _("restriction group description"),
+        max_length=255,
+        help_text="The description of the restriction group."
+    )
+    users = models.ManyToManyField(User, blank=True)
+
+    def __str__(self):
+        return self.name

@@ -1,4 +1,5 @@
 import datetime
+import urllib.parse
 from decimal import Decimal
 
 from crispy_forms.utils import render_crispy_form
@@ -58,6 +59,7 @@ from .models import (
     CashInstruction,
     MarketOrder,
     DocumentType,
+    ClientAccessGroup,
 )
 from .forms import (
     IndividualClientForm,
@@ -70,6 +72,8 @@ from .forms import (
     MarketOrderForm,
     MarketOrderFormHelper,
 )
+
+from ..filter import get_filtered_data, filtered_clients
 
 
 def _remove_alternate_contact_form_if_empty(forms):
@@ -492,7 +496,9 @@ class ClientListView(
 
             if client_ids:
                 qs = qs | Client.objects.filter(id__in=client_ids).distinct()
-
+        if self.request.user.accessgroup_set.exists():
+            filtered = filtered_clients(self.request.user)
+            qs = qs.intersection(filtered)
         return qs
 
 
@@ -640,6 +646,13 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
         response = self.forms_valid(forms)
 
         _delete_alternate_contact_instance_if_empty(forms)
+        data = request.body.decode('utf-8')
+        client_data = urllib.parse.parse_qs(data)
+        if "client-access_group" in client_data:
+            added_access_group_ids = list(map(int, client_data["client-access_group"]))
+            for access_group in added_access_group_ids:
+                client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                client_access_group.clients.add(self.object)
         return response
 
 
@@ -696,6 +709,29 @@ class ClientUpdateView(ClientView, UpdateView):
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
+        # Updating the access group for a client.
+        data = request.body.decode('utf-8')
+        client_data = urllib.parse.parse_qs(data)
+        if 'client-clear_access_groups' in client_data and client_data["client-clear_access_groups"][0] == 'on':
+            self.object.clientaccessgroup_set.clear()
+        else:
+            if 'client-access_group' in client_data:
+                added_access_group_ids = list(map(int, client_data["client-access_group"]))
+                current_access_groups_ids = list(self.object.clientaccessgroup_set.all().values_list('id', flat=True))
+                access_group_ids = list(set(added_access_group_ids) - set(current_access_groups_ids))
+                access_groups_remove = list(set(current_access_groups_ids) - set(added_access_group_ids))
+
+                # Remove access groups
+                if len(access_groups_remove) > 0:
+                    self.object.clientaccessgroup_set.remove(*access_groups_remove)
+
+                if access_group_ids:
+                    for access_group in access_group_ids:
+                        client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                        if self.object.clientaccessgroup_set.exists():
+                            self.object.clientaccessgroup_set.add(access_group)
+                        else:
+                            client_access_group.clients.add(self.object)
 
         return super().post(request, *args, **kwargs)
 
@@ -1396,7 +1432,11 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-        return Client.objects.not_fica_compliant().order_by("-start")
+         qs = Client.objects.not_fica_compliant().order_by("-start")
+         if self.request.user.accessgroup_set.exists():
+             filtered = filtered_clients(self.request.user)
+             qs = qs.intersection(filtered)
+         return qs
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()

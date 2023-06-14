@@ -16,6 +16,8 @@ from allauth.account.models import EmailAddress
 
 from sharekiosk_backend.users.utils import sync_user_email_address_primary
 
+from ..filter import get_filtered_data
+
 User = get_user_model()
 
 
@@ -53,6 +55,11 @@ class UserListView(UserView, SearchableListMixin, SingleTableView):
     search_fields = ["username", "email", "first_name", "last_name"]
 
     table_class = UserTable
+
+
+    def get_queryset(self):
+        data = get_filtered_data(self.request.user, User, None, "clients")
+        return data
 
 
 user_list_view = UserListView.as_view()

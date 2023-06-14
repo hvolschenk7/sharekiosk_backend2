@@ -1,6 +1,7 @@
 from django import template
 
 from ...clients.models import Client, CashInstruction, MarketOrder
+from ...users.models import User
 
 register = template.Library()
 
@@ -33,3 +34,8 @@ def processing_orders_count():
 @register.simple_tag
 def failed_orders_count():
     return MarketOrder.objects.failed().count()
+
+
+@register.filter
+def has_permission(user, permission):
+    return user.has_perm(permission)
