@@ -10,13 +10,13 @@ def get_filtered_data(user, model_primary, model_secondary=None, filter_field_se
          clients = filtered_clients(user)
          if model_secondary:
              filter_field = str(model_primary.__name__).lower()
-             data = model_secondary.objects.filter(**{f"{filter_field}__client__in": clients})
+             data = model_secondary.objects.filter(**{f"{filter_field}__client__in": clients}).order_by("-modified")
          else:
-             data = model_primary.objects.filter(**{f"{filter_field_secondary}__in": clients})
+             data = model_primary.objects.filter(**{f"{filter_field_secondary}__in": clients}).order_by("-modified")
      else:
          if model_secondary:
-             data = model_secondary.objects.all()
+             data = model_secondary.objects.all().order_by("-modified")
          else:
-             data = model_primary.objects.all()
+             data = model_primary.objects.all().order_by("-modified")
      return data
 
