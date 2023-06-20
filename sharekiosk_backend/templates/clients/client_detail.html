@@ -225,6 +225,18 @@
                     {{object.mandate_approved_at}}
                 </div>
             {% endif %}
+            <h5>Access Groups </h5>
+            {% if access_groups %}
+                <div class="form-group">
+                    <ol style="list-style-position: inside; padding-left: 0;">
+                        {% for access_group in access_groups %}
+                        <li>{{access_group}}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            {% else %}
+                <p>No access groups found for this client.</p>
+            {% endif %}
         </div>
     </div>
     {% if perms.clients.change_client %}

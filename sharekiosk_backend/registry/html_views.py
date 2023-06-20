@@ -274,7 +274,8 @@ class TransactionsHTMLTableView(RegistryHTMLTableView):
 
 
     def get_queryset(self):
-        data = get_filtered_data(self.request.user, Account, Transaction)
+        order_fields = ("-date", "-trade_id")
+        data = get_filtered_data(self.request.user, Account, Transaction, order_fields)
         return data
 
     def get_table_data(self):
