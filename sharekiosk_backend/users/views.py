@@ -58,7 +58,7 @@ class UserListView(UserView, SearchableListMixin, SingleTableView):
 
 
     def get_queryset(self):
-        data = get_filtered_data(self.request.user, User, None, "clients")
+        data = get_filtered_data(self.request.user, User, None, None,"clients")
         return data
 
 

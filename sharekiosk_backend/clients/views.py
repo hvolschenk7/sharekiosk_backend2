@@ -757,6 +757,9 @@ class ClientDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
 
         context = self.get_context_data(**kwargs)
         context.update(**DocumentView.get_doc_status_context(self.object))
+        access_groups = self.object.clientaccessgroup_set.all()
+        if access_groups:
+            context["access_groups"] = access_groups
 
         return self.render_to_response(context)
 
