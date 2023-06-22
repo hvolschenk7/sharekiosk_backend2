@@ -209,7 +209,8 @@ class PositionHTMLTableView(RegistryHTMLTableView):
 
 
     def get_queryset(self):
-        data = get_filtered_data(self.request.user, Account, Position)
+        ordering_fields = ("account_id", "symbol")
+        data = get_filtered_data(self.request.user, Account, Position, ordering_fields)
         return data
 
 
