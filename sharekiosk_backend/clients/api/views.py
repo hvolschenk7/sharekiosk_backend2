@@ -743,6 +743,55 @@ class RetrieveMandateApprovedAtAPIViewV2(APIView):
 client_mandate_approved_at_view_v2 = RetrieveMandateApprovedAtAPIViewV2.as_view()
 
 
+class RetrievePIPStatusAPIViewV2(APIView):
+    """
+    API endpoint for retrieving the PIP Status.
+    """
+
+    authentication_classes = (TokenAuthentication,)
+
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+
+    def get(self, request, uuid, *args, **kwargs):
+        client = get_object_or_404(Client, uuid=uuid)
+        if client.pip_status:
+            return JsonResultResponse(
+                True,
+                f"Successfully retrieved PIP with status.",
+                {"status": client.pip_status},
+            )
+
+        return JsonResultResponse(
+            True,
+            f"Successfully retrieved PIP with status.",
+            {"status": client.pip_status},
+        )
+
+    def post(self, request, uuid, *args, **kwargs):
+
+        client = get_object_or_404(Client, uuid=uuid)
+        try:
+            data = {"pip_status": request.data["pip_status"]}
+            client_serializer = ClientSerializerV2(client, data=data, partial=True)
+            if client_serializer.is_valid():
+                client_serializer.save()
+
+            return JsonResultResponse(
+                True,
+                _("PIP status updated successfully!"),
+                [client_serializer.data],
+            )
+        except ValidationError as e:
+            return JsonResultResponse(
+                False,
+                _("Could not update PIP status."),
+                serializers.get_error_details(e.detail),
+            )
+
+
+pip_status_view_v2 = RetrievePIPStatusAPIViewV2.as_view()
+
 class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """
     Version 2 of the API for retrieving client order details.

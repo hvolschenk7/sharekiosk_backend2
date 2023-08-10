@@ -1266,6 +1266,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text="Please sign the client mandate."
     )
 
+    pip_status = models.BooleanField(
+        _("pip status"),
+        null=True,
+        blank=True,
+        help_text=_(
+            "Indicates whether this client is a Prominent-Influential-Person."
+        )
+    )
+
     referred_by = models.ForeignKey(
         'self',
         on_delete=models.CASCADE,
