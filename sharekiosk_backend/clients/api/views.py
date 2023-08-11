@@ -755,13 +755,6 @@ class RetrievePIPStatusAPIViewV2(APIView):
 
     def get(self, request, uuid, *args, **kwargs):
         client = get_object_or_404(Client, uuid=uuid)
-        if client.pip_status:
-            return JsonResultResponse(
-                True,
-                f"Successfully retrieved PIP with status.",
-                {"status": client.pip_status},
-            )
-
         return JsonResultResponse(
             True,
             f"Successfully retrieved PIP with status.",
