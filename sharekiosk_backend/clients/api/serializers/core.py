@@ -909,6 +909,7 @@ class ClientSerializerV2(
             "modified",
             "modified_by",
             "mandate_approved_at",
+            "pip_status",
             "referral_code",
             "referred_by",
             "date_referred",

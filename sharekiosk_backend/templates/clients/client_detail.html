@@ -237,6 +237,9 @@
             {% else %}
                 <p>No access groups found for this client.</p>
             {% endif %}
+            <div class="form-group">
+                <strong>PIP Status</strong> <span class="ml-1 align-baseline icon {% if object.pip_status == True %}icon-check text-success {% elif object.pip_status == False  %} icon-cross text-success {% else %} icon-help text-danger {% endif %}"></span>
+            </div>
         </div>
     </div>
     {% if perms.clients.change_client %}
