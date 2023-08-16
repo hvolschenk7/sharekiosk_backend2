@@ -4,6 +4,8 @@ from collections import defaultdict
 
 import requests
 
+from decimal import Decimal
+
 from sharekiosk_backend.clients.models import CashInstruction
 from sharekiosk_backend.core import utils
 from .base import RegistryTaskCommand
@@ -68,7 +70,7 @@ def show_cash_instruction_diffs(*args):
             item = entry["items"][0]
             type_ = "Deposit" if entry["type"] == 0 else "Withdraw"
             logger.info(
-                f"{item['id']}: {type_} {utils.render_value(item['amount'])} for account {item['account_id']}."
+                f"{item['id']}: {type_} {utils.render_value(Decimal(item['amount']))} for account {item['account_id']}."
             )
 
 
