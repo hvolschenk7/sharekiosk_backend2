@@ -199,6 +199,7 @@ class Fee(AuditedModel):
         ("F", "stt", _("Securities transfer tax")),
         ("G", "settlement", _("Settlement fee")),
         ("H", "regulatory", _("Regulatory fee")),
+        ("S", "strate", _("Strate fee")),
     )
 
     TYPE_CHOICES_IDENTIFIERS = {v: k for k, v in TYPE_CHOICES._identifier_map.items()}
