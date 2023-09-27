@@ -2422,7 +2422,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.account.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id, self.security.id
             )["total_fees"]
         except TypeError as e:
             raise ValidationError(
@@ -2438,7 +2438,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.account.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id, self.security.id
             )["total_trade_value"]
 
         except (TypeError, AttributeError) as e:

@@ -44,3 +44,18 @@ class BrokerCommissionAdmin(admin.ModelAdmin):
         "created",
         "modified",
     )
+
+
+@admin.register(models.StrateAdVelorumFee)
+class StrateAdVelorumFeeAdmin(admin.ModelAdmin):
+    list_display = (
+        "constant_fee",
+        "rate",
+        "lower_limit",
+        "upper_limit",
+        "start",
+        "end",
+        "created",
+        "modified",
+    )
+

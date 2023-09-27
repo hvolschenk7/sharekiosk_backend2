@@ -43,25 +43,36 @@ class BrokerCommissionQueryset(models.QuerySet):
 
 
 class ExchangeFeeQueryset(models.QuerySet):
-    def get_fee_rate(self, trade_value):
+    def get_fee_rate(self, trade_value, restricted):
         today = timezone.now().date()
 
         try:
-            return self.values_list("rate", flat=True).get(
-                (Q(start=None) | Q(start__lte=today))
-                & (Q(end=None) | Q(end__gte=today))
-                & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
-                & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
-            )
+            if restricted:
+                return self.values_list("rate", flat=True).get(
+                    (Q(start=None) | Q(start__lte=today))
+                    & (Q(end=None) | Q(end__gte=today))
+                    & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
+                    & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
+                    & (Q(restricted=True))
+                )
+
+            else:
+                return self.values_list("rate", flat=True).get(
+                    (Q(start=None) | Q(start__lte=today))
+                    & (Q(end=None) | Q(end__gte=today))
+                    & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
+                    & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
+                    & Q(restricted=False)
+                )
         except self.model.DoesNotExist:
             raise ImproperlyConfigured(
                 f"Exchange fee tables are not configured for a trade value of {trade_value}."
             )
 
-    def calc_fee(self, trade_value: Decimal):
+    def calc_fee(self, trade_value: Decimal, restricted):
         lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
 
-        rate = self.get_fee_rate(lookup_value)
+        rate = self.get_fee_rate(lookup_value, restricted)
         return utils.round_decimal(Decimal(trade_value) * rate / 100) if rate else None
 
 
@@ -120,3 +131,41 @@ class IPLQueryset(models.QuerySet):
     def calc_ipl(self, value):
         rate = self.get_effective_rate()
         return utils.round_decimal(Decimal(value) * rate / 100) if rate else None
+
+
+class StrateAdVelorumFeeQueryset(models.QuerySet):
+    def get_strate_value(self, trade_value):
+        today = timezone.now().date()
+
+        try:
+            return self.values("rate", "constant_fee").get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+                & (Q(lower_limit=None) | Q(lower_limit__lte=trade_value))
+                & (Q(upper_limit=None) | Q(upper_limit__gte=trade_value))
+            )
+        except self.model.DoesNotExist:
+            raise ImproperlyConfigured(
+                f"Strate Ad Velorum not configured for  a trade value of {trade_value}."
+            )
+
+    def calc_strate(
+        self,
+        trade_value: Decimal
+    ):
+        lookup_value = utils.round_decimal(trade_value, decimals=0, rounding=ROUND_DOWN)
+        rate = self.get_strate_value(
+            lookup_value
+        )
+        clean_data = {k: v for k, v in rate.items() if v is not None}
+        if clean_data:
+            result = max(clean_data.items(), key=lambda x: x[1])
+        else:
+            raise ImproperlyConfigured(
+                f"Strate Ad Velorum not configured for  a trade value of {trade_value}."
+            )
+        if 'rate' in result:
+            value = (result[1] * trade_value) / 100
+            return value
+        else:
+            return result[1]

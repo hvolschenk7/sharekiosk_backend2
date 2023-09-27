@@ -4,7 +4,7 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.market.models import FIXOrderBase
 
 
-def calc_fee_estimate(quantity, price, side, client_group_id):
+def calc_fee_estimate(quantity, price, side, client_group_id, security):
     """
     Provide an estimate of the fees that would apply for the given input parameters
 
@@ -16,8 +16,10 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
         VAT,
         ExchangeFee,
         IPL,
+        StrateAdVelorumFee,
     )
     from sharekiosk_backend.clients.models import ClientGroup, MarketOrder
+    from sharekiosk_backend.market.models import Security
 
     side = str(side)
 
@@ -26,8 +28,9 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
     broker_commission = utils.round_decimal(
         BrokerCommission.objects.calc_commission(trade_value, client_group_id)
     )
+    restricted = Security.objects.values_list("restricted", flat=True).get(id=security)
 
-    exchange_fees = utils.round_decimal(ExchangeFee.objects.calc_fee(trade_value))
+    exchange_fees = utils.round_decimal(ExchangeFee.objects.calc_fee(trade_value, restricted))
 
     stt = (
         utils.round_decimal(STT.objects.calc_stt(trade_value))
@@ -36,9 +39,11 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
     )
 
     ipl = utils.round_decimal(IPL.objects.calc_ipl(trade_value))
+    strate_fee = utils.round_decimal(StrateAdVelorumFee.objects.calc_strate(trade_value))
 
-    total_fees = broker_commission + exchange_fees + ipl
+    total_fees = broker_commission + exchange_fees + ipl + strate_fee
     total_vat = utils.round_decimal(VAT.objects.calc_vat(total_fees))
+
 
     if side == MarketOrder.SIDE_CHOICES.buy:
         total_trade_value = trade_value + total_fees + total_vat + stt
@@ -57,6 +62,7 @@ def calc_fee_estimate(quantity, price, side, client_group_id):
         "exchange_fees": exchange_fees,
         "stt": stt,
         "ipl": ipl,
+        "strate": strate_fee,
         "client_group_id": client_group_id,
         "client_group_name": ClientGroup.objects.values_list("name", flat=True).get(
             id=client_group_id
