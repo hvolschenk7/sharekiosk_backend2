@@ -169,15 +169,18 @@ class ExchangeFee(FeeBandMixin):
 
         if self.end is None:
             if self.upper_limit is None and \
-                model_class.objects.filter(restricted=self.restricted).exclude(end__isnull=False).exists() and \
-                model_class.objects.filter(upper_limit__gte=self.lower_limit).exclude(end__isnull=False).exists():
+                model_class.objects.filter(restricted=self.restricted).exclude(
+                    end__isnull=False).exclude(id=self.id).exists() and \
+                model_class.objects.filter(
+                    upper_limit__gte=self.lower_limit).exclude(id=self.id).exclude(end__isnull=False).exists():
                 raise ValidationError(
                     f"There are already other {model_class._meta.verbose_name_plural} defined. "
                     f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
                 )
 
             if self.lower_limit is None and \
-                model_class.objects.filter(restricted=self.restricted).exclude(end__isnull=False).exists():
+                model_class.objects.filter(restricted=self.restricted).exclude(
+                    id=self.id).exclude(end__isnull=False).exists():
                 raise ValidationError(
                     f"There are already other {model_class._meta.verbose_name_plural} defined. "
                     f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
@@ -192,6 +195,8 @@ class ExchangeFee(FeeBandMixin):
                 ) &
                 Q(restricted=self.restricted)
             )
+
+            query &= ~Q(id=self.id)
 
             overlapping_instances = overlapping_instances.filter(query)
 
@@ -208,6 +213,8 @@ class ExchangeFee(FeeBandMixin):
                 )
             )
 
+            query &= ~Q(id=self.id)
+
             overlapping_instances = overlapping_instances.filter(query)
 
         elif self.start is not None:
@@ -219,6 +226,8 @@ class ExchangeFee(FeeBandMixin):
                 ) &
                 Q(restricted=self.restricted)
             )
+
+            query &= ~Q(id=self.id)
 
             overlapping_instances = overlapping_instances.filter(query)
 
@@ -410,14 +419,16 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
 
         if self.end is None:
             if self.upper_limit is None and \
-                model_class.objects.filter(upper_limit__isnull=True).exclude(end__isnull=False).exists():
+                model_class.objects.filter(upper_limit__isnull=True).exclude(end__isnull=False).exclude(
+                    id=self.id).exists():
                 raise ValidationError(
                     f"There are already other {model_class._meta.verbose_name_plural} defined. "
                     f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
                 )
 
             if self.lower_limit is None and \
-                model_class.objects.filter(lower_limit__isnull=True).exclude(end__isnull=False).exists():
+                model_class.objects.filter(lower_limit__isnull=True).exclude(end__isnull=False).exclude(
+                    id=self.id).exists():
                 raise ValidationError(
                     f"There are already other {model_class._meta.verbose_name_plural} defined. "
                     f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
@@ -436,6 +447,8 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
             if self.constant_fee is None:
                 query &= Q(constant_fee__isnull=True)
 
+            query &= ~Q(id=self.id)
+
             overlapping_instances = overlapping_instances.filter(query)
 
         elif self.start is None and self.end is not None:
@@ -450,6 +463,8 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
             if self.constant_fee is None:
                 query &= Q(constant_fee__isnull=True)
 
+            query &= ~Q(id=self.id)
+
             overlapping_instances = overlapping_instances.filter(query)
 
         elif self.start is not None:
@@ -463,6 +478,8 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
                 query &= Q(upper_limit__gte=self.lower_limit)
             if self.lower_limit is None:
                 query &= Q(lower_limit__lte=self.upper_limit)
+
+            query &= ~Q(id=self.id)
 
             overlapping_instances = overlapping_instances.filter(query)
 
