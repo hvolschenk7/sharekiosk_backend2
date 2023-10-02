@@ -16,9 +16,10 @@ class SecurityAdmin(admin.ModelAdmin):
         "id",
         "created",
         "modified",
-        "tradable"
+        "tradable",
+        "restricted",
     )
-    search_fields = ["symbol", "security_desc", "id", "tradable"]
+    search_fields = ["symbol", "security_desc", "id", "tradable", "restricted"]
 
 
 @admin.register(models.SecurityTradingStatus)
