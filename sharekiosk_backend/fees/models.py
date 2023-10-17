@@ -386,8 +386,11 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
         -------
 
         """
+        if self.constant_fee and self.rate:
+            raise ValidationError("Both fields cannot have a value. One of the fields must be empty.")
         if not self.constant_fee and not self.rate:
             raise ValidationError("At least one of constant fee or rate must have a value.")
+
 
     def validate_lower_limit_and_upper_limit(self):
         """
