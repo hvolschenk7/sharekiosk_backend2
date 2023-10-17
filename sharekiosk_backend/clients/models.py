@@ -1670,6 +1670,11 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         is_new_client = self._state.adding is True
         is_registered_via_portal = self.channel == self.CHANNEL_CHOICES.W
 
+        if self.mandate_signature_mode == self.MODE_OF_MANDATE_SIGNATURE_CHOICES.Manual:
+            self.mandate_approved_at = timezone.now()
+        elif self.mandate_signature_mode is None:
+            self.mandate_approved_at = None
+
         if is_new_client is True:
             # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
@@ -1862,6 +1867,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             ] = f"{django_settings.STATIC_URL_PREFIX}{self.get_absolute_url()}"
 
             get_adapter().send_mail(email_template, user.email, ctx)
+
 
     def __str__(self):
         name = (
