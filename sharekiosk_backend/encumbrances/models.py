@@ -8,6 +8,7 @@ from django.db.models.signals import post_save, pre_save
 from django.utils.translation import ugettext_lazy as _
 from django.utils import timezone
 
+from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
 from sharekiosk_backend.clients.models import Client
@@ -23,6 +24,12 @@ class Encumbrance(TimeStampedModel):
     """
     Model for encumbrances definitions
     """
+
+    STATUS_CHOICES = Choices(
+        (0, 'inactive', _('Inactive')),
+        (1, 'active', _('Active')),
+    )
+
     account = models.ForeignKey(
         Client,
         on_delete=models.PROTECT,
@@ -79,6 +86,7 @@ class Encumbrance(TimeStampedModel):
 
     status = models.IntegerField(
         _("status"),
+        choices=STATUS_CHOICES,
         help_text=_("Encumbrance status"),
     )
 

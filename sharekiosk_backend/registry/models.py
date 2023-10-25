@@ -375,7 +375,8 @@ class Position(TimeStampedModel):
 
         encumbrance_quantity = Encumbrance.objects.filter(
             account_id=self.account.client.client_id,
-            security_id=self.security_id
+            security_id=self.security_id,
+            status=Encumbrance.STATUS_CHOICES.active
         ).aggregate(Sum("quantity"))["quantity__sum"] or Decimal(0.00)
 
         return encumbrance_quantity
