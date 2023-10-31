@@ -215,7 +215,13 @@ class Security(FIXMessageMixin, TimeStampedModel):
     tradable = models.BooleanField(
         _("Tradable"),
         default=False,
-        help_text=_("Required. The security's tradable status specifically for A-Trade clients")
+        help_text=_("Required. The security's tradable status specifically for A-Trade clients.")
+    )
+
+    restricted = models.BooleanField(
+        _("Restricted"),
+        default=False,
+        help_text=_("Required. This flag shows if the security is restricted or open for A-Trade clients.")
     )
 
     class Meta:

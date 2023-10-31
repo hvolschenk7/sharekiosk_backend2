@@ -1266,6 +1266,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text="Please sign the client mandate."
     )
 
+    pip_status = models.BooleanField(
+        _("pip status"),
+        null=True,
+        blank=True,
+        help_text=_(
+            "Indicates whether this client is a Prominent-Influential-Person."
+        )
+    )
+
     referred_by = models.ForeignKey(
         'self',
         on_delete=models.CASCADE,
@@ -2413,7 +2422,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.account.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id, self.security.id
             )["total_fees"]
         except TypeError as e:
             raise ValidationError(
@@ -2429,7 +2438,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             price = Decimal(self.price)
 
             fees = fee_utils.calc_fee_estimate(
-                quantity, price, self.side, self.account.client.client_group_id
+                quantity, price, self.side, self.account.client.client_group_id, self.security.id
             )["total_trade_value"]
 
         except (TypeError, AttributeError) as e:

@@ -156,6 +156,12 @@
         <td class="text-right">R {{ fees.stt.1|floatformat:2|intcomma }}</td>
       </tr>
       {% endif %}
+      {% if fees.strate %}
+      <tr>
+       <td>Strate Ad Velorum Fee </td>
+        <td class="text-right">R {{ fees.strate.1|floatformat:2|intcomma }}</td>
+      </tr>
+      {% endif %}
       <tr>
         <td>VAT (15%)</td>
         <td class="text-right">R {{ fees.vat.1|floatformat:2|intcomma }}</td>

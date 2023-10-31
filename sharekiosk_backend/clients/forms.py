@@ -383,6 +383,7 @@ class ClientForm(NestedModelForm):
             # "juristic_person_company",
             "terms_accepted",
             "mandate_approved_at",
+            "pip_status",
             "referral_code",
             "referred_by",
             "date_referred",
