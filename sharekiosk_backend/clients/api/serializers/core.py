@@ -1257,3 +1257,12 @@ class ClientDocumentSerializerV2(serializers.ModelSerializer):
             "created": {"read_only": True},
             "modified": {"read_only": True},
         }
+
+
+class IdentifierSerializer(serializers.Serializer):
+    """
+    Serializer for retrieving a client identifier.
+    """
+    client_type = serializers.CharField(required=True)
+    identifier = serializers.CharField(required=True)
+

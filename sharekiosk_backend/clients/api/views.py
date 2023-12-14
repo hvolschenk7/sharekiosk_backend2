@@ -12,7 +12,7 @@ from weasyprint import HTML
 from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.db import connection
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Q
 from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
@@ -20,10 +20,11 @@ from django.urls import reverse
 from django.utils.translation import ugettext_lazy as _
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
-    SuspiciousOperation,
+    SuspiciousOperation, ObjectDoesNotExist,
 )
 from django.views.generic.base import ContextMixin
 
+from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -61,9 +62,10 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
+    IdentifierSerializer,
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
-from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
+from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType, Individual, Company, Trust
 
 logger = logging.getLogger(__name__)
 
@@ -1858,3 +1860,51 @@ class FicaDocumentAPIViewV2(ModelViewSet):
 
 
 fica_document_view_v2 = FicaDocumentAPIViewV2.as_view({'get': 'list'})
+
+
+class IdentifierExistsAPIViewV2(APIView):
+    """
+    A view to check if client identifier exists.
+    """
+    permission_classes = (AllowAny, )
+
+    def get_object(self, model_name):
+        obj = None
+        try:
+            if model_name.lower() == 'individual':
+                obj = Individual.objects.get(identifier=self.kwargs["identifier"])
+            elif model_name.lower() == 'company':
+                obj = Company.objects.get(Q(registration_number=self.kwargs["identifier"].upper())
+                                          | Q(registration_number=self.kwargs["identifier"].lower()))
+            elif model_name.lower() == 'trust':
+                obj = Trust.objects.get(Q(trust_number=self.kwargs["identifier"].upper())
+                                        | Q(trust_number=self.kwargs["identifier"].lower()))
+        except ObjectDoesNotExist:
+            raise Http404
+        return obj
+
+    def get(self, request, *args, **kwargs):
+        try:
+            self.kwargs["identifier"] = self.request.query_params.get("identifier", None)
+            self.kwargs["client_type"] = self.request.query_params.get("client_type", None)
+
+            data = {
+                "identifier": self.kwargs["identifier"],
+                "client_type": self.kwargs["client_type"],
+            }
+            serializer = IdentifierSerializer(data=data)
+            if serializer.is_valid():
+                client = self.get_object(str(self.kwargs["client_type"]))
+                if client:
+                    return JsonResultResponse(
+                        True, _("Client exists!"), [{"identifier": self.kwargs["identifier"]}]
+                    )
+            else:
+                return JsonResultResponse(
+                    False, serializer.errors, [], status=status.HTTP_400_BAD_REQUEST
+                )
+        except Http404:
+            return JsonResultResponse(False, _("Client does not exist!"), [])
+
+
+identifier_exists_view_v2 = IdentifierExistsAPIViewV2.as_view()

@@ -121,6 +121,11 @@ urlpatterns = [
         view=api_views.fica_document_view_v2,
         name="fica_document_upload_view_api_v2",
     ),
+    path(
+        "api/v2/identifier_exists/",
+        view=api_views.identifier_exists_view_v2,
+        name="identifier_exists_view_api_v2",
+    ),
 
     # Views
     path("", view=views.client_list_view, name="list"),
