@@ -1904,7 +1904,7 @@ class IdentifierExistsAPIViewV2(APIView):
                     False, serializer.errors, [], status=status.HTTP_400_BAD_REQUEST
                 )
         except Http404:
-            return JsonResultResponse(False, _("Client does not exist!"), [])
+            return JsonResultResponse(False, _("Client does not exist!"), [], status=status.HTTP_404_NOT_FOUND)
 
 
 identifier_exists_view_v2 = IdentifierExistsAPIViewV2.as_view()
