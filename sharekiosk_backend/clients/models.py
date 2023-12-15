@@ -124,12 +124,6 @@ class BankAccount(AuditedModel, DateFramedModel):
 
     change_tracker = AuditedModelFieldTracker()
 
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["account_number", "bank_name"], name="unique bank account"
-            )
-        ]
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
