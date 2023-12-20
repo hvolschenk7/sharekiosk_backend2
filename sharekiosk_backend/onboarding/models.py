@@ -1,0 +1,73 @@
+from django.db import models
+
+from django.utils.translation import ugettext_lazy as _
+
+from model_utils.models import TimeStampedModel
+from model_utils import Choices
+
+
+class Onboarding(TimeStampedModel):
+    """
+    A model for storing the initial details for a client onboarding journey.
+    """
+
+    STATUS_CHOICES = Choices(
+        (0, 'new', _('New')),
+        (1, 'review', _('Review')),
+        (2, 'accepted', _('Accepted')),
+        (3, 'rejected', _('Rejected')),
+    )
+
+    applicant_id = models.CharField(
+        _("Applicant ID"),
+        max_length=255,
+        unique=True,
+        help_text=_(
+            "Required. This is the applicant identifier retrieved from Sumsub. "
+        ),
+    )
+    status = models.IntegerField(
+        _("Status"),
+        choices=STATUS_CHOICES,
+        default=0,
+        help_text=_("On-boarding Status. Defaults to New"),
+    )
+    synced = models.BooleanField(
+        _("Synced"),
+        default=False,
+        help_text=_("This is a field to check if the record is synced with Sumsub.")
+    )
+    sync_error = models.CharField(
+        _("Sync Error"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("This is a field to check the error raised on sync with Sumsub.")
+    )
+    has_sync_error = models.BooleanField(
+        _("Has Sync Error"),
+        default=False,
+        help_text=_("This is a field a field to record the sync with Sumsub.")
+    )
+    username = models.CharField(
+        _("username"),
+        max_length=255,
+        unique=True,
+        help_text=_(
+            "Required. This is the applicant username retrieved from Sumsub."
+        ),
+    )
+    email = models.EmailField(
+        _("email address"),
+        help_text=_(
+            "Required. Used for all email communication originating from the system."
+        ),
+    )
+
+    def __str__(self):
+        """
+        Returns: The username of the client.
+        -------
+
+        """
+        return self.username
