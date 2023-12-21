@@ -13,4 +13,5 @@ urlpatterns = [
     # APIs
     path("", view=onboarding_list_view, name="list"),
     path("", include(router.urls)),
+    path("api/v2/onboarding/create", api_views.OnboardingCreateView.as_view(), name="onboarding_create_view"),
 ]

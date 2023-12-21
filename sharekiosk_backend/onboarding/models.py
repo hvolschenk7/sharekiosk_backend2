@@ -63,6 +63,18 @@ class Onboarding(TimeStampedModel):
             "Required. Used for all email communication originating from the system."
         ),
     )
+    client_created = models.BooleanField(
+        _("Client Created"),
+        default=False,
+        help_text=_("This is a field to know if the record was successfully created on A-Trade platform")
+    )
+    client_created_error = models.CharField(
+        _("Client Created Error"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Client Created Error")
+    )
 
     def __str__(self):
         """
