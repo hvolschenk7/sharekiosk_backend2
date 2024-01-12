@@ -1871,14 +1871,13 @@ class IdentifierExistsAPIViewV2(APIView):
     def get_object(self, model_name):
         obj = None
         try:
+            identifier = self.kwargs["identifier"]
             if model_name.lower() == 'individual':
-                obj = Individual.objects.get(identifier=self.kwargs["identifier"])
+                obj = Individual.objects.get(identifier__iexact=identifier)
             elif model_name.lower() == 'company':
-                obj = Company.objects.get(Q(registration_number=self.kwargs["identifier"].upper())
-                                          | Q(registration_number=self.kwargs["identifier"].lower()))
+                obj = Company.objects.get(Q(registration_number__iexact=identifier))
             elif model_name.lower() == 'trust':
-                obj = Trust.objects.get(Q(trust_number=self.kwargs["identifier"].upper())
-                                        | Q(trust_number=self.kwargs["identifier"].lower()))
+                obj = Trust.objects.get(Q(trust_number__iexact=identifier))
         except ObjectDoesNotExist:
             raise Http404
         return obj
@@ -1887,6 +1886,11 @@ class IdentifierExistsAPIViewV2(APIView):
         try:
             self.kwargs["identifier"] = self.request.query_params.get("identifier", None)
             self.kwargs["client_type"] = self.request.query_params.get("client_type", None)
+
+            if self.kwargs["identifier"] is None or self.kwargs["client_type"] is None:
+                return JsonResultResponse(
+                    False, _("Invalid request parameters"), [], status=status.HTTP_400_BAD_REQUEST
+                )
 
             data = {
                 "identifier": self.kwargs["identifier"],
