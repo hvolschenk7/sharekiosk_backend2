@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -10,7 +11,7 @@ from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.fees import utils
-from .serializers import FeeSerializer
+from .serializers import FeeSerializer, WithdrawalFeeSerializer
 
 
 class GetFeeEstimateAPIViewV2(APIView):
@@ -73,3 +74,26 @@ class GetFeeEstimateAPIViewV2(APIView):
 
 
 fee_estimate_view_v2 = GetFeeEstimateAPIViewV2.as_view()
+
+
+class GetWithdrawalFeeAPIViewV2(APIView):
+    authentication_classes = (TokenAuthentication,)
+    permission_classes = (IsAuthenticated,)
+    renderer_classes = (JSONRenderer,)
+    serializer_class = WithdrawalFeeSerializer
+
+    def get(self, request, *args, **kwargs):
+        amount = self.request.query_params.get("amount", None)
+        data = {"amount": amount}
+        serializer = WithdrawalFeeSerializer(data=data)
+        if serializer.is_valid():
+            return JsonResultResponse(
+                True,
+                "Withdrawal Fees calculated!",
+                utils.calculate_withdrawal_fee(Decimal(amount)),
+            )
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+withdrawal_fee_view_v2 = GetWithdrawalFeeAPIViewV2.as_view()

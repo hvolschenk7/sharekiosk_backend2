@@ -73,3 +73,33 @@ def calc_fee_estimate(quantity, price, side, client_group_id, security):
     }
 
     return fee_details
+
+
+def calculate_withdrawal_fee(amount):
+    """
+    Provide an estimate of the withdrawal fees that applies for the given amount
+
+    :return: A dictionary containing the detailed fee breakdown.
+    """
+    from sharekiosk_backend.fees.models import (
+        VAT,
+        WithdrawalFee,
+    )
+    withdrawal_fee_amount = utils.round_decimal(WithdrawalFee.objects.calc_withdrawal_fee(amount))
+    vat_amount = utils.round_decimal(VAT.objects.calc_vat(withdrawal_fee_amount))
+    total_withdrawal_charges = vat_amount + withdrawal_fee_amount
+
+    deducted_amount = Decimal(amount) + Decimal(total_withdrawal_charges) if total_withdrawal_charges >= amount else \
+        Decimal(amount)
+    net_amount = Decimal(amount) - Decimal(total_withdrawal_charges) if total_withdrawal_charges < amount else \
+        Decimal(amount)
+
+    withdrawal_fee_details = {
+        "requested_amount": amount,
+        "vat_amount": vat_amount,
+        "withdrawal_fee_amount": withdrawal_fee_amount,
+        "total_withdrawal_charges": total_withdrawal_charges,
+        "deducted_amount": deducted_amount,
+        "net_amount": net_amount
+    }
+    return withdrawal_fee_details

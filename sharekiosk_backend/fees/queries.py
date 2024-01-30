@@ -169,3 +169,24 @@ class StrateAdVelorumFeeQueryset(models.QuerySet):
             return value
         else:
             return result[1]
+
+
+class WithdrawalFeeQueryset(models.QuerySet):
+    def get_withdrawal_fee(self, amount):
+        today = timezone.now().date()
+
+        try:
+            return self.values_list("constant_fee", flat=True).get(
+                (Q(start=None) | Q(start__lte=today))
+                & (Q(end=None) | Q(end__gte=today))
+                & (Q(lower_limit=None) | Q(lower_limit__lte=amount))
+                & (Q(upper_limit=None) | Q(upper_limit__gte=amount))
+            )
+        except self.model.DoesNotExist:
+            raise ImproperlyConfigured(
+                f"Withdrawal Fee not configured for the amount {amount}."
+            )
+
+    def calc_withdrawal_fee(self, amount: Decimal):
+        withdrawal_amount = self.get_withdrawal_fee(amount)
+        return withdrawal_amount if withdrawal_amount else None
