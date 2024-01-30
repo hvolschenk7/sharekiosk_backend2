@@ -6,10 +6,10 @@ from .models import Onboarding
 logger = logging.getLogger('onboarding_tasks')
 
 
-def create_client(client_data, applicant):
+def create_client(client_data, username):
     """This is a function to create a client via the client create endpoint."""
     try:
-        onboarding = Onboarding.objects.get(applicant_id=applicant)
+        onboarding = Onboarding.objects.get(username=username)
     except Exception as e:
         raise e
     base_url = settings.STATIC_URL_PREFIX or None

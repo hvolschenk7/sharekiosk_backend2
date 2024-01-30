@@ -10,6 +10,13 @@ class Onboarding(TimeStampedModel):
     """
     A model for storing the initial details for a client onboarding journey.
     """
+    SECURITY_QUESTIONS = Choices(
+        "What city were you born in?",
+        "What is the name of your first pet?",
+        "What is the make of your first car?",
+        "What is your favourite sport?",
+        "What is your mother's maiden name?",
+    )
 
     STATUS_CHOICES = Choices(
         (0, 'new', _('New')),
@@ -21,7 +28,8 @@ class Onboarding(TimeStampedModel):
     applicant_id = models.CharField(
         _("Applicant ID"),
         max_length=255,
-        unique=True,
+        null=True,
+        blank=True,
         help_text=_(
             "Required. This is the applicant identifier retrieved from Sumsub. "
         ),
@@ -61,6 +69,23 @@ class Onboarding(TimeStampedModel):
         _("email address"),
         help_text=_(
             "Required. Used for all email communication originating from the system."
+        ),
+    )
+    security_question = models.CharField(
+        _("security question"),
+        choices=SECURITY_QUESTIONS,
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Used to verify user identity."),
+    )
+    security_answer = models.CharField(
+        _("security answer"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_(
+            "The answer should only be known to the owner of this user account."
         ),
     )
     client_created = models.BooleanField(

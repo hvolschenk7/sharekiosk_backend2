@@ -9,6 +9,6 @@ class OnboardingSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = Onboarding
-        fields = ["applicant_id", "status", "username", "email",
-                  "synced", "sync_error", "has_sync_error"]
+        fields = ["applicant_id", "status", "username", "email", "security_question",
+                  "security_answer", "synced", "sync_error", "has_sync_error"]
         read_only_fields = ["created", "modified"]

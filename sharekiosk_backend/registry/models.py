@@ -111,8 +111,9 @@ class Account(TimeStampedModel):
                 continue
 
             total_amount += transaction["amount"]
-
-        return abs(self.balance - total_amount)
+        if total_amount > self.balance:
+            return Decimal(0.00)
+        return self.balance - total_amount
 
     def _get_locked_cash_unsynced_buys(self):
         """
