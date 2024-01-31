@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from decimal import Decimal
 
 
 class FeeSerializer(serializers.Serializer):
@@ -9,10 +10,4 @@ class FeeSerializer(serializers.Serializer):
 
 
 class WithdrawalFeeSerializer(serializers.Serializer):
-    amount = serializers.IntegerField(required=True)
-
-    @staticmethod
-    def validate_amount(value):
-        if int(value) < 0:
-            raise serializers.ValidationError("Amount must be greater than or equal to 0")
-        return value
+    amount = serializers.DecimalField(required=True, max_digits=18, decimal_places=2, min_value=Decimal('0.00'))
