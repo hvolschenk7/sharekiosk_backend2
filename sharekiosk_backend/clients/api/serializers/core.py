@@ -36,6 +36,7 @@ from sharekiosk_backend.clients.models import (
     Document,
     DocumentType,
     MarketOrder,
+    CashWithdrawalInstructionInfo,
 )
 from sharekiosk_backend.core.api.serializers import (
     FlatJSONSerializer,
@@ -174,6 +175,12 @@ class CashInstructionSerializerV2(
         ret["status"] = instance.get_status_display()
 
         return ret
+
+
+class CashWithdrawalInstructionInfoSerializerV2(serializers.ModelSerializer):
+
+    created_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
+    modified_by = serializers.SlugRelatedField(read_only=True, slug_field="username")
 
 
 class ResidentialAddressSerializerV2(FlatJSONSerializer, serializers.ModelSerializer):

@@ -49,6 +49,7 @@ from ..clients.queries import (
     DocumentTypeQueryset,
     CashInstructionQueryset,
     ContactQueryset,
+    CashWithdrawalInstructionQueryset,
 )
 from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
@@ -2026,6 +2027,7 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
     def __str__(self):
         return f"{self.file}"
 
+
 @receiver(post_save, sender=Document)
 def create_broker_account_number(sender, instance, created, **kwargs):
     """
@@ -2290,6 +2292,69 @@ class CashInstruction(AuditedModel):
         return (
             f"{self.id}: {self.get_type_display()} {utils.render_value(self.amount)} "
             f"for {self.account.client.get_full_name()}."
+        )
+
+
+class CashWithdrawalInstructionInfo(AuditedModel):
+    cash_withdrawal_instruction = models.OneToOneField(
+        CashInstruction,
+        related_name="cash_withdrawal_instruction",
+        on_delete=models.SET_NULL,
+        help_text=_("The Cash Instruction linked to this withdrawal record."),
+        limit_choices_to={'type': 'withdraw'},
+        null=True,
+        blank=True
+    )
+    requested_amount = models.DecimalField(
+        _("requested_amount"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The amount that this cash withdrawal instruction is for."),
+    )
+    vat_amount = models.DecimalField(
+        _("vat_amount"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The vat amount charged on this cash withdrawal instruction."),
+    )
+    withdrawal_fee_amount = models.DecimalField(
+        _("withdrawal_fee_amount"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The withdrawal fee amount charged on this cash withdrawal instruction."),
+    )
+    total_withdrawal_charges = models.DecimalField(
+        _("total_withdrawal_charges"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The total withdrawal charges charged on this cash withdrawal instruction."),
+    )
+    deducted_amount = models.DecimalField(
+        _("deducted_amount"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The amount deducted for this cash withdrawal instruction."),
+    )
+    net_amount = models.DecimalField(
+        _("net_amount"),
+        decimal_places=2,
+        max_digits=18,
+        help_text=_("Required. The net amount that the client received on this cash withdrawal instruction."),
+    )
+
+    class Meta:
+        verbose_name = _("cash withdrawal instruction info")
+        verbose_name_plural = _("cash withdrawal instructions info")
+
+    change_tracker = AuditedModelFieldTracker()
+
+    objects = CashWithdrawalInstructionQueryset.as_manager()
+
+    def __str__(self):
+        return (
+            f"{self.id}: {self.cash_withdrawal_instruction.get_type_display()} \ "
+            f"{utils.render_value(self.requested_amount)} "
+            f"for {self.cash_withdrawal_instruction.account.client.get_full_name()}."
         )
 
 
@@ -2942,7 +3007,6 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
 
 class ClientAccessGroup(AuditedModel):
-
     from sharekiosk_backend.users.models import AccessGroup
 
     access_group = models.ForeignKey(
@@ -2954,4 +3018,3 @@ class ClientAccessGroup(AuditedModel):
 
     def __str__(self):
         return self.access_group.name
-

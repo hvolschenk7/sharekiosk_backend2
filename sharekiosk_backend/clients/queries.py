@@ -179,6 +179,15 @@ class CashInstructionQueryset(models.QuerySet):
         return un_processed_withdrawals
 
 
+class CashWithdrawalInstructionQueryset(models.QuerySet):
+    def new(self):
+        from sharekiosk_backend.clients.models import CashInstruction
+
+        new_withdrawals = CashInstruction.objects.new()
+
+        return self.filter(cash_withdrawal_instruction=new_withdrawals)
+
+
 class DocumentTypeQueryset(models.QuerySet):
     def _apply_filter_string(self, doc_types, juristic_person):
 
