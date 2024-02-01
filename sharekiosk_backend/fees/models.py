@@ -548,6 +548,9 @@ class WithdrawalFee(AuditedModel, DateFramedModel):
         -------
 
         """
+        if self.upper_limit and self.lower_limit and self.upper_limit <= self.lower_limit:
+            raise ValidationError("Upper limit cannot be less than lower limit.")
+
         if not self.lower_limit and not self.upper_limit:
             raise ValidationError("At least one of lower limit or upper limit must have a value.")
 
@@ -615,10 +618,12 @@ class WithdrawalFee(AuditedModel, DateFramedModel):
         elif self.start is not None:
             query = Q()
             if self.upper_limit is not None and self.lower_limit is not None:
-                query &= ((
-                    Q(lower_limit__range=(self.lower_limit, self.upper_limit))
-                    | Q(upper_limit__range=(self.lower_limit, self.upper_limit))
-                ))
+                query &= (
+                    (Q(lower_limit__lte=self.upper_limit) & Q(upper_limit__gte=self.lower_limit)) |
+                    (Q(lower_limit__gte=self.lower_limit) & Q(upper_limit__lte=self.upper_limit)) |
+                    (Q(lower_limit__lte=self.upper_limit) & Q(upper_limit__isnull=True)) |
+                    (Q(lower_limit__isnull=True) & Q(upper_limit__gte=self.lower_limit))
+                )
             if self.upper_limit is None:
                 query &= Q(upper_limit__gte=self.lower_limit)
             if self.lower_limit is None:
