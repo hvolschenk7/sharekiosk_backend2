@@ -59,3 +59,15 @@ class StrateAdVelorumFeeAdmin(admin.ModelAdmin):
         "modified",
     )
 
+
+@admin.register(models.WithdrawalFee)
+class WithdrawalFeeAdmin(admin.ModelAdmin):
+    list_display = (
+        "constant_fee",
+        "lower_limit",
+        "upper_limit",
+        "start",
+        "end",
+        "created",
+        "modified",
+    )
