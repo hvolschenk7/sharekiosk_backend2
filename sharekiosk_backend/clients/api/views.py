@@ -43,6 +43,7 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
+from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
 from sharekiosk_backend.market.models import (
     MarketData,
     MarketDataEntry,
@@ -61,6 +62,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
+    CashWithdrawalInstructionInfoSerializerV2
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
 from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
@@ -237,15 +239,61 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
 
         self.serializer = None
 
+    def update_withdrawal_amount(self, request, *args, **kwargs):
+        """
+            This is a function that updates the withdrawal amount in edge cases where the requested amount by the client
+            is not equal to the deductible amount i.e if a client requests for a withdrawal of R1
+        Parameters
+        ----------
+        request
+        args
+        kwargs
+
+        Returns
+        -------
+            Updated request object with updated withdrawal amount
+        """
+        instruction_type = request.data.get("type", None)
+        amount = request.data.get("amount", None)
+        if not amount or amount < 0:
+            raise Exception("Amount cannot be null or less than 0")
+        if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and amount >= 0:
+            if not check_requested_amount_equal_to_deducted_amount(amount):
+                withdrawal_details = calculate_withdrawal_fee(amount)
+                request.data["amount"] = withdrawal_details["deducted_amount"]
+                return request
+        return request
+
     def create(self, request, *args, **kwargs):
 
+        request = self.update_withdrawal_amount(request)
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
         self.perform_create(self.serializer)
 
     def perform_create(self, serializer):
-        serializer.save()
+        cash_instruction = serializer.save()
+        cash_withdrawal_instruction = None
+        if cash_instruction.type == CashInstruction.TYPE_CHOICES.withdraw:
+            try:  # Creating a cash withdrawal instruction record
+                withdrawal_details = calculate_withdrawal_fee(abs(cash_instruction.amount))
+                withdrawal_details.update({"cash_withdrawal_instruction": cash_instruction.id})
+                cash_withdrawal_instruction = CashWithdrawalInstructionInfoSerializerV2(data=withdrawal_details)
+                cash_withdrawal_instruction.is_valid(raise_exception=True)
+                cash_withdrawal_instruction.save()
+            except ValidationError as e:
+                return JsonResultResponse(
+                    False,
+                    _("Could not create cash withdrawal instruction."),
+                    cash_withdrawal_instruction.get_error_details(e.detail),
+                )
+            except Exception as e:
+                return JsonResultResponse(
+                    False,
+                    _("An unexpected error occurred while creating a cash withdrawal instruction."),
+                    str(e),
+                )
 
     def post(self, request, *args, **kwargs):
         try:
@@ -784,6 +832,7 @@ class RetrievePIPStatusAPIViewV2(APIView):
 
 
 pip_status_view_v2 = RetrievePIPStatusAPIViewV2.as_view()
+
 
 class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """

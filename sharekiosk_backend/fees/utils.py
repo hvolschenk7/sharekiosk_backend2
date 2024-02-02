@@ -103,3 +103,16 @@ def calculate_withdrawal_fee(amount):
         "net_amount": net_amount
     }
     return withdrawal_fee_details
+
+
+def check_requested_amount_equal_to_deducted_amount(amount):
+    withdrawal_fee_details = calculate_withdrawal_fee(Decimal(amount))
+
+    requested_amount = withdrawal_fee_details["requested_amount"]
+    deducted_amount = withdrawal_fee_details["deducted_amount"]
+
+    if requested_amount != deducted_amount:
+        return False
+    return True
+
+

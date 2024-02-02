@@ -2301,42 +2301,42 @@ class CashWithdrawalInstructionInfo(AuditedModel):
         related_name="cash_withdrawal_instruction",
         on_delete=models.SET_NULL,
         help_text=_("The Cash Instruction linked to this withdrawal record."),
-        limit_choices_to={'type': 'withdraw'},
+        limit_choices_to={'type': 2},
         null=True,
         blank=True
     )
     requested_amount = models.DecimalField(
-        _("requested_amount"),
+        _("requested amount"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The amount that this cash withdrawal instruction is for."),
     )
     vat_amount = models.DecimalField(
-        _("vat_amount"),
+        _("vat amount"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The vat amount charged on this cash withdrawal instruction."),
     )
     withdrawal_fee_amount = models.DecimalField(
-        _("withdrawal_fee_amount"),
+        _("withdrawal fee amount"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The withdrawal fee amount charged on this cash withdrawal instruction."),
     )
     total_withdrawal_charges = models.DecimalField(
-        _("total_withdrawal_charges"),
+        _("total withdrawal charges"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The total withdrawal charges charged on this cash withdrawal instruction."),
     )
     deducted_amount = models.DecimalField(
-        _("deducted_amount"),
+        _("deducted amount"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The amount deducted for this cash withdrawal instruction."),
     )
     net_amount = models.DecimalField(
-        _("net_amount"),
+        _("net amount"),
         decimal_places=2,
         max_digits=18,
         help_text=_("Required. The net amount that the client received on this cash withdrawal instruction."),
