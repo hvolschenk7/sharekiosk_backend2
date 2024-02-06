@@ -192,3 +192,16 @@ a:hover {
     background-color: #583670;
     border-radius: 0;
 }
+  .custom-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  .custom-table th, .custom-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+  }
+  .custom-table th {
+    background-color: #f2f2f2;
+  }

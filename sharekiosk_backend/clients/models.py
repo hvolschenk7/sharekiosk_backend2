@@ -2350,6 +2350,10 @@ class CashWithdrawalInstructionInfo(AuditedModel):
 
     objects = CashWithdrawalInstructionQueryset.as_manager()
 
+    @property
+    def get_full_name(self):
+        return self.cash_withdrawal_instruction.account.client.get_full_name()
+
     def __str__(self):
         return (
             f"{self.id}: {self.cash_withdrawal_instruction.get_type_display()} \ "

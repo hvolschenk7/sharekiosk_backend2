@@ -47,6 +47,7 @@ from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import PositionTable
 from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend.registry.api.serializers.core import AccountSerializerV2
+from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
 from ..core.utils import EPOCH
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
@@ -57,6 +58,7 @@ from .models import (
     JuristicPersonMixin,
     Trust,
     CashInstruction,
+    CashWithdrawalInstructionInfo,
     MarketOrder,
     DocumentType,
     ClientAccessGroup,
@@ -69,6 +71,7 @@ from .forms import (
     TrustClientForm,
     CashInstructionForm,
     CashInstructionFormHelper,
+    CashWithdrawalInstructionInfoForm,
     MarketOrderForm,
     MarketOrderFormHelper,
 )
@@ -217,6 +220,52 @@ class CashInstructionCreateView(
 
     model = CashInstruction
     form_class = CashInstructionForm
+
+    def withdrawal_request_amount_check(self, request, *args, **kwargs):
+        """
+            This is a function that checks if there is need to update the withdrawal amount in edge cases where the
+            requested amount by the client is not equal to the deductible amount i.e if a client requests for a
+            withdrawal of R1
+        Parameters
+        ----------
+        request
+        args
+        kwargs
+
+        Returns
+        -------
+            Updated dictionary of the correct withdrawal amount.
+        """
+        withdrawal_details = {}
+        data = urllib.parse.parse_qs(request.body.decode('utf-8'))
+        if data:
+            instruction_type = int(data.get("type", [''])[0])
+            amount = Decimal(data.get("amount", [''])[0])
+            if not amount or amount < 0:
+                raise SuspiciousOperation(f"Amount cannot be less than zero or null")
+            if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and amount >= 0:
+                if not check_requested_amount_equal_to_deducted_amount(amount):
+                    withdrawal_details = calculate_withdrawal_fee(amount)
+                    request_data = request.POST.copy()
+                    request_data.update({"amount": withdrawal_details["deducted_amount"]})
+                    request.POST = request_data
+                    return withdrawal_details
+                else:
+                    withdrawal_details = calculate_withdrawal_fee(amount)
+        return withdrawal_details
+
+    def post(self, request, *args, **kwargs):
+        cash_withdrawal_details = self.withdrawal_request_amount_check(request, *args, **kwargs)
+        form_class = self.get_form_class()
+        cash_instruction_form = form_class(**self.get_form_kwargs())
+        if self.request.method.lower() in ("post",) and bool(cash_withdrawal_details) and cash_instruction_form.is_valid():
+            new_cash_instruction = cash_instruction_form.save()
+            cash_withdrawal_details.update({"cash_withdrawal_instruction": new_cash_instruction.id})
+            new_cash_withdrawal_instruction_form = CashWithdrawalInstructionInfoForm(data=cash_withdrawal_details)
+            if new_cash_withdrawal_instruction_form.is_valid():
+                new_cash_withdrawal_instruction_form.save()
+
+        return super().post(request, *args, **kwargs)
 
     def get_success_url(self):
         return reverse(
@@ -381,6 +430,90 @@ class CashInstructionUpdateView(
 
 
 cash_instruction_update_view = CashInstructionUpdateView.as_view()
+
+
+class CashWithdrawalInstructionInfoTable(tables.Table):
+    """Cash Withdrawal Instruction Table"""
+    name = columns.Column(
+        verbose_name="Name",
+        accessor="get_full_name",
+        order_by=(
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
+        ),
+        linkify=("clients:detail", [A("cash_withdrawal_instruction__account__client__uuid")]),
+    )
+
+    class Meta:
+        model = CashWithdrawalInstructionInfo
+        fields = (
+            "name",
+            "cash_withdrawal_instruction__account__id",
+            "requested_amount",
+            "vat_amount",
+            "withdrawal_fee_amount",
+            "total_withdrawal_charges",
+            "deducted_amount",
+            "net_amount",
+            "cash_withdrawal_instruction__status",
+        )
+        sequence = fields
+
+    cash_withdrawal_instruction__account__id = columns.Column(
+        verbose_name="Account",
+        linkify=(
+            "clients:account_id_redirect",
+            {"account_id": A('cash_withdrawal_instruction__account__id'), "view_name": "market_order_client_list"},
+        ),
+    )
+    requested_amount = columns.Column(
+        verbose_name="Requested"
+    )
+    vat_amount = columns.Column(
+        verbose_name="VAT"
+    )
+    withdrawal_fee_amount = columns.Column(
+        verbose_name="Withdrawal Fee"
+    )
+    total_withdrawal_charges = columns.Column(
+        verbose_name="Withdrawal Charges"
+    )
+    deducted_amount = columns.Column(
+        verbose_name="Deducted"
+    )
+    net_amount = columns.Column(
+        verbose_name="Net"
+    )
+
+
+class CashWithdrawalInstructionInfoListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
+):
+    permission_required = "clients.view_cashwithdrawalinstructionsinfo"
+    template_name = "clients/cash_withdrawal_instruction_info_list.html"
+    ordering = "-modified"
+
+    model = CashWithdrawalInstructionInfo
+    table_class = CashWithdrawalInstructionInfoTable
+
+    search_fields = ["cash_withdrawal_instruction__account__id, cash_withdrawal_instruction__status"]
+
+    def get_queryset(self):
+        qs = CashWithdrawalInstructionInfo.objects.all()
+        query = self.get_search_query()
+        if query:
+            qs = qs.filter(
+                Q(cash_withdrawal_instruction__account__id=query) |
+                Q(cash_withdrawal_instruction__account__id__icontains=query)
+            )
+        return qs
+
+
+cash_withdrawal_instruction_list_view = CashWithdrawalInstructionInfoListView.as_view()
 
 
 class ClientTable(tables.Table):
@@ -881,7 +1014,6 @@ class DocumentUpdateView(DocumentView):
             # Checking if form is an individual and its identity type
             # Creating a new account in registry if Identity document is verified
 
-
             for form in formset:
                 if form.errors:
                     formset_errors.update(form.errors.get_json_data())
@@ -918,7 +1050,7 @@ class DocumentUpdateView(DocumentView):
                 reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
             )
 
-        #Remove error when clicking on save changes that file not not found.
+        # Remove error when clicking on save changes that file not not found.
         if client.juristic_person_individual:
             doc = Document.objects.filter(juristic_person_individual_id=client.juristic_person_individual)
         elif client.juristic_person_trust:
@@ -1435,11 +1567,11 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-         qs = Client.objects.not_fica_compliant().order_by("-start")
-         if self.request.user.accessgroup_set.exists():
-             filtered = filtered_clients(self.request.user)
-             qs = qs.intersection(filtered)
-         return qs
+        qs = Client.objects.not_fica_compliant().order_by("-start")
+        if self.request.user.accessgroup_set.exists():
+            filtered = filtered_clients(self.request.user)
+            qs = qs.intersection(filtered)
+        return qs
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()
