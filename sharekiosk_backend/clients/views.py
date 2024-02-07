@@ -503,7 +503,7 @@ class CashWithdrawalInstructionInfoListView(
     search_fields = ["cash_withdrawal_instruction__account__id, cash_withdrawal_instruction__status"]
 
     def get_queryset(self):
-        qs = CashWithdrawalInstructionInfo.objects.all()
+        qs = CashWithdrawalInstructionInfo.objects.all().order_by("-modified")
         query = self.get_search_query()
         if query:
             qs = qs.filter(
