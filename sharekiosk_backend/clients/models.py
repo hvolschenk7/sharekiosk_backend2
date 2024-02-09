@@ -2247,7 +2247,6 @@ class CashInstruction(AuditedModel):
         if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
             self.status_message = _("Instruction received")
-
         super().save(
             force_insert=force_insert,
             force_update=force_update,
@@ -2257,7 +2256,8 @@ class CashInstruction(AuditedModel):
 
         if self.change_tracker.saved_data in EMPTY_VALUES:
             #  Cash instruction was just created
-            if self.status == CashInstruction.STATUS_CHOICES.new:
+            if self.status == CashInstruction.STATUS_CHOICES.new \
+                and not self.type == CashInstruction.TYPE_CHOICES.withdraw:
                 # It is also a 'New' instruction - send email confirmation
                 if self.prelist == False:
                     transaction.on_commit(self._send_instruction_receipt_email)
@@ -2354,12 +2354,51 @@ class CashWithdrawalInstructionInfo(AuditedModel):
     def get_full_name(self):
         return self.cash_withdrawal_instruction.account.client.get_full_name()
 
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+        if self.cash_withdrawal_instruction.status == CashInstruction.STATUS_CHOICES.new:
+            transaction.on_commit(self._send_cash_withdrawal_instruction_receipt_email)
+
+    def _send_cash_withdrawal_instruction_receipt_email(self):
+        # Email confirming that cash instruction is being received.
+        broker = db_connection.tenant
+        ctx = {"broker": broker,
+               "cash_withdrawal_instruction": self,
+               "client_name": self.cash_withdrawal_instruction.account.client.get_short_name()
+               }
+
+        email_template = "clients/email/cash_withdrawal_instruction_receipt"
+
+        get_adapter().send_mail(email_template, self.cash_withdrawal_instruction.account.client.user.email, ctx)
+
     def __str__(self):
         return (
             f"{self.id}: {self.cash_withdrawal_instruction.get_type_display()} \ "
             f"{utils.render_value(self.requested_amount)} "
             f"for {self.cash_withdrawal_instruction.account.client.get_full_name()}."
         )
+
+@receiver(post_save, sender=CashInstruction)
+def create_withdrawal_instruction(sender, instance, created, **kwargs):
+    from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
+    if created:
+        amount = instance.amount
+        if instance.type == CashInstruction.TYPE_CHOICES.withdraw:
+            withdrawal_details = calculate_withdrawal_fee(abs(amount))
+            if withdrawal_details:
+                if not CashWithdrawalInstructionInfo.objects.filter(cash_withdrawal_instruction=instance.id).exists():
+                    withdrawal_details["cash_withdrawal_instruction"] = instance
+                    try:
+                        CashWithdrawalInstructionInfo.objects.create(**withdrawal_details)
+                    except Exception as e:
+                        raise Exception(e)
 
 
 class MarketOrder(FIXOrderBase, AuditedModel):

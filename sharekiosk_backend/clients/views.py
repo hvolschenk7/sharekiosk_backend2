@@ -236,7 +236,7 @@ class CashInstructionCreateView(
         -------
             Updated dictionary of the correct withdrawal amount.
         """
-        withdrawal_details = {}
+        # withdrawal_details = {}
         data = urllib.parse.parse_qs(request.body.decode('utf-8'))
         if data:
             instruction_type = int(data.get("type", [''])[0])
@@ -249,22 +249,11 @@ class CashInstructionCreateView(
                     request_data = request.POST.copy()
                     request_data.update({"amount": withdrawal_details["deducted_amount"]})
                     request.POST = request_data
-                    return withdrawal_details
-                else:
-                    withdrawal_details = calculate_withdrawal_fee(amount)
-        return withdrawal_details
+                    return request
+
 
     def post(self, request, *args, **kwargs):
-        cash_withdrawal_details = self.withdrawal_request_amount_check(request, *args, **kwargs)
-        form_class = self.get_form_class()
-        cash_instruction_form = form_class(**self.get_form_kwargs())
-        if self.request.method.lower() in ("post",) and bool(cash_withdrawal_details) and cash_instruction_form.is_valid():
-            new_cash_instruction = cash_instruction_form.save()
-            cash_withdrawal_details.update({"cash_withdrawal_instruction": new_cash_instruction.id})
-            new_cash_withdrawal_instruction_form = CashWithdrawalInstructionInfoForm(data=cash_withdrawal_details)
-            if new_cash_withdrawal_instruction_form.is_valid():
-                new_cash_withdrawal_instruction_form.save()
-
+        request = self.withdrawal_request_amount_check(request, *args, **kwargs)
         return super().post(request, *args, **kwargs)
 
     def get_success_url(self):
