@@ -153,6 +153,9 @@ urlpatterns = [
         views.cash_instruction_update_view,
         name="cash_instruction_update",
     ),
+    path("cash_withdrawal_instructions/",
+         view=views.cash_withdrawal_instruction_list_view,
+         name="cash_withdrawal_instruction_list"),
     path("documents/<uuid:uuid>/", views.document_detail_view, name="documents_detail"),
     path(
         "documents/update/<uuid:uuid>/",
