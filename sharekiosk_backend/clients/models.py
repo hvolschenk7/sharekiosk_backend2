@@ -2,6 +2,7 @@ import abc
 import decimal
 import re
 import datetime
+import logging
 from decimal import Decimal
 from functools import partial, cached_property
 
@@ -55,6 +56,7 @@ from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
+logger = logging.getLogger(__name__)
 
 def get_default_id_type():
     try:
@@ -2393,12 +2395,13 @@ def create_withdrawal_instruction(sender, instance, created, **kwargs):
         if instance.type == CashInstruction.TYPE_CHOICES.withdraw:
             withdrawal_details = calculate_withdrawal_fee(abs(amount))
             if withdrawal_details:
-                if not CashWithdrawalInstructionInfo.objects.filter(cash_withdrawal_instruction=instance.id).exists():
+                if not CashWithdrawalInstructionInfo.objects.filter(cash_withdrawal_instruction=instance).exists():
                     withdrawal_details["cash_withdrawal_instruction"] = instance
                     try:
                         CashWithdrawalInstructionInfo.objects.create(**withdrawal_details)
                     except Exception as e:
-                        raise Exception(e)
+                        logger.error(f"Cash Withdrawal Instruction creation failed for Cash Instruction with "
+                                     f" amount {amount} and Cash Instruction id {instance.id} with exception {e}")
 
 
 class MarketOrder(FIXOrderBase, AuditedModel):
