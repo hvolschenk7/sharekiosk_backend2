@@ -179,6 +179,33 @@ class CashInstructionQueryset(models.QuerySet):
         return un_processed_withdrawals
 
 
+class CashWithdrawalInstructionQueryset(models.QuerySet):
+    def new(self):
+        from sharekiosk_backend.clients.models import CashInstruction
+
+        new_withdrawals = CashInstruction.objects.new()
+
+        return self.filter(cash_withdrawal_instruction__id__in=new_withdrawals)
+
+    def processed(self):
+        from sharekiosk_backend.clients.models import CashInstruction
+
+        processed_withdrawals = CashInstruction.objects.processed()
+
+        return self.filter(cash_withdrawal_instruction__id__in=processed_withdrawals)
+
+    def reconciled(self):
+        from sharekiosk_backend.clients.models import CashInstruction
+
+        reconciled_withdrawals = CashInstruction.objects.filter(
+            status=CashInstruction.STATUS_CHOICES.reconciled,
+            type=CashInstruction.TYPE_CHOICES.withdraw
+        )
+
+        return self.filter(cash_withdrawal_instruction__id__in=reconciled_withdrawals)
+
+
+
 class DocumentTypeQueryset(models.QuerySet):
     def _apply_filter_string(self, doc_types, juristic_person):
 
