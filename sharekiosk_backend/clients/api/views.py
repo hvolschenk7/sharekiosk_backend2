@@ -255,9 +255,9 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
         """
         instruction_type = request.data.get("type", None)
         amount = request.data.get("amount", None)
-        if not amount or amount < 0:
+        if not Decimal(amount) or Decimal(amount) < 0:
             raise Exception("Amount cannot be null or less than 0")
-        if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and amount >= 0:
+        if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and Decimal(amount) >= 0:
             if not check_requested_amount_equal_to_deducted_amount(amount):
                 withdrawal_details = calculate_withdrawal_fee(amount)
                 request.data["amount"] = withdrawal_details["deducted_amount"]
