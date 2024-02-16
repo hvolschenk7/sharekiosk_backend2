@@ -176,7 +176,6 @@
                 <th>VAT Amount</th>
                 <th>Withdrawal Fee Amount</th>
                 <th>Total Withdrawal Charges</th>
-                <th>Deducted Amount</th>
                 <th>Net Amount</th>
             </tr>
         </thead>
@@ -188,7 +187,6 @@
                 <td class="right">R {{ cash_withdrawal_instruction.vat_amount | floatformat:2 | intcomma }}</td>
                 <td class="right">R {{ cash_withdrawal_instruction.withdrawal_fee_amount | floatformat:2 | intcomma }}</td>
                 <td class="right">{{ cash_withdrawal_instruction.total_withdrawal_charges | floatformat:2 | intcomma}}</td>
-                <td class="right">R {{ cash_withdrawal_instruction.deducted_amount | floatformat:2 | intcomma }}</td>
                 <td class="right">R {{ cash_withdrawal_instruction.net_amount | floatformat:2 | intcomma }}</td>
             </tr>
             {% endfor %}
