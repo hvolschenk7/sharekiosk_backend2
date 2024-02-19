@@ -620,7 +620,7 @@ class CashWithdrawalInstructionInfoForm(ModelForm):
     class Meta:
         model = CashWithdrawalInstructionInfo
         fields = ["cash_withdrawal_instruction", "requested_amount", "vat_amount", "withdrawal_fee_amount",
-                  "total_withdrawal_charges", "deducted_amount", "net_amount"]
+                  "total_withdrawal_charges", "net_amount"]
 
 
 class CashInstructionFormHelper(FormHelper):

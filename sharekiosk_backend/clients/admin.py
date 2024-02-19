@@ -67,7 +67,6 @@ class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
         "link_to_account",
         "requested_amount",
         "total_withdrawal_charges",
-        "deducted_amount",
         "net_amount",
     )
     search_fields = (
