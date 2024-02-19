@@ -58,6 +58,7 @@ from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
 logger = logging.getLogger(__name__)
 
+
 def get_default_id_type():
     try:
         return IdentifierType.objects.values_list("id", flat=True).get(default=True)
@@ -2188,6 +2189,37 @@ class CashInstruction(AuditedModel):
                     params={"new_status": self.STATUS_CHOICES[new_status].lower()},
                 )
 
+    def _validate_amount(self):
+        if (
+            self.type == self.TYPE_CHOICES.withdraw and self.amount < 0
+        ):
+            raise ValidationError(
+                {
+                    "amount": ValidationError(
+                        _("Amount must be greater than 0"),
+                        code="amount_less_than_zero",
+                        params={"amount": self},
+                    )
+                }
+            )
+
+    def _validate_minimum_amount(self):
+        if (
+            self.type == self.TYPE_CHOICES.withdraw and
+            Decimal(self.amount) <= fee_utils.return_minimum_withdrawable_amount()
+        ):
+            raise ValidationError(
+                {
+                    "amount": ValidationError(
+                        _("Amount must be greater than the minimum withdrawable amount (%(withdrawable_amount)s)"),
+                        code="amount_greater_than_minimum_withdrawable_amount",
+                        params={
+                            "withdrawable_amount": fee_utils.return_minimum_withdrawable_amount()
+                        },
+                    )
+                }
+            )
+
     def _validate_available_cash(self):
         try:
             if (
@@ -2226,6 +2258,8 @@ class CashInstruction(AuditedModel):
         self._validate_state_transition()
         if self._state.adding is True and self.status == self.STATUS_CHOICES.new:
             # Only validate cash the first time that the cash instruction is created.
+            self._validate_amount()
+            self._validate_minimum_amount()
             self._validate_available_cash()
 
     def _set_amount_sign(self):
@@ -2331,12 +2365,6 @@ class CashWithdrawalInstructionInfo(AuditedModel):
         max_digits=18,
         help_text=_("Required. The total withdrawal charges charged on this cash withdrawal instruction."),
     )
-    deducted_amount = models.DecimalField(
-        _("deducted amount"),
-        decimal_places=2,
-        max_digits=18,
-        help_text=_("Required. The amount deducted for this cash withdrawal instruction."),
-    )
     net_amount = models.DecimalField(
         _("net amount"),
         decimal_places=2,
@@ -2387,9 +2415,10 @@ class CashWithdrawalInstructionInfo(AuditedModel):
             f"for {self.cash_withdrawal_instruction.account.client.get_full_name()}."
         )
 
+
 @receiver(post_save, sender=CashInstruction)
 def create_withdrawal_instruction(sender, instance, created, **kwargs):
-    from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
+    from sharekiosk_backend.fees.utils import calculate_withdrawal_fee
     if created:
         amount = instance.amount
         if instance.type == CashInstruction.TYPE_CHOICES.withdraw:

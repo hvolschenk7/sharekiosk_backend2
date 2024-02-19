@@ -47,7 +47,6 @@ from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.registry.html_views import PositionTable
 from sharekiosk_backend.registry.models import Account
 from sharekiosk_backend.registry.api.serializers.core import AccountSerializerV2
-from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
 from ..core.utils import EPOCH
 from ..core.views import NestedFormView, JsonResultResponse, BackNavigationMixin
 from .models import (
@@ -221,40 +220,6 @@ class CashInstructionCreateView(
     model = CashInstruction
     form_class = CashInstructionForm
 
-    def withdrawal_request_amount_check(self, request, *args, **kwargs):
-        """
-            This is a function that checks if there is need to update the withdrawal amount in edge cases where the
-            requested amount by the client is not equal to the deductible amount i.e if a client requests for a
-            withdrawal of R1
-        Parameters
-        ----------
-        request
-        args
-        kwargs
-
-        Returns
-        -------
-            Updated dictionary of the correct withdrawal amount.
-        """
-        # withdrawal_details = {}
-        data = urllib.parse.parse_qs(request.body.decode('utf-8'))
-        if data:
-            instruction_type = int(data.get("type", [''])[0])
-            amount = Decimal(data.get("amount", [''])[0])
-            if not amount or amount < 0:
-                raise SuspiciousOperation(f"Amount cannot be less than zero or null")
-            if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and amount >= 0:
-                if not check_requested_amount_equal_to_deducted_amount(amount):
-                    withdrawal_details = calculate_withdrawal_fee(amount)
-                    request_data = request.POST.copy()
-                    request_data.update({"amount": withdrawal_details["deducted_amount"]})
-                    request.POST = request_data
-                    return request
-
-
-    def post(self, request, *args, **kwargs):
-        request = self.withdrawal_request_amount_check(request, *args, **kwargs)
-        return super().post(request, *args, **kwargs)
 
     def get_success_url(self):
         return reverse(
@@ -446,7 +411,6 @@ class CashWithdrawalInstructionInfoTable(tables.Table):
             "vat_amount",
             "withdrawal_fee_amount",
             "total_withdrawal_charges",
-            "deducted_amount",
             "net_amount",
             "cash_withdrawal_instruction__status",
         )
@@ -470,9 +434,6 @@ class CashWithdrawalInstructionInfoTable(tables.Table):
     )
     total_withdrawal_charges = columns.Column(
         verbose_name="Withdrawal Charges"
-    )
-    deducted_amount = columns.Column(
-        verbose_name="Deducted"
     )
     net_amount = columns.Column(
         verbose_name="Net"

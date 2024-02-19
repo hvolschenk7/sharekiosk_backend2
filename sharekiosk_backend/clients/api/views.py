@@ -43,7 +43,6 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.api import serializers
 from sharekiosk_backend.core.api.permissions import ModelPermissionsWithView
 from sharekiosk_backend.core.views import JsonResultResponse
-from sharekiosk_backend.fees.utils import calculate_withdrawal_fee, check_requested_amount_equal_to_deducted_amount
 from sharekiosk_backend.market.models import (
     MarketData,
     MarketDataEntry,
@@ -65,7 +64,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
     CashWithdrawalInstructionInfoSerializerV2
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
-from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo,  MarketOrder, Document, DocumentType
+from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType
 
 logger = logging.getLogger(__name__)
 
@@ -239,34 +238,8 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
 
         self.serializer = None
 
-    def update_withdrawal_amount(self, request, *args, **kwargs):
-        """
-            This is a function that updates the withdrawal amount in edge cases where the requested amount by the client
-            is not equal to the deductible amount i.e if a client requests for a withdrawal of R1
-        Parameters
-        ----------
-        request
-        args
-        kwargs
-
-        Returns
-        -------
-            Updated request object with updated withdrawal amount
-        """
-        instruction_type = request.data.get("type", None)
-        amount = request.data.get("amount", None)
-        if not amount or amount < 0:
-            raise Exception("Amount cannot be null or less than 0")
-        if instruction_type == CashInstruction.TYPE_CHOICES.withdraw and amount >= 0:
-            if not check_requested_amount_equal_to_deducted_amount(amount):
-                withdrawal_details = calculate_withdrawal_fee(amount)
-                request.data["amount"] = withdrawal_details["deducted_amount"]
-                return request
-        return request
-
     def create(self, request, *args, **kwargs):
 
-        request = self.update_withdrawal_amount(request)
         self.serializer = self.get_serializer(data=request.data)
         self.serializer.is_valid(raise_exception=True)
 
@@ -1530,13 +1503,11 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
         cash_withdrawal_instructions_info = CashWithdrawalInstructionInfo.objects.filter(
             cash_withdrawal_instruction__account__id=account_id,
-            created__range=(start_date, end_date)
-        ).exclude(
-            cash_withdrawal_instruction__status=CashInstruction.STATUS_CHOICES.cancelled
+            created__range=(start_date, end_date),
+            cash_withdrawal_instruction__status=CashInstruction.STATUS_CHOICES.reconciled
         ).order_by("-modified")
 
         return cash_withdrawal_instructions_info
-
 
     def _get_security_transactions(self, account_id, positions, start_date, end_date):
 
