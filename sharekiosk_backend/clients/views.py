@@ -436,14 +436,14 @@ class CashWithdrawalInstructionInfoTable(tables.Table):
         verbose_name="Withdrawal Charges"
     )
     net_amount = columns.Column(
-        verbose_name="Net"
+        verbose_name="Net Amount"
     )
 
 
 class CashWithdrawalInstructionInfoListView(
     LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
 ):
-    permission_required = "clients.view_cashwithdrawalinstructionsinfo"
+    permission_required = "clients.view_cashwithdrawalinstructioninfo"
     template_name = "clients/cash_withdrawal_instruction_info_list.html"
     ordering = "-modified"
 
@@ -456,10 +456,28 @@ class CashWithdrawalInstructionInfoListView(
         qs = CashWithdrawalInstructionInfo.objects.all().order_by("-modified")
         query = self.get_search_query()
         if query:
+            queries = [
+                Q(cash_withdrawal_instruction__account__id__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__user__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__user__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_individual__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_individual__contact__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_trust__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_trust__contact__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_company__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_company__contact__last_name__icontains=query)
+            ]
+            query_ = queries.pop()
+
+            for item in queries:
+                query_ |= item
+
             qs = qs.filter(
-                Q(cash_withdrawal_instruction__account__id=query) |
-                Q(cash_withdrawal_instruction__account__id__icontains=query)
+                query_
             )
+        if self.request.user.accessgroup_set.exists(): # Filter clients as per the access group
+            filtered = filtered_clients(self.request.user)
+            qs = qs.filter(cash_withdrawal_instruction__account__client__in=filtered)
         return qs
 
 
