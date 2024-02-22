@@ -408,8 +408,8 @@ class CashWithdrawalInstructionInfoTable(tables.Table):
             "name",
             "cash_withdrawal_instruction__account__id",
             "requested_amount",
-            "vat_amount",
             "withdrawal_fee_amount",
+            "vat_amount",
             "total_withdrawal_charges",
             "net_amount",
             "cash_withdrawal_instruction__status",
@@ -424,13 +424,13 @@ class CashWithdrawalInstructionInfoTable(tables.Table):
         ),
     )
     requested_amount = columns.Column(
-        verbose_name="Requested"
-    )
-    vat_amount = columns.Column(
-        verbose_name="VAT"
+        verbose_name="Requested Amount"
     )
     withdrawal_fee_amount = columns.Column(
         verbose_name="Withdrawal Fee"
+    )
+    vat_amount = columns.Column(
+        verbose_name="VAT Amount"
     )
     total_withdrawal_charges = columns.Column(
         verbose_name="Withdrawal Charges"
