@@ -433,6 +433,7 @@ class Transaction(TimeStampedModel):
         (8, "vat", _("VAT")),
         (9, "ipl", _("Investor Protection Levy")),
         (10, "admin", _("Broker Administration Fee")),
+        (11, "strate", _("Strate Ad Velorum Fee"))
     )
 
     # Only applicable for TYPE_CHOICES.interest_pay
