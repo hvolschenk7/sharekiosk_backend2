@@ -239,7 +239,7 @@ class ExchangeFee(FeeBandMixin):
                 f"There are already other {model_class._meta.verbose_name_plural} defined. "
                 f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
             )
-
+            
 
 class BrokerCommission(FeeBandMixin):
     broker = models.ForeignKey(
@@ -391,6 +391,7 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
             raise ValidationError("Both fields cannot have a value. One of the fields must be empty.")
         if not self.constant_fee and not self.rate:
             raise ValidationError("At least one of constant fee or rate must have a value.")
+
 
     def validate_lower_limit_and_upper_limit(self):
         """

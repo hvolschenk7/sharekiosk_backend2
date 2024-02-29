@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +12,7 @@ from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.market.models import Security
 from sharekiosk_backend.core.views import JsonResultResponse
 from sharekiosk_backend.fees import utils
+
 from .serializers import FeeSerializer, WithdrawalFeeSerializer
 
 
