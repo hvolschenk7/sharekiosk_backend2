@@ -45,6 +45,7 @@ from .models import (
     CashInstruction,
     MarketOrder,
     ClientAccessGroup,
+    CashWithdrawalInstructionInfo,
     # Referral,
 )
 
@@ -613,6 +614,13 @@ class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
         fields = ["account", "type", "amount"]
+
+
+class CashWithdrawalInstructionInfoForm(ModelForm):
+    class Meta:
+        model = CashWithdrawalInstructionInfo
+        fields = ["cash_withdrawal_instruction", "requested_amount", "vat_amount", "withdrawal_fee_amount",
+                  "total_withdrawal_charges", "net_amount"]
 
 
 class CashInstructionFormHelper(FormHelper):

@@ -1,0 +1,19 @@
+{% load i18n humanize mathfilters core_extras %}{% autoescape off %}{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone client_name=client_name instruction_type=cash_withdrawal_instruction.get_type_display requested_amount=cash_withdrawal_instruction.requested_amount|abs|floatformat:"2"|intcomma withdrawal_fee_amount=cash_withdrawal_instruction.withdrawal_fee_amount|abs|floatformat:"2"|intcomma vat_amount=cash_withdrawal_instruction.vat_amount|abs|floatformat:"2"|intcomma net_amount=cash_withdrawal_instruction.net_amount|abs|floatformat:"2"|intcomma %}Dear {{ client_name }},
+
+We have received the following instruction for your {{ broker_name }} account:
+
+    Withdrawal: R {{ requested_amount }}
+    Fee: R {{ withdrawal_fee_amount }}
+    VAT : R {{ vat_amount }}
+    Net Withdrawal Amount : R {{ net_amount }}
+
+Our team is currently processing your request, and we will let you know as soon as this instruction has been completed.
+
+Please note that different banks process inter-bank transfers at different speeds, and it can take up to three business days for the funds to reflect in your account.
+
+Contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+{% endblocktrans %}{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}

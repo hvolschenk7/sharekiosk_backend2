@@ -12,6 +12,71 @@
     {% include "clients/client_header.html" %}
     {% include "clients/cash_holdings_header.html" %}
     {% if perms.clients.add_cashinstruction %}
+        <div>
+        <div class="hr-divider pb-1">
+            <h3 class="hr-divider-content hr-divider-heading">
+                Withdrawal Fee Schedule
+            </h3>
+        </div>
+        <div class="row">
+            <div class="col">
+                <table class="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Tier</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>VAT Exclusive Charge</th>
+                        <th>VAT (15%)</th>
+                        <th>VAT Inclusive Charge</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>1</td>
+                        <td>0</td>
+                        <td>500</td>
+                        <td>R 15.00</td>
+                        <td>R 2.25</td>
+                        <td>R 17.25</td>
+                      </tr>
+                      <tr>
+                        <td>2</td>
+                        <td>500.01</td>
+                        <td>4000</td>
+                        <td>R 50.00</td>
+                        <td>R 7.50</td>
+                        <td>R 57.50</td>
+                      </tr>
+                      <tr>
+                        <td>3</td>
+                        <td>4000.01</td>
+                        <td>50000</td>
+                        <td>R 150.00</td>
+                        <td>R 22.50</td>
+                        <td>R 172.50</td>
+                      </tr>
+                      <tr>
+                        <td>4</td>
+                        <td>50000.01</td>
+                        <td> </td>
+                        <td>R 285.00</td>
+                        <td>R 42.75</td>
+                        <td>R 327.75</td>
+                      </tr>
+                    </tbody>
+                  </table>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <div class="hr-divider pb-1">
+                    <h3 class="hr-divider-content hr-divider-heading">
+                        Withdrawal / Deposit
+                    </h3>
+                </div>
+            </div>
+        </div>
         <div class="row">
             <div class="col">
                 <form id="id-cashinstruction-add" action="{% url 'clients:cash_instruction_create' object.uuid %}" method="post">
@@ -55,6 +120,7 @@
             </div>
         </div>
     {% endif %}
+    </div>
 </div>
 
 {% endblock content %}

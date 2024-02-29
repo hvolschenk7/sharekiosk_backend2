@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load django_tables2 %}
+{% block title %} Cash Withdrawal Instructions{% endblock %}
+
+{% block content %}
+<div class="col-md-9 content mt-md-4 mb-md-4">
+    <div class="dashhead pb-md-3">
+        <div class="dashhead-titles">
+            <h6 class="dashhead-subtitle">Brokerage</h6>
+            <h2 class="dashhead-title">Withdrawal Fees</h2>
+        </div>
+    </div>
+
+    <form action="" method="GET">
+        <div class="form-group mb-0">
+            <div class="form-row justify-content-between">
+                <div class="col-sm-0 col-lg-4">{# Intentionally left blank #}</div>
+                <div class="col-sm-12 col-lg-8">
+                    <div class="input-group mb-3">
+                        <input id="search-box" placeholder="Account" type="text" name="q" class="form-control" aria-label="Search" aria-describedby="search-button"/>
+                        {# Preserve sort order between searches #}
+                        <input type="hidden" name="sort" value="{{ request.GET.sort }}"/>
+                        <div class="input-group-append">
+                            <button id="search-button" class="btn btn-outline-secondary" type="submit">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <div class="row">
+        <div class="col">
+            {% render_table table %}
+        </div>
+    </div>
+</div>
+{% endblock content %}

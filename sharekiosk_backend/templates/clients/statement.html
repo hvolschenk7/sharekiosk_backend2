@@ -160,6 +160,42 @@
     {% else %}
     <div class="alert">No share transactions found.</div>
     {% endif %}
+    <br>
+    <div class="hr-divider pb-1">
+        <h3 class="hr-divider-content hr-divider-heading">
+            Withdrawal Breakdown
+        </h3>
+    </div>
+    <br>
+    {% if cash_withdrawal_instruction_info %}
+    <table>
+        <thead>
+            <tr>
+                <th>Transaction Date</th>
+                <th>Requested Amount</th>
+                <th>Withdrawal Fee Amount</th>
+                <th>VAT Amount</th>
+                <th>Total Withdrawal Charges</th>
+                <th>Net Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cash_withdrawal_instruction in cash_withdrawal_instruction_info %}
+            <tr>
+                <td>{{ cash_withdrawal_instruction.created | date:"M d, Y" }}</td>
+                <td class="right">{{ cash_withdrawal_instruction.requested_amount | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ cash_withdrawal_instruction.withdrawal_fee_amount | floatformat:2 | intcomma }}</td>
+                <td class="right">R {{ cash_withdrawal_instruction.vat_amount | floatformat:2 | intcomma }}</td>
+                <td class="right">{{ cash_withdrawal_instruction.total_withdrawal_charges | floatformat:2 | intcomma}}</td>
+                <td class="right">R {{ cash_withdrawal_instruction.net_amount | floatformat:2 | intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="alert">No cash withdrawal transactions found during this period.</div>
+    {% endif %}
+    <br>
 </body>
 
 </html>

@@ -61,9 +61,10 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
+    CashWithdrawalInstructionInfoSerializerV2
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
-from ..models import Client, CashInstruction, MarketOrder, Document, DocumentType
+from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType
 
 logger = logging.getLogger(__name__)
 
@@ -785,6 +786,7 @@ class RetrievePIPStatusAPIViewV2(APIView):
 
 pip_status_view_v2 = RetrievePIPStatusAPIViewV2.as_view()
 
+
 class RetrieveClientOrderDetailAPIViewV2(IsFICACompliantAPIViewMixin, RetrieveAPIView):
     """
     Version 2 of the API for retrieving client order details.
@@ -1497,6 +1499,16 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
 
         return statement_transactions
 
+    def _get_withdrawal_transactions(self, account_id, start_date, end_date):
+
+        cash_withdrawal_instructions_info = CashWithdrawalInstructionInfo.objects.filter(
+            cash_withdrawal_instruction__account__id=account_id,
+            created__range=(start_date, end_date),
+            cash_withdrawal_instruction__status=CashInstruction.STATUS_CHOICES.reconciled
+        ).order_by("-modified")
+
+        return cash_withdrawal_instructions_info
+
     def _get_security_transactions(self, account_id, positions, start_date, end_date):
 
         security_id_mappings = {
@@ -1600,6 +1612,10 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
             self.client.account_id, positions, start_date, end_date
         )
 
+        cash_withdrawal_instruction_info = self._get_withdrawal_transactions(
+            self.client.account_id, start_date, end_date
+        )
+
         self.extra_context = {
             "object": self.client,
             "start_date": start_date,
@@ -1608,6 +1624,7 @@ class StatementAPIViewV2(IsFICACompliantAPIViewMixin, APIView, ContextMixin):
             "closing_balance": closing_balance,
             "holdings_summary": holdings_summary.values(),
             "cash_transactions": transaction_with_balances,
+            "cash_withdrawal_instruction_info": cash_withdrawal_instruction_info,
             "security_transactions": security_transactions,
         }
 

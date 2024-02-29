@@ -61,6 +61,31 @@ class CashInstructionAdmin(admin.ModelAdmin):
     link_to_account.short_description = "Account"
 
 
+@admin.register(models.CashWithdrawalInstructionInfo)
+class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
+    list_display = (
+        "link_to_account",
+        "requested_amount",
+        "total_withdrawal_charges",
+        "net_amount",
+    )
+    search_fields = (
+        "requested_amount",
+        "cash_withdrawal_instruction__account__id",
+    )
+    list_filter = ("cash_withdrawal_instruction__type", "cash_withdrawal_instruction__status",)
+
+    def link_to_account(self, obj):
+        link = reverse("admin:registry_account_change", args=[obj.cash_withdrawal_instruction.account_id])
+        return format_html(
+            f"<a href='{link}'>{obj.cash_withdrawal_instruction.account_id} - "
+            f"{obj.cash_withdrawal_instruction.account.client.get_full_name()}</a>"
+        )
+
+    link_to_account.allow_tags = True
+    link_to_account.short_description = "Account"
+
+
 @admin.register(models.ClientGroup)
 class ClientGroupAdmin(admin.ModelAdmin):
     list_display = ("name", "default", "created", "modified")

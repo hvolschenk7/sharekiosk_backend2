@@ -57,6 +57,7 @@ from .models import (
     JuristicPersonMixin,
     Trust,
     CashInstruction,
+    CashWithdrawalInstructionInfo,
     MarketOrder,
     DocumentType,
     ClientAccessGroup,
@@ -69,6 +70,7 @@ from .forms import (
     TrustClientForm,
     CashInstructionForm,
     CashInstructionFormHelper,
+    CashWithdrawalInstructionInfoForm,
     MarketOrderForm,
     MarketOrderFormHelper,
 )
@@ -217,6 +219,7 @@ class CashInstructionCreateView(
 
     model = CashInstruction
     form_class = CashInstructionForm
+
 
     def get_success_url(self):
         return reverse(
@@ -381,6 +384,104 @@ class CashInstructionUpdateView(
 
 
 cash_instruction_update_view = CashInstructionUpdateView.as_view()
+
+
+class CashWithdrawalInstructionInfoTable(tables.Table):
+    """Cash Withdrawal Instruction Table"""
+    name = columns.Column(
+        verbose_name="Name",
+        accessor="get_full_name",
+        order_by=(
+            "juristic_person_individual__contact__first_name",
+            "juristic_person_individual__contact__last_name",
+            "juristic_person_company__contact__first_name",
+            "juristic_person_company__contact__last_name",
+            "juristic_person_trust__contact__first_name",
+            "juristic_person_trust__contact__last_name",
+        ),
+        linkify=("clients:detail", [A("cash_withdrawal_instruction__account__client__uuid")]),
+    )
+
+    class Meta:
+        model = CashWithdrawalInstructionInfo
+        fields = (
+            "name",
+            "cash_withdrawal_instruction__account__id",
+            "requested_amount",
+            "withdrawal_fee_amount",
+            "vat_amount",
+            "total_withdrawal_charges",
+            "net_amount",
+            "cash_withdrawal_instruction__status",
+        )
+        sequence = fields
+
+    cash_withdrawal_instruction__account__id = columns.Column(
+        verbose_name="Account",
+        linkify=(
+            "clients:account_id_redirect",
+            {"account_id": A('cash_withdrawal_instruction__account__id'), "view_name": "market_order_client_list"},
+        ),
+    )
+    requested_amount = columns.Column(
+        verbose_name="Requested Amount"
+    )
+    withdrawal_fee_amount = columns.Column(
+        verbose_name="Withdrawal Fee"
+    )
+    vat_amount = columns.Column(
+        verbose_name="VAT Amount"
+    )
+    total_withdrawal_charges = columns.Column(
+        verbose_name="Withdrawal Charges"
+    )
+    net_amount = columns.Column(
+        verbose_name="Net Amount"
+    )
+
+
+class CashWithdrawalInstructionInfoListView(
+    LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView
+):
+    permission_required = "clients.view_cashwithdrawalinstructioninfo"
+    template_name = "clients/cash_withdrawal_instruction_info_list.html"
+    ordering = "-modified"
+
+    model = CashWithdrawalInstructionInfo
+    table_class = CashWithdrawalInstructionInfoTable
+
+    search_fields = ["cash_withdrawal_instruction__account__id, cash_withdrawal_instruction__status"]
+
+    def get_queryset(self):
+        qs = CashWithdrawalInstructionInfo.objects.all().order_by("-modified")
+        query = self.get_search_query()
+        if query:
+            queries = [
+                Q(cash_withdrawal_instruction__account__id__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__user__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__user__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_individual__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_individual__contact__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_trust__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_trust__contact__last_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_company__contact__first_name__icontains=query) |
+                Q(cash_withdrawal_instruction__account__client__juristic_person_company__contact__last_name__icontains=query)
+            ]
+            query_ = queries.pop()
+
+            for item in queries:
+                query_ |= item
+
+            qs = qs.filter(
+                query_
+            )
+        if self.request.user.accessgroup_set.exists(): # Filter clients as per the access group
+            filtered = filtered_clients(self.request.user)
+            qs = qs.filter(cash_withdrawal_instruction__account__client__in=filtered)
+        return qs
+
+
+cash_withdrawal_instruction_list_view = CashWithdrawalInstructionInfoListView.as_view()
 
 
 class ClientTable(tables.Table):
@@ -881,7 +982,6 @@ class DocumentUpdateView(DocumentView):
             # Checking if form is an individual and its identity type
             # Creating a new account in registry if Identity document is verified
 
-
             for form in formset:
                 if form.errors:
                     formset_errors.update(form.errors.get_json_data())
@@ -918,7 +1018,7 @@ class DocumentUpdateView(DocumentView):
                 reverse("clients:documents_detail", kwargs={"uuid": client.uuid})
             )
 
-        #Remove error when clicking on save changes that file not not found.
+        # Remove error when clicking on save changes that file not not found.
         if client.juristic_person_individual:
             doc = Document.objects.filter(juristic_person_individual_id=client.juristic_person_individual)
         elif client.juristic_person_trust:
@@ -1435,11 +1535,11 @@ class FicaListView(
     template_name = "clients/fica_list.html"
 
     def get_queryset(self):
-         qs = Client.objects.not_fica_compliant().order_by("-start")
-         if self.request.user.accessgroup_set.exists():
-             filtered = filtered_clients(self.request.user)
-             qs = qs.intersection(filtered)
-         return qs
+        qs = Client.objects.not_fica_compliant().order_by("-start")
+        if self.request.user.accessgroup_set.exists():
+            filtered = filtered_clients(self.request.user)
+            qs = qs.intersection(filtered)
+        return qs
 
     def get_context_data(self, **kwargs):
         kwargs["client_types"] = _get_client_type_options()

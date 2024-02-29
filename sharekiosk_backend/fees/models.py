@@ -14,6 +14,7 @@ from sharekiosk_backend.fees.queries import (
     STTQueryset,
     IPLQueryset,
     StrateAdVelorumFeeQueryset,
+    WithdrawalFeeQueryset,
 )
 
 
@@ -238,7 +239,7 @@ class ExchangeFee(FeeBandMixin):
                 f"There are already other {model_class._meta.verbose_name_plural} defined. "
                 f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
             )
-
+            
 
 class BrokerCommission(FeeBandMixin):
     broker = models.ForeignKey(
@@ -506,3 +507,148 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
 
     def __str__(self):
         return f"{self.lower_limit} - {self.upper_limit}"
+
+
+class WithdrawalFee(AuditedModel, DateFramedModel):
+    constant_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text="Required.The constant fee charged on this withdrawal amount band")
+
+    lower_limit = models.DecimalField(
+        _("lower limit"),
+        max_digits=24,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_("Lowest withdrawal amount at which this constant fee applies (Rands)."),
+    )
+
+    upper_limit = models.DecimalField(
+        _("upper limit"),
+        max_digits=24,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Highest withdrawal amount at which this constant fee applies (Rands)."
+        ),
+    )
+
+    change_tracker = AuditedModelFieldTracker()
+    objects = WithdrawalFeeQueryset.as_manager()
+
+    class Meta:
+        verbose_name = _("Withdrawal Fee")
+        verbose_name_plural = _("Withdrawal Fees")
+
+    def validate_lower_limit_and_upper_limit(self):
+        """
+        This function validates that the lower limit and upper limit are not both empty.
+        Raises error if  both emtpy
+        -------
+
+        """
+        if self.upper_limit and self.lower_limit and self.upper_limit <= self.lower_limit:
+            raise ValidationError("Upper limit cannot be less than lower limit.")
+
+        if not self.lower_limit and not self.upper_limit:
+            raise ValidationError("At least one of lower limit or upper limit must have a value.")
+
+    def validate_no_overlap(self):
+        """
+                Validates that the current instance does not overlap with existing instances based on specified criteria.
+
+                This method checks for overlaps with other instances of the same model based on the following criteria:
+
+                - If 'start' is None, it checks for overlaps with other instances that have either no 'start' or 'end' values.
+                - If 'end' is None, it checks for overlaps with other instances that have either no 'end' or 'start' values.
+                - If both 'start' and 'end' are specified, it checks for overlaps based on the specified date range.
+
+                If an overlap is found, it raises a ValidationError with an appropriate error message.
+
+                Raises:
+                    ValidationError: If an overlap is detected with existing instances.
+                """
+        model_class = WithdrawalFee
+        overlapping_instances = model_class.objects.all()
+
+        if self.end is None:
+            if self.upper_limit is None and \
+                model_class.objects.filter(upper_limit__isnull=True).exclude(end__isnull=False).exclude(
+                    id=self.id).exists():
+                raise ValidationError(
+                    f"There are already other {model_class._meta.verbose_name_plural} defined. "
+                    f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
+                )
+
+            if self.lower_limit is None and \
+                model_class.objects.filter(lower_limit__isnull=True).exclude(end__isnull=False).exclude(
+                    id=self.id).exists():
+                raise ValidationError(
+                    f"There are already other {model_class._meta.verbose_name_plural} defined. "
+                    f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
+                )
+
+        if self.start is None and self.end is None:
+            query = Q(lower_limit__isnull=True, upper_limit__isnull=True) | \
+                    Q(lower_limit__range=(self.lower_limit, self.upper_limit), upper_limit__isnull=True) | \
+                    Q(lower_limit__isnull=True, upper_limit__range=(self.lower_limit, self.upper_limit)) | \
+                    Q(constant_fee=self.constant_fee)
+
+            if self.constant_fee is None:
+                query &= Q(constant_fee__isnull=True)
+
+            query &= ~Q(id=self.id)
+
+            overlapping_instances = overlapping_instances.filter(query)
+
+        elif self.start is None and self.end is not None:
+            query = (Q(start__lte=self.end) &
+                     (Q(lower_limit__isnull=True, upper_limit__isnull=True) |
+                      Q(lower_limit__range=(self.lower_limit, self.upper_limit), upper_limit__isnull=True) |
+                      Q(lower_limit__isnull=True, upper_limit__range=(self.lower_limit, self.upper_limit))))
+
+            if self.constant_fee is None:
+                query &= Q(constant_fee__isnull=True)
+
+            query &= ~Q(id=self.id)
+
+            overlapping_instances = overlapping_instances.filter(query)
+
+        elif self.start is not None:
+            query = Q()
+            if self.upper_limit is not None and self.lower_limit is not None:
+                query &= (
+                    (Q(lower_limit__lte=self.upper_limit) & Q(upper_limit__gte=self.lower_limit)) |
+                    (Q(lower_limit__gte=self.lower_limit) & Q(upper_limit__lte=self.upper_limit)) |
+                    (Q(lower_limit__lte=self.upper_limit) & Q(upper_limit__isnull=True)) |
+                    (Q(lower_limit__isnull=True) & Q(upper_limit__gte=self.lower_limit))
+                )
+            if self.upper_limit is None:
+                query &= Q(upper_limit__gte=self.lower_limit)
+            if self.lower_limit is None:
+                query &= Q(lower_limit__lte=self.upper_limit)
+
+            query &= ~Q(id=self.id)
+
+            overlapping_instances = overlapping_instances.filter(query)
+
+        overlapping_instances = overlapping_instances.exclude(end__isnull=False)
+
+        if overlapping_instances.exists():
+            raise ValidationError(
+                f"There are already other {model_class._meta.verbose_name_plural} defined. "
+                f"You HAVE to specify non-overlapping limits for the new {model_class._meta.verbose_name}."
+            )
+
+    def clean(self):
+
+        super().clean()
+
+        self.validate_lower_limit_and_upper_limit()
+
+        self.validate_no_overlap()
+
+    def __str__(self):
+        return f"{self.lower_limit} - {self.upper_limit} - {self.constant_fee}"
