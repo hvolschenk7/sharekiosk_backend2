@@ -3,6 +3,7 @@ from allauth.account.views import _ajax_response, AjaxCapableProcessFormViewMixi
 from allauth.utils import get_form_class
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Q
 from django.urls import reverse
 from django.views.generic import DetailView, RedirectView, UpdateView, FormView
 from django_tables2 import SingleTableView, tables, columns, A
@@ -16,7 +17,7 @@ from allauth.account.models import EmailAddress
 
 from sharekiosk_backend.users.utils import sync_user_email_address_primary
 
-from ..filter import get_filtered_data
+from ..filter import get_filtered_data, filtered_clients
 
 User = get_user_model()
 
@@ -56,17 +57,32 @@ class UserListView(UserView, SearchableListMixin, SingleTableView):
 
     table_class = UserTable
 
-
     def get_queryset(self):
-        data = get_filtered_data(self.request.user, User, None, None,"clients")
-        return data
+        qs = User.objects.all().order_by("-modified")
+        query = self.get_search_query()
+        if self.request.user.accessgroup_set.exists():
+            qs = get_filtered_data(self.request.user, User, None, None, "clients")
+            qs = qs.order_by("-modified")
+        if query:
+            queries = [
+                Q(username__icontains=query) | Q(email__icontains=query) | Q(first_name__icontains=query) |
+                Q(last_name__icontains=query)
+            ]
+            query_ = queries.pop()
+
+            for item in queries:
+                query_ |= item
+
+            qs = qs.filter(
+                query_
+            )
+        return qs
 
 
 user_list_view = UserListView.as_view()
 
 
 class UserUpdateView(UserView, UpdateView):
-
     permission_required = "users.change_user"
     fields = [
         "first_name",
@@ -83,7 +99,6 @@ user_update_view = UserUpdateView.as_view()
 
 
 class UserRedirectView(LoginRequiredMixin, RedirectView):
-
     permanent = False
 
     def get_redirect_url(self):
@@ -227,8 +242,8 @@ class UserEmailView(UserView, DetailView, AjaxCapableProcessFormViewMixin, FormV
             if (
                 not email_address.verified
                 and EmailAddress.objects.filter(
-                    user=self.get_object(), verified=True
-                ).exists()
+                user=self.get_object(), verified=True
+            ).exists()
             ):
                 get_adapter(request).add_message(
                     request,
