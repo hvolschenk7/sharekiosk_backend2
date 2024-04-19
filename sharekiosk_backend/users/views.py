@@ -58,24 +58,16 @@ class UserListView(UserView, SearchableListMixin, SingleTableView):
     table_class = UserTable
 
     def get_queryset(self):
-        qs = User.objects.all().order_by("-modified")
+        qs = get_filtered_data(self.request.user, User, None, None, "clients")
         query = self.get_search_query()
-        if self.request.user.accessgroup_set.exists():
-            qs = get_filtered_data(self.request.user, User, None, None, "clients")
-            qs = qs.order_by("-modified")
         if query:
-            queries = [
-                Q(username__icontains=query) | Q(email__icontains=query) | Q(first_name__icontains=query) |
-                Q(last_name__icontains=query)
-            ]
-            query_ = queries.pop()
-
-            for item in queries:
-                query_ |= item
-
             qs = qs.filter(
-                query_
+                Q(username__icontains=query) |
+                Q(email__icontains=query) |
+                Q(first_name__icontains=query) |
+                Q(last_name__icontains=query)
             )
+        qs = qs.order_by("-created")
         return qs
 
 
