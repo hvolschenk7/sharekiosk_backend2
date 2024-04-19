@@ -17,7 +17,7 @@ from allauth.account.models import EmailAddress
 
 from sharekiosk_backend.users.utils import sync_user_email_address_primary
 
-from ..filter import get_filtered_data, filtered_clients
+from ..filter import get_filtered_data
 
 User = get_user_model()
 
