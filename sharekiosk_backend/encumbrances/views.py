@@ -249,8 +249,10 @@ class EncumbranceListView(
                     if client_id_value:
                         qs = Encumbrance.objects.all().filter(account=client_id_value[0])
         if self.request.user.accessgroup_set.exists():
-            encumbrances = get_filtered_data(self.request.user, Encumbrance, None, "account")
-            qs = qs.intersection(encumbrances)
+            filtered = filtered_clients(self.request.user)
+            qs = qs.filter(account__in=filtered)
+
+        qs = qs.order_by("-modified")
         return qs
 
 
