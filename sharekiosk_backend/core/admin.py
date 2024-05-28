@@ -1,11 +1,210 @@
-from django.contrib import admin
+import os
+
+from django.contrib import admin, messages
+from django.conf import settings as django_settings
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path, reverse
+from django.utils.html import format_html
+
 from . import models
+from .tasks import check_service_state, execute_script
 
 
 @admin.register(models.ConnectionStatus)
 class ConnectionStatusAdmin(admin.ModelAdmin):
-
     search_fields = ["host", "port", "alias"]
     list_filter = ["status"]
     list_display = ["__str__", "modified"]
     readonly_fields = ["host", "port", "status", "exception", "traceback"]
+
+
+@admin.register(models.ServiceStatusLog)
+class ServiceStatusLogAdmin(admin.ModelAdmin):
+    actions = None
+    search_fields = ["service__alias", "message"]
+    list_filter = ["service__status"]
+    list_display = ["service", "modified"]
+    readonly_fields = ["service", "status", "message", "exception"]
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(models.ServicesStatus)
+class ServicesStatusAdmin(admin.ModelAdmin):
+    search_fields = ["name", "alias"]
+    list_filter = ["status"]
+    list_display = ["alias", "modified", "start", "stop", "check_service_status"]
+
+    def get_urls(self):
+        """
+        Modify the urls to add the custom urls for the custom admin site.
+        Returns
+        -------
+        Added custom urls to the project.
+        """
+        urls = super().get_urls()
+        custom_urls = [
+            path('<int:pk>/start/', self.admin_site.admin_view(self.start_process_view),
+                 name='core_servicestatus_start'),
+            path('<int:pk>/stop/', self.admin_site.admin_view(self.stop_process_view),
+                 name='core_servicestatus_stop'),
+            path('<int:pk>/check/', self.admin_site.admin_view(self.check_process_status_view),
+                 name='core_servicestatus_check')
+        ]
+        return custom_urls + urls
+
+    def start(self, obj):
+        """
+        Add the custom start button / link to the admin site.
+        Parameters
+        ----------
+        obj
+
+        Returns
+        -------
+        Added custom start button / link to the admin site.
+        """
+        return format_html('<a class="btn btn-success" href="{}">Start</a>',
+                           reverse('admin:core_servicestatus_start', args=[obj.pk]))
+
+    start.short_description = "Start"
+    start.allow_tags = True
+
+    def stop(self, obj):
+        """
+        Add the custom stop button / link to the admin site.
+        Parameters
+        ----------
+        obj
+
+        Returns
+        -------
+        Add the custom stop button / link to the admin site.
+        """
+        return format_html('<a class="btn btn-success" href="{}">Stop</a>',
+                           reverse('admin:core_servicestatus_stop', args=[obj.pk]))
+
+    stop.short_description = "Stop"
+    stop.allow_tags = True
+
+    def check_service_status(self, obj):
+        """
+        Add the custom check service status button / link to the admin site
+        Parameters
+        ----------
+        obj
+
+        Returns
+        -------
+        The custom check service status button / link to the admin site
+        """
+        return format_html('<a class="btn btn-success" href="{}">Check Service Status</a>',
+                           reverse('admin:core_servicestatus_check', args=[obj.pk]))
+
+    check_service_status.short_description = "Check Service Status"
+    check_service_status.allow_tags = True
+
+    def start_process_view(self, request, pk):
+        """
+        This is a custom view to start a service on django admin. It requires the service to be started.
+        Parameters
+        ----------
+        request
+        pk
+
+        Returns
+        -------
+        It returns the user to the same view and invokes the process to start.
+        """
+        user = request.user or None
+        obj = get_object_or_404(models.ServicesStatus, pk=pk)
+        current_service_state = check_service_state(obj.name)
+
+        if not current_service_state:
+            messages.error(request, "Error in retrieving service status")
+            return redirect(request.META.get('HTTP_REFERER', '..'))
+
+        if current_service_state in [models.ServicesStatus.STATUS_CHOICES.running,
+                                     models.ServicesStatus.STATUS_CHOICES.starting]:
+            messages.error(request, "Service is already running / starting")
+            return redirect(request.META.get('HTTP_REFERER', '..'))
+
+        try:
+            service_status_log = models.ServiceStatusLog.objects.create(
+                service=obj, created_by=user, modified_by=user)
+        except Exception as e:
+            raise e
+
+        bash_file_name = f'start_{obj.name}.sh'
+        file_process_sh = os.path.join(django_settings.ROOT_DIR, 'utility', bash_file_name)
+
+        self.message_user(request, f"{obj.alias} service is now starting. "
+                                   f"Please wait for service to start and confirm service is ready after a minimum "
+                                   f"of 5 minutes.")
+
+        execute_script.send_with_options(
+            args=(obj.id,), kwargs={'service_request_type': 'start',
+                                    'file_process_sh': file_process_sh,
+                                    'service_status_log': service_status_log.id})
+
+        return redirect(request.META.get('HTTP_REFERER', '..'))
+
+    def stop_process_view(self, request, pk):
+        """
+        This is a custom view to stop the service on Django Admin.
+        Parameters
+        ----------
+        request
+        pk
+
+        Returns
+        -------
+        The view returns the user to the same page while invoking the stop process via a subprocess.
+        """
+        user = request.user or None
+        obj = get_object_or_404(models.ServicesStatus, pk=pk)
+        try:
+            service_status_log = models.ServiceStatusLog.objects.create(
+                service=obj, created_by=user, modified_by=user)
+        except Exception as e:
+            raise e
+
+        bash_file_name = f'stop_{obj.name}.sh'
+        file_process_sh = os.path.join(django_settings.ROOT_DIR, 'utility', bash_file_name)
+
+        execute_script.send_with_options(
+            args=(obj.id,), kwargs={'service_request_type': 'stop',
+                                    'file_process_sh': file_process_sh,
+                                    'service_status_log': service_status_log.id})
+
+        self.message_user(request, f"{obj.alias} service is now stopping. "
+                                   f"Please wait for service to stop and confirm service has stopped.")
+
+        return redirect(request.META.get('HTTP_REFERER', '..'))
+
+    def check_process_status_view(self, request, pk):
+        """
+        This is a custom view to check the status of an existing service.
+        Parameters
+        ----------
+        request
+        pk
+
+        Returns
+        -------
+        The status of the existing service.
+        """
+        obj = get_object_or_404(models.ServicesStatus, pk=pk)
+        current_service_state = check_service_state(obj.name)
+        if current_service_state:
+            self.message_user(request, f"Service status is: {current_service_state}")
+        else:
+            messages.error(request, "Error in retrieving service status.")
+        return redirect(request.META.get('HTTP_REFERER', '..'))

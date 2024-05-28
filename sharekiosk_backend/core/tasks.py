@@ -1,4 +1,10 @@
+import logging
 import dramatiq
+import subprocess
+
+from .models import ServicesStatus, ServiceStatusLog
+
+logger = logging.getLogger(__name__)
 
 
 @dramatiq.actor
@@ -7,3 +13,110 @@ def delete_old_job_executions(max_age=604_800):
     from django_apscheduler.models import DjangoJobExecution
 
     DjangoJobExecution.objects.delete_old_job_executions(max_age)
+
+
+def check_service_state(service_name):
+    """This task checks for the service name status.
+    :param service_name: service name to check
+    :return: service name status
+    """
+    try:
+        # Check the status of the service via subprocess command
+        result = subprocess.run(['supervisorctl', 'status', service_name], capture_output=True, text=True)
+        output = result.stdout.strip().split('\n')
+        if len(output) > 0:
+            status_section = output[0].split()
+            if len(status_section) >= 2:
+                return status_section[1]
+    except Exception as e:
+        logger.info(f"Error occurred while getting service state: {e}")
+        return None
+
+
+def log_new_status(service_status, status):
+    """
+    Logs an error for a new service status and raises an exception.
+    """
+    logger.error(f"New service status {status} for {service_status.name}")
+    raise Exception(f"New service status {status} for {service_status.name}")
+
+
+def map_service_status(status):
+    """
+    Maps service statuses to their corresponding status choices stored in the Service Status model.
+    Parameters
+    ----------
+    status
+
+    Returns
+    -------
+    Mapped service status in the Service Status model.
+    """
+    service_status_map = {
+        'RUNNING': ServicesStatus.STATUS_CHOICES.running,
+        'STOPPED': ServicesStatus.STATUS_CHOICES.stopped,
+        'FATAL': ServicesStatus.STATUS_CHOICES.fatal,
+        'UNKNOWN': ServicesStatus.STATUS_CHOICES.unknown,
+        'STARTING': ServicesStatus.STATUS_CHOICES.starting,
+        'STOPPING': ServicesStatus.STATUS_CHOICES.stopping,
+        'BACKOFF': ServicesStatus.STATUS_CHOICES.backoff,
+        'EXITED': ServicesStatus.STATUS_CHOICES.exited,
+        'UNINIT': ServicesStatus.STATUS_CHOICES.uninit,
+        'None': ServicesStatus.STATUS_CHOICES.unknown
+    }
+    return service_status_map[status]
+
+
+def update_service_status(service_status):
+    """
+    Updates the status of a single service in the database.
+    """
+    status = check_service_state(service_status.name)
+    if status and status.lower() in ServicesStatus.STATUS_CHOICES:
+        service_status.status = map_service_status(status)
+        service_status.save(update_fields=["status", "modified"])
+    else:
+        log_new_status(service_status, status)
+
+
+@dramatiq.actor(max_retries=0)
+def get_services_status():
+    """
+    This task gets the services status and updates the database with the services status.
+    """
+    services_statuses = ServicesStatus.objects.all()
+    for service_status in services_statuses:
+        update_service_status(service_status)
+
+
+@dramatiq.actor(max_retries=0)
+def execute_script(service, service_request_type=None, file_process_sh=None, service_status_log=None):
+    """
+    Executes the invoked script. This function takes the service and the associated bash script and executes the
+    bash script. It then updates the status log of the service to the returned status.
+    Parameters
+    ----------
+    service
+    service_request_type
+    file_process_sh
+    service_status_log
+
+    Returns
+    -------
+    None
+    """
+    service = ServicesStatus.objects.get(id=service)
+    service_status_log = ServiceStatusLog.objects.get(id=service_status_log)
+    try:
+        result = subprocess.run(['bash', file_process_sh], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if result.returncode == 0:
+            service_status_log.status = map_service_status(check_service_state(service.name))
+            service_status_log.message = f"{service.name} service {service_request_type} successfully run."
+        else:
+            service_status_log.status = check_service_state(service.name)
+            service_status_log.message = f"Error {service_request_type}ing {service.name}"
+    except Exception as e:
+        service_status_log.status = check_service_state(service.name)
+        service_status_log.message = f"Error {service_request_type}ing {service.name}"
+        service_status_log.exception = str(e)
+    service_status_log.save()
