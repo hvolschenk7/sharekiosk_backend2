@@ -21,10 +21,10 @@ class ConnectionStatusAdmin(admin.ModelAdmin):
 @admin.register(models.ServiceStatusLog)
 class ServiceStatusLogAdmin(admin.ModelAdmin):
     actions = None
-    search_fields = ["service__alias", "message"]
-    list_filter = ["service__status"]
-    list_display = ["service", "modified"]
-    readonly_fields = ["service", "status", "message", "exception"]
+    search_fields = ["service__name", "message"]
+    list_filter = ["service__name", "status_changed_to"]
+    list_display = ["service", "status_changed_to", "created_by", "modified"]
+    readonly_fields = ["service", "status_changed_to", "message", "exception"]
 
     def has_add_permission(self, request, obj=None):
         return False
@@ -38,9 +38,10 @@ class ServiceStatusLogAdmin(admin.ModelAdmin):
 
 @admin.register(models.ServicesStatus)
 class ServicesStatusAdmin(admin.ModelAdmin):
-    search_fields = ["name", "alias"]
+    search_fields = ["server_service_name", "name"]
     list_filter = ["status"]
-    list_display = ["alias", "modified", "start", "stop", "check_service_status"]
+    list_display = ["server_service_name", "name", "status", "status_info", "start", "stop",
+                    "check_service_status", "modified"]
 
     def get_urls(self):
         """
@@ -59,6 +60,17 @@ class ServicesStatusAdmin(admin.ModelAdmin):
                  name='core_servicestatus_check')
         ]
         return custom_urls + urls
+
+    def status_info(self, obj):
+        return format_html(
+            '<span class="tooltip">'
+            '<span class="tooltiptext"> The status was last updated at {modified}. Click on '
+            'check service status to see latest service status.'
+            ' </span></span>', modified=obj.modified.strftime('%Y-%m-%d %H:%M:%S')
+        )
+
+    status_info.short_description = "Status Info"
+    status_info.allow_tags = True
 
     def start(self, obj):
         """
@@ -125,7 +137,7 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         """
         user = request.user or None
         obj = get_object_or_404(models.ServicesStatus, pk=pk)
-        current_service_state = check_service_state(obj.name)
+        current_service_state = check_service_state(obj.server_service_name)
 
         if not current_service_state:
             messages.error(request, "Error in retrieving service status")
@@ -142,10 +154,10 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         except Exception as e:
             raise e
 
-        bash_file_name = f'start_{obj.name}.sh'
+        bash_file_name = f'start_{obj.server_service_name}.sh'
         file_process_sh = os.path.join(django_settings.ROOT_DIR, 'utility', bash_file_name)
 
-        self.message_user(request, f"{obj.alias} service is now starting. "
+        self.message_user(request, f"{obj.name} service is now starting. "
                                    f"Please wait for service to start and confirm service is ready after a minimum "
                                    f"of 5 minutes.")
 
@@ -176,7 +188,7 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         except Exception as e:
             raise e
 
-        bash_file_name = f'stop_{obj.name}.sh'
+        bash_file_name = f'stop_{obj.server_service_name}.sh'
         file_process_sh = os.path.join(django_settings.ROOT_DIR, 'utility', bash_file_name)
 
         execute_script.send_with_options(
@@ -184,10 +196,31 @@ class ServicesStatusAdmin(admin.ModelAdmin):
                                     'file_process_sh': file_process_sh,
                                     'service_status_log': service_status_log.id})
 
-        self.message_user(request, f"{obj.alias} service is now stopping. "
+        self.message_user(request, f"{obj.name} service is now stopping. "
                                    f"Please wait for service to stop and confirm service has stopped.")
 
         return redirect(request.META.get('HTTP_REFERER', '..'))
+
+    def format_message_status(self, request, status):
+        """
+        This is a custom function to format the status message either to green, grey or red depending on the
+        status of the service.
+        Parameters
+        ----------
+        request
+        status
+
+        Returns
+        -------
+        None
+        """
+
+        if status == 'RUNNING':
+            self.message_user(request, f"Service status is:{status}")
+        elif status == 'STARTING':
+            self.message_user(request, f"Service status is:{status}", level=messages.INFO)
+        else:
+            self.message_user(request, f"Service status is:{status}", level=messages.ERROR)
 
     def check_process_status_view(self, request, pk):
         """
@@ -202,9 +235,9 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         The status of the existing service.
         """
         obj = get_object_or_404(models.ServicesStatus, pk=pk)
-        current_service_state = check_service_state(obj.name)
+        current_service_state = check_service_state(obj.server_service_name)
         if current_service_state:
-            self.message_user(request, f"Service status is: {current_service_state}")
+            self.format_message_status(request, current_service_state)
         else:
             messages.error(request, "Error in retrieving service status.")
         return redirect(request.META.get('HTTP_REFERER', '..'))

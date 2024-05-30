@@ -71,7 +71,7 @@ def update_service_status(service_status):
     """
     Updates the status of a single service in the database.
     """
-    status = check_service_state(service_status.name)
+    status = check_service_state(service_status.server_service_name)
     if status and status.lower() in ServicesStatus.STATUS_CHOICES:
         service_status.status = map_service_status(status)
         service_status.save(update_fields=["status", "modified"])
@@ -110,13 +110,14 @@ def execute_script(service, service_request_type=None, file_process_sh=None, ser
     try:
         result = subprocess.run(['bash', file_process_sh], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if result.returncode == 0:
-            service_status_log.status = map_service_status(check_service_state(service.name))
+            service_status_log.status_changed_to = map_service_status(check_service_state(service.server_service_name))
             service_status_log.message = f"{service.name} service {service_request_type} successfully run."
         else:
-            service_status_log.status = check_service_state(service.name)
+            service_status_log.status_changed_to = map_service_status(check_service_state(service.server_service_name))
             service_status_log.message = f"Error {service_request_type}ing {service.name}"
+            service_status_log.exception = str(result.stderr)
     except Exception as e:
-        service_status_log.status = check_service_state(service.name)
+        service_status_log.status_changed_to = check_service_state(service.server_service_name)
         service_status_log.message = f"Error {service_request_type}ing {service.name}"
         service_status_log.exception = str(e)
     service_status_log.save()

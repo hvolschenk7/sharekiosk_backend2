@@ -271,10 +271,10 @@ class ServicesStatus(TimeStampedModel):
         ("stopping", _("STOPPING")), ("exited", _("EXITED")), ("uninit", _("UNINIT"))
     )
 
-    name = models.CharField(
-        _("name"),
+    server_service_name = models.CharField(
+        _("server_service_name"),
         max_length=255,
-        help_text=_("Required. The name of the service.")
+        help_text=_("Required. The name of the service as in the server.")
     )
     status = models.CharField(
         _("status"),
@@ -283,8 +283,8 @@ class ServicesStatus(TimeStampedModel):
         default=STATUS_CHOICES.unknown,
         help_text=_("Required. Service status."),
     )
-    alias = models.CharField(
-        _("alias"),
+    name = models.CharField(
+        _("name"),
         max_length=15,
         help_text=_("Human-friendly name for this service."),
     )
@@ -297,7 +297,7 @@ class ServicesStatus(TimeStampedModel):
         db_table = "service_status"
 
     def __str__(self):
-        return self.alias
+        return self.name
 
 
 class ServiceStatusLog(AuditedModel):
@@ -306,11 +306,11 @@ class ServiceStatusLog(AuditedModel):
         on_delete=models.DO_NOTHING,
         help_text=_("Required. The specific service that this log entry belongs to."),
     )
-    status = models.CharField(
+    status_changed_to = models.CharField(
         max_length=15,
         null=True,
         blank=True,
-        help_text=_("The status of this service after the start. ")
+        help_text=_("The status of this service after the execution / invocation of the service.")
     )
     message = models.TextField(
         _("message"),
@@ -333,4 +333,4 @@ class ServiceStatusLog(AuditedModel):
         db_table = "service_status_log"
 
     def __str__(self):
-        return str(self.service.name) + ": " + str(self.status)
+        return str(self.service.name) + ": " + str(self.status_changed_to)
