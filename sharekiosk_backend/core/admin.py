@@ -1,4 +1,5 @@
 import os
+import pytz
 
 from django.contrib import admin, messages
 from django.conf import settings as django_settings
@@ -62,11 +63,12 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         return custom_urls + urls
 
     def status_info(self, obj):
+        timezone = pytz.timezone('Africa/Johannesburg')
         return format_html(
             '<span class="tooltip">'
             '<span class="tooltiptext"> The status was last updated at {modified}. Click on '
             'check service status to see latest service status.'
-            ' </span></span>', modified=obj.modified.strftime('%Y-%m-%d %H:%M:%S')
+            ' </span></span>', modified=obj.modified.astimezone(timezone)
         )
 
     status_info.short_description = "Status Info"
