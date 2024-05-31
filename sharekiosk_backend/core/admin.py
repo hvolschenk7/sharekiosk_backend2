@@ -68,7 +68,7 @@ class ServicesStatusAdmin(admin.ModelAdmin):
             '<span class="tooltip">'
             '<span class="tooltiptext"> The status was last updated at {modified}. Click on '
             'check service status to see latest service status.'
-            ' </span></span>', modified=obj.modified.astimezone(timezone)
+            ' </span></span>', modified=obj.modified.astimezone(timezone).strftime('%Y-%m-%d %H:%M:%S')
         )
 
     status_info.short_description = "Status Info"
