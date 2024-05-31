@@ -201,12 +201,13 @@ class ServicesStatusAdmin(admin.ModelAdmin):
 
         return redirect(request.META.get('HTTP_REFERER', '..'))
 
-    def format_message_status(self, request, status):
+    def format_message_status(self, request, obj, status):
         """
         This is a custom function to format the status message either to green, grey or red depending on the
         status of the service.
         Parameters
         ----------
+        obj
         request
         status
 
@@ -216,11 +217,11 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         """
 
         if status == 'RUNNING':
-            self.message_user(request, f"Service status is:{status}")
+            self.message_user(request, f"{obj.name} service status is:{status}")
         elif status == 'STARTING':
-            self.message_user(request, f"Service status is:{status}", level=messages.INFO)
+            self.message_user(request, f"{obj.name} service status is:{status}", level=messages.INFO)
         else:
-            self.message_user(request, f"Service status is:{status}", level=messages.ERROR)
+            self.message_user(request, f"{obj.name} service status is:{status}", level=messages.ERROR)
 
     def check_process_status_view(self, request, pk):
         """
@@ -237,7 +238,7 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         obj = get_object_or_404(models.ServicesStatus, pk=pk)
         current_service_state = check_service_state(obj.server_service_name)
         if current_service_state:
-            self.format_message_status(request, current_service_state)
+            self.format_message_status(request, obj, current_service_state)
         else:
-            messages.error(request, "Error in retrieving service status.")
+            messages.error(request, f"Error in retrieving {obj.name} service status.")
         return redirect(request.META.get('HTTP_REFERER', '..'))
