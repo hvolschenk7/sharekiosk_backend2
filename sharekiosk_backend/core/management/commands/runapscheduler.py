@@ -39,6 +39,10 @@ def send_email_on_outstanding_documentation_job():
     client_tasks.send_outstanding_documentation_notification.send()
 
 
+def check_services_statuses_job():
+    core_tasks.get_services_status.send()
+
+
 def weekly_jobs():
     """
     Maintenance jobs to be run weekly.
@@ -133,6 +137,17 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'send_outstanding_documentation_job'.")
+
+        scheduler.add_job(
+            check_services_statuses_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="8-18", minute="*"
+            ),  # Every minute on weekdays between 8am and 5:59 pm
+            id="check_services_statuses_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'check_services_statuses_job'.")
 
         try:
             logger.info("Starting scheduler...")
