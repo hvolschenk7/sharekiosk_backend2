@@ -1,0 +1,4 @@
+{% load i18n %}
+{% autoescape off %}
+{% blocktrans with service_name=service.name %}{{ service_name }} Status Change{% endblocktrans %}
+{% endautoescape %}
