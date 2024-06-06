@@ -2,6 +2,8 @@ import logging
 import dramatiq
 import subprocess
 
+from allauth.account.adapter import get_adapter
+
 from .models import ServicesStatus, ServiceStatusLog
 
 logger = logging.getLogger(__name__)
@@ -13,6 +15,40 @@ def delete_old_job_executions(max_age=604_800):
     from django_apscheduler.models import DjangoJobExecution
 
     DjangoJobExecution.objects.delete_old_job_executions(max_age)
+
+
+@dramatiq.actor(max_retries=0)
+def _send_service_status_change_notification_email(service):
+    """
+    This is a function to send an email notification if a service is in a fatal state.
+    Parameters
+    ----------
+    service
+
+    Returns
+    -------
+    None
+    """
+    from django.contrib.auth import get_user_model
+    from django.db import connection
+    from sharekiosk_backend.brokers.models import Broker
+
+    superusers = get_user_model().objects.filter(is_active=True, is_superuser=True)
+    # Email notifying superusers that the service has entered a different state mostly fatal state
+
+    email_template = "core/email/service_status_change_notification"
+
+    ctx = {"service": service}
+
+    broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
+    connection.tenant = broker
+
+    for superuser in superusers:
+        user_name = superuser.username
+        ctx["broker"] = connection.tenant
+        ctx["user_name"] = user_name
+
+        get_adapter().send_mail(email_template, superuser.email, ctx)
 
 
 def check_service_state(service_name):
@@ -72,9 +108,14 @@ def update_service_status(service_status):
     Updates the status of a single service in the database.
     """
     status = check_service_state(service_status.server_service_name)
+    before_update_status = service_status.status
     if status and status.lower() in ServicesStatus.STATUS_CHOICES:
         service_status.status = map_service_status(status)
         service_status.save(update_fields=["status", "modified"])
+        # Send email only when service status is in fatal status and only if status has changed to avoid email resends
+        if service_status.status == ServicesStatus.STATUS_CHOICES.fatal \
+            and before_update_status != ServicesStatus.STATUS_CHOICES.fatal:
+            _send_service_status_change_notification_email(service_status)
     else:
         log_new_status(service_status, status)
 
