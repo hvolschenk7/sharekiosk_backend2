@@ -148,17 +148,18 @@ def execute_script(service, service_request_type=None, file_process_sh=None, ser
     """
     service = ServicesStatus.objects.get(id=service)
     service_status_log = ServiceStatusLog.objects.get(id=service_status_log)
+    service_status_log.previous_status = map_service_status(check_service_state(service.server_service_name))
     try:
         result = subprocess.run(['bash', file_process_sh], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if result.returncode == 0:
-            service_status_log.status_changed_to = map_service_status(check_service_state(service.server_service_name))
+            service_status_log.new_status = map_service_status(check_service_state(service.server_service_name))
             service_status_log.message = f"{service.name} service {service_request_type} successfully run."
         else:
-            service_status_log.status_changed_to = map_service_status(check_service_state(service.server_service_name))
+            service_status_log.new_status = map_service_status(check_service_state(service.server_service_name))
             service_status_log.message = f"Error {service_request_type}ing {service.name}"
             service_status_log.exception = str(result.stderr)
     except Exception as e:
-        service_status_log.status_changed_to = check_service_state(service.server_service_name)
+        service_status_log.new_status = check_service_state(service.server_service_name)
         service_status_log.message = f"Error {service_request_type}ing {service.name}"
         service_status_log.exception = str(e)
     service_status_log.save()
