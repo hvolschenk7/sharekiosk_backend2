@@ -1,6 +1,7 @@
 import os
 import pytz
 
+from django.contrib.auth import get_user_model
 from django.contrib import admin, messages
 from django.conf import settings as django_settings
 from django.shortcuts import get_object_or_404, redirect
@@ -19,13 +20,26 @@ class ConnectionStatusAdmin(admin.ModelAdmin):
     readonly_fields = ["host", "port", "status", "exception", "traceback"]
 
 
+class ModifiedByFilter(admin.SimpleListFilter):
+    title = 'Modified By'
+    parameter_name = 'modified_by'
+
+    def lookups(self, request, model_admin):
+        return [(user.id, user.username) for user in get_user_model().objects.filter(is_superuser=True)]
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(modified_by=self.value())
+        return queryset
+
+
 @admin.register(models.ServiceStatusLog)
 class ServiceStatusLogAdmin(admin.ModelAdmin):
     actions = None
     search_fields = ["service__name", "message"]
-    list_filter = ["service__name", "status_changed_to"]
-    list_display = ["service", "status_changed_to", "created_by", "modified"]
-    readonly_fields = ["service", "status_changed_to", "message", "exception"]
+    list_filter = ["service__name", "previous_status", ModifiedByFilter]
+    list_display = ["service", "previous_status", "new_status", "modified_by", "modified"]
+    readonly_fields = ["service", "previous_status", "new_status", "message", "exception"]
 
     def has_add_permission(self, request, obj=None):
         return False
@@ -43,6 +57,9 @@ class ServicesStatusAdmin(admin.ModelAdmin):
     list_filter = ["status"]
     list_display = ["server_service_name", "name", "status", "status_info", "start", "stop",
                     "check_service_status", "modified"]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
     def get_urls(self):
         """
@@ -152,7 +169,8 @@ class ServicesStatusAdmin(admin.ModelAdmin):
 
         try:
             service_status_log = models.ServiceStatusLog.objects.create(
-                service=obj, created_by=user, modified_by=user)
+                service=obj, modified_by=user)
+            service_status_log.save()
         except Exception as e:
             raise e
 
@@ -186,7 +204,8 @@ class ServicesStatusAdmin(admin.ModelAdmin):
         obj = get_object_or_404(models.ServicesStatus, pk=pk)
         try:
             service_status_log = models.ServiceStatusLog.objects.create(
-                service=obj, created_by=user, modified_by=user)
+                service=obj, modified_by=user)
+            service_status_log.save()
         except Exception as e:
             raise e
 
