@@ -1,0 +1,24 @@
+{% extends "email-template.html" %}
+{% load humanize %}
+
+{% block content %}
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td>
+                    {% load i18n %}{% autoescape off %}
+                    Dear {{ user_name }},</span><br />
+                    <p>
+                        {% blocktrans with service_name=service.name status=service.status modified=service.modified %}
+                            {{ service_name }} service status has just changed to {{ status }} at {{ modified }}.
+                        {% endblocktrans %}
+                    </p>
+                    {% endautoescape %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+{% endblock content %}
+

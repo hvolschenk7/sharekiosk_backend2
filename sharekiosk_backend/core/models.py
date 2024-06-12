@@ -4,6 +4,7 @@ import uuid as uuid_lib
 import socket
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.conf import settings as django_settings
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -262,3 +263,87 @@ class ConnectionStatus(TimeStampedModel):
 
 # Only sane way to customize a field of the superclass.
 ConnectionStatus._meta.get_field("modified").verbose_name = _("Status changed")
+
+
+class ServicesStatus(TimeStampedModel):
+    STATUS_CHOICES = Choices(
+        ("running", _("RUNNING")), ("stopped", _("STOPPED")), ("fatal", _("FATAL")),
+        ("unknown", _("UNKNOWN")), ("starting", _("STARTING")), ("backoff", _("BACKOFF")),
+        ("stopping", _("STOPPING")), ("exited", _("EXITED")), ("uninit", _("UNINIT"))
+    )
+
+    server_service_name = models.CharField(
+        _("server_service_name"),
+        max_length=255,
+        help_text=_("Required. The name of the service as in the server.")
+    )
+    status = models.CharField(
+        _("status"),
+        max_length=15,
+        choices=STATUS_CHOICES,
+        default=STATUS_CHOICES.unknown,
+        help_text=_("Required. Service status."),
+    )
+    name = models.CharField(
+        _("name"),
+        max_length=15,
+        help_text=_("Human-friendly name for this service."),
+    )
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        verbose_name = _("service status")
+        verbose_name_plural = _("service statuses")
+        db_table = "service_status"
+
+    def __str__(self):
+        return self.name
+
+
+class ServiceStatusLog(TimeStampedModel):
+    service = models.ForeignKey(
+        ServicesStatus,
+        null=True,
+        on_delete=models.DO_NOTHING,
+        help_text=_("Required. The specific service that this log entry belongs to."),
+    )
+    previous_status = models.CharField(
+        max_length=15,
+        null=True,
+        blank=True,
+        help_text=_("The status of this service before the execution / invocation of the service.")
+    )
+    modified_by = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL,
+        null=True,
+        related_name="modified_by",
+        on_delete=models.DO_NOTHING,
+        help_text=_("Required. The specific user that invoked any action on the service."),
+    )
+    new_status = models.CharField(
+        max_length=15,
+        null=True,
+        blank=True,
+        help_text=_("The status of this service after the execution / invocation of the service.")
+    )
+    message = models.TextField(
+        _("message"),
+        null=True,
+        blank=True,
+        help_text=_("The message for this attempt to change the status of the service.")
+    )
+    exception = models.TextField(
+        _("exception"),
+        null=True,
+        blank=True,
+        help_text=_("The exception that was raised when the service was checked."),
+    )
+
+    class Meta:
+        verbose_name = _("service status log")
+        verbose_name_plural = _("service statuses log")
+        db_table = "service_status_log"
+
+    def __str__(self):
+        return str(self.service.name) + ": " + str(self.new_status)
