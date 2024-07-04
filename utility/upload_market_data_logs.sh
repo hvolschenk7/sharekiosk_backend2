@@ -1,7 +1,7 @@
 #!/bin/bash
 
 LOG_DIR="/var/log"
-# BUCKET_NAME="your-gcs-bucket-name"
+BUCKET_NAME="$GCP_BUCKET_NAME"
 TIMESTAMP=$(date +"%Y%m%d")
 ARCHIVE_NAME="market_data_logs_$TIMESTAMP.tar.gz"
 TMP_DIR="/tmp"
@@ -28,15 +28,11 @@ for file in $LOG_DIR/$FILE_PATTERN; do
     fi
 done
 
-echo "Files to be archived:"
-for file in "${FILES_TO_ARCHIVE[@]}"; do
-    echo "$file"
-done
 
 if [ ${#FILES_TO_ARCHIVE[@]} -gt 0 ]; then
     tar -czf "$ARCHIVE_PATH" "${FILES_TO_ARCHIVE[@]}"
 
-    # gsutil cp "$ARCHIVE_PATH" gs://$BUCKET_NAME/
+    gsutil cp "$ARCHIVE_PATH" gs://$BUCKET_NAME/
 
     rm "$ARCHIVE_PATH"
 else
