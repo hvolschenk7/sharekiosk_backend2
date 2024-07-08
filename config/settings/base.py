@@ -534,4 +534,4 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
 
 # The GCP bucket name to store the logs file uploaded for market data and order management.
-GCP_BUCKET_NAME = os.getenv("GCP_BUCKET_NAME", "ctse-message-logs")
+GCP_BUCKET_NAME = os.getenv("GCP_BUCKET_NAME", "ctse-message-upload-logs")
