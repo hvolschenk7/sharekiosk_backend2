@@ -6,4 +6,4 @@ class Command(BaseCommand):
     help = 'Export GCP_BUCKET_NAME environment variable'
 
     def handle(self, *args, **kwargs):
-        self.stdout.write(f'export GCP_BUCKET_NAME="{settings.GCP_BUCKET_NAME}"')
+        self.stdout.write(f'export GCP_BUCKET_NAME={settings.GCP_BUCKET_NAME}')
