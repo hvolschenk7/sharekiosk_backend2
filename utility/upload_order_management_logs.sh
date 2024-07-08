@@ -1,5 +1,11 @@
 #!/bin/bash
 
+DJANGO_PROJECT_DIR=$(pwd)
+
+# shellcheck disable=SC2046
+export $(python $DJANGO_PROJECT_DIR/manage.py export_gcp_bucket_name)
+
+
 LOG_DIR="/var/log"
 BUCKET_NAME="$GCP_BUCKET_NAME"
 TIMESTAMP=$(date +"%Y%m%d")

@@ -532,3 +532,6 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
+
+# The GCP bucket name to store the logs file uploaded for market data and order management.
+GCP_BUCKET_NAME = os.getenv("GCP_BUCKET_NAME", "ctse-message-logs")
