@@ -8,9 +8,8 @@ TMP_DIR="/tmp"
 ARCHIVE_PATH="$TMP_DIR/$ARCHIVE_NAME"
 YEAR=$(date +"%Y")
 MONTH=$(date +"%m")
-DAY=$(date +"%d")
 
-GCP_PATH="gs://$BUCKET_NAME/market_data/$YEAR/$MONTH/$DAY/$ARCHIVE_NAME"
+GCP_PATH="gs://$BUCKET_NAME/market_data/$YEAR/$MONTH/$ARCHIVE_NAME"
 
 FILE_PATTERN="market_data.log*"
 
