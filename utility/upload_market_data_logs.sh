@@ -6,6 +6,11 @@ TIMESTAMP=$(date +"%Y%m%d")
 ARCHIVE_NAME="market_data_logs_$TIMESTAMP.tar.gz"
 TMP_DIR="/tmp"
 ARCHIVE_PATH="$TMP_DIR/$ARCHIVE_NAME"
+YEAR=$(date +"%Y")
+MONTH=$(date +"%m")
+DAY=$(date +"%d")
+
+GCP_PATH="gs://$BUCKET_NAME/market_data/$YEAR/$MONTH/$DAY/$ARCHIVE_NAME"
 
 FILE_PATTERN="market_data.log*"
 
@@ -32,7 +37,7 @@ done
 if [ ${#FILES_TO_ARCHIVE[@]} -gt 0 ]; then
     tar -czf "$ARCHIVE_PATH" "${FILES_TO_ARCHIVE[@]}"
 
-    gsutil cp "$ARCHIVE_PATH" gs://$BUCKET_NAME/
+    gsutil cp "$ARCHIVE_PATH" "$GCP_PATH"
 
     rm "$ARCHIVE_PATH"
 else
