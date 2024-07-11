@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export $(grep -v '^#' .env | xargs)
+
 LOG_DIR="/var/log"
 BUCKET_NAME="$GCP_BUCKET_NAME"
 TIMESTAMP=$(date +"%Y%m%d")
