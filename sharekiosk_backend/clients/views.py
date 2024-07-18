@@ -1107,7 +1107,7 @@ document_update_view = DocumentUpdateView.as_view()
 
 
 class ExchangeApprovalsTable(tables.Table):
-    selection = columns.CheckBoxColumn(accessor="uuid", orderable=False,
+    selection = columns.CheckBoxColumn(accessor="pk", orderable=False,
                                        attrs={'th__input': {'onclick': 'toggle(this)'}})
 
     class Meta:
@@ -1162,7 +1162,7 @@ class ExchangeApprovalsListView(LoginRequiredMixin, PermissionRequiredMixin, Sea
     permission_required = "clients.change_client"
     template_name = "clients/exchange_approvals_list.html"
     ordering = "-modified"
-    http_method_names = ["get", "post"]
+    http_method_names = ["get"]
 
     search_fields = [
         "user__username",
@@ -1201,26 +1201,8 @@ class ExchangeApprovalsListView(LoginRequiredMixin, PermissionRequiredMixin, Sea
             filtered = filtered_clients(self.request.user)
             qs = qs.intersection(filtered)
 
-        qs = qs.filter(exchange_approved=False,
-                       sumsub_status=Client.SUMSUB_STATUS_CHOICES.verified,
-                       juristic_person_individual__isnull=False)  # Only allow individuals
+        qs = qs.filter(exchange_approved=False, sumsub_status=Client.SUMSUB_STATUS_CHOICES.verified)
         return qs
-
-    def post(self, request, *args, **kwargs):
-        client_uuids = request.POST.getlist("selection")
-        if client_uuids:
-            try:
-                for uuid in client_uuids:
-                    client = get_object_or_404(Client, uuid=uuid)
-                    client.exchange_approved = True
-                    client.save()
-                messages.success(request, _(f"{len(client_uuids)} clients exchange approved updated successfully."))
-            except Exception as e:
-                messages.error(request, _(f"Could not update the exchange approved with error {e}."))
-
-        return HttpResponseRedirect(
-            reverse("clients:exchange_approvals")
-        )
 
 
 exchange_approvals_list_view = ExchangeApprovalsListView.as_view()
