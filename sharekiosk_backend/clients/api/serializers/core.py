@@ -930,6 +930,8 @@ class ClientSerializerV2(
             "referred_by",
             "date_referred",
             "mandate_signature_mode",
+            "sumsub_status",
+            "exchange_approved"
         )
 
         extra_kwargs = {
