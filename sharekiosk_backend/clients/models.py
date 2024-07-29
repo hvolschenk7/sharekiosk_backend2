@@ -1142,6 +1142,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         ("Manual", _("Manual"))
     )
 
+    SUMSUB_STATUS_CHOICES = Choices(
+        ("under_review", _("Under Review")),
+        ("verified", _("Verified")),
+        ("rejected", _("Rejected"))
+    )
+
     DEFAULT_DWT_PERCENTAGE = 20
 
     user = models.ForeignKey(
@@ -1301,6 +1307,29 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         null=True,
         blank=True,
         help_text=_("The mode of signature of the client mandate (Digital / Manual) ")
+    )
+
+    sumsub_status = models.CharField(
+        _("sumsub status"),
+        choices=SUMSUB_STATUS_CHOICES,
+        default=SUMSUB_STATUS_CHOICES.under_review,
+        max_length=30,
+        help_text=_("The Sumsub status of the client.")
+    )
+
+    sumsub_verified_date = models.DateTimeField(
+        _("The date this client was Sumsub verified on our platform"),
+        null=True,
+        blank=True,
+        help_text=_("The date this client was Sumsub verified on our platform")
+    )
+
+    exchange_approved = models.BooleanField(
+        _("exchange approved"),
+        default=False,
+        help_text=_(
+            "This indicates whether this client is exchange approved."
+        )
     )
 
     registry_sync_time = models.DateTimeField(editable=False, null=True)
@@ -1972,7 +2001,7 @@ def get_fica_document_path(instance, filename):
 
 class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
     STATUS_CHOICES = Choices(
-        ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
+        ("N", _("New")), ("U", _("Under Review")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
     )
 
     type = models.ForeignKey(
