@@ -185,7 +185,7 @@ def get_applicant_document_information(applicant_id):
     return response
 
 
-def get_applicant_document_image(inspection_id, image_id):  # Add check for when image_id is None
+def get_applicant_document_image(inspection_id, image_id):
     """
     Retrieves image object associated with the applicant details.
     Parameters
