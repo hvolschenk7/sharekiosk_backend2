@@ -33,6 +33,9 @@ urlpatterns = [
     path(
         "registry/", include("sharekiosk_backend.registry.urls", namespace="registry")
     ),
+    path(
+        "sumsub_integration/", include("sharekiosk_backend.sumsub_integration.urls", namespace="sumsub_integration")
+    ),
     path("market/", include("sharekiosk_backend.market.urls", namespace="market")),
     path("fees/", include("sharekiosk_backend.fees.urls", namespace="fees")),
     path("media/", include("sharekiosk_backend.core.urls", namespace="core")),

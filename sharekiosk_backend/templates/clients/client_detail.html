@@ -240,6 +240,15 @@
             <div class="form-group">
                 <strong>PIP Status</strong> <span class="ml-1 align-baseline icon {% if object.pip_status == True %}icon-check text-success {% elif object.pip_status == False  %} icon-cross text-success {% else %} icon-help text-danger {% endif %}"></span>
             </div>
+            <div class="form-group">
+                <strong>Exchange Approved </strong> <span class="ml-1 align-baseline icon {% if object.exchange_approved == True %} icon-check text-success {% elif object.exchange_approved == False  %} icon-cross text-danger {% else %} icon-help text-danger {% endif %}"></span>
+            </div>
+            {% if object.sumsub_status %}
+                <div class="form-group">
+                    <strong>Sumsub Status </strong><br>
+                    {{object.get_sumsub_status_display}}
+                </div>
+            {% endif %}
         </div>
     </div>
     {% if perms.clients.change_client %}
