@@ -205,6 +205,8 @@ def get_applicant_document_image(inspection_id, image_id):
     if applicant_doc.status_code == 200:
         if applicant_doc.headers['Content-Type'] == 'image/jpeg':
             filename = str(image_id) + '.jpg'
+        if applicant_doc.headers['Content-Type'] == 'image/png':
+            filename = str(image_id) + '.png'
         if applicant_doc.headers['Content-Type'] == 'application/pdf':
             filename = str(image_id) + '.pdf'
     image_meta_data = {
