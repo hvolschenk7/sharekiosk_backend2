@@ -181,7 +181,8 @@ SHARED_APPS = (
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
     "sharekiosk_backend.encumbrances",
-    "sharekiosk_backend.prelist"
+    "sharekiosk_backend.prelist",
+    "sharekiosk_backend.sumsub_integration",
 )
 
 TENANT_APPS = (
@@ -532,3 +533,10 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
+
+# SUMSUB CREDENTIALS / SETTINGS
+SUMSUB_WEBHOOK_KEY = os.getenv("SUMSUB_WEBHOOK_KEY")
+SUMSUB_URL = os.getenv("SUMSUB_URL")
+SUMSUB_LEVEL = os.getenv("SUMSUB_LEVEL")
+SUMSUB_SECRET_KEY = os.getenv("SUMSUB_SECRET_KEY")
+SUMSUB_APP_TOKEN = os.getenv("SUMSUB_APP_TOKEN")
