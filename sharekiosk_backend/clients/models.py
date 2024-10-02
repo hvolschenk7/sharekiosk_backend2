@@ -1608,9 +1608,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # No Account linked to this Client yet
             return 0
 
-    def is_sumsub_onboarded(self):
-        return self.client_sumsub_applicant_information.exists()
-
     def get_short_name(self):
         return self.juristic_person.get_short_name()
 
@@ -1996,11 +1993,6 @@ def get_fica_document_path(instance, filename):
     :param filename: Name of the file.
     :return: A path of the format 'fica/<juristic-person-type>/<juristic-person-identifier>/<timestamp>-<filename>/'
     """
-    if instance.juristic_person.client.is_sumsub_onboarded():
-        return (
-            f"fica/sumsub/{instance.juristic_person._meta.model_name}/{slugify(instance.juristic_person.identifier)}/"
-            f"{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{filename}"
-        )
     return (
         f"fica/{instance.juristic_person._meta.model_name}/{slugify(instance.juristic_person.identifier)}/"
         f"{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{filename}"
