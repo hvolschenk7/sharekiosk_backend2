@@ -475,7 +475,7 @@ class CashWithdrawalInstructionInfoListView(
             qs = qs.filter(
                 query_
             )
-        if self.request.user.accessgroup_set.exists():  # Filter clients as per the access group
+        if self.request.user.accessgroup_set.exists(): # Filter clients as per the access group
             filtered = filtered_clients(self.request.user)
             qs = qs.filter(cash_withdrawal_instruction__account__client__in=filtered)
         return qs
@@ -834,12 +834,6 @@ class ClientUpdateView(ClientView, UpdateView):
                         else:
                             client_access_group.clients.add(self.object)
 
-        # Update the sumsub verified date if status is changed to verified.
-        if (self.object.sumsub_status != Client.SUMSUB_STATUS_CHOICES.verified
-            and client_data["client-sumsub_status"][0] == Client.SUMSUB_STATUS_CHOICES.verified):
-            self.object.sumsub_verified_date = datetime.datetime.now()
-            self.object.save()
-
         return super().post(request, *args, **kwargs)
 
 
@@ -1104,126 +1098,6 @@ class DocumentUpdateView(DocumentView):
 
 
 document_update_view = DocumentUpdateView.as_view()
-
-
-class ExchangeApprovalsTable(tables.Table):
-    selection = columns.CheckBoxColumn(accessor="uuid", orderable=False,
-                                       attrs={'th__input': {'onclick': 'toggle(this)'}})
-
-    class Meta:
-        model = Client
-        fields = (
-            "name",
-            "client_id",
-            "account__id",
-            "sumsub_status",
-            "sumsub_verified_date",
-            "exchange_approved",
-        )
-        sequence = ("selection", "name", "client_id", "account__id", "sumsub_status", "sumsub_verified_date",
-                    "exchange_approved")
-        attrs = {"class": "table text-nowrap"}
-
-    name = columns.Column(
-        verbose_name="Name",
-        accessor="get_full_name",
-        order_by=(
-            "juristic_person_individual__contact__first_name",
-            "juristic_person_individual__contact__last_name",
-            "juristic_person_company__contact__first_name",
-            "juristic_person_company__contact__last_name",
-            "juristic_person_trust__contact__first_name",
-            "juristic_person_trust__contact__last_name",
-        ),
-        linkify=("clients:detail", [A("uuid")]),
-    )
-    client_id = columns.Column(verbose_name="Client", order_by=("client_id",))
-    account__id = columns.Column(
-        verbose_name="Account",
-        order_by=("accounts",),
-        linkify=("clients:cash_instruction_client_list", [A("uuid")]),
-    )
-    sumsub_status = columns.Column(
-        verbose_name="Sumsub Status"
-    )
-    sumsub_verified_date = columns.DateColumn(
-        verbose_name="Sumsub Verified Date",
-        format="D, N j, Y, G:i"
-    )
-    exchange_approved = columns.BooleanColumn(
-        verbose_name="Exchange Approved"
-    )
-
-
-class ExchangeApprovalsListView(LoginRequiredMixin, PermissionRequiredMixin, SearchableListMixin, SingleTableView):
-    """
-     Renders the list of exchange approvals for clients who have been approved
-    """
-    permission_required = "clients.change_client"
-    template_name = "clients/exchange_approvals_list.html"
-    ordering = "-modified"
-    http_method_names = ["get", "post"]
-
-    search_fields = [
-        "user__username",
-        "juristic_person_individual__identifier",
-        "juristic_person_company__name",
-        "juristic_person_company__registration_number",
-        "juristic_person_trust__trust_number",
-        "juristic_person_trust__name",
-        "client_id",
-    ]
-    for person in JuristicPersonMixin.get_configured_person_types():
-        search_fields.append(f"{person}__contact__first_name")
-        search_fields.append(f"{person}__contact__last_name")
-        search_fields.append(f"{person}__contact__cell_phone")
-        search_fields.append(f"{person}__contact__email_address")
-
-    model = Client
-    table_class = ExchangeApprovalsTable
-
-    def get_context_data(self, **kwargs):
-        kwargs["client_types"] = _get_client_type_options()
-        return super().get_context_data(**kwargs)
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        query = self.get_search_query()
-
-        if query:
-            # Also perform search on related Account IDs
-            client_ids = Account.objects.values_list("client_id", flat=True).filter(
-                id__icontains=query
-            )
-            if client_ids:
-                qs = qs | Client.objects.filter(id__in=client_ids).distinct()
-        if self.request.user.accessgroup_set.exists():
-            filtered = filtered_clients(self.request.user)
-            qs = qs.intersection(filtered)
-
-        qs = qs.filter(exchange_approved=False,
-                       sumsub_status=Client.SUMSUB_STATUS_CHOICES.verified,
-                       juristic_person_individual__isnull=False)  # Only allow individuals
-        return qs
-
-    def post(self, request, *args, **kwargs):
-        client_uuids = request.POST.getlist("selection")
-        if client_uuids:
-            try:
-                for uuid in client_uuids:
-                    client = get_object_or_404(Client, uuid=uuid)
-                    client.exchange_approved = True
-                    client.save()
-                messages.success(request, _(f"{len(client_uuids)} clients exchange approved updated successfully."))
-            except Exception as e:
-                messages.error(request, _(f"Could not update the exchange approved with error {e}."))
-
-        return HttpResponseRedirect(
-            reverse("clients:exchange_approvals")
-        )
-
-
-exchange_approvals_list_view = ExchangeApprovalsListView.as_view()
 
 
 class MarketOrderListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):

@@ -162,9 +162,6 @@ urlpatterns = [
         views.document_update_view,
         name="documents_update",
     ),
-    path("exchange_approvals/",
-         view=views.exchange_approvals_list_view,
-         name="exchange_approvals"),
     path("fica/", views.fica_list_view, name="fica_list"),
     path("market_orders/", views.market_order_list_view, name="market_order_list"),
     path(

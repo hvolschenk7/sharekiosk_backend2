@@ -378,8 +378,6 @@ class ClientForm(NestedModelForm):
             "account_id",
             "registry_sync_active",
             "registry_status",
-            "exchange_approved",
-            "sumsub_status",
             "dwt_exemption_code",
             "dwt_percentage",
             # "juristic_person_individual",
