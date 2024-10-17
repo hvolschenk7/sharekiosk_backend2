@@ -5,7 +5,7 @@ from dal import autocomplete
 from django.db.models import Q
 from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from extra_views import SearchableListMixin
 from rest_framework import viewsets

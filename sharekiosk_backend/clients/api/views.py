@@ -17,7 +17,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.http import Http404, HttpResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
     SuspiciousOperation,

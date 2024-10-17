@@ -19,7 +19,7 @@ from django.forms import (
 )
 from django.forms.utils import ErrorList
 from django.urls import reverse
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django_currentuser.middleware import get_current_authenticated_user
 
 from sharekiosk_backend.market.models import Security, SecurityTradingStatus

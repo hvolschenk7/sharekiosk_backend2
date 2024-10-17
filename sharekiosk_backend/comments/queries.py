@@ -1,7 +1,8 @@
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q
-from django.utils.encoding import force_text, smart_text
+from django.utils.encoding import force_str as force_text
+from django.utils.encoding import smart_str as smart_text
 
 from sharekiosk_backend.clients.models import CashInstruction, Document
 
