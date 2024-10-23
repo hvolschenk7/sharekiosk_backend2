@@ -7,6 +7,8 @@ from decimal import Decimal
 from functools import partial, cached_property
 
 import shortuuid
+
+from datetime import timezone as timezone_infor
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
 from django.conf import settings as django_settings
@@ -1760,7 +1762,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             available=Decimal(0.00),
             locked=Decimal(0.00),
             # Set to Unix epoch time so that a sync will always be triggered on the first attempt.
-            last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone.utc),
+            last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone_infor.utc),
         )
 
         account.save()
@@ -2862,7 +2864,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         # for entry in history:
         #     if float(entry.timestamp) > transact_timestamp:
         #         self.status = entry.order_state
-        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), timezone.utc)
+        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), timezone_infor.utc)
         #
         #         try:
         #             self.status_text = entry.text

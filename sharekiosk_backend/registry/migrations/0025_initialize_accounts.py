@@ -6,6 +6,8 @@ from django.db import migrations
 from django.db.models import Q
 from django.utils import timezone
 
+from datetime import timezone as timezone_infor
+
 
 def initialize_missing_accounts(apps, schema_editor):
     """
@@ -32,7 +34,7 @@ def initialize_missing_accounts(apps, schema_editor):
                 available=Decimal(0.00),
                 locked=Decimal(0.00),
                 # Set to Unix epoch time so that a sync will always be triggered on the first attempt.
-                last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone.utc),
+                last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone_infor.utc),
             )
 
             new_accounts.append(account)
