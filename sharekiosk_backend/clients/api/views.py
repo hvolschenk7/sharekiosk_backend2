@@ -403,19 +403,22 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-    def post(self, request, *args, **kwargs):
-        security_id = request.data.get("security")
-        is_tradable = Security.objects.filter(
-            id=security_id,
-            tradable=True,
-        ).exists()
-        if not is_tradable:
-            return JsonResultResponse(
-                False,
-                _("Security is not tradable."),
-                [{"code": "security_not_tradable", "detail": request.data["security"]}],
-            )        
+    def post(self, request, *args, **kwargs):     
         try:
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            
+            security_id = request.data.get("security")
+            is_tradable = Security.objects.filter(
+                id=security_id,
+                tradable=True,
+            ).exists()
+            if not is_tradable:
+                return JsonResultResponse(
+                    False,
+                    _("Security is not tradable."),
+                    [{"code": "security_not_tradable", "detail": request.data["security"]}],
+                )
             self.create(request, *args, **kwargs)
 
             return JsonResultResponse(
