@@ -1351,6 +1351,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def account(self):
         # Convenience property for obtaining the related Account.
         # TODO: Add support for multiple accounts per client?
+        if not self.pk: # Resolve Django Upgrade error where it requires the primary key to be present before
+            return None # accessing the relationship.
         return self.accounts.first()
 
     @cached_property  # Safe to cache as Accounts.save() will invalidate cache
