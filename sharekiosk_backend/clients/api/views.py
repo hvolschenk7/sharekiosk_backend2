@@ -405,14 +405,11 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         security_id = request.data.get("security")
-        logger.debug(f"Checking tradable status for Security ID: {security_id}")
         is_tradable = Security.objects.filter(
             id=security_id,
             tradable=True,
         ).exists()
-        logger.debug(f"Tradable status for Security ID {security_id}: {is_tradable}")
         if not is_tradable:
-            logger.debug(f"Security ID {security_id} is not tradable, returning error response.")
             return JsonResultResponse(
                 False,
                 _("Security is not tradable."),
