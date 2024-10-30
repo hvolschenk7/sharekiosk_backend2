@@ -417,7 +417,7 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
             if not is_tradable:
                 return JsonResultResponse(
                     False,
-                    _("Security is not tradable."),
+                    _(f"Non-tradable Security:"),
                     [{"code": "security_not_tradable", "detail": f"Sorry, '{security_name}' is not available for trading at the moment. Please select another security to proceed."
 }],
                 )
