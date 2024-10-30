@@ -413,11 +413,12 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
                 id=security_id,
                 tradable=True,
             ).exists()
+            security_name = Security.objects.values_list("name", flat=True).get(id=security_id)
             if not is_tradable:
                 return JsonResultResponse(
                     False,
                     _("Security is not tradable."),
-                    [{"code": "security_not_tradable", "detail": f"Sorry, '{request.data['name']}' is not available for trading at the moment. Please select another security to proceed."
+                    [{"code": "security_not_tradable", "detail": f"Sorry, '{security_name}' is not available for trading at the moment. Please select another security to proceed."
 }],
                 )
             self.create(request, *args, **kwargs)
