@@ -64,7 +64,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
     CashWithdrawalInstructionInfoSerializerV2
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
-from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType
+from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType, Security
 
 logger = logging.getLogger(__name__)
 
@@ -403,8 +403,24 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-    def post(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):     
         try:
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            
+            security_id = request.data.get("security")
+            is_tradable = Security.objects.filter(
+                id=security_id,
+                tradable=True,
+            ).exists()
+            security_name = Security.objects.values_list("name", flat=True).get(id=security_id)
+            if not is_tradable:
+                return JsonResultResponse(
+                    False,
+                    _(f"Non-tradable Security:"),
+                    [{"code": "security_not_tradable", "detail": f"Sorry, '{security_name}' is not available for trading at the moment. Please select another security to proceed."
+}],
+                )
             self.create(request, *args, **kwargs)
 
             return JsonResultResponse(
