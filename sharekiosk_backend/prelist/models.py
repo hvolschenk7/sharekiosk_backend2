@@ -291,7 +291,7 @@ class PreList(AuditedModel, DateFramedModel):
         return self.id
 
     def __str__(self) -> str:
-        return self.security.name
+        return self.security.name if self.security.name else ""
 
 
 @receiver(pre_save, sender=PreListCommitment)
