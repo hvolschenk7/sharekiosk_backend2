@@ -417,8 +417,8 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
             if not is_tradable:
                 return JsonResultResponse(
                     False,
-                    _(f"Non-tradable Security:"),
-                    [{"code": "security_not_tradable", "detail": f"Sorry, '{security_name}' is not available for trading at the moment. Please select another security to proceed."
+                    _(f"Trading blocked:"),
+                    [{"code": "security_not_tradable", "detail": f"This security has been removed from aTrade. For assistance, email general@atrade.co.za."
 }],
                 )
             self.create(request, *args, **kwargs)
