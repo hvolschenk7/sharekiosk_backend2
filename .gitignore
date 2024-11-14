@@ -343,3 +343,8 @@ sharekiosk_backend/media/
 /.env
 
 !/sharekiosk_backend/static/vendor/theme-dashboard/dist/
+
+#Services Files
+market_data.sid
+order_router.sid
+
