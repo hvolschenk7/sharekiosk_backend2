@@ -31,7 +31,7 @@ DEBUG = bool(strtobool(os.getenv("DJANGO_DEBUG", "False")))
 # In Windows, this must be set to your system time zone.
 TIME_ZONE = "Africa/Johannesburg"
 # https://docs.djangoproject.com/en/dev/ref/settings/#language-code
-LANGUAGE_CODE = "en-za"
+LANGUAGE_CODE = "en-us"
 # https://docs.djangoproject.com/en/dev/ref/settings/#site-id
 SITE_ID = 1
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-i18n
