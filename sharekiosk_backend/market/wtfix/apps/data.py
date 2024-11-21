@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import aioredis
 from django.conf import settings
@@ -15,6 +16,8 @@ from sharekiosk_backend.market.wtfix.message.data import (
     market_data_request_message_factory,
     security_definition_request_message_factory,
 )
+
+
 
 
 class MarketDataServerApp(MessageTypeHandlerApp):

@@ -119,11 +119,13 @@ def process_security_definition_messages(redis_queue_key, connection_name):
     :param connection_name: The name of the FIX connection that this task instruction originated from.
 
     """
+    logger.info("Starting to process security definition")
     with connection_manager(connection_name):
         try:
             with _get_mutex(
                 redis_queue_key
             ).acquire():  # Only permit one actor at a time to process the queue
+                logger.info("Processing security definition with key %s", redis_queue_key)
 
                 message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
                 while message_key is not None:
