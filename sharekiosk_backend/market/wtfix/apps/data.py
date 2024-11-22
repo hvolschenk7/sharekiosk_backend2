@@ -17,8 +17,7 @@ from sharekiosk_backend.market.wtfix.message.data import (
     security_definition_request_message_factory,
 )
 
-
-
+logger = logging.getLogger(__name__)
 
 class MarketDataServerApp(MessageTypeHandlerApp):
 
@@ -75,6 +74,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         if message.SecurityID == "#END":
             # All securities received - done
             self._security_req_id = None
+
+            logger.info("Security end definition received: %s", message)
 
             # Update security definitions in the database.
             tasks.process_security_definition_messages.send_with_options(
