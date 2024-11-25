@@ -193,12 +193,20 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         self._security_req_id = str(request_msg.SecurityReqID)
 
+        logger.info("Sending security definition message")
+
         asyncio.create_task(self.send(request_msg))  # Non-blocking send
+
+        logger.info("Sent security definition message")
 
     async def send_market_data_request(self, security_id):
         request_msg = market_data_request_message_factory(security_id)
 
+        logger.info("Sending market data message")
+
         asyncio.create_task(self.send(request_msg))  # Non-blocking send
+
+        logger.info("Sent market data message")
 
     async def stop(self, *args, **kwargs):
         self.redis_task_queue.close()

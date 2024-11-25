@@ -202,6 +202,7 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
     Full Refresh FIX messages (MsgType "W") in the MessageStore.
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
+    logger.info("Processing Historical Market Data Snapshot Full Refresh messages:")
     with connection_manager(connection_name):
         try:
             with _get_mutex(
@@ -279,6 +280,7 @@ def process_market_data_messages(redis_queue_key, connection_name):
     Incremental ("X") refresh FIX messages
     :param connection_name: The name of the FIX connection that this task instruction originated from.
     """
+    logger.info("Processing Market Data Snapshot Full Refresh messages")
     with connection_manager(connection_name):
         try:
             with _get_mutex(
