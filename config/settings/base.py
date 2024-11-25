@@ -85,7 +85,7 @@ X_FRAME_OPTIONS = "DENY"
 # https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-databases
 CACHALOT_DATABASES = ["default"]
 # https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-table-keygen
-CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_multi_tenant_table_cache_key"
+CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_table_cache_key"
 # https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-uncachable-tables
 CACHALOT_UNCACHABLE_TABLES = frozenset(
     ("django_migrations", "django_apscheduler_djangojob", "django_dramatiq_task")
@@ -117,8 +117,8 @@ CACHES = {
             "IGNORE_EXCEPTIONS": True,
         },
         # https://django-tenants.readthedocs.io/en/latest/install.html#caching
-        "KEY_FUNCTION": "cachalot.cache.make_key",
-        "REVERSE_KEY_FUNCTION": "cachalot.cache.reverse_key",
+        "KEY_FUNCTION": "django_tenants.cache.make_key",
+        "REVERSE_KEY_FUNCTION": "django_tenants.cache.reverse_key",
     }
 }
 
@@ -532,3 +532,6 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
+
+# Upgrading to Django 3.2 requires definition of AutoField as:
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
