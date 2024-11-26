@@ -3,6 +3,7 @@ import logging
 
 import aioredis
 from django.conf import settings
+from asgiref.sync import sync_to_async
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
@@ -78,9 +79,9 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             logger.info("Security end definition received: %s", message)
 
             # Update security definitions in the database.
-            tasks.process_security_definition_messages.send_with_options(
+            await sync_to_async(tasks.process_security_definition_messages.send_with_options(
                 args=(queue_key, connection.name)
-            )
+            ))
 
             logger.info("Security end definition sent: %s", message)
 
