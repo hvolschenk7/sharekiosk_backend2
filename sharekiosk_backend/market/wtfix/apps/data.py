@@ -78,8 +78,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
             logger.info("Security end definition received: %s", message)
 
-            # Update security definitions in the database.
-            await tasks.process_security_definition_messages.send_with_options(
+            # Update security definitions in the database using sync_to_async
+            await sync_to_async(tasks.process_security_definition_messages.send_with_options)(
                 args=(queue_key, connection.name)
             )
 
