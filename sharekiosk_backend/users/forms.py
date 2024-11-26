@@ -10,7 +10,7 @@ from allauth.utils import build_absolute_uri
 from django.contrib.auth import get_user_model, forms
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 
 from sharekiosk_backend.clickatell import tasks

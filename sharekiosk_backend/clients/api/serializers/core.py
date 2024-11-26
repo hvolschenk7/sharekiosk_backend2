@@ -4,7 +4,7 @@ import datetime
 import phonenumbers
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django_countries.serializers import CountryFieldMixin
 from phonenumber_field.validators import validate_international_phonenumber
 from phonenumbers import NumberParseException

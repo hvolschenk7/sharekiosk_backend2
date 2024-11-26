@@ -5,7 +5,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q, Sum
 from django.utils import timezone
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 
 from sharekiosk_backend.registry.models import Account
 

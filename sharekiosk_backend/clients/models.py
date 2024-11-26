@@ -22,14 +22,14 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 
 from faker import Faker

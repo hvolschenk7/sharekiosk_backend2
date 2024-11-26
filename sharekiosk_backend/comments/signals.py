@@ -1,8 +1,8 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django_currentuser.middleware import get_current_authenticated_user
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from ..clients.models import (
     Client,

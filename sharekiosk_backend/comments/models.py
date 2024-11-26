@@ -1,10 +1,10 @@
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from model_utils.models import TimeStampedModel
 from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENGTH
 from django.db import models
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from ..comments.queries import WorkflowCommentQueryset
 
 

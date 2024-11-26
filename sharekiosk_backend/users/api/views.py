@@ -8,7 +8,7 @@ from allauth.account.views import sensitive_post_parameters_m
 from django.http import Http404
 from rest_framework.authentication import TokenAuthentication
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import GenericAPIView
