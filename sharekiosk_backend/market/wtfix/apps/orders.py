@@ -2,6 +2,7 @@ import asyncio
 
 import aioredis
 from django.conf import settings
+from asgiref.sync import sync_to_async
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
@@ -68,7 +69,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
                     # All statuses received - start processing....
                     logger.debug(f"{self.name}: All status updates received!")
 
-                    tasks.process_execution_report_messages.send_with_options(
+                    await sync_to_async(tasks.process_execution_report_messages.send_with_options)(
                         args=(queue_key, connection.name)
                     )
                     # tasks.process_execution_report_messages(queue_key, connection.name)
@@ -89,7 +90,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             # Individual execution report, process immediately
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
-            tasks.process_execution_report_messages.send_with_options(
+            await sync_to_async(tasks.process_execution_report_messages.send_with_options)(
                 args=(queue_key, connection.name)
             )
             #tasks.process_execution_report_messages(queue_key, connection.name)
@@ -102,7 +103,7 @@ class OrderManagementServerApp(MessageTypeHandlerApp):
             self._session_app.session_id, self._session_app.target, message.seq_num
         )
 
-        tasks.process_cancellation_rejection.send_with_options(
+        await sync_to_async(tasks.process_cancellation_rejection.send_with_options)(
             args=(message_key, connection.name)
         )
 
