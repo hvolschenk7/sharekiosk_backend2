@@ -82,6 +82,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
                 args=(queue_key, connection.name)
             )
 
+            logger.info("Security end definition sent: %s", message)
+
         else:
             # Queue security definition until all have been received
             with await self.redis_task_queue as conn:
