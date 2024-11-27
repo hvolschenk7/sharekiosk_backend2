@@ -5,7 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.dispatch import receiver
 from django.db.models.base import ObjectDoesNotExist
 from django.db.models.signals import post_save, pre_save
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 
 from model_utils import Choices

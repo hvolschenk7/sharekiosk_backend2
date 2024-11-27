@@ -11,7 +11,7 @@ from django_tables2 import SingleTableMixin
 
 from sharekiosk_backend.core import utils
 from .views import JsonResultResponse
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 
 class HTMLFragmentView(LoginRequiredMixin, PermissionRequiredMixin, View):

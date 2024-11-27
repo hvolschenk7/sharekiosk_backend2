@@ -8,7 +8,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django.views import View
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys

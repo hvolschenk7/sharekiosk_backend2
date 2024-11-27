@@ -4,7 +4,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView, GenericAPIView, get_object_or_404
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.views import APIView
 from wtfix.conf import settings as wtfix_settings
 from django.conf import settings
