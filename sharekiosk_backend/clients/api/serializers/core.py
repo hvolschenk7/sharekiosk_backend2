@@ -2,6 +2,7 @@ import base64
 import datetime
 
 import phonenumbers
+from datetime import timezone as timezone_infor
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -446,7 +447,7 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
         try:
             # Convert datetime to earliest time for the given date
             dt = datetime.datetime.combine(value, datetime.time.min)
-            return timezone.make_aware(dt, timezone=timezone.utc)
+            return timezone.make_aware(dt, timezone=timezone_infor.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is
@@ -458,7 +459,7 @@ class MarketOrderListInputSerializerV2(serializers.Serializer):
         try:
             # Convert datetime to latest time for the given date
             dt = datetime.datetime.combine(value, datetime.time.max)
-            return timezone.make_aware(dt, timezone=timezone.utc)
+            return timezone.make_aware(dt, timezone=timezone_infor.utc)
         except TypeError as e:
             if value is None:
                 # Not a valid date, use as-is

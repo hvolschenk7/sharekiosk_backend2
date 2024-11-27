@@ -4,6 +4,7 @@ import socket
 from collections.abc import MutableMapping, Mapping
 from contextlib import closing
 from datetime import timedelta, time, datetime
+from datetime import timezone as timezone_infor
 from decimal import Decimal, ROUND_DOWN
 from socket import AF_INET, SOCK_STREAM
 
@@ -20,7 +21,7 @@ from sharekiosk_backend.market.models import PublicHoliday
 logger = logging.getLogger(__name__)
 
 
-EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone_infor.utc)
 
 
 def rgetattr(obj, attr, *args):

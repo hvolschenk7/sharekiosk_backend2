@@ -3,6 +3,7 @@ from unittest import mock
 
 import pytest
 from django.utils import timezone
+from datetime import timezone as timezone_infor
 
 from .factories import AccountFactory
 from .. import utils
@@ -12,12 +13,12 @@ from ...clients.tests.factories import IndividualClientFactory
 
 def test_get_datetime_from_registry_date_string():
     time = utils.get_datetime_from_registry_date_string("/Date(1537961150000)/")
-    assert time == datetime.fromtimestamp(1_537_961_150, tz=timezone.utc)
+    assert time == datetime.fromtimestamp(1_537_961_150, tz=timezone_infor.utc)
 
 
 def test_get_registry_date_string_from_datetime():
     time = datetime.fromtimestamp(
-        (int(timezone.now().timestamp())), tz=timezone.utc
+        (int(timezone.now().timestamp())), tz=timezone_infor.utc
     )  # Get integer timestamp for comparison
     assert (
         utils.get_registry_date_string_from_datetime(time)
@@ -27,7 +28,7 @@ def test_get_registry_date_string_from_datetime():
 
 def test_conversion_is_commutative():
     time = datetime.fromtimestamp(
-        (int(timezone.now().timestamp())), tz=timezone.utc
+        (int(timezone.now().timestamp())), tz=timezone_infor.utc
     )  # Get integer timestamp for comparison
     assert time == utils.get_datetime_from_registry_date_string(
         utils.get_registry_date_string_from_datetime(time)

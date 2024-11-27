@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from datetime import timezone as timezone_infor
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
@@ -583,7 +584,7 @@ def _filter_up_to_date_transactions(broker_results: Dict):
         updated_at_ts = datetime.datetime.strptime(
             f"{result['updated_at']}", "%Y-%m-%dT%H:%M:%S.%fZ"
         )
-        updated_at_ts = timezone.make_aware(updated_at_ts, timezone.utc)
+        updated_at_ts = timezone.make_aware(updated_at_ts, timezone_infor.utc)
 
         try:
             if updated_at_ts <= modified_tss[registry_id]:
