@@ -1350,6 +1350,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     def account(self):
         # Convenience property for obtaining the related Account.
         # TODO: Add support for multiple accounts per client?
+        if not self.pk: # Resolve Django Upgrade error where it requires the primary key to be present before
+            return None # accessing the relationship.
         return self.accounts.first()
 
     @cached_property  # Safe to cache as Accounts.save() will invalidate cache
@@ -2863,7 +2865,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         # for entry in history:
         #     if float(entry.timestamp) > transact_timestamp:
         #         self.status = entry.order_state
-        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), timezone.utc)
+        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), timezone_infor.utc)
         #
         #         try:
         #             self.status_text = entry.text

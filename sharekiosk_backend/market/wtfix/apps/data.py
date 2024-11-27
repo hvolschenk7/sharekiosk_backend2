@@ -75,8 +75,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             self._security_req_id = None
 
             # Update security definitions in the database.
-            tasks.process_security_definition_messages.send_with_options(
-                await sync_to_async(tasks.process_security_definition_messages.send_with_options)(args=(queue_key, connection.name))
+            await sync_to_async(tasks.process_security_definition_messages.send_with_options)(
+                args=(queue_key, connection.name)
             )
 
         else:
@@ -124,8 +124,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             # Historical data, wait for full set
             if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
                 # Full history received - done
-                tasks.process_historical_market_data_messages.send_with_options(
-                    await sync_to_async(tasks.process_historical_market_data_messages.send_with_options)(args=(queue_key, connection.name))
+                await sync_to_async(tasks.process_historical_market_data_messages.send_with_options)(
+                    args=(queue_key, connection.name)
                 )
         except TagNotFound:
             # Not the last history record, continue
@@ -141,8 +141,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
-        tasks.process_market_data_messages.send_with_options(
-            await sync_to_async(tasks.process_market_data_messages.send_with_options)(args=(queue_key, connection.name))
+        await sync_to_async(tasks.process_market_data_messages.send_with_options)(
+            args=(queue_key, connection.name)
         )
 
     @on(connection.protocol.MsgType.MarketDataIncrementalRefresh)
@@ -161,8 +161,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
-        tasks.process_market_data_messages.send_with_options(
-            await sync_to_async(tasks.process_market_data_messages.send_with_options)(args=(queue_key, connection.name))
+        await sync_to_async(tasks.process_market_data_messages.send_with_options)(
+            args=(queue_key, connection.name)
         )
 
         return message
@@ -177,8 +177,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
-        tasks.process_security_trading_status_messages.send_with_options(
-            await sync_to_async(tasks.process_security_trading_status_messages.send_with_options)(args=(queue_key, connection.name))
+        await sync_to_async(tasks.process_security_trading_status_messages.send_with_options)(
+            args=(queue_key, connection.name)
         )
 
         return message
