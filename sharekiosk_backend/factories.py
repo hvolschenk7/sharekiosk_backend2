@@ -7,7 +7,7 @@ from rest_framework.test import APIRequestFactory, APIClient
 class TenantRequestFactory(RequestFactory):
     """Wraps the standard django test factory to make it tenant-aware"""
 
-    tm = TenantMainMiddleware()
+    #tm = TenantMainMiddleware()
 
     def __init__(self, tenant, **defaults):
         super().__init__(**defaults)
@@ -105,7 +105,7 @@ class TenantRequestFactory(RequestFactory):
 class TenantAPIRequestFactory(APIRequestFactory):
     """Wraps the standard django rest framework test factory to make it tenant aware"""
 
-    tm = TenantMainMiddleware()
+    #tm = TenantMainMiddleware()
 
     def __init__(self, tenant, enforce_csrf_checks=False, **defaults):
         super().__init__(enforce_csrf_checks=enforce_csrf_checks, **defaults)
@@ -156,7 +156,7 @@ class TenantAPIRequestFactory(APIRequestFactory):
 class TenantClient(Client):
     """Wraps the standard django test client to make it tenant-aware"""
 
-    tm = TenantMainMiddleware()
+    #tm = TenantMainMiddleware()
 
     def __init__(self, tenant, enforce_csrf_checks=False, **defaults):
         super().__init__(enforce_csrf_checks, **defaults)
@@ -289,7 +289,7 @@ class TenantClient(Client):
 class TenantAPIClient(APIClient):
     """Wraps the standard django rest framework test client to make it tenant aware"""
 
-    tm = TenantMainMiddleware()
+    #tm = TenantMainMiddleware()
 
     def __init__(self, tenant, enforce_csrf_checks=False, **defaults):
         super().__init__(enforce_csrf_checks, **defaults)
