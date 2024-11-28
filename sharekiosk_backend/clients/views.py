@@ -33,7 +33,7 @@ from django.views.generic import (
 from django.contrib.humanize.templatetags.humanize import naturalday
 from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from sharekiosk_backend.clients.filters import (
     CashInstructionFilter,

@@ -2,7 +2,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django_tables2 import tables, columns, A, TemplateColumn
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from sharekiosk_backend.clients.filters import CashInstructionFilter, MarketOrderFilter
 from sharekiosk_backend.clients.models import CashInstruction, MarketOrder

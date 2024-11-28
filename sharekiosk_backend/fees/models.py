@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clients.models import ClientGroup
