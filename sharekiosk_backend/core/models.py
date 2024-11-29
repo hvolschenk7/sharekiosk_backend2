@@ -104,17 +104,18 @@ class AuditedModel(TimeStampedModel):
     class Meta:
         abstract = True
 
-    # def __init__(self, *args, **kwargs):
-    #     super().__init__(*args, **kwargs)
-    #     try:
-    #         # Workaround to ensure that a django-model-utils FieldTracker is added to every CHILD CLASS
-    #         # that implements AuditModel. See: https://github.com/jazzband/django-model-utils/issues/155
-    #         getattr(self, AuditedModelFieldTracker.FIELD_NAME)
-    #     except AttributeError:
-    #         raise ImproperlyConfigured(
-    #             f"AuditedModel '{type(self).__name__}' must have "
-    #             f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
-    #         )
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.change_tracker = AuditedModelFieldTracker()
+        try:
+            # Workaround to ensure that a django-model-utils FieldTracker is added to every CHILD CLASS
+            # that implements AuditModel. See: https://github.com/jazzband/django-model-utils/issues/155
+            getattr(self, AuditedModelFieldTracker.FIELD_NAME)
+        except AttributeError:
+            raise ImproperlyConfigured(
+                f"AuditedModel '{type(self).__name__}' must have "
+                f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
+            )
 
 
 class ConnectionStatus(TimeStampedModel):
