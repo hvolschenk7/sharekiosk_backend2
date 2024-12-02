@@ -106,7 +106,7 @@ class AuditedModel(TimeStampedModel):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.change_tracker = AuditedModelFieldTracker()
+        # Upgrading to Django model utils (5.0.0) breaks this code section
         try:
             # Workaround to ensure that a django-model-utils FieldTracker is added to every CHILD CLASS
             # that implements AuditModel. See: https://github.com/jazzband/django-model-utils/issues/155
