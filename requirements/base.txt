@@ -33,8 +33,9 @@ PyJWT==2.0.1  # https://github.com/jpadilla/pyjwt
 # ------------------------------------------------------------------------------
 django==5.1.2  # https://www.djangoproject.com/
 # TODO: more recent versions of django-model-utils appear to have various issues with 'FieldTracker'-related features :(
+# Specifically version 5.0.0 contains breaking changes to the underlying code
 # See: https://github.com/jazzband/django-model-utils/issues/382
-django-model-utils==5.0.0  # https://github.com/jazzband/django-model-utils
+django-model-utils==4.4.0  # https://github.com/jazzband/django-model-utils
 django-allauth==65.0.2  # https://github.com/pennersr/django-allauth
 django-crispy-forms==1.11.2  # https://github.com/django-crispy-forms/django-crispy-forms
 django-compressor==4.5.1  # https://github.com/django-compressor/django-compressor
