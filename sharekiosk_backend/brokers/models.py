@@ -2,6 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django_tenants.models import TenantMixin, DomainMixin
 from phonenumber_field.modelfields import PhoneNumberField
+from model_utils import FieldTracker
 
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
 from sharekiosk_backend.core.models import AuditedModel, DateFramedModel
@@ -72,7 +73,7 @@ class Broker(TenantMixin, AuditedModel, DateFramedModel):
         help_text=_("Required. Phone number for obtaining end-user support."),
     )
 
-    change_tracker = AuditedModelFieldTracker()
+    change_tracker = FieldTracker()
 
     class Meta:
         constraints = [
