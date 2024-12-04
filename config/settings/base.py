@@ -273,7 +273,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_currentuser.middleware.ThreadLocalUserMiddleware",
-    "allauth.account.middleware.AccountMiddleware",
+    "allauth.account.middleware.AccountMiddleware", # Added this to enable support
 ]
 
 # STATIC
@@ -533,6 +533,5 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
-
 # Upgrading to Django 3.2 requires definition of AutoField as:
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
