@@ -1,7 +1,8 @@
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q
-from django.utils.encoding import force_str as force_text, smart_str
+from django.utils.encoding import force_str as force_text
+from django.utils.encoding import smart_str as smart_text
 
 from sharekiosk_backend.clients.models import CashInstruction, Document
 
@@ -38,44 +39,44 @@ class WorkflowCommentQueryset(models.QuerySet):
         queries = [
             Q(
                 content_type=ContentType.objects.get_for_model(client.user),
-                object_pk=smart_str(client.user.pk),
+                object_pk=smart_text(client.user.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(client),
-                object_pk=smart_str(client_id),
+                object_pk=smart_text(client_id),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(client.juristic_person),
-                object_pk=smart_str(client.juristic_person.pk),
+                object_pk=smart_text(client.juristic_person.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(
                     client.juristic_person.contact
                 ),
-                object_pk=smart_str(client.juristic_person.contact.pk),
+                object_pk=smart_text(client.juristic_person.contact.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(
                     client.juristic_person.residential_address
                 ),
-                object_pk=smart_str(client.juristic_person.residential_address.pk),
+                object_pk=smart_text(client.juristic_person.residential_address.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(
                     client.juristic_person.postal_address
                 ),
-                object_pk=smart_str(client.juristic_person.postal_address.pk),
+                object_pk=smart_text(client.juristic_person.postal_address.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(
                     client.juristic_person.bank_account
                 ),
-                object_pk=smart_str(client.juristic_person.bank_account.pk),
+                object_pk=smart_text(client.juristic_person.bank_account.pk),
             ),
             Q(
                 content_type=ContentType.objects.get_for_model(Document),
                 object_pk__in=[
-                    smart_str(document.pk)
+                    smart_text(document.pk)
                     for document in client.juristic_person.documents.all()
                 ],
             ),
@@ -86,7 +87,7 @@ class WorkflowCommentQueryset(models.QuerySet):
                 Q(
                     content_type=ContentType.objects.get_for_model(CashInstruction),
                     object_pk__in=[
-                        smart_str(instruction.pk)
+                        smart_text(instruction.pk)
                         for instruction in client.account.instructions.all()
                     ],
                 ),
@@ -98,7 +99,7 @@ class WorkflowCommentQueryset(models.QuerySet):
                     content_type=ContentType.objects.get_for_model(
                         client.juristic_person.contact.alternate_contact
                     ),
-                    object_pk=smart_str(
+                    object_pk=smart_text(
                         client.juristic_person.contact.alternate_contact.pk
                     ),
                 )

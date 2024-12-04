@@ -7,7 +7,7 @@ from rest_framework.test import APIRequestFactory, APIClient
 class TenantRequestFactory(RequestFactory):
     """Wraps the standard django test factory to make it tenant-aware"""
 
-    #tm = TenantMainMiddleware()
+    #tm = TenantMainMiddleware(get_response)
 
     def __init__(self, tenant, **defaults):
         super().__init__(**defaults)

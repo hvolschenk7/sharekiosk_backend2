@@ -3,8 +3,8 @@ from typing import Mapping
 
 from cacheops import cached_as
 from datetime import datetime
-from django.utils import timezone
 from datetime import timezone as timezone_infor
+from django.utils import timezone
 
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.registry.models import Account

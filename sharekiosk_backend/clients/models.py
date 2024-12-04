@@ -4,6 +4,7 @@ import re
 import datetime
 import logging
 from decimal import Decimal
+
 from functools import partial, cached_property
 
 import shortuuid
