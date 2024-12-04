@@ -865,6 +865,7 @@ def _sync_required(client):
 def _validate_registry_links(client: Client):
     if not client.client_id:
         # Not broker linked yet - nothing to validate
+        logger.debug("Skipping registry validation")
         return
 
     with requests.Session() as session:
@@ -961,6 +962,7 @@ def sync_registry_client_record(
         params["firm_id"] = broker_registry_id
 
         with requests.Session() as session:
+            logger.debug("Requests session: %s", session)
             api_client = RegistryClient(session=session)
             if do_create:
                 # Create new client record in registry
@@ -1026,6 +1028,7 @@ def sync_registry_client_record(
             # See Client.has_been_synced for details.
             with transaction.atomic():
                 # Obtain a fresh lock on the client.
+                logger.debug(f"In atomic transaction")
                 client = Client.objects.select_for_update().get(id=client.id)
 
                 if do_create or not (do_create and client.registry_sync_time):
