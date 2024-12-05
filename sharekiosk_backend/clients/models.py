@@ -1792,12 +1792,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if do_create is None:
             # Check if this client record has been synced before.
+            logger.info(f"Check sync with client id{self.client_id} and registry time {self.registry_sync_time}")
             do_create = not self.client_id and self.registry_sync_time is None
+
+        logger.info(f"The task registry client id: {self.client_id} before being sent")
 
         registry_tasks.sync_registry_client_record.send_with_options(
             args=(self.id, broker.registry_id, do_create),
             delay=utils.delay_to_registry_available(),
         )
+        logger.info(f"The task registry client id: {self.client_id} has been sent")
 
     def _update_user_name_info(self):
         # Initializes user model with first and last names from client contact.

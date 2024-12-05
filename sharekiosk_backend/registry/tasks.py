@@ -941,6 +941,8 @@ def sync_registry_client_record(
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
+    logger.info(f"Syncing client record with id {id}")
+
     with Broker.objects.get(registry_id=broker_registry_id):
 
         # Use `select_related` as we'll want to serialize the entire Client record and related models immediately
@@ -960,8 +962,10 @@ def sync_registry_client_record(
         params = ClientSerializer4AX(client).flat_data
         params["firm_id"] = broker_registry_id
 
+        logger.info(f"Getting into the request session")
+
         with requests.Session() as session:
-            logger.debug("Requests session: %s", session)
+            logger.info("Requests session: %s", session)
             api_client = RegistryClient(session=session)
             if do_create:
                 # Create new client record in registry
@@ -1025,6 +1029,7 @@ def sync_registry_client_record(
             # from being updated as well (which would otherwise make this Client eligible to be synced again
             # immediately).
             # See Client.has_been_synced for details.
+            logger.info(f"Getting into atomic transaction")
             with transaction.atomic():
                 # Obtain a fresh lock on the client.
                 logger.debug(f"In atomic transaction")
@@ -1055,6 +1060,7 @@ def sync_registry_client_record(
             )
 
             _validate_registry_links(client)
+            logger.info("Validating registry links")
 
 
 # Retry while registry server is available, don't wait more than 30 minutes before retry, timeout after 5 minutes
