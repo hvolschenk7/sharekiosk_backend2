@@ -919,8 +919,7 @@ def _get_pending_client_id(
 @dramatiq.actor(
     retry_when=core_utils.is_registry_available,
     max_backoff=1_800_000,
-    time_limit=300_000,
-    max_retries=2,
+    time_limit=300_000
 )
 def sync_registry_client_record(
     id_: int,
@@ -942,7 +941,7 @@ def sync_registry_client_record(
     """
     from ..clients.api.serializers.four_a_x import ClientSerializer4AX
 
-    logger.info(f"Syncing client record with id {id}")
+    logger.info(f"Syncing client record with id {id_}")
 
     with Broker.objects.get(registry_id=broker_registry_id):
 

@@ -1305,6 +1305,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         help_text=_("The mode of signature of the client mandate (Digital / Manual) ")
     )
 
+    is_saving = False
+
     registry_sync_time = models.DateTimeField(editable=False, null=True)
 
     change_tracker = AuditedModelFieldTracker()
@@ -1726,7 +1728,13 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if self.registry_sync_active:
             # Update registry client record
-            post_save_activities.insert(0, self._update_registry_client_record)
+            if self.is_saving:
+                return
+            self.is_saving=True
+            try:
+                post_save_activities.insert(0, self._update_registry_client_record)
+            finally:
+                self.is_saving=False
             if not self.account:
                 # Create an Account for Client if it does not have one already.
                 post_save_activities.insert(0, self._initialize_account)
