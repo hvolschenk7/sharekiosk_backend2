@@ -1729,6 +1729,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if self.registry_sync_active:
             # Update registry client record
             if self.is_saving:
+                logger.info(f"Is currently saving {self.is_saving}")
                 return
             self.is_saving=True
             try:
