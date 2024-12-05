@@ -920,6 +920,7 @@ def _get_pending_client_id(
     retry_when=core_utils.is_registry_available,
     max_backoff=1_800_000,
     time_limit=300_000,
+    max_retries=2,
 )
 def sync_registry_client_record(
     id_: int,
