@@ -1809,6 +1809,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         registry_tasks.sync_registry_client_record.send_with_options(
             args=(self.id, broker.registry_id, do_create),
             delay=utils.delay_to_registry_available(),
+            max_retries=1
         )
         logger.info(f"The task registry client id: {self.client_id} has been sent")
 

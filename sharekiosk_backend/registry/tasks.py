@@ -1032,7 +1032,7 @@ def sync_registry_client_record(
             logger.info(f"Getting into atomic transaction")
             with transaction.atomic():
                 # Obtain a fresh lock on the client.
-                logger.debug(f"In atomic transaction")
+                logger.info(f"In atomic transaction")
                 client = Client.objects.select_for_update().get(id=client.id)
 
                 if do_create or not (do_create and client.registry_sync_time):
