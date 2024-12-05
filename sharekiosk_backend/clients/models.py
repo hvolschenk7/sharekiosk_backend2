@@ -1731,6 +1731,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             if self.is_saving:
                 logger.info(f"Is currently saving {self.is_saving}")
                 return
+            logger.info(f"The value of is_saving flag is {self.is_saving}")
             self.is_saving=True
             logger.info(f"Setting is_saving flag to {self.is_saving}")
             try:
