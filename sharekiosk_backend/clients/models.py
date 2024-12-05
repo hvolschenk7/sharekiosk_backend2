@@ -1732,6 +1732,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
                 logger.info(f"Is currently saving {self.is_saving}")
                 return
             self.is_saving=True
+            logger.info(f"Setting is_saving flag to {self.is_saving}")
             try:
                 post_save_activities.insert(0, self._update_registry_client_record)
             finally:
