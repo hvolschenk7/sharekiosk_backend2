@@ -1130,8 +1130,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
 
 
 def remove_timezone_and_microseconds_from_timestamp(timestamp):
-    dt = datetime.datetime.fromisoformat(timestamp)
-    dt_truncated = dt.replace(tzinfo=None, microsecond=0)
+    dt_truncated = timestamp.replace(tzinfo=None, microsecond=0)
     result = dt_truncated.strftime('%Y-%m-%d %H:%M:%S')
     return result
 
