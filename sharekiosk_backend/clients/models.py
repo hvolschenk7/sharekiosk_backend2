@@ -1352,7 +1352,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             remove_timezone_and_microseconds_from_timestamp(self.modified)
             ):
             logger.info(f"The registry sync time is {self.registry_sync_time}")
-            logger.info(f"The last sync time is {self.modified}")
+            logger.info(f"The last modified time is {self.modified}")
             # Client has changed, don't need to look any further.
             return False
 
