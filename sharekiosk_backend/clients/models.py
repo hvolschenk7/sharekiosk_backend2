@@ -1358,7 +1358,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         # Also check if any related models have changed since last sync.
         logger.info(f"The bool value is: {self.registry_sync_time >= utils.get_latest_modified_time(self)}")
-        return self.registry_sync_time >= utils.get_latest_modified_time(self)
+        return (remove_timezone_and_microseconds_from_timestamp(self.registry_sync_time)) >= remove_timezone_and_microseconds_from_timestamp(utils.get_latest_modified_time(self))
 
     @property
     def account(self):
