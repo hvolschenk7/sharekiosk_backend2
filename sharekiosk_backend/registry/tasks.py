@@ -7,7 +7,6 @@ from urllib import parse
 import dramatiq
 import requests
 from datetime import timezone as timezone_infor
-from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -1100,7 +1099,7 @@ def sync_pending_clients(
             pending_clients = Client.objects.filter(client_query_params)
             for client in pending_clients:
                 try:
-                    sync_to_async(sync_registry_client_record.send_with_options)(
+                    sync_registry_client_record.send_with_options(
                         args=(
                             client.id,
                             broker.registry_id,

@@ -1129,6 +1129,23 @@ class ClientGroup(AuditedModel, DateFramedModel):
         return string_representation
 
 
+def strip_timezone_and_microseconds(timestamp):
+    """
+    Strip timezone and microseconds from a datetime object
+    Parameters
+    ----------
+    timestamp
+
+    Returns
+    -------
+    Stripped datetime object
+
+    """
+    dt_truncated = timestamp.replace(tzinfo=None, microsecond=0)
+    result = dt_truncated.strftime('%Y-%m-%d %H:%M:%S')
+    return result
+
+
 class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
@@ -1340,12 +1357,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         models, have successfully been synced to the registry, False otherwise.
         """
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
-        if self.registry_sync_time is None or self.registry_sync_time < self.modified:
+        # Temporarily removed microseconds from timestamp to prevent unending recursion when client data is updated
+        # or saved.
+        if (self.registry_sync_time is None or strip_timezone_and_microseconds(self.registry_sync_time) <
+            strip_timezone_and_microseconds(self.modified)):
             # Client has changed, don't need to look any further.
             return False
 
         # Also check if any related models have changed since last sync.
-        return self.registry_sync_time >= utils.get_latest_modified_time(self)
+        return (strip_timezone_and_microseconds(self.registry_sync_time) >=
+                strip_timezone_and_microseconds(utils.get_latest_modified_time(self)))
 
     @property
     def account(self):
