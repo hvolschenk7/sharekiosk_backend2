@@ -1129,6 +1129,12 @@ class ClientGroup(AuditedModel, DateFramedModel):
         return string_representation
 
 
+def remove_timezone_and_microseconds_from_timestamp(timestamp):
+    dt = datetime.datetime.fromisoformat(timestamp)
+    dt_truncated = dt.replace(tzinfo=None, microsecond=0)
+    result = dt_truncated.strftime('%Y-%m-%d %H:%M:%S')
+    return result
+
 class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
@@ -1342,7 +1348,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         models, have successfully been synced to the registry, False otherwise.
         """
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
-        if self.registry_sync_time is None or self.registry_sync_time < self.modified:
+        if (self.registry_sync_time is None or
+            remove_timezone_and_microseconds_from_timestamp(self.registry_sync_time) <
+            remove_timezone_and_microseconds_from_timestamp(self.modified)
+            ):
             logger.info(f"The registry sync time is {self.registry_sync_time}")
             logger.info(f"The last sync time is {self.modified}")
             # Client has changed, don't need to look any further.
