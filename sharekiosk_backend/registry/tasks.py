@@ -6,7 +6,6 @@ from urllib import parse
 
 import dramatiq
 import requests
-from datetime import timezone as timezone_infor
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -584,7 +583,7 @@ def _filter_up_to_date_transactions(broker_results: Dict):
         updated_at_ts = datetime.datetime.strptime(
             f"{result['updated_at']}", "%Y-%m-%dT%H:%M:%S.%fZ"
         )
-        updated_at_ts = timezone.make_aware(updated_at_ts, timezone_infor.utc)
+        updated_at_ts = timezone.make_aware(updated_at_ts, settings.DEFAULT_UTC_TIMEZONE)
 
         try:
             if updated_at_ts <= modified_tss[registry_id]:
