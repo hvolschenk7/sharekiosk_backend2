@@ -1340,9 +1340,12 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
         if self.registry_sync_time is None or self.registry_sync_time < self.modified:
             # Client has changed, don't need to look any further.
+            logger.info(f"The last registry sync time is {self.registry_sync_time}")
+            logger.info(f"The last modified time is {self.modified}")
             return False
 
         # Also check if any related models have changed since last sync.
+        logger.info(f"The returned boolean value is: {self.registry_sync_time >= utils.get_latest_modified_time(self)}")
         return self.registry_sync_time >= utils.get_latest_modified_time(self)
 
     @property
