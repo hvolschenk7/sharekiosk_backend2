@@ -1,6 +1,7 @@
 import datetime
 import logging
 from collections import defaultdict
+from datetime import datetime, timezone as timezonee
 from typing import Dict, List, Mapping, Union
 from urllib import parse
 
@@ -1029,7 +1030,9 @@ def sync_registry_client_record(
                 if do_create or not (do_create and client.registry_sync_time):
                     # Only update registry sync time if a new client record has been synced successfully,
                     # or a previously synced client was updated successfully.
-                    client.registry_sync_time = timezone.now()
+                    #client.registry_sync_time = timezone.now()
+                    logger.info(f"Test django utils timezone {timezone.now()} and other timezone as {datetime.now(timezonee.utc)}")
+                    client.registry_sync_time = datetime.now(timezonee.utc)
 
                 client.client_id = new_client_id
 
