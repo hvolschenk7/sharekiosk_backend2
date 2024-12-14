@@ -3,8 +3,7 @@ from typing import Mapping
 
 from cacheops import cached_as
 from datetime import datetime
-from datetime import timezone as timezone_infor
-from django.utils import timezone
+from django.conf import settings
 
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.registry.models import Account
@@ -28,7 +27,7 @@ def get_datetime_from_registry_date_string(date_string: str):
         offset = 1
 
     milliseconds = float(date_string[6 + offset : -(2 + offset)]) / 1000
-    return datetime.fromtimestamp(int(milliseconds), tz=timezone_infor.utc)
+    return datetime.fromtimestamp(int(milliseconds), tz=settings.DEFAULT_UTC_TIMEZONE)
 
 
 def get_registry_date_string_from_datetime(date: datetime):

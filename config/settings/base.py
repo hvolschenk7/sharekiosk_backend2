@@ -11,6 +11,7 @@ from wtfix.conf import settings as wtfix_settings
 import redis
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
+from datetime import timezone
 
 ROOT_DIR = Path(__file__).parents[
     2
@@ -533,3 +534,5 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
 # Upgrading to Django 3.2 requires definition of AutoField as:
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+DEFAULT_UTC_TIMEZONE=timezone.utc
