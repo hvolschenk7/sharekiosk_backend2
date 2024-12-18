@@ -55,9 +55,7 @@ django-apscheduler==0.7.0  # https://github.com/jarekwg/django-apscheduler
 django-autocomplete-light==3.11.0  # https://github.com/yourlabs/django-autocomplete-light
 django-filter==24.3  # https://github.com/carltongibson/django-filter
 django-tenants==3.7.0  # https://github.com/tomturner/django-tenants
-# TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
-django-cachalot==2.6.3  # https://github.com/noripyt/django-cachalot
-#git+https://github.com/jcass77/django-cachalot.git@enh/django_tenants
+django-cacheops==7.1  # https://pypi.org/project/django-cacheops/
 django-sundial==1.1.1  # https://github.com/charettes/django-sundial
 django-mathfilters==1.0.0  # https://github.com/dbrgn/django-mathfilters
 django-sendfile2==0.7.0  # https://github.com/moggers87/django-sendfile2

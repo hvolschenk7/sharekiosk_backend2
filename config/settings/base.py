@@ -84,7 +84,7 @@ X_FRAME_OPTIONS = "DENY"
 # CACHEOPS
 # ------------------------------------------------------------------------------
 CACHEOPS_ENABLED = "True"
-CACHEOPS_REDIS = "redis://localhost:6379/1"
+# CACHEOPS_REDIS = "redis://localhost:6379/1"
 CACHEOPS = {
     'registry.account': {'ops': 'all', 'timeout': 60*15},  # Cache for 15 minutes
     'registry.client': {'ops': 'all', 'timeout': 60*15},
