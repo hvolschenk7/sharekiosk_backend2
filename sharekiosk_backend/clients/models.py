@@ -1339,12 +1339,20 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         models, have successfully been synced to the registry, False otherwise.
         """
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
-        if self.registry_sync_time is None or self.registry_sync_time < self.modified:
+        # Convert time to minutes for a realistic comparison due to different times by different libraries and
+        # to reduce a chance of function recursion
+        registry_sync_time_= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
+        modified_ = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
+        related_models_modified_ = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
+
+        if registry_sync_time_ is None or registry_sync_time_ < modified_:
             # Client has changed, don't need to look any further.
+            logger.info(f"The registry sync time is {self.registry_sync_time} and stripped off time is {registry_sync_time_}")
+            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_}")
             return False
 
         # Also check if any related models have changed since last sync.
-        return self.registry_sync_time >= utils.get_latest_modified_time(self)
+        return registry_sync_time_ >= related_models_modified_
 
     @property
     def account(self):
@@ -1725,8 +1733,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if self.registry_sync_active:
             # Update registry client record
-            #post_save_activities.insert(0, self._update_registry_client_record)
-            post_save_activities.append(self._update_registry_client_record)
+            post_save_activities.insert(0, self._update_registry_client_record)
             if not self.account:
                 # Create an Account for Client if it does not have one already.
                 post_save_activities.insert(0, self._initialize_account)
