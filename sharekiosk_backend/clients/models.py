@@ -1339,20 +1339,21 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         models, have successfully been synced to the registry, False otherwise.
         """
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
-        # Convert time to minutes for a realistic comparison due to different times by different libraries and
+        # Strip time to minutes only for a realistic comparison due to different times by different libraries and
         # to reduce a chance of function recursion
-        registry_sync_time_= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
-        modified_ = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
-        related_models_modified_ = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
+        registry_sync_time_without_seconds= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
+        modified_without_seconds = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
+        related_models_modified_without_seconds = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
 
-        if registry_sync_time_ is None or registry_sync_time_ < modified_:
+        if registry_sync_time_without_seconds is None or registry_sync_time_without_seconds < modified_without_seconds:
             # Client has changed, don't need to look any further.
-            logger.info(f"The registry sync time is {self.registry_sync_time} and stripped off time is {registry_sync_time_}")
-            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_}")
+            logger.info(f"The registry sync time is {self.registry_sync_time} "
+                        f"and stripped off time is {registry_sync_time_without_seconds}")
+            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
             return False
 
         # Also check if any related models have changed since last sync.
-        return registry_sync_time_ >= related_models_modified_
+        return registry_sync_time_without_seconds >= related_models_modified_without_seconds
 
     @property
     def account(self):
