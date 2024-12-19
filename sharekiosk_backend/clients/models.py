@@ -1725,7 +1725,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
         if self.registry_sync_active:
             # Update registry client record
-            post_save_activities.insert(0, self._update_registry_client_record)
+            #post_save_activities.insert(0, self._update_registry_client_record)
+            post_save_activities.append(self._update_registry_client_record)
             if not self.account:
                 # Create an Account for Client if it does not have one already.
                 post_save_activities.insert(0, self._initialize_account)
