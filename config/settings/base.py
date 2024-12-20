@@ -84,14 +84,14 @@ X_FRAME_OPTIONS = "DENY"
 # CACHEOPS
 # ------------------------------------------------------------------------------
 CACHEOPS_ENABLED = "True"
-# CACHEOPS_REDIS = "redis://localhost:6379/1"
 CACHEOPS = {
-    'registry.account': {'ops': 'all', 'timeout': 60*15},  # Cache for 15 minutes
-    'registry.client': {'ops': 'all', 'timeout': 60*15},
-    'django.apscheduler_djangojob': {'timeout': 0}, 
-    'django.dramatiq_task': {'timeout': 0},
-    'django.migrations': {'timeout': 0},  
-    '*.*': {'timeout': 60*15},
+    # Specific exclusions
+    'django.Migration': None,
+    'django_dramatiq.Task': None,
+    'django_apscheduler.DjangoJob': None,
+
+    # Cache all models in all apps for 5 minutes by default
+    '*.*': {'ops': 'all', 'timeout': 60*5},
 }
 
 # REDIS
