@@ -81,16 +81,18 @@ SECURE_BROWSER_XSS_FILTER = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
 
-# CACHALOT
+# CACHEOPS
 # ------------------------------------------------------------------------------
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-databases
-CACHALOT_DATABASES = ["default"]
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-table-keygen
-CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_table_cache_key"
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-uncachable-tables
-CACHALOT_UNCACHABLE_TABLES = frozenset(
-    ("django_migrations", "django_apscheduler_djangojob", "django_dramatiq_task")
-)
+CACHEOPS_ENABLED = "True"
+CACHEOPS = {
+    # Cache all models in all apps for 5 minutes by default
+    '*.*': {'ops': 'all', 'timeout': 60 * 5},
+
+    # Specific exclusions
+    'migrations.*': { 'ops': (), 'timeout': 0},
+    'django_dramatiq.Task': None,
+    'django_apscheduler.DjangoJob': None,
+}
 
 # REDIS
 # ------------------------------------------------------------------------------
@@ -167,7 +169,7 @@ SHARED_APPS = (
     "chartjs",
     "django_apscheduler",
     "django_filters",
-    "cachalot",
+    "cacheops",
     "mathfilters",
     # Local apps
     # -------------------------------------------------------------------------
