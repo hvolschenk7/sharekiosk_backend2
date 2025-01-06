@@ -85,13 +85,13 @@ X_FRAME_OPTIONS = "DENY"
 # ------------------------------------------------------------------------------
 CACHEOPS_ENABLED = "True"
 CACHEOPS = {
+    # Cache all models in all apps for 5 minutes by default
+    '*.*': {'ops': 'all', 'timeout': 60 * 5},
+
     # Specific exclusions
-    'django.Migration': None,
+    'migrations.*': { 'ops': (), 'timeout': 0},
     'django_dramatiq.Task': None,
     'django_apscheduler.DjangoJob': None,
-
-    # Cache all models in all apps for 5 minutes by default
-    '*.*': {'ops': 'all', 'timeout': 60*5},
 }
 
 # REDIS
