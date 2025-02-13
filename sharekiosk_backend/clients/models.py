@@ -57,6 +57,8 @@ from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
 from ..core.models import UUIDModel, DateFramedModel, AuditedModel
 
+from simple_history.models import HistoricalRecords
+
 logger = logging.getLogger(__name__)
 
 
@@ -81,7 +83,7 @@ class Bank(AuditedModel, DateFramedModel):
         max_length=150,
         help_text=_("Required. The name of the bank / financial institution."),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):
@@ -209,7 +211,7 @@ class AddressModel(AuditedModel, DateFramedModel):
         max_length=2,
         help_text=_("Required. Defaults to 'South Africa'."),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -258,7 +260,7 @@ class ResidentialAddress(AddressModel):
             "Province or state for this address. Select 'Other' if not one of the available options."
         ),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -289,7 +291,7 @@ class PostalAddress(AddressModel):
             "Province or state for this address. Select 'Other' if not one of the available options."
         ),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -339,7 +341,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         max_length=150,
         help_text=_("Information on how this person is related to the client."),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -664,7 +666,6 @@ class IdentifierType(AuditedModel, DateFramedModel):
             "creating new client accounts."
         ),
     )
-
     change_tracker = AuditedModelFieldTracker()
 
     def save(
@@ -770,7 +771,6 @@ class Individual(JuristicPersonModel):
             "Please select your race. If it is not existent in the drop-down, select Other"
         ),
     )
-
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -905,7 +905,7 @@ class Company(JuristicPersonModel):
         null=True,
         help_text=_("Financial year-end for this company. Usually 28 February"),
     )
-
+    
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -952,7 +952,6 @@ class Trust(JuristicPersonModel):
         null=True,
         help_text=_("Financial year-end for this trust. Usually 28 February"),
     )
-
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -1091,7 +1090,6 @@ class ClientGroup(AuditedModel, DateFramedModel):
             "Specifies whether this value will be used as the default client group when creating new client accounts."
         ),
     )
-
     change_tracker = AuditedModelFieldTracker()
 
     def save(
@@ -1305,7 +1303,6 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
     )
 
     registry_sync_time = models.DateTimeField(editable=False, null=True)
-
     change_tracker = AuditedModelFieldTracker()
 
     objects = ClientQueryset.as_manager()
@@ -1935,7 +1932,6 @@ class DocumentType(AuditedModel, DateFramedModel):
     )
 
     change_tracker = AuditedModelFieldTracker()
-
     objects = DocumentTypeQueryset.as_manager()
 
     def __str__(self):
@@ -2036,7 +2032,6 @@ class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
         related_name="documents",
         help_text=_("The trust that this document is for."),
     )
-
     change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):
@@ -2166,7 +2161,7 @@ class CashInstruction(AuditedModel):
         verbose_name_plural = _("cash instructions")
 
     change_tracker = AuditedModelFieldTracker()
-
+    history = HistoricalRecords()
     objects = CashInstructionQueryset.as_manager()
 
     @property
@@ -2383,7 +2378,6 @@ class CashWithdrawalInstructionInfo(AuditedModel):
         max_digits=18,
         help_text=_("Required. The net amount that the client received on this cash withdrawal instruction."),
     )
-
     class Meta:
         verbose_name = _("cash withdrawal instruction info")
         verbose_name_plural = _("cash withdrawal instructions info")
@@ -2532,14 +2526,14 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         blank=True,
         help_text=_("Start date for this order."),
     )
+    change_tracker = AuditedModelFieldTracker()
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = _("market order instruction")
         verbose_name_plural = _("market order instructions")
 
         permissions = [("cancel_marketorder", "Can cancel market order instruction")]
-
-    change_tracker = AuditedModelFieldTracker()
 
     objects = MarketOrderQueryset.as_manager()
 
@@ -3100,7 +3094,6 @@ class ClientAccessGroup(AuditedModel):
         AccessGroup,
         on_delete=models.CASCADE)
     clients = models.ManyToManyField(Client, blank=True)
-
     change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):

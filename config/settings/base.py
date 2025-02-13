@@ -152,6 +152,7 @@ SHARED_APPS = (
     "dal",  # This, and the below dal_select2, needs to appear before django.contrib.admin
     "dal_select2",  # See: https://django-autocomplete-light.readthedocs.io/en/master/install.html#configuration
     "django.contrib.admin",
+    'simple_history',
     # 3rd party apps
     # -------------------------------------------------------------------------
     "crispy_forms",
@@ -277,6 +278,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_currentuser.middleware.ThreadLocalUserMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    'simple_history.middleware.HistoryRequestMiddleware',
 ]
 
 # STATIC
