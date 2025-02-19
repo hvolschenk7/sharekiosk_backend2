@@ -86,7 +86,7 @@ X_FRAME_OPTIONS = "DENY"
 CACHEOPS_ENABLED = "True"
 CACHEOPS = {
     # Cache all models in all apps for 5 minutes by default
-    '*.*': {'ops': 'all', 'timeout': 60 * 5},
+    '*.*': {'ops': 'all', 'timeout': 60 * 5, 'cache_on_save': True},
 
     # Specific exclusions
     'migrations.*': { 'ops': (), 'timeout': 0},
