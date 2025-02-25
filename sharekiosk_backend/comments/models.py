@@ -6,7 +6,7 @@ from django_comments.abstracts import BaseCommentAbstractModel, COMMENT_MAX_LENG
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from ..comments.queries import WorkflowCommentQueryset
-
+from django.contrib.auth import get_user_model
 
 class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
     """
@@ -67,7 +67,9 @@ class WorkflowComment(TimeStampedModel, BaseCommentAbstractModel):
             site_id=getattr(settings, "SITE_ID", None),
             comment=comment,
         )
-
+        if user is None:
+            User = get_user_model()
+            user = User.objects.filter(username="system").first()
         if user is not None and user.is_anonymous is False:
             comment.user = user
 
