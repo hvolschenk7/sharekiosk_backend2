@@ -657,7 +657,7 @@ def _do_recons(broker_id):
 
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
-                    update_fields=["status", "status_message", "transaction_id"]
+                    update_fields=["status", "status_message", "transaction_id"], system_modified=True
                 )
 
                 num_reconciled += 1
@@ -748,7 +748,7 @@ def _check_rejections(unreconciled: Mapping):
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
+            instruction.save(update_fields=["status", "status_message"], system_modified=True)
             num_rejected += 1
 
     if num_rejected:
@@ -1042,7 +1042,7 @@ def sync_registry_client_record(
                         "client_id",
                         "registry_sync_time",
                         "registry_status",
-                    ]
+                    ], system_modified=True
                 )
 
             logger.info(
@@ -1207,10 +1207,8 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 instruction.save(
-                    update_fields=["registry_id", "status", "status_message"]
+                    update_fields=["registry_id", "status", "status_message"], system_modified=True
                 )
-
-                logger.info(f"Processed cash instruction '{instruction}'.")
 
                 return  # Success, return to avoid catch-all exception below
 
@@ -1230,9 +1228,110 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f" on {localtime:%Y-%m-%d}: {results['message']}."
                 )
                 # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_message"])
+                instruction.save(update_fields=["status", "status_message"], system_modified=True)
+
+        # We need the 'atomic' block to complete successfully so that status changes can be committed.with Broker.objects.get(registry_id=broker_registry_id):
+
+        instruction = CashInstruction.objects.get(id=instruction_id)
+        if instruction.status not in [
+            CashInstruction.STATUS_CHOICES.pending,
+            CashInstruction.STATUS_CHOICES.failed,
+        ]:
+            # Only try submitting the instruction if it has not been submitted before (i.e. it is 'pending') or
+            # a previous attempt failed. Nothing to do.
+            return
+
+        if instruction.type == CashInstruction.TYPE_CHOICES.deposit:
+            url = "transactions/deposits"
+        else:
+            url = "transactions/withdrawals"
+
+        with requests.Session() as session:
+            api_client = RegistryClient(session=session)
+
+            params = CashInstructionSerializer4AX().to_representation(instruction)
+
+            logger.info(f"Submitting cash instruction '{instruction_id}'...")
+            results = api_client.request("POST", url, params)
+
+        localtime = timezone.localtime()
+        logger.info("Validating cash instruction response...")
+
+        if results["success"] is True:
+            if len(results["data"]["items"]) != 1:
+                # Validation check: 4AX does not currently support multiple items per instruction.
+                raise ResultError(
+                    "Having multiple items per cash instruction is not currently supported: "
+                    f"{results['data']}. Instruction ID: {instruction.id}."
+                )
+
+            status_code = results["data"]["status"]
+            if status_code != 0:  # Must be in 'pending' status
+                raise ResultError(
+                    f"Registry returned unexpected status code '{status_code}' while submitting a new "
+                    f"CashInstruction: {results['data']}. Instruction ID: {instruction.id}."
+                )
+
+            try:
+                serializer = CashInstructionSerializer4AX(
+                    instruction, data=results["data"]
+                )
+                serializer.is_valid(raise_exception=True)
+
+            except DRFValidationError as e:
+                logger.error(
+                    f"Error trying to serialize CashInstruction '{instruction.id}': {e}.",
+                    extra={"instruction": results["data"]},
+                )
+                raise e
+
+            with transaction.atomic():
+                # Acquire lock for update
+                logger.info(
+                    "Cash instruction submitted successfully, updating DB instance..."
+                )
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
+                instruction.registry_id = serializer.validated_data["registry_id"]
+                instruction.status = CashInstruction.STATUS_CHOICES.processed
+                instruction.status_message = (
+                    f"Successfully processed by registry at {localtime:%H:%M:%S} "
+                    f"on {localtime:%Y-%m-%d}."
+                )
+
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(
+                    update_fields=["registry_id", "status", "status_message"], system_modified=True
+                )
+
+                return  # Success, return to avoid catch-all exception below
+
+        else:
+            # Failed
+            with transaction.atomic():
+                # Acquire lock for update
+                logger.info(
+                    f"Cash instruction submission failed with '{results['message']}', updating DB instance..."
+                )
+                instruction = CashInstruction.objects.select_for_update(
+                    of=("self",)
+                ).get(id=instruction.id)
+                instruction.status = CashInstruction.STATUS_CHOICES.failed
+                instruction.status_message = (
+                    f"Processing failed at {localtime:%H:%M:%S}"
+                    f" on {localtime:%Y-%m-%d}: {results['message']}."
+                )
+                # Save only specific fields so that we do not change 'modified' timestamp again.
+                instruction.save(update_fields=["status", "status_message"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
+        # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.
+        raise ResultError(
+            f"Processing of cash instruction '{instruction}' failed: "
+            f"{results['message']}. Instruction ID #: {instruction_id}."
+        )
+
         # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.
         raise ResultError(
             f"Processing of cash instruction '{instruction}' failed: "

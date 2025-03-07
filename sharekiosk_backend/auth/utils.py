@@ -19,6 +19,12 @@ def get_group_members(*group_names):
 
     return set(users)
 
+def get_system_user():
+    """
+    :return: The system user.
+    """
+    return get_user_model().objects.filter(username="system").first()
+
 
 def get_new_client_notification_recipients():
     """

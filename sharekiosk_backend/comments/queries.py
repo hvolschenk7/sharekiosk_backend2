@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.utils.encoding import force_str as force_text
 from django.utils.encoding import smart_str as smart_text
 
-from sharekiosk_backend.clients.models import CashInstruction, Document
+from sharekiosk_backend.clients.models import CashInstruction, Document, MarketOrder
 
 
 class WorkflowCommentQueryset(models.QuerySet):
@@ -89,6 +89,15 @@ class WorkflowCommentQueryset(models.QuerySet):
                     object_pk__in=[
                         smart_text(instruction.pk)
                         for instruction in client.account.instructions.all()
+                    ],
+                ),
+            )
+            queries.append(
+                Q(
+                    content_type=ContentType.objects.get_for_model(MarketOrder),
+                    object_pk__in=[
+                        smart_text(order.pk)
+                        for order in client.account.orders.all()
                     ],
                 ),
             )

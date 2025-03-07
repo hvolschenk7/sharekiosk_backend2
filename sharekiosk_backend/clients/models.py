@@ -1672,7 +1672,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         self._validate_dwt_exemption_codes()
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self.full_clean()
 
@@ -1689,12 +1689,15 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         if is_new_client is True:
             # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
-
+        system_modified = kwargs.pop('system_modified', None)
+        self.system_modified = system_modified
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         post_save_activities = []
@@ -2284,7 +2287,7 @@ class CashInstruction(AuditedModel):
             self.amount = self.amount * -1
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self._set_amount_sign()
 
@@ -2295,11 +2298,16 @@ class CashInstruction(AuditedModel):
         if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
             self.status_message = _("Instruction received")
+        
+        system_modified = kwargs.pop('system_modified', None)
+        self.system_modified = system_modified
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if self.change_tracker.saved_data in EMPTY_VALUES:
@@ -3001,7 +3009,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             self.quantity_remaining = self.quantity
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         from sharekiosk_backend.clients import tasks as client_tasks
 
@@ -3014,11 +3022,16 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         self._set_order_id_default()  # Use UUIDs on the new system
         self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
 
+        system_modified = kwargs.pop('system_modified', None)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if self.change_tracker.saved_data in EMPTY_VALUES:

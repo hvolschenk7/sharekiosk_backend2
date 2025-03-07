@@ -3,7 +3,7 @@ from django.db import models
 from django_currentuser.middleware import get_current_authenticated_user
 from django.utils.translation import gettext_lazy as _
 from model_utils import FieldTracker
-
+from ..auth.utils import get_system_user
 
 class AutoCreatedByField(models.ForeignKey):
     """
@@ -100,9 +100,14 @@ class AutoLastModifiedByField(models.ForeignKey):
 
     def pre_save(self, model_instance, add):
         current_user = get_current_authenticated_user()
-
         if current_user is None:
-            return  # Cannot determine user - set to 'None' so that the audit trail is explicitly broken
+            if hasattr(model_instance, "system_modified"):
+                if model_instance.system_modified is True:
+                    current_user = get_system_user()
+                else:
+                    pass
+            else:
+                return  # Cannot determine user - set to 'None' so that the audit trail is explicitly broken
 
         value = current_user.id
         setattr(model_instance, self.attname, value)

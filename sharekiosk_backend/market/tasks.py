@@ -568,7 +568,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -586,7 +586,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         instruction.status_text = f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                         logger.info(f"Processed market order '{instruction}'.")
 
@@ -601,7 +601,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                             width=64,
                         )
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
@@ -654,7 +654,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -675,7 +675,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                         )
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                         logger.info(
                             f"Processed cancellation instruction '{instruction}'."
@@ -692,7 +692,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                             width=64,
                         )
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
