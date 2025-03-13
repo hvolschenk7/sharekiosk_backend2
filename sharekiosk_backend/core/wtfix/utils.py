@@ -2,7 +2,7 @@ import collections
 from collections import namedtuple
 from datetime import datetime
 
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 import reprlib
 
 from wtfix.core.exceptions import ParsingError

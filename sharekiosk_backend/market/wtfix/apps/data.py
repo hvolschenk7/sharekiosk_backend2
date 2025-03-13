@@ -2,6 +2,7 @@ import asyncio
 
 import aioredis
 from django.conf import settings
+from asgiref.sync import sync_to_async
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.brokers import RedisPubSubApp
 from wtfix.apps.sessions import ClientSessionApp
@@ -74,7 +75,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             self._security_req_id = None
 
             # Update security definitions in the database.
-            tasks.process_security_definition_messages.send_with_options(
+            await sync_to_async(tasks.process_security_definition_messages.send_with_options)(
                 args=(queue_key, connection.name)
             )
 
@@ -123,7 +124,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             # Historical data, wait for full set
             if bool(message[9961]) is True:  # Custom Argo 'IsLast' tag
                 # Full history received - done
-                tasks.process_historical_market_data_messages.send_with_options(
+                await sync_to_async(tasks.process_historical_market_data_messages.send_with_options)(
                     args=(queue_key, connection.name)
                 )
         except TagNotFound:
@@ -140,7 +141,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
-        tasks.process_market_data_messages.send_with_options(
+        await sync_to_async(tasks.process_market_data_messages.send_with_options)(
             args=(queue_key, connection.name)
         )
 
@@ -160,7 +161,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             await conn.execute("rpush", queue_key, message_key)
 
         # Kick off a task to process the queue
-        tasks.process_market_data_messages.send_with_options(
+        await sync_to_async(tasks.process_market_data_messages.send_with_options)(
             args=(queue_key, connection.name)
         )
 
@@ -176,7 +177,7 @@ class MarketDataServerApp(MessageTypeHandlerApp):
         with await self.redis_task_queue as conn:
             await conn.execute("rpush", queue_key, message_key)
 
-        tasks.process_security_trading_status_messages.send_with_options(
+        await sync_to_async(tasks.process_security_trading_status_messages.send_with_options)(
             args=(queue_key, connection.name)
         )
 

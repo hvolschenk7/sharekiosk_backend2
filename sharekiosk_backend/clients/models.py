@@ -4,6 +4,7 @@ import re
 import datetime
 import logging
 from decimal import Decimal
+
 from functools import partial, cached_property
 
 import shortuuid
@@ -22,14 +23,14 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django_countries.fields import CountryField
 from django_currentuser.middleware import get_current_authenticated_user
 from djangoyearlessdate.models import YearlessDateField
 from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from wtfix.core.exceptions import TagNotFound
 
 from faker import Faker
@@ -1338,17 +1339,28 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         models, have successfully been synced to the registry, False otherwise.
         """
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
-        if self.registry_sync_time is None or self.registry_sync_time < self.modified:
+        # Strip time to minutes only for a realistic comparison due to different times by different libraries and
+        # to reduce a chance of function recursion
+        registry_sync_time_without_seconds= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
+        modified_without_seconds = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
+        related_models_modified_without_seconds = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
+
+        if registry_sync_time_without_seconds is None or registry_sync_time_without_seconds < modified_without_seconds:
             # Client has changed, don't need to look any further.
+            logger.info(f"The registry sync time is {self.registry_sync_time} "
+                        f"and stripped off time is {registry_sync_time_without_seconds}")
+            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
             return False
 
         # Also check if any related models have changed since last sync.
-        return self.registry_sync_time >= utils.get_latest_modified_time(self)
+        return registry_sync_time_without_seconds >= related_models_modified_without_seconds
 
     @property
     def account(self):
         # Convenience property for obtaining the related Account.
         # TODO: Add support for multiple accounts per client?
+        if not self.pk: # Resolve Django Upgrade error where it requires the primary key to be present before
+            return None # accessing the relationship.
         return self.accounts.first()
 
     @cached_property  # Safe to cache as Accounts.save() will invalidate cache
@@ -1760,7 +1772,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             available=Decimal(0.00),
             locked=Decimal(0.00),
             # Set to Unix epoch time so that a sync will always be triggered on the first attempt.
-            last_update_time=datetime.datetime.fromtimestamp(0, tz=timezone.utc),
+            last_update_time=datetime.datetime.fromtimestamp(0, tz=django_settings.DEFAULT_UTC_TIMEZONE),
         )
 
         account.save()
@@ -2862,7 +2874,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         # for entry in history:
         #     if float(entry.timestamp) > transact_timestamp:
         #         self.status = entry.order_state
-        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), timezone.utc)
+        #         self.transact_time = datetime.datetime.fromtimestamp(float(entry.timestamp), django_settings.DEFAULT_UTC_TIMEZONE)
         #
         #         try:
         #             self.status_text = entry.text

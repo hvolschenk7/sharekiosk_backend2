@@ -20,7 +20,7 @@ from sharekiosk_backend.market.models import PublicHoliday
 logger = logging.getLogger(__name__)
 
 
-EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(1970, 1, 1, tzinfo=settings.DEFAULT_UTC_TIMEZONE)
 
 
 def rgetattr(obj, attr, *args):

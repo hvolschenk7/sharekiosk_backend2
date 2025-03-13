@@ -4,9 +4,8 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Sequence, Tuple, Mapping
 
-from django.utils import timezone
-
-from django.utils.translation import ugettext_lazy as _
+from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django_countries.serializers import CountryFieldMixin
 from phonenumber_field.validators import validate_international_phonenumber
 from rest_framework import serializers
@@ -484,7 +483,7 @@ class IndividualSerializer4AX(JuristicPersonSerializer4AX, serializers.ModelSeri
         )
 
         dob = datetime.datetime.combine(
-            instance.date_of_birth, datetime.datetime.min.time(), tzinfo=timezone.utc
+            instance.date_of_birth, datetime.datetime.min.time(), tzinfo=settings.DEFAULT_UTC_TIMEZONE
         )  # Get date as UTC
 
         ret["date_of_birth"] = int(dob.timestamp()) * 1_000

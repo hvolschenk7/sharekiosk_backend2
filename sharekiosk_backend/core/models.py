@@ -8,7 +8,7 @@ from django.conf import settings as django_settings
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
 
@@ -106,6 +106,7 @@ class AuditedModel(TimeStampedModel):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Upgrading to Django model utils (5.0.0) breaks this code section
         try:
             # Workaround to ensure that a django-model-utils FieldTracker is added to every CHILD CLASS
             # that implements AuditModel. See: https://github.com/jazzband/django-model-utils/issues/155

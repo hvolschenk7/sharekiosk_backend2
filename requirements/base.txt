@@ -3,22 +3,23 @@
 pytz==2021.1  # https://github.com/stub42/pytz
 python-slugify==4.0.1  # https://github.com/un33k/python-slugify
 Pillow==8.1.2  # https://github.com/python-pillow/Pillow
-rcssmin==1.0.6  # https://github.com/ndparker/rcssmin
+rcssmin==1.1.2  # https://github.com/ndparker/rcssmin
 argon2-cffi==20.1.0  # https://github.com/hynek/argon2_cffi
 redis==3.5.3  # https://github.com/andymccurdy/redis-py
+aioredis==1.3.1 # https://github.com/aio-libs-abandoned/aioredis-py
 hiredis==1.1.0  # https://github.com/redis/hiredis-py
 phonenumbers==8.12.20  # https://github.com/daviddrysdale/python-phonenumbers
 tenacity==7.0.0  # https://github.com/jd/tenacity
 python-dotenv==0.15.0  # https://github.com/theskumar/python-dotenv
 shortuuid==1.0.1  # https://github.com/skorokithakis/shortuuid
 
-psycopg2==2.8.6 # https://github.com/psycopg/psycopg2
+psycopg2==2.9.5 # https://github.com/psycopg/psycopg2
 
 # Dramatiq
-dramatiq==1.10.0  # https://github.com/Bogdanp/dramatiq
+dramatiq==1.17.0  # https://github.com/Bogdanp/dramatiq
 watchdog==2.0.2  # https://github.com/gorakhargosh/watchdog
 watchdog-gevent==0.1.1  # https://github.com/Bogdanp/watchdog_gevent
-django_dramatiq==0.10.0  # https://github.com/Bogdanp/django_dramatiq
+django_dramatiq==0.11.6  # https://github.com/Bogdanp/django_dramatiq
 
 # Used by django-sql-explorer to download query results in Excel format
 xlsxwriter==1.3.7  # https://github.com/jmcnamara/XlsxWriter
@@ -31,37 +32,37 @@ PyJWT==2.0.1  # https://github.com/jpadilla/pyjwt
 
 # Django
 # ------------------------------------------------------------------------------
-django==2.2.19  # https://www.djangoproject.com/
+django==5.1.2  # https://www.djangoproject.com/
 # TODO: more recent versions of django-model-utils appear to have various issues with 'FieldTracker'-related features :(
+# Specifically version 5.0.0 contains breaking changes to the underlying code
 # See: https://github.com/jazzband/django-model-utils/issues/382
-django-model-utils==4.0.0  # https://github.com/jazzband/django-model-utils
-django-allauth==0.44.0  # https://github.com/pennersr/django-allauth
+django-model-utils==4.4.0  # https://github.com/jazzband/django-model-utils
+django-allauth==65.0.2  # https://github.com/pennersr/django-allauth
 django-crispy-forms==1.11.2  # https://github.com/django-crispy-forms/django-crispy-forms
-django-compressor==2.4  # https://github.com/django-compressor/django-compressor
-django-redis==4.12.1  # https://github.com/niwinz/django-redis
+django-compressor==4.5.1  # https://github.com/django-compressor/django-compressor
+django-redis==5.4.0  # https://github.com/niwinz/django-redis
 django-countries==7.1  # https://github.com/SmileyChris/django-countries
-django-phonenumber-field==5.0.0  # https://github.com/stefanfoulis/django-phonenumber-field
-django-extra-views==0.13.0  # https://github.com/AndrewIngram/django-extra-views
-django-tables2==2.3.4  # https://github.com/jieter/django-tables2
+django-phonenumber-field==8.0.0  # https://github.com/stefanfoulis/django-phonenumber-field
+django-extra-views==0.15.0  # https://github.com/AndrewIngram/django-extra-views
+django-tables2==2.5.0  # https://github.com/jieter/django-tables2
 django-yearlessdate==1.3.1  # https://github.com/seddonym/django-yearlessdate
-django-admin-honeypot==1.1.0  # https://github.com/dmpayton/django-admin-honeypot
-django-contrib-comments==2.1.0  # https://github.com/django/django-contrib-comments
-django-currentuser==0.5.2  # https://github.com/PaesslerAG/django-currentuser
-django-sql-explorer==2.1.2  # https://github.com/groveco/django-sql-explorer
+#django-admin-honeypot==1.1.0  # https://github.com/dmpayton/django-admin-honeypot
+django-admin-honeypot-updated-2021==1.2.0 # https://github.com/blag/django-admin-honeypot
+django-contrib-comments==2.2.0  # https://github.com/django/django-contrib-comments
+django-currentuser==0.6.0  # https://github.com/PaesslerAG/django-currentuser
+django-sql-explorer==5.3  # https://github.com/groveco/django-sql-explorer
 django-chartjs==2.2.1  # https://github.com/peopledoc/django-chartjs
-django-apscheduler==0.6.0  # https://github.com/jarekwg/django-apscheduler
-django-autocomplete-light==3.9.0rc1  # https://github.com/yourlabs/django-autocomplete-light
-django-filter==2.4.0  # https://github.com/carltongibson/django-filter
-django-tenants==3.2.1  # https://github.com/tomturner/django-tenants
-# TODO: Revert to official branch of django-cachalot once https://github.com/noripyt/django-cachalot/pull/123 is merged and released.
-# django-cachalot==2.2.2  # https://github.com/noripyt/django-cachalot
-git+https://github.com/jcass77/django-cachalot.git@enh/django_tenants
+django-apscheduler==0.7.0  # https://github.com/jarekwg/django-apscheduler
+django-autocomplete-light==3.11.0  # https://github.com/yourlabs/django-autocomplete-light
+django-filter==24.3  # https://github.com/carltongibson/django-filter
+django-tenants==3.7.0  # https://github.com/tomturner/django-tenants
+django-cacheops==7.1  # https://pypi.org/project/django-cacheops/
 django-sundial==1.1.1  # https://github.com/charettes/django-sundial
 django-mathfilters==1.0.0  # https://github.com/dbrgn/django-mathfilters
-django-sendfile2==0.6.0  # https://github.com/moggers87/django-sendfile2
+django-sendfile2==0.7.0  # https://github.com/moggers87/django-sendfile2
 
 # Django REST Framework
-djangorestframework==3.12.2  # https://github.com/encode/django-rest-framework
+djangorestframework==3.15.2  # https://github.com/encode/django-rest-framework
 apistar==0.7.2  # https://github.com/encode/apistar
 typesystem==0.2.5
 
@@ -72,6 +73,8 @@ faker==8.1.3  # https://github.com/joke2k/faker
 # FIX client
 # ------------------------------------------------------------------------------
 #wtfix==0.16.2  # https://github.com/jcass77/WTFIX
-git+https://github.com/a-trade-brokerage/wtfix.git
+#git+https://github.com/a-trade-brokerage/wtfix.git
+# Install the security status branch with additional login
+git+https://github.com/a-trade-brokerage/wtfix.git@security-status-logging
 
 tablib==3.2.1

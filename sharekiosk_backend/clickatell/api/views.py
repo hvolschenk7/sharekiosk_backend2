@@ -5,7 +5,7 @@ from django.db import connection
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clickatell.exceptions import MessageSendException
