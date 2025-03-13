@@ -28,7 +28,7 @@ from ..registry.api.serializers.four_a_x import (
     PositionSerializer4AX,
     TransactionSerializer4AX,
 )
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger(__name__)
 
@@ -583,7 +583,7 @@ def _filter_up_to_date_transactions(broker_results: Dict):
         updated_at_ts = datetime.datetime.strptime(
             f"{result['updated_at']}", "%Y-%m-%dT%H:%M:%S.%fZ"
         )
-        updated_at_ts = timezone.make_aware(updated_at_ts, timezone.utc)
+        updated_at_ts = timezone.make_aware(updated_at_ts, settings.DEFAULT_UTC_TIMEZONE)
 
         try:
             if updated_at_ts <= modified_tss[registry_id]:

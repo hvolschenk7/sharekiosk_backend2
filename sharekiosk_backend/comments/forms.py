@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django_comments.forms import CommentSecurityForm
 
 from sharekiosk_backend.comments.models import WorkflowComment

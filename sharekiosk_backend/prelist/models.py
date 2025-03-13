@@ -7,7 +7,7 @@ from django.db import models, transaction, connection as db_connection
 from django.db.models import Sum
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from model_utils import Choices
 
@@ -291,7 +291,7 @@ class PreList(AuditedModel, DateFramedModel):
         return self.id
 
     def __str__(self) -> str:
-        return self.security.name
+        return self.security.name if self.security.name else ""
 
 
 @receiver(pre_save, sender=PreListCommitment)

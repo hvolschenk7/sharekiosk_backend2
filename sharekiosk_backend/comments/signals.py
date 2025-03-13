@@ -1,8 +1,8 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 from django_currentuser.middleware import get_current_authenticated_user
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 
 from ..clients.models import (
     Client,
@@ -81,6 +81,10 @@ def log_changes(sender, instance, **kwargs):
                 # Choices for django-countries are stored in a 'Countries' object instead of
                 # dict - try to convert it.
                 old_value = dict(model_field.choices)[old_value]
+            except TypeError:
+                # Solve issue in Django update where choices are now list hence require a different approach in
+                # accessing
+                old_value = dict(model_field.choices).get(old_value)
             new_value = getattr(instance, f"get_{field}_display")()
         else:
             new_value = getattr(instance, field)

@@ -11,6 +11,7 @@ from wtfix.conf import settings as wtfix_settings
 import redis
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
+from datetime import timezone
 
 ROOT_DIR = Path(__file__).parents[
     2
@@ -31,7 +32,7 @@ DEBUG = bool(strtobool(os.getenv("DJANGO_DEBUG", "False")))
 # In Windows, this must be set to your system time zone.
 TIME_ZONE = "Africa/Johannesburg"
 # https://docs.djangoproject.com/en/dev/ref/settings/#language-code
-LANGUAGE_CODE = "en-za"
+LANGUAGE_CODE = "en-us"
 # https://docs.djangoproject.com/en/dev/ref/settings/#site-id
 SITE_ID = 1
 # https://docs.djangoproject.com/en/dev/ref/settings/#use-i18n
@@ -80,16 +81,18 @@ SECURE_BROWSER_XSS_FILTER = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
 
-# CACHALOT
+# CACHEOPS
 # ------------------------------------------------------------------------------
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-databases
-CACHALOT_DATABASES = ["default"]
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-table-keygen
-CACHALOT_TABLE_KEYGEN = "cachalot.utils.get_multi_tenant_table_cache_key"
-# https://django-cachalot.readthedocs.io/en/latest/quickstart.html#cachalot-uncachable-tables
-CACHALOT_UNCACHABLE_TABLES = frozenset(
-    ("django_migrations", "django_apscheduler_djangojob", "django_dramatiq_task")
-)
+CACHEOPS_ENABLED = "True"
+CACHEOPS = {
+    # Cache all models in all apps for 5 minutes by default
+    '*.*': {'ops': 'all', 'timeout': 60 * 5},
+
+    # Specific exclusions
+    'migrations.*': { 'ops': (), 'timeout': 0},
+    'django_dramatiq.Task': None,
+    'django_apscheduler.DjangoJob': None,
+}
 
 # REDIS
 # ------------------------------------------------------------------------------
@@ -117,8 +120,8 @@ CACHES = {
             "IGNORE_EXCEPTIONS": True,
         },
         # https://django-tenants.readthedocs.io/en/latest/install.html#caching
-        "KEY_FUNCTION": "cachalot.cache.make_key",
-        "REVERSE_KEY_FUNCTION": "cachalot.cache.reverse_key",
+        "KEY_FUNCTION": "django_tenants.cache.make_key",
+        "REVERSE_KEY_FUNCTION": "django_tenants.cache.reverse_key",
     }
 }
 
@@ -166,7 +169,7 @@ SHARED_APPS = (
     "chartjs",
     "django_apscheduler",
     "django_filters",
-    "cachalot",
+    "cacheops",
     "mathfilters",
     # Local apps
     # -------------------------------------------------------------------------
@@ -273,6 +276,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_currentuser.middleware.ThreadLocalUserMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
 ]
 
 # STATIC
@@ -532,3 +536,7 @@ AUTO_APPROVE_VALUE_THRESHOLD = Decimal(
 
 # Make django_countries' flag URL tenant-aware. Hard-coded to always use 'public'.
 COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
+# Upgrading to Django 3.2 requires definition of AutoField as:
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+DEFAULT_UTC_TIMEZONE=timezone.utc

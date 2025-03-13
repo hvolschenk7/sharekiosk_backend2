@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.sites.models import Site
-from django.utils.encoding import force_text
+from django.utils.encoding import force_str as force_text
 
 from ...clients.models import Client
 from ...clients.tests.factories import IndividualClientFactory
