@@ -11,13 +11,7 @@ ALLOWED_HOSTS = [
 # SECURITY
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#csrf-trusted-origins
-CSRF_TRUSTED_ORIGINS = [
-    "localhost",
-    "0.0.0.0",
-    "127.0.0.1",
-    "156.38.193.98",
-    "backend.atrade.co.za",
-]
+CSRF_TRUSTED_ORIGINS = ["http://localhost", "http://0.0.0.0", "http://127.0.0.1", "https://*.backend.atrade.co.za"]
 
 # EMAIL
 # ------------------------------------------------------------------------------
