@@ -309,6 +309,9 @@ MEDIA_ROOT = str(APPS_DIR / "media")
 # https://docs.djangoproject.com/en/dev/ref/settings/#media-url
 MEDIA_URL = "/media/"
 
+SECURE_REDIRECT_EXEMPT = [r"^/protected_media/"]
+
+
 # https://github.com/moggers87/django-sendfile2
 SENDFILE_BACKEND = "django_sendfile.backends.development"
 
