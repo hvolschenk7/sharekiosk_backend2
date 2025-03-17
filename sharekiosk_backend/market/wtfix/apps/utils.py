@@ -46,9 +46,9 @@ class SentinelApp(MessageTypeHandlerApp):
                 self._session_app.session_id, self._session_app.target, message.seq_num
             )
 
-            # await sync_to_async(tasks.distribute_exchange_news_notification_emails.send)(
-            #     message_key, connection.name
-            # )
+            await sync_to_async(tasks.distribute_exchange_news_notification_emails.send)(
+                message_key, connection.name
+            )
 
         return message
 
