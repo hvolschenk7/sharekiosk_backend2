@@ -1,3 +1,4 @@
+from asgiref.sync import sync_to_async
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
 from wtfix.apps.store import BaseStore
@@ -45,7 +46,7 @@ class SentinelApp(MessageTypeHandlerApp):
                 self._session_app.session_id, self._session_app.target, message.seq_num
             )
 
-            tasks.distribute_exchange_news_notification_emails.send(
+            await sync_to_async(tasks.distribute_exchange_news_notification_emails.send)(
                 message_key, connection.name
             )
 

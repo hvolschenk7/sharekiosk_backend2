@@ -1,6 +1,7 @@
 import os
 
 import aioredis
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from wtfix.apps.base import MessageTypeHandlerApp, on
 from wtfix.apps.sessions import ClientSessionApp
@@ -83,7 +84,7 @@ class FixMessageAuditApp(MessageTypeHandlerApp):
                     # All statuses received - start processing....
                     logger.debug(f"{self.name}: Starting FIX audit message...")
 
-                    tasks.audit_execution_report_messages.send_with_options(
+                    await sync_to_async(tasks.audit_execution_report_messages.send_with_options)(
                         args=(
                             queue_key,
                             mass_request_run_count_key,
@@ -115,7 +116,7 @@ class FixMessageAuditApp(MessageTypeHandlerApp):
             with await self.redis_task_queue as conn:
                 await conn.execute("rpush", queue_key, message_key)
 
-            tasks.audit_execution_report_messages.send_with_options(
+            await sync_to_async(tasks.audit_execution_report_messages.send_with_options)(
                 args=(
                     queue_key,
                     mass_request_run_count_key,
