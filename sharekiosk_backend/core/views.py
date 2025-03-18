@@ -1,3 +1,4 @@
+import os
 import logging
 from typing import Optional, Any
 from urllib.parse import urlparse
@@ -252,6 +253,31 @@ class BackNavigationMixin(ContextMixin):
         return super().get_context_data(**kwargs)
 
 
+def check_if_file_exists(path):
+    """
+    Checks if the file path exists and returns a normalized file system path
+    Parameters
+    ----------
+    path
+
+    Returns
+    -------
+    Normalized file system path
+    """
+    # Django tenants removed default save to public dir - this ensures backward compatibility for already saved files
+    possible_file_paths = [
+        os.path.join(default_storage.location, path),
+        os.path.join(default_storage.location, connection.schema_name, path),
+        os.path.join(default_storage.location, "public", path)
+    ]
+    for path in possible_file_paths:
+        if os.path.exists(path):
+            # Create filesystem path, removing duplicate slashes
+            normalized_path = os.path.normpath(path)
+            return normalized_path
+    return None
+
+
 class MediaView(LoginRequiredMixin, UserPassesTestMixin, View):
     """
     A wrapper that can be used to check the permissions for retrieving files in MEDIA_ROOT without having to
@@ -264,13 +290,11 @@ class MediaView(LoginRequiredMixin, UserPassesTestMixin, View):
         return self.request.user.is_staff
 
     def get(self, request, file_path):
-        # Strip out the tenant prefix (we can only ever retrieve media files for the active tenant via this view).
-        full_path = file_path.partition(connection.schema_name)[-1]
 
-        # Create filesystem path, removing duplicate slashes
-        full_path = "/" + "/".join(
-            s.strip("/") for s in [default_storage.location, full_path]
-        )
+        full_path = check_if_file_exists(file_path)
+
+        if full_path is None: # Handle if the file path does not exist.
+            raise Http404("The requested file does not exist")
 
         return sendfile(request, full_path)
 
