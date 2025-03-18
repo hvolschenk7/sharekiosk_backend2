@@ -1880,6 +1880,10 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             get_adapter().send_mail(email_template, user.email, ctx)
 
     def __str__(self):
+        return f"Client {self.pk}"
+    
+    @property
+    def get_display_name(self):
         name = (
             JuristicPersonModel.DEFAULT_NAME
             if self.juristic_person is None
