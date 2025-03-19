@@ -157,6 +157,9 @@ urlpatterns = [
          view=views.cash_withdrawal_instruction_list_view,
          name="cash_withdrawal_instruction_list"),
     path("documents/<uuid:uuid>/", views.document_detail_view, name="documents_detail"),
+    path("documents/<uuid:uuid>/static/public/mandate/client-mandate-digital-signature-v1.pdf",
+         views.document_mandate_view, name="document_mandate"
+         ),
     path(
         "documents/update/<uuid:uuid>/",
         views.document_update_view,

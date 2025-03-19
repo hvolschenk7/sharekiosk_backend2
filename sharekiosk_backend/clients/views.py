@@ -1,9 +1,11 @@
+import os
 import datetime
 import urllib.parse
 from decimal import Decimal
 
 from crispy_forms.utils import render_crispy_form
 from dal import autocomplete
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
@@ -16,7 +18,7 @@ from django.core.exceptions import (
 from django.db import connection, transaction
 from django.db.models import Q, Min
 from django.forms import modelformset_factory, modelform_factory
-from django.http import HttpResponseRedirect, Http404
+from django.http import HttpResponseRedirect, Http404, FileResponse
 from django.shortcuts import render, get_object_or_404
 from django.template.context_processors import csrf
 from django.urls import reverse
@@ -928,6 +930,7 @@ class DocumentView(LoginRequiredMixin, PermissionRequiredMixin, View):
         formset = self._get_document_formset(client)
         helper = DocumentFormHelper(read_only=self.read_only)
 
+
         return render(
             self.request,
             "clients/document_form.html",
@@ -946,7 +949,22 @@ class DocumentDetailView(DocumentView):
     pass
 
 
+
 document_detail_view = DocumentDetailView.as_view()
+
+
+class DocumentMandateView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "clients.view_document"
+    slug_field = "uuid"
+    slug_url_kwarg = "uuid"
+
+
+    def get(self, request, uuid, **kwargs):
+        mandate_path = os.path.join(settings.STATIC_ROOT, "public/mandate/client-mandate-digital-signature-v1.pdf")
+
+        return FileResponse(open(mandate_path, "rb"), content_type="application/pdf")
+
+document_mandate_view = DocumentMandateView.as_view()
 
 
 class DocumentUpdateView(DocumentView):
