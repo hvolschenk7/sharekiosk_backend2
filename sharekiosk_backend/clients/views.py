@@ -633,6 +633,9 @@ class ClientAutoCompleteView(
         """Returns the Client uuid as the result."""
         return str(result.uuid)
 
+    def get_result_label(self, result: Client):
+        return str(result.get_display_name)
+
     def get_results(self, context):
         """Return data for the 'results' key of the response."""
         return [
