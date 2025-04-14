@@ -403,11 +403,11 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-    def post(self, request, *args, **kwargs):     
+    def post(self, request, *args, **kwargs):
         try:
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-            
+
             security_id = request.data.get("security")
             is_tradable = Security.objects.filter(
                 id=security_id,
@@ -679,7 +679,7 @@ class RetrieveClientNameAPIViewV2(APIView):
         return JsonResultResponse(
             True,
             f"Successfully retrieved client with uuid '{uuid}'.",
-            {"uuid": client.uuid, "account_id": client.account_id, "name": str(client)},
+            {"uuid": client.uuid, "account_id": client.account_id, "name": str(client.get_display_name)},
         )
 
 
