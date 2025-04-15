@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from simple_history.admin import SimpleHistoryAdmin
 
 from ..clients import models
 from ..registry.utils import get_cached_client_accounts
@@ -87,10 +88,12 @@ class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.ClientGroup)
-class ClientGroupAdmin(admin.ModelAdmin):
+class ClientGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "default", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "default", "created", "modified")
+    history_list_display=("name",)
+    history_list_per_page=100
 
 
 @admin.register(models.Client)

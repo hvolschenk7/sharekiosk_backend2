@@ -31,6 +31,7 @@ from django.contrib.humanize.templatetags.humanize import naturalday, intcomma
 from model_utils import Choices
 from phonenumber_field.modelfields import PhoneNumberField
 from django.utils.translation import gettext_lazy as _
+from simple_history.models import HistoricalRecords
 from wtfix.core.exceptions import TagNotFound
 
 from faker import Faker
@@ -1093,6 +1094,8 @@ class ClientGroup(AuditedModel, DateFramedModel):
     )
 
     change_tracker = AuditedModelFieldTracker()
+
+    history = HistoricalRecords()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
