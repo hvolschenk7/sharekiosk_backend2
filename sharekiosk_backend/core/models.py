@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
+from simple_history.models import HistoricalRecords
 
 from ..core import utils
 from ..core.fields import (
@@ -116,6 +117,19 @@ class AuditedModel(TimeStampedModel):
                 f"AuditedModel '{type(self).__name__}' must have "
                 f"a '{AuditedModelFieldTracker.FIELD_NAME}' FieldTracker attribute."
             )
+
+
+class HistoricalModel(models.Model):
+    """
+    An abstract base class model that provides the historical data for a model based on the
+    django simple_history library.
+
+    """
+
+    history = HistoricalRecords(inherit=True)
+
+    class Meta:
+        abstract = True
 
 
 class ConnectionStatus(TimeStampedModel):
