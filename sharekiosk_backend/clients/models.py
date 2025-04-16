@@ -2295,6 +2295,8 @@ class CashInstruction(AuditedModel):
         if self._state.adding and self.status_message in EMPTY_VALUES:
             # New instruction received - set status message
             self.status_message = _("Instruction received")
+        is_new = self._state.adding
+        status = self.change_tracker.saved_data.get("status", "")
         super().save(
             force_insert=force_insert,
             force_update=force_update,
@@ -2302,7 +2304,7 @@ class CashInstruction(AuditedModel):
             update_fields=update_fields,
         )
 
-        if self.change_tracker.saved_data in EMPTY_VALUES:
+        if is_new:
             #  Cash instruction was just created
             if self.status == CashInstruction.STATUS_CHOICES.new \
                 and not self.type == CashInstruction.TYPE_CHOICES.withdraw:
@@ -2312,7 +2314,7 @@ class CashInstruction(AuditedModel):
 
         elif (
             self.type == CashInstruction.TYPE_CHOICES.deposit
-            and self.change_tracker.saved_data["status"] != self.status
+            and self.change_tracker.saved_data["status"] != status
             and self.status == CashInstruction.STATUS_CHOICES.reconciled
         ):
             # Cash has just been reconciled / allocated to user's trading account
@@ -3013,7 +3015,8 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         # will not be sufficient
         self._set_order_id_default()  # Use UUIDs on the new system
         self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
-
+        is_new = self._state.adding
+        status = self.change_tracker.saved_data.get("status", "")
         super().save(
             force_insert=force_insert,
             force_update=force_update,
@@ -3021,7 +3024,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             update_fields=update_fields,
         )
 
-        if self.change_tracker.saved_data in EMPTY_VALUES:
+        if is_new:
             #  Market order was just created
             if self.status == MarketOrder.STATUS_CHOICES.booked:
                 # It is also a 'New' order - send email confirmation
@@ -3037,7 +3040,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                     )
                 )
 
-        elif self.change_tracker.saved_data["status"] != self.status:
+        elif self.change_tracker.saved_data["status"] != status:
 
             # MarketOrder status has been changed
             if self.status in MarketOrder.INACTIVE_STATES:
