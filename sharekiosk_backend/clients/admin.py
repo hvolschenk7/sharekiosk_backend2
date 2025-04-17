@@ -147,14 +147,15 @@ class ContactAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.DocumentType)
-class DocumentTypeAdmin(admin.ModelAdmin):
+class DocumentTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("__str__", "created", "modified")
     search_fields = ("type",)
     list_filter = ("juristic_person_type", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Document)
-class DocumentAdmin(admin.ModelAdmin):
+class DocumentAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "type",
         "file",
@@ -167,6 +168,7 @@ class DocumentAdmin(admin.ModelAdmin):
     )
     search_fields = ("type",)
     list_filter = ("status", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.IdentifierType)
