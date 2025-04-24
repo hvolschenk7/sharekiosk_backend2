@@ -5,6 +5,7 @@ from django.db import models
 from django.db.models import Sum
 from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
+from ..core.models import HistoricalModel
 
 from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.core import utils
@@ -14,7 +15,6 @@ from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend.market.queries import ExecutionReportQueryset
 from sharekiosk_backend.registry.models import Account
-
 
 class ExecutionReport(FIXOrderBase, AuditedModel):
 
@@ -180,7 +180,7 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
         return data
 
 
-class Fee(AuditedModel):
+class Fee(AuditedModel, HistoricalModel):
     TYPE_CHOICES = Choices(
         ("1", "regulator", _("Regulatory")),
         ("2", "tax", _("Tax")),

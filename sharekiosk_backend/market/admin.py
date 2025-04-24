@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from simple_history.admin import SimpleHistoryAdmin
 
 import sharekiosk_backend.market.models_import_conflicts
 from sharekiosk_backend.market import models
@@ -117,7 +118,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
 
 
 @admin.register(sharekiosk_backend.market.models_import_conflicts.Fee)
-class FeeAdmin(admin.ModelAdmin):
+class FeeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("order_details", "type", "amount", "created", "modified")
 
     ordering = ("-created",)
@@ -129,6 +130,7 @@ class FeeAdmin(admin.ModelAdmin):
         "execution_report__account__id",
     )
     list_filter = ("type", "created", "modified")
+    history_list_per_page = 100
 
     def order_details(self, fee):
         return (

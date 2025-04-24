@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+from ..core.models import HistoricalModel
 
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clients.models import ClientGroup
@@ -109,7 +110,7 @@ class FeeBandMixin(FeeMixin):
         return f"{self.lower_limit} - {self.upper_limit}: {self.rate:0.2f}%"
 
 
-class VAT(FeeMixin):
+class VAT(FeeMixin, HistoricalModel):
     change_tracker = AuditedModelFieldTracker()
     objects = VATQueryset.as_manager()
 
@@ -118,7 +119,7 @@ class VAT(FeeMixin):
         verbose_name_plural = _("VAT rates")
 
 
-class STT(FeeMixin):
+class STT(FeeMixin, HistoricalModel):
     change_tracker = AuditedModelFieldTracker()
     objects = STTQueryset.as_manager()
 
@@ -127,7 +128,7 @@ class STT(FeeMixin):
         verbose_name_plural = _("STT rates")
 
 
-class IPL(FeeMixin):
+class IPL(FeeMixin, HistoricalModel):
     change_tracker = AuditedModelFieldTracker()
     objects = IPLQueryset.as_manager()
 
@@ -136,7 +137,7 @@ class IPL(FeeMixin):
         verbose_name_plural = _("IPL rates")
 
 
-class ExchangeFee(FeeBandMixin):
+class ExchangeFee(FeeBandMixin, HistoricalModel):
     restricted = models.BooleanField(
         _("Restricted"),
         default=False,
@@ -241,7 +242,7 @@ class ExchangeFee(FeeBandMixin):
             )
             
 
-class BrokerCommission(FeeBandMixin):
+class BrokerCommission(FeeBandMixin, HistoricalModel):
     broker = models.ForeignKey(
         Broker,
         on_delete=models.SET_NULL,
@@ -333,7 +334,7 @@ class BrokerCommission(FeeBandMixin):
         return f"{client_group_str}: {self.lower_limit} - {self.upper_limit}: {self.rate}% ({broker_str})"
 
 
-class StrateAdVelorumFee(AuditedModel, DateFramedModel):
+class StrateAdVelorumFee(AuditedModel, DateFramedModel, HistoricalModel):
     rate = models.DecimalField(
         _("rate"),
         max_digits=7,
@@ -509,7 +510,7 @@ class StrateAdVelorumFee(AuditedModel, DateFramedModel):
         return f"{self.lower_limit} - {self.upper_limit}"
 
 
-class WithdrawalFee(AuditedModel, DateFramedModel):
+class WithdrawalFee(AuditedModel, DateFramedModel, HistoricalModel):
     constant_fee = models.DecimalField(
         max_digits=10,
         decimal_places=2,
