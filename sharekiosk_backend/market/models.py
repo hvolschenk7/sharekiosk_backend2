@@ -13,7 +13,8 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.core.wtfix.models import FIXMessageMixin
 from sharekiosk_backend.market.queries import SecurityQueryset
-
+# Using simple_history directly here to avoid circular import issues with HistoricalModel in core.models
+from simple_history.models import HistoricalRecords
 
 def generate_entry_type_field_name(entry_type):
     return str(MarketDataEntry.TYPE_CHOICES[entry_type]).lower().replace(" ", "_")
@@ -223,6 +224,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         default=False,
         help_text=_("Required. This flag shows if the security is restricted or open for A-Trade clients.")
     )
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name_plural = _("securities")
@@ -349,6 +351,7 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
         choices=TRADING_STATUS,
         help_text=_("Required. The security's trading status."),
     )
+    history = HistoricalRecords()
 
     def __str__(self):
         return f"{self.security.name} ({self.get_status_display()})"
@@ -424,6 +427,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
             "Required. The total value of all trades for this security on the given date."
         ),
     )
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = _("market data")
@@ -617,6 +621,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
             "per market side, beginning with 0."
         ),
     )
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = _("market data entry")
@@ -886,6 +891,7 @@ class PublicHoliday(models.Model):
     date = models.DateField(
         _("date"), help_text=_("Required. The date that the public holiday falls on.")
     )
+    history = HistoricalRecords()
 
     def __str__(self):
         return self.name
