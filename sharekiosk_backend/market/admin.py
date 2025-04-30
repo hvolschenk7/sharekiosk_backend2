@@ -5,6 +5,7 @@ from django.utils.html import format_html
 import sharekiosk_backend.market.models_import_conflicts
 from sharekiosk_backend.market import models
 
+from simple_history.admin import SimpleHistoryAdmin
 
 @admin.register(models.Security)
 class SecurityAdmin(admin.ModelAdmin):
@@ -64,7 +65,7 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
 
 
 @admin.register(sharekiosk_backend.market.models_import_conflicts.ExecutionReport)
-class ExecutionReportAdmin(admin.ModelAdmin):
+class ExecutionReportAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "client_order_id",
         "exec_type",
@@ -114,6 +115,7 @@ class ExecutionReportAdmin(admin.ModelAdmin):
 
     link_to_account.allow_tags = True
     link_to_account.short_description = "Account"
+    history_list_per_page = 100
 
 
 @admin.register(sharekiosk_backend.market.models_import_conflicts.Fee)
