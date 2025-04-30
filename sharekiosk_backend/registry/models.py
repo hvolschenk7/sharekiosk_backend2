@@ -9,10 +9,11 @@ from model_utils.models import TimeStampedModel
 
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.validators import isdigit
+from sharekiosk_backend.core.models import HistoricalModel
 from ..prelist.models import PreListCommitment
 
 
-class Account(TimeStampedModel):
+class Account(TimeStampedModel, HistoricalModel):
     STATUS_CHOICES = Choices(
         (0, _("Disabled (inactive)")),
         (1, _("Enabled (active)")),
@@ -210,7 +211,7 @@ class Account(TimeStampedModel):
         )
 
 
-class Position(TimeStampedModel):
+class Position(TimeStampedModel, HistoricalModel):
     account = models.ForeignKey(
         Account,
         on_delete=models.PROTECT,
@@ -390,7 +391,7 @@ class Position(TimeStampedModel):
         )
 
 
-class Transaction(TimeStampedModel):
+class Transaction(TimeStampedModel, HistoricalModel):
     # This should be moved to the newer Django choices as soon as we upgrade to Django 3
     # https://docs.djangoproject.com/en/3.0/ref/models/fields/#choices
 
