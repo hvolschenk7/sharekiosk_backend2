@@ -704,7 +704,7 @@ class IdentifierType(AuditedModel, DateFramedModel, HistoricalModel):
         return string_representation
 
 
-class Individual(HistoricalModel, JuristicPersonModel):
+class Individual(JuristicPersonModel, HistoricalModel):
     identifier = models.CharField(
         _("identifier"),
         unique=True,
@@ -885,7 +885,7 @@ class Individual(HistoricalModel, JuristicPersonModel):
             self._check_identifier()
 
 
-class Company(HistoricalModel, JuristicPersonModel):
+class Company(JuristicPersonModel, HistoricalModel):
     registration_number = models.CharField(
         _("registration number"),
         unique=True,
@@ -932,7 +932,7 @@ Company._meta.get_field("contact").help_text = _(
 )
 
 
-class Trust(HistoricalModel, JuristicPersonModel):
+class Trust(JuristicPersonModel, HistoricalModel):
     trust_number = models.CharField(
         _("trust number"),
         unique=True,
