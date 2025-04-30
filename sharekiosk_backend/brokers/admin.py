@@ -1,13 +1,15 @@
 from django.contrib import admin
+from simple_history.admin import SimpleHistoryAdmin
 
 from . import models
 
 
 @admin.register(models.Broker)
-class BrokerAdmin(admin.ModelAdmin):
+class BrokerAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "registry_id", "exchange_id", "created", "modified")
     search_fields = ("name", "registry_id", "exchange_id")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Domain)
@@ -17,7 +19,8 @@ class DomainAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.RepresentativeID)
-class RepresentativeIDAdmin(admin.ModelAdmin):
+class RepresentativeIDAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("registry_id", "broker", "created", "modified")
     search_fields = ("registry_id", "broker__name")
-    list_filter = ("broker", "created", "modified")
+    list_filter = ("registry_id", "broker",)
+    history_list_per_page = 100 
