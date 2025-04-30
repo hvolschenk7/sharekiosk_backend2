@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
+from simple_history.admin import SimpleHistoryAdmin
 
 import sharekiosk_backend.market.models_import_conflicts
 from sharekiosk_backend.market import models
@@ -8,7 +9,7 @@ from sharekiosk_backend.market import models
 from simple_history.admin import SimpleHistoryAdmin
 
 @admin.register(models.Security)
-class SecurityAdmin(admin.ModelAdmin):
+class SecurityAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
     list_display = (
         "symbol",
@@ -21,18 +22,20 @@ class SecurityAdmin(admin.ModelAdmin):
         "restricted",
     )
     search_fields = ["symbol", "security_desc", "id", "tradable", "restricted"]
+    history_list_per_page = 100
 
 
 @admin.register(models.SecurityTradingStatus)
-class SecurityTradingStatusAdmin(admin.ModelAdmin):
+class SecurityTradingStatusAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
     list_display = ("security", "status", "created", "modified")
     search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["status"]
+    history_list_per_page = 100
 
 
 @admin.register(models.MarketData)
-class MarketDataAdmin(admin.ModelAdmin):
+class MarketDataAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
     list_display = (
         "security",
@@ -45,11 +48,11 @@ class MarketDataAdmin(admin.ModelAdmin):
     )
     search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["security", "date", "modified"]
+    history_list_per_page = 100
 
 
 @admin.register(models.MarketDataEntry)
-class MarketDataEntryAdmin(admin.ModelAdmin):
-
+class MarketDataEntryAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "security",
         "entry_type",
@@ -62,6 +65,7 @@ class MarketDataEntryAdmin(admin.ModelAdmin):
     )
     search_fields = ["security__symbol", "security__name", "security__id"]
     list_filter = ["security", "entry_type", "date", "modified"]
+    history_list_per_page = 100
 
 
 @admin.register(sharekiosk_backend.market.models_import_conflicts.ExecutionReport)
@@ -141,9 +145,9 @@ class FeeAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.PublicHoliday)
-class PublicHolidayAdmin(admin.ModelAdmin):
-
+class PublicHolidayAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "date")
 
     ordering = ("-date",)
     search_fields = ["name", "date"]
+    history_list_per_page = 100
