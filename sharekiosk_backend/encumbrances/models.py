@@ -16,11 +16,12 @@ from sharekiosk_backend.registry.models import Account, Position
 
 from sharekiosk_backend.core.validators import isdigit
 from sharekiosk_backend.market.models import Security
+from sharekiosk_backend.core.models import HistoricalModel
 
 
 # Create your models here.
 
-class Encumbrance(TimeStampedModel):
+class Encumbrance(TimeStampedModel, HistoricalModel):
     """
     Model for encumbrances definitions
     """

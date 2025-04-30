@@ -15,11 +15,11 @@ from allauth.account.adapter import get_adapter
 
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
 from sharekiosk_backend.market.models import Security
-from sharekiosk_backend.core.models import AuditedModel, DateFramedModel
+from sharekiosk_backend.core.models import AuditedModel, DateFramedModel, HistoricalModel
 from sharekiosk_backend.core.wtfix import fields
 
 
-class PreListCommitment(AuditedModel):
+class PreListCommitment(AuditedModel, HistoricalModel):
     PAYMENT_METHOD_CHOICES = Choices(
         (0, "Balance", _("A-Trade Balance")),
         (1, "EFT", _("Electronic Fund Transfer")),
@@ -203,7 +203,7 @@ def get_prelist_photo_path():
     )
 
 
-class PreList(AuditedModel, DateFramedModel):
+class PreList(AuditedModel, DateFramedModel, HistoricalModel):
     security = models.OneToOneField(
         Security,
         related_name="prelist",

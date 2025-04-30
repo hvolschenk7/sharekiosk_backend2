@@ -8,14 +8,15 @@ from ..registry.utils import get_cached_client_accounts
 
 
 @admin.register(models.AlternateContact)
-class AlternateContactAdmin(admin.ModelAdmin):
+class AlternateContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "phone", "email", "created", "modified")
     search_fields = ("name", "phone", "email")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.BankAccount)
-class BankAccountAdmin(admin.ModelAdmin):
+class BankAccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "bank_name",
         "account_holder",
@@ -25,13 +26,15 @@ class BankAccountAdmin(admin.ModelAdmin):
     )
     search_fields = ("account_holder", "account_number")
     list_filter = ("bank_name", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Bank)
-class BankAdmin(admin.ModelAdmin):
+class BankAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.CashInstruction)
@@ -92,12 +95,12 @@ class ClientGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "default", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "default", "created", "modified")
-    history_list_display=("name",)
-    history_list_per_page=100
+    history_list_display = ("name",)
+    history_list_per_page = 100
 
 
 @admin.register(models.Client)
-class ClientAdmin(admin.ModelAdmin):
+class ClientAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "client_id",
         "link_to_account",
@@ -108,6 +111,7 @@ class ClientAdmin(admin.ModelAdmin):
     )
     search_fields = ("uuid", "client_id", "accounts__id")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         try:
@@ -123,15 +127,16 @@ class ClientAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Company)
-class CompanyAdmin(admin.ModelAdmin):
+class CompanyAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("registration_number", "name", "created", "modified")
     search_fields = ("name", "registration_number")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.Contact)
-class ContactAdmin(admin.ModelAdmin):
+class ContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "get_full_name",
         "cell_phone",
@@ -144,17 +149,19 @@ class ContactAdmin(admin.ModelAdmin):
     )
     search_fields = ("cell_phone", "email_address")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.DocumentType)
-class DocumentTypeAdmin(admin.ModelAdmin):
+class DocumentTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("__str__", "created", "modified")
     search_fields = ("type",)
     list_filter = ("juristic_person_type", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Document)
-class DocumentAdmin(admin.ModelAdmin):
+class DocumentAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "type",
         "file",
@@ -167,21 +174,24 @@ class DocumentAdmin(admin.ModelAdmin):
     )
     search_fields = ("type",)
     list_filter = ("status", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.IdentifierType)
-class IdentifierTypeAdmin(admin.ModelAdmin):
+class IdentifierTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("type", "luhn_formula_check", "default", "created", "modified")
     search_fields = ("type",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Individual)
-class IndividualAdmin(admin.ModelAdmin):
+class IndividualAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("identifier", "get_full_name", "created", "modified")
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.MarketOrder)
@@ -221,7 +231,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.PostalAddress)
-class PostalAddressAdmin(admin.ModelAdmin):
+class PostalAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "line_1",
         "province",
@@ -233,10 +243,11 @@ class PostalAddressAdmin(admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.ResidentialAddress)
-class ResidentialAddressAdmin(admin.ModelAdmin):
+class ResidentialAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "line_1",
         "province",
@@ -248,17 +259,20 @@ class ResidentialAddressAdmin(admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Trust)
-class TrustAdmin(admin.ModelAdmin):
+class TrustAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("trust_number", "name", "created", "modified")
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.ClientAccessGroup)
-class ClientAccessGroupAdmin(admin.ModelAdmin):
+class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("access_group",)
     search_fields = ("access_group",)
+    history_list_per_page = 100
