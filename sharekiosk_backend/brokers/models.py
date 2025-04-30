@@ -4,10 +4,10 @@ from django_tenants.models import TenantMixin, DomainMixin
 from phonenumber_field.modelfields import PhoneNumberField
 
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
-from sharekiosk_backend.core.models import AuditedModel, DateFramedModel
+from sharekiosk_backend.core.models import AuditedModel, DateFramedModel, HistoricalModel
 
 
-class Broker(TenantMixin, AuditedModel, DateFramedModel):
+class Broker(TenantMixin, AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("name"),
         unique=True,
@@ -96,7 +96,7 @@ class Domain(DomainMixin):
     pass
 
 
-class RepresentativeID(AuditedModel, DateFramedModel):
+class RepresentativeID(AuditedModel, DateFramedModel, HistoricalModel):
 
     registry_id = models.CharField(
         _("registry broker representative ID"),
