@@ -17,6 +17,7 @@ from django.utils.crypto import salted_hmac
 from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
 from model_utils.models import TimeStampedModel
+from simple_history.models import HistoricalRecords
 from sundial.fields import TimezoneField
 from sundial.zones import COMMON_GROUPED_CHOICES
 
@@ -231,6 +232,8 @@ class User(TimeStampedModel, SafeAbstractBaseUser, UUIDModel, PermissionsMixin):
 
     change_tracker = AuditedModelFieldTracker()
 
+    history = HistoricalRecords()
+
     objects = UserManager()
 
     EMAIL_FIELD = "email"
@@ -326,6 +329,8 @@ class AccessGroup(models.Model):
         help_text="The description of the restriction group."
     )
     users = models.ManyToManyField(User, blank=True)
+
+    history = HistoricalRecords(m2m_fields=[users])
 
     def __str__(self):
         return self.name
