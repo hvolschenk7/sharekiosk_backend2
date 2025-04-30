@@ -12,7 +12,6 @@ class AlternateContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "phone", "email", "created", "modified")
     search_fields = ("name", "phone", "email")
     list_filter = ("created", "modified")
-    history_list_display = ("name", "phone", "email",)
     history_list_per_page = 100
 
 
@@ -27,7 +26,6 @@ class BankAccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     )
     search_fields = ("account_holder", "account_number")
     list_filter = ("bank_name", "created", "modified")
-    history_list_display = ("bank_name", "account_holder", "account_number",)
     history_list_per_page = 100
 
 
@@ -36,7 +34,6 @@ class BankAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "created", "modified")
-    history_list_display = ("name",)
     history_list_per_page = 100
 
 
@@ -135,7 +132,6 @@ class CompanyAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     search_fields = ("name", "registration_number")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
-    history_list_display = ()
     history_list_per_page = 100
 
 
@@ -153,7 +149,6 @@ class ContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     )
     search_fields = ("cell_phone", "email_address")
     list_filter = ("created", "modified")
-    history_list_display = ()
     history_list_per_page = 100
 
 
@@ -185,7 +180,6 @@ class IdentifierTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("type", "luhn_formula_check", "default", "created", "modified")
     search_fields = ("type",)
     list_filter = ("created", "modified")
-    history_list_display = ()
     history_list_per_page = 100
 
 
@@ -195,7 +189,6 @@ class IndividualAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
-    history_list_display = ()
     history_list_per_page = 100
 
 
@@ -248,7 +241,6 @@ class PostalAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
-    history_list_display = ("line_1", "province",)
     history_list_per_page = 100
 
 
@@ -265,7 +257,6 @@ class ResidentialAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
-    history_list_display = ("line_1", "province",)
     history_list_per_page = 100
 
 
@@ -275,7 +266,6 @@ class TrustAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
-    history_list_display = ()
     history_list_per_page = 100
 
 
@@ -283,5 +273,4 @@ class TrustAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("access_group",)
     search_fields = ("access_group",)
-    history_list_display = ("access_group",)
     history_list_per_page = 100
