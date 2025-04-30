@@ -74,7 +74,7 @@ def get_default_client_group():
         return None
 
 
-class Bank(AuditedModel, DateFramedModel):
+class Bank(AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("bank name"),
         unique=True,
@@ -88,7 +88,7 @@ class Bank(AuditedModel, DateFramedModel):
         return self.name
 
 
-class BankAccount(AuditedModel, DateFramedModel):
+class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
     bank_name = models.ForeignKey(
         Bank,
         on_delete=models.PROTECT,
@@ -235,7 +235,7 @@ class AddressModel(AuditedModel, DateFramedModel):
         return f"{self.line_1}, {self.city}"
 
 
-class ResidentialAddress(AddressModel):
+class ResidentialAddress(AddressModel, HistoricalModel):
     line_1 = models.CharField(
         _("address line 1"),
         max_length=150,
@@ -266,7 +266,7 @@ class ResidentialAddress(AddressModel):
         verbose_name_plural = _("residential addresses")
 
 
-class PostalAddress(AddressModel):
+class PostalAddress(AddressModel, HistoricalModel):
     line_1 = models.CharField(
         _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
     )
@@ -297,7 +297,7 @@ class PostalAddress(AddressModel):
         verbose_name_plural = _("postal addresses")
 
 
-class AlternateContact(AuditedModel, DateFramedModel):
+class AlternateContact(AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("name"),
         max_length=150,
@@ -364,7 +364,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         return f"{self.name} ({self.relationship})"
 
 
-class Contact(AuditedModel, DateFramedModel):
+class Contact(AuditedModel, DateFramedModel, HistoricalModel):
     first_name = models.CharField(_("first name"), max_length=150)
 
     middle_name = models.CharField(
@@ -637,7 +637,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         )
 
 
-class IdentifierType(AuditedModel, DateFramedModel):
+class IdentifierType(AuditedModel, DateFramedModel, HistoricalModel):
     type = models.CharField(
         _("identifier type"),
         max_length=50,
@@ -704,7 +704,7 @@ class IdentifierType(AuditedModel, DateFramedModel):
         return string_representation
 
 
-class Individual(JuristicPersonModel):
+class Individual(JuristicPersonModel, HistoricalModel):
     identifier = models.CharField(
         _("identifier"),
         unique=True,
@@ -885,7 +885,7 @@ class Individual(JuristicPersonModel):
             self._check_identifier()
 
 
-class Company(JuristicPersonModel):
+class Company(JuristicPersonModel, HistoricalModel):
     registration_number = models.CharField(
         _("registration number"),
         unique=True,
@@ -932,7 +932,7 @@ Company._meta.get_field("contact").help_text = _(
 )
 
 
-class Trust(JuristicPersonModel):
+class Trust(JuristicPersonModel, HistoricalModel):
     trust_number = models.CharField(
         _("trust number"),
         unique=True,
@@ -1129,7 +1129,7 @@ class ClientGroup(AuditedModel, DateFramedModel, HistoricalModel):
         return string_representation
 
 
-class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
+class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, JuristicPersonMixin):
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
@@ -3102,11 +3102,13 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
 class ClientAccessGroup(AuditedModel):
     from sharekiosk_backend.users.models import AccessGroup
+    from simple_history.models import HistoricalRecords
 
     access_group = models.ForeignKey(
         AccessGroup,
         on_delete=models.CASCADE)
     clients = models.ManyToManyField(Client, blank=True)
+    history = HistoricalRecords(m2m_fields=[clients])
 
     change_tracker = AuditedModelFieldTracker()
 
