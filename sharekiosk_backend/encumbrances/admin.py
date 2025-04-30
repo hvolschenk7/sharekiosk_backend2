@@ -1,12 +1,13 @@
 from django.contrib import admin
 
 from sharekiosk_backend.encumbrances import models
+from simple_history.admin import SimpleHistoryAdmin
 from .forms import EncumbranceForm
 
 
 # Register your models here.
 @admin.register(models.Encumbrance)
-class EncumbranceAdmin(admin.ModelAdmin):
+class EncumbranceAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     form = EncumbranceForm
     list_display = (
         "security_id",
@@ -17,6 +18,7 @@ class EncumbranceAdmin(admin.ModelAdmin):
         "status"
     )
     search_fields = ["security_id", "account__client_id", "registry_id", "status"]
+    history_list_per_page = 100
 
 
     def get_account_name(self, obj):
