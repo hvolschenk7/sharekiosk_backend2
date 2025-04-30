@@ -1894,6 +1894,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
 
 class DocumentType(AuditedModel, DateFramedModel):
+    from simple_history.models import HistoricalRecords
+
     type = models.CharField(
         _("document type"),
         unique=True,
@@ -1938,6 +1940,7 @@ class DocumentType(AuditedModel, DateFramedModel):
             "is not successful as well)."
         ),
     )
+    history = HistoricalRecords(m2m_fields=[juristic_person_type])
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -1987,7 +1990,7 @@ def get_fica_document_path(instance, filename):
     )
 
 
-class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
+class Document(AuditedModel, UUIDModel, JuristicPersonMixin, HistoricalModel):
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
     )
