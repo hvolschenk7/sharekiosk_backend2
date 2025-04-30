@@ -14,9 +14,9 @@ from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.market.models import Security, FIXOrderBase
 from sharekiosk_backend.market.queries import ExecutionReportQueryset
 from sharekiosk_backend.registry.models import Account
+from sharekiosk_backend.core.models import HistoricalModel
 
-
-class ExecutionReport(FIXOrderBase, AuditedModel):
+class ExecutionReport(FIXOrderBase, AuditedModel, HistoricalModel):
 
     EXEC_TYPE_CHOICES = Choices(
         ("0", "new", _("New")),
