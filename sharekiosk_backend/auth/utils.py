@@ -46,3 +46,9 @@ def get_exchange_news_recipients():
     :return: Users that should be notified whenever the exchange publishes news items.
     """
     return get_group_members(BROKER_ADMIN_GROUP)
+
+def get_system_user():
+    """
+    :return: The system user.
+    """
+    return get_user_model().objects.filter(username="system").first()
