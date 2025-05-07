@@ -1,11 +1,13 @@
 from django.contrib import admin
 
 from sharekiosk_backend.encumbrances import models
+from .forms import EncumbranceForm
 
 
 # Register your models here.
 @admin.register(models.Encumbrance)
 class EncumbranceAdmin(admin.ModelAdmin):
+    form = EncumbranceForm
     list_display = (
         "security_id",
         "get_account_name",
