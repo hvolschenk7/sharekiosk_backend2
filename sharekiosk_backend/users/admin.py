@@ -12,6 +12,8 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.html import escape
 from django.utils.translation import gettext, gettext_lazy as _
+
+from allauth.account.models import EmailAddress
 from simple_history.admin import SimpleHistoryAdmin
 
 from ..users.forms import UserChangeForm, UserCreationForm
@@ -227,3 +229,8 @@ class AccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
 
+class EmailAddressHistoryAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
+    list_display = ['user', 'email', 'verified', 'primary']
+
+admin.site.unregister(EmailAddress)
+admin.site.register(EmailAddress, EmailAddressHistoryAdmin)
