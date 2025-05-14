@@ -862,7 +862,7 @@ def get_transactions(
                             latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
 
                             latest_history.history_user = get_system_user()
-                            latest_history.history_change_reason = f"Transaction created / updated from task _check_rejections"
+                            latest_history.history_change_reason = f"Transaction created / updated from task get_transactions"
                             latest_history.save()
 
                             unique_clients.add(serializer.instance.account.client_id)
