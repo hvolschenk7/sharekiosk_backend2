@@ -12,8 +12,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError as DRFValidationError
+from simple_history.utils import update_change_reason
 from dramatiq.results import ResultError
 
+from sharekiosk_backend.auth.utils import get_system_user
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
@@ -151,11 +153,20 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
                         except Account.DoesNotExist:
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
+                        with transaction.atomic():
 
-                        serializer.is_valid(raise_exception=True)
-                        serializer.save()
+                            serializer.is_valid(raise_exception=True)
+                            obj = serializer.save()
 
-                        synced_client_ids.add(entry["security_holder_id"])
+                            history_model = obj.history.model
+                            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+
+                            latest_history.history_user = get_system_user()
+                            latest_history.history_change_reason = f"Account created / updated from task get_accounts"
+                            latest_history.save()
+
+                            synced_client_ids.add(entry["security_holder_id"])
 
                     except DRFValidationError as e:
                         if "does not exist" in e.detail.get("security_holder_id", ""):
@@ -317,10 +328,19 @@ def get_positions(
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
 
-                        serializer.is_valid(raise_exception=True)
-                        serializer.save()
+                        with transaction.atomic():
 
-                        synced_client_ids.add(entry["security_holder_id"])
+                            serializer.is_valid(raise_exception=True)
+                            obj = serializer.save()
+
+                            history_model = obj.history.model
+                            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+                            latest_history.history_user = get_system_user()
+                            latest_history.history_change_reason = f"Position created / updated from task get_positions"
+                            latest_history.save()
+
+                            synced_client_ids.add(entry["security_holder_id"])
 
                     except DRFValidationError as e:
                         if "object does not exist" in e.detail.get("account", [""])[0]:
@@ -453,10 +473,19 @@ def get_encumbrances(
                 except Encumbrance.DoesNotExist:
                     pass
 
-                serializer.is_valid(raise_exception=True)
-                serializer.save()
-                synced_account_ids.add(entry["account"])
-                synced_registry_ids.add(entry["registry_id"])
+                with transaction.atomic():
+                    serializer.is_valid(raise_exception=True)
+                    obj = serializer.save()
+
+                    history_model = obj.history.model
+                    latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+                    latest_history.history_user = get_system_user()
+                    latest_history.history_change_reason = f"Encumbrance created / updated from task get_encumbrances"
+                    latest_history.save()
+
+                    synced_account_ids.add(entry["account"])
+                    synced_registry_ids.add(entry["registry_id"])
             except DRFValidationError as e:
                 if "object does not exist" in e.detail.get("account", [""])[0]:
                     # Error looking up the account id
@@ -655,10 +684,20 @@ def _do_recons(broker_id):
                 )
                 unreconciled.transaction_id = matched_transaction.id
 
+                unreconciled._history_user = get_system_user()
+                update_change_reason(unreconciled, "Unreconciled cash instruction updated from task _do_recons")
+
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
                     update_fields=["status", "status_message", "transaction_id"]
                 )
+
+                # history_model = CashInstruction.history.model
+                # latest_history = history_model.objects.filter(id=unreconciled.id).latest('history_date')
+                #
+                # latest_history.history_user = get_system_user()
+                # latest_history.history_change_reason = f"Cash instruction updated from task _do_recons"
+                # latest_history.save()
 
                 num_reconciled += 1
                 del unreconciled_instructions[id_]
@@ -747,8 +786,19 @@ def _check_rejections(unreconciled: Mapping):
                 f"{rejected_instruction['reject_text']}"
             )
 
+            instruction._history_user = get_system_user()
+            update_change_reason(instruction, "Cash instruction updated from task _check_rejections")
+
             # Save only specific fields so that we do not change 'modified' timestamp again.
             instruction.save(update_fields=["status", "status_message"])
+
+            # history_model = CashInstruction.history.model
+            # latest_history = history_model.objects.filter(id=instruction.id).latest('history_date')
+            #
+            # latest_history.history_user = get_system_user()
+            # latest_history.history_change_reason = f"Cash instruction updated from task _check_rejections"
+            # latest_history.save()
+
             num_rejected += 1
 
     if num_rejected:
@@ -804,10 +854,18 @@ def get_transactions(
                             # Instance does not exists - will result in a 'create' when we call save() later on.
                             pass
 
-                        serializer.is_valid(raise_exception=True)
-                        serializer.save()
+                        with transaction.atomic():
+                            serializer.is_valid(raise_exception=True)
+                            obj = serializer.save()
 
-                        unique_clients.add(serializer.instance.account.client_id)
+                            history_model = obj.history.model
+                            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+                            latest_history.history_user = get_system_user()
+                            latest_history.history_change_reason = f"Transaction created / updated from task _check_rejections"
+                            latest_history.save()
+
+                            unique_clients.add(serializer.instance.account.client_id)
 
                     except DRFValidationError as e:
                         try:
@@ -1036,6 +1094,9 @@ def sync_registry_client_record(
                 # Update registry approval status.
                 client.registry_status = update_create_results["data"]["status"]
 
+                client._history_user = get_system_user()
+                update_change_reason(client, "Client record updated from sync_registry_client_record")
+
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 client.save(
                     update_fields=[
@@ -1205,6 +1266,9 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f"on {localtime:%Y-%m-%d}."
                 )
 
+                instruction._history_user = get_system_user()
+                update_change_reason(instruction, "Cash instruction updated from submit_cash_instruction")
+
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 instruction.save(
                     update_fields=["registry_id", "status", "status_message"]
@@ -1229,6 +1293,10 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f"Processing failed at {localtime:%H:%M:%S}"
                     f" on {localtime:%Y-%m-%d}: {results['message']}."
                 )
+
+                instruction._history_user = get_system_user()
+                update_change_reason(instruction, "Cash instruction updated from submit_cash_instruction")
+
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 instruction.save(update_fields=["status", "status_message"])
 
