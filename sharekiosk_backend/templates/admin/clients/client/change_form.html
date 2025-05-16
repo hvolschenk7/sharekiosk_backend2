@@ -1,0 +1,36 @@
+{% extends 'admin/change_form.html' %}
+{% load i18n admin_urls %}
+{% load admin_modify %}
+
+{% block title %}
+  {% if add %}
+    Add {{ opts.verbose_name }}
+  {% else %}
+    {{ client_name }} | Change {{ opts.verbose_name }} | {{ site_title |default:_('Django site admin') }}
+  {% endif %}
+{% endblock %}
+
+{% block content_title %}
+  {% if add %}
+    <h1>Add {{ opts.verbose_name }}</h1>
+  {% else %}
+    <h1>Change {{ opts.verbose_name }}</h1>
+  {% endif %}
+{% endblock %}
+
+{% block content_subtitle %}
+    {% if add %}
+        <h2></h2>
+    {% else %}
+        <h2>{{ client_name|default:original }}</h2>
+    {% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+&rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+&rsaquo; {% if has_view_permission %}<a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>{% else %}{{ opts.verbose_name_plural|capfirst }}{% endif %}
+&rsaquo; {% if add %}{% blocktrans with name=opts.verbose_name %}Add {{ name }}{% endblocktrans %}{% else %}{{ client_name|truncatewords:"18" }}{% endif %}
+</div>
+{% endblock %}

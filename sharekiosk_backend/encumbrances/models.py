@@ -126,6 +126,9 @@ class Encumbrance(TimeStampedModel):
         account = account.id
         return account
 
+    def __str__(self):
+        return self.account.get_display_name
+
 
 @receiver(pre_save, sender=Encumbrance)
 def update_symbol(sender, instance, **kwargs):

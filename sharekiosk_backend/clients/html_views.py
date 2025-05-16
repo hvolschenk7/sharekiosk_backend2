@@ -15,7 +15,7 @@ from ..filter import get_filtered_data
 class CashInstructionTable(tables.Table):
     name = columns.Column(
         verbose_name=_("Client"),
-        accessor=A("account__client"),
+        accessor=A("account__client__get_display_name"),
         order_by=(
             "juristic_person_individual__contact__first_name",
             "juristic_person_individual__contact__last_name",
@@ -135,7 +135,7 @@ class MarketOrderTable(tables.Table):
     order_id = columns.Column(accessor=A("id"), verbose_name="Order ID")
     name = columns.Column(
         verbose_name=_("Name"),
-        accessor=A("account__client"),
+        accessor=A("account__client__get_display_name"),
         order_by=(
             "juristic_person_individual__contact__first_name",
             "juristic_person_individual__contact__last_name",
