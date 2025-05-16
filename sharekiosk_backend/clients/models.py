@@ -2078,7 +2078,7 @@ def create_broker_account_number(sender, instance, created, **kwargs):
                         new_account.save()
 
 
-class CashInstruction(AuditedModel):
+class CashInstruction(AuditedModel, HistoricalModel):
     TYPE_CHOICES = Choices((1, "deposit", _("Deposit")), (2, "withdraw", _("Withdraw")))
 
     STATUS_CHOICES = Choices(
@@ -2349,7 +2349,7 @@ class CashInstruction(AuditedModel):
         )
 
 
-class CashWithdrawalInstructionInfo(AuditedModel):
+class CashWithdrawalInstructionInfo(AuditedModel, HistoricalModel):
     cash_withdrawal_instruction = models.OneToOneField(
         CashInstruction,
         related_name="cash_withdrawal_instruction",
