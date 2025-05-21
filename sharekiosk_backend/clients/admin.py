@@ -1,4 +1,5 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils.html import format_html
 
@@ -117,6 +118,26 @@ class ClientAdmin(admin.ModelAdmin):
 
     link_to_account.allow_tags = True
     link_to_account.short_description = "Account"
+
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        extra_context = extra_context or {}
+
+        if object_id:
+            client_instance = self.get_object(request, object_id)
+
+            if client_instance:
+                extra_context["client_name"] = client_instance.get_display_name
+
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+
+    def message_user(self, *args, **kwargs):
+        pass
+
+
+    def save_model(self, request, obj):
+        messages.add_message(request, messages.SUCCESS, f'The client "{obj.get_display_name}" was changed successfully.')
 
 
 @admin.register(models.Company)
@@ -259,3 +280,15 @@ class TrustAdmin(admin.ModelAdmin):
 class ClientAccessGroupAdmin(admin.ModelAdmin):
     list_display = ("access_group",)
     search_fields = ("access_group",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "clients":
+            kwargs["queryset"] = models.Client.objects.all()
+            kwargs["widget"] = forms.SelectMultiple()
+            field = forms.ModelMultipleChoiceField(
+                queryset=kwargs["queryset"],
+                label="Clients",
+            )
+            field.label_from_instance = lambda obj: obj.get_display_name
+            return field
+        return super().formfield_for_manytomany(db_field, request, **kwargs)

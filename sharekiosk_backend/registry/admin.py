@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
+from .forms import AccountForm
 from .models import (
     Transaction,
     Account,
@@ -11,6 +12,7 @@ from .models import (
 
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
+    form = AccountForm
     list_display = (
         "id",
         "balance",
