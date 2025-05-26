@@ -39,7 +39,7 @@ class BankAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
 
 @admin.register(models.CashInstruction)
-class CashInstructionAdmin(admin.ModelAdmin):
+class CashInstructionAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "registry_id",
         "link_to_account",
@@ -55,6 +55,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
         "reference",
     )
     list_filter = ("type", "status", "created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.account_id])
@@ -67,7 +68,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.CashWithdrawalInstructionInfo)
-class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
+class CashWithdrawalInstructionInfoAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "link_to_account",
         "requested_amount",
@@ -79,6 +80,7 @@ class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
         "cash_withdrawal_instruction__account__id",
     )
     list_filter = ("cash_withdrawal_instruction__type", "cash_withdrawal_instruction__status",)
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.cash_withdrawal_instruction.account_id])
@@ -216,7 +218,7 @@ class IndividualAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
 
 @admin.register(models.MarketOrder)
-class MarketOrderAdmin(admin.ModelAdmin):
+class MarketOrderAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "id",
         "order_id",
@@ -240,6 +242,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
 
     search_fields = ("id", "order_id", "account__id", "account__client__id")
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.account_id])
