@@ -84,6 +84,7 @@ X_FRAME_OPTIONS = "DENY"
 # CACHEOPS
 # ------------------------------------------------------------------------------
 CACHEOPS_ENABLED = "True"
+CACHEOPS_SERIALIZER = 'dill'
 CACHEOPS = {
     # Cache all models in all apps for 5 minutes by default
     '*.*': {'ops': 'all', 'timeout': 60 * 5},
