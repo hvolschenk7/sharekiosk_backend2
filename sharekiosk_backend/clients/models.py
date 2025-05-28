@@ -1673,7 +1673,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
         self._validate_dwt_exemption_codes()
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self.full_clean()
 
@@ -1690,12 +1690,17 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
         if is_new_client is True:
             # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
+        
+        system_modified = kwargs.pop("system_modified", False)
+        self.system_modified = system_modified
 
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         post_save_activities = []
@@ -2288,7 +2293,7 @@ class CashInstruction(AuditedModel, HistoricalModel):
             self.amount = self.amount * -1
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self._set_amount_sign()
 
@@ -2301,11 +2306,17 @@ class CashInstruction(AuditedModel, HistoricalModel):
             self.status_message = _("Instruction received")
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop("system_modified", False)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:
@@ -2628,7 +2639,8 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
                 )
 
                 order.transact_time = timezone.now()
-                order.save()
+                order.system_modified = True
+                order.save(system_modified=True)
 
             else:
                 raise ValidationError(
@@ -2701,7 +2713,8 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
                 order.status_text += f" by {current_user}"
 
             order.transact_time = timezone.now()
-            order.save()
+            order.system_modified = True
+            order.save(system_modified=True)
 
             if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
                 # Also need to send cancellation request to market.
@@ -3007,7 +3020,7 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
             self.quantity_remaining = self.quantity
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         from sharekiosk_backend.clients import tasks as client_tasks
 
@@ -3021,11 +3034,16 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
         self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop('system_modified', False)
+        self.system_modified = system_modified
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:

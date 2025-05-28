@@ -657,7 +657,7 @@ def _do_recons(broker_id):
 
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
-                    update_fields=["status", "status_message", "transaction_id"]
+                    update_fields=["status", "status_message", "transaction_id"], system_modified=True
                 )
 
                 num_reconciled += 1
@@ -748,7 +748,7 @@ def _check_rejections(unreconciled: Mapping):
             )
 
             # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
+            instruction.save(update_fields=["status", "status_message"], system_modified=True)
             num_rejected += 1
 
     if num_rejected:
@@ -1042,7 +1042,7 @@ def sync_registry_client_record(
                         "client_id",
                         "registry_sync_time",
                         "registry_status",
-                    ]
+                    ], system_modified=True
                 )
 
             logger.info(
@@ -1207,7 +1207,7 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 instruction.save(
-                    update_fields=["registry_id", "status", "status_message"]
+                    update_fields=["registry_id", "status", "status_message"], system_modified=True
                 )
 
                 logger.info(f"Processed cash instruction '{instruction}'.")
@@ -1230,7 +1230,7 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f" on {localtime:%Y-%m-%d}: {results['message']}."
                 )
                 # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_message"])
+                instruction.save(update_fields=["status", "status_message"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.

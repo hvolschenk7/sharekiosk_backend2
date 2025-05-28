@@ -568,7 +568,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -586,7 +586,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         instruction.status_text = f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                         logger.info(f"Processed market order '{instruction}'.")
 
@@ -601,7 +601,7 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                             width=64,
                         )
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
@@ -654,7 +654,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                         width=64,
                     )
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -675,7 +675,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                         )
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
                         logger.info(
                             f"Processed cancellation instruction '{instruction}'."
@@ -692,7 +692,7 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                             width=64,
                         )
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
@@ -1084,8 +1084,8 @@ def process_cancellation_rejection(message_key, connection_name):
                 f"{message.Text}: {message.CxlRejReason} "
                 f"({argo.mappings.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
             )
-
-            order.save()
+            order.system_modified = True
+            order.save(system_modified = True)
 
 
 def _process_market_cancellations(message, previous_last_price, order):
@@ -1422,8 +1422,9 @@ def _update_market_order(message, order_id, security_id, force_update: bool = Fa
             order = _preserve_pending_cancellations(message, previous_status, order)
             order = _process_market_cancellations(message, previous_last_price, order)
             order = _process_trade_corrections(message, order)
-
-            order.save()
+            
+            order.system_modified = True
+            order.save(system_modified=True)
             filled_change = Decimal(order.quantity_filled) - Decimal(
                 previous_quantity_filled
             )
@@ -1507,8 +1508,9 @@ def _create_historical_market_order(message, security_id):
                 value = float(value) / 100  # Convert price to Rands
 
             order_details[field] = value
+    MarketOrder.system_modified = True
 
-    return MarketOrder.objects.create(**order_details)
+    return MarketOrder.objects.create(**order_details, system_modified=True)
 
 
 def _update_execution_report(message, order_id, security_id):
@@ -1552,7 +1554,6 @@ def _update_execution_report(message, order_id, security_id):
                 if value
             }
         )
-
         report, created = ExecutionReport.objects.update_or_create(
             client_order_id=order_id,
             order_id=defaults.pop("order_id", None),  # Order IDs cannot change
