@@ -26,7 +26,7 @@ from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.contextlib import connection, connection_manager
 
-from sharekiosk_backend.auth.utils import get_exchange_news_recipients
+from sharekiosk_backend.auth.utils import get_exchange_news_recipients, get_system_user
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
@@ -135,9 +135,20 @@ def process_security_definition_messages(redis_queue_key, connection_name):
                     fields = Security.get_field_defaults_from_fieldmap(message)
 
                     with transaction.atomic():
-                        Security.objects.update_or_create(
+                        obj, created = Security.objects.update_or_create(
                             id=security_id, defaults=fields
                         )
+
+                        history_model = obj.history.model
+                        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+                        latest_history.history_user = get_system_user()
+
+                        if created:
+                            latest_history.history_change_reason = f"Security created from task process_security_definition_messages"
+                        else:
+                            latest_history.history_change_reason = f"Security updated from task process_security_definition_messages"
+
+                        latest_history.save()
 
                         # Also get the historical and current market data for this security.
                         if (
@@ -224,11 +235,22 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 fields['total_volume'] = fields.get('total_volume', Decimal(0.0000))
                                 fields['total_value'] = fields.get('total_value', Decimal(0.0000))
 
-                                MarketData.objects.update_or_create(
+                                obj, created = MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
                                     date=fields["date"],
                                     defaults=fields,
                                 )
+
+                                history_model = obj.history.model
+                                latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+                                latest_history.history_user = get_system_user()
+
+                                if created:
+                                    latest_history.history_change_reason = f"MarketData created from task process_historical_market_data_messages"
+                                else:
+                                    latest_history.history_change_reason = f"MarketData updated from task process_historical_market_data_messages"
+
+                                latest_history.save()
                             except db.IntegrityError as e:
                                 price_fields = [
                                     "opening_price",
@@ -371,7 +393,13 @@ def _update_market_depth(md_update_action, fields):
             #   1. keeps its position_no in the list' or
             #   2. moves up one position, filling the position_no of the entry that was just deleted or moved above it.
             md_entry.position_no = idx
-            md_entry.save()
+            obj = md_entry.save()
+            history_model = obj.history.model
+            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+            latest_history.history_user = get_system_user()
+            latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+            latest_history.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
         # Make space for new entry. We reverse the order of the bottom portion of the list so that each entry is
@@ -380,11 +408,23 @@ def _update_market_depth(md_update_action, fields):
 
         for bottom_entry in bottom_depth:
             bottom_entry.position_no += 1
-            bottom_entry.save()
+            obj = bottom_entry.save()
+            history_model = obj.history.model
+            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+            latest_history.history_user = get_system_user()
+            latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+            latest_history.save()
 
         # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
         md_entry = MarketDataEntry(security_id=security_id, **fields)
-        md_entry.save()
+        obj = md_entry.save()
+        history_model = obj.history.model
+        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+        latest_history.history_user = get_system_user()
+        latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+        latest_history.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
         # Update existing entry
@@ -393,7 +433,13 @@ def _update_market_depth(md_update_action, fields):
         for field, value in fields.items():
             setattr(md_entry, field, value)
 
-        md_entry.save()
+        obj = md_entry.save()
+        history_model = obj.history.model
+        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+        latest_history.history_user = get_system_user()
+        latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+        latest_history.save()
 
     else:
         raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
@@ -413,12 +459,23 @@ def _update_market_data_entry(md_update_action, fields):
         if position_no is None:
             position_no = 0
 
-        MarketDataEntry.objects.update_or_create(
+        obj, created = MarketDataEntry.objects.update_or_create(
             security_id=security_id,
             entry_type=entry_type,
             position_no=position_no,
             defaults=fields,
         )
+
+        history_model = obj.history.model
+        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+        latest_history.history_user = get_system_user()
+
+        if created:
+            latest_history.history_change_reason = f"MarketDataEntry created from task _update_market_data_entry"
+        else:
+            latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_data_entry"
+
+        latest_history.save()
 
 
 # Retry every 10 minutes for entire 7-hour trading day
@@ -448,9 +505,20 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                             "status"
                         ] = SecurityTradingStatus.TRADING_STATUS.de_listed
 
-                    SecurityTradingStatus.objects.update_or_create(
+                    obj, created = SecurityTradingStatus.objects.update_or_create(
                         security__id=security_id, defaults=fields
                     )
+
+                    history_model = obj.history.model
+                    latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+                    latest_history.history_user = get_system_user()
+
+                    if created:
+                        latest_history.history_change_reason = f"SecurityTradingStatus created from task process_security_trading_status_messages"
+                    else:
+                        latest_history.history_change_reason = f"SecurityTradingStatus updated from task process_security_trading_status_messages"
+
+                    latest_history.save()
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
@@ -1563,6 +1631,17 @@ def _update_execution_report(message, order_id, security_id):
             defaults=defaults,
         )
 
+        history_model = report.history.model
+        latest_history = history_model.objects.filter(id=report.id).latest('history_date')
+        latest_history.history_user = get_system_user()
+
+        if created:
+            latest_history.history_change_reason = f"ExecutionReport created from task _update_execution_report"
+        else:
+            latest_history.history_change_reason = f"ExecutionReport updated from task _update_execution_report"
+
+        latest_history.save()
+
         try:
             fees = message.NoMiscFees
         except TagNotFound:
@@ -1570,10 +1649,21 @@ def _update_execution_report(message, order_id, security_id):
             return report, created
 
         for fee in fees.instances:
-            Fee.objects.update_or_create(
+            obj, created = Fee.objects.update_or_create(
                 execution_report_id=report.id,
                 type=str(fee.MiscFeeType),
                 defaults={"amount": float(fee.MiscFeeAmt)},
             )
+
+            history_model = obj.history.model
+            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+            latest_history.history_user = get_system_user()
+
+            if created:
+                latest_history.history_change_reason = f"Fee created from task _update_execution_report"
+            else:
+                latest_history.history_change_reason = f"Fee updated from task _update_execution_report"
+
+            latest_history.save()
 
         return report, created
