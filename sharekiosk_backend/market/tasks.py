@@ -1084,7 +1084,6 @@ def process_cancellation_rejection(message_key, connection_name):
                 f"{message.Text}: {message.CxlRejReason} "
                 f"({argo.mappings.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
             )
-            order.system_modified = True
             order.save(system_modified = True)
 
 
@@ -1422,8 +1421,7 @@ def _update_market_order(message, order_id, security_id, force_update: bool = Fa
             order = _preserve_pending_cancellations(message, previous_status, order)
             order = _process_market_cancellations(message, previous_last_price, order)
             order = _process_trade_corrections(message, order)
-            
-            order.system_modified = True
+
             order.save(system_modified=True)
             filled_change = Decimal(order.quantity_filled) - Decimal(
                 previous_quantity_filled
@@ -1508,7 +1506,6 @@ def _create_historical_market_order(message, security_id):
                 value = float(value) / 100  # Convert price to Rands
 
             order_details[field] = value
-    MarketOrder.system_modified = True
 
     return MarketOrder.objects.create(**order_details, system_modified=True)
 

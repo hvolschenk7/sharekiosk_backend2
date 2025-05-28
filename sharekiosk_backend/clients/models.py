@@ -2639,7 +2639,7 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
                 )
 
                 order.transact_time = timezone.now()
-                order.system_modified = True
+
                 order.save(system_modified=True)
 
             else:
@@ -2713,7 +2713,7 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
                 order.status_text += f" by {current_user}"
 
             order.transact_time = timezone.now()
-            order.system_modified = True
+
             order.save(system_modified=True)
 
             if order.status == MarketOrder.STATUS_CHOICES.request_cancel:
