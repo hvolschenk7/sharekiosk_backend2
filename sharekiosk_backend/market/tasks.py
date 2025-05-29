@@ -505,23 +505,22 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                             "status"
                         ] = SecurityTradingStatus.TRADING_STATUS.de_listed
 
-                    with transaction.atomic():
-                        obj, created = SecurityTradingStatus.objects.update_or_create(
-                            security__id=security_id, defaults=fields
-                        )
+                    obj, created = SecurityTradingStatus.objects.update_or_create(
+                        security__id=security_id, defaults=fields
+                    )
 
-                        history_model = obj.history.model
-                        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
-                        latest_history.history_user = get_system_user()
+                    history_model = obj.history.model
+                    latest_history = history_model.objects.filter(security=obj.security).latest('history_date')
+                    latest_history.history_user = get_system_user()
 
-                        if created:
-                            latest_history.history_change_reason = f"SecurityTradingStatus created from task process_security_trading_status_messages"
-                        else:
-                            latest_history.history_change_reason = f"SecurityTradingStatus updated from task process_security_trading_status_messages"
+                    if created:
+                        latest_history.history_change_reason = f"SecurityTradingStatus created from task process_security_trading_status_messages"
+                    else:
+                        latest_history.history_change_reason = f"SecurityTradingStatus updated from task process_security_trading_status_messages"
 
-                        latest_history.save()
+                    latest_history.save()
 
-                        message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
+                    message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 
         except RateLimitExceeded:
             # Another process is already processing the queue.
