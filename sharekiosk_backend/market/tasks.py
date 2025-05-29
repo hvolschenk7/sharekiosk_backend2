@@ -394,12 +394,13 @@ def _update_market_depth(md_update_action, fields):
             #   2. moves up one position, filling the position_no of the entry that was just deleted or moved above it.
             md_entry.position_no = idx
             obj = md_entry.save()
-            history_model = obj.history.model
-            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+            if obj:
+                history_model = obj.history.model
+                latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
 
-            latest_history.history_user = get_system_user()
-            latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
-            latest_history.save()
+                latest_history.history_user = get_system_user()
+                latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+                latest_history.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
         # Make space for new entry. We reverse the order of the bottom portion of the list so that each entry is
@@ -409,22 +410,24 @@ def _update_market_depth(md_update_action, fields):
         for bottom_entry in bottom_depth:
             bottom_entry.position_no += 1
             obj = bottom_entry.save()
+            if obj:
+                history_model = obj.history.model
+                latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+
+                latest_history.history_user = get_system_user()
+                latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+                latest_history.save()
+
+        # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
+        md_entry = MarketDataEntry(security_id=security_id, **fields)
+        obj = md_entry.save()
+        if obj:
             history_model = obj.history.model
             latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
 
             latest_history.history_user = get_system_user()
             latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
             latest_history.save()
-
-        # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
-        md_entry = MarketDataEntry(security_id=security_id, **fields)
-        obj = md_entry.save()
-        history_model = obj.history.model
-        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
-
-        latest_history.history_user = get_system_user()
-        latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
-        latest_history.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
         # Update existing entry
@@ -434,12 +437,13 @@ def _update_market_depth(md_update_action, fields):
             setattr(md_entry, field, value)
 
         obj = md_entry.save()
-        history_model = obj.history.model
-        latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
+        if obj:
+            history_model = obj.history.model
+            latest_history = history_model.objects.filter(id=obj.id).latest('history_date')
 
-        latest_history.history_user = get_system_user()
-        latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
-        latest_history.save()
+            latest_history.history_user = get_system_user()
+            latest_history.history_change_reason = f"MarketDataEntry updated from task _update_market_depth"
+            latest_history.save()
 
     else:
         raise ValidationError(f"Unknown MDUpdateAction '{md_update_action}'.")
