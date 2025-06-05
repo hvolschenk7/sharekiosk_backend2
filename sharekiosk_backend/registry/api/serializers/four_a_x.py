@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.core.validators import EMPTY_VALUES
 from rest_framework import serializers
 
+from sharekiosk_backend.auth.utils import get_system_user
 from sharekiosk_backend.clients.models import Client
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.registry.models import Account, Position, Transaction
@@ -99,6 +100,24 @@ class AccountSerializer4AX(
         ret["security_holder_id"] = instance.client.client_id
 
         return ret
+
+    def create(self, validated_data): # Ensure the object history contains the user object.
+        instance = self.Meta.model(**validated_data)
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Account created from task get_accounts"
+            instance.save()
+        return instance
+
+    def update(self, instance, validated_data):
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Account updated from task get_accounts"
+        return super().update(instance, validated_data)
+
+    def _executed_from_task(self):
+        executed_from_task = self.context.get("system_modified", False)
+        return executed_from_task
 
 
 class PositionSerializer4AX(
@@ -268,6 +287,24 @@ class TransactionSerializer4AX(
             )
 
         return attrs
+
+    def create(self, validated_data): # Ensure the object history contains the user object.
+        instance = self.Meta.model(**validated_data)
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Transaction created from task get_transactions"
+            instance.save()
+        return instance
+
+    def update(self, instance, validated_data):
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Transaction updated from task get_transactions"
+        return super().update(instance, validated_data)
+
+    def _executed_from_task(self):
+        executed_from_task = self.context.get("system_modified", False)
+        return executed_from_task
 
 
 class AccountSerializer(serializers.ModelSerializer):
