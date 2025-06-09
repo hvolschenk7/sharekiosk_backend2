@@ -141,7 +141,7 @@ def get_accounts(*, broker_ids: List[str] = None, account_ids: List[str] = None)
 
                 for entry in broker_accounts[broker_id].values():
                     try:
-                        serializer = AccountSerializer4AX(data=entry)
+                        serializer = AccountSerializer4AX(data=entry, context={"system_modified": True})
                         try:
                             serializer.instance = Account.objects.select_related(
                                 "client"
@@ -445,7 +445,7 @@ def get_encumbrances(
         entry = map_response_to_dict(entry)
         if entry["account"] in client_ids:
             try:
-                serializer = EncumbranceSerializer(data=entry)
+                serializer = EncumbranceSerializer(data=entry, context={"system_modified": True})
                 try:
                     serializer.instance = Encumbrance.objects.get(registry_id=entry["registry_id"],
                                                                   security_id=entry["security_id"],
@@ -794,7 +794,7 @@ def get_transactions(
                 )  # Ignore Transactions that have not changed.
                 for registry_id, result in broker_results.items():
                     try:
-                        serializer = TransactionSerializer4AX(data=result)
+                        serializer = TransactionSerializer4AX(data=result, context={"system_modified": True})
                         try:
                             serializer.instance = Transaction.objects.select_related(
                                 "account", "account__client"
