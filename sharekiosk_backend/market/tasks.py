@@ -133,6 +133,7 @@ def process_security_definition_messages(redis_queue_key, connection_name):
                     )
                     security_id = str(message.SecurityID)
                     fields = Security.get_field_defaults_from_fieldmap(message)
+                    fields["system_user_modified"] = True
 
                     with transaction.atomic():
                         Security.objects.update_or_create(
@@ -223,6 +224,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 fields['closing_price'] = fields.get('closing_price', Decimal(0.0000))
                                 fields['total_volume'] = fields.get('total_volume', Decimal(0.0000))
                                 fields['total_value'] = fields.get('total_value', Decimal(0.0000))
+
+                                fields['system_user_modified'] = True
 
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
@@ -371,6 +374,7 @@ def _update_market_depth(md_update_action, fields):
             #   1. keeps its position_no in the list' or
             #   2. moves up one position, filling the position_no of the entry that was just deleted or moved above it.
             md_entry.position_no = idx
+            md_entry.system_user_modified = True
             md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
@@ -380,10 +384,12 @@ def _update_market_depth(md_update_action, fields):
 
         for bottom_entry in bottom_depth:
             bottom_entry.position_no += 1
+            bottom_entry.system_user_modified = True
             bottom_entry.save()
 
         # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
         md_entry = MarketDataEntry(security_id=security_id, **fields)
+        md_entry.system_user_modified = True
         md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
@@ -393,6 +399,7 @@ def _update_market_depth(md_update_action, fields):
         for field, value in fields.items():
             setattr(md_entry, field, value)
 
+        md_entry.system_user_modified = True
         md_entry.save()
 
     else:
@@ -413,6 +420,7 @@ def _update_market_data_entry(md_update_action, fields):
         if position_no is None:
             position_no = 0
 
+        fields["system_user_modified"] = True
         MarketDataEntry.objects.update_or_create(
             security_id=security_id,
             entry_type=entry_type,
@@ -440,6 +448,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                     fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(
                         message
                     )
+                    fields["system_user_modified"] = True
 
                     # TODO: Remove this hard-coded trading status setting for de-listed securities
                     # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/299 for details
@@ -1541,6 +1550,7 @@ def _update_execution_report(message, order_id, security_id):
             "client_order_id": order_id,
             "security_id": security_id,
             "price": 0,  # Default to 0.
+            "system_user_modified": True
         }
 
         defaults.update(
@@ -1573,7 +1583,7 @@ def _update_execution_report(message, order_id, security_id):
             Fee.objects.update_or_create(
                 execution_report_id=report.id,
                 type=str(fee.MiscFeeType),
-                defaults={"amount": float(fee.MiscFeeAmt)},
+                defaults={"amount": float(fee.MiscFeeAmt), "system_user_modified": True},
             )
 
         return report, created
