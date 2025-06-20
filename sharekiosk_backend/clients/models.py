@@ -2455,7 +2455,9 @@ def create_withdrawal_instruction(sender, instance, created, **kwargs):
                                      f" amount {amount} and Cash Instruction id {instance.id} with exception {e}")
 
 
-class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
+class MarketOrder(FIXOrderBase, AuditedModel):
+    from simple_history.models import HistoricalRecords
+
     STATUS_CHOICES = (
         Choices(
             ("b", "booked", _("Booked")),
@@ -2542,6 +2544,9 @@ class MarketOrder(FIXOrderBase, AuditedModel, HistoricalModel):
         blank=True,
         help_text=_("Start date for this order."),
     )
+
+    system_user_modified = models.BooleanField(default=False, editable=False)
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     class Meta:
         verbose_name = _("market order instruction")
