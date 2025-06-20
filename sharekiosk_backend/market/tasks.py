@@ -1508,6 +1508,7 @@ def _create_historical_market_order(message, security_id):
         "security_id": security_id,
         "quantity": str(message.CumQty),  # Default to 'CumQty'.
         "price": 0,  # Default to 0.
+        "system_user_modified": True,
     }
 
     for field, value in MarketOrder.get_field_defaults_from_fieldmap(message).items():
