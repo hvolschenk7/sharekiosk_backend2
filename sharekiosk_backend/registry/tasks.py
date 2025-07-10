@@ -14,6 +14,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from dramatiq.results import ResultError
 
+from sharekiosk_backend.auth.utils import get_system_user
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.core import utils as core_utils
 from sharekiosk_backend.registry.models import Transaction, Account, Position
@@ -654,10 +655,13 @@ def _do_recons(broker_id):
                     f"Reconciled with Transaction ID {matched_transaction.id}"
                 )
                 unreconciled.transaction_id = matched_transaction.id
+                unreconciled.modified_by = get_system_user()
+                unreconciled._history_user = get_system_user()
+                unreconciled._change_reason = f"Transaction reconciled from _do_recons"
 
                 # Avoid updating the 'modified' field on reconciliation
                 unreconciled.save(
-                    update_fields=["status", "status_message", "transaction_id"]
+                    update_fields=["status", "status_message", "transaction_id"], system_modified=True
                 )
 
                 num_reconciled += 1
@@ -746,9 +750,11 @@ def _check_rejections(unreconciled: Mapping):
                 f"on {reject_ts:%Y-%m-%d} - ({rejected_instruction['reject_reason']}) "
                 f"{rejected_instruction['reject_text']}"
             )
-
+            instruction.modified_by = get_system_user()
+            instruction._history_user = get_system_user()
+            instruction._change_reason = f"Rejected by registry from _check_rejections"
             # Save only specific fields so that we do not change 'modified' timestamp again.
-            instruction.save(update_fields=["status", "status_message"])
+            instruction.save(update_fields=["status", "status_message"], system_modified=True)
             num_rejected += 1
 
     if num_rejected:
@@ -1035,6 +1041,9 @@ def sync_registry_client_record(
 
                 # Update registry approval status.
                 client.registry_status = update_create_results["data"]["status"]
+                client.modified_by = get_system_user()
+                client._history_user = get_system_user()
+                client._change_reason = f"Updated registry client record from sync_registry_client_record"
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 client.save(
@@ -1042,7 +1051,7 @@ def sync_registry_client_record(
                         "client_id",
                         "registry_sync_time",
                         "registry_status",
-                    ]
+                    ], system_modified=True
                 )
 
             logger.info(
@@ -1204,10 +1213,13 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f"Successfully processed by registry at {localtime:%H:%M:%S} "
                     f"on {localtime:%Y-%m-%d}."
                 )
+                instruction.modified_by = get_system_user()
+                instruction._history_user = get_system_user()
+                instruction._change_reason = f"Cash instruction updated from submit_cash_instruction"
 
                 # Save only specific fields so that we do not change 'modified' timestamp again.
                 instruction.save(
-                    update_fields=["registry_id", "status", "status_message"]
+                    update_fields=["registry_id", "status", "status_message"], system_modified=True
                 )
 
                 logger.info(f"Processed cash instruction '{instruction}'.")
@@ -1229,8 +1241,11 @@ def submit_cash_instruction(instruction_id: int, broker_registry_id: str):
                     f"Processing failed at {localtime:%H:%M:%S}"
                     f" on {localtime:%Y-%m-%d}: {results['message']}."
                 )
+                instruction.modified_by = get_system_user()
+                instruction._history_user = get_system_user()
+                instruction._change_reason = f"Cash instruction updated from submit_cash_instruction"
                 # Save only specific fields so that we do not change 'modified' timestamp again.
-                instruction.save(update_fields=["status", "status_message"])
+                instruction.save(update_fields=["status", "status_message"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the Dramatiq task to fail so that it can be re-tried. So raise exception.

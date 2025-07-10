@@ -3,6 +3,7 @@ from django.dispatch import receiver
 from django.utils.encoding import force_str as force_text
 from django_currentuser.middleware import get_current_authenticated_user
 from django.utils.translation import gettext_lazy as _
+from sharekiosk_backend.auth.utils import get_system_user
 
 from ..clients.models import (
     Client,
@@ -18,6 +19,7 @@ from ..clients.models import (
     AlternateContact,
     CashInstruction,
     Document,
+    MarketOrder,
 )
 from ..users.models import User
 from ..comments.models import WorkflowComment
@@ -38,6 +40,7 @@ from ..core.fields import AuditedModelFieldTracker
 @receiver(post_save, sender=AlternateContact)
 @receiver(post_save, sender=CashInstruction)
 @receiver(post_save, sender=Document)
+@receiver(post_save, sender=MarketOrder)
 def log_changes(sender, instance, **kwargs):
     """
     Log all changes that are made to the relevant sender model instances.
@@ -106,7 +109,17 @@ def log_changes(sender, instance, **kwargs):
             change_log += (
                 f"'{field.capitalize()}' from '{values[0]}' to '{values[1]}'\n"
             )
-
+        
+        current_user = get_current_authenticated_user()
+        if current_user is None:
+            if hasattr(instance, "system_modified"):
+                if instance.system_modified is True:
+                    current_user = get_system_user()
+                else:
+                    pass
+            else:
+                return
+        
         WorkflowComment.log_workflow_comment(
-            get_current_authenticated_user(), instance, change_log
+            current_user, instance, change_log
         )

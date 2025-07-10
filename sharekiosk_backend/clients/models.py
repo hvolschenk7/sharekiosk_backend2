@@ -2292,7 +2292,7 @@ class CashInstruction(AuditedModel, HistoricalModel):
             self.amount = self.amount * -1
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self._set_amount_sign()
 
@@ -2305,11 +2305,17 @@ class CashInstruction(AuditedModel, HistoricalModel):
             self.status_message = _("Instruction received")
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop("system_modified", False)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:
@@ -2616,7 +2622,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         return fees
 
     @classmethod
-    def submit(cls, order_id, broker_rep_registry_id=None):
+    def submit(cls, order_id, broker_rep_registry_id=None, system_modified=False):
         """
         Submit an order to the exchange.
 
@@ -2627,6 +2633,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         This will avoid duplicate orders from being submitted as the method also enforces the status transition
         from 'New' to 'Pending'.
         """
+        from sharekiosk_backend.auth.utils import get_system_user
         with transaction.atomic():
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
@@ -2637,7 +2644,13 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 )
 
                 order.transact_time = timezone.now()
-                order.save()
+                if system_modified:
+                    order.modified_by = get_system_user()
+                    order._history_user = get_system_user()
+                    order._change_reason = f"Market order submitted from market order submit"
+                    order.save(system_modified=True)
+                else:
+                    order.save()
 
             else:
                 raise ValidationError(
@@ -3016,7 +3029,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             self.quantity_remaining = self.quantity
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         from sharekiosk_backend.clients import tasks as client_tasks
 
@@ -3030,11 +3043,16 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop('system_modified', False)
+        self.system_modified = system_modified
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:
