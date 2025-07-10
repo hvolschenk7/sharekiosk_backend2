@@ -10,7 +10,7 @@ from sharekiosk_backend.market.models import (
     MarketData,
     MarketDataEntry
 )
-from sharekiosk_backend.market.models_import_conflicts import Fee
+from sharekiosk_backend.market.models_import_conflicts import Fee, ExecutionReport
 
 
 @receiver(pre_save, sender=Security)
@@ -18,6 +18,7 @@ from sharekiosk_backend.market.models_import_conflicts import Fee
 @receiver(pre_save, sender=MarketDataEntry)
 @receiver(pre_save, sender=MarketData)
 @receiver(pre_save, sender=Fee)
+@receiver(pre_save, sender=ExecutionReport)
 def inject_system_user_modified(sender, instance, **kwargs):
     if isinstance(instance, SystemUserModified) and instance.system_user_modified:
         instance._history_user = get_system_user()
@@ -29,6 +30,7 @@ def inject_system_user_modified(sender, instance, **kwargs):
 @receiver(post_save, sender=MarketDataEntry)
 @receiver(post_save, sender=MarketData)
 @receiver(post_save, sender=Fee)
+@receiver(post_save, sender=ExecutionReport)
 def reset_system_user_modified(sender, instance, **kwargs):
     if isinstance(instance, SystemUserModified) and instance.system_user_modified:
         sender.objects.filter(pk=instance.pk).update(system_user_modified=False)
