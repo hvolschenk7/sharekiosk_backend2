@@ -48,9 +48,11 @@ class MarketDataServerApp(MessageTypeHandlerApp):
             await self.send_security_definition_request()
 
         else:
+            breakpoint()
             # Subscribe to updates for known securities
             for security_id in Security.objects.values_list("id", flat=True).all():
                 # Get latest market data for each security.
+
                 await self.send_market_data_request(security_id)
 
         return message
