@@ -134,8 +134,10 @@ def process_security_definition_messages(redis_queue_key, connection_name):
                     security_id = str(message.SecurityID)
                     fields = Security.get_field_defaults_from_fieldmap(message)
                     fields["system_user_modified"] = True
+                    
 
                     with transaction.atomic():
+                        logger.info(f"Updating/creating Security: id={security_id}, fields={fields}")
                         Security.objects.update_or_create(
                             id=security_id, defaults=fields
                         )
