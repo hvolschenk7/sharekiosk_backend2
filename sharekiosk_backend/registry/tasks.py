@@ -306,7 +306,7 @@ def get_positions(
 
                 for entry in broker_positions[broker_id]:
                     try:
-                        serializer = PositionSerializer4AX(data=entry)
+                        serializer = PositionSerializer4AX(data=entry, context={"system_modified": True})
                         try:
                             serializer.instance = Position.objects.select_related(
                                 "account", "account__client"
