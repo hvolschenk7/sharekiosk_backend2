@@ -193,6 +193,24 @@ class PositionSerializer4AX(
 
         return attrs
 
+    def create(self, validated_data): # Ensure the object history contains the user object.
+        instance = self.Meta.model(**validated_data)
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Position created from task get_positions"
+            instance.save()
+        return instance
+
+    def update(self, instance, validated_data):
+        if self._executed_from_task():
+            instance._history_user = get_system_user()
+            instance._change_reason = f"Position updated from task get_positions"
+        return super().update(instance, validated_data)
+
+    def _executed_from_task(self):
+        executed_from_task = self.context.get("system_modified", False)
+        return executed_from_task
+
 
 class TransactionSerializer4AX(
     BrokerValidationSerializerMixin,
