@@ -1673,7 +1673,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
         self._validate_dwt_exemption_codes()
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self.full_clean()
 
@@ -1691,11 +1691,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
             # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
 
+        system_modified = kwargs.pop('system_modified', False)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         post_save_activities = []
@@ -1882,7 +1887,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
 
     def __str__(self):
         return f"Client {self.pk}"
-    
+
     @property
     def get_display_name(self):
         name = (
