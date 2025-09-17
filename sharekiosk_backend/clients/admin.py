@@ -300,6 +300,7 @@ class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("access_group",)
     search_fields = ("access_group",)
     history_list_per_page = 100
+    object_history_list_template = 'admin/clients/clientaccessgroup/object_history_list.html'
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "clients":
