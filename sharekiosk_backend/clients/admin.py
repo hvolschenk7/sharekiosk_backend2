@@ -2,7 +2,9 @@ from django import forms
 from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils.html import format_html
+
 from simple_history.admin import SimpleHistoryAdmin
+from simple_history.utils import update_change_reason
 
 from ..clients import models
 from ..registry.utils import get_cached_client_accounts
@@ -302,6 +304,8 @@ class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     history_list_per_page = 100
     object_history_list_template = 'admin/clients/clientaccessgroup/object_history_list.html'
 
+
+
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "clients":
             kwargs["queryset"] = models.Client.objects.all()
@@ -313,3 +317,29 @@ class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
             field.label_from_instance = lambda obj: obj.get_display_name
             return field
         return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+    def save_related(self, request, form, formsets, change):
+        if change:
+            old_clients = set(
+                form.instance.__class__.objects.get(pk=form.instance.pk).clients.all()
+            )
+        else:
+            old_clients = set()
+
+        super().save_related(request, form, formsets, change)
+
+        new_clients = set(form.instance.clients.all())
+
+        added = new_clients - old_clients
+        removed = old_clients - new_clients
+
+        if added:
+            reason = f"Client(s) added via admin: {', '.join(str(c.get_display_name) for c in added)}"
+            update_change_reason(form.instance, reason)
+            form.instance.save()
+
+        if removed:
+            reason = f"Client(s) removed via admin: {', '.join(str(c.get_display_name) for c in removed)}"
+            update_change_reason(form.instance, reason)
+            form.instance.save()

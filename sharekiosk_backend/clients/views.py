@@ -843,7 +843,7 @@ class ClientUpdateView(ClientView, UpdateView):
             update_change_reason(self.object, "All groups cleared")
             self.object.save(update_fields=["modified"])
             for group in client_groups:
-                reason = f"Clients {self.object.get_display_name} removed"
+                reason = f"Client(s) {self.object.get_display_name} removed"
                 _force_history_entry(group,reason, user=request.user)
         else:
             if 'client-access_group' in client_data:
