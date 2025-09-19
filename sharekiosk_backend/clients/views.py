@@ -35,6 +35,8 @@ from django_tables2 import columns, tables, SingleTableView, A, MultiTableMixin
 from extra_views import SearchableListMixin
 from django.utils.translation import gettext_lazy as _
 
+from simple_history.utils import update_change_reason
+
 from sharekiosk_backend.clients.filters import (
     CashInstructionFilter,
     CashInstructionFilterHelper,
@@ -115,6 +117,19 @@ def _get_client_type_options():
         client_type_options[slugify(client_type)] = client_type
 
     return client_type_options
+
+def _force_history_entry(obj, reason: str, user: None, history_type: str = "~"):
+    """Create a history entry for specific .clear case which is handled differently in Django"""
+    history_model = obj.history.model
+    history_instance = history_model(
+        history_date=timezone.now(),
+        history_change_reason=reason,
+        history_type=history_type,
+        **{f.name: getattr(obj, f.name) for f in obj._meta.fields}
+    )
+    history_instance.history_user = user
+    history_instance.save()
+    return history_instance
 
 
 class CashInstructionListView(
@@ -757,6 +772,12 @@ class ClientView(LoginRequiredMixin, PermissionRequiredMixin, NestedFormView):
             for access_group in added_access_group_ids:
                 client_access_group = ClientAccessGroup.objects.get(id=access_group)
                 client_access_group.clients.add(self.object)
+
+                update_change_reason(
+                    client_access_group,
+                    f"Client added: {self.object.get_display_name}"
+                )
+                client_access_group.save(update_fields=["modified"])
         return response
 
 
@@ -817,7 +838,13 @@ class ClientUpdateView(ClientView, UpdateView):
         data = request.body.decode('utf-8')
         client_data = urllib.parse.parse_qs(data)
         if 'client-clear_access_groups' in client_data and client_data["client-clear_access_groups"][0] == 'on':
+            client_groups = list(self.object.clientaccessgroup_set.all())
             self.object.clientaccessgroup_set.clear()
+            update_change_reason(self.object, "All groups cleared")
+            self.object.save(update_fields=["modified"])
+            for group in client_groups:
+                reason = f"Client(s) {self.object.get_display_name} removed"
+                _force_history_entry(group,reason, user=request.user)
         else:
             if 'client-access_group' in client_data:
                 added_access_group_ids = list(map(int, client_data["client-access_group"]))
@@ -827,13 +854,23 @@ class ClientUpdateView(ClientView, UpdateView):
 
                 # Remove access groups
                 if len(access_groups_remove) > 0:
+                    groups_to_remove = ClientAccessGroup.objects.filter(id__in=access_groups_remove)
                     self.object.clientaccessgroup_set.remove(*access_groups_remove)
+                    for group in groups_to_remove:
+                        update_change_reason(group, f"Client {self.object.get_display_name} removed")
+                        group.save(update_fields=["modified"])
 
                 if access_group_ids:
                     for access_group in access_group_ids:
                         client_access_group = ClientAccessGroup.objects.get(id=access_group)
+                        group_name = client_access_group.access_group.name
                         if self.object.clientaccessgroup_set.exists():
                             self.object.clientaccessgroup_set.add(access_group)
+                            update_change_reason(
+                                self.object,
+                                f"Added to group: {group_name}"
+                            )
+                            self.object.save(update_fields=["modified"])
                         else:
                             client_access_group.clients.add(self.object)
 
