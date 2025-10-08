@@ -13,6 +13,9 @@ from django.urls import path, reverse
 from django.utils.html import escape
 from django.utils.translation import gettext, gettext_lazy as _
 
+from allauth.account.models import EmailAddress
+from simple_history.admin import SimpleHistoryAdmin
+
 from ..users.forms import UserChangeForm, UserCreationForm
 from .models import AccessGroup
 
@@ -20,7 +23,7 @@ User = get_user_model()
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
+class UserAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     add_form_template = "admin/auth/user/add_form.html"
     change_user_password_template = None
     fieldsets = (
@@ -67,6 +70,7 @@ class UserAdmin(admin.ModelAdmin):
     search_fields = ("username", "email")
     ordering = ("username",)
     filter_horizontal = ("groups", "user_permissions")
+    history_list_per_page = 100
 
     def get_fieldsets(self, request, obj=None):
         if not obj:
@@ -212,11 +216,12 @@ class UserAdmin(admin.ModelAdmin):
         return super().response_add(request, obj, post_url_continue)
 
 @admin.register(AccessGroup)
-class AccessGroupAdmin(admin.ModelAdmin):
+class AccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
     list_display = ("name",)
     list_filter = ("name",)
     search_fields = ("name",)
+    history_list_per_page = 100
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == 'users':
@@ -224,3 +229,8 @@ class AccessGroupAdmin(admin.ModelAdmin):
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
 
+class EmailAddressHistoryAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
+    list_display = ['user', 'email', 'verified', 'primary']
+
+admin.site.unregister(EmailAddress)
+admin.site.register(EmailAddress, EmailAddressHistoryAdmin)

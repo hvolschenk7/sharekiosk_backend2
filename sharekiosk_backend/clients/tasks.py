@@ -122,7 +122,7 @@ def check_auto_approve(order_id, broker_id=None):
         if price_ok and value_ok:
 
             MarketOrder.submit(
-                order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id)
+                order.id, RepresentativeID.get_default_broker_rep_registry_id(broker_id), system_modified=True
             )
 
         else:

@@ -3,19 +3,23 @@ from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils.html import format_html
 
+from simple_history.admin import SimpleHistoryAdmin
+from simple_history.utils import update_change_reason
+
 from ..clients import models
 from ..registry.utils import get_cached_client_accounts
 
 
 @admin.register(models.AlternateContact)
-class AlternateContactAdmin(admin.ModelAdmin):
+class AlternateContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "phone", "email", "created", "modified")
     search_fields = ("name", "phone", "email")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.BankAccount)
-class BankAccountAdmin(admin.ModelAdmin):
+class BankAccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "bank_name",
         "account_holder",
@@ -25,17 +29,19 @@ class BankAccountAdmin(admin.ModelAdmin):
     )
     search_fields = ("account_holder", "account_number")
     list_filter = ("bank_name", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Bank)
-class BankAdmin(admin.ModelAdmin):
+class BankAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.CashInstruction)
-class CashInstructionAdmin(admin.ModelAdmin):
+class CashInstructionAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "registry_id",
         "link_to_account",
@@ -51,6 +57,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
         "reference",
     )
     list_filter = ("type", "status", "created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.account_id])
@@ -63,7 +70,7 @@ class CashInstructionAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.CashWithdrawalInstructionInfo)
-class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
+class CashWithdrawalInstructionInfoAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "link_to_account",
         "requested_amount",
@@ -75,6 +82,7 @@ class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
         "cash_withdrawal_instruction__account__id",
     )
     list_filter = ("cash_withdrawal_instruction__type", "cash_withdrawal_instruction__status",)
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.cash_withdrawal_instruction.account_id])
@@ -88,14 +96,16 @@ class CashWithdrawalInstructionInfoAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.ClientGroup)
-class ClientGroupAdmin(admin.ModelAdmin):
+class ClientGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("name", "default", "created", "modified")
     search_fields = ("name",)
     list_filter = ("name", "default", "created", "modified")
+    history_list_display = ("name",)
+    history_list_per_page = 100
 
 
 @admin.register(models.Client)
-class ClientAdmin(admin.ModelAdmin):
+class ClientAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "client_id",
         "link_to_account",
@@ -106,6 +116,7 @@ class ClientAdmin(admin.ModelAdmin):
     )
     search_fields = ("uuid", "client_id", "accounts__id")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         try:
@@ -141,15 +152,16 @@ class ClientAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Company)
-class CompanyAdmin(admin.ModelAdmin):
+class CompanyAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("registration_number", "name", "created", "modified")
     search_fields = ("name", "registration_number")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.Contact)
-class ContactAdmin(admin.ModelAdmin):
+class ContactAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "get_full_name",
         "cell_phone",
@@ -162,17 +174,19 @@ class ContactAdmin(admin.ModelAdmin):
     )
     search_fields = ("cell_phone", "email_address")
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.DocumentType)
-class DocumentTypeAdmin(admin.ModelAdmin):
+class DocumentTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("__str__", "created", "modified")
     search_fields = ("type",)
     list_filter = ("juristic_person_type", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Document)
-class DocumentAdmin(admin.ModelAdmin):
+class DocumentAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "type",
         "file",
@@ -185,25 +199,28 @@ class DocumentAdmin(admin.ModelAdmin):
     )
     search_fields = ("type",)
     list_filter = ("status", "created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.IdentifierType)
-class IdentifierTypeAdmin(admin.ModelAdmin):
+class IdentifierTypeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("type", "luhn_formula_check", "default", "created", "modified")
     search_fields = ("type",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Individual)
-class IndividualAdmin(admin.ModelAdmin):
+class IndividualAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("identifier", "get_full_name", "created", "modified")
     search_fields = ("identifier",)
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.MarketOrder)
-class MarketOrderAdmin(admin.ModelAdmin):
+class MarketOrderAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "id",
         "order_id",
@@ -227,6 +244,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
 
     search_fields = ("id", "order_id", "account__id", "account__client__id")
     list_filter = ("status", "side", "security", "transact_time", "created", "modified")
+    history_list_per_page = 100
 
     def link_to_account(self, obj):
         link = reverse("admin:registry_account_change", args=[obj.account_id])
@@ -239,7 +257,7 @@ class MarketOrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.PostalAddress)
-class PostalAddressAdmin(admin.ModelAdmin):
+class PostalAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "line_1",
         "province",
@@ -251,10 +269,11 @@ class PostalAddressAdmin(admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.ResidentialAddress)
-class ResidentialAddressAdmin(admin.ModelAdmin):
+class ResidentialAddressAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "line_1",
         "province",
@@ -266,20 +285,26 @@ class ResidentialAddressAdmin(admin.ModelAdmin):
     )
     search_fields = ("line_1",)
     list_filter = ("created", "modified")
+    history_list_per_page = 100
 
 
 @admin.register(models.Trust)
-class TrustAdmin(admin.ModelAdmin):
+class TrustAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("trust_number", "name", "created", "modified")
     search_fields = ("trust_number", "name")
     list_filter = ("created", "modified")
     raw_id_fields = ("bank_account",)
+    history_list_per_page = 100
 
 
 @admin.register(models.ClientAccessGroup)
-class ClientAccessGroupAdmin(admin.ModelAdmin):
+class ClientAccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ("access_group",)
     search_fields = ("access_group",)
+    history_list_per_page = 100
+    object_history_list_template = 'admin/clients/clientaccessgroup/object_history_list.html'
+
+
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "clients":
@@ -292,3 +317,29 @@ class ClientAccessGroupAdmin(admin.ModelAdmin):
             field.label_from_instance = lambda obj: obj.get_display_name
             return field
         return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+    def save_related(self, request, form, formsets, change):
+        if change:
+            old_clients = set(
+                form.instance.__class__.objects.get(pk=form.instance.pk).clients.all()
+            )
+        else:
+            old_clients = set()
+
+        super().save_related(request, form, formsets, change)
+
+        new_clients = set(form.instance.clients.all())
+
+        added = new_clients - old_clients
+        removed = old_clients - new_clients
+
+        if added:
+            reason = f"Client(s) added via admin: {', '.join(str(c.get_display_name) for c in added)}"
+            update_change_reason(form.instance, reason)
+            form.instance.save()
+
+        if removed:
+            reason = f"Client(s) removed via admin: {', '.join(str(c.get_display_name) for c in removed)}"
+            update_change_reason(form.instance, reason)
+            form.instance.save()

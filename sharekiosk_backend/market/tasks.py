@@ -26,7 +26,7 @@ from wtfix.core import decoders, encoders
 from wtfix.core.exceptions import TagNotFound
 from wtfix.protocol.contextlib import connection, connection_manager
 
-from sharekiosk_backend.auth.utils import get_exchange_news_recipients
+from sharekiosk_backend.auth.utils import get_exchange_news_recipients, get_system_user
 from sharekiosk_backend.brokers.models import Broker
 from sharekiosk_backend.clickatell import tasks
 from sharekiosk_backend.clients.models import MarketOrder, JuristicPersonModel
@@ -133,6 +133,7 @@ def process_security_definition_messages(redis_queue_key, connection_name):
                     )
                     security_id = str(message.SecurityID)
                     fields = Security.get_field_defaults_from_fieldmap(message)
+                    fields["system_user_modified"] = True
 
                     with transaction.atomic():
                         Security.objects.update_or_create(
@@ -223,6 +224,8 @@ def process_historical_market_data_messages(redis_queue_key, connection_name):
                                 fields['closing_price'] = fields.get('closing_price', Decimal(0.0000))
                                 fields['total_volume'] = fields.get('total_volume', Decimal(0.0000))
                                 fields['total_value'] = fields.get('total_value', Decimal(0.0000))
+
+                                fields['system_user_modified'] = True
 
                                 MarketData.objects.update_or_create(
                                     security_id=str(message.SecurityID),
@@ -371,6 +374,7 @@ def _update_market_depth(md_update_action, fields):
             #   1. keeps its position_no in the list' or
             #   2. moves up one position, filling the position_no of the entry that was just deleted or moved above it.
             md_entry.position_no = idx
+            md_entry.system_user_modified = True
             md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.new:
@@ -380,10 +384,12 @@ def _update_market_depth(md_update_action, fields):
 
         for bottom_entry in bottom_depth:
             bottom_entry.position_no += 1
+            bottom_entry.system_user_modified = True
             bottom_entry.save()
 
         # Save new entry in the space (position_no) that's been created for it by moving the other entries down.
         md_entry = MarketDataEntry(security_id=security_id, **fields)
+        md_entry.system_user_modified = True
         md_entry.save()
 
     elif md_update_action == MarketDataEntry.UPDATE_ACTION_CHOICES.change:
@@ -393,6 +399,7 @@ def _update_market_depth(md_update_action, fields):
         for field, value in fields.items():
             setattr(md_entry, field, value)
 
+        md_entry.system_user_modified = True
         md_entry.save()
 
     else:
@@ -413,6 +420,7 @@ def _update_market_data_entry(md_update_action, fields):
         if position_no is None:
             position_no = 0
 
+        fields["system_user_modified"] = True
         MarketDataEntry.objects.update_or_create(
             security_id=security_id,
             entry_type=entry_type,
@@ -440,6 +448,7 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                     fields = SecurityTradingStatus.get_field_defaults_from_fieldmap(
                         message
                     )
+                    fields["system_user_modified"] = True
 
                     # TODO: Remove this hard-coded trading status setting for de-listed securities
                     # See https://github.com/a-trade-brokerage/sharekiosk_backend/issues/299 for details
@@ -567,8 +576,11 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         f"{localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                         width=64,
                     )
+                    instruction.modified_by = get_system_user()
+                    instruction._history_user = get_system_user()
+                    instruction._change_reason = f"Market order submission failed from submit_new_single_order"
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -584,9 +596,12 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                         # Success
                         instruction.status = MarketOrder.STATUS_CHOICES.submitted
                         instruction.status_text = f"Submitted at {localtime:%H:%M:%S} on {localtime:%Y-%m-%d}."
+                        instruction.modified_by = get_system_user()
+                        instruction._history_user = get_system_user()
+                        instruction._change_reason = f"Market order submitted from submit_new_single_order"
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
                         logger.info(f"Processed market order '{instruction}'.")
 
@@ -600,8 +615,11 @@ def submit_new_single_order(order_id, broker_rep_registry_id):
                             f"{localtime:%Y-%m-%d}.",
                             width=64,
                         )
+                        instruction.modified_by = get_system_user()
+                        instruction._history_user = get_system_user()
+                        instruction._change_reason = f"Market order submission failed from submit_new_single_order"
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
@@ -653,8 +671,11 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                         f"{localtime:%H:%M:%S} on {localtime:%Y-%m-%d}.",
                         width=64,
                     )
+                    instruction.modified_by = get_system_user()
+                    instruction._history_user = get_system_user()
+                    instruction._change_reason = f"Market order cancellation failed from submit_order_cancel_request"
                     # Save only specific fields so that we do not change 'modified' timestamp again.
-                    instruction.save(update_fields=["status", "status_text"])
+                    instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
                 else:
                     order_msg = instruction.generate_fix_message(
@@ -673,9 +694,12 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                             f"Cancellation requested at {localtime:%H:%M:%S} on "
                             f"{localtime:%Y-%m-%d}."
                         )
+                        instruction.modified_by = get_system_user()
+                        instruction._history_user = get_system_user()
+                        instruction._change_reason = f"Market order cancellation requested from submit_order_cancel_request"
 
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
                         logger.info(
                             f"Processed cancellation instruction '{instruction}'."
@@ -691,8 +715,11 @@ def submit_order_cancel_request(order_id, broker_rep_registry_id):
                             f"{localtime:%Y-%m-%d}.",
                             width=64,
                         )
+                        instruction.modified_by = get_system_user()
+                        instruction._history_user = get_system_user()
+                        instruction._change_reason = f"Market order cancellation failed from submit_order_cancel_request"
                         # Save only specific fields so that we do not change 'modified' timestamp again.
-                        instruction.save(update_fields=["status", "status_text"])
+                        instruction.save(update_fields=["status", "status_text", "modified_by"], system_modified=True)
 
         # We need the 'atomic' block to complete successfully so that status changes can be committed.
         # But we still want the dramatiq task to fail so that it can be re-tried. So raise exception.
@@ -1084,8 +1111,10 @@ def process_cancellation_rejection(message_key, connection_name):
                 f"{message.Text}: {message.CxlRejReason} "
                 f"({argo.mappings.ORDER_CANCEL_REJECT_REASONS.get(int(message.CxlRejReason), 'Unknown')})"
             )
-
-            order.save()
+            order.modified_by = get_system_user()
+            order._history_user = get_system_user()
+            order._change_reason = f"Market order cancellation request rejected from process_cancellation_rejection"
+            order.save(system_modified = True)
 
 
 def _process_market_cancellations(message, previous_last_price, order):
@@ -1422,8 +1451,10 @@ def _update_market_order(message, order_id, security_id, force_update: bool = Fa
             order = _preserve_pending_cancellations(message, previous_status, order)
             order = _process_market_cancellations(message, previous_last_price, order)
             order = _process_trade_corrections(message, order)
-
-            order.save()
+            order.modified_by = get_system_user()
+            order._history_user = get_system_user()
+            order._change_reason = f"Market order updated from _update_market_order"
+            order.save(system_modified=True)
             filled_change = Decimal(order.quantity_filled) - Decimal(
                 previous_quantity_filled
             )
@@ -1499,6 +1530,7 @@ def _create_historical_market_order(message, security_id):
         "security_id": security_id,
         "quantity": str(message.CumQty),  # Default to 'CumQty'.
         "price": 0,  # Default to 0.
+        "system_user_modified": True,
     }
 
     for field, value in MarketOrder.get_field_defaults_from_fieldmap(message).items():
@@ -1541,6 +1573,7 @@ def _update_execution_report(message, order_id, security_id):
             "client_order_id": order_id,
             "security_id": security_id,
             "price": 0,  # Default to 0.
+            "system_user_modified": True
         }
 
         defaults.update(
@@ -1552,7 +1585,6 @@ def _update_execution_report(message, order_id, security_id):
                 if value
             }
         )
-
         report, created = ExecutionReport.objects.update_or_create(
             client_order_id=order_id,
             order_id=defaults.pop("order_id", None),  # Order IDs cannot change
@@ -1573,7 +1605,7 @@ def _update_execution_report(message, order_id, security_id):
             Fee.objects.update_or_create(
                 execution_report_id=report.id,
                 type=str(fee.MiscFeeType),
-                defaults={"amount": float(fee.MiscFeeAmt)},
+                defaults={"amount": float(fee.MiscFeeAmt), "system_user_modified": True},
             )
 
         return report, created

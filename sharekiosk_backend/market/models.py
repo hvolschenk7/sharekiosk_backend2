@@ -13,13 +13,25 @@ from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.wtfix import fields
 from sharekiosk_backend.core.wtfix.models import FIXMessageMixin
 from sharekiosk_backend.market.queries import SecurityQueryset
-
+# Using simple_history directly here to avoid circular import issues with HistoricalModel in core.models
+from simple_history.models import HistoricalRecords
 
 def generate_entry_type_field_name(entry_type):
     return str(MarketDataEntry.TYPE_CHOICES[entry_type]).lower().replace(" ", "_")
 
 
-class Security(FIXMessageMixin, TimeStampedModel):
+class SystemUserModified(models.Model):
+    """
+    An abstract base class model that provides a system user modified flag that will enable models
+    inheriting to have the field to show if they have been created or modified by the system user.
+    """
+    system_user_modified = models.BooleanField(default=False, editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class Security(FIXMessageMixin, TimeStampedModel, SystemUserModified):
     """
     Model for storing security definitions.
     """
@@ -223,6 +235,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         default=False,
         help_text=_("Required. This flag shows if the security is restricted or open for A-Trade clients.")
     )
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     class Meta:
         verbose_name_plural = _("securities")
@@ -304,7 +317,7 @@ class Security(FIXMessageMixin, TimeStampedModel):
         return f"{self.name} ({self.id})"
 
 
-class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
+class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel, SystemUserModified):
     """
     Model for storing a security's last recorded trading status.
     """
@@ -349,12 +362,13 @@ class SecurityTradingStatus(FIXMessageMixin, TimeStampedModel):
         choices=TRADING_STATUS,
         help_text=_("Required. The security's trading status."),
     )
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     def __str__(self):
         return f"{self.security.name} ({self.get_status_display()})"
 
 
-class MarketData(FIXMessageMixin, TimeStampedModel):
+class MarketData(FIXMessageMixin, TimeStampedModel, SystemUserModified):
     """
     Model for storing historical market data for securities.
     """
@@ -424,6 +438,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
             "Required. The total value of all trades for this security on the given date."
         ),
     )
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     class Meta:
         verbose_name = _("market data")
@@ -511,7 +526,7 @@ class MarketData(FIXMessageMixin, TimeStampedModel):
         return f"{self.security.name} ({self.date})"
 
 
-class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
+class MarketDataEntry(FIXMessageMixin, TimeStampedModel, SystemUserModified):
     """
     Model for storing market data entries (tag 269) for securities.
     """
@@ -617,6 +632,7 @@ class MarketDataEntry(FIXMessageMixin, TimeStampedModel):
             "per market side, beginning with 0."
         ),
     )
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     class Meta:
         verbose_name = _("market data entry")
@@ -886,6 +902,7 @@ class PublicHoliday(models.Model):
     date = models.DateField(
         _("date"), help_text=_("Required. The date that the public holiday falls on.")
     )
+    history = HistoricalRecords()
 
     def __str__(self):
         return self.name

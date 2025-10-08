@@ -5,18 +5,19 @@ from django.db import models
 from django.db.models import Sum
 from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
+from simple_history.models import HistoricalRecords
 
 from sharekiosk_backend.clients.models import MarketOrder
 from sharekiosk_backend.core import utils
 from sharekiosk_backend.core.fields import AuditedModelFieldTracker
 from sharekiosk_backend.core.models import AuditedModel
 from sharekiosk_backend.core.wtfix import fields
-from sharekiosk_backend.market.models import Security, FIXOrderBase
+from sharekiosk_backend.market.models import Security, FIXOrderBase, SystemUserModified
 from sharekiosk_backend.market.queries import ExecutionReportQueryset
 from sharekiosk_backend.registry.models import Account
 
 
-class ExecutionReport(FIXOrderBase, AuditedModel):
+class ExecutionReport(FIXOrderBase, AuditedModel, SystemUserModified):
 
     EXEC_TYPE_CHOICES = Choices(
         ("0", "new", _("New")),
@@ -114,6 +115,8 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
         help_text=_("Proprietary order history string."),
     )
 
+    simple_history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
     def __str__(self):
         return self.client_order_id
 
@@ -180,7 +183,7 @@ class ExecutionReport(FIXOrderBase, AuditedModel):
         return data
 
 
-class Fee(AuditedModel):
+class Fee(AuditedModel, SystemUserModified):
     TYPE_CHOICES = Choices(
         ("1", "regulator", _("Regulatory")),
         ("2", "tax", _("Tax")),
@@ -226,6 +229,8 @@ class Fee(AuditedModel):
         choices=TYPE_CHOICES,
         help_text=_("Required. The type of fee levied."),
     )
+
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
 
     def __str__(self):
         return f"{self.type}: {self.amount}"

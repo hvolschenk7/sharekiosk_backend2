@@ -55,7 +55,7 @@ from ..clients.queries import (
 )
 from sharekiosk_backend.clients.queries import MarketOrderQueryset
 from ..core.validators import isalnum, isdigit
-from ..core.models import UUIDModel, DateFramedModel, AuditedModel
+from ..core.models import UUIDModel, DateFramedModel, AuditedModel, HistoricalModel
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ def get_default_client_group():
         return None
 
 
-class Bank(AuditedModel, DateFramedModel):
+class Bank(AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("bank name"),
         unique=True,
@@ -88,7 +88,7 @@ class Bank(AuditedModel, DateFramedModel):
         return self.name
 
 
-class BankAccount(AuditedModel, DateFramedModel):
+class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
     bank_name = models.ForeignKey(
         Bank,
         on_delete=models.PROTECT,
@@ -235,7 +235,7 @@ class AddressModel(AuditedModel, DateFramedModel):
         return f"{self.line_1}, {self.city}"
 
 
-class ResidentialAddress(AddressModel):
+class ResidentialAddress(AddressModel, HistoricalModel):
     line_1 = models.CharField(
         _("address line 1"),
         max_length=150,
@@ -266,7 +266,7 @@ class ResidentialAddress(AddressModel):
         verbose_name_plural = _("residential addresses")
 
 
-class PostalAddress(AddressModel):
+class PostalAddress(AddressModel, HistoricalModel):
     line_1 = models.CharField(
         _("address line 1"), max_length=150, help_text=_("Required. Postal address.")
     )
@@ -297,7 +297,7 @@ class PostalAddress(AddressModel):
         verbose_name_plural = _("postal addresses")
 
 
-class AlternateContact(AuditedModel, DateFramedModel):
+class AlternateContact(AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("name"),
         max_length=150,
@@ -364,7 +364,7 @@ class AlternateContact(AuditedModel, DateFramedModel):
         return f"{self.name} ({self.relationship})"
 
 
-class Contact(AuditedModel, DateFramedModel):
+class Contact(AuditedModel, DateFramedModel, HistoricalModel):
     first_name = models.CharField(_("first name"), max_length=150)
 
     middle_name = models.CharField(
@@ -637,7 +637,7 @@ class JuristicPersonModel(AuditedModel, DateFramedModel):
         )
 
 
-class IdentifierType(AuditedModel, DateFramedModel):
+class IdentifierType(AuditedModel, DateFramedModel, HistoricalModel):
     type = models.CharField(
         _("identifier type"),
         max_length=50,
@@ -704,7 +704,7 @@ class IdentifierType(AuditedModel, DateFramedModel):
         return string_representation
 
 
-class Individual(JuristicPersonModel):
+class Individual(JuristicPersonModel, HistoricalModel):
     identifier = models.CharField(
         _("identifier"),
         unique=True,
@@ -885,7 +885,7 @@ class Individual(JuristicPersonModel):
             self._check_identifier()
 
 
-class Company(JuristicPersonModel):
+class Company(JuristicPersonModel, HistoricalModel):
     registration_number = models.CharField(
         _("registration number"),
         unique=True,
@@ -932,7 +932,7 @@ Company._meta.get_field("contact").help_text = _(
 )
 
 
-class Trust(JuristicPersonModel):
+class Trust(JuristicPersonModel, HistoricalModel):
     trust_number = models.CharField(
         _("trust number"),
         unique=True,
@@ -1076,7 +1076,7 @@ class JuristicPersonMixin:
         return self.juristic_person_trust is not None
 
 
-class ClientGroup(AuditedModel, DateFramedModel):
+class ClientGroup(AuditedModel, DateFramedModel, HistoricalModel):
     name = models.CharField(
         _("name"),
         unique=True,
@@ -1093,6 +1093,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
     )
 
     change_tracker = AuditedModelFieldTracker()
+
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
@@ -1128,7 +1129,7 @@ class ClientGroup(AuditedModel, DateFramedModel):
         return string_representation
 
 
-class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
+class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, JuristicPersonMixin):
     CHANNEL_CHOICES = Choices(
         ("P", _("Phone")), ("E", _("Email")), ("W", _("Web")), ("O", _("Other"))
     )
@@ -1672,7 +1673,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
         self._validate_dwt_exemption_codes()
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self.full_clean()
 
@@ -1690,11 +1691,16 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
             # Pre-save: ensure that user info is up to date
             self._update_user_name_info()
 
+        system_modified = kwargs.pop('system_modified', False)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         post_save_activities = []
@@ -1881,7 +1887,7 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
     def __str__(self):
         return f"Client {self.pk}"
-    
+
     @property
     def get_display_name(self):
         name = (
@@ -1893,6 +1899,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, JuristicPersonMixin):
 
 
 class DocumentType(AuditedModel, DateFramedModel):
+    from simple_history.models import HistoricalRecords
+
     type = models.CharField(
         _("document type"),
         unique=True,
@@ -1937,6 +1945,7 @@ class DocumentType(AuditedModel, DateFramedModel):
             "is not successful as well)."
         ),
     )
+    history = HistoricalRecords(m2m_fields=[juristic_person_type])
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -1986,7 +1995,7 @@ def get_fica_document_path(instance, filename):
     )
 
 
-class Document(AuditedModel, UUIDModel, JuristicPersonMixin):
+class Document(AuditedModel, UUIDModel, JuristicPersonMixin, HistoricalModel):
     STATUS_CHOICES = Choices(
         ("N", _("New")), ("V", _("Verified")), ("P", _("Pending")), ("R", _("Rejected"))
     )
@@ -2078,7 +2087,7 @@ def create_broker_account_number(sender, instance, created, **kwargs):
                         new_account.save()
 
 
-class CashInstruction(AuditedModel):
+class CashInstruction(AuditedModel, HistoricalModel):
     TYPE_CHOICES = Choices((1, "deposit", _("Deposit")), (2, "withdraw", _("Withdraw")))
 
     STATUS_CHOICES = Choices(
@@ -2288,7 +2297,7 @@ class CashInstruction(AuditedModel):
             self.amount = self.amount * -1
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         self._set_amount_sign()
 
@@ -2301,11 +2310,17 @@ class CashInstruction(AuditedModel):
             self.status_message = _("Instruction received")
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop("system_modified", False)
+        self.system_modified = system_modified
+
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:
@@ -2349,7 +2364,7 @@ class CashInstruction(AuditedModel):
         )
 
 
-class CashWithdrawalInstructionInfo(AuditedModel):
+class CashWithdrawalInstructionInfo(AuditedModel, HistoricalModel):
     cash_withdrawal_instruction = models.OneToOneField(
         CashInstruction,
         related_name="cash_withdrawal_instruction",
@@ -2452,6 +2467,8 @@ def create_withdrawal_instruction(sender, instance, created, **kwargs):
 
 
 class MarketOrder(FIXOrderBase, AuditedModel):
+    from simple_history.models import HistoricalRecords
+
     STATUS_CHOICES = (
         Choices(
             ("b", "booked", _("Booked")),
@@ -2539,6 +2556,9 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         help_text=_("Start date for this order."),
     )
 
+    system_user_modified = models.BooleanField(default=False, editable=False)
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
     class Meta:
         verbose_name = _("market order instruction")
         verbose_name_plural = _("market order instructions")
@@ -2607,7 +2627,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         return fees
 
     @classmethod
-    def submit(cls, order_id, broker_rep_registry_id=None):
+    def submit(cls, order_id, broker_rep_registry_id=None, system_modified=False):
         """
         Submit an order to the exchange.
 
@@ -2618,6 +2638,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         This will avoid duplicate orders from being submitted as the method also enforces the status transition
         from 'New' to 'Pending'.
         """
+        from sharekiosk_backend.auth.utils import get_system_user
         with transaction.atomic():
             order = MarketOrder.objects.select_for_update(of=("self",)).get(id=order_id)
 
@@ -2628,7 +2649,13 @@ class MarketOrder(FIXOrderBase, AuditedModel):
                 )
 
                 order.transact_time = timezone.now()
-                order.save()
+                if system_modified:
+                    order.modified_by = get_system_user()
+                    order._history_user = get_system_user()
+                    order._change_reason = f"Market order submitted from market order submit"
+                    order.save(system_modified=True)
+                else:
+                    order.save()
 
             else:
                 raise ValidationError(
@@ -3007,7 +3034,7 @@ class MarketOrder(FIXOrderBase, AuditedModel):
             self.quantity_remaining = self.quantity
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, force_insert=False, force_update=False, using=None, update_fields=None, *args, **kwargs
     ):
         from sharekiosk_backend.clients import tasks as client_tasks
 
@@ -3021,11 +3048,16 @@ class MarketOrder(FIXOrderBase, AuditedModel):
         self._set_quantity_remaining_default()  # All of the shares are 'remaining' when order is first created.
         is_new = self._state.adding
         status = self.change_tracker.saved_data.get("status", "")
+
+        system_modified = kwargs.pop('system_modified', False)
+        self.system_modified = system_modified
         super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
             update_fields=update_fields,
+            *args,
+            **kwargs,
         )
 
         if is_new:
@@ -3102,11 +3134,13 @@ class MarketOrder(FIXOrderBase, AuditedModel):
 
 class ClientAccessGroup(AuditedModel):
     from sharekiosk_backend.users.models import AccessGroup
+    from simple_history.models import HistoricalRecords
 
     access_group = models.ForeignKey(
         AccessGroup,
         on_delete=models.CASCADE)
     clients = models.ManyToManyField(Client, blank=True)
+    history = HistoricalRecords(m2m_fields=[clients])
 
     change_tracker = AuditedModelFieldTracker()
 

@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
+from simple_history.admin import SimpleHistoryAdmin
+
 from .forms import AccountForm
 from .models import (
     Transaction,
@@ -11,7 +13,7 @@ from .models import (
 
 
 @admin.register(Account)
-class AccountAdmin(admin.ModelAdmin):
+class AccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     form = AccountForm
     list_display = (
         "id",
@@ -30,7 +32,7 @@ class AccountAdmin(admin.ModelAdmin):
 
 
 @admin.register(Position)
-class PositionAdmin(admin.ModelAdmin):
+class PositionAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "account",
         "symbol",
@@ -48,7 +50,7 @@ class PositionAdmin(admin.ModelAdmin):
 
 
 @admin.register(Transaction)
-class TransactionAdmin(admin.ModelAdmin):
+class TransactionAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "id",
         "trade_id",

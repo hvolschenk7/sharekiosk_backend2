@@ -84,6 +84,7 @@ X_FRAME_OPTIONS = "DENY"
 # CACHEOPS
 # ------------------------------------------------------------------------------
 CACHEOPS_ENABLED = "True"
+CACHEOPS_SERIALIZER = 'dill'
 CACHEOPS = {
     # Cache all models in all apps for 5 minutes by default
     '*.*': {'ops': 'all', 'timeout': 60 * 5},
@@ -171,6 +172,7 @@ SHARED_APPS = (
     "django_filters",
     "cacheops",
     "mathfilters",
+    "simple_history",
     # Local apps
     # -------------------------------------------------------------------------
     "sharekiosk_backend.taskapp",
@@ -277,6 +279,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_currentuser.middleware.ThreadLocalUserMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
 # STATIC
@@ -540,3 +543,5 @@ COUNTRIES_FLAG_URL = "public/flags/{code}.gif"
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 DEFAULT_UTC_TIMEZONE=timezone.utc
+# https://django-simple-history.readthedocs.io/en/stable/admin.html
+SIMPLE_HISTORY_REVERT_DISABLED = True
