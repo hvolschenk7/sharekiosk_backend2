@@ -3,11 +3,12 @@ import decimal
 import re
 import datetime
 import logging
+import shortuuid
+import uuid as uuid_lib
 from decimal import Decimal
 
 from functools import partial, cached_property
 
-import shortuuid
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
 from django.conf import settings as django_settings
@@ -89,6 +90,12 @@ class Bank(AuditedModel, DateFramedModel, HistoricalModel):
 
 
 class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
+    STATUS_CHOICES = Choices(
+        ("submitted", "Submitted"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected")
+    )
+
     bank_name = models.ForeignKey(
         Bank,
         on_delete=models.PROTECT,
@@ -127,6 +134,35 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         help_text=_("The client's bank branch code. Digits only."),
     )
 
+    re_verify = models.BooleanField(
+        _("re verify"),
+        default=False,
+        help_text=_("The re-verification flag. This will be marked when a bank account needs to be re-verified.")
+    )
+
+    last_verified_at = models.DateTimeField(
+        _("last verified at"),
+        null=True,
+        blank=True,
+        help_text=_("The last verification date for the bank account.")
+    )
+
+    last_verified_status = models.CharField(
+        _("last verified status"),
+        choices=STATUS_CHOICES,
+        max_length=25,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last verified status of the bank account verification.")
+    )
+    last_rejected_reason = models.CharField(
+        _("last rejected reason"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last rejected reason for the bank account verification.")
+    )
+
     change_tracker = AuditedModelFieldTracker()
 
     class Meta:
@@ -148,6 +184,8 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
                       or self.change_tracker.has_changed("account_holder")
                   ) and not self._state.adding
 
+        status_changed = self.change_tracker.has_changed("last_verified_status")
+
         if changed:
             client = Client.objects.get(
                 Q(juristic_person_individual__bank_account_id=self.id)
@@ -164,12 +202,186 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
             update_fields=update_fields,
         )
 
+        post_save_tasks = []
+
+        if status_changed and \
+            self.last_verified_status in ("approved", "rejected"):
+            post_save_tasks.append(self._send_bank_account_verification_status_change_notification)
+
+        if post_save_tasks:
+            transaction.on_commit(partial(self._do_post_save, post_save_tasks))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _send_bank_account_verification_status_change_notification(self):
+        from sharekiosk_backend.clients.tasks import get_broker_or_default
+        broker = db_connection.tenant
+
+        if not hasattr(broker, "name"):
+            broker = get_broker_or_default(None)
+
+        client = Client.objects.get(
+            Q(juristic_person_individual__bank_account_id=self.id)
+            | Q(juristic_person_company__bank_account_id=self.id)
+            | Q(juristic_person_trust__bank_account_id=self.id)
+        )
+
+        email_template = "clients/email/bank_account_verification_status_change_notification"
+
+        ctx = {"broker": broker, "client": client, "account": self}
+
+        get_adapter().send_mail(email_template, client.user.email, ctx)
+
     def __str__(self):
         try:
             return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
         except Bank.DoesNotExist:
             # No bank assigned yet
             return f"{self.account_number}, {self.account_holder} (none)"
+
+
+class BankAccountVerification(AuditedModel, DateFramedModel):
+    from simple_history.models import HistoricalRecords
+
+    STATUS_CHOICES = Choices(
+        ("submitted", "Submitted"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected")
+    )
+
+    reference = models.UUIDField(
+        _("reference"),
+        unique=True,
+        default=uuid_lib.uuid4,
+        editable=False,
+        help_text=_("Required. The reference value associated with this verification.")
+    )
+
+    bank_account = models.ForeignKey(
+        BankAccount,
+        on_delete=models.DO_NOTHING,
+        related_name="bank_account_verification",
+        help_text="Required.The bank account associated with this verification."
+    )
+
+    status = models.CharField(
+        _("status"),
+        choices=STATUS_CHOICES,
+        max_length=25,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The status of the bank account verification.")
+    )
+
+    verified_at = models.DateTimeField(
+        _("verified at"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The date and time the bank account was verified / rejected.")
+    )
+
+    bank_name = models.ForeignKey(
+        Bank,
+        on_delete=models.DO_NOTHING,
+        help_text=_("Required. The name of the bank / financial "
+                    "institution associated with this bank account verification."),
+    )
+
+    account_number = models.CharField(
+        _("account number"),
+        max_length=37,
+        validators=[isalnum],
+        help_text=_(
+            "Required. This account number associated with this bank account verification."
+        ),
+    )
+
+    submitted = models.BooleanField(
+        _("submitted"),
+        default=False,
+        help_text=_("This flag indicates whether the bank account details were submitted for verification.")
+    )
+
+    submitted_at = models.DateTimeField(
+        _("submitted at"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The date and time the bank account details were submitted for verification.")
+    )
+
+    rejected_reason = models.CharField(
+        _("last rejected reason"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last rejected reason for the bank account verification.")
+    )
+
+    system_user_modified = models.BooleanField(
+        _("system user modified"),
+        default=False,
+        editable=False,
+        help_text=_("This flag indicates whether the bank account details were modified by the system user.")
+    )
+
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        verbose_name = _("bank account verification")
+        verbose_name_plural = _("bank accounts verifications")
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        is_new = self._state.adding is True
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        post_save_tasks = []
+
+        if is_new is True:
+            post_save_tasks.append(self._trigger_bank_account_verification)
+
+        if post_save_tasks:
+            transaction.on_commit(partial(self._do_post_save, post_save_tasks))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _trigger_bank_account_verification(self):
+        from sharekiosk_backend.paysoft import tasks as paysoft_tasks
+
+        bank_account_ = self.bank_account
+
+        client = Client.objects.get(
+            Q(juristic_person_individual__bank_account_id=bank_account_)
+            | Q(juristic_person_company__bank_account_id=bank_account_)
+            | Q(juristic_person_trust__bank_account_id=bank_account_)
+        )
+
+        bank_account_verification_details = {
+            "reference": str(self.reference),
+            "account_number": self.account_number,
+            "branch_code": bank_account_.branch_code,
+            "account_holder": bank_account_.account_holder,
+            "id_number": client.juristic_person.identifier,
+        }
+
+        paysoft_tasks.send_bank_account_verification.send_with_options(
+            args=(bank_account_verification_details,)
+        )
+
+    def __str__(self):
+        return f"{self.reference} - {self.account_number} - {self.status}"
 
 
 class AddressModel(AuditedModel, DateFramedModel):
@@ -1094,7 +1306,6 @@ class ClientGroup(AuditedModel, DateFramedModel, HistoricalModel):
 
     change_tracker = AuditedModelFieldTracker()
 
-
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
@@ -1342,7 +1553,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
         # Strip time to minutes only for a realistic comparison due to different times by different libraries and
         # to reduce a chance of function recursion
-        registry_sync_time_without_seconds= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
+        registry_sync_time_without_seconds = self.registry_sync_time.strftime(
+            '%Y-%m-%d %H:%M') if self.registry_sync_time else None
         modified_without_seconds = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
         related_models_modified_without_seconds = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
 
@@ -1350,7 +1562,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
             # Client has changed, don't need to look any further.
             logger.info(f"The registry sync time is {self.registry_sync_time} "
                         f"and stripped off time is {registry_sync_time_without_seconds}")
-            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
+            logger.info(
+                f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
             return False
 
         # Also check if any related models have changed since last sync.
@@ -1360,8 +1573,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
     def account(self):
         # Convenience property for obtaining the related Account.
         # TODO: Add support for multiple accounts per client?
-        if not self.pk: # Resolve Django Upgrade error where it requires the primary key to be present before
-            return None # accessing the relationship.
+        if not self.pk:  # Resolve Django Upgrade error where it requires the primary key to be present before
+            return None  # accessing the relationship.
         return self.accounts.first()
 
     @cached_property  # Safe to cache as Accounts.save() will invalidate cache

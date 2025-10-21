@@ -107,7 +107,6 @@ class UserForm(NestedModelForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"force_password_reset": True}
 
@@ -144,6 +143,7 @@ class BankAccountForm(NestedModelForm):
             "bank_name",
             "branch",
             "branch_code",
+            "re_verify"
         ]
 
         bank_name = django.forms.ModelChoiceField(Bank.objects.all())
@@ -152,6 +152,35 @@ class BankAccountForm(NestedModelForm):
         foreign_key_field = "bank_account"
 
         widgets = {"bank_name": autocomplete.ListSelect2()}
+
+    def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        verify = cleaned_data.get("re_verify", False)
+        branch = cleaned_data.get("branch_code", None)
+        if verify:
+            required_fields = {
+                "branch": branch,
+            }
+
+            messages = {
+                "branch": _("Please enter the branch code for the re-verification process"),
+            }
+
+            for field, value in required_fields.items():
+                if value in EMPTY_VALUES:
+                    self.add_error(value, messages[field])
+        if verify and not self._check_if_bank_verification_enabled():
+            self.add_error("re_verify", _("Bank account verification not currently enabled"))
+
+        return cleaned_data
 
 
 class ResidentialAddressForm(NestedModelForm):
@@ -205,7 +234,6 @@ class AlternateContactForm(NestedModelForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         super().__init__(
             data=data,
             files=files,
@@ -458,7 +486,6 @@ class IndividualClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -497,7 +524,6 @@ class CompanyClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -536,7 +562,6 @@ class TrustClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -557,7 +582,6 @@ class TrustClientForm(ClientForm):
 
 
 class DocumentForm(ModelForm):
-
     BLANK_CHOICE = (("", "---------"),)
 
     class Meta:
@@ -566,7 +590,6 @@ class DocumentForm(ModelForm):
 
     @classmethod
     def type_limited_document_form_factory(cls, client, prefix=None):
-
         # Create Document form with document type choices limited to those of the current client's juristic person type
         class TypeLimitedDocumentForm(DocumentForm):
             def __init__(self, *args, **kwargs):
@@ -614,6 +637,36 @@ class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
         fields = ["account", "type", "amount"]
+
+
+    def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
+
+    def _check_if_account_verified(self, account):
+        if account:
+            verification_status = account.client.juristic_person.bank_account.last_verified_status
+            if verification_status == "approved":
+                return True
+        return False
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        cash_instruction_type = cleaned_data.get("type")
+        account = cleaned_data.get("account")
+        if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw \
+                and not self._check_if_account_verified(account) and self._check_if_bank_verification_enabled:
+            message = "Cash Instruction submission failed. Please ensure the client's bank account " \
+                "verification / re-verification process is complete and try again."
+
+            raise ValidationError(message)
+
+        return cleaned_data
 
 
 class CashWithdrawalInstructionInfoForm(ModelForm):

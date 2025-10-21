@@ -112,13 +112,28 @@
                     <p>{% if object.juristic_person.bee_compliant %}Yes{% else %}No{% endif %}</p>
                 </div>
             {% endif %}
-            <h5>Bank Account</h5>
+            <h5>Bank Account<span class="ml-1 align-baseline icon
+                    {% if object.juristic_person.bank_account.last_verified_status == "approved" %} icon-check text-success" title="Approved"
+                    {% elif object.juristic_person.bank_account.last_verified_status == "rejected" %} icon-cross text-danger" title="Rejected"
+                    {% elif object.juristic_person.bank_account.last_verified_status == "submitted" %} icon-clock text-secondary" title="Submitted"
+                    {% else %} icon-help text-secondary" title="Unverified"
+                    {% endif %}" data-toggle="tooltip">
+                </span>
+            </h5>
             <div class="form-group">
                 <strong>{{ object.juristic_person.bank_account.account_holder }}</strong><br>
                 Acc #: {{ object.juristic_person.bank_account.account_number }}<br>
                 {{ object.juristic_person.bank_account.bank_name }}<br>
                 Branch: {{ object.juristic_person.bank_account.branch|default:"None provided" }} <br>
                 Branch code: {{ object.juristic_person.bank_account.branch_code|default:"None provided" }} <br>
+                {% if object.juristic_person.bank_account.last_verified_at %}
+                Last verified at: {{ object.juristic_person.bank_account.last_verified_at }}
+                <br>
+                {% endif %}
+                {% if object.juristic_person.bank_account.last_rejected_reason %}
+                Last rejected reason: {{ object.juristic_person.bank_account.last_rejected_reason }}
+                <br>
+                {% endif %}
             </div>
             <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
             <div class="form-group">

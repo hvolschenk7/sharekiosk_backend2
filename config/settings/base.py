@@ -186,7 +186,8 @@ SHARED_APPS = (
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
     "sharekiosk_backend.encumbrances",
-    "sharekiosk_backend.prelist"
+    "sharekiosk_backend.prelist",
+    "sharekiosk_backend.paysoft"
 )
 
 TENANT_APPS = (
@@ -548,3 +549,10 @@ SIMPLE_HISTORY_REVERT_DISABLED = True
 
 # The number of days we should try to retrieve transaction history from registry
 REGISTRY_TRANSACTION_DAYS = os.getenv("REGISTRY_TRANSACTION_DAYS", 30)
+
+# Paysoft Integration
+PAYSOFT_API_ENDPOINT = os.getenv("PAYSOFT_API_ENDPOINT")
+PAYSOFT_API_KEY = os.getenv("PAYSOFT_API_KEY")
+PAYSOFT_CLIENT_CODE = os.getenv("PAYSOFT_CLIENT_CODE")
+PAYSOFT_CALL_BACK_BASE_URL = os.getenv("PAYSOFT_CALL_BACK_BASE_URL")
+PAYSOFT_VERIFICATION_FLAGS_IDS = os.getenv("PAYSOFT_VERIFICATION_FLAGS_IDS")

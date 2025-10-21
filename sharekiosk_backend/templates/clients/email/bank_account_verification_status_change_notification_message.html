@@ -1,0 +1,49 @@
+{% extends "email-template.html" %}
+
+{% block content %}
+<table border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tbody>
+        <tr>
+            <td>
+                {% load i18n humanize %}
+                {% autoescape off %}
+
+                <span>
+                    {% blocktrans with client_name=client.get_short_name account_number=account.account_number account_holder=account.account_holder bank_name=account.bank_name branch=account.branch branch_code=account.branch_code last_verified_status=account.last_verified_status %}
+                        Dear {{ client_name }},
+                    {% endblocktrans %}
+                </span>
+                <br />
+
+                {% with last_verified_status=account.last_verified_status %}
+
+                    {% if last_verified_status == "rejected" %}
+                        {% blocktrans %}
+                            <p>
+                                Your bank account verification was completed. Unfortunately, the verification was not successful.
+                            </p>
+                        {% endblocktrans %}
+                    {% endif %}
+
+                    {% if last_verified_status == "approved" %}
+                        {% blocktrans %}
+                            <p>
+                                Your bank account verification was completed. The verification was successful. Your account is now verified.
+                            </p>
+                        {% endblocktrans %}
+                    {% endif %}
+                {% endwith %}
+
+                {% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone %}
+                    <p>
+                         Please contact our service desk at <a href="mailto:{{ broker_email }}?subject=Bank_account_verification_query" style="color: #403B63; text-align: left; text-decoration: none;">{{ broker_email }}</a> or {{ broker_phone }} should you require further assistance.
+                    </p>
+                {% endblocktrans %}
+
+                {% endautoescape %}
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+{% endblock content %}

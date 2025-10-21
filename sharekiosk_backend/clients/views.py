@@ -63,6 +63,7 @@ from .models import (
     MarketOrder,
     DocumentType,
     ClientAccessGroup,
+    BankAccount
 )
 from .forms import (
     IndividualClientForm,

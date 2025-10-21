@@ -1,0 +1,31 @@
+{% load i18n humanize core_extras %}
+{% autoescape off %}
+
+{% blocktrans with client_name=client.get_short_name account_number=account.account_number account_holder=account.account_holder bank_name=account.bank_name branch=account.branch branch_code=account.branch_code last_verified_status=account.last_verified_status %}
+Dear {{ client_name }},
+{% endblocktrans %}
+
+{% with last_verified_status=account.last_verified_status %}
+
+{% if last_verified_status == "rejected" %}
+    {% blocktrans %}
+        Your bank account verification was completed. Unfortunately, the verification was not successful.
+    {% endblocktrans %}
+{% endif %}
+
+{% if last_verified_status == "approved" %}
+    {% blocktrans %}
+        Your bank account verification was completed. The verification was successful. Your account is now verified.
+    {% endblocktrans %}
+{% endif %}
+
+{% endwith %}
+
+{% blocktrans with broker_name=broker.name broker_email=broker.support_email broker_phone=broker.support_phone %}
+Please contact our service desk at {{ broker_email }} or {{ broker_phone }} should you require further assistance.
+{% endblocktrans %}
+{% endautoescape %}
+{% blocktrans with broker_name=broker.name broker_website=broker.website_url %}
+{{ broker_name }} Service Desk
+{% endblocktrans %}
+{{ broker.website_url|friendly_domain }}
