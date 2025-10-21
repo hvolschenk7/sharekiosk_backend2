@@ -144,6 +144,7 @@ class BankAccountForm(NestedModelForm):
             "bank_name",
             "branch",
             "branch_code",
+            "re_verify"
         ]
 
         bank_name = django.forms.ModelChoiceField(Bank.objects.all())

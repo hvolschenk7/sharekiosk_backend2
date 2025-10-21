@@ -3,11 +3,13 @@ import decimal
 import re
 import datetime
 import logging
+import shortuuid
+import uuid as uuid_lib
 from decimal import Decimal
 
 from functools import partial, cached_property
 
-import shortuuid
+
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
 from django.conf import settings as django_settings
@@ -89,6 +91,13 @@ class Bank(AuditedModel, DateFramedModel, HistoricalModel):
 
 
 class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
+
+    STATUS_CHOICES = Choices(
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected")
+    )
+
     bank_name = models.ForeignKey(
         Bank,
         on_delete=models.PROTECT,
@@ -125,6 +134,28 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         max_length=10,
         validators=[isdigit],
         help_text=_("The client's bank branch code. Digits only."),
+    )
+
+    re_verify = models.BooleanField(
+        _("re verify"),
+        default=False,
+        help_text=_("The re-verification flag. This will be marked when a bank account needs to be re-verified.")
+    )
+
+    last_verified_at = models.DateTimeField(
+        _("last verified at"),
+        null=True,
+        blank=True,
+        help_text=_("The last verification date for the bank account.")
+    )
+
+    last_verified_status = models.CharField(
+        _("last verified status"),
+        choices=STATUS_CHOICES,
+        max_length=25,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last verified status of the bank account verification.")
     )
 
     change_tracker = AuditedModelFieldTracker()
@@ -170,6 +201,242 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         except Bank.DoesNotExist:
             # No bank assigned yet
             return f"{self.account_number}, {self.account_holder} (none)"
+
+
+class BankAccountVerification(AuditedModel, DateFramedModel):
+    from simple_history.models import HistoricalRecords
+
+    STATUS_CHOICES = Choices(
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected")
+    )
+
+    reference = models.UUIDField(
+        _("reference"),
+        unique=True,
+        default=uuid_lib.uuid4,
+        editable=False,
+        help_text=_("Required. The reference value associated with this verification.")
+    )
+
+    bank_account = models.ForeignKey(
+        BankAccount,
+        on_delete=models.DO_NOTHING,
+        related_name="bank_account_verification",
+        help_text="Required.The bank account associated with this verification."
+    )
+
+    status = models.CharField(
+        _("status"),
+        choices=STATUS_CHOICES,
+        max_length=25,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The status of the bank account verification.")
+    )
+
+    verified_at = models.DateTimeField(
+        _("verified at"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The date and time the bank account was verified / rejected.")
+    )
+
+    bank_name = models.ForeignKey(
+        Bank,
+        on_delete=models.DO_NOTHING,
+        help_text=_("Required. The name of the bank / financial "
+                    "institution associated with this bank account verification."),
+    )
+
+    account_number = models.CharField(
+        _("account number"),
+        max_length=37,
+        validators=[isalnum],
+        help_text=_(
+            "Required. This account number associated with this bank account verification."
+        ),
+    )
+
+    submitted = models.BooleanField(
+        _("submitted"),
+        default=False,
+        help_text=_("This flag indicates whether the bank account details were submitted for verification.")
+    )
+
+    submitted_at = models.DateTimeField(
+        _("submitted at"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The date and time the bank account details were submitted for verification.")
+    )
+
+    system_user_modified = models.BooleanField(
+        _("system user modified"),
+        default=False,
+        editable=False,
+        help_text=_("This flag indicates whether the bank account details were modified by the system user.")
+    )
+
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        verbose_name = _("bank account verification")
+        verbose_name_plural = _("bank accounts verifications")
+
+
+    def __str__(self):
+        return f"{self.reference} - {self.account_number} - {self.status}"
+
+
+class BankAccountVerificationResult(AuditedModel, DateFramedModel):
+    from simple_history.models import HistoricalRecords
+
+    bank_account_verification = models.OneToOneField(
+        BankAccountVerification,
+        on_delete=models.DO_NOTHING,
+        related_name="bank_account_verification_result",
+        help_text=_("Required. The bank account verification associated with this result.")
+    )
+
+    retrieved_at = models.DateTimeField(
+        _("retrieved at"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The date and time the bank account verification result was retrieved at.")
+    )
+
+    result_code = models.CharField(
+        _("result code"),
+        max_length=20,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The result code associated with this bank account verification result.")
+    )
+    batch_code = models.CharField(
+        _("batch code"),
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The batch code associated with this bank account verification result.")
+    )
+    unique_id = models.CharField(
+        _("unique id"),
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The retrieved unique id associated with this bank account verification result.")
+
+    )
+    total_fee_ex_vat = models.DecimalField(
+        _("total fee ex vat"),
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The total fee ex vat associated with this bank account verification result.")
+
+    )
+    account_number = models.CharField(
+        _("account number"),
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned account number associated with this bank account verification result.")
+    )
+    account_type = models.CharField(
+        _("account type"),
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned account type associated with this bank account verification result.")
+    )
+    email = models.CharField(
+        _("email"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned email associated with this bank account verification result.")
+    )
+    flags = models.CharField(
+        _("flags"),
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned email associated with this bank account verification result.")
+    )
+    id_number = models.CharField(
+        _("id number"),
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned ID number associated with this bank account verification result.")
+    )
+    initials = models.CharField(
+        _("initials"),
+        max_length=16,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned initials associated with this bank account verification result.")
+    )
+    name = models.CharField(
+        _("name"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned name associated with this bank account verification result.")
+    )
+    reference = models.CharField(
+        _("reference"),
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text = _("Optional. The returned reference associated with this bank account verification result.")
+    )
+    realtime_result_text = models.TextField(
+        _("realtime result text"),
+        blank=True,
+        null=True,
+        help_text = _("Optional. The returned realtime result associated with this bank account verification result.")
+    )
+    telephone = models.CharField(
+        _("telephone"),
+        max_length=32,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned telephone associated with this bank account verification result.")
+    )
+    cdv_results = models.JSONField(
+        _("cdv results"),
+        blank=True,
+        null=True
+    )
+    raw_response = models.TextField(
+        _("raw response"),
+        blank=True,
+        null=True,
+        help_text=_("Optional. The retrieved bank account verification raw response.")
+    )
+    system_user_modified = models.BooleanField(
+        _("system user modified"),
+        default=False,
+        editable=False,
+        help_text=_("This flag indicates whether the bank account details were modified by the system user.")
+    )
+
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        verbose_name = _("bank account verification result")
+        verbose_name_plural = _("bank account verification results")
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.id}"
 
 
 class AddressModel(AuditedModel, DateFramedModel):
