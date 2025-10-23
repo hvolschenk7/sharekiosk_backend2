@@ -110,6 +110,18 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         help_text=_("Required. The name of the account holder."),
     )
 
+    account_holder_firstname = models.CharField(
+        _("account holder firstname"),
+        max_length=30,
+        help_text=_("Required. The first name of the account holder.")
+    )
+
+    account_holder_surname = models.CharField(
+        _("account holder surname"),
+        max_length=30,
+        help_text=_("Required. The surname of the account holder.")
+    )
+
     account_number = models.CharField(
         _("account number"),
         max_length=37,  # Max length of IBAN number format.

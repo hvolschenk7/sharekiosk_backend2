@@ -186,7 +186,8 @@ SHARED_APPS = (
     "sharekiosk_backend.fees",
     "sharekiosk_backend.market",
     "sharekiosk_backend.encumbrances",
-    "sharekiosk_backend.prelist"
+    "sharekiosk_backend.prelist",
+    "sharekiosk_backend.paysoft"
 )
 
 TENANT_APPS = (
@@ -545,3 +546,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 DEFAULT_UTC_TIMEZONE=timezone.utc
 # https://django-simple-history.readthedocs.io/en/stable/admin.html
 SIMPLE_HISTORY_REVERT_DISABLED = True
+
+# Paysoft Integration
+PAYSOFT_API_ENDPOINT = os.getenv("PAYSOFT_API_ENDPOINT")
+PAYSOFT_API_KEY = os.getenv("PAYSOFT_API_KEY")
+PAYSOFT_CLIENT_CODE = os.getenv("PAYSOFT_CLIENT_CODE")
+PAYSOFT_CALL_BACK_URL = os.getenv("PAYSOFT_CALL_BACK_URL")
