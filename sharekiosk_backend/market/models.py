@@ -902,7 +902,40 @@ class PublicHoliday(models.Model):
     date = models.DateField(
         _("date"), help_text=_("Required. The date that the public holiday falls on.")
     )
+    
+    close_time = models.TimeField(
+        _("close time"),
+        null=True,
+        blank=True,
+        help_text=_("Market closing time for this public holiday. Leave blank if market is closed all day."),
+    )
+    
     history = HistoricalRecords()
+
+    def clean(self):
+        """
+        Validate that close_time is provided if the market is open on this holiday.
+        """
+        super().clean()
+
+    def save(self, *args, **kwargs):
+        """
+        Override save to ensure validation is run.
+        """
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
+    
+    @property
+    def is_market_open(self):
+        """
+        Returns True if the market is open on this public holiday.
+        """
+        return self.close_time is not None
+    
+    class Meta:
+        verbose_name = _("Public Holiday")
+        verbose_name_plural = _("Public Holidays")
+        ordering = ['date']

@@ -6,10 +6,12 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from django.core.management.base import BaseCommand
 from django_apscheduler.jobstores import DjangoJobStore
+from django.utils import timezone
 
 from sharekiosk_backend.core import tasks as core_tasks
 from sharekiosk_backend.registry import tasks as registry_tasks
 from sharekiosk_backend.market import tasks as market_tasks
+from sharekiosk_backend.market.models import PublicHoliday
 from sharekiosk_backend.clients import tasks as client_tasks
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,29 @@ def send_email_on_outstanding_documentation_job():
 def check_services_statuses_job():
     core_tasks.get_services_status.send()
 
+def check_and_stop_for_holiday_job():
+    core_tasks.scheduled_holiday_service_stop.send()
+
+def daily_holiday_scheduler_job():
+    """Checks if today is a public holiday and dynamically schedules the minute-by-minute job if it is."""
+    scheduler = BlockingScheduler()
+    now = timezone.localtime()
+    today = now.date()
+    holiday = PublicHoliday.objects.filter(date=today).first()
+
+    if holiday:
+        scheduler.add_job(
+            check_and_stop_for_holiday_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="8-18", minute="*"
+                # Every minute on weekdays between 8am and 5:59 pm
+            ),
+            id="check_and_stop_for_holiday_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+    else:
+        pass
 
 def weekly_jobs():
     """
@@ -148,6 +173,17 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'check_services_statuses_job'.")
+
+        scheduler.add_job(
+            daily_holiday_scheduler_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="08", minute="45"
+            ),  # Run once at 8:45 AM to schedule the day's tasks
+            id="daily_holiday_scheduler_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'daily_holiday_scheduler_job'.")
 
         try:
             logger.info("Starting scheduler...")
