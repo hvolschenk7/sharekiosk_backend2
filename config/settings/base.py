@@ -92,6 +92,10 @@ CACHEOPS = {
     # Specific exclusions
     'migrations.*': { 'ops': (), 'timeout': 0},
     'django_dramatiq.Task': None,
+    'django_celery_results.TaskResult': None,
+    'django_celery_results.ChordCounter': None,
+    'django_celery_results.GroupResult': None,
+    'django_celery_beat.*': None,
     'django_apscheduler.DjangoJob': None,
 }
 
@@ -138,6 +142,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 # https://django-tenants.readthedocs.io/en/latest/install.html#configure-tenant-and-shared-applications
 SHARED_APPS = (
     "django_dramatiq",
+    "django_celery_results",
+    "django_celery_beat",  # For dynamic task scheduling
     "django_tenants",  # Mandatory
     "sharekiosk_backend.brokers",  # The app that the tenant model resides in
     # Django apps
@@ -524,6 +530,42 @@ DRAMATIQ_BROKER = {
         "django_dramatiq.middleware.DbConnectionsMiddleware",
     ],
 }
+
+# CELERY
+# ------------------------------------------------------------------------------
+# https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html
+# Celery Configuration Options
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BROKER_URL = REDIS_TASK_QUEUE_URI
+CELERY_RESULT_BACKEND = 'django-db'
+CELERY_CACHE_BACKEND = 'django-cache'
+
+# Task settings
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
+CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60  # 25 minutes
+CELERY_TASK_ACKS_LATE = True
+
+# Result backend settings
+CELERY_RESULT_EXTENDED = True
+CELERY_RESULT_BACKEND_ALWAYS_RETRY = True
+CELERY_RESULT_BACKEND_MAX_RETRIES = 10
+
+# Message and serialization settings
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+# Worker settings
+CELERY_WORKER_SEND_TASK_EVENTS = True
+CELERY_TASK_SEND_SENT_EVENT = True
+
+# Celery Beat - DatabaseScheduler for dynamic task scheduling
+# https://django-celery-beat.readthedocs.io/en/latest/
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+# Static schedule for periodic tasks (can be overridden/extended dynamically)
+from .celery_beat_schedule import CELERY_BEAT_SCHEDULE  # noqa: E402
 
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
