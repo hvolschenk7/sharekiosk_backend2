@@ -1,13 +1,85 @@
 import logging
 import dramatiq
 import subprocess
+import datetime
+import os
 
 from allauth.account.adapter import get_adapter
+from django.conf import settings as django_settings
+from django.utils import timezone
 
 from .models import ServicesStatus, ServiceStatusLog
+from sharekiosk_backend.auth.utils import get_system_user
+from sharekiosk_backend.market.models import PublicHoliday
 
 logger = logging.getLogger(__name__)
 
+@dramatiq.actor(max_retries=0, time_limit=30_000)
+def scheduled_holiday_service_stop():
+    """
+    Scheduled task to identify public holidays and stop services at the correct time.
+    """
+    now = timezone.localtime()
+    today = now.date()
+    holiday = PublicHoliday.objects.filter(date=today).first()
+    if not holiday:
+        return
+
+    if holiday.close_time:
+        close_dt = timezone.make_aware(
+            datetime.datetime.combine(today, holiday.close_time)
+        ).replace(second=0, microsecond=0)
+        if now >= close_dt:
+            logger.info(f"Holiday closing time met: {holiday.close_time}. Sending stop signal.")
+            stop_market_services.send()
+    else:
+        default_stop_time = datetime.time(8, 55)
+        default_stop_dt = timezone.make_aware(
+            datetime.datetime.combine(today, default_stop_time)
+        ).replace(second=0, microsecond=0)
+        if now >= default_stop_dt:
+            logger.info(f"Holiday closing time met: {default_stop_time}. Sending stop signal.")
+            stop_market_services.send()
+
+@dramatiq.actor(max_retries=0, time_limit=30_000)
+def stop_market_services():
+    """
+    Stops market_data and order_management services if required.
+    """
+    NON_RUNNING_STATUSES = {'STOPPED', 'STOPPING', 'EXITED', 'FATAL', 'UNINIT'}
+    
+    services = [
+        ('market_data', 'stop_market_data.sh'),
+        ('order_management', 'stop_order_management.sh'),
+    ]
+    system_user = get_system_user()
+    
+    for service_name, script_name in services:
+        try:
+            service_obj = ServicesStatus.objects.get(server_service_name=service_name)
+
+            current_status = check_service_state(service_name)
+            if current_status and current_status.upper() in NON_RUNNING_STATUSES:
+                logger.info(
+                    f"{service_name} service is not running (status: {current_status}). Skipping stop command."
+                )
+                continue
+
+            log_obj = ServiceStatusLog.objects.create(
+                service=service_obj,
+                modified_by=system_user
+            )
+            file_process_sh = os.path.join(django_settings.ROOT_DIR, 'utility', script_name)
+            execute_script.send_with_options(
+                args=(service_obj.id,), kwargs={
+                    'service_request_type': 'stop',
+                    'file_process_sh': file_process_sh,
+                    'service_status_log': log_obj.id
+                }
+            )
+            logger.info(f"Stopping {service_name} service (current status: {current_status})...")
+        except Exception as e:
+            logger.error(f"Error stopping {service_name} service: {e}")
 
 @dramatiq.actor
 def delete_old_job_executions(max_age=604_800):

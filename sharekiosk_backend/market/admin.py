@@ -6,8 +6,6 @@ from simple_history.admin import SimpleHistoryAdmin
 import sharekiosk_backend.market.models_import_conflicts
 from sharekiosk_backend.market import models
 
-from simple_history.admin import SimpleHistoryAdmin
-
 @admin.register(models.Security)
 class SecurityAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
@@ -147,8 +145,27 @@ class FeeAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
 @admin.register(models.PublicHoliday)
 class PublicHolidayAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
-    list_display = ("name", "date")
-
+    list_display = ("name", "date", "close_time", "market_status")
+    list_filter = ("date",)
     ordering = ("-date",)
     search_fields = ["name", "date"]
     history_list_per_page = 100
+    
+    fieldsets = (
+        (None, {
+            'fields': ('name', 'date')
+        }),
+        ('Market Hours', {
+            'fields': ('close_time',),
+            'description': 'Specify market closing time for this public holiday. '
+                         'Leave blank if the market is closed all day.'
+        }),
+    )
+    
+    def market_status(self, obj):
+        """Display whether the market is open or closed on this holiday."""
+        if obj.is_market_open:
+            return f"Open until {obj.close_time.strftime('%H:%M')}"
+        return "Closed"
+    
+    market_status.short_description = "Market Status"
