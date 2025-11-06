@@ -82,3 +82,8 @@ tablib==3.2.1
 django-simple-history==3.8.0 # https://github.com/jazzband/django-simple-history
 
 dill==0.4.0 #Cacheops Custom Serializer
+
+celery[redis]==5.0.5
+django-celery-results==2.0.0
+django-celery-beat==2.1.0
+kombu==5.0.2
