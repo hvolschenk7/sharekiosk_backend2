@@ -42,6 +42,8 @@ def send_email_on_outstanding_documentation_job():
 def check_services_statuses_job():
     core_tasks.get_services_status.send()
 
+def check_and_stop_for_holiday_job():
+    core_tasks.scheduled_holiday_service_stop.send()
 
 def weekly_jobs():
     """
@@ -148,6 +150,17 @@ class Command(BaseCommand):
             replace_existing=True,
         )
         logger.info("Added job 'check_services_statuses_job'.")
+
+        scheduler.add_job(
+            check_and_stop_for_holiday_job,
+            trigger=CronTrigger(
+                day_of_week="mon-fri", hour="8-18", minute="*"
+            ),  # Every minute on weekdays between 8am and 5:59 pm
+            id="check_and_stop_for_holiday_job",
+            max_instances=1,
+            replace_existing=True,
+        )
+        logger.info("Added job 'check_and_stop_for_holiday_job'.")
 
         try:
             logger.info("Starting scheduler...")
