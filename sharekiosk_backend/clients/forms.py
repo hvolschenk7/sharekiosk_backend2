@@ -107,7 +107,6 @@ class UserForm(NestedModelForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"force_password_reset": True}
 
@@ -140,6 +139,8 @@ class BankAccountForm(NestedModelForm):
         model = BankAccount
         fields = [
             "account_holder",
+            "account_holder_email",
+            "account_holder_phone",
             "account_number",
             "bank_name",
             "branch",
@@ -153,6 +154,31 @@ class BankAccountForm(NestedModelForm):
         foreign_key_field = "bank_account"
 
         widgets = {"bank_name": autocomplete.ListSelect2()}
+
+    def clean(self):
+        cleaned_data = super().clean()
+        verify = cleaned_data.get("re_verify", False)
+        email = cleaned_data.get("account_holder_email", None)
+        phone = cleaned_data.get("account_holder_phone", None)
+        branch = cleaned_data.get("branch_code", None)
+        if verify:
+            required_fields = {
+                "email": email,
+                "phone": phone,
+                "branch": branch,
+            }
+
+            messages = {
+                "email": _("Please enter a valid email address for the re-verification process"),
+                "phone": _("Please enter a valid phone number for the re-verification process"),
+                "branch": _("Please enter the branch code for the re-verification process"),
+            }
+
+            for field, value in required_fields.items():
+                if value in EMPTY_VALUES:
+                    self.add_error(value, messages[field])
+
+        return cleaned_data
 
 
 class ResidentialAddressForm(NestedModelForm):
@@ -206,7 +232,6 @@ class AlternateContactForm(NestedModelForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         super().__init__(
             data=data,
             files=files,
@@ -459,7 +484,6 @@ class IndividualClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -498,7 +522,6 @@ class CompanyClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -537,7 +560,6 @@ class TrustClientForm(ClientForm):
         use_required_attribute=None,
         read_only=False,
     ):
-
         if instance is None and initial in EMPTY_VALUES:
             initial = {"dwt_percentage": Client.DEFAULT_DWT_PERCENTAGE}
 
@@ -558,7 +580,6 @@ class TrustClientForm(ClientForm):
 
 
 class DocumentForm(ModelForm):
-
     BLANK_CHOICE = (("", "---------"),)
 
     class Meta:
@@ -567,7 +588,6 @@ class DocumentForm(ModelForm):
 
     @classmethod
     def type_limited_document_form_factory(cls, client, prefix=None):
-
         # Create Document form with document type choices limited to those of the current client's juristic person type
         class TypeLimitedDocumentForm(DocumentForm):
             def __init__(self, *args, **kwargs):

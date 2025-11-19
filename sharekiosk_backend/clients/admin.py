@@ -23,6 +23,8 @@ class BankAccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "bank_name",
         "account_holder",
+        "account_holder_email",
+        "account_holder_phone",
         "account_number",
         "re_verify",
         "created",
@@ -48,29 +50,6 @@ class BankAccountVerificationAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     search_fields = ("account_number",)
     list_filter = ("bank_name", "status", "created", "modified")
     history_list_per_page = 100
-
-
-@admin.register(models.BankAccountVerificationResult)
-class BankAccountVerificationResultAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
-    actions = None
-    list_display = (
-        "bank_account_verification",
-        "retrieved_at",
-        "raw_response"
-    )
-    search_fields = ("bank_account_verification__account_number",)
-    list_filter = ("created", "modified")
-    readonly_fields = ("bank_account_verification", "retrieved_at", "raw_response")
-    history_list_per_page = 100
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
 
 @admin.register(models.Bank)

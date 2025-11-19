@@ -9,7 +9,6 @@ from decimal import Decimal
 
 from functools import partial, cached_property
 
-
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress, EmailConfirmation
 from django.conf import settings as django_settings
@@ -91,7 +90,6 @@ class Bank(AuditedModel, DateFramedModel, HistoricalModel):
 
 
 class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
-
     STATUS_CHOICES = Choices(
         ("pending", "Pending"),
         ("approved", "Approved"),
@@ -110,16 +108,20 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         help_text=_("Required. The name of the account holder."),
     )
 
-    account_holder_firstname = models.CharField(
-        _("account holder firstname"),
-        max_length=30,
-        help_text=_("Required. The first name of the account holder.")
+    account_holder_email = models.EmailField(
+        null=True,
+        blank=True,
+        help_text=_("Optional. The email address registered for the bank account.")
     )
 
-    account_holder_surname = models.CharField(
-        _("account holder surname"),
-        max_length=30,
-        help_text=_("Required. The surname of the account holder.")
+    account_holder_phone = PhoneNumberField(
+        _("phone"),
+        null=True,
+        blank=True,
+        max_length=17,
+        help_text=_(
+            "Optional. Must be provided in international format (e.g. +27 83 123 4567)"
+        ),
     )
 
     account_number = models.CharField(
@@ -190,6 +192,8 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
                       or self.change_tracker.has_changed("account_number")
                       or self.change_tracker.has_changed("account_holder")
                   ) and not self._state.adding
+
+        is_new = self._state.adding is True
 
         if changed:
             client = Client.objects.get(
@@ -299,156 +303,71 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
         verbose_name = _("bank account verification")
         verbose_name_plural = _("bank accounts verifications")
 
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        is_new = self._state.adding is True
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
+
+        post_save_tasks = []
+
+        if is_new is True:
+            post_save_tasks.append(self._trigger_bank_account_verification)
+
+        if post_save_tasks:
+            transaction.on_commit(partial(self._do_post_save, post_save_tasks))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _trigger_bank_account_verification(self):
+        from sharekiosk_backend.paysoft import tasks as paysoft_tasks
+
+        bank_account_ = self.bank_account
+
+        client = Client.objects.get(
+            Q(juristic_person_individual__bank_account_id=bank_account_)
+            | Q(juristic_person_company__bank_account_id=bank_account_)
+            | Q(juristic_person_trust__bank_account_id=bank_account_)
+        )
+
+        bank_account_verification_details = {
+            "reference": str(self.reference),
+            "account_number": self.account_number,
+            "branch_code": bank_account_.branch_code,
+            "account_holder": bank_account_.account_holder,
+            "id_number": client.juristic_person.identifier,
+        }
+
+        if bank_account_.account_holder_email is not None and bank_account_.account_holder_phone is not None:
+            bank_account_verification_details["email_address"] = bank_account_.account_holder_email
+            bank_account_verification_details["telephone"] = str(bank_account_.account_holder_phone)
+        else:
+            bank_account_verification_details["email_address"] = client.juristic_person.contact.email_address
+            bank_account_verification_details["telephone"] = str(client.juristic_person.contact.cell_phone)
+
+        # bank_account_verification_details = {
+        #     "reference": str(self.reference),
+        #     "account_number": "123456789",
+        #     "branch_code": "632005",
+        #     "account_holder": "James",
+        #     "id_number": "8008080088080",
+        #     "email_address": "test@gmail.com",
+        #     "telephone": "+27836789551"
+        # }
+
+        paysoft_tasks.send_bank_account_verification.send_with_options(
+            args=(bank_account_verification_details,)
+        )
 
     def __str__(self):
         return f"{self.reference} - {self.account_number} - {self.status}"
-
-
-class BankAccountVerificationResult(AuditedModel, DateFramedModel):
-    from simple_history.models import HistoricalRecords
-
-    bank_account_verification = models.OneToOneField(
-        BankAccountVerification,
-        on_delete=models.DO_NOTHING,
-        related_name="bank_account_verification_result",
-        help_text=_("Required. The bank account verification associated with this result.")
-    )
-
-    retrieved_at = models.DateTimeField(
-        _("retrieved at"),
-        blank=True,
-        null=True,
-        help_text=_("Optional. The date and time the bank account verification result was retrieved at.")
-    )
-
-    result_code = models.CharField(
-        _("result code"),
-        max_length=20,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The result code associated with this bank account verification result.")
-    )
-    batch_code = models.CharField(
-        _("batch code"),
-        max_length=50,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The batch code associated with this bank account verification result.")
-    )
-    unique_id = models.CharField(
-        _("unique id"),
-        max_length=50,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The retrieved unique id associated with this bank account verification result.")
-
-    )
-    total_fee_ex_vat = models.DecimalField(
-        _("total fee ex vat"),
-        max_digits=10,
-        decimal_places=2,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The total fee ex vat associated with this bank account verification result.")
-
-    )
-    account_number = models.CharField(
-        _("account number"),
-        max_length=64,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned account number associated with this bank account verification result.")
-    )
-    account_type = models.CharField(
-        _("account type"),
-        max_length=64,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned account type associated with this bank account verification result.")
-    )
-    email = models.CharField(
-        _("email"),
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned email associated with this bank account verification result.")
-    )
-    flags = models.CharField(
-        _("flags"),
-        max_length=64,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned email associated with this bank account verification result.")
-    )
-    id_number = models.CharField(
-        _("id number"),
-        max_length=64,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned ID number associated with this bank account verification result.")
-    )
-    initials = models.CharField(
-        _("initials"),
-        max_length=16,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned initials associated with this bank account verification result.")
-    )
-    name = models.CharField(
-        _("name"),
-        max_length=255,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned name associated with this bank account verification result.")
-    )
-    reference = models.CharField(
-        _("reference"),
-        max_length=64,
-        blank=True,
-        null=True,
-        help_text = _("Optional. The returned reference associated with this bank account verification result.")
-    )
-    realtime_result_text = models.TextField(
-        _("realtime result text"),
-        blank=True,
-        null=True,
-        help_text = _("Optional. The returned realtime result associated with this bank account verification result.")
-    )
-    telephone = models.CharField(
-        _("telephone"),
-        max_length=32,
-        blank=True,
-        null=True,
-        help_text=_("Optional. The returned telephone associated with this bank account verification result.")
-    )
-    cdv_results = models.JSONField(
-        _("cdv results"),
-        blank=True,
-        null=True
-    )
-    raw_response = models.TextField(
-        _("raw response"),
-        blank=True,
-        null=True,
-        help_text=_("Optional. The retrieved bank account verification raw response.")
-    )
-    system_user_modified = models.BooleanField(
-        _("system user modified"),
-        default=False,
-        editable=False,
-        help_text=_("This flag indicates whether the bank account details were modified by the system user.")
-    )
-
-    history = HistoricalRecords(excluded_fields=("system_user_modified",))
-
-    change_tracker = AuditedModelFieldTracker()
-
-    class Meta:
-        verbose_name = _("bank account verification result")
-        verbose_name_plural = _("bank account verification results")
-        ordering = ["-created"]
-
-    def __str__(self):
-        return f"{self.id}"
 
 
 class AddressModel(AuditedModel, DateFramedModel):
@@ -1373,7 +1292,6 @@ class ClientGroup(AuditedModel, DateFramedModel, HistoricalModel):
 
     change_tracker = AuditedModelFieldTracker()
 
-
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
@@ -1621,7 +1539,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
         # TODO: This logic is dependent on a remote server's clock, which might not be reliable
         # Strip time to minutes only for a realistic comparison due to different times by different libraries and
         # to reduce a chance of function recursion
-        registry_sync_time_without_seconds= self.registry_sync_time.strftime('%Y-%m-%d %H:%M') if self.registry_sync_time else None
+        registry_sync_time_without_seconds = self.registry_sync_time.strftime(
+            '%Y-%m-%d %H:%M') if self.registry_sync_time else None
         modified_without_seconds = self.modified.strftime('%Y-%m-%d %H:%M') if self.modified else None
         related_models_modified_without_seconds = utils.get_latest_modified_time(self).strftime('%Y-%m-%d %H:%M')
 
@@ -1629,7 +1548,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
             # Client has changed, don't need to look any further.
             logger.info(f"The registry sync time is {self.registry_sync_time} "
                         f"and stripped off time is {registry_sync_time_without_seconds}")
-            logger.info(f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
+            logger.info(
+                f"The last modified time is {self.modified} and stripped off time is {modified_without_seconds}")
             return False
 
         # Also check if any related models have changed since last sync.
@@ -1639,8 +1559,8 @@ class Client(AuditedModel, DateFramedModel, UUIDModel, HistoricalModel, Juristic
     def account(self):
         # Convenience property for obtaining the related Account.
         # TODO: Add support for multiple accounts per client?
-        if not self.pk: # Resolve Django Upgrade error where it requires the primary key to be present before
-            return None # accessing the relationship.
+        if not self.pk:  # Resolve Django Upgrade error where it requires the primary key to be present before
+            return None  # accessing the relationship.
         return self.accounts.first()
 
     @cached_property  # Safe to cache as Accounts.save() will invalidate cache
