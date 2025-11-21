@@ -16,7 +16,7 @@ ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
         "DJANGO_ALLOWED_HOSTS",
-        "localhost, 0.0.0.0, 127.0.0.1, dev.backend.atrade.co.za",
+        "localhost, 0.0.0.0, 127.0.0.1, dev.backend.atrade.co.za, 63d582336057.ngrok-free.app",
     ).split(",")
 ]
 

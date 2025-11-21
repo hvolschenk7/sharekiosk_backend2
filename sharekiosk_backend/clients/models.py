@@ -91,7 +91,7 @@ class Bank(AuditedModel, DateFramedModel, HistoricalModel):
 
 class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
     STATUS_CHOICES = Choices(
-        ("pending", "Pending"),
+        ("submitted", "Submitted"),
         ("approved", "Approved"),
         ("rejected", "Rejected")
     )
@@ -223,7 +223,7 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
     from simple_history.models import HistoricalRecords
 
     STATUS_CHOICES = Choices(
-        ("pending", "Pending"),
+        ("submitted", "Submitted"),
         ("approved", "Approved"),
         ("rejected", "Rejected")
     )
@@ -337,34 +337,35 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
             | Q(juristic_person_trust__bank_account_id=bank_account_)
         )
 
-        bank_account_verification_details = {
-            "reference": str(self.reference),
-            "account_number": self.account_number,
-            "branch_code": bank_account_.branch_code,
-            "account_holder": bank_account_.account_holder,
-            "id_number": client.juristic_person.identifier,
-        }
-
-        if bank_account_.account_holder_email is not None and bank_account_.account_holder_phone is not None:
-            bank_account_verification_details["email_address"] = bank_account_.account_holder_email
-            bank_account_verification_details["telephone"] = str(bank_account_.account_holder_phone)
-        else:
-            bank_account_verification_details["email_address"] = client.juristic_person.contact.email_address
-            bank_account_verification_details["telephone"] = str(client.juristic_person.contact.cell_phone)
-
         # bank_account_verification_details = {
         #     "reference": str(self.reference),
-        #     "account_number": "123456789",
-        #     "branch_code": "632005",
-        #     "account_holder": "James",
-        #     "id_number": "8008080088080",
-        #     "email_address": "test@gmail.com",
-        #     "telephone": "+27836789551"
+        #     "account_number": self.account_number,
+        #     "branch_code": bank_account_.branch_code,
+        #     "account_holder": bank_account_.account_holder,
+        #     "id_number": client.juristic_person.identifier,
         # }
+        #
+        # if bank_account_.account_holder_email is not None and bank_account_.account_holder_phone is not None:
+        #     bank_account_verification_details["email_address"] = bank_account_.account_holder_email
+        #     bank_account_verification_details["telephone"] = str(bank_account_.account_holder_phone)
+        # else:
+        #     bank_account_verification_details["email_address"] = client.juristic_person.contact.email_address
+        #     bank_account_verification_details["telephone"] = str(client.juristic_person.contact.cell_phone)
 
-        paysoft_tasks.send_bank_account_verification.send_with_options(
-            args=(bank_account_verification_details,)
-        )
+        bank_account_verification_details = {
+            "reference": str(self.reference),
+            "account_number": "123456789",
+            "branch_code": "632005",
+            "account_holder": "James",
+            "id_number": "8008080088080",
+            "email_address": "test@gmail.com",
+            "telephone": "+27836789551"
+        }
+        paysoft_tasks.send_bank_account_verification(bank_account_verification_details)
+
+        # paysoft_tasks.send_bank_account_verification.send_with_options(
+        #     args=(bank_account_verification_details,)
+        # )
 
     def __str__(self):
         return f"{self.reference} - {self.account_number} - {self.status}"

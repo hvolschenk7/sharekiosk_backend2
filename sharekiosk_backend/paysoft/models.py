@@ -23,13 +23,19 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
         null=True,
         help_text=_("Optional. The date and time the bank account verification result was retrieved at.")
     )
-
     result_code = models.CharField(
         _("result code"),
         max_length=20,
         blank=True,
         null=True,
         help_text=_("Optional. The result code associated with this bank account verification result.")
+    )
+    result_message = models.CharField(
+        _("result message"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The result message associated with this bank account verification result.")
     )
     batch_code = models.CharField(
         _("batch code"),
@@ -64,20 +70,21 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
     )
     account_type = models.CharField(
         _("account type"),
-        max_length=64,
+        max_length=30,
         blank=True,
         null=True,
         help_text=_("Optional. The returned account type associated with this bank account verification result.")
     )
     email = models.CharField(
         _("email"),
+        max_length=255,
         blank=True,
         null=True,
         help_text=_("Optional. The returned email associated with this bank account verification result.")
     )
     flags = models.CharField(
         _("flags"),
-        max_length=64,
+        max_length=255,
         blank=True,
         null=True,
         help_text=_("Optional. The returned email associated with this bank account verification result.")
@@ -123,10 +130,41 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
         null=True,
         help_text=_("Optional. The returned telephone associated with this bank account verification result.")
     )
-    cdv_results = models.JSONField(
-        _("cdv results"),
+    cdv_result_account_number = models.CharField(
+        _("cdv result account number"),
+        max_length=64,
         blank=True,
-        null=True
+        null=True,
+        help_text=_("Optional. The returned account number associated with this bank account verification result.")
+    )
+    cdv_result_branch_code = models.CharField(
+        _("cdv result branch code"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned branch code associated with this bank account verification result.")
+    )
+    cdv_result_customer_code = models.CharField(
+        _("cdv result customer code"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned customer code associated with this bank account verification result.")
+    )
+    cdv_result_reference = models.CharField(
+        _("cdv result reference"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned reference associated with this bank account verification result.")
+
+    )
+    cdv_result_result = models.CharField(
+        _("cdv result result"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned result associated with this bank account verification result.")
     )
     raw_response = models.TextField(
         _("raw response"),

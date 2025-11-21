@@ -115,7 +115,7 @@
             <h5>Bank Account<span class="ml-1 align-baseline icon
                     {% if object.juristic_person.bank_account.last_verified_status == "approved" %} icon-check text-success" title="Approved"
                     {% elif object.juristic_person.bank_account.last_verified_status == "rejected" %} icon-cross text-danger" title="Rejected"
-                    {% elif object.juristic_person.bank_account.last_verified_status == "pending" %} icon-clock text-secondary" title="Pending"
+                    {% elif object.juristic_person.bank_account.last_verified_status == "submitted" %} icon-clock text-secondary" title="Submitted"
                     {% else %} icon-help text-secondary" title="Unverified"
                     {% endif %}" data-toggle="tooltip">
                 </span>

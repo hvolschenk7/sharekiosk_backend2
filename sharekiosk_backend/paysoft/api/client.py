@@ -23,5 +23,4 @@ class PaysoftClient:
         }
 
         response = requests.post(verification_url, data=payload, headers=headers)
-        print(response.text)
         return response
