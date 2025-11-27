@@ -15,7 +15,7 @@ from sharekiosk_backend.market.models import PublicHoliday
 from sharekiosk_backend.clients import tasks as client_tasks
 
 logger = logging.getLogger(__name__)
-
+_scheduler = None
 
 def check_registry_connection_job():
     registry_tasks.check_registry_connection.send()
@@ -49,13 +49,13 @@ def check_and_stop_for_holiday_job():
 
 def daily_holiday_scheduler_job():
     """Checks if today is a public holiday and dynamically schedules the minute-by-minute job if it is."""
-    scheduler = BlockingScheduler()
+    global _scheduler
     now = timezone.localtime()
     today = now.date()
     holiday = PublicHoliday.objects.filter(date=today).first()
 
     if holiday:
-        scheduler.add_job(
+        _scheduler.add_job(
             check_and_stop_for_holiday_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="8-18", minute="*"
@@ -83,10 +83,11 @@ class Command(BaseCommand):
     help = "Runs apscheduler."
 
     def handle(self, *args, **options):
-        scheduler = BlockingScheduler()
-        scheduler.add_jobstore(DjangoJobStore(), "default")
+        global _scheduler
+        _scheduler = BlockingScheduler()
+        _scheduler.add_jobstore(DjangoJobStore(), "default")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             check_registry_connection_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="6-23", minute="*"
@@ -97,7 +98,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'check_registry_connection'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             check_mds_connection_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="6-17", minute="*"
@@ -108,7 +109,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'check_mds_connection'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             check_oms_connection_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="6-17", minute="*"
@@ -119,7 +120,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'check_oms_connection'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             get_registry_records_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="*"
@@ -130,7 +131,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'get_registry_records'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             weekly_jobs,
             trigger=CronTrigger(
                 day_of_week="fri", hour="20", minute="30"
@@ -141,7 +142,7 @@ class Command(BaseCommand):
         )
         logger.info("Added weekly jobs: 'delete_old_tasks'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             sync_pending_clients_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="7-16", minute="*/30"
@@ -152,7 +153,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'sync_pending_clients_job'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             send_email_on_outstanding_documentation_job,
             trigger=CronTrigger(
                 day_of_week="wed", hour="08", minute="30"
@@ -163,7 +164,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'send_outstanding_documentation_job'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             check_services_statuses_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="8-18", minute="*"
@@ -174,7 +175,7 @@ class Command(BaseCommand):
         )
         logger.info("Added job 'check_services_statuses_job'.")
 
-        scheduler.add_job(
+        _scheduler.add_job(
             daily_holiday_scheduler_job,
             trigger=CronTrigger(
                 day_of_week="mon-fri", hour="08", minute="45"
@@ -187,8 +188,8 @@ class Command(BaseCommand):
 
         try:
             logger.info("Starting scheduler...")
-            scheduler.start()
+            _scheduler.start()
         except KeyboardInterrupt:
             logger.info("Stopping scheduler...")
-            scheduler.shutdown()
+            _scheduler.shutdown()
             logger.info("Scheduler shut down successfully!")
