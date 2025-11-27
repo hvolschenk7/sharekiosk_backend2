@@ -178,8 +178,8 @@ class Command(BaseCommand):
         _scheduler.add_job(
             daily_holiday_scheduler_job,
             trigger=CronTrigger(
-                day_of_week="mon-fri", hour="08", minute="45"
-            ),  # Run once at 8:45 AM to schedule the day's tasks
+                day_of_week="mon-fri", hour="10", minute="10"
+            ),  # Run once at 9:45 AM to schedule the day's tasks
             id="daily_holiday_scheduler_job",
             max_instances=1,
             replace_existing=True,
