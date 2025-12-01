@@ -5,6 +5,20 @@ from simple_history.admin import SimpleHistoryAdmin
 from sharekiosk_backend.paysoft import models
 
 
+@admin.register(models.BankAccountVerificationIntegration)
+class BankAccountVerificationIntegrationAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
+    list_display = ("enabled",)
+    list_filter = ("enabled",)
+    search_fields = ("enabled",)
+    history_list_per_page = 100
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(models.BankAccountVerificationResult)
 class BankAccountVerificationResultAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     actions = None

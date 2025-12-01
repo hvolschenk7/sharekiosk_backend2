@@ -108,22 +108,6 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         help_text=_("Required. The name of the account holder."),
     )
 
-    account_holder_email = models.EmailField(
-        null=True,
-        blank=True,
-        help_text=_("Optional. The email address registered for the bank account.")
-    )
-
-    account_holder_phone = PhoneNumberField(
-        _("phone"),
-        null=True,
-        blank=True,
-        max_length=17,
-        help_text=_(
-            "Optional. Must be provided in international format (e.g. +27 83 123 4567)"
-        ),
-    )
-
     account_number = models.CharField(
         _("account number"),
         max_length=37,  # Max length of IBAN number format.
@@ -171,6 +155,13 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
         blank=True,
         help_text=_("Optional.The last verified status of the bank account verification.")
     )
+    last_rejected_reason = models.CharField(
+        _("last rejected reason"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last rejected reason for the bank account verification.")
+    )
 
     change_tracker = AuditedModelFieldTracker()
 
@@ -193,7 +184,7 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
                       or self.change_tracker.has_changed("account_holder")
                   ) and not self._state.adding
 
-        is_new = self._state.adding is True
+        status_changed = self.change_tracker.has_changed("last_verified_status")
 
         if changed:
             client = Client.objects.get(
@@ -210,6 +201,38 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
             using=using,
             update_fields=update_fields,
         )
+
+        post_save_tasks = []
+
+        if status_changed and \
+            self.last_verified_status in ("approved", "rejected"):
+            post_save_tasks.append(self._send_bank_account_verification_status_change_notification)
+
+        if post_save_tasks:
+            transaction.on_commit(partial(self._do_post_save, post_save_tasks))
+
+    def _do_post_save(self, activities):
+        for activity in activities:
+            activity()
+
+    def _send_bank_account_verification_status_change_notification(self):
+        from sharekiosk_backend.clients.tasks import get_broker_or_default
+        broker = db_connection.tenant
+
+        if not hasattr(broker, "name"):
+            broker = get_broker_or_default(None)
+
+        client = Client.objects.get(
+            Q(juristic_person_individual__bank_account_id=self.id)
+            | Q(juristic_person_company__bank_account_id=self.id)
+            | Q(juristic_person_trust__bank_account_id=self.id)
+        )
+
+        email_template = "clients/email/bank_account_verification_status_change_notification"
+
+        ctx = {"broker": broker, "client": client, "account": self}
+
+        get_adapter().send_mail(email_template, client.user.email, ctx)
 
     def __str__(self):
         try:
@@ -288,6 +311,14 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
         help_text=_("Optional. The date and time the bank account details were submitted for verification.")
     )
 
+    rejected_reason = models.CharField(
+        _("last rejected reason"),
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Optional.The last rejected reason for the bank account verification.")
+    )
+
     system_user_modified = models.BooleanField(
         _("system user modified"),
         default=False,
@@ -337,35 +368,17 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
             | Q(juristic_person_trust__bank_account_id=bank_account_)
         )
 
-        # bank_account_verification_details = {
-        #     "reference": str(self.reference),
-        #     "account_number": self.account_number,
-        #     "branch_code": bank_account_.branch_code,
-        #     "account_holder": bank_account_.account_holder,
-        #     "id_number": client.juristic_person.identifier,
-        # }
-        #
-        # if bank_account_.account_holder_email is not None and bank_account_.account_holder_phone is not None:
-        #     bank_account_verification_details["email_address"] = bank_account_.account_holder_email
-        #     bank_account_verification_details["telephone"] = str(bank_account_.account_holder_phone)
-        # else:
-        #     bank_account_verification_details["email_address"] = client.juristic_person.contact.email_address
-        #     bank_account_verification_details["telephone"] = str(client.juristic_person.contact.cell_phone)
-
         bank_account_verification_details = {
             "reference": str(self.reference),
-            "account_number": "123456789",
-            "branch_code": "632005",
-            "account_holder": "James",
-            "id_number": "8008080088080",
-            "email_address": "test@gmail.com",
-            "telephone": "+27836789551"
+            "account_number": self.account_number,
+            "branch_code": bank_account_.branch_code,
+            "account_holder": bank_account_.account_holder,
+            "id_number": client.juristic_person.identifier,
         }
-        paysoft_tasks.send_bank_account_verification(bank_account_verification_details)
 
-        # paysoft_tasks.send_bank_account_verification.send_with_options(
-        #     args=(bank_account_verification_details,)
-        # )
+        paysoft_tasks.send_bank_account_verification.send_with_options(
+            args=(bank_account_verification_details,)
+        )
 
     def __str__(self):
         return f"{self.reference} - {self.account_number} - {self.status}"

@@ -9,9 +9,7 @@ def get_callback_url():
     base_url = f"{settings.PAYSOFT_CALL_BACK_BASE_URL}"
     path = reverse("paysoft:paysoft_callback_api_v2")
 
-    return "https://63d582336057.ngrok-free.app" + f"{path}"
-
-    # return f"{base_url}{path}"
+    return f"{base_url}{path}"
 
 
 def build_verification_payload(bank_verification_details: dict) -> str:
@@ -41,8 +39,6 @@ def build_verification_payload(bank_verification_details: dict) -> str:
     ET.SubElement(file_contents, "AccountNumber").text = bank_verification_details.get("account_number")
     ET.SubElement(file_contents, "BranchCode").text = bank_verification_details.get("branch_code")
     ET.SubElement(file_contents, "Reference").text = bank_verification_details.get("reference")
-    ET.SubElement(file_contents, "Email").text = bank_verification_details.get("email_address")
-    ET.SubElement(file_contents, "Telephone").text = bank_verification_details.get("telephone")
     ET.SubElement(file_contents, "AccountType").text = bank_verification_details.get("account_type", str(0))
 
     ET.SubElement(totals, "Records").text = str(1)
@@ -107,6 +103,7 @@ def parse_bank_verification(xml_string):
                 "account_number": get_value(res_node, "AccountNumber"),
                 "branch_code": get_value(res_node, "BranchCode"),
                 "customer_code": get_value(res_node, "CustomerCode"),
+                "message": get_value(res_node, "Message"),
                 "reference": get_value(res_node, "Reference"),
                 "result": get_value(res_node, "Result"),
             }
@@ -157,6 +154,7 @@ def parse_bank_verification_callback(xml_string):
                 "account_number": get_value(res_node, "AccountNumber"),
                 "branch_code": get_value(res_node, "BranchCode"),
                 "customer_code": get_value(res_node, "CustomerCode"),
+                "message": get_value(res_node, "Message"),
                 "reference": get_value(res_node, "Reference"),
                 "result": get_value(res_node, "Result"),
             }
@@ -197,6 +195,7 @@ def build_verification_result_dict(verification_result):
             "cdv_result_account_number": verification_result.get("cdv_results", {}).get("account_number", None),
             "cdv_result_branch_code": verification_result.get("cdv_results", {}).get("branch_code", None),
             "cdv_result_customer_code": verification_result.get("cdv_results", {}).get("customer_code", None),
+            "cdv_result_message": verification_result.get("cdv_results", {}).get("message", None),
             "cdv_result_reference": verification_result.get("cdv_results", {}).get("reference", None),
             "cdv_result_result": verification_result.get("cdv_results", {}).get("result", None)
         })

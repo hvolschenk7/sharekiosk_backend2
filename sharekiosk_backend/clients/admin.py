@@ -23,8 +23,6 @@ class BankAccountAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = (
         "bank_name",
         "account_holder",
-        "account_holder_email",
-        "account_holder_phone",
         "account_number",
         "re_verify",
         "created",

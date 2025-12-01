@@ -130,6 +130,10 @@
                 Last verified at: {{ object.juristic_person.bank_account.last_verified_at }}
                 <br>
                 {% endif %}
+                {% if object.juristic_person.bank_account.last_rejected_reason %}
+                Last rejected reason: {{ object.juristic_person.bank_account.last_rejected_reason }}
+                <br>
+                {% endif %}
             </div>
             <h5>User<span class="ml-1 align-baseline icon {% if object.user.is_active %}icon-lock-open text-secondary" title="Account is active"{% else %}icon-lock text-danger" title="Account deactivated"{% endif %} data-toggle="tooltip"></span></h5>
             <div class="form-group">

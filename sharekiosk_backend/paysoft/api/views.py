@@ -32,7 +32,7 @@ class PaysoftCallbackAPIView(APIView):
                 parsed_data = parse_bank_verification_callback(returned_data)
                 verification_result_dict = build_verification_result_dict(parsed_data)
                 ref = verification_result_dict.get("reference")
-                bank_account_verification = BankAccountVerification.objects.get(reference=ref)
+                bank_account_verification = BankAccountVerification.objects.filter(reference=ref).first()
                 if bank_account_verification:
                     processed = _save_verification_result(bank_account_verification, returned_data, True)
                     if processed:
@@ -42,8 +42,9 @@ class PaysoftCallbackAPIView(APIView):
                         logger.error(f"Error in processing bank account verification with reference {ref}")
                         return Response("error", status=status.HTTP_400_BAD_REQUEST)
                 else:
-                    logger.error(f"Error in processing bank account verification with reference {ref}")
-                    return Response("error", status=status.HTTP_400_BAD_REQUEST)
+                    logger.error(f"Error in processing bank account verification "
+                                 f"with reference {ref}, reference does not exist")
+                    return Response("OK", status=status.HTTP_200_OK)
             else:
                 logger.error(f"Error in processing xml payload {request.POST}")
                 return Response({"error": f"Invalid XML passed"}, status=status.HTTP_400_BAD_REQUEST)

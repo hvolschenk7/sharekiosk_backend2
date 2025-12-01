@@ -139,8 +139,6 @@ class BankAccountForm(NestedModelForm):
         model = BankAccount
         fields = [
             "account_holder",
-            "account_holder_email",
-            "account_holder_phone",
             "account_number",
             "bank_name",
             "branch",
@@ -155,28 +153,32 @@ class BankAccountForm(NestedModelForm):
 
         widgets = {"bank_name": autocomplete.ListSelect2()}
 
+    def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
+
     def clean(self):
         cleaned_data = super().clean()
         verify = cleaned_data.get("re_verify", False)
-        email = cleaned_data.get("account_holder_email", None)
-        phone = cleaned_data.get("account_holder_phone", None)
         branch = cleaned_data.get("branch_code", None)
         if verify:
             required_fields = {
-                "email": email,
-                "phone": phone,
                 "branch": branch,
             }
 
             messages = {
-                "email": _("Please enter a valid email address for the re-verification process"),
-                "phone": _("Please enter a valid phone number for the re-verification process"),
                 "branch": _("Please enter the branch code for the re-verification process"),
             }
 
             for field, value in required_fields.items():
                 if value in EMPTY_VALUES:
                     self.add_error(value, messages[field])
+        if verify and not self._check_if_bank_verification_enabled():
+            self.add_error("re_verify", _("Bank account verification not currently enabled"))
 
         return cleaned_data
 
@@ -635,6 +637,36 @@ class CashInstructionForm(ModelForm):
     class Meta:
         model = CashInstruction
         fields = ["account", "type", "amount"]
+
+
+    def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
+
+    def _check_if_account_verified(self, account):
+        if account:
+            verification_status = account.client.juristic_person.bank_account.last_verified_status
+            if verification_status == "approved":
+                return True
+        return False
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        cash_instruction_type = cleaned_data.get("type")
+        account = cleaned_data.get("account")
+        if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw \
+                and not self._check_if_account_verified(account) and self._check_if_bank_verification_enabled:
+            message = "Cash Instruction submission failed. Please ensure the client's bank account " \
+                "verification / re-verification process is complete and try again."
+
+            raise ValidationError(message)
+
+        return cleaned_data
 
 
 class CashWithdrawalInstructionInfoForm(ModelForm):

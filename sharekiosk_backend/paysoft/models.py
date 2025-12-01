@@ -8,6 +8,23 @@ from sharekiosk_backend.core.models import UUIDModel, DateFramedModel, AuditedMo
 from sharekiosk_backend.clients.models import BankAccountVerification
 
 
+class BankAccountVerificationIntegration(AuditedModel):
+
+    enabled = models.BooleanField(default=True)
+
+    history = HistoricalRecords(excluded_fields=("system_user_modified",))
+
+    change_tracker = AuditedModelFieldTracker()
+
+    class Meta:
+        verbose_name = _('Bank account verification integration')
+        verbose_name_plural = _('Bank account verification integration')
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.enabled}"
+
+
 class BankAccountVerificationResult(AuditedModel, DateFramedModel):
 
     bank_account_verification = models.OneToOneField(
@@ -87,7 +104,7 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
         max_length=255,
         blank=True,
         null=True,
-        help_text=_("Optional. The returned email associated with this bank account verification result.")
+        help_text=_("Optional. The returned flags associated with this bank account verification result.")
     )
     id_number = models.CharField(
         _("id number"),
@@ -151,6 +168,16 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
         null=True,
         help_text=_("Optional. The returned customer code associated with this bank account verification result.")
     )
+
+    cdv_result_message = models.CharField(
+        _("cdv result message"),
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text=_("Optional. The returned message associated with this bank account verification result with an error.")
+
+    )
+
     cdv_result_reference = models.CharField(
         _("cdv result reference"),
         max_length=255,
@@ -189,4 +216,4 @@ class BankAccountVerificationResult(AuditedModel, DateFramedModel):
         ordering = ["-created"]
 
     def __str__(self):
-        return f"{self.id}"
+        return f"{self.bank_account_verification}"

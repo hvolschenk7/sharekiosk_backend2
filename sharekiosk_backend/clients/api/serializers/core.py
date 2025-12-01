@@ -38,6 +38,7 @@ from sharekiosk_backend.clients.models import (
     DocumentType,
     MarketOrder,
     CashWithdrawalInstructionInfo,
+    BankAccountVerification
 )
 from sharekiosk_backend.core.api.serializers import (
     FlatJSONSerializer,
@@ -119,13 +120,12 @@ class BankAccountSerializerV2(
             "end",
             "bank_name",
             "account_holder",
-            "account_holder_email",
-            "account_holder_phone",
             "account_number",
             "branch",
             "branch_code",
             "last_verified_at",
             "last_verified_status",
+            "last_rejected_reason",
             "created",
             "created_by",
             "modified",
@@ -1274,6 +1274,21 @@ class ClientDocumentSerializerV2(serializers.ModelSerializer):
         )
         lookup_field = "type_id"
 
+        extra_kwargs = {
+            "created": {"read_only": True},
+            "modified": {"read_only": True},
+        }
+
+
+class BankAccountVerificationSerializerV2(serializers.ModelSerializer):
+    class Meta:
+        model = BankAccountVerification
+        fields = (
+            "bank_account",
+            "bank_name",
+            "account_number",
+            "system_user_modified"
+        )
         extra_kwargs = {
             "created": {"read_only": True},
             "modified": {"read_only": True},

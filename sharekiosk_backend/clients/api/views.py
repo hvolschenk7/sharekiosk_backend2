@@ -61,10 +61,12 @@ from sharekiosk_backend.clients.api.serializers.core import (
     MarketOrderSerializerV2,
     MarketOrderListSerializerV2,
     ClientDocumentSerializerV2,
-    CashWithdrawalInstructionInfoSerializerV2
+    CashWithdrawalInstructionInfoSerializerV2,
+    BankAccountVerificationSerializerV2
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
-from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType, Security
+from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType, \
+    Security
 
 logger = logging.getLogger(__name__)
 
@@ -248,44 +250,120 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-    def post(self, request, *args, **kwargs):
+    def _get_account(self, request):
+        from sharekiosk_backend.registry.models import Account
+
+        account_num = request.data.get("account", None)
+
         try:
-            self.create(request, *args, **kwargs)
+            account = Account.objects.get(id=account_num)
+            return account
+        except Account.DoesNotExist:
+            return None
 
-            return JsonResultResponse(
-                True,
-                _("New cash instruction submitted successfully!"),
-                self.serializer.data,
-            )
-        except ValidationError as e:  # Validation error on serializer.
-            return JsonResultResponse(
-                False,
-                _("Could not create cash instruction."),
-                serializers.get_error_details(e.detail),
-            )
-        except DjangoValidationError as e:  # Validation error on Django model.
-            # This Django ValidationError seems overly complex, but we need it to get field-level details
-            # TODO: extract this into a generic ValidationError parser for API views?
-            errors = []
-            for error_list in e.error_dict.values():
-                for error in error_list:
-                    errors += [
-                        {
-                            "code": field_error.code,
-                            "detail": " ".join(field_error.messages),
-                        }
-                        for field_error in error.error_list
-                    ]
+    def _check_if_bank_account_verified(self, request):
 
-            return JsonResultResponse(
-                False, _("Could not create cash instruction."), errors
-            )
-        except Client.DoesNotExist:  # Client does not exist
-            return JsonResultResponse(
-                False,
-                _("No client could be found for the specified account_id."),
-                [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
-            )
+        account = self._get_account(request)
+        if account:
+            verification_status = account.client.juristic_person.bank_account.last_verified_status
+            if verification_status is None or verification_status == "rejected":
+                return False, verification_status
+            elif verification_status == "approved":
+                return True, verification_status
+        else:
+            return False, None
+
+    def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
+
+    def post(self, request, *args, **kwargs):
+        verified, status = self._check_if_bank_account_verified(request)
+        cash_instruction_type = request.data.get("type")
+        if (not verified and self._check_if_bank_verification_enabled and
+                cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw):
+            if status == "submitted":
+                return JsonResultResponse(
+                    False,
+                    _("Cash instruction not submitted. Your account is still under verification."),
+                    [{"code": "account_not_verified", "detail": request.data["account"]}],
+                )
+            else:
+                try:
+                    account_instance = self._get_account(request)
+                    bank_account = account_instance.client.juristic_person.bank_account
+
+                    bank_account_verification = {
+                        "bank_account": bank_account.id,
+                        "bank_name": bank_account.bank_name.id,
+                        "account_number": bank_account.account_number,
+                        "system_user_modified": True
+                    }
+                    acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
+                    acc_serializer.is_valid(raise_exception=True)
+                    instance = acc_serializer.save()
+
+                    if instance:
+                        return JsonResultResponse(
+                            False,
+                            _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
+                              "the bank account verification process."),
+                            [{"code": "account_not_verified", "detail": request.data["account"]}],
+                        )
+                    else:
+                        return JsonResultResponse(
+                            False,
+                            _("Cash instruction not submitted. Your account is not verified yet, please contact the support"
+                              "team for more information."),
+                            [{"code": "account_not_verified", "detail": request.data["account"]}],
+                        )
+                except Exception as e:
+                    return JsonResultResponse(
+                        False, _("Could not create cash instruction."), e
+                    )
+
+        else:
+            try:
+                self.create(request, *args, **kwargs)
+
+                return JsonResultResponse(
+                    True,
+                    _("New cash instruction submitted successfully!"),
+                    self.serializer.data,
+                )
+            except ValidationError as e:  # Validation error on serializer.
+                return JsonResultResponse(
+                    False,
+                    _("Could not create cash instruction."),
+                    serializers.get_error_details(e.detail),
+                )
+            except DjangoValidationError as e:  # Validation error on Django model.
+                # This Django ValidationError seems overly complex, but we need it to get field-level details
+                # TODO: extract this into a generic ValidationError parser for API views?
+                errors = []
+                for error_list in e.error_dict.values():
+                    for error in error_list:
+                        errors += [
+                            {
+                                "code": field_error.code,
+                                "detail": " ".join(field_error.messages),
+                            }
+                            for field_error in error.error_list
+                        ]
+
+                return JsonResultResponse(
+                    False, _("Could not create cash instruction."), errors
+                )
+            except Client.DoesNotExist:  # Client does not exist
+                return JsonResultResponse(
+                    False,
+                    _("No client could be found for the specified account_id."),
+                    [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
+                )
 
 
 cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
@@ -417,7 +495,8 @@ class CreateMarketOrderAPIViewV2(IsFICACompliantAPIViewMixin, GenericAPIView):
                 return JsonResultResponse(
                     False,
                     _(f"Trading blocked:"),
-                    [{"code": "security_not_tradable", "detail": f"This security is currently unavailable for trading. For assistance, email general@atrade.co.za"}],
+                    [{"code": "security_not_tradable",
+                      "detail": f"This security is currently unavailable for trading. For assistance, email general@atrade.co.za"}],
                 )
             self.create(request, *args, **kwargs)
 
