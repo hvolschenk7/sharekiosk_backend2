@@ -39,6 +39,8 @@ def validate_verification_flags(verification_flags):
 
 
 def get_validation_rejection_reason(verification_flags, result_text):
+    if verification_flags is None:
+        return result_text
     verification_flags_fail_positions = []
     for i, ch in enumerate(verification_flags):
         if ch == "N" or ch.strip() == "":

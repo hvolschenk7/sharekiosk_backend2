@@ -39,7 +39,7 @@ def create_bank_verification(sender, instance, created, **kwargs):
             try:
                 if _check_if_bank_verification_enabled:
                     bank_account_verification = {
-                        "bank_account": instance.bank_account,
+                        "bank_account": instance,
                         "bank_name": instance.bank_name,
                         "account_number": instance.account_number,
                         "system_user_modified": True
