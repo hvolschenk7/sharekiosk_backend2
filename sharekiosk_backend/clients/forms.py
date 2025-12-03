@@ -659,12 +659,13 @@ class CashInstructionForm(ModelForm):
 
         cash_instruction_type = cleaned_data.get("type")
         account = cleaned_data.get("account")
-        if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw \
-                and not self._check_if_account_verified(account) and self._check_if_bank_verification_enabled:
-            message = "Cash Instruction submission failed. Please ensure the client's bank account " \
-                "verification / re-verification process is complete and try again."
+        if self._check_if_bank_verification_enabled():
+            if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw \
+                    and not self._check_if_account_verified(account):
+                message = "Cash Instruction submission failed. Please ensure the client's bank account " \
+                    "verification / re-verification process is complete and try again."
 
-            raise ValidationError(message)
+                raise ValidationError(message)
 
         return cleaned_data
 

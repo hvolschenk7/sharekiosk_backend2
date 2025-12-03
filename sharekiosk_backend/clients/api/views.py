@@ -284,47 +284,48 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     def post(self, request, *args, **kwargs):
         verified, status = self._check_if_bank_account_verified(request)
         cash_instruction_type = request.data.get("type")
-        if (not verified and self._check_if_bank_verification_enabled and
-                cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw):
-            if status == "submitted":
-                return JsonResultResponse(
-                    False,
-                    _("Cash instruction not submitted. Your account is still under verification."),
-                    [{"code": "account_not_verified", "detail": request.data["account"]}],
-                )
-            else:
-                try:
-                    account_instance = self._get_account(request)
-                    bank_account = account_instance.client.juristic_person.bank_account
-
-                    bank_account_verification = {
-                        "bank_account": bank_account.id,
-                        "bank_name": bank_account.bank_name.id,
-                        "account_number": bank_account.account_number,
-                        "system_user_modified": True
-                    }
-                    acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
-                    acc_serializer.is_valid(raise_exception=True)
-                    instance = acc_serializer.save()
-
-                    if instance:
-                        return JsonResultResponse(
-                            False,
-                            _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
-                              "the bank account verification process."),
-                            [{"code": "account_not_verified", "detail": request.data["account"]}],
-                        )
-                    else:
-                        return JsonResultResponse(
-                            False,
-                            _("Cash instruction not submitted. Your account is not verified yet, please contact the support"
-                              "team for more information."),
-                            [{"code": "account_not_verified", "detail": request.data["account"]}],
-                        )
-                except Exception as e:
+        if self._check_if_bank_verification_enabled():
+            if (not verified and
+                    cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw):
+                if status == "submitted":
                     return JsonResultResponse(
-                        False, _("Could not create cash instruction."), e
+                        False,
+                        _("Cash instruction not submitted. Your account is still under verification."),
+                        [{"code": "account_not_verified", "detail": request.data["account"]}],
                     )
+                else:
+                    try:
+                        account_instance = self._get_account(request)
+                        bank_account = account_instance.client.juristic_person.bank_account
+
+                        bank_account_verification = {
+                            "bank_account": bank_account.id,
+                            "bank_name": bank_account.bank_name.id,
+                            "account_number": bank_account.account_number,
+                            "system_user_modified": True
+                        }
+                        acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
+                        acc_serializer.is_valid(raise_exception=True)
+                        instance = acc_serializer.save()
+
+                        if instance:
+                            return JsonResultResponse(
+                                False,
+                                _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
+                                  "the bank account verification process."),
+                                [{"code": "account_not_verified", "detail": request.data["account"]}],
+                            )
+                        else:
+                            return JsonResultResponse(
+                                False,
+                                _("Cash instruction not submitted. Your account is not verified yet, please contact the support"
+                                  "team for more information."),
+                                [{"code": "account_not_verified", "detail": request.data["account"]}],
+                            )
+                    except Exception as e:
+                        return JsonResultResponse(
+                            False, _("Could not create cash instruction."), e
+                        )
 
         else:
             try:
