@@ -325,6 +325,45 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
                         return JsonResultResponse(
                             False, _("Could not create cash instruction."), e
                         )
+            else:
+                try:
+                    self.create(request, *args, **kwargs)
+
+                    return JsonResultResponse(
+                        True,
+                        _("New cash instruction submitted successfully!"),
+                        self.serializer.data,
+                    )
+                except ValidationError as e:  # Validation error on serializer.
+                    return JsonResultResponse(
+                        False,
+                        _("Could not create cash instruction."),
+                        serializers.get_error_details(e.detail),
+                    )
+                except DjangoValidationError as e:  # Validation error on Django model.
+                    # This Django ValidationError seems overly complex, but we need it to get field-level details
+                    # TODO: extract this into a generic ValidationError parser for API views?
+                    errors = []
+                    for error_list in e.error_dict.values():
+                        for error in error_list:
+                            errors += [
+                                {
+                                    "code": field_error.code,
+                                    "detail": " ".join(field_error.messages),
+                                }
+                                for field_error in error.error_list
+                            ]
+
+                    return JsonResultResponse(
+                        False, _("Could not create cash instruction."), errors
+                    )
+                except Client.DoesNotExist:  # Client does not exist
+                    return JsonResultResponse(
+                        False,
+                        _("No client could be found for the specified account_id."),
+                        [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
+                    )
+
         else:
             try:
                 self.create(request, *args, **kwargs)
