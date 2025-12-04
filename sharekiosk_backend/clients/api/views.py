@@ -284,9 +284,8 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     def post(self, request, *args, **kwargs):
         verified, status = self._check_if_bank_account_verified(request)
         cash_instruction_type = request.data.get("type")
-        if self._check_if_bank_verification_enabled():
-            if (not verified and
-                    cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw):
+        if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw and self._check_if_bank_verification_enabled():
+            if not verified:
                 if status == "submitted":
                     return JsonResultResponse(
                         False,
@@ -326,7 +325,6 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
                         return JsonResultResponse(
                             False, _("Could not create cash instruction."), e
                         )
-
         else:
             try:
                 self.create(request, *args, **kwargs)
