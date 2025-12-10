@@ -20,7 +20,10 @@
                     {% if last_verified_status == "rejected" %}
                         {% blocktrans %}
                             <p>
-                                Your bank account verification was completed. Unfortunately, the verification was not successful.
+                                Unsuccessful.
+                            </p>
+                            <p>
+                                Unfortunately, your bank account details could not be verified.
                             </p>
                         {% endblocktrans %}
                     {% endif %}
@@ -28,7 +31,10 @@
                     {% if last_verified_status == "approved" %}
                         {% blocktrans %}
                             <p>
-                                Your bank account verification was completed. The verification was successful. Your account is now verified.
+                                Success.
+                            </p>
+                            <p>
+                                 Your bank account has been successfully verified.
                             </p>
                         {% endblocktrans %}
                     {% endif %}
