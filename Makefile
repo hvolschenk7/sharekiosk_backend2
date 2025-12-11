@@ -15,11 +15,11 @@ dramatiq:
 aps:
 	python3 manage.py runapscheduler
 celery_worker:
- 	celery -A config.settings.celery worker --loglevel=info -E
+  	celery -A config worker --loglevel=info -E
 # 	Mac command
 # 	celery -A config worker --pool=gevent --concurrency=10 --loglevel=INFO
 celery_beat:
-	celery -A config.settings.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+	celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
 order_management:
 	python3 manage.py connect --connection=order_management || (sleep 60s && false)
 market_data:

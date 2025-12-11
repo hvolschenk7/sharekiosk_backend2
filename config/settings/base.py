@@ -12,6 +12,7 @@ import redis
 from dotenv import load_dotenv
 from pathlib import Path  # python3 only
 from datetime import timezone
+from celery.schedules import crontab
 
 ROOT_DIR = Path(__file__).parents[
     2
@@ -536,7 +537,8 @@ DRAMATIQ_BROKER = {
 # https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html
 # Celery Configuration Options
 CELERY_TIMEZONE = TIME_ZONE
-CELERY_BROKER_URL = REDIS_TASK_QUEUE_URI
+CELERY_BROKER_URL = os.getenv("REDIS_TASK_QUEUE_URI")
+CELERY_BROKER_TRANSPORT = 'redis'
 CELERY_RESULT_BACKEND = 'django-db'
 CELERY_CACHE_BACKEND = 'django-cache'
 
@@ -560,12 +562,12 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_WORKER_SEND_TASK_EVENTS = True
 CELERY_TASK_SEND_SENT_EVENT = True
 
-# Celery Beat - DatabaseScheduler for dynamic task scheduling
-# https://django-celery-beat.readthedocs.io/en/latest/
-CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
-
-# Static schedule for periodic tasks (can be overridden/extended dynamically)
-from .celery_beat_schedule import CELERY_BEAT_SCHEDULE  # noqa: E402
+CELERY_BEAT_SCHEDULE = {
+    'daily_holiday_scheduler': {
+        'task': 'sharekiosk_backend.core.celery_tasks.daily_holiday_scheduler',
+        'schedule': crontab(hour=8, minute=45, day_of_week='mon-fri'),  # Run at 8:45 AM on weekdays
+    },   
+}
 
 MARKET_OPEN = os.getenv("MARKET_OPEN")
 MARKET_CLOSE = os.getenv("MARKET_CLOSE")
