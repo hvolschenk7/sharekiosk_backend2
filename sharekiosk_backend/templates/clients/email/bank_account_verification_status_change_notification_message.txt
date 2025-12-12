@@ -9,14 +9,12 @@ Dear {{ client_name }},
 
 {% if last_verified_status == "rejected" %}
     {% blocktrans %}
-        Unsuccessful.
         Unfortunately, your bank account details could not be verified.
     {% endblocktrans %}
 {% endif %}
 
 {% if last_verified_status == "approved" %}
     {% blocktrans %}
-        Success.
         Your bank account has been successfully verified.
     {% endblocktrans %}
 {% endif %}

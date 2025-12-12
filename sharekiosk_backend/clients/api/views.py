@@ -1,4 +1,5 @@
 import abc
+import asyncio
 import decimal
 import logging
 from collections import defaultdict
@@ -6,25 +7,32 @@ from decimal import Decimal
 import datetime
 import pytz
 
+from asgiref.sync import sync_to_async, async_to_sync
 from django.utils import timezone
 from weasyprint import HTML
 
 from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.db import connection
+from django.db import transaction
 from django.db.models import QuerySet
 from django_filters.rest_framework import DjangoFilterBackend
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.decorators import method_decorator, classonlymethod
 from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
     SuspiciousOperation,
 )
+from django.views.decorators.csrf import csrf_exempt
+from django.views.generic import View
 from django.views.generic.base import ContextMixin
 
+
 from rest_framework.authentication import TokenAuthentication
+from rest_framework.decorators import authentication_classes, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
     RetrieveAPIView,
@@ -66,7 +74,7 @@ from sharekiosk_backend.clients.api.serializers.core import (
 )
 from sharekiosk_backend.registry.api.serializers.four_a_x import AccountSerializer
 from ..models import Client, CashInstruction, CashWithdrawalInstructionInfo, MarketOrder, Document, DocumentType, \
-    Security
+    Security, BankAccount
 
 logger = logging.getLogger(__name__)
 
@@ -281,6 +289,45 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
             return True
         return False
 
+    def _create_cash_instruction(self, request, *args, **kwargs):
+        try:
+            self.create(request, *args, **kwargs)
+
+            return JsonResultResponse(
+                True,
+                _("New cash instruction submitted successfully!"),
+                self.serializer.data,
+            )
+        except ValidationError as e:  # Validation error on serializer.
+            return JsonResultResponse(
+                False,
+                _("Could not create cash instruction."),
+                serializers.get_error_details(e.detail),
+            )
+        except DjangoValidationError as e:  # Validation error on Django model.
+            # This Django ValidationError seems overly complex, but we need it to get field-level details
+            # TODO: extract this into a generic ValidationError parser for API views?
+            errors = []
+            for error_list in e.error_dict.values():
+                for error in error_list:
+                    errors += [
+                        {
+                            "code": field_error.code,
+                            "detail": " ".join(field_error.messages),
+                        }
+                        for field_error in error.error_list
+                    ]
+
+            return JsonResultResponse(
+                False, _("Could not create cash instruction."), errors
+            )
+        except Client.DoesNotExist:  # Client does not exist
+            return JsonResultResponse(
+                False,
+                _("No client could be found for the specified account_id."),
+                [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
+            )
+
     def post(self, request, *args, **kwargs):
         verified, status = self._check_if_bank_account_verified(request)
         cash_instruction_type = request.data.get("type")
@@ -326,85 +373,152 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
                             False, _("Could not create cash instruction."), e
                         )
             else:
-                try:
-                    self.create(request, *args, **kwargs)
-
-                    return JsonResultResponse(
-                        True,
-                        _("New cash instruction submitted successfully!"),
-                        self.serializer.data,
-                    )
-                except ValidationError as e:  # Validation error on serializer.
-                    return JsonResultResponse(
-                        False,
-                        _("Could not create cash instruction."),
-                        serializers.get_error_details(e.detail),
-                    )
-                except DjangoValidationError as e:  # Validation error on Django model.
-                    # This Django ValidationError seems overly complex, but we need it to get field-level details
-                    # TODO: extract this into a generic ValidationError parser for API views?
-                    errors = []
-                    for error_list in e.error_dict.values():
-                        for error in error_list:
-                            errors += [
-                                {
-                                    "code": field_error.code,
-                                    "detail": " ".join(field_error.messages),
-                                }
-                                for field_error in error.error_list
-                            ]
-
-                    return JsonResultResponse(
-                        False, _("Could not create cash instruction."), errors
-                    )
-                except Client.DoesNotExist:  # Client does not exist
-                    return JsonResultResponse(
-                        False,
-                        _("No client could be found for the specified account_id."),
-                        [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
-                    )
-
+                self._create_cash_instruction(request, *args, **kwargs)
         else:
-            try:
-                self.create(request, *args, **kwargs)
-
-                return JsonResultResponse(
-                    True,
-                    _("New cash instruction submitted successfully!"),
-                    self.serializer.data,
-                )
-            except ValidationError as e:  # Validation error on serializer.
-                return JsonResultResponse(
-                    False,
-                    _("Could not create cash instruction."),
-                    serializers.get_error_details(e.detail),
-                )
-            except DjangoValidationError as e:  # Validation error on Django model.
-                # This Django ValidationError seems overly complex, but we need it to get field-level details
-                # TODO: extract this into a generic ValidationError parser for API views?
-                errors = []
-                for error_list in e.error_dict.values():
-                    for error in error_list:
-                        errors += [
-                            {
-                                "code": field_error.code,
-                                "detail": " ".join(field_error.messages),
-                            }
-                            for field_error in error.error_list
-                        ]
-
-                return JsonResultResponse(
-                    False, _("Could not create cash instruction."), errors
-                )
-            except Client.DoesNotExist:  # Client does not exist
-                return JsonResultResponse(
-                    False,
-                    _("No client could be found for the specified account_id."),
-                    [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
-                )
+            self._create_cash_instruction(request, *args, **kwargs)
 
 
 cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+@method_decorator(authentication_classes([TokenAuthentication]), name='dispatch')
+@method_decorator(permission_classes([IsAuthenticated]), name='dispatch')
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
+class VerifyBankAccountAPIViewV2(View):
+    """
+    API endpoint for verifying bank account details.
+    """
+
+    @classonlymethod
+    def as_view(cls, **initkwargs):
+        view = super().as_view(**initkwargs)
+        view._is_coroutine = asyncio.coroutines._is_coroutine
+        return view
+
+    async def _wait_for_account_verification(self, bank_account, timeout=60):
+        for i in range(timeout):
+            bank_account_details = await sync_to_async(BankAccount.objects.get)(id=bank_account.id)
+            if bank_account_details.last_verified_status in ("approved", "rejected"):
+                return bank_account_details.last_verified_status
+            if bank_account_details.last_verified_status is None and i == timeout - 1:
+                return None
+            await asyncio.sleep(1)
+        return None
+
+    @sync_to_async
+    def _check_client_bank_account_verification(self, client):
+        if client:
+            verification_status = client.juristic_person.bank_account.last_verified_status
+            if verification_status is None or verification_status == "rejected":
+                return False, verification_status
+            elif verification_status == "approved":
+                return True, verification_status
+        return False, None
+
+    @sync_to_async
+    def _get_bank_account_details(self, client):
+        bank_account = client.juristic_person.bank_account
+
+        return {
+            "bank_account": bank_account.id,
+            "bank_name": bank_account.bank_name.id,
+            "account_number": bank_account.account_number,
+            "system_user_modified": True
+        }
+
+    async def post(self, request, uuid, *args, **kwargs):
+        client = await sync_to_async(get_object_or_404)(Client, uuid=uuid)
+
+        status, verification = await self._check_client_bank_account_verification(client)
+
+        if not status and not verification:
+            try:
+
+                bank_account_verification = await self._get_bank_account_details(client)
+
+                acc_serializer = BankAccountVerificationSerializerV2(
+                    data=bank_account_verification
+                )
+
+                acc_serializer.is_valid(raise_exception=True)
+
+                instance = await sync_to_async(acc_serializer.save)()
+
+                if instance:
+                    verification_complete = await self._wait_for_account_verification(
+                        client.juristic_person.bank_account, 60)
+                    if verification_complete is not None and verification_complete == "approved":
+                        return JsonResponse({
+                            "success": True,
+                            "message": (
+                                "Your account is now verified."
+                            ),
+                        })
+                    return JsonResponse({
+                        "success": False,
+                        "message": (
+                            "Your bank account verification is unsucessful."
+                        ),
+                    })
+
+            except Exception as e:
+                logger.error(f"Bank acccount verification workflow failed with error {e}")
+                return JsonResponse({
+                    "success": False,
+                    "message": (
+                        "Could not create bank account verification workflow."
+                    ),
+                })
+
+        return JsonResponse({
+            "success": False,
+            "message": (
+                "Account already has verification status."
+            ),
+        })
+
+    # async def post(self, request, uuid, *args, **kwargs):
+    #     client = get_object_or_404(Client, uuid=uuid)
+    #     if client:
+    #         status, verification = self._check_client_bank_account_verification(client)
+    #         if not status and not verification: # Only try reverification for accounts without any prior verification.
+    #             try:
+    #                 bank_account = client.juristic_person.bank_account
+    #
+    #                 bank_account_verification = {
+    #                     "bank_account": bank_account.id,
+    #                     "bank_name": bank_account.bank_name.id,
+    #                     "account_number": bank_account.account_number,
+    #                     "system_user_modified": True
+    #                 }
+    #                 acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
+    #                 acc_serializer.is_valid(raise_exception=True)
+    #                 instance = acc_serializer.save()
+    #
+    #                 if instance:
+    #                     verification_complete = await self._wait_for_account_verification(bank_account, 60)
+    #                     if verification_complete is not None:
+    #                         return JsonResultResponse(
+    #                             False,
+    #                             _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
+    #                               "the bank account verification process."),
+    #                             [{"code": "account_not_verified", "detail": request.data["account"]}],
+    #                         )
+    #                     return JsonResultResponse(
+    #                         False,
+    #                         _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
+    #                           "the bank account verification process."),
+    #                         [{"code": "account_not_verified", "detail": request.data["account"]}],
+    #                     )
+    #
+    #             except Exception as e:
+    #                 return JsonResultResponse(
+    #                     False, _("Could not create cash bank account verification workflow."), e
+    #                 )
+
+
+client_verify_bank_account_view_v2 = VerifyBankAccountAPIViewV2.as_view()
 
 
 class CashAvailableToTradeAPIViewV2(IsFICACompliantAPIViewMixin, APIView):

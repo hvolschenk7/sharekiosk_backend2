@@ -45,6 +45,11 @@ urlpatterns = [
         name="client_name_api_v2",
     ),
     path(
+        "api/v2/verify_bank_account/<uuid:uuid>/",
+        view=api_views.client_verify_bank_account_view_v2,
+        name="client_verify_bank_account_api_v2",
+    ),
+    path(
         "api/v2/mandate_approved_at/<uuid:uuid>/",
         view=api_views.client_mandate_approved_at_view_v2,
         name="client_mandate_approved_at_api_v2",
