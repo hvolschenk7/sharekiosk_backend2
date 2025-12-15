@@ -357,12 +357,13 @@ class VerifyBankAccountAPIViewV2(View):
     async def post(self, request, uuid, *args, **kwargs):
 
         bank_verification_enabled = await self._check_if_bank_verification_enabled()
-        if not bank_verification_enabled:
-            return JsonResponse({"success": True, "message": "Bank account verification not enabled.", "data": []})
 
         client = await sync_to_async(get_object_or_404)(Client, uuid=uuid)
 
         status, verification = await self._check_client_bank_account_verification(client)
+
+        if not bank_verification_enabled and verification is None:
+            return JsonResponse({"success": True, "message": "Bank account verification not enabled.", "data": []})
 
         if not status and not verification:
             try:
