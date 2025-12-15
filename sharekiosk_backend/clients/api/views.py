@@ -30,7 +30,6 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import View
 from django.views.generic.base import ContextMixin
 
-
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.decorators import authentication_classes, permission_classes
 from rest_framework.exceptions import ValidationError
@@ -258,38 +257,7 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-    def _get_account(self, request):
-        from sharekiosk_backend.registry.models import Account
-
-        account_num = request.data.get("account", None)
-
-        try:
-            account = Account.objects.get(id=account_num)
-            return account
-        except Account.DoesNotExist:
-            return None
-
-    def _check_if_bank_account_verified(self, request):
-
-        account = self._get_account(request)
-        if account:
-            verification_status = account.client.juristic_person.bank_account.last_verified_status
-            if verification_status is None or verification_status == "rejected":
-                return False, verification_status
-            elif verification_status == "approved":
-                return True, verification_status
-        else:
-            return False, None
-
-    def _check_if_bank_verification_enabled(self):
-        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
-
-        verification_integration_enabled = BankAccountVerificationIntegration.objects.first()
-        if verification_integration_enabled and verification_integration_enabled.enabled:
-            return True
-        return False
-
-    def _create_cash_instruction(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         try:
             self.create(request, *args, **kwargs)
 
@@ -328,62 +296,13 @@ class CreateCashInstructionAPIViewV2(IsClientViewMixin, GenericAPIView):
                 [{"code": "invalid_account_id", "detail": request.data["account_id"]}],
             )
 
-    def post(self, request, *args, **kwargs):
-        verified, status = self._check_if_bank_account_verified(request)
-        cash_instruction_type = request.data.get("type")
-        if cash_instruction_type == CashInstruction.TYPE_CHOICES.withdraw and self._check_if_bank_verification_enabled():
-            if not verified:
-                if status == "submitted":
-                    return JsonResultResponse(
-                        False,
-                        _("Cash instruction not submitted. Your account is still under verification."),
-                        [{"code": "account_not_verified", "detail": request.data["account"]}],
-                    )
-                else:
-                    try:
-                        account_instance = self._get_account(request)
-                        bank_account = account_instance.client.juristic_person.bank_account
-
-                        bank_account_verification = {
-                            "bank_account": bank_account.id,
-                            "bank_name": bank_account.bank_name.id,
-                            "account_number": bank_account.account_number,
-                            "system_user_modified": True
-                        }
-                        acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
-                        acc_serializer.is_valid(raise_exception=True)
-                        instance = acc_serializer.save()
-
-                        if instance:
-                            return JsonResultResponse(
-                                False,
-                                _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
-                                  "the bank account verification process."),
-                                [{"code": "account_not_verified", "detail": request.data["account"]}],
-                            )
-                        else:
-                            return JsonResultResponse(
-                                False,
-                                _("Cash instruction not submitted. Your account is not verified yet, please contact the support"
-                                  "team for more information."),
-                                [{"code": "account_not_verified", "detail": request.data["account"]}],
-                            )
-                    except Exception as e:
-                        return JsonResultResponse(
-                            False, _("Could not create cash instruction."), e
-                        )
-            else:
-                self._create_cash_instruction(request, *args, **kwargs)
-        else:
-            self._create_cash_instruction(request, *args, **kwargs)
-
 
 cash_instruction_create_view_v2 = CreateCashInstructionAPIViewV2.as_view()
 
 
-@method_decorator(csrf_exempt, name='dispatch')
-@method_decorator(authentication_classes([TokenAuthentication]), name='dispatch')
-@method_decorator(permission_classes([IsAuthenticated]), name='dispatch')
+@method_decorator(csrf_exempt, name="dispatch")
+@method_decorator(authentication_classes([TokenAuthentication]), name="dispatch")
+@method_decorator(permission_classes([IsAuthenticated]), name="dispatch")
 @method_decorator(transaction.non_atomic_requests, name="dispatch")
 class VerifyBankAccountAPIViewV2(View):
     """
@@ -395,6 +314,14 @@ class VerifyBankAccountAPIViewV2(View):
         view = super().as_view(**initkwargs)
         view._is_coroutine = asyncio.coroutines._is_coroutine
         return view
+
+    async def _check_if_bank_verification_enabled(self):
+        from sharekiosk_backend.paysoft.models import BankAccountVerificationIntegration
+
+        verification_integration_enabled = await sync_to_async(BankAccountVerificationIntegration.objects.first)()
+        if verification_integration_enabled and verification_integration_enabled.enabled:
+            return True
+        return False
 
     async def _wait_for_account_verification(self, bank_account, timeout=60):
         for i in range(timeout):
@@ -410,7 +337,7 @@ class VerifyBankAccountAPIViewV2(View):
     def _check_client_bank_account_verification(self, client):
         if client:
             verification_status = client.juristic_person.bank_account.last_verified_status
-            if verification_status is None or verification_status == "rejected":
+            if verification_status is None or verification_status == "rejected" or verification_status == "submitted":
                 return False, verification_status
             elif verification_status == "approved":
                 return True, verification_status
@@ -428,6 +355,11 @@ class VerifyBankAccountAPIViewV2(View):
         }
 
     async def post(self, request, uuid, *args, **kwargs):
+
+        bank_verification_enabled = await self._check_if_bank_verification_enabled()
+        if not bank_verification_enabled:
+            return JsonResponse({"success": True, "message": "Bank account verification not enabled.", "data": []})
+
         client = await sync_to_async(get_object_or_404)(Client, uuid=uuid)
 
         status, verification = await self._check_client_bank_account_verification(client)
@@ -454,12 +386,14 @@ class VerifyBankAccountAPIViewV2(View):
                             "message": (
                                 "Your account is now verified."
                             ),
+                            "data": []
                         })
                     return JsonResponse({
                         "success": False,
                         "message": (
-                            "Your bank account verification is unsucessful."
+                            "Your bank account verification is unsuccessful."
                         ),
+                        "data": []
                     })
 
             except Exception as e:
@@ -469,6 +403,7 @@ class VerifyBankAccountAPIViewV2(View):
                     "message": (
                         "Could not create bank account verification workflow."
                     ),
+                    "data": []
                 })
 
         return JsonResponse({
@@ -476,46 +411,8 @@ class VerifyBankAccountAPIViewV2(View):
             "message": (
                 "Account already has verification status."
             ),
+            "data": []
         })
-
-    # async def post(self, request, uuid, *args, **kwargs):
-    #     client = get_object_or_404(Client, uuid=uuid)
-    #     if client:
-    #         status, verification = self._check_client_bank_account_verification(client)
-    #         if not status and not verification: # Only try reverification for accounts without any prior verification.
-    #             try:
-    #                 bank_account = client.juristic_person.bank_account
-    #
-    #                 bank_account_verification = {
-    #                     "bank_account": bank_account.id,
-    #                     "bank_name": bank_account.bank_name.id,
-    #                     "account_number": bank_account.account_number,
-    #                     "system_user_modified": True
-    #                 }
-    #                 acc_serializer = BankAccountVerificationSerializerV2(data=bank_account_verification)
-    #                 acc_serializer.is_valid(raise_exception=True)
-    #                 instance = acc_serializer.save()
-    #
-    #                 if instance:
-    #                     verification_complete = await self._wait_for_account_verification(bank_account, 60)
-    #                     if verification_complete is not None:
-    #                         return JsonResultResponse(
-    #                             False,
-    #                             _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
-    #                               "the bank account verification process."),
-    #                             [{"code": "account_not_verified", "detail": request.data["account"]}],
-    #                         )
-    #                     return JsonResultResponse(
-    #                         False,
-    #                         _("Cash instruction not submitted. Your account is not verified yet however we have instantiated "
-    #                           "the bank account verification process."),
-    #                         [{"code": "account_not_verified", "detail": request.data["account"]}],
-    #                     )
-    #
-    #             except Exception as e:
-    #                 return JsonResultResponse(
-    #                     False, _("Could not create cash bank account verification workflow."), e
-    #                 )
 
 
 client_verify_bank_account_view_v2 = VerifyBankAccountAPIViewV2.as_view()
