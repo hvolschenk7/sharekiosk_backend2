@@ -164,19 +164,6 @@ class BankAccountForm(NestedModelForm):
     def clean(self):
         cleaned_data = super().clean()
         verify = cleaned_data.get("re_verify", False)
-        branch = cleaned_data.get("branch_code", None)
-        if verify:
-            required_fields = {
-                "branch": branch,
-            }
-
-            messages = {
-                "branch": _("Please enter the branch code for the re-verification process"),
-            }
-
-            for field, value in required_fields.items():
-                if value in EMPTY_VALUES:
-                    self.add_error(value, messages[field])
         if verify and not self._check_if_bank_verification_enabled():
             self.add_error("re_verify", _("Bank account verification not currently enabled"))
 

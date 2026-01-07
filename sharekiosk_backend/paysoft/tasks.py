@@ -41,6 +41,8 @@ def validate_verification_flags(verification_flags):
 def get_validation_rejection_reason(verification_flags, result_text):
     if verification_flags is None:
         return result_text
+    if len(verification_flags) == 1:
+        return str(result_text) if result_text else None
     verification_flags_fail_positions = []
     for i, ch in enumerate(verification_flags):
         if ch == "N" or ch.strip() == "":
@@ -79,8 +81,12 @@ def _update_bank_account_verification(bank_account_verification, result_data, fr
 
     if result_code is not None and result_message is not None:
         if result_code.strip().lower() == "error":
+            cdv_result_message = result_data.get('cdv_result_message', None)
             new_status = BankAccountVerification.STATUS_CHOICES.rejected
-            rejection_reason = result_data.get("cdv_result_message")
+            if cdv_result_message is None:
+                rejection_reason = result_message
+            else:
+                rejection_reason = cdv_result_message
 
     elif result_code is not None:
         if cdv_result == "valid" or (cdv_result == "" and from_callback):
@@ -211,7 +217,7 @@ def send_bank_account_verification(bank_account_verification_details: dict):
             pass
         result = _save_verification_result(bank_account_verification, response.text)
         if result:
-            logger.info(f"Bank account verification with {reference}successfully updated!")
+            logger.info(f"Bank account verification with {reference} successfully updated!")
         else:
             logger.error(f"Error in sending bank account verification with reference {reference}")
     else:

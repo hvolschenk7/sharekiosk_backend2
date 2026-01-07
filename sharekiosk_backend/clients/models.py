@@ -83,6 +83,15 @@ class Bank(AuditedModel, DateFramedModel, HistoricalModel):
         help_text=_("Required. The name of the bank / financial institution."),
     )
 
+    default_branch_code = models.CharField(
+        _("default branch code"),
+        null=True,
+        blank=True,
+        max_length=10,
+        validators=[isdigit],
+        help_text=_("The bank's default branch code. Digits only."),
+    )
+
     change_tracker = AuditedModelFieldTracker()
 
     def __str__(self):
@@ -234,6 +243,12 @@ class BankAccount(AuditedModel, DateFramedModel, HistoricalModel):
 
         get_adapter().send_mail(email_template, client.user.email, ctx)
 
+    @property
+    def get_branch_code(self):
+        if self.branch_code:
+            return self.branch_code
+        return self.bank_name.default_branch_code if self.bank_name else None
+
     def __str__(self):
         try:
             return f"{self.account_number}, {self.account_holder} ({self.bank_name})"
@@ -371,7 +386,7 @@ class BankAccountVerification(AuditedModel, DateFramedModel):
         bank_account_verification_details = {
             "reference": str(self.reference),
             "account_number": self.account_number,
-            "branch_code": bank_account_.branch_code,
+            "branch_code": bank_account_.get_branch_code,
             "account_holder": bank_account_.account_holder,
             "id_number": client.juristic_person.identifier,
         }

@@ -52,8 +52,8 @@ class BankAccountVerificationAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
 @admin.register(models.Bank)
 class BankAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
-    list_display = ("name", "created", "modified")
-    search_fields = ("name",)
+    list_display = ("name", "default_branch_code", "created", "modified")
+    search_fields = ("name", "default_branch_code")
     list_filter = ("name", "created", "modified")
     history_list_per_page = 100
 

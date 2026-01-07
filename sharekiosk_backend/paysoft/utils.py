@@ -171,12 +171,12 @@ def build_verification_result_dict(verification_result):
         "result_code": verification_result.get("top", {}).get("result_code", None),
         "batch_code": verification_result.get("top", {}).get("batch_code", None),
         "unique_id": verification_result.get("top", {}).get("unique_id", None),
-        "total_fee_ex_vat": verification_result.get("top", {}).get("total_fee", None)
+        "total_fee_ex_vat": verification_result.get("top", {}).get("total_fee", None),
+        "result_message": verification_result.get("top", {}).get("result_message", None)
     }
     banv = verification_result.get("banv_realtime_result")
     if banv:
         verification_result_dict.update ({
-            "result_message": verification_result.get("top", {}).get("result_message", None),
             "account_number": verification_result.get("banv_realtime_result", {}).get("account_number", None),
             "account_type": verification_result.get("banv_realtime_result", {}).get("account_type", None),
             "email": verification_result.get("banv_realtime_result", {}).get("email", None),
