@@ -161,9 +161,20 @@ class BankAccountForm(NestedModelForm):
             return True
         return False
 
+    def _check_if_branch_code_empty_and_bank_name_other(self, branch, bank_name):
+        if branch in EMPTY_VALUES and bank_name.__str__() == "Other":
+            return True
+        return False
+
     def clean(self):
         cleaned_data = super().clean()
         verify = cleaned_data.get("re_verify", False)
+        branch = cleaned_data.get("branch_code", None)
+        bank_name = cleaned_data.get("bank_name", None)
+
+        if verify and self._check_if_branch_code_empty_and_bank_name_other(branch, bank_name):
+            self.add_error("branch_code", _("Branch code for this bank name cannot be empty"))
+
         if verify and not self._check_if_bank_verification_enabled():
             self.add_error("re_verify", _("Bank account verification not currently enabled"))
 
