@@ -545,3 +545,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 DEFAULT_UTC_TIMEZONE=timezone.utc
 # https://django-simple-history.readthedocs.io/en/stable/admin.html
 SIMPLE_HISTORY_REVERT_DISABLED = True
+
+# The number of days we should try to retrieve transaction history from registry
+REGISTRY_TRANSACTION_DAYS = os.getenv("REGISTRY_TRANSACTION_DAYS", 30)
