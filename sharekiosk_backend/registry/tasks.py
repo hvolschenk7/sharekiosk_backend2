@@ -1275,7 +1275,9 @@ def get_registry_records(*args, **kwargs):
     #
     # pipe.run()
 
+    num_of_days = int(settings.REGISTRY_TRANSACTION_DAYS)
+
     get_accounts(*args, **kwargs)
     get_positions(*args, **kwargs)
     get_encumbrances(*args, **kwargs)
-    get_transactions(*args, **kwargs)
+    get_transactions(max_days=num_of_days, *args, **kwargs)
