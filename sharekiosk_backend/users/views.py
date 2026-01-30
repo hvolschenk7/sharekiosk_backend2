@@ -67,7 +67,7 @@ class UserListView(UserView, SearchableListMixin, SingleTableView):
                 Q(first_name__icontains=query) |
                 Q(last_name__icontains=query)
             )
-        qs = qs.order_by("-created")
+        qs = qs.order_by("-modified", "-created")
         return qs
 
 
