@@ -231,6 +231,8 @@ class AccessGroupAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
 
 class EmailAddressHistoryAdmin(SimpleHistoryAdmin, admin.ModelAdmin):
     list_display = ['user', 'email', 'verified', 'primary']
+    search_fields = ['email']
+
 
 admin.site.unregister(EmailAddress)
 admin.site.register(EmailAddress, EmailAddressHistoryAdmin)

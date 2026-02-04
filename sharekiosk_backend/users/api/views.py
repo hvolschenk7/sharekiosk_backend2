@@ -1,6 +1,7 @@
 from allauth.account import app_settings
 from allauth.account.models import EmailConfirmationHMAC, EmailConfirmation
 from django.contrib.auth import logout as django_logout, get_user_model
+from django.contrib.auth.models import update_last_login
 from django.conf import settings
 from django.contrib.auth import login as django_login
 
@@ -53,6 +54,7 @@ class LoginAPIViewV2(GenericAPIView):
             backend="allauth.account.auth_backends.AuthenticationBackend",
         )
         self.token = self.user.auth_token
+        update_last_login(None, self.user)
 
     def get_response(self):
         serializer_class = TokenSerializerV2
