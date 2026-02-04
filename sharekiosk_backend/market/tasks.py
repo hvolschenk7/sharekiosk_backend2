@@ -457,9 +457,15 @@ def process_security_trading_status_messages(redis_queue_key, connection_name):
                             "status"
                         ] = SecurityTradingStatus.TRADING_STATUS.de_listed
 
-                    SecurityTradingStatus.objects.update_or_create(
-                        security__id=security_id, defaults=fields
-                    )
+                    if Security.objects.filter(id=security_id).exists():
+                        SecurityTradingStatus.objects.update_or_create(
+                            security__id=security_id, defaults=fields
+                        )
+                    else:
+                        logger.error(
+                            f"Error trying to process security trading status message for {security_id} "
+                            f"as security with id {security_id} does not exist."
+                        )
 
                     message_key = settings.REDIS_TASK_QUEUE.lpop(redis_queue_key)
 

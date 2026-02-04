@@ -49,7 +49,8 @@ class MarketDataServerApp(MessageTypeHandlerApp):
 
         else:
             # Subscribe to updates for known securities
-            for security_id in Security.objects.values_list("id", flat=True).all():
+            security_ids = await sync_to_async(list)(Security.objects.values_list("id", flat=True).all())
+            for security_id in security_ids:
                 # Get latest market data for each security.
                 await self.send_market_data_request(security_id)
 
