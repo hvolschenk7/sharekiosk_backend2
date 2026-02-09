@@ -195,7 +195,7 @@ def send_outstanding_documentation_notification():
     broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
     connection.tenant = broker
     for client in clients_with_outstanding_docs:
-        if clients_with_outstanding_docs[client]['client'].user.is_active:
+        if getattr(clients_with_outstanding_docs[client]['client'].user, "is_active", False):
             ctx = {"client": clients_with_outstanding_docs[client]['client'],
                    "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
                    "client_document_upload_url": (
