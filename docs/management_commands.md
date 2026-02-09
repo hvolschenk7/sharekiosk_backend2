@@ -20,7 +20,8 @@ information can be obtained by running `python manage.py <command> --help`:
   - `check_registry_connection` (check VPN connection to registry server)
   - `get_accounts` (registry API to retrieve all `Account` information)
   - `get_positions` (registry API to retrieve all `Position` information)
-  - `get_transactions` (registry API to retrieve all `Transaction` information)
+  - `get_transactions` (registry API to retrieve all `Transaction` information) - Due to the number of transactions, limit to only last 30 days
+  - `get_encumbrances` (registry API to retrieve all `Encumbrances` information)
   - `show_cash_instruction_diffs` (debug: verify all cash instructions are in sync with the registry)
   - `show_security_holders_diffs` (debug: verify all client information are in sync with the registry)
   - `sync_pending_clients` (check if the registry has approved new client registrations yet. Scheduled to run

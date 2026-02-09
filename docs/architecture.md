@@ -23,7 +23,7 @@ The main components of the ShareKiosk application are outlined in the below diag
   (i.e. brokers) on the same platform using PostgreSQL schemas and [django-tenants](https://django-tenants.readthedocs.io/en/latest).
 
 * There are three different [Redis](https://redis.io) data stores used by different services:
-    - `REDIS_CACHE_URI`: A fixed-size LRU cache. Mainly used by [django-cachalot](https://django-cachalot.readthedocs.io/en/latest)
+    - `REDIS_CACHE_URI`: A fixed-size LRU cache. Mainly used by [django-cacheops](https://pypi.org/project/django-cacheops/)
       to speed up database queries.
     - `REDIS_WTFIX_URI`: Used by [WTFIX](https://github.com/jcass77/WTFIX) to temporarily store all FIX messages that
       are sent or received.
