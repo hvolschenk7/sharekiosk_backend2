@@ -170,41 +170,56 @@ def _send_team_manual_approval_required_notification(
 
 def get_clients_outstanding_documentation():
     from sharekiosk_backend.clients.models import Client
-    clients = Client.objects.not_fica_compliant()
-    client_outstanding_doc = {}
-    count = 0
-    for client in clients:
-        client_doc = {}
-        outstanding_docs = client.juristic_person.get_outstanding_document_types()
-        docs = []
-        if len(outstanding_docs) > 0:
-            for outstanding_doc in outstanding_docs:
-                docs.append(outstanding_doc.type)
-            client_doc["client"] = client
-            client_doc["outstanding_docs"] = docs
-            client_outstanding_doc[count] = client_doc
-            count += 1
+    clients = (
+        Client.objects
+        .not_fica_compliant()
+    )
 
-    return client_outstanding_doc
+    clients_outstanding_doc = []
+
+    for client in clients:
+        outstanding_docs = client.juristic_person.get_outstanding_document_types()
+
+        if not outstanding_docs:
+            continue
+
+        clients_outstanding_doc.append({
+            "client": client,
+            "outstanding_docs": [doc.type for doc in outstanding_docs],
+        })
+
+    return clients_outstanding_doc
+
 
 @dramatiq.actor(max_retries=0)
 def send_outstanding_documentation_notification():
     clients_with_outstanding_docs = get_clients_outstanding_documentation()
 
     email_template = "clients/email/outstanding_documentation_notification"
+
     broker = Broker.objects.get(schema_name=connection.tenant.schema_name)
     connection.tenant = broker
-    for client in clients_with_outstanding_docs:
-        if getattr(clients_with_outstanding_docs[client]['client'].user, "is_active", False):
-            ctx = {"client": clients_with_outstanding_docs[client]['client'],
-                   "outstanding_docs": ', '.join(clients_with_outstanding_docs[client]['outstanding_docs']),
-                   "client_document_upload_url": (
-                       f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
-                   ),
-                   "broker": connection.tenant
-                   }
-            client_email = clients_with_outstanding_docs[client]['client'].user.email
-            get_adapter().send_mail(email_template, client_email, ctx)
+
+    for client_obj in clients_with_outstanding_docs:
+        client = client_obj["client"]
+
+        if not getattr(getattr(client, "user", None), "is_active", False):
+            continue
+
+        ctx = {
+            "client": client,
+            "outstanding_docs": ", ".join(client_obj["outstanding_docs"]),
+            "client_document_upload_url": (
+                f"{django_settings.STATIC_URL_PREFIX_TRADING}/page,Client.OutstandingDocument"
+            ),
+            "broker": connection.tenant,
+        }
+
+        get_adapter().send_mail(
+            email_template,
+            client.user.email,
+            ctx
+        )
 
 
 # Utility function used for check_auto_approve() and send_contract_note()
