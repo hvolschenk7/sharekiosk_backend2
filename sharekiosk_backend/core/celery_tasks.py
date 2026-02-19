@@ -19,8 +19,8 @@ def check_service_state(service_name):
     """Check the service status via supervisorctl."""
     try:
         result = subprocess.run(
-            ['supervisorctl', 'status', service_name], 
-            capture_output=True, 
+            ['supervisorctl', 'status', service_name],
+            capture_output=True,
             text=True,
             timeout=10
         )
@@ -55,7 +55,7 @@ def map_service_status(status):
 def execute_script(service_id, service_request_type=None, file_process_sh=None, service_status_log_id=None):
     """
     Execute a bash script for service management (Celery version).
-    
+
     Parameters
     ----------
     service_id : int
@@ -66,7 +66,7 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
         Path to the bash script to execute
     service_status_log_id : int
         The ID of the service status log entry
-    
+
     Returns
     -------
     None
@@ -77,14 +77,14 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
         service_status_log.previous_status = map_service_status(
             check_service_state(service.server_service_name)
         )
-        
+
         result = subprocess.run(
-            ['bash', file_process_sh], 
-            stdout=subprocess.PIPE, 
+            ['bash', file_process_sh],
+            stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=300
         )
-        
+
         if result.returncode == 0:
             service_status_log.new_status = map_service_status(
                 check_service_state(service.server_service_name)
@@ -96,7 +96,7 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
             )
             service_status_log.message = f"Error {service_request_type}ing {service.name}"
             service_status_log.exception = result.stderr.decode('utf-8')
-            
+
     except subprocess.TimeoutExpired:
         service_status_log.new_status = map_service_status(
             check_service_state(service.server_service_name)
@@ -119,7 +119,7 @@ def scheduled_holiday_service_stop():
     now = timezone.localtime()
     today = now.date()
     holiday = PublicHoliday.objects.filter(date=today).first()
-    
+
     if not holiday:
         logger.info("Today is not a public holiday")
         try:
@@ -141,7 +141,7 @@ def scheduled_holiday_service_stop():
         close_dt = timezone.make_aware(
             datetime.datetime.combine(today, close_time)
         ).replace(second=0, microsecond=0)
-    
+
     if now >= close_dt:
         logger.info(f"Holiday closing time met: {close_time}. Sending stop signal.")
         try:
@@ -156,13 +156,13 @@ def stop_market_services():
     Stops market_data and order_management services if required.
     """
     NON_RUNNING_STATUSES = {'STOPPED', 'STOPPING', 'EXITED', 'FATAL', 'UNINIT'}
-    
+
     services = [
-        ('market_data', 'stop_market_data.sh'),
-        ('order_management', 'stop_order_management.sh'),
+        ('market_data', 'stop_market_data_.sh'),
+        ('order_management', 'stop_order_management_.sh'),
     ]
     system_user = get_system_user()
-    
+
     for service_name, script_name in services:
         try:
             service_obj = ServicesStatus.objects.get(server_service_name=service_name)
@@ -195,22 +195,22 @@ def daily_holiday_scheduler():
     """
     Daily scheduler task that checks if today is a public holiday and dynamically
     schedules the minute-by-minute holiday service stop check.
-    
+
     This mimics the APScheduler behavior where a job is only scheduled on holidays.
     """
     now = timezone.localtime()
     today = now.date()
     holiday = PublicHoliday.objects.filter(date=today).first()
-    
+
     task_name = 'check_and_stop_for_holiday'
-    
+
     if holiday:
         logger.info(f"Today is a public holiday: {holiday}. Scheduling minute-by-minute checks.")
-        
+
         expiration_time = timezone.make_aware(
             datetime.datetime.combine(today, datetime.time(16, 0))
         )
-        
+
         schedule, schedule_created = CrontabSchedule.objects.get_or_create(
             minute='*',
             hour='8-16',
@@ -219,7 +219,7 @@ def daily_holiday_scheduler():
             month_of_year=str(today.month),
             timezone=timezone.get_current_timezone(),
         )
-        
+
         periodic_task, task_created = PeriodicTask.objects.get_or_create(
             name=task_name,
             defaults={
@@ -229,12 +229,12 @@ def daily_holiday_scheduler():
                 'expires': expiration_time,
             }
         )
-        
+
         if not task_created:
             periodic_task.crontab = schedule
             periodic_task.enabled = True
             periodic_task.expires = expiration_time
-            periodic_task.save()          
+            periodic_task.save()
     else:
         try:
             task = PeriodicTask.objects.get(name=task_name)
