@@ -1,8 +1,20 @@
 import os
 from celery import Celery
 
+from dotenv import load_dotenv
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).parents[
+    1
+]  # (sharekiosk_backend/config/settings/base.py - 2 = sharekiosk_backend/)
+
+env_path = Path(ROOT_DIR) / ".env"
+load_dotenv(dotenv_path=env_path)
+
 # Set the default Django settings module for the 'celery' program.
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.staging')
+environment_setting = os.getenv('DJANGO_SETTINGS_MODULE', 'config.settings.local')
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', environment_setting)
 
 # Create Celery application instance
 app = Celery('sharekiosk_backend')

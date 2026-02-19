@@ -537,10 +537,10 @@ DRAMATIQ_BROKER = {
 # https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html
 # Celery Configuration Options
 CELERY_TIMEZONE = TIME_ZONE
-CELERY_BROKER_URL = os.getenv("REDIS_TASK_QUEUE_URI")
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
 CELERY_BROKER_TRANSPORT = 'redis'
 CELERY_RESULT_BACKEND = 'django-db'
-CELERY_CACHE_BACKEND = 'django-cache'
+CELERY_CACHE_BACKEND = 'default'
 
 # Task settings
 CELERY_TASK_TRACK_STARTED = True
@@ -565,8 +565,8 @@ CELERY_TASK_SEND_SENT_EVENT = True
 CELERY_BEAT_SCHEDULE = {
     'daily_holiday_scheduler': {
         'task': 'sharekiosk_backend.core.celery_tasks.daily_holiday_scheduler',
-        'schedule': crontab(hour=8, minute=45, day_of_week='mon-fri'),  # Run at 8:45 AM on weekdays
-    },   
+        'schedule': crontab(hour='*', minute='*', day_of_week='mon-fri'),  # Run at 8:45 AM on weekdays
+    },
 }
 
 MARKET_OPEN = os.getenv("MARKET_OPEN")
