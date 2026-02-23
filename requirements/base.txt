@@ -75,7 +75,7 @@ faker==8.1.3  # https://github.com/joke2k/faker
 #wtfix==0.16.2  # https://github.com/jcass77/WTFIX
 #git+https://github.com/a-trade-brokerage/wtfix.git
 # Install the security status branch with additional login
-git+https://github.com/a-trade-brokerage/wtfix.git@security-status-logging
+git+https://${PRIVATE_TOKEN}@github.com/a-trade-brokerage/wtfix.git@security-status-logging#egg=wtfix
 
 tablib==3.2.1
 # Django Simple History
