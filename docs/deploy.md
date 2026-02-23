@@ -11,10 +11,10 @@ deployments.
     python manage.py collectstatic_schemas --schema=public
     ```
 
-- Reset the django-cachalot cache::
+- Reset the django-cacheops cache::
 
     ```bash
-    python manage.py invalidate_cachalot
+    python manage.py invalidate all
     ```
 
 - Configure `django.contrib.site` using the django administration console. The domain name of the `Sites` object needs
@@ -27,6 +27,7 @@ To start the application, make sure that the required services are running befor
 ```bash
 systemctl start redis
 systemctl start nginx
+supervisorctl start apscheduler
 supervisorctl start dramatiq
 supervisorctl start sharekiosk_backend
 ```

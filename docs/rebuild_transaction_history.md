@@ -53,10 +53,10 @@ ExecutionReport.objects.all().delete()
 Task.tasks.all().delete()
 ```
 
-7. Clear cachalot cache to ensure that no stale entries are served up by django-cachalot:
+7. Clear cacheops cache to ensure that no stale entries are served up by django-cacheops:
 
 ```bash
-./manage.py invalidate_cachalot
+./manage.py invalidate all
 ```
 
 8. Clear the other Redis caches as well:
@@ -71,6 +71,7 @@ redis-cli -s /var/run/redis-sharekiosk/redis-server.sock flushall;redis-cli -s /
 ./manage.py get_accounts
 ./manage.py get_positions
 ./manage.py get_transactions
+./manage.py get_encumbrances
 ```
 
 10. Remove WTFIX session ID files:
