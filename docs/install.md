@@ -52,7 +52,7 @@ Django web framework.
 
 ### redis
 
-The project relies on separate redis instances for caching (``django-cachalot``, migration logs), WTFIX, and various
+The project relies on separate redis instances for caching (``django-cacheops``, migration logs), WTFIX, and various
 background processing queues (using ``Dramatiq``) running on different ports.
 
 - Install redis: https://redis.io (**Note** homebrew packages are available for OSX).
@@ -173,6 +173,8 @@ Now that everything is installed, the application can be configured as described
 
     USERNAME=
     PASSWORD=
+    REGISTRY_TRANSACTION_DAYS=
+    GCP_BUCKET_NAME=
     ```
 
 ### Multi-tenant domains

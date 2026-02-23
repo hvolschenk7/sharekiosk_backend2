@@ -5,17 +5,17 @@ A collection of handy shell scripts that can be used during development
 ## SSH
 Log in to the various server instances
 
-- Portal server: `ssh -p 223 <username>@156.38.132.226`
-- Test backend: `ssh -p 223 <username>@156.38.222.218`
-- Prod backend: `ssh -p 223 <username>@156.38.193.98`
+- Portal server: `ssh atrade@web01-prod.atrade.vtnx.net`
+- Test backend: `ssh syw@atrade02.atrade.vtnx.net`
+- Prod backend: `ssh syw@atrade01.atrade.vtnx.net`
 
 ## VPN Tunnels
 
 Tunnel local connections through the staging server.
 
-- Registry: `sudo ssh -L localhost:9090:10.70.81.14:9090 -N <username>@156.38.222.218 -p 223`
-- Market Data FIX server: `sudo ssh -L localhost:25850:10.70.81.13:25850 -N <username>@156.38.222.218 -p 223`
-- Order Management FIX server: `sudo ssh -L localhost:25855:10.70.81.13:25855 -N <username>@156.38.222.218 -p 223`
+- Registry: `ssh -v -L localhost:9090:10.70.81.14:9090 -N syw@atrade02.atrade.vtnx.net`
+- Market Data FIX server: `ssh -v -L localhost:25850:10.70.81.13:25850 -N syw@atrade02.atrade.vtnx.net`
+- Order Management FIX server: `ssh -v -L localhost:25855:10.70.81.13:25855 -N syw@atrade02.atrade.vtnx.net`
 
 ## Database
 
@@ -37,7 +37,7 @@ Hard stop with `CTRL+Z`. Use `kill -9 'pgrep -f dramatiq'` if any of the worker 
 Start Redis data stores with:
 - Cache: `redis-server /usr/local/etc/redis.conf`
 - WTFIX: `redis-server /usr/local/etc/redis-wtfix.conf`
-- Background task processing: `redis-server /usr/local/etc/redis-queue.conf`
+- Background task processing: `redis-server /usr/local/etc/redis-dramatiq.conf`
 
 Flush the Redis data stores with `redis-cli -p 6379 flushall; redis-cli -p 6380 flushall; redis-cli -p 6381 flushall`
 
