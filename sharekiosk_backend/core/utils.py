@@ -226,10 +226,13 @@ def check_public_holiday_market_open(market_open_offset=0):
         PublicHoliday.objects.filter(date=current_datetime.date()).first()
     )
 
-    market_close = current_datetime.replace(hour=public_holiday.close_time.hour, minute=public_holiday.close_time.minute)
+    if public_holiday:
+        market_close = current_datetime.replace(
+            hour=public_holiday.close_time.hour,
+            minute=public_holiday.close_time.minute,
+        )
+        return market_open <= current_datetime <= market_close
 
-    if public_holiday and (market_open <= current_datetime <= market_close):
-        return True
     return False
 
 
