@@ -13,7 +13,7 @@ tenacity==7.0.0  # https://github.com/jd/tenacity
 python-dotenv==0.15.0  # https://github.com/theskumar/python-dotenv
 shortuuid==1.0.1  # https://github.com/skorokithakis/shortuuid
 
-psycopg2==2.9.5 # https://github.com/psycopg/psycopg2
+#psycopg2==2.9.5 # https://github.com/psycopg/psycopg2
 
 # Dramatiq
 dramatiq==1.17.0  # https://github.com/Bogdanp/dramatiq
