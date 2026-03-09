@@ -538,7 +538,7 @@ def distribute_exchange_news_notification_emails(message_key, connection_name):
 
 
 @dramatiq.actor(
-    retry_when=utils.is_market_open,
+    # retry_when=utils.is_market_open,
     max_backoff=600_000,
     time_limit=FIX_MSG_SAVE_TIMEOUT,
 )
