@@ -212,6 +212,31 @@ def find_earliest_trading_date(date_, closing_time):
     return date_
 
 
+def check_public_holiday_market_open(market_open_offset=0):
+    current_datetime = timezone.localtime()
+
+    open_hour, open_minute = settings.MARKET_OPEN.split(":")
+    open_hour = int(open_hour)
+    open_minute = int(open_minute)
+
+    market_open = current_datetime.replace(hour=open_hour, minute=open_minute) + timedelta(
+        milliseconds=market_open_offset
+    )
+
+    public_holiday = (
+        PublicHoliday.objects.filter(date=current_datetime.date()).first()
+    )
+
+    if public_holiday:
+        market_close = current_datetime.replace(
+            hour=public_holiday.close_time.hour,
+            minute=public_holiday.close_time.minute,
+        )
+        return market_open <= current_datetime <= market_close
+
+    return False
+
+
 # TODO: we should ideally be able to interrogate the market directly, instead of relying on a schedule.
 def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     """
@@ -243,6 +268,10 @@ def delay_to_market_hours(market_open_offset=0, market_close_offset=0):
     closing_time = closing_time.time()
 
     market_open = find_earliest_trading_date(current_datetime, closing_time)
+
+    # On half day public holidays, ensure orders are submitted to the market
+    if check_public_holiday_market_open(market_open_offset):
+        return 0
 
     # Factor in offsets.
     market_open = market_open.replace(hour=open_hour, minute=open_minute) + timedelta(
