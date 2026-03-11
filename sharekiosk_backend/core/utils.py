@@ -195,19 +195,33 @@ def find_earliest_trading_date(date_, closing_time):
     weekends and public holidays)
     """
 
-    public_holidays = (
-        PublicHoliday.objects.filter(date__gte=date_)
-        .values_list("date", flat=True)
-        .order_by("date")[:10]
-    )
+    # public_holidays = (
+    #     PublicHoliday.objects.filter(date__gte=date_)
+    #     .values_list("date", flat=True)
+    #     .order_by("date")[:10]
+    # )
+
+    public_holidays = PublicHoliday.objects.filter(date__gte=date_).order_by("date")[:10]
+
+    holidays_map = {holiday.date: holiday for holiday in public_holidays}
 
     if date_.time() >= closing_time:
         # Market already closed, move to next day
         date_ += timedelta(days=1)
 
-    # Iterate through days until we find a day that is neither a public holiday or weekend
-    while date_.isoweekday() in (6, 7) or date_.date() in public_holidays:
-        date_ += timedelta(days=1)
+    # Iterate through days until we find a day that is neither a full public holiday or weekend
+    while True:
+        holiday = holidays_map.get(date_.date())
+
+        if date_.isoweekday() in (6, 7):
+            date_ += timedelta(days=1)
+            continue
+
+        if holiday and not holiday.is_market_open:
+            date_ += timedelta(days=1)
+            continue
+
+        break
 
     return date_
 
