@@ -592,3 +592,7 @@ SIMPLE_HISTORY_REVERT_DISABLED = True
 
 # The number of days we should try to retrieve transaction history from registry
 REGISTRY_TRANSACTION_DAYS = os.getenv("REGISTRY_TRANSACTION_DAYS", 30)
+
+# For half day public holidays, the number of minutes that the services should run to properly process messages before
+# being shutdown. By default, the value is set to 15 minutes - this is the daily norm.
+HALF_DAY_PUBLIC_HOLIDAYS_OFFSET = os.getenv("HALF_DAY_PUBLIC_HOLIDAYS_OFFSET", 15)
