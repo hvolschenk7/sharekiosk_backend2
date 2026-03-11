@@ -132,9 +132,10 @@ def scheduled_holiday_service_stop():
         return
 
     if holiday.close_time:
+        market_close_offset = int(django_settings.HALF_DAY_PUBLIC_HOLIDAYS_OFFSET)
         close_dt = timezone.make_aware(
             datetime.datetime.combine(today, holiday.close_time)
-        ).replace(second=0, microsecond=0)
+        ).replace(second=0, microsecond=0) + datetime.timedelta(minutes=market_close_offset)
         close_time = holiday.close_time
     else:
         close_time = datetime.time(8, 55)
