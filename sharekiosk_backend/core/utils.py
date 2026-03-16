@@ -195,12 +195,6 @@ def find_earliest_trading_date(date_, closing_time):
     weekends and public holidays)
     """
 
-    # public_holidays = (
-    #     PublicHoliday.objects.filter(date__gte=date_)
-    #     .values_list("date", flat=True)
-    #     .order_by("date")[:10]
-    # )
-
     public_holidays = PublicHoliday.objects.filter(date__gte=date_).order_by("date")[:10]
 
     holidays_map = {holiday.date: holiday for holiday in public_holidays}
