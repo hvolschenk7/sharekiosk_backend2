@@ -7,4 +7,4 @@ if [ -z "$SUPERVISORCTL" ]; then
     exit 1
 fi
 
-"$SUPERVISORCTL" stop market_data
+sudo "$SUPERVISORCTL" stop market_data

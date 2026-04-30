@@ -7,4 +7,4 @@ if [ -z "$SUPERVISORCTL" ]; then
     exit 1
 fi
 
-"$SUPERVISORCTL" stop order_management
+sudo "$SUPERVISORCTL" stop order_management

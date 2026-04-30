@@ -19,16 +19,21 @@ def check_service_state(service_name):
     """Check the service status via supervisorctl."""
     try:
         result = subprocess.run(
-            ['supervisorctl', 'status', service_name],
+            ['sudo','supervisorctl', 'status', service_name],
             capture_output=True,
             text=True,
-            timeout=10
+            timeout=10,
+            check=False
         )
-        output = result.stdout.strip().split('\n')
-        if len(output) > 0:
-            status_section = output[0].split()
-            if len(status_section) >= 2:
-                return status_section[1]
+        if result.returncode == 0 or result.returncode == 3:
+            output = result.stdout.strip().split('\n')
+            if len(output) > 0:
+                status_section = output[0].split()
+                if len(status_section) >= 2:
+                    return status_section[1]
+        else:
+            logger.error(f"Command failed with return code {result.returncode}")
+            logger.error(f"Error Message: {result.stderr} | {result.stdout}")
     except Exception as e:
         logger.error(f"Error checking service state for {service_name}: {e}")
         return None
@@ -71,9 +76,9 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
     -------
     None
     """
+    service = ServicesStatus.objects.get(id=service_id)
+    service_status_log = ServiceStatusLog.objects.get(id=service_status_log_id)
     try:
-        service = ServicesStatus.objects.get(id=service_id)
-        service_status_log = ServiceStatusLog.objects.get(id=service_status_log_id)
         service_status_log.previous_status = map_service_status(
             check_service_state(service.server_service_name)
         )
@@ -82,7 +87,8 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
             ['bash', file_process_sh],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=300
+            timeout=300,
+            check=True
         )
 
         if result.returncode == 0:
@@ -103,6 +109,11 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
         )
         service_status_log.message = f"Timeout {service_request_type}ing {service.name}"
         service_status_log.exception = "Script execution timed out after 300 seconds"
+    except subprocess.CalledProcessError as e:
+        service_status_log.message = f"Error {service_request_type}ing {service.name}"
+        service_status_log.exception = str(e.stderr)
+        logger.error(f"Command failed with return code {e.returncode}")
+        logger.error(f"Error Message: {e.stderr} | {e.stdout}")
     except Exception as e:
         service_status_log.message = f"Error {service_request_type}ing {service.name}"
         service_status_log.exception = str(e)
