@@ -22,7 +22,8 @@ def check_service_state(service_name):
             ['supervisorctl', 'status', service_name],
             capture_output=True,
             text=True,
-            timeout=10
+            timeout=10,
+            check=True
         )
         output = result.stdout.strip().split('\n')
         if len(output) > 0:
@@ -82,7 +83,8 @@ def execute_script(service_id, service_request_type=None, file_process_sh=None, 
             ['bash', file_process_sh],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=300
+            timeout=300,
+            check=True
         )
 
         if result.returncode == 0:
